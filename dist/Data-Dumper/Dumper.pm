@@ -19,6 +19,7 @@ require Exporter;
 
 use constant IS_PRE_516_PERL => "$]" < 5.016;
 use constant SUPPORTS_CORE_BOOLS => defined &builtin::is_bool;
+use constant SUPPORTS_CORE_CLASS_OBJECTS => defined &builtin::class_object_to_hash;
 
 use Carp ();
 
@@ -30,7 +31,7 @@ our ( $Indent, $Trailingcomma, $Purity, $Pad, $Varname, $Useqq, $Terse, $Freezer
 our ( @ISA, @EXPORT, @EXPORT_OK, $VERSION );
 
 BEGIN {
-    $VERSION = '2.194'; # Don't forget to set version and release
+    $VERSION = '2.194_50'; # Don't forget to set version and release
                         # date in POD below!
 
     @ISA = qw(Exporter);
@@ -343,6 +344,19 @@ sub _dump {
     if ($s->{maxrecurse} > 0
         and $s->{level} >= $s->{maxrecurse}) {
         die "Recursion limit of $s->{maxrecurse} exceeded";
+    }
+
+    # Class objects have no ordinary Perl reference representation.  Use the
+    # builtin shallow field conversion so they can be dumped and restored
+    # without invoking constructors or methods.
+    if (SUPPORTS_CORE_CLASS_OBJECTS && $realtype eq 'OBJECT') {
+      $s->{level}++;
+      my $hash = builtin::class_object_to_hash($val);
+      $out = 'builtin::class_object_from_hash(' .
+             $s->_dump($hash, "\${$name}") . ', ' .
+             _quote($realpack) . ')';
+      $s->{level}--;
+      return $out;
     }
 
     # we have a blessed ref
@@ -922,6 +936,11 @@ format designed for serialization. Use its decoder rather than C<eval>, and
 follow its guidance for untrusted input, resource limits, and object handling.
 Choose a format that supports the data structures you need to exchange.
 
+For objects created by the experimental C<class> feature, Data::Dumper uses
+the experimental C<builtin::class_object_to_hash> function to get a shallow
+hash of the fields. The dump calls C<builtin::class_object_from_hash> to
+recreate the object without invoking its constructor.
+
 Any references that are the same as one of those passed in will be named
 C<$VAR>I<n> (where I<n> is a numeric suffix), and other duplicate references
 to substructures within C<$VAR>I<n> will be appropriately labeled using arrow
@@ -1492,7 +1511,7 @@ modify it under the same terms as Perl itself.
 
 =head1 VERSION
 
-Version 2.194
+Version 2.194_50
 
 =head1 SEE ALSO
 

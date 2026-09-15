@@ -7,6 +7,12 @@ in use.
 
 Release history: https://metacpan.org/dist/Data-Dumper/releases
 
+2.194_50 (unreleased, core-only)
+    - Support dumping and restoring objects created by the experimental class
+      feature using the core shallow class-object hash conversion API.
+    - Preserve compatibility when built standalone on older Perls without the
+      class-object type or API.
+
 2.194 2026-12-07
     - Skip regexp test cases that Perl 5.26 through 5.32 cannot compile.
 
