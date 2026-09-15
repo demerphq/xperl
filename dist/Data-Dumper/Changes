@@ -7,6 +7,12 @@ in use.
 
 Release history: https://metacpan.org/dist/Data-Dumper/releases
 
+2.193_50 (unreleased, core-only)
+    - Support dumping and restoring objects created by the experimental class
+      feature using the core shallow class-object hash conversion API.
+    - Preserve compatibility when built standalone on older Perls without the
+      class-object type or API.
+
 2.193 2026-11-18 (cpan + core)
     - Properly escape literal @ and $ in patterns, along with related fixes.
     - Clarify the security policy. Dumper output may be eval'ed, but that
