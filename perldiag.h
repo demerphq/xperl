@@ -9493,24 +9493,22 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_arg2) \
     )
 
-#define PERL_THROW_ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND(ma_arg1_utf8, ma_arg1_length, ma_arg1_text, ma_arg2, ma_arg3) \
-    Perl_throw_croak_3_1773( \
+#define PERL_THROW_ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND(ma_arg1_utf8, ma_arg1_length, ma_arg1_text, ma_arg2) \
+    Perl_throw_croak_2_1772( \
         aTHX_ perl_diag_error_object_method_lookup_package_not_found_idx, \
         ma_arg1_utf8, \
         ma_arg1_length, \
         (const char *)(ma_arg1_text), \
-        (SV *)(ma_arg2), \
-        (SV *)(ma_arg3) \
+        (SV *)(ma_arg2) \
     )
 
-#define PERL_THROW_ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND_DIE(ma_arg1_utf8, ma_arg1_length, ma_arg1_text, ma_arg2, ma_arg3) \
-    Perl_throw_die_3_1773( \
+#define PERL_THROW_ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND_DIE(ma_arg1_utf8, ma_arg1_length, ma_arg1_text, ma_arg2) \
+    Perl_throw_die_2_1772( \
         aTHX_ perl_diag_error_object_method_lookup_package_not_found_idx, \
         ma_arg1_utf8, \
         ma_arg1_length, \
         (const char *)(ma_arg1_text), \
-        (SV *)(ma_arg2), \
-        (SV *)(ma_arg3) \
+        (SV *)(ma_arg2) \
     )
 
 #define PERL_THROW_ERROR_CALL_LOOKUP_INHERITED_AUTOLOAD_FORBIDDEN(ma_arg1, ma_arg2_utf8, ma_arg2_length, ma_arg2_text) \
@@ -11327,8 +11325,8 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_SYNTAX) \
     )
 
-#define PERL_WARN_WARNING_SYNTAX_METHOD_LOOKUP_ANCESTOR_PACKAGE_UNAVAILABLE(ma_arg1_size1, ma_arg1_value, ma_arg2_size1, ma_arg2_value, ma_arg3, ma_arg4_size1, ma_arg4_value, ma_arg5) \
-    Perl_throw_ck_warner_5_2097( \
+#define PERL_WARN_WARNING_SYNTAX_METHOD_LOOKUP_ANCESTOR_PACKAGE_UNAVAILABLE(ma_arg1_size1, ma_arg1_value, ma_arg2_size1, ma_arg2_value, ma_arg3, ma_arg4_size1, ma_arg4_value) \
+    Perl_throw_ck_warner_4_2097( \
         aTHX_ perl_diag_warning_syntax_method_lookup_ancestor_package_unavailable_idx, \
         "%.*s", \
         ma_arg1_size1, \
@@ -11340,7 +11338,6 @@ enum perl_diag_selector_domain_id {
         "%.*s", \
         ma_arg4_size1, \
         (const char *)(ma_arg4_value), \
-        (SV *)(ma_arg5), \
         packWARN(WARN_SYNTAX) \
     )
 
@@ -17451,7 +17448,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 63335349be609d9e66600f3ee6b3273d3e730f0c77c701699935ca205852a316 diag_conf.pl
+ * 7e10feb9a4edc8bb386472f87526e307441b9f62acfc4dac03933b8a7a7bb36f diag_conf.pl
  * 4d5ea2c68c07d8b67a01411f57a355fd47b545ebcbbda8b14355c3d7154213fa diag_op_conf.pl
  * 4841107dab278b36b88caf2dc0a5c8e62f1bc2218c5aee6d4a107ed031b6ab93 regen/opcodes
  * ex: set ro ft=c: */

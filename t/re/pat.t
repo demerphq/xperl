@@ -797,6 +797,32 @@ sub run_tests {
     }
 
     {
+        my @warnings;
+        {
+            local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+            my $undef;
+            my $re = qr/$undef/;
+        }
+        is(scalar @warnings, 1,
+           'interpolating an undefined value into a regex warns once');
+    }
+
+    {
+        require Scalar::Util;
+        eval { die "earlier exception\n" };
+        my $earlier_exception = ${^ERROR_OBJ};
+        my @warnings;
+        {
+            local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+            my $undef;
+            my $re = qr/$undef/;
+        }
+        is(Scalar::Util::refaddr(${^ERROR_OBJ}),
+           Scalar::Util::refaddr($earlier_exception),
+           'regex compilation preserves the existing exception object');
+    }
+
+    {
         # see https://github.com/Perl/perl5/issues/12948
         my $string="ABCDEFGHIJKL";
         my $pat= "(.)" x length($string);

@@ -1547,6 +1547,40 @@ Perl_throw_ck_warner_3_2335(pTHX_ UV diag_index,
 }
 
 PERL_STATIC_INLINE void
+Perl_throw_ck_warner_4_2097(pTHX_ UV diag_index,
+    const char *ma_fmt1,
+    int ma_arg1_sv_setpvf_1,
+    const char *ma_arg1_sv_setpvf_2,
+    const char *ma_fmt2,
+    int ma_arg2_sv_setpvf_1,
+    const char *ma_arg2_sv_setpvf_2,
+    SV *ma_arg3,
+    const char *ma_fmt4,
+    int ma_arg4_sv_setpvf_1,
+    const char *ma_arg4_sv_setpvf_2,
+    U32 category)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg1, ma_fmt1, ma_arg1_sv_setpvf_1, ma_arg1_sv_setpvf_2);
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg2, ma_fmt2, ma_arg2_sv_setpvf_1, ma_arg2_sv_setpvf_2);
+
+    SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg3, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg3));
+
+    SV * const tmpl_arg4 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 3,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg4, ma_fmt4, ma_arg4_sv_setpvf_1, ma_arg4_sv_setpvf_2);
+    Perl_diag_ck_warner_sv(aTHX_ diag_index, params_av, category, NULL);
+}
+
+PERL_STATIC_INLINE void
 Perl_throw_ck_warner_4_2180(pTHX_ UV diag_index,
     const char *ma_fmt1,
     int ma_arg1,
@@ -1606,45 +1640,6 @@ Perl_throw_ck_warner_4_2316(pTHX_ UV diag_index,
     SV * const tmpl_arg4 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 3,
         0, perl_diag_selector_invalid);
     sv_setpvf(tmpl_arg4, ma_fmt4, ma_arg4);
-    Perl_diag_ck_warner_sv(aTHX_ diag_index, params_av, category, NULL);
-}
-
-PERL_STATIC_INLINE void
-Perl_throw_ck_warner_5_2097(pTHX_ UV diag_index,
-    const char *ma_fmt1,
-    int ma_arg1_sv_setpvf_1,
-    const char *ma_arg1_sv_setpvf_2,
-    const char *ma_fmt2,
-    int ma_arg2_sv_setpvf_1,
-    const char *ma_arg2_sv_setpvf_2,
-    SV *ma_arg3,
-    const char *ma_fmt4,
-    int ma_arg4_sv_setpvf_1,
-    const char *ma_arg4_sv_setpvf_2,
-    SV *ma_arg5,
-    U32 category)
-{
-    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
-
-    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg1, ma_fmt1, ma_arg1_sv_setpvf_1, ma_arg1_sv_setpvf_2);
-
-    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg2, ma_fmt2, ma_arg2_sv_setpvf_1, ma_arg2_sv_setpvf_2);
-
-    SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg3, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg3));
-
-    SV * const tmpl_arg4 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 3,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg4, ma_fmt4, ma_arg4_sv_setpvf_1, ma_arg4_sv_setpvf_2);
-
-    SV * const tmpl_arg5 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 4,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg5, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg5));
     Perl_diag_ck_warner_sv(aTHX_ diag_index, params_av, category, NULL);
 }
 
@@ -3927,31 +3922,6 @@ Perl_throw_croak_3_1768(pTHX_ UV diag_index,
 }
 
  __attribute__noreturn__ PERL_STATIC_INLINE_NO_RET void
-Perl_throw_croak_3_1773(pTHX_ UV diag_index,
-    int ma_arg1_utf8_flag,
-    UV ma_arg1_len,
-    const char *ma_arg1_pv,
-    SV *ma_arg2,
-    SV *ma_arg3)
-{
-    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
-
-    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg1, "%" UTF8f_QUOTEDPREFIX, UTF8fARG(ma_arg1_utf8_flag, ma_arg1_len, ma_arg1_pv));
-
-    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg2, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg2));
-
-    SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg3, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg3));
-    Perl_diag_croak_sv(aTHX_ diag_index, params_av, NULL);
-    NORETURN_FUNCTION_END;
-}
-
- __attribute__noreturn__ PERL_STATIC_INLINE_NO_RET void
 Perl_throw_croak_3_1775(pTHX_ UV diag_index,
     const char *ma_fmt1,
     int ma_arg1,
@@ -5781,31 +5751,6 @@ Perl_throw_die_2_2043(pTHX_ UV diag_index,
 
     Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
         perl_diag_selector_domain_2043_0_id, ma_arg2);
-    Perl_diag_die_sv(aTHX_ diag_index, params_av, NULL);
-    NORETURN_FUNCTION_END;
-}
-
- __attribute__noreturn__ PERL_STATIC_INLINE_NO_RET void
-Perl_throw_die_3_1773(pTHX_ UV diag_index,
-    int ma_arg1_utf8_flag,
-    UV ma_arg1_len,
-    const char *ma_arg1_pv,
-    SV *ma_arg2,
-    SV *ma_arg3)
-{
-    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
-
-    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg1, "%" UTF8f_QUOTEDPREFIX, UTF8fARG(ma_arg1_utf8_flag, ma_arg1_len, ma_arg1_pv));
-
-    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg2, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg2));
-
-    SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
-        0, perl_diag_selector_invalid);
-    sv_setpvf(tmpl_arg3, "%" SVf_QUOTEDPREFIX, SVfARG(ma_arg3));
     Perl_diag_die_sv(aTHX_ diag_index, params_av, NULL);
     NORETURN_FUNCTION_END;
 }
@@ -7683,7 +7628,7 @@ Perl_throw_warner_9_2620(pTHX_ UV diag_index,
 
 
 /* Generated from:
- * 63335349be609d9e66600f3ee6b3273d3e730f0c77c701699935ca205852a316 diag_conf.pl
+ * 7e10feb9a4edc8bb386472f87526e307441b9f62acfc4dac03933b8a7a7bb36f diag_conf.pl
  * 4d5ea2c68c07d8b67a01411f57a355fd47b545ebcbbda8b14355c3d7154213fa diag_op_conf.pl
  * 4841107dab278b36b88caf2dc0a5c8e62f1bc2218c5aee6d4a107ed031b6ab93 regen/opcodes
  * ex: set ro ft=c: */
