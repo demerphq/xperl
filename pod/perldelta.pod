@@ -850,6 +850,11 @@ switched over to L<isfinite(3)> from Darwin 9 onwards, rather than Mac OS X 10.9
 
 =head1 Internal Changes
 
+=head2 XPerl extension detection
+
+F<perl.h> defines C<XPERL> to C<1>. C and XS extensions can test
+C<#ifdef XPERL> after including the header.
+
 =head2 Experimental XPerl hash storage
 
 Ordinary hashes now use a compact array of two-pointer C<HE> records and
