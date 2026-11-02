@@ -20,6 +20,7 @@ require Exporter;
 use constant IS_PRE_516_PERL => "$]" < 5.016;
 use constant SUPPORTS_CORE_BOOLS => defined &builtin::is_bool;
 use constant SUPPORTS_CORE_CLASS_OBJECTS => defined &builtin::class_object_to_hash;
+use constant SUPPORTS_BLESSED_CLASS_OBJECTS => defined &builtin::is_class_object;
 
 use Carp ();
 
@@ -426,9 +427,6 @@ sub _dump {
         die "Recursion limit of $s->{maxrecurse} exceeded";
     }
 
-    # Class objects have no ordinary Perl reference representation.  Use the
-    # builtin shallow field conversion so they can be dumped and restored
-    # without invoking constructors or methods.
     if (SUPPORTS_CORE_CLASS_OBJECTS && $realtype eq 'OBJECT') {
       $s->{level}++;
       my $hash = builtin::class_object_to_hash($val);
@@ -437,6 +435,20 @@ sub _dump {
              _quote($realpack) . ')';
       $s->{level}--;
       return $out;
+    }
+
+    # Restore field storage around the normal payload dump. Keep one seen
+    # table for references shared between fields and the ordinary referent.
+    my $modern_object = SUPPORTS_BLESSED_CLASS_OBJECTS &&
+                        builtin::is_class_object($val);
+    if ($modern_object) {
+      $s->{level}++;
+      my $modern_fields = builtin::class_object_to_hash($val);
+      $out = 'builtin::class_object_from_hash(' .
+             $s->_dump($modern_fields, "builtin::class_object_to_hash($name)") . ', ' .
+             _quote($realpack) . ', ';
+      $s->{level}--;
+      $no_bless = 1;
     }
 
     # we have a blessed ref
@@ -598,6 +610,8 @@ sub _dump {
     else {
       Carp::croak("Can't handle '$realtype' type");
     }
+
+    $out .= ')' if $modern_object;
 
     if ($realpack and !$no_bless) { # we have a blessed ref
       $out .= ', ' . _quote($realpack) . ' )';
@@ -1029,8 +1043,10 @@ Choose a format that supports the data structures you need to exchange.
 
 For objects created by the experimental C<class> feature, Data::Dumper uses
 the experimental C<builtin::class_object_to_hash> function to get a shallow
-hash of the fields. The dump calls C<builtin::class_object_from_hash> to
-recreate the object without invoking its constructor.
+hash of the fields. The dump calls C<builtin::class_object_from_hash> with
+the fields and the ordinary referent payload to recreate the object without
+invoking its constructor. With C<Purity>, the usual fixup statements can
+restore shared references and cycles between the fields and the payload.
 
 Any references that are the same as one of those passed in will be named
 C<$VAR>I<n> (where I<n> is a numeric suffix), and other duplicate references
