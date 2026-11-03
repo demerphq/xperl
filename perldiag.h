@@ -12591,12 +12591,14 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
-#define PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(ma_reference_type) \
-    Perl_throw_die_1_1172( \
+#define PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(ma_reference_type, ma_observed) \
+    Perl_throw_die_2_2036( \
         aTHX_ perl_diag_error_type_reference_referent_type_mismatch_idx, \
         __FILE__, \
         __LINE__, \
-        ma_reference_type \
+        ma_reference_type, \
+        "%s", \
+        (const char *)(ma_observed) \
     )
 
 #define PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_MATCH_TARGET_POINTER_MISSING() \
@@ -20479,22 +20481,22 @@ enum perl_diag_selector_domain_id {
 #define PERL_PANIC_COND_WAIT_STATUS_ERROR(ma_error) \
     PERL_PANIC_ERROR_INTERNAL_THREADS_CONDITION_API_FAILED_WITH_STATUS("COND_WAIT", ma_error)
 
-#define PERL_THROW_ERROR_TYPE_REFERENCE_ARRAY_REQUIRED() \
-    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_array_2)
+#define PERL_THROW_ERROR_TYPE_REFERENCE_ARRAY_REQUIRED(ma_observed) \
+    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_array_2, ma_observed)
 
-#define PERL_THROW_ERROR_TYPE_REFERENCE_EXPECTED_CODE() \
-    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_code_4)
+#define PERL_THROW_ERROR_TYPE_REFERENCE_EXPECTED_CODE(ma_observed) \
+    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_code_4, ma_observed)
 
-#define PERL_THROW_ERROR_TYPE_REFERENCE_HASH_REQUIRED() \
-    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_hash_3)
+#define PERL_THROW_ERROR_TYPE_REFERENCE_HASH_REQUIRED(ma_observed) \
+    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_hash_3, ma_observed)
 
-#define PERL_THROW_ERROR_TYPE_REFERENCE_SCALAR_REQUIRED() \
-    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_scalar_6)
+#define PERL_THROW_ERROR_TYPE_REFERENCE_SCALAR_REQUIRED(ma_observed) \
+    PERL_THROW_ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH(perl_diag_selector_domain_1172_0_scalar_6, ma_observed)
 
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 523812301ff73f8495e60a49b2edc6ad3b9ece544ee692b0e14f96bad4a20b07 diag_conf.pl
+ * 80e42a5fe1f57a767932c0ba3e27716e8771346e68fa62995d57e44dc011eeb2 diag_conf.pl
  * 6510e6553ea58cc2c5404bc3524e14de99d6b39d5bf4cb3fc3271ba678cf283b diag_op_conf.pl
  * 4841107dab278b36b88caf2dc0a5c8e62f1bc2218c5aee6d4a107ed031b6ab93 regen/opcodes
  * ex: set ro ft=c: */
