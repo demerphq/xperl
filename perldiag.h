@@ -22569,7 +22569,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 4640e93ed15cf90e31eb55c65b820c6f0b399a7f21b5637491a3604365e6fab7 diag_conf.pl
- * 6510e6553ea58cc2c5404bc3524e14de99d6b39d5bf4cb3fc3271ba678cf283b diag_op_conf.pl
+ * 4caec08408bf9d81d5513fc0189a86a4fe11a337a0269c577ed807a3345af8f2 diag_conf.pl
+ * 09d25a7ceacda53be478daf7161c38e4fa489782d4b445926a9856103a0d562f diag_op_conf.pl
  * 4841107dab278b36b88caf2dc0a5c8e62f1bc2218c5aee6d4a107ed031b6ab93 regen/opcodes
  * ex: set ro ft=c: */
