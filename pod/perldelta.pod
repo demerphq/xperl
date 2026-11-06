@@ -1075,6 +1075,12 @@ mismatched comparison of old and new flags.
 
 =item *
 
+XPerl no longer evaluates the boolean overload of a C<$SIG{__DIE__}> handler
+before invoking it. Callable overloaded handlers no longer cause recursive
+exception delivery and a stack overflow.
+
+=item *
+
 XXX
 
 =item *
