@@ -1009,6 +1009,12 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+XPerl no longer evaluates the boolean overload of a C<$SIG{__DIE__}> handler
+before invoking it. Callable overloaded handlers no longer cause recursive
+exception delivery and a stack overflow.
+
+=item *
+
 XXX
 
 =item *
