@@ -1429,6 +1429,45 @@ sub run_tests {
     }
 
     {
+        local $REGMARK;
+        local $REGERROR;
+        for my $verb (qw(MARK FAIL PRUNE COMMIT THEN)) {
+            for my $i (1 .. 3) {
+                my ($matched, $error, $mark);
+                my $ran = eval {
+                    $matched = 'zzz' =~
+                        /\A(?:(*MARK:outer)q|(??{ "(*$verb:in$i)b" })a)/;
+                    ($error, $mark) = ($REGERROR, $REGMARK);
+                    1;
+                };
+                ok($ran, "dynamic $verb failure does not die: $@");
+                ok(!$matched, "dynamic $verb pattern fails");
+                is($error, "in$i", "dynamic $verb name survives cleanup");
+                is($mark, '', "dynamic $verb failure clears REGMARK");
+            }
+        }
+
+        for my $i (1 .. 3) {
+            my ($matched, $error, $mark);
+            $matched = 'zzz' =~
+                /\A(?:(*MARK:outer)q|(??{ "(*MARK:in$i)z" })zz)\z/;
+            ($error, $mark) = ($REGERROR, $REGMARK);
+            ok($matched, 'dynamic marked pattern succeeds');
+            is($error, '', 'successful dynamic pattern clears REGERROR');
+            is($mark, "in$i", 'successful dynamic pattern retains REGMARK');
+
+            # Fail during execution so a missing required literal cannot
+            # bypass the mark and assertion cleanup being exercised.
+            $matched = 'zzz' =~
+                /\A(*MARK:outer)(?=(??{ "(*MARK:in$i)z" }))(?!) /x;
+            ($error, $mark) = ($REGERROR, $REGMARK);
+            ok(!$matched, 'outer pattern fails after successful dynamic assertion');
+            is($error, "in$i", 'dynamic mark survives outer assertion cleanup');
+            is($mark, '', 'outer failure clears REGMARK');
+        }
+    }
+
+    {
         my $message = '\K test';
         my $x;
         $x = "abc.def.ghi.jkl";

@@ -7634,6 +7634,24 @@ bounds of our window into the string.
 
 */
 
+static void
+S_keep_mark_names(pTHX_ regmatch_info *reginfo, SV *sv_commit, SV *sv_yes_mark)
+{
+    regmatch_info_aux_eval *eval_state = reginfo->info_aux_eval;
+
+    if (eval_state) {
+        SV *old_commit = eval_state->sv_commit;
+        SV *old_yes_mark = eval_state->sv_yes_mark;
+
+        /* Inner-pattern cleanup can free the regexp that owns these names.
+         * Retain both before releasing the previous pair, as they can alias. */
+        eval_state->sv_commit = SvREFCNT_inc(sv_commit);
+        eval_state->sv_yes_mark = SvREFCNT_inc(sv_yes_mark);
+        SvREFCNT_dec(old_commit);
+        SvREFCNT_dec(old_yes_mark);
+    }
+}
+
 /* returns -1 on failure, $+[0] on success */
 static SSize_t
 S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
@@ -9672,6 +9690,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
             SET_RECURSE_LOCINPUT("EVAL_postponed_A/B[before]", CUR_EVAL.prev_recurse_locinput);
 
+            S_keep_mark_names(aTHX_ reginfo, sv_commit, sv_yes_mark);
             rex_sv = ST.prev_rex;
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
@@ -9717,6 +9736,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             SET_RECURSE_LOCINPUT("EVAL_postponed_A/B_fail[before]",
                 CUR_EVAL.prev_recurse_locinput);
 
+            S_keep_mark_names(aTHX_ reginfo, sv_commit, sv_yes_mark);
             rex_sv = ST.prev_rex;
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
@@ -12669,6 +12689,8 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
     RXp_SUBLEN(rex) = reginfo->strend - reginfo->strbeg;
 
     eval_state->final_replsv  = NULL; /* the final value of $^R. */
+    eval_state->sv_commit = NULL;
+    eval_state->sv_yes_mark = NULL;
 }
 
 
@@ -12752,6 +12774,8 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
             SvREFCNT_dec(old_rx);
         }
         SvREFCNT_dec(eval_state->final_replsv);
+        SvREFCNT_dec(eval_state->sv_commit);
+        SvREFCNT_dec(eval_state->sv_yes_mark);
     }
 
     PL_regmatch_state = aux->old_regmatch_state;

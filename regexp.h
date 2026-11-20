@@ -825,6 +825,8 @@ typedef struct {
     MAGIC   *pos_magic; /* pos() magic attached to $_ */
     SSize_t pos;        /* the original value of pos() in pos_magic */
     SV   *final_replsv; /* the final value of $^R. */
+    SV     *sv_commit; /* owned names cached across inner-pattern cleanup */
+    SV   *sv_yes_mark;
     U8      pos_flags;  /* flags to be restored; currently only MGf_BYTES*/
     U8   subbeg_flags;  /* flags describing the original subbeg state */
     U8   subvalid_utf8;

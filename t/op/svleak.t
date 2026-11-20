@@ -330,6 +330,28 @@ eleak(4,1,'chr(0x100) =~ /[[:^word:]]/');
 eleak(2,0,'chr(0x100) =~ /\P{Assigned}/');
 leak(2,0,sub { /(??{})/ }, '/(??{})/');
 
+{
+    local ($REGMARK, $REGERROR);
+    my $i = 0;
+    leak(5, 0, sub {
+        ++$i;
+        'zzz' =~ /\A(?:(*MARK:outer)q|(??{ "(*MARK:in$i)b" })a)/;
+    }, 'cached dynamic mark names do not leak after failure');
+
+    leak(5, 0, sub {
+        ++$i;
+        'zzz' =~ /\A(*MARK:outer)(??{ "(*MARK:in$i)z" })zz\z/;
+    }, 'cached dynamic mark names do not leak after success');
+
+    leak(5, 0, sub {
+        ++$i;
+        eval {
+            'zzz' =~ /\A(*MARK:outer)(?=(??{ "(*MARK:in$i)z" }))
+                      (?{ die "abort match\n" })/x;
+        };
+    }, 'cached dynamic mark names do not leak after an exception');
+}
+
 leak(2,0,sub { !$^V }, '[perl #109762] version object in boolean context');
 
 
