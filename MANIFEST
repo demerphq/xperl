@@ -9368,6 +9368,7 @@ t/perf/benchmarks			snippets of benchmarking/profiling code
 t/perf/benchmarks.t			test t/perf/benchmarks syntax
 t/perf/opcount.t			See if optimised subs have the right op counts
 t/perf/optree.t				Test presence of some op optimisations
+t/perf/regcomp.t			Check regex compilation memory use
 t/perf/rng-benchmarks			RNG provider fast-path benchmark snippets
 t/perf/speed.t				See if optimisations are keeping things fast
 t/perf/taint.t				See if optimisations are keeping things fast (taint issues)
@@ -9528,6 +9529,7 @@ t/re/speed_thr.t			ditto under threads
 t/re/stclass_match.t			Test stclass_match shortcut
 t/re/stclass_match_off.t		Test that ${^RE_NO_STCLASS_MATCH}=1 is effective
 t/re/stclass_threads.t			Test if stclass is preserved across threads
+t/re/study.t				Test start classes across subpattern studies
 t/re/subst.t				See if substitution works
 t/re/subst_amp.t			See if $&-related substitution works
 t/re/subst_wamp.t			See if substitution works with $& present

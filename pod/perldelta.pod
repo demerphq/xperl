@@ -934,6 +934,14 @@ threads remain.
 
 =item *
 
+A pattern can use C<(?1)> to run its first capturing group again.  When
+compiling many such calls, Perl used to keep every temporary list of
+possible starting characters.  This could consume excessive memory
+before matching began.  Perl now releases the temporary lists after
+saving the information the enclosing pattern needs.
+
+=item *
+
 A pattern that interpolates variables no longer sets up the regex
 compiler on every match just to find that the pattern has not changed.
 When every interpolated value is a plain string or a C<qr//> object, the

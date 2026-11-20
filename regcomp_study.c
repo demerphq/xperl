@@ -1557,6 +1557,7 @@ Perl_study_chunk(pTHX_
                                    trie optimizations */
 
     scan_frame *frame = NULL;  /* used as part of fake recursion */
+    const SSize_t entry_tmps_floor = PL_tmps_floor;
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
@@ -1565,6 +1566,8 @@ Perl_study_chunk(pTHX_
     Zero(&data_fake, 1, scan_data_t);
 
     if ( depth == 0 ) {
+        /* Restore the temporary floor if compilation croaks inside a frame. */
+        SAVETMPS;
         while (first_non_open && OP(first_non_open) == OPEN)
             first_non_open = regnext(first_non_open);
     }
@@ -2422,6 +2425,8 @@ Perl_study_chunk(pTHX_
                 }
                 RExC_frame_last = newframe;
 
+                newframe->prev_tmps_floor = PL_tmps_floor;
+                PL_tmps_floor = PL_tmps_ix;
                 newframe->next_regnode = regnext(scan);
                 newframe->last_regnode = last;
                 newframe->stopparen = stopparen;
@@ -3916,6 +3921,22 @@ Perl_study_chunk(pTHX_
 
   finish:
     if (frame) {
+        SV * const start_invlist = data && data->start_class
+                                  ? data->start_class->invlist : NULL;
+        SV * const and_invlist = and_withp ? and_withp->invlist : NULL;
+
+        /* Keep the start-class results, but release the scratch inversion
+         * lists from this subpattern.  Repeated (?N) calls must not retain
+         * every temporary from every study of the target group. */
+        SvREFCNT_inc(start_invlist);
+        SvREFCNT_inc(and_invlist);
+        FREETMPS;
+        PL_tmps_floor = frame->prev_tmps_floor;
+        if (start_invlist)
+            sv_2mortal(start_invlist);
+        if (and_invlist)
+            sv_2mortal(and_invlist);
+
         /* we need to unwind recursion. */
         depth = depth - 1;
 
@@ -4044,5 +4065,7 @@ Perl_study_chunk(pTHX_
             RExC_maxlen = min + delta;
     }
     DEBUG_STUDYDATA("post-fin", data, depth, is_inf, min, stopmin, delta);
+    if (depth == 0)
+        PL_tmps_floor = entry_tmps_floor;
     return min;
 }
