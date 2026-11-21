@@ -211,6 +211,22 @@ static void S_setup_eval_state(pTHX_ regmatch_info *const reginfo);
 static void S_cleanup_regmatch_info_aux(pTHX_ void *arg);
 static regmatch_state * S_push_slab(pTHX);
 
+typedef struct {
+    STRLEN offset;
+    bool valid;
+    bool odd;
+} reg_ri_checkpoint;
+
+typedef struct {
+    SV *snapshot;
+    reg_ri_checkpoint gcb;
+    reg_ri_checkpoint wb;
+} reg_ri_cache;
+
+static bool S_reg_ri_odd(pTHX_ SV *sv, const U8 *strbeg,
+                        const U8 *curpos, bool utf8_target,
+                        bool word_break, WB_enum previous);
+
 enum {
     /* The original subbeg state existed before we pointed RXp_SUBBEG at the
      * current string for /(?{...})/. */
@@ -1130,6 +1146,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, SV *sv, const char * const strbeg,
     reginfo->intuit = 1;
     reginfo->prog = NULL;
     reginfo->sv = NULL;
+    reginfo->boundary_sv = sv;
     reginfo->warned = false;
 
     if (utf8_target) {
@@ -3239,7 +3256,8 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
                                               (U8*) reginfo->strbeg,
                                               (U8*) s,
                                               (U8*) reginfo->strend,
-                                               0 /* target not utf8 */ ))
+                                               0 /* target not utf8 */,
+                                               reginfo->boundary_sv ))
                         && (reginfo->intuit || regtry(reginfo, &s)))
                     {
                         goto got_it;
@@ -3356,7 +3374,8 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
                                                   after,
                                                   (U8*) reginfo->strbeg,
                                                   (U8*) s,
-                                                  1 /* target is utf8 */ ))
+                                                  1 /* target is utf8 */,
+                                                  reginfo->boundary_sv ))
                         && (reginfo->intuit || regtry(reginfo, &s)))
                     {
                         goto got_it;
@@ -3441,7 +3460,8 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
                                               (U8*) reginfo->strbeg,
                                               (U8*) s,
                                               (U8*) reginfo->strend,
-                                              1 /* target is utf8 */ ))
+                                              1 /* target is utf8 */,
+                                              reginfo->boundary_sv ))
                         && (reginfo->intuit || regtry(reginfo, &s)))
                     {
                         goto got_it;
@@ -4370,6 +4390,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->strbeg = strbeg;
     reginfo->strend = strend;
     reginfo->is_utf8_target = cBOOL(utf8_target);
+    reginfo->boundary_sv = sv;
 
     if (prog->intflags & PREGf_GPOS_SEEN) {
         MAGIC *mg;
@@ -6001,7 +6022,7 @@ S_test_EXACTISH_ST(const char * loc,
 }
 
 static bool
-S_isGCB(pTHX_ const GCB_enum before, const GCB_enum after, const U8 * const strbeg, const U8 * const curpos, const bool utf8_target)
+S_isGCB(pTHX_ const GCB_enum before, const GCB_enum after, const U8 * const strbeg, const U8 * const curpos, const bool utf8_target, SV *sv)
 {
     PERL_ARGS_ASSERT_ISGCB;
 
@@ -6038,20 +6059,15 @@ S_isGCB(pTHX_ const GCB_enum before, const GCB_enum after, const U8 * const strb
             matched = isGCB_InCB_Linker(prev);
             break;
 
-          case GCB_various_then_RI_v_RI: ;
-            int RI_count;
+          case GCB_various_then_RI_v_RI:
 
             /* Do not break within emoji flag sequences. That is, do not break
              * between regional indicator (RI) symbols if there is an odd
              * number of RI characters before the break point.
              *  GB12   sot (RI RI)* RI × RI
              *  GB13 [^RI] (RI RI)* RI × RI */
-            RI_count = 1;
-            while (isGCB_RI(backup_one_GCB(strbeg, &prev_pos, utf8_target))) {
-                RI_count++;
-            }
-
-            matched = RI_count % 2 == 1;
+            matched = S_reg_ri_odd(aTHX_ sv, strbeg, curpos,
+                                   utf8_target, false, WB_UNKNOWN);
             break;
 
 #if defined(isGCB_E_Base) && defined(isGCB_E_Base_GAZ)
@@ -6876,7 +6892,8 @@ S_isWB(pTHX_ WB_enum previous,
              const U8 * const strbeg,
              const U8 * const curpos,
              const U8 * const strend,
-             const bool utf8_target)
+             const bool utf8_target,
+             SV *sv)
 {
     PERL_ARGS_ASSERT_ISWB;
 
@@ -6982,23 +6999,15 @@ S_isWB(pTHX_ WB_enum previous,
                                                           utf8_target));
             break;
 
-          case WB_various_then_RI_v_RI: ;
-            int RI_count;
+          case WB_various_then_RI_v_RI:
 
             /* Do not break within emoji flag sequences. That is, do not break
              * between regional indicator (RI) symbols if there is an odd
              * number of RI characters before the break point.
              * WB15   sot    (RI RI)* RI × RI
              * WB16  [^RI] (RI RI)* RI × RI */
-            RI_count = 1;
-            while (isWB_RI(backup_one_WB_but_over_Extend_FO(&previous, strbeg,
-                                                            &prev_pos,
-                                                            utf8_target)))
-            {
-                RI_count++;
-            }
-
-            matched = RI_count % 2 == 1;
+            matched = S_reg_ri_odd(aTHX_ sv, strbeg, prev_pos,
+                                   utf8_target, true, previous);
             break;
 
           default:
@@ -7398,6 +7407,180 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
     return (REGEXP*)ret;
 }
 
+
+/* Many flag emoji use a pair of Regional Indicator (RI) letters.  In a run
+ * of these letters, \X groups the first two, the next two, and so on.  To
+ * decide whether a pair ends here, we only need to know whether the number
+ * of preceding letters in the run is odd or even.  Counting from the start
+ * of the run for every match makes /\X/g quadratic.
+ *
+ * Keep a checkpoint on the subject, like pos(), so the next /g or /gc call
+ * can reuse it.  Moving pos() does not change the letters.  Allocate the
+ * checkpoints only when checking a boundary between two indicators.
+ * Grapheme and word boundaries need separate checkpoints because the word
+ * rule skips intervening Extend, Format and ZWJ characters.  The storage
+ * stays fixed as the string grows.
+ *
+ * An XS setter can overwrite a string at the same address without calling
+ * set-magic.  Hold a copy-on-write (COW) reference to the buffer we counted.
+ * A normal write must then detach the subject, and the old address cannot
+ * be reused while we hold it.  Set-magic normally releases the snapshot.
+ * Otherwise the next lookup sees that the subject has a different buffer.
+ * Taking the snapshot shares the bytes.  A later write may have to copy
+ * the whole string.
+ *
+ * The matcher already holds pointers into the subject, so we can only
+ * share a buffer that supports COW without moving it.  For externally
+ * borrowed buffers (non-COW with LEN == 0) and owned buffers without spare
+ * COW space, count backwards as before.  Get-magical subjects and builds
+ * without COW use that scan too.  Thread clones start with an empty cache.
+ * Freeing the subject releases its checkpoints and snapshot. */
+#ifdef PERL_COPY_ON_WRITE
+static int
+S_reg_ri_cache_clear(pTHX_ SV *sv, MAGIC *mg)
+{
+    PERL_UNUSED_ARG(sv);
+
+    if (mg->mg_ptr) {
+        reg_ri_cache *cache = (reg_ri_cache *) mg->mg_ptr;
+        SV *snapshot = cache->snapshot;
+
+        Safefree(mg->mg_ptr);
+        mg->mg_ptr = NULL;
+        SvREFCNT_dec(snapshot);
+    }
+    return 0;
+}
+
+static int
+S_reg_ri_cache_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(param);
+
+    /* The clone must not free or reuse the source interpreter's cache. */
+    mg->mg_ptr = NULL;
+    return 0;
+}
+
+static const MGVTBL S_reg_ri_cache_vtbl = {
+    NULL, S_reg_ri_cache_clear, NULL, S_reg_ri_cache_clear,
+    S_reg_ri_cache_clear, NULL, S_reg_ri_cache_dup, NULL
+};
+#endif
+
+static bool
+S_reg_ri_odd(pTHX_ SV *sv, const U8 *strbeg, const U8 *curpos,
+             bool utf8_target, bool word_break, WB_enum previous)
+{
+    reg_ri_checkpoint *checkpoint = NULL;
+    const STRLEN offset = curpos - strbeg;
+    U8 *p;
+    bool odd;
+    WB_enum prev;
+
+    /* Only cache the buffer the matcher is reading.  Get-magic can supply
+     * a different string on the next fetch. */
+#ifdef PERL_COPY_ON_WRITE
+    if (sv && utf8_target && SvPOK(sv) && !SvGMAGICAL(sv)
+        && (const U8 *) SvPVX_const(sv) == strbeg)
+    {
+        MAGIC *mg = SvMAGICAL(sv)
+            ? mg_findext(sv, PERL_MAGIC_regex_boundary, &S_reg_ri_cache_vtbl)
+            : NULL;
+        reg_ri_cache *cache = mg ? (reg_ri_cache *) mg->mg_ptr : NULL;
+
+        /* Encoding conversions can change the length or UTF-8 flag without
+         * changing the buffer address, so check those as well. */
+        if (cache && cache->snapshot
+            && (SvPVX_const(cache->snapshot) != SvPVX_const(sv)
+                || SvCUR(cache->snapshot) != SvCUR(sv)
+                || SvUTF8(cache->snapshot) != SvUTF8(sv)
+                || !SvIsCOW(sv)))
+        {
+            S_reg_ri_cache_clear(aTHX_ sv, mg);
+            cache = NULL;
+        }
+
+        if ((!cache || !cache->snapshot) && !SvCANCOW(sv))
+            goto uncached;
+
+        if (!mg) {
+            mg = sv_magicext(sv, NULL, PERL_MAGIC_regex_boundary,
+                             &S_reg_ri_cache_vtbl, NULL, 0);
+            mg->mg_flags |= MGf_DUP;
+        }
+        if (!cache) {
+            Newxz(cache, 1, reg_ri_cache);
+            mg->mg_ptr = (char *) cache;
+        }
+        if (!cache->snapshot) {
+            cache->snapshot = Perl_sv_setsv_cow(aTHX_ NULL, sv);
+        }
+
+        checkpoint = word_break ? &cache->wb : &cache->gcb;
+    }
+
+  uncached:
+#else
+    PERL_UNUSED_ARG(sv);
+#endif
+
+    /* Backtracking can visit an earlier boundary in the cached RI run.
+     * Compare byte distances to estimate whether subtracting the intervening
+     * RIs costs less than recounting the prefix. */
+    if (checkpoint && checkpoint->valid
+        && checkpoint->offset > offset
+        && checkpoint->offset - offset <= offset)
+    {
+        p = (U8 *) strbeg + checkpoint->offset;
+        odd = checkpoint->odd;
+        prev = WB_UNKNOWN;
+        while (p > curpos) {
+            bool ri;
+
+            odd = !odd;
+            ri = word_break
+                ? isWB_RI(backup_one_WB_but_over_Extend_FO(&prev, strbeg,
+                                                           &p, utf8_target))
+                : isGCB_RI(backup_one_GCB(strbeg, &p, utf8_target));
+            if (!ri)
+                break;
+            if (p == curpos)
+                goto found;
+        }
+    }
+
+    p = (U8 *) curpos;
+    odd = false;
+    prev = previous;
+    for (;;) {
+        bool ri;
+
+        /* Parity at p includes the RI immediately before p. */
+        if (checkpoint && checkpoint->valid
+            && p == strbeg + checkpoint->offset)
+        {
+            odd ^= checkpoint->odd;
+            break;
+        }
+        odd = !odd;
+        ri = word_break
+            ? isWB_RI(backup_one_WB_but_over_Extend_FO(&prev, strbeg,
+                                                       &p, utf8_target))
+            : isGCB_RI(backup_one_GCB(strbeg, &p, utf8_target));
+        if (!ri)
+            break;
+    }
+
+  found:
+    if (checkpoint) {
+        checkpoint->offset = offset;
+        checkpoint->odd = odd;
+        checkpoint->valid = true;
+    }
+    return odd;
+}
 
 /* Macros for regmatch(), using its internal variables */
 #define NEXTCHR_EOS -10 /* nextchr has fallen off the end */
@@ -8721,7 +8904,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                                                         (U8*) reginfo->strend),
                                           (U8*) reginfo->strbeg,
                                           (U8*) locinput,
-                                          utf8_target);
+                                          utf8_target,
+                                          reginfo->boundary_sv);
                         }
                         break;
 
@@ -8782,7 +8966,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                                           (U8*) reginfo->strbeg,
                                           (U8*) locinput,
                                           (U8*) reginfo->strend,
-                                          utf8_target);
+                                          utf8_target,
+                                          reginfo->boundary_sv);
                         }
                         break;
                 }
@@ -8856,7 +9041,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                                          (U8*) reginfo->strbeg,
                                          (U8*) locinput,
                                          (U8*) reginfo->strend,
-                                         utf8_target);
+                                         utf8_target,
+                                         reginfo->boundary_sv);
                         }
                         break;
                 }
@@ -9261,7 +9447,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                                                          (U8*) reginfo->strend);
                     if (isGCB(prev_gcb, cur_gcb,
                               (U8*) reginfo->strbeg, (U8*) locinput,
-                              utf8_target))
+                              utf8_target, reginfo->boundary_sv))
                     {
                         break;
                     }
@@ -12914,7 +13100,7 @@ Perl_is_grapheme(pTHX_ const U8 * strbeg, const U8 * s, const U8 * strend, const
 
     /* And check that is a grapheme boundary */
     if (! isGCB(prev_cp_gcb_val, cp_gcb_val, strbeg, s,
-                true /* is UTF-8 encoded */ ))
+                true /* is UTF-8 encoded */, NULL ))
     {
         return false;
     }
@@ -12929,7 +13115,7 @@ Perl_is_grapheme(pTHX_ const U8 * strbeg, const U8 * s, const U8 * strend, const
         next_cp_gcb_val = getGCB_VAL_UTF8(s, strend);
     }
 
-    return isGCB(cp_gcb_val, next_cp_gcb_val, strbeg, s, true);
+    return isGCB(cp_gcb_val, next_cp_gcb_val, strbeg, s, true, NULL);
 }
 
 /*

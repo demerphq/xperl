@@ -1683,6 +1683,8 @@ will be lost.
  :  PERL_MAGIC_symtab         (none)          Extra data for symbol
                                               tables
  <  PERL_MAGIC_backref        vtbl_backref    For weak ref data
+ =  PERL_MAGIC_regex_boundary (none)          Cached Unicode regex
+                                              boundary context
  @  PERL_MAGIC_arylen_p       (none)          To move arylen out of
                                               XPVAV
  B  PERL_MAGIC_bm             vtbl_regexp     Boyer-Moore
@@ -1776,6 +1778,7 @@ will be lost.
 =for apidoc_item ||PERL_MAGIC_qr
 =for apidoc_item ||PERL_MAGIC_regdata
 =for apidoc_item ||PERL_MAGIC_regdatum
+=for apidoc_item ||PERL_MAGIC_regex_boundary
 =for apidoc_item ||PERL_MAGIC_regex_capture
 =for apidoc_item ||PERL_MAGIC_regex_global
 =for apidoc_item ||PERL_MAGIC_rhash

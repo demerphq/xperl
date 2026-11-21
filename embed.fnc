@@ -7037,7 +7037,8 @@ ERS	|bool	|isGCB		|const GCB_enum before			\
 				|const GCB_enum after			\
 				|SPTR const U8 * const strbeg		\
 				|MPTR const U8 * const curpos		\
-				|const bool utf8_target
+				|const bool utf8_target 		\
+				|NULLOK SV *sv
 ERS	|bool	|isLB		|LB_enum before 			\
 				|LB_enum after				\
 				|SPTR const U8 * const strbeg		\
@@ -7056,7 +7057,8 @@ ERS	|bool	|isWB		|WB_enum previous			\
 				|SPTR const U8 * const strbeg		\
 				|MPTR const U8 * const curpos		\
 				|EPTRgt const U8 * const strend 	\
-				|const bool utf8_target
+				|const bool utf8_target 		\
+				|NULLOK SV *sv
 ERST	|I32	|reg_check_named_buff_matched				\
 				|NN const regexp *rex			\
 				|NN const regnode *scan

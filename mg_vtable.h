@@ -20,6 +20,7 @@
 #define PERL_MAGIC_pos            '.' /* pos() lvalue */
 #define PERL_MAGIC_symtab         ':' /* Extra data for symbol tables */
 #define PERL_MAGIC_backref        '<' /* For weak ref data */
+#define PERL_MAGIC_regex_boundary '=' /* Cached Unicode regex boundary context */
 #define PERL_MAGIC_arylen_p       '@' /* To move arylen out of XPVAV */
 #define PERL_MAGIC_bm             'B' /* Boyer-Moore (fast string search) */
 #define PERL_MAGIC_overload_table 'c' /* Holds overload table (AMT) on stash */

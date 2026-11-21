@@ -144,6 +144,10 @@ my %mg =
      regex_capture => { char => '!', vtable => 'regcapture', value_magic => 1,
                         readonly_acceptable => 1,
                         desc => 'Validity of borrowed regex captures' },
+     # Uppercase keys are copied as lowercase element magic by mg_copy().
+     regex_boundary => { char => '=', value_magic => 1,
+                         readonly_acceptable => 1,
+                         desc => 'Cached Unicode regex boundary context' },
      hints => { char => 'H', vtable => 'hints', desc => '%^H hash' },
      hintselem => { char => 'h', vtable => 'hintselem',
                     desc => '%^H hash element' },

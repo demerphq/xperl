@@ -934,6 +934,19 @@ threads remain.
 
 =item *
 
+Many flag emoji consist of two Regional Indicator letters.  A forward
+scan over a run of these letters with C<\X>, C<\b{gcb}> or C<\b{wb}>
+now takes linear time when Perl can share the subject's buffer using
+copy-on-write (COW).  Previously, Perl counted back to the start of
+the run at every boundary.
+
+Perl still counts backwards for buffers borrowed outside its COW
+mechanism, owned buffers without spare COW space, and builds without
+COW.  It also uses the original scan for a scalar with get-magic,
+which can supply a different string on each fetch.
+
+=item *
+
 A pattern can use C<(?1)> to run its first capturing group again.  When
 compiling many such calls, Perl used to keep every temporary list of
 possible starting characters.  This could consume excessive memory

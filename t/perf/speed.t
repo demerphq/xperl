@@ -24,7 +24,7 @@ use 5.010;
 
 $| = 1;
 
-plan tests => 4;
+plan tests => 7;
 
 watchdog(60);
 
@@ -71,6 +71,20 @@ SKIP: {
     my $count = 0;
     ++$count while $s =~ /(.)/g;
     is($count, 2_000_000, 'scalar /g on a non-COW subject');
+}
+
+SKIP: {
+    skip "PERL_NO_COW", 3 if $Config{ccflags} =~ /PERL_NO_COW/;
+
+    my $s = "\x{1F1E6}" x 64_000;
+    my $count = () = $s =~ /\X/g;
+    is($count, 32_000, 'grapheme clusters in a long RI run');
+
+    $count = () = $s =~ /\b{gcb}/g;
+    is($count, 32_001, 'grapheme boundaries in a long RI run');
+
+    $count = () = $s =~ /\b{wb}/g;
+    is($count, 32_001, 'word boundaries in a long RI run');
 }
 
 watchdog(0);

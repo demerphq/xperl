@@ -120,6 +120,20 @@ sv_magic_mycopy_count(SV *rsv)
         RETVAL
 
 int
+mg_copy_count(SV *rsv)
+    CODE:
+        RETVAL = mg_copy(SvRV(rsv), sv_2mortal(newSV(0)), NULL, 0);
+    OUTPUT:
+        RETVAL
+
+bool
+has_regex_boundary_cache(SV *sv)
+    CODE:
+        RETVAL = SvMAGICAL(sv) && mg_find(sv, PERL_MAGIC_regex_boundary);
+    OUTPUT:
+        RETVAL
+
+int
 my_av_store(SV *rsv, IV i, SV *sv)
     CODE:
         if (av_store((AV*)SvRV(rsv), i, sv)) {

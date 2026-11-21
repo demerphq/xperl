@@ -866,6 +866,7 @@ typedef struct {
     char *strend;        /* one byte beyond last char of match string */
     char *till;          /* matches shorter than this fail (see minlen arg) */
     SV *sv;              /* the SV string currently being matched */
+    SV *boundary_sv;     /* subject owning Unicode boundary checkpoints */
     char *ganch;         /* position of \G anchor */
     char *cutpoint;      /* (*COMMIT) position (if any) */
     char *stclass_end;   /* find_byclass sets, used by re_stclass_match */

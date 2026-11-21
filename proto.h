@@ -18834,7 +18834,7 @@ S_isFOO_utf8_lc(pTHX_ const U8 classnum, const U8 *character, const U8 *e)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
-S_isGCB(pTHX_ const GCB_enum before, const GCB_enum after, const U8 * const strbeg, const U8 * const curpos, const bool utf8_target)
+S_isGCB(pTHX_ const GCB_enum before, const GCB_enum after, const U8 * const strbeg, const U8 * const curpos, const bool utf8_target, SV *sv)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
@@ -18854,7 +18854,7 @@ S_isSB(pTHX_ SB_enum before, SB_enum after, const U8 * const strbeg, const U8 * 
         Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static bool
-S_isWB(pTHX_ WB_enum previous, WB_enum before, WB_enum after, const U8 * const strbeg, const U8 * const curpos, const U8 * const strend, const bool utf8_target)
+S_isWB(pTHX_ WB_enum previous, WB_enum before, WB_enum after, const U8 * const strbeg, const U8 * const curpos, const U8 * const strend, const bool utf8_target, SV *sv)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_4)
         Perl_attribute_nonnull(pTHX_5)

@@ -2528,10 +2528,10 @@
 #     define foldEQ_latin1_s2_folded(a,b,c)     S_foldEQ_latin1_s2_folded(aTHX_ a,b,c)
 #     define isFOO_lc(a,b)                      S_isFOO_lc(aTHX_ a,b)
 #     define isFOO_utf8_lc(a,b,c)               S_isFOO_utf8_lc(aTHX_ a,b,c)
-#     define isGCB(a,b,c,d,e)                   S_isGCB(aTHX_ a,b,c,d,e)
+#     define isGCB(a,b,c,d,e,f)                 S_isGCB(aTHX_ a,b,c,d,e,f)
 #     define isLB(a,b,c,d,e,f)                  S_isLB(aTHX_ a,b,c,d,e,f)
 #     define isSB(a,b,c,d,e,f)                  S_isSB(aTHX_ a,b,c,d,e,f)
-#     define isWB(a,b,c,d,e,f,g)                S_isWB(aTHX_ a,b,c,d,e,f,g)
+#     define isWB(a,b,c,d,e,f,g,h)              S_isWB(aTHX_ a,b,c,d,e,f,g,h)
 #     define re_stclass_match(a,b,c,d,e,f,g)    S_re_stclass_match(aTHX_ a,b,c,d,e,f,g)
 #     define reg_check_named_buff_matched       S_reg_check_named_buff_matched
 #     define regcp_restore(a,b,c)               S_regcp_restore(aTHX_ a,b,c comma_aDEPTH)
