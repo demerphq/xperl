@@ -15780,8 +15780,8 @@ S_handle_user_defined_property(pTHX_
     return running_definition;
 }
 
-/* As explained below, certain operations need to take place in the first
- * thread created.  These macros switch contexts */
+/* Switch to the interpreter that owns the property cache when creating
+ * values that the cache will keep. */
 #  ifdef USE_ITHREADS
 #    define DECLARATION_FOR_GLOBAL_CONTEXT                                  \
                                         PerlInterpreter * save_aTHX = aTHX;
@@ -16650,27 +16650,14 @@ S_parse_uniprop_string(pTHX_
                                           non_pkg_begin != 0);
             sv_catsv(key, fq_name);
 
-            /* We only call the sub once throughout the life of the program
-             * (with the /i, non-/i exception noted above).  That means the
-             * hash must be global and accessible to all threads.  It is
-             * created at program start-up, before any threads are created, so
-             * is accessible to all children.  But this creates some
-             * complications.
+            /* Each independently constructed interpreter owns a cache.  Its
+             * thread clones share the cache so they get the same definition
+             * for each property and /i setting.
              *
-             * 1) The keys can't be shared, or else problems arise; sharing is
-             *    turned off at hash creation time
-             * 2) All SVs in it are there for the remainder of the life of the
-             *    program, and must be created in the same interpreter context
-             *    as the hash, or else they will be freed from the wrong pool
-             *    at global destruction time.  This is handled by switching to
-             *    the hash's context to create each SV going into it, and then
-             *    immediately switching back
-             * 3) All accesses to the hash must be controlled by a mutex, to
-             *    prevent two threads from getting an unstable state should
-             *    they simultaneously be accessing it.  The code below is
-             *    crafted so that the mutex is locked whenever there is an
-             *    access and unlocked only when the next stable state is
-             *    achieved.
+             * The hash has key sharing disabled.  Allocate the SVs it keeps
+             * in the interpreter that owns the hash so it can free them from
+             * the right pool.  Hold the mutex while reading or updating an
+             * entry so other threads see a consistent value.
              *
              * The hash stores valid property definitions and temporary
              * placeholders for definitions being expanded.  Failed

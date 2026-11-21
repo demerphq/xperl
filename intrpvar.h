@@ -1226,6 +1226,13 @@ PERLVARI(I, fork_table, struct perl_fork_table *, NULL)
  * moves to a new generation, so the records it inherits are inert. */
 PERLVARI(I, fork_generation, UV, 1)
 
+/* Independent interpreters have separate property definitions.  Clones share
+ * the cache and allocate its entries in the owning interpreter. */
+PERLVARI(I, user_def_props, HV *, NULL)
+#ifdef USE_ITHREADS
+PERLVAR(I, user_def_props_aTHX, PerlInterpreter *)
+#endif
+
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
 

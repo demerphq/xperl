@@ -2464,6 +2464,14 @@ C<xa>. [GH #25083]
 
 =item *
 
+Independent embedded interpreters now keep separate caches of user-defined
+Unicode properties.  Previously, constructing another interpreter could
+cause a regular expression to use the other interpreter's property
+definition, or access freed memory after that interpreter was destroyed.
+Threads cloned from an interpreter continue to share its property cache.
+
+=item *
+
 Named regex control verbs inside C<(??{ })> patterns could leave cached
 names referring to freed scalars after the inner pattern was cleaned up.
 This could corrupt C<$REGERROR> or C<$REGMARK>, or cause a crash.  The

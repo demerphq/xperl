@@ -17801,6 +17801,8 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_regmatch_slab	= NULL;
     PL_reg_curpm	= NULL;
     PL_re_superlinear_cache_delay = proto_perl->Ire_superlinear_cache_delay;
+    PL_user_def_props = proto_perl->Iuser_def_props;
+    PL_user_def_props_aTHX = proto_perl->Iuser_def_props_aTHX;
 
     PL_sub_generation	= proto_perl->Isub_generation;
 

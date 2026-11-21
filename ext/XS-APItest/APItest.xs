@@ -1213,6 +1213,8 @@ INCLUDE: APItest_optree_multicall.xs
 
 INCLUDE: APItest_runtime_helpers.xs
 
+INCLUDE: APItest_embedding.xs
+
 INCLUDE: APItest_runtime_utils.xs
 
 INCLUDE: APItest_perlio.xs
