@@ -1374,6 +1374,11 @@ Core callers now refresh their context pointers after cleanup.
 
 =item *
 
+Compiling an unfinished C<multi> group now fails cleanly when the package
+that owns the declared name was deleted while the group was being compiled.
+
+=item *
+
 Class methods now distinguish separate declarations that reuse a package
 name, including composed role methods and objects cloned into a thread.
 Objects retain the field layout of their declared superclass when that
