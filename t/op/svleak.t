@@ -797,4 +797,29 @@ package GH16197 {
         'diagnostic snapshots do not leak when tied-value FETCH dies'
     );
 }
+
+{
+    use feature q{dispatch_on};
+    my $record = { status => "ok", extra => 1, more => 2 };
+    leak(
+        5, 0,
+        sub {
+            dispatch ($record) {
+                on ({ status => "ok", %rest }) { scalar keys %rest }
+            }
+        },
+        q{a dispatch hash rest capture does not leak its copied keys}
+    );
+
+    my $pairs = [ "head", extra => 1, more => 2 ];
+    leak(
+        5, 0,
+        sub {
+            dispatch ($pairs) {
+                on ([ "head", %rest ]) { scalar keys %rest }
+            }
+        },
+        q{a dispatch hash capture of list pairs does not leak its keys}
+    );
+}
 done_testing();
