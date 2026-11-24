@@ -2303,6 +2303,14 @@ Perl skips queued C<UNITCHECK> and C<CHECK> blocks when the main program
 fails to compile. An explicit C<exit> during compilation retains the existing
 behavior of running those blocks.
 
+=item *
+
+An alternation containing an all-empty group could lose later enclosing
+alternatives during compilation.  For example,
+C<a(?:|(?:)(?:))|\N> missed C<b> or skipped the leftmost match in C<xa>.
+Collapsing the empty group now preserves the enclosing alternatives.
+
+
 =back
 
 =head1 Known Problems
