@@ -6874,14 +6874,13 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     assert(s != NULL);
 
                     if (isrel) {
-                        num = RExC_npar - num;
+                        num = RExC_logical_npar - num;
                         if (num < 1)
                             PERL_THROW_ERROR_REGEXP_GROUP_BACKREFERENCE_RELATIVE_TARGET_UNAVAILABLE(
                                 UTF, PERL_REPORT_LOCATION_BEFORE_LENGTH(RExC_parse), sI,
                                 UTF, PERL_REPORT_LOCATION_AFTER_LENGTH(RExC_parse),
                                 PERL_REPORT_LOCATION_AFTER_START(RExC_parse));
                     }
-                    else
                     if (num < RExC_logical_npar) {
                         num = RExC_logical_to_parno[num];
                     }
