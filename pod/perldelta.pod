@@ -431,6 +431,12 @@ A C<(*THEN)> in an alternation that was optimized into a trie failed the
 whole match instead of trying the next alternative, so
 C<< "abd" =~ /a(*THEN)bc|abd/ >> did not match.  [GH #12737]
 
+=item *
+
+Numbered capture conditions and numbered recursion conditions now use
+logical capture numbers across branch-reset alternatives. Named recursion
+conditions continue to distinguish the individual named definitions.
+
 =back
 
 =head1 Known Problems
