@@ -2306,6 +2306,16 @@ Perl skips queued C<UNITCHECK> and C<CHECK> blocks when the main program
 fails to compile. An explicit C<exit> during compilation retains the existing
 behavior of running those blocks.
 
+=item *
+
+A lookbehind containing an atomic group could succeed or fail incorrectly
+depending on earlier matches.  The assertion must always end at the
+position where it was entered.
+
+The matcher now preserves that position across atomic groups, so an
+earlier match cannot change the lookbehind result.  [GH #25081]
+
+
 =back
 
 =head1 Known Problems
