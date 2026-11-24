@@ -38,6 +38,10 @@ my @tests=(
   '${big}y' => '/^$big(?:(?:|)|)y/',
   '${big}y' => '/^$big(?:|)*y/',
   '${big}y' => '/^$big(?:|a)y/',
+  # A branch led by an empty group still joins a trie as an empty word
+  # when the node after the group cannot join it.
+  '5' => 'ab|(?:)\\d|cd',
+  'CD' => 'ab|(?:)(?i:cd)|ef',
 );
 while (@tests) {
     my ($str,$pat)=splice @tests,0,2;

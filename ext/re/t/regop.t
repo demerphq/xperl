@@ -87,7 +87,7 @@ PROG
 # reason ends at its first colon, so it cannot contain one.
 # If you add a test make sure you update $NUM_SECTS
 # the commented output is just for legacy/debugging purposes
-BEGIN{ $NUM_SECTS= 32 }
+BEGIN{ $NUM_SECTS= 34 }
 
 __END__
 #Compiling REx "X(A|[B]Q||C|D)Y"
@@ -503,4 +503,22 @@ CLOSE1
 # An alternation with a non-empty branch keeps its branches
 #Compiling REx "^xxxxxxxx...(?:|a)y"
 BRANCHJ
+%MATCHED%
+---
+#Compiling REx "ab|(?:)\d|cd"
+# Match the trace, as static DEBUGGING builds dump the final program
+# without the trie details.
+1:TRIE-EXACT(JUMP)
+<ab>
+<> (8)
+<cd>
+POSIXU[\d]
+%MATCHED%
+---
+#Compiling REx "ab|(?:)(?i:cd)|ef"
+1:TRIE-EXACT(JUMP)
+<ab>
+<> (8)
+<ef>
+EXACTFU <cd>
 %MATCHED%
