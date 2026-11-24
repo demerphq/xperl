@@ -3769,7 +3769,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                 RExC_seen_zerolen++;
                 alpha_counted_zerolen = true;
-                RExC_in_lookaround = true;
+                /* (*atomic:...) gets here too, but is not a lookaround;
+                 * it is (?>...) spelled out, and like it allows \K. */
+                if (paren != 't')
+                    RExC_in_lookaround = true;
                 RExC_seen |= seen_flag_set;
 
                 RExC_parse_set(start_arg);
@@ -4872,8 +4875,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
             /* If parsing (*atomic:...) counted the group as zero-length,
              * that would disable the isall optimisation.  The group is
-             * gone, so take the count back.  (The lookaround marking it
-             * also made is undone when this function returns.) */
+             * gone, so take the count back. */
             if (alpha_counted_zerolen)
                 RExC_seen_zerolen--;
         }
