@@ -2349,6 +2349,17 @@ Quantified C<\R> now keeps CRLF pairs intact during backtracking. It
 could previously split a pair and allow a match that should fail.
 [GH #25085]
 
+=item *
+
+Overlapping Unicode case folds could make the calculated minimum input
+length too large.  Lookbehind and trie checks could then reject valid
+case-insensitive matches.
+
+The optimizer now considers competing fold combinations to find the
+shortest possible input, and uses that calculation consistently for
+literal and trie length bounds.  [GH #25086]
+
+
 =back
 
 =head1 Known Problems
