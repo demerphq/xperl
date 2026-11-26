@@ -2758,6 +2758,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_ITERATOR_GENERATOR_CANNOT_RESUME_FAILED",                             1053,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE",                         1127,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER",                                  1129,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED",                         2803,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION",                        1068,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT",                         1128,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN",                         1119,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -3398,6 +3399,11 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_SYSTEM_SIGNAL_HANDLER_MISSING",                                       2676,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 738,   1,  782,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "formatting helper",  "formatting helper; not an instance",                               "explicit catalog class",                FALSE, FALSE },
     { "ERROR_SYSTEM_SIGNAL_KILL_PROCESS_ID_NOT_NUMERIC",                           1044,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_SYSTEM_SIGNAL_KILL_SIGNAL_NAME_UNKNOWN",                              1689,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   38,   1,   38,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_SYSTEM_SIGNAL_LOCALIZATION_BLOCK_FAILED",                             2800,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_SYSTEM_SIGNAL_LOCALIZATION_READ_FAILED",                              2798,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_SYSTEM_SIGNAL_LOCALIZATION_REINSTALL_FAILED",                         2802,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_SYSTEM_SIGNAL_LOCALIZATION_RESTORE_FAILED",                           2799,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_SYSTEM_SIGNAL_LOCALIZATION_ROLLBACK_FAILED",                          2801,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_SYSTEM_SIGNAL_PENDING_LIMIT_REACHED",                                 1660,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  252,   1,  252,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_SYSTEM_SIGNAL_UNKNOWN_HOOK",                                          1180,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  649,   1,  683,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Signal",                                  "XPerl::Diagnostic::Error::System::Signal",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE",                                 1988,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   63,   1,   63,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Syscall",                                 "XPerl::Diagnostic::Error::System::Syscall",                                 "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -12363,6 +12369,36 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2797 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2798 = {
+    2798, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_READ_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2799 = {
+    2799, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_RESTORE_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2800 = {
+    2800, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_BLOCK_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2801 = {
+    2801, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_ROLLBACK_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2802 = {
+    2802, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_REINSTALL_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2803 = {
+    2803, "ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -12914,6 +12950,7 @@ static const char perl_diag_template_text_eae13e05[] = "Cannot use a redacted RN
 static const char perl_diag_template_text_d07baad1[] = "Cannot use declared reference iterator variables in foreach loop past the 24th variable";
 static const char perl_diag_template_text_5b5fdda2[] = "Cannot use more than 256 iterator variables on a foreach loop if any are declared refs";
 static const char perl_diag_template_text_0cc63462[] = "Cannot yet reorder sv_vcatpvfn() arguments from va_list";
+static const char perl_diag_template_text_92115d42[] = "Cannot yield with an unsupported localization still in scope";
 static const char perl_diag_template_text_6766566d[] = "catch block requires a (VAR)";
 static const char perl_diag_template_text_c23a0a1c[] = "catch {} block";
 static const char perl_diag_template_text_9a99d37b[] = "Changing use VERSION while another use VERSION is in scope is not permitted";
@@ -14194,8 +14231,13 @@ static const char perl_diag_template_text_72226a17[] = "Type of arg %1$s to &COR
 static const char perl_diag_template_text_1986cc82[] = "Type of arg %1$s to &CORE::%2$s must be reference to one of [$@%%*]";
 static const char perl_diag_template_text_48067a17[] = "Type of arg %1$s to &CORE::%2$s must be scalar reference";
 static const char perl_diag_template_text_1716027c[] = "U0 mode on a byte string";
+static const char perl_diag_template_text_58290298[] = "Unable to block signals while switching localizations";
 static const char perl_diag_template_text_0af87319[] = "unable to find VMSPIPE.COM for i/o piping";
 static const char perl_diag_template_text_ec6fb92c[] = "Unable to flush stdout: %1$s\n";
+static const char perl_diag_template_text_beef449a[] = "Unable to read localized signal disposition";
+static const char perl_diag_template_text_3979aa26[] = "Unable to reinstall localized signal handler";
+static const char perl_diag_template_text_7e9b3685[] = "Unable to restore localized signal handler";
+static const char perl_diag_template_text_6d250834[] = "Unable to reverse signal localization switch";
 static const char perl_diag_template_text_01e9c7dd[] = "Unaligned \"next\" pointer in the free chain 0x%1$s at 0x%2$s\n";
 static const char perl_diag_template_text_1622973c[] = "Unaligned pointer in the free chain 0x%1$s\n";
 static const char perl_diag_template_text_d2e365d9[] = "Unbalanced context stack (POPs exceed PUSHes): %1$s\n";
@@ -17515,6 +17557,12 @@ enum {
     perl_diag_template_start_en_2795,
     perl_diag_template_start_en_2796,
     perl_diag_template_start_en_2797,
+    perl_diag_template_start_en_2798,
+    perl_diag_template_start_en_2799,
+    perl_diag_template_start_en_2800,
+    perl_diag_template_start_en_2801,
+    perl_diag_template_start_en_2802,
+    perl_diag_template_start_en_2803,
     perl_diag_template_end_en,
 };
 
@@ -19432,6 +19480,12 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_rng_fast_descriptor_invalid_number,                                         UINT64_C(         0), perl_diag_template_text_713dcade,  0,   0 },
     { perl_diag_error_control_flow_dispatch_no_match_number,                                      UINT64_C(         0), perl_diag_template_text_0f892757,  0,   0 },
     { perl_diag_error_iterator_stop_required_number,                                              UINT64_C(         0), perl_diag_template_text_f0dfed78,  0,   0 },
+    { perl_diag_error_system_signal_localization_read_failed_number,                              UINT64_C(         0), perl_diag_template_text_beef449a,  0,   0 },
+    { perl_diag_error_system_signal_localization_restore_failed_number,                           UINT64_C(         0), perl_diag_template_text_7e9b3685,  0,   0 },
+    { perl_diag_error_system_signal_localization_block_failed_number,                             UINT64_C(         0), perl_diag_template_text_58290298,  0,   0 },
+    { perl_diag_error_system_signal_localization_rollback_failed_number,                          UINT64_C(         0), perl_diag_template_text_6d250834,  0,   0 },
+    { perl_diag_error_system_signal_localization_reinstall_failed_number,                         UINT64_C(         0), perl_diag_template_text_3979aa26,  0,   0 },
+    { perl_diag_error_iterator_generator_localization_unsupported_number,                         UINT64_C(         0), perl_diag_template_text_92115d42,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -21029,6 +21083,12 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2795, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2796, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2797, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2798, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2799, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2800, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2801, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2802, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2803, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -21563,7 +21623,9 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2788, &perl_diagpack_schema_2789, &perl_diagpack_schema_2790,
     &perl_diagpack_schema_2791, &perl_diagpack_schema_2792, &perl_diagpack_schema_2793,
     &perl_diagpack_schema_2794, &perl_diagpack_schema_2795, &perl_diagpack_schema_2796,
-    &perl_diagpack_schema_2797,
+    &perl_diagpack_schema_2797, &perl_diagpack_schema_2798, &perl_diagpack_schema_2799,
+    &perl_diagpack_schema_2800, &perl_diagpack_schema_2801, &perl_diagpack_schema_2802,
+    &perl_diagpack_schema_2803,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -21692,7 +21754,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 061e30cb3ef7eaab6d19861a5fa8f0b9134cf5c20fad6a5e99f6a6811ad45958 diag_conf.pl
+ * abb21de0c829d1c4a719ed66e613991926c438fd749538d8b09060127e049fb5 diag_conf.pl
  * 2d782aa7232094113b9b9205138381282d148545c1d4444211939e7659e39734 diag_op_conf.pl
  * b333aa9910dc95e9259def9af37a920ee035cdde0d414c3162bbf7e48536dde6 regen/opcodes
  * ex: set ro ft=c: */
