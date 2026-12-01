@@ -1611,7 +1611,7 @@ Carp::confess("SPECIAL in deparse_sub") if $cv->isa("B::SPECIAL");
             else {
                 my $prelude = $self->deparse_multiparam($firstop, $cv, false);
                 if (defined $prelude) {
-                    $body .= $prelude;
+                    $body .= "$prelude;\n" if length $prelude;
                     $firstop = $is_list ? $firstop->sibling : undef;
                 }
             }
