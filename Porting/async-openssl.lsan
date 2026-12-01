@@ -1,0 +1,4 @@
+# IO::Socket::SSL retains its default DH parameters after module loading.
+# The same allocation is present in a module-load-only control with full
+# interpreter destruction on OpenSSL 3. Limit this suppression to TLS tests.
+leak:XS_Net__SSLeay_PEM_read_bio_DHparams

@@ -7727,6 +7727,16 @@ pod/splitpod				Splits perlfunc into multiple pod pages
 Porting/acknowledgements.pl			Generate perldelta acknowledgements text
 Porting/add-package.pl				Add/Update CPAN modules that are part of Core
 Porting/add-pod-file				Utility to add new pod/*.pod file to core distribution
+Porting/async-dispatch-bench.pl			XBench measurements of async dispatch stages
+Porting/async-dispatch-probe.c			Benchmark-only native loop timing wrapper
+Porting/async-fairness-bench.pl			Dense async readiness and timer latency measurements
+Porting/async-idle-bench.pl			Whole-process memory and idle CPU with async TCP reads
+Porting/async-installed-smoke.pl		Installed-base async coordination and I/O smoke test
+Porting/async-io-bench.pl			Native libuv event backend
+Porting/async-mixed-stress.pl			Repeated mixed async work and retired resources
+Porting/async-openssl.lsan			Known OpenSSL fixture retention for TLS leak checks
+Porting/async-readiness-bench.pl		Readiness registration, sparse events and cleanup benchmarks
+Porting/async-timer-bench.pl			XBench measurements of timed read admission and quiet yields
 Porting/bench.pl				Run benchmarks against t/perf/benchmarks
 Porting/bench-class-value.pl			Class, Moo, and bless benchmark worker
 Porting/bench-class-value-compare.pl		Run isolated object performance comparisons
@@ -7751,6 +7761,7 @@ Porting/BenchUtils.pm				Shared benchmark process and provenance support
 Porting/bisect.pl				A tool to make bisecting easy
 Porting/bisect-example.sh			Example script to use with git bisect run
 Porting/bisect-runner.pl			Tool to be called by git bisect run
+Porting/build-async-dispatch-probe.pl		Build an isolated native dispatch timing library
 Porting/bump-perl-version			bump the perl version in relevant files
 Porting/check-cpan-pollution			Check for commits that may wrongly touch CPAN distros
 Porting/checkansi.pl				Check source code for ANSI-C violations

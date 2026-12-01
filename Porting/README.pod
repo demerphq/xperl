@@ -20,6 +20,80 @@ F<lib/> and F<t/> directories.  Now thought to be largely superseded.
 
 Program to facilitate addition of new F<.pod> files to F<pod/>.
 
+=head2 F<async-dispatch-bench.pl>
+
+Use XBench to measure repeated pipe input alongside timers and runnable
+tasks. Separate native loop, event construction, backend and settlement
+costs. An uninstrumented mode measures profiling overhead. See the script's
+POD for the workload, accounting and optional native probe.
+The C<--fairness> option records progress windows and actual producer
+pacing so longer input runs can distinguish application progress from
+native readiness activity.
+
+=head2 F<async-dispatch-probe.c>
+
+Benchmark-only wrapper around C<uv_run>. Used by
+F<build-async-dispatch-probe.pl> in a separate native library.
+
+=head2 F<async-fairness-bench.pl>
+
+Measure dense readiness batches alongside a timer and a runnable task.
+Reports backend wait, scheduler polling, read completion and timer latency
+separately. Takes read counts, rounds and sample counts.
+An optional fourth argument, C<quiet>, measures idle handle validation while
+one task repeatedly yields.
+
+=head2 F<async-idle-bench.pl>
+
+Measure idle TCP process CPU, memory and descriptor use with XBench and
+XStats. Fresh worker interpreters keep the measurement separate from peer
+connections and controller state. C<--cycles> repeats connection lifetimes
+in one worker to measure retained memory. See the script's POD for sampling
+options and the limits of the measurements.
+
+=head2 F<async-installed-smoke.pl>
+
+Check task coordination, pipes, disk, DNS and TLS with an installed XPerl.
+Takes its private and architecture library directories, a certificate
+directory and a scratch directory. Checks that loaded modules come from
+the supplied installation.
+
+=head2 F<async-io-bench.pl>
+
+Compare the Poll transport and native libuv backend on a loopback TCP
+connection. Takes the transfer size in MiB and repetition count, and
+reports individual timings and throughput. This measures the complete
+adapters, including their different task and copying costs.
+
+=head2 F<async-mixed-stress.pl>
+
+Observe concurrent verified TCP/TLS, disk, numeric DNS, cancellation and
+timer work in fresh Linux workers. Reuse native services across rounds and
+check retired request, watch, stream and worker charges and descriptor
+counts. Report paired process memory and timer continuation measurements.
+These finite observations do not establish hard resource or latency bounds.
+
+=head2 F<async-openssl.lsan>
+
+Limit TLS leak checks to a known IO::Socket::SSL module-load allocation.
+The suppression names the Net::SSLeay DH-parameter loader and must not be
+applied to unrelated async or generator tests.
+
+=head2 F<async-readiness-bench.pl>
+
+Compare registration, sparse wakeup, cancellation and retirement costs for
+Poll and libuv. Measures backend calls and the public I/O path separately.
+Takes read counts, wakeup and sample counts, and the measurement level.
+
+=head2 F<async-timer-bench.pl>
+
+Use XBench and XStats to measure admission of timed pipe reads and yielding
+while those reads stay idle. Reports seconds per read or yield, uncertainty,
+raw samples, stopping reasons and source identities. C<--counts 0,512>
+selects idle read counts. C<--turns>, C<--min-samples>, C<--max-samples>,
+C<--max-seconds> and C<--precision> control the workload and sampling.
+Pipe setup and run teardown are excluded from the reported durations.
+
 =head2 F<bench-class-value-compare.pl> and F<bench-class-value.pl>
 
 Compare core class, Moo, and blessed hash construction, field access, and
@@ -115,6 +189,12 @@ uses Linux C<taskset>; omit it on other platforms.
 =head2 F<bisect-example.sh>, F<bisect.pl> and F<bisect-runner.pl>
 
 Use C<git bisect> to pinpoint changes.
+
+=head2 F<build-async-dispatch-probe.pl>
+
+Link a benchmark-only copy of the libuv extension from existing native
+objects and F<async-dispatch-probe.c>. The normal library is not replaced.
+Records build commands and object digests beside the separate library.
 
 =head2 F<bump-perl-version>
 
@@ -335,6 +415,13 @@ Describe hash policy workloads, build configurations, and output formats.
 
 This file contains a specification as to how to write a perldelta pod.
 Related file: F<perldelta_template.pod>
+
+=head2 F<import-libuv>
+
+Import the pinned libuv sources and license notices from a local Git
+checkout into F<ext/XPerl-IO-UV/libuv/>. Reads upstream Git objects and
+writes the source list and SHA256 digests. See the extension's
+F<README.vendor> for the release update procedure.
 
 =head2 F<leakfinder.pl>
 

@@ -137,6 +137,15 @@ directly. For example, a locale warning can carry locale type, problematic
 characters, and codeset state as structured values, while the catalog owns
 the sentence and language-specific ordering.
 
+## C exception ownership
+
+Use the generated append macro when constructing a catalogued diagnostic
+in C or XS. Start with `SV *exception = NULL`, append to `&exception`, then
+call `Perl_diag_throw_exception_slot(aTHX_ &exception)` for a fatal error.
+The append machinery can create an already-mortal exception. Do not call
+`sv_2mortal(exception)` again. The throw helper clears the slot and handles
+its ownership through delivery. See `ext/mro/mro.xs` for an existing example.
+
 ## Compatibility interfaces
 
 The canonical structured state is the `XPerl::Exception`. Compatibility
