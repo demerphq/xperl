@@ -140,7 +140,10 @@ is $u64->at(0), '18446744073709551615',
 }
 
 {
-    # nonexistent elements load like undef instead of dereferencing NULL
+    # Missing elements convert like undef. The constructor's Perl wrapper
+    # enables warnings, so capture its numeric-conversion warnings here.
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
     no warnings 'uninitialized';
     my @sparse;
     $#sparse = 3;
@@ -169,6 +172,9 @@ is $u64->at(0), '18446744073709551615',
         'missing nested row reports too few dimensions';
     is_deeply(Tensor::XS->new([2, 0], 0, 'F64')->shape, [2, 0],
         'zero-length dimensions are accepted');
+    ok @warnings, 'sparse constructor data warns about undefined numeric values';
+    is_deeply [grep { !/^Use of uninitialized value in subroutine entry / } @warnings],
+        [], 'sparse constructor data emits no unexpected warnings';
 }
 
 {
