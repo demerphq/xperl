@@ -16363,6 +16363,10 @@ S_sv_dup_common(pTHX_ const SV *const ssv, CLONE_PARAMS *const param)
     /* clone */
     SvFLAGS(dsv)	= SvFLAGS(ssv);
     SvFLAGS(dsv)	&= ~SVf_OOK;		/* don't propagate OOK hack */
+    /* XS can retain a scalar which also belongs to the parent's temporary
+     * stack. Its clone is temporary only if that stack is copied too. */
+    if (!(param->flags & CLONEf_COPY_STACKS))
+        SvTEMP_off(dsv);
     SvREFCNT(dsv)	= 0;			/* must be before any other dups! */
 
 #ifdef DEBUGGING
