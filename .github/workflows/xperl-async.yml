@@ -1,0 +1,138 @@
+name: XPerl async
+
+on:
+  push:
+    branches: [xperl/main]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to validate
+        type: choice
+        default: all
+        options: [all, linux, macos, windows]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xperl-async-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'linux'
+    name: Linux ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ordinary
+            configure: '-Uusethreads -UDEBUGGING'
+          - name: threaded
+            configure: '-Dusethreads -UDEBUGGING'
+          - name: rc-debug
+            configure: '-Uusethreads -DDEBUGGING -Accflags=-DPERL_RC_STACK'
+          - name: threaded-rc-debug
+            configure: '-Dusethreads -DDEBUGGING -Accflags=-DPERL_RC_STACK'
+          - name: asan-debug
+            configure: '-Uusethreads -DDEBUGGING -Accflags=-fsanitize=address -Aldflags=-fsanitize=address'
+            asan: true
+          - name: threaded-asan-debug
+            configure: '-Dusethreads -DDEBUGGING -Accflags=-fsanitize=address -Aldflags=-fsanitize=address'
+            asan: true
+    env:
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure
+        env:
+          CONFIGURE_ARGS: ${{ matrix.configure }}
+          OPTIMIZE: ${{ matrix.asan && '-g -O1' || '-O3' }}
+        run: sh ./Configure -des -Dusedevel -Dprefix="$RUNNER_TEMP/xperl" "-Doptimize=$OPTIMIZE" $CONFIGURE_ARGS
+      - name: Build
+        run: make -j2 test_prep
+      - name: Require native services and TLS
+        run: |
+          ./perl -Ilib -MIO::Socket::SSL -MXPerl::IO::UV -MXPerl::IO::Worker -e '
+            die "Missing native services\n" unless XPerl::IO::UV::_available()
+              && XPerl::IO::Worker::_available(0) && XPerl::IO::Worker::_available(1)
+              && XPerl::IO::Worker::_sigpipe_available();'
+      - name: Async and generator regressions
+        if: ${{ !matrix.asan }}
+        run: |
+          ./perl -Ilib t/harness 'op/async*.t' 'op/generator*.t' \
+            '../ext/XPerl-IO-UV/t/*.t' '../ext/XPerl-IO-Worker/t/*.t'
+      - name: Unsuppressed sanitizer regressions
+        if: ${{ matrix.asan }}
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1:detect_stack_use_after_return=1
+          PERL_DESTRUCT_LEVEL: 2
+        run: |
+          ./perl -Ilib t/harness '-nre=async_tls|async_mixed' \
+            'op/async*.t' 'op/generator*.t' \
+            '../ext/XPerl-IO-UV/t/*.t' '../ext/XPerl-IO-Worker/t/*.t'
+      - name: TLS sanitizer regressions
+        if: ${{ matrix.asan }}
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1:detect_stack_use_after_return=1
+          PERL_DESTRUCT_LEVEL: 2
+          LSAN_OPTIONS: suppressions=${{ github.workspace }}/Porting/async-openssl.lsan:print_suppressions=0
+        run: ./perl -Ilib t/harness 'op/async_tls*.t' op/async_mixed.t
+      - name: Install
+        run: make install.perl INSTALLFLAGS=--nopods
+      - name: Installed libraries only
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          PERL_DESTRUCT_LEVEL: 2
+          LSAN_OPTIONS: suppressions=${{ github.workspace }}/Porting/async-openssl.lsan:print_suppressions=0
+        run: |
+          privlib=$(./perl -Ilib -MConfig -e 'print $Config{privlibexp}')
+          archlib=$(./perl -Ilib -MConfig -e 'print $Config{archlibexp}')
+          version=$(./perl -Ilib -MConfig -e 'print $Config{version}')
+          mkdir "$RUNNER_TEMP/async-smoke"
+          env -u PERL5OPT -u PERL5LIB -u PERLLIB \
+            "$RUNNER_TEMP/xperl/bin/perl$version" Porting/async-installed-smoke.pl \
+            "$privlib" "$archlib" cpan/IO-Socket-SSL/t/certs "$RUNNER_TEMP/async-smoke"
+
+  macos-fallback:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
+    name: macOS Intel fallback
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure and build
+        run: |
+          sh ./Configure -des -Dusedevel -Dusethreads
+          make -j2 test_prep
+      - name: Require unavailable native backend
+        run: ./perl -Ilib -MXPerl::IO::UV -e 'die "Unexpected native backend\n" if XPerl::IO::UV::_available()'
+      - name: Async and generator regressions
+        run: ./perl -Ilib t/harness 'op/async*.t' 'op/generator*.t'
+
+  windows-fallback:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows'
+    name: Windows fallback
+    runs-on: windows-2022
+    timeout-minutes: 90
+    # The runner's MSVC OpenSSL SDK is outside Net::SSLeay's search paths.
+    env:
+      OPENSSL_PREFIX: 'C:\Program Files\OpenSSL'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - name: Build
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
+          if not exist "%OPENSSL_PREFIX%\include\openssl\ssl.h" exit /b 1
+          cd win32
+          nmake CCTYPE=MSVC143 CFG=Debug test-prep
+      - name: Require unavailable native backend
+        shell: cmd
+        run: .\perl.exe -Ilib -MXPerl::IO::UV -e "die qq{Unexpected native backend\n} if XPerl::IO::UV::_available()"
+      - name: Async and generator regressions
+        shell: cmd
+        run: .\perl.exe -Ilib t\harness "op/async*.t" "op/generator*.t"
