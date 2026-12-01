@@ -5,6 +5,42 @@ Immediate XPerl priorities, requested on 2026-12-01: bundle `Sereal`,
 implementation remains deferred. The async introduction is complete;
 its broader production-qualification gates remain separate work.
 
+Protobuf integration is on hold pending the user's review of its full
+dependency closure. Continue Sereal independently; do not import Protobuf
+or its additional dependencies before that review is complete and the
+user authorizes proceeding.
+
+For Protobuf, Template Toolkit and AppConfig are excluded dependencies.
+Keep the ordinary-Perl installation fix separate from XPerl bundling work.
+
+## Dependency policy and Sereal assessment
+
+Use the core/XPerl module build and test framework. Check existing core
+facilities first, then consider a small local replacement for the actual
+use, and add an external dependency only when neither approach suffices.
+This selection policy currently applies to Sereal.
+
+The Sereal dependency preparation needs no new public module imports:
+
+| Listed prerequisite | Core facility or existing source | Decision |
+| --- | --- | --- |
+| XSLoader | Already bundled | Reuse |
+| Test::Warn | Bundled Test2::Tools::Warnings, with Test::More assertions | Reuse core warning capture and retain warning-count checks |
+| Test::LongString | Test::More::is | Replace the string comparison; remove the unused shared import |
+| Test::Differences | No calls in the selected test sources | Remove the unused prerequisite |
+| Test::Deep | Bundled Test2::Compare | Run canonical-value comparisons without an external helper; retain the additional Test::Deep comparison when available |
+| Devel::CheckLib | Already bundled inside Sereal's inc directory | Use the existing build-only copy; do not install another public module |
+| MakeMaker, ParseXS and other base modules | Already bundled | Reuse |
+
+The test adaptations are prepared in the full `sereal-upstream` clone on
+`xperl/core-test-prerequisites`. Affected Decoder and Encoder tests pass
+with the source-tree XPerl interpreter, bundled Test2/Test::More, and the
+previously built 7.009 extensions from the disposable release tree. This
+checks the dependency substitutions; it is not a core import or a complete
+Sereal qualification run. Sereal, Encoder and Decoder remain unimported.
+Register any adaptation against the exact release before applying it in
+the core import; these local source changes are not a ports record.
+
 ## Release baseline
 
 Current stable candidates, checked against MetaCPAN release metadata on
@@ -47,6 +83,7 @@ previous observations, not compatibility of the new releases.
 
 ## Protobuf
 
+- [ ] Obtain the user's approval to proceed after dependency review.
 - [ ] Audit the selected release's native upb sources, generated artifacts,
   compiler requirements and build-time tools. Establish what an offline
   source build requires.
