@@ -348,6 +348,8 @@ win32_accept(SOCKET s, struct sockaddr *addr, int *addrlen)
     SOCKET r;
 
     SOCKET_TEST((r = accept(TO_SOCKET(s), addr, addrlen)), INVALID_SOCKET);
+    if (r == INVALID_SOCKET)
+        return r;
     return OPEN_SOCKET(r);
 }
 
