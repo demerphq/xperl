@@ -597,6 +597,30 @@ EOF
 }
 
 {
+    my @cases = do {
+        use feature qw(signatures fc);
+        (
+            ['empty', sub () { return fc 'A' }, [], 'a'],
+            ['required', sub ($value) { return fc $value }, ['A'], 'a'],
+            ['default', sub ($value = 'A') { return fc $value }, [], 'a'],
+            ['slurpy', sub (@values) { return join '', map { fc $_ } @values },
+                ['A', 'B'], 'ab'],
+        );
+    };
+    for my $case (@cases) {
+        my ($name, $original, $args, $expected) = @$case;
+        my $source = B::Deparse->new->coderef2text($original);
+        my $copy = eval "package DeparseSignatureRoundTrip; sub $source";
+        my $error = $@;
+        ok $copy, "$name signature emulation compiles before feature pragmas"
+            or diag $error;
+        is $copy ? $copy->(@$args) : undef, $expected,
+            "$name signature emulation preserves the body result";
+        $tests += 2;
+    }
+}
+
+{
     # Ability to deparse various kinds of signature into non-feature signatures
     # context
     no feature qw( signatures );
