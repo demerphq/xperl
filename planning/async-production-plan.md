@@ -863,8 +863,10 @@ After the current checklist is finished, investigate DBI/DBD integration,
 including PostgreSQL, MySQL and related drivers. Review prior art in Perl
 async DBI adapters and driver-native integrations, covering readiness,
 pooling, transactions, cancellation and blocking-driver workers. This
-follow-up was requested on 2026-12-01. It is not part of the current service
-implementation or its validation checkpoint.
+follow-up was requested on 2026-12-01. The initial investigation and local
+driver probes are recorded in [Database driver integration](async-database-drivers.md).
+They do not add a database service to the current implementation or its
+validation checkpoint.
 
 ### Implementation order
 
