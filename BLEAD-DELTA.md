@@ -380,9 +380,11 @@ object contents. It adds opt-in `Useutf8` and `PreserveUnicode` settings for
 Unicode output and round trips. `Storable` requires explicit freeze/thaw
 hooks for native class objects so hidden fields cannot be silently discarded.
 
-The bundled `Perl::Tidy` fork understands multi declarations, including
-patterns, guards, and repeated subroutine or method clauses. Exception-related
-modules and tools adapt to structured diagnostics, while introspection and
+The bundled `Perl::Tidy` fork understands role declarations, async functions,
+generator expressions, `await`, `yield`, and `defer`. It handles multi
+patterns, guards, and repeated subroutine or method clauses.
+
+Exception-related modules and tools adapt to structured diagnostics, while introspection and
 source tools account for the new language operations.
 
 `utf8::repeat_decode` removes repeated UTF-8 encoding from input known to have

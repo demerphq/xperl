@@ -1,5 +1,17 @@
 # Perltidy Change Log
 
+## 2026 08 26.06
+
+   - Keep methods in separate role namespaces, so independent roles can
+     declare the same method name. Recognize infix implements membership.
+
+## 2026 08 26.05
+
+   - Recognize XPerl async declarations, generator expressions, yield,
+     await and defer. Defer blocks end a statement without a semicolon.
+     Ordinary functions with these names retain their call syntax.
+     Use --use-feature=noxperl to disable the new syntax rules.
+
 ## 2026 08 26.04
 
    - Recognize multi sub and multi method declarations. Their argument

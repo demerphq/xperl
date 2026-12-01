@@ -1046,9 +1046,10 @@ our %Modules = (
     },
 
     'Perl::Tidy' => {
-        # Local working-tree import, not a published CPAN archive.
+        # Local fork release, not a published CPAN archive. The ports registry
+        # has no patch set for this release.
         'MAINTAINER' => 'SHANCOCK',
-        'SYNCINFO'   => 'perltidy/ at 3c8345fe with local changes, 2026-11-23',
+        'SYNCINFO'   => 'perltidy/ 20260826.06 at 4d211d3b, 2026-11-28',
         'FILES'      => q[cpan/Perl-Tidy],
         'BUGS'       => 'https://github.com/perltidy/perltidy/issues',
         'EXCLUDED'   => [
