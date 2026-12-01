@@ -94,6 +94,32 @@ for my $std ("base", sort keys $ccpp_cfg->{stdargs}->%*) {
       or diag "Code: $code";
 }
 
+# Some compilers use a return-value fallback for noreturn functions.
+# Diagnostic helpers return void, so they must not depend on it.
+# Delay the inline declarations and definitions until we select that
+# fallback, then restore both. This exercises the same path on GCC.
+my $fallback_code = <<'FALLBACK';
+#define PERL_CORE
+#define PERL_NO_INLINE_FUNCTIONS
+#include "EXTERN.h"
+#include "perl.h"
+#undef PERL_NO_INLINE_FUNCTIONS
+#undef NORETURN_FUNCTION_END
+#define NORETURN_FUNCTION_END NOT_REACHED; return 0
+START_EXTERN_C
+#include "embed.h"
+#include "proto.h"
+#include "perldiag_helpers.inc"
+#include "perlstatic.h"
+#include "inline.h"
+#include "sv_inline.h"
+END_EXTERN_C
+#include "XSUB.h"
+int main() { return 0; }
+FALLBACK
+ok_compile_only({ code => \$fallback_code, opts => $ccflags }, $ccpp_cfg,
+    'void diagnostic helpers with the noreturn fallback');
+
 done_testing();
 
 sub shellquote (@words) {

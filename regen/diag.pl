@@ -2174,7 +2174,9 @@ sub write_helper_delivery {
         my $context  = $delivery->{context};
 
         print {$fh} "    $function($context" . "$diag_index, $params, $message);\n";
-        print {$fh} "    NORETURN_FUNCTION_END;\n" if $delivery->{noreturn};
+        # These helpers return void. NORETURN_FUNCTION_END can return zero
+        # on compilers without the GNU noreturn attribute.
+        print {$fh} "    NOT_REACHED;\n" if $delivery->{noreturn};
     }
     elsif ( $api eq 'TAINT' ) {
         print {$fh} "    if (PL_unsafe || TAINT_WARN_get) {\n"
