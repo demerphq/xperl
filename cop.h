@@ -895,7 +895,15 @@ struct block_format {
 
 /* free all savestack items back to the watermark of the specified context */
 
-#define CX_LEAVE_SCOPE(cx) LEAVE_SCOPE(cx->blk_oldsaveix)
+/* cx must be a writable pointer variable for the current context.
+ * Cleanup can run Perl and grow the context stack, so refresh the pointer
+ * afterwards. */
+#define CX_LEAVE_SCOPE(cx) STMT_START {                                 \
+        if (PL_savestack_ix > (cx)->blk_oldsaveix) {                    \
+            leave_scope((cx)->blk_oldsaveix);                          \
+            (cx) = CX_CUR();                                          \
+        }                                                             \
+    } STMT_END
 
 #ifdef DEBUGGING
 /* on debugging builds, poison cx afterwards so we know no code
