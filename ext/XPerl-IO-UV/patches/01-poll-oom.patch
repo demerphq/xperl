@@ -1,0 +1,48 @@
+diff --git a/src/unix/core.c b/src/unix/core.c
+index 03e0b4bdcf..f781e008f6 100644
+--- a/src/unix/core.c
++++ b/src/unix/core.c
+@@ -887,7 +887,7 @@ static int maybe_resize(uv_loop_t* loop, unsigned int len) {
+   }
+ 
+   nwatchers = next_power_of_two(len + 2) - 2;
+-  watchers = uv__reallocf(loop->watchers,
++  watchers = uv__realloc(loop->watchers,
+                           (nwatchers + 2) * sizeof(loop->watchers[0]));
+ 
+   if (watchers == NULL)
+@@ -960,10 +960,10 @@ int uv__io_start(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
+   assert(w->fd >= 0);
+   assert(w->fd < INT_MAX);
+ 
+-  w->pevents |= events;
+   err = maybe_resize(loop, w->fd + 1);
+   if (err)
+     return err;
++  w->pevents |= events;
+ 
+ #if !defined(__sun)
+   /* The event ports backend needs to rearm all file descriptors on each and
+diff --git a/src/unix/poll.c b/src/unix/poll.c
+index 2173502065..2f90f298d9 100644
+--- a/src/unix/poll.c
++++ b/src/unix/poll.c
+@@ -132,6 +132,7 @@ int uv_poll_start(uv_poll_t* handle, int pevents, uv_poll_cb poll_cb) {
+   uv__io_t** watchers;
+   uv__io_t* w;
+   int events;
++  int err;
+ 
+   assert((pevents & ~(UV_READABLE | UV_WRITABLE | UV_DISCONNECT |
+                       UV_PRIORITIZED)) == 0);
+@@ -159,7 +160,9 @@ int uv_poll_start(uv_poll_t* handle, int pevents, uv_poll_cb poll_cb) {
+   if (pevents & UV_DISCONNECT)
+     events |= UV__POLLRDHUP;
+ 
+-  uv__io_start(handle->loop, &handle->io_watcher, events);
++  err = uv__io_start(handle->loop, &handle->io_watcher, events);
++  if (err)
++    return err;
+   uv__handle_start(handle);
+   handle->poll_cb = poll_cb;
+ 
