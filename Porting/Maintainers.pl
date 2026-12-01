@@ -1713,16 +1713,21 @@ our %Modules = (
     'YAML::XS' => {
         'DISTRIBUTION' => 'TINITA/YAML-LibYAML-v0.910.0.tar.gz',
         'SYNCINFO'    => 'demerphq on Thu Nov 12 13:40:03 2026',
-        'FILES'       => 'cpan/YAML-LibYAML',
-        # The package name lets version checks find the nested XS module.
+        'FILES'       => 'cpan/YAML-XS-LibYAML',
+        # The core keeps the wrapper and native sources in one XS directory.
+        # Its package name then gives the normal scanners and static linker
+        # the right build order and bootstrap name. Map upstream's parent
+        # and LibYAML/ files here, using the child's Makefile as the basis
+        # for our consolidated build. Preserve the C license separately so
+        # a future distribution-level LICENSE cannot replace it.
         'MAP'         => {
-            'LibYAML/' => 'cpan/YAML-LibYAML/YAML-XS-LibYAML/',
-            ''         => 'cpan/YAML-LibYAML/',
+            'LibYAML/License' => 'cpan/YAML-XS-LibYAML/LICENSE-libyaml',
+            'LibYAML/' => 'cpan/YAML-XS-LibYAML/',
+            ''         => 'cpan/YAML-XS-LibYAML/',
         },
+        'EXCLUDED'    => [qr{\AMakefile\.PL\z}, qr{\ALibYAML/test\.pl\z}],
         'CUSTOMIZED'  => [
-            qw(YAML-XS-LibYAML/Makefile.PL),
-            qw(YAML-XS-LibYAML/LibYAML.xs YAML-XS-LibYAML/emitter.c),
-            qw(YAML-XS-LibYAML/perl_libyaml.c YAML-XS-LibYAML/perl_libyaml.h),
+            qw(Makefile.PL LibYAML.xs emitter.c perl_libyaml.c perl_libyaml.h),
             qw(t/TestYAML.pm t/TestYAMLTests.pm t/oop/15-various.t),
             qw(t/libyaml-version.t t/oop/11-schema.t),
         ],

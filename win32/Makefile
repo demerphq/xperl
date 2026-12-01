@@ -1307,7 +1307,6 @@ distclean: realclean
 	-if exist $(LIBDIR)\XS rmdir /s /q $(LIBDIR)\XS
 	-if exist $(LIBDIR)\XStats rmdir /s /q $(LIBDIR)\XStats
 	-if exist $(LIBDIR)\YAML rmdir /s /q $(LIBDIR)\YAML
-	-if exist $(LIBDIR)\YAML-XS-LibYAML rmdir /s /q $(LIBDIR)\YAML-XS-LibYAML
 	-cd $(PODDIR) && del /f *.html *.bat roffitall \
 	    perl5455delta.pod perlaix.pod perlamiga.pod perlandroid.pod \
 	    perlapi.pod perlbs2000.pod perlcn.pod perlcygwin.pod \
