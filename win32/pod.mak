@@ -109,6 +109,8 @@ POD = perl.pod	\
 	perlapi.pod	\
 	perlapio.pod	\
 	perlartistic.pod	\
+	perlasync.pod	\
+	perlasynctut.pod	\
 	perlbook.pod	\
 	perlboot.pod	\
 	perlbot.pod	\
@@ -311,6 +313,8 @@ MAN = perl.man	\
 	perlapi.man	\
 	perlapio.man	\
 	perlartistic.man	\
+	perlasync.man	\
+	perlasynctut.man	\
 	perlbook.man	\
 	perlboot.man	\
 	perlbot.man	\
@@ -513,6 +517,8 @@ HTML = perl.html	\
 	perlapi.html	\
 	perlapio.html	\
 	perlartistic.html	\
+	perlasync.html	\
+	perlasynctut.html	\
 	perlbook.html	\
 	perlboot.html	\
 	perlbot.html	\
@@ -715,6 +721,8 @@ TEX = perl.tex	\
 	perlapi.tex	\
 	perlapio.tex	\
 	perlartistic.tex	\
+	perlasync.tex	\
+	perlasynctut.tex	\
 	perlbook.tex	\
 	perlboot.tex	\
 	perlbot.tex	\

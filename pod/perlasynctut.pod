@@ -1,0 +1,674 @@
+=encoding utf8
+
+=head1 NAME
+
+perlasynctut - Learn asynchronous programming in XPerl
+
+=head1 THE COST OF WAITING
+
+Suppose you are collecting two measurements. Each instrument takes a
+second to produce a reading. If you request the second reading after
+receiving the first, the measurements take about two seconds. If you
+request both and then wait for their results, the instruments can spend
+that second measuring at the same time.
+
+In this tutorial we'll use timers in place of instruments. They let us
+see when a request starts, where its caller waits and what else the
+program can accomplish during the wait. Later we'll use the same ideas
+to write a TCP client and server in one Perl program.
+
+=head1 YOUR FIRST ASYNC SUBROUTINE
+
+In a synchronous call, Perl executes the subroutine body before
+returning control to the caller. Try calling this greeting function,
+declared with C<async sub>. Notice which line prints first.
+
+    use xperl;
+
+    async sub greeting ($name) {
+        say "Preparing a greeting for $name";
+        return "Hello, $name";
+    }
+
+    my $task = greeting('Ada');
+    say 'Greeting requested';
+    say run($task);
+
+The program prints three lines.
+
+    Greeting requested
+    Preparing a greeting for Ada
+    Hello, Ada
+
+The call to C<greeting> creates a I<task>. At that point we can keep the
+task object in a variable or pass it to another function. The body has
+yet to execute. C<run($task)> starts the I<driver>, the part of XPerl
+that schedules tasks. It runs the greeting body and returns its result.
+Our final C<say> prints that result.
+
+Each example beginning with C<use xperl;> is a separate program.
+That pragma enables the syntax and built-in functions we'll use.
+For the smaller L<async> pragma, see
+L<perlasync/ENABLING ASYNC>.
+
+=head1 WAITING FOR RESULTS
+
+Give the greeting a delay. We want its task to wait for a second
+without preventing the driver from doing other work during that second.
+
+    use xperl;
+
+    async sub greeting ($name) {
+        my $timer = XPerl::Task->delay(1);
+        await $timer;
+        return "Hello, $name";
+    }
+
+    say run(greeting('Ada'));
+
+After about a second, this prints C<Hello, Ada>. There are two tasks
+here. One represents the greeting, with Perl code to execute. The other
+represents the timer, whose result becomes available when its interval
+expires. Both can be awaited.
+
+At C<await $timer>, the greeting I<suspends>. Perl retains the point of
+execution and the value of C<$name>. When the timer completes, the
+driver can I<resume> the greeting at the await. The timer supplies
+C<undef> as its result. Here all we needed to know was that the
+interval had elapsed. If the task you await has already finished, the
+await returns its value or raises its exception in the same turn.
+
+Contrast that wait with C<sleep 1>. An ordinary C<sleep> blocks the
+interpreter, so no other Perl task in this driver can execute during
+the sleep. With an awaited timer, the driver can schedule a runnable
+task, or wait for an event if there is no work ready.
+
+=head1 RUNNING TASKS CONCURRENTLY
+
+Now apply the timer to our measurements. The following program runs the
+same pair of requests twice. Read C<sequential> and C<concurrent>
+before running it. In each version, when can the water measurement
+start?
+
+    use xperl;
+
+    async sub measure ($name) {
+        say "Starting $name";
+        await XPerl::Task->delay(1);
+        return "$name ready";
+    }
+
+    async sub sequential () {
+        say await measure('air');
+        say await measure('water');
+    }
+
+    async sub concurrent () {
+        my $air   = measure('air');
+        my $water = measure('water');
+        say await $air;
+        say await $water;
+    }
+
+    run(sequential());
+    run(concurrent());
+
+In the first run, the air reading arrives before the second request.
+
+    Starting air
+    air ready
+    Starting water
+    water ready
+
+In the second run, both requests start before the first result is printed.
+
+    Starting air
+    Starting water
+    air ready
+    water ready
+
+The first C<say> in C<sequential> needs the air result before execution
+can reach the call to C<measure('water')>. In C<concurrent>, both calls
+have created tasks by the time the first C<say> needs its value. When
+the air measurement suspends, the driver can start the water
+measurement. In the diagram, each bar shows the interval spent waiting
+for one measurement.
+
+    elapsed         0             1 s           2 s
+    sequential      |---- air ----|--- water ---|
+    concurrent      |---- air ----|
+                    |--- water ---|
+
+The sequential run takes roughly two seconds and the concurrent run
+roughly one, allowing for scheduling overhead. The last two C<say>
+statements print in the order we wrote them, whichever timer expires
+first.
+
+This is I<concurrency>. The measurements can both be in progress even
+though only one Perl task executes code at any instant. I<Parallelism>
+would mean computations executing simultaneously. Two async Perl
+subroutines doing CPU work in one driver share one interpreter.
+
+When you want all the results together, use C<collect>. With the same
+C<measure> subroutine, you can write C<concurrent> this way:
+
+    async sub concurrent () {
+        my $readings = await collect(measure('air'), measure('water'));
+        say for @$readings;
+    }
+
+Both calls create tasks. C<collect> gives you one task to await. Its
+result is an array reference with air first and water second, whichever
+measurement finishes first. If a measurement fails, the await raises the
+first failure the collection observes. Other measurements can keep running
+while the run continues.
+
+=head1 COOPERATIVE SCHEDULING
+
+Tasks that compute for a long time might never need to await anything.
+XPerl uses I<cooperative scheduling>. A ready task waits until the
+running task returns, throws, or explicitly suspends. A computation
+can use C<cede;> between batches of work to keep other tasks
+responsive. Here the batches are pages from two reports.
+
+    use xperl;
+
+    async sub pages ($name) {
+        for my $page (1 .. 2) {
+            say "$name page $page";
+            cede;
+        }
+    }
+
+    async sub main () {
+        my $sales = pages('Sales');
+        my $stock = pages('Stock');
+        await $sales;
+        await $stock;
+    }
+
+    run(main());
+
+This prints C<Sales page 1>, C<Stock page 1>, C<Sales page 2> and
+C<Stock page 2>, on separate lines. Each C<cede;> puts its task at the
+back of the ready queue. Try removing the C<cede;>. Sales now prints
+both pages before Stock prints its first. A cede waits for no event
+and sets no timer. If there is no other ready task the driver can
+resume the same computation immediately.
+
+=head1 SUSPENSION IN ORDINARY SUBROUTINES
+
+In the measurement example the await was in the async subroutine
+itself. Suppose we want to separate taking a reading from formatting
+one. Make C<read_sensor> and C<format_reading> ordinary subroutines so
+each can return its answer directly.
+
+    use xperl;
+
+    sub read_sensor () {
+        await XPerl::Task->delay(1);
+        return 21;
+    }
+
+    sub format_reading ($place) {
+        my $prefix = "$place temperature";
+        my $degrees = read_sensor();
+        return "$prefix: $degrees C";
+    }
+
+    async sub report () {
+        return format_reading('Room');
+    }
+
+    say run(report());
+
+This prints C<Room temperature: 21 C>. When C<read_sensor> reaches its
+await, the suspended task retains each call shown below.
+
+    report()
+      format_reading('Room')       $prefix holds "Room temperature"
+        read_sensor()
+          await timer             the task suspends here
+
+On resumption C<read_sensor> returns 21 to C<format_reading>, which
+continues with its own C<$prefix> and returns the formatted string.
+There was no need for the intermediate calls to create tasks. C<async>
+on C<report> gives I<its caller> a task. The await in C<read_sensor>
+can suspend that task's whole active Perl call chain.
+
+This makes a practical difference when reading existing code. Even a
+plain call such as C<read_sensor()> can let other tasks run before it
+returns. This works through ordinary Perl subroutines. A callback
+entered through native C code has a different suspension boundary, as
+described in L<perlasync/SUSPENSION RESTRICTIONS>.
+
+=head1 HANDLING EXCEPTIONS
+
+A task can finish by throwing an exception. Creating the task can
+succeed even when its body will fail. Put C<try> around the await if
+you can recover in the caller.
+
+    use xperl;
+
+    async sub reading ($input) {
+        die "missing reading\n" unless defined $input;
+        return $input;
+    }
+
+    async sub report () {
+        my $sample = reading(undef);
+        try {
+            say await $sample;
+        }
+        catch ($cause) {
+            print "Skipped sample: $cause";
+        }
+        return 'Report complete';
+    }
+
+    say run(report());
+
+The program prints C<Skipped sample: missing reading> and then
+C<Report complete>. C<reading> throws when its body runs. Its task
+retains the failure, and C<await $sample> raises it in C<report>.
+If you remove the handler, the exception also fails the report task,
+and C<run> raises it in the surrounding synchronous program. A
+two-variable C<catch> can also examine the structured exception, as
+we'll do for cancellation.
+
+=head1 TASK LIFETIMES
+
+The task passed to C<run> is the I<root>. The driver ends the run when
+the root finishes. During shutdown it cancels unfinished tasks belonging
+to that run. Creating another task inside the run therefore establishes
+no guarantee that its work will finish. In the page example the root
+awaited both reports. If generating the stock report is a requirement,
+that final C<await $stock> is part of the program's logic.
+
+A report may also be one stage in a longer run. Suppose its cover and
+index must both be ready before the root can publish it. A I<task group>
+can own the work for that stage.
+
+    use xperl;
+    use XPerl::Task::Group;
+
+    async sub main () {
+        my $report = XPerl::Task::Group->start(sub ($group) {
+            $group->spawn(sub {
+                cede;
+                say 'Cover ready';
+            });
+            $group->spawn(sub { say 'Index ready' });
+            return 'Report ready';
+        });
+        say await $report->join;
+        say 'Publishing report';
+    }
+
+    run(main());
+
+C<spawn> makes each callback a child of the group. Returning from the
+group body closes it to new children. The cover task gives the index
+task a turn. This program prints C<Index ready>, C<Cover ready>,
+C<Report ready> and C<Publishing report>, in that order. Joining the
+group keeps publication waiting until both children succeed.
+If either fails, the group stops its unfinished children and the join
+throws. Simply calling an async
+subroutine inside the body schedules a task in the run. Use the group's
+methods to give it responsibility for that task. This way of tying the
+lifetime of related work to one enclosing operation is called
+I<structured concurrency>.
+
+=head1 CANCELLATION AND CLEANUP
+
+Sometimes ending unfinished work is exactly what we want. Suppose a
+meeting reminder is waiting for its timer when the meeting is called
+off. First arrange for the reminder to release its timer whenever its
+scope ends. C<defer> registers code to execute on scope exit, including
+when an exception or cancellation skips the rest of the body.
+
+    use xperl;
+
+    async sub remind () {
+        my $timer = XPerl::Task->delay(60);
+        defer {
+            $timer->cancel;
+            say 'Timer released';
+        }
+        await $timer;
+        say 'Time for the meeting';
+    }
+
+    async sub main () {
+        my $reminder = remind();
+        cede;
+        $reminder->cancel;
+        try {
+            await $reminder;
+        }
+        catch ($cause, $exception) {
+            die $exception unless
+                $exception->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED');
+            say 'Reminder cancelled';
+        }
+    }
+
+    run(main());
+
+The output is C<Timer released> followed by C<Reminder cancelled>.
+C<main> calls C<cede> so the reminder can start and suspend on its timer.
+Cancelling the reminder unwinds its scopes and runs its C<defer>.
+Execution never reaches the meeting announcement. The handler in
+C<main> observes the cancellation by awaiting the reminder. It uses
+the structured exception for the diagnostic query and rethrows that
+exception, with its diagnostics intact, for any other failure.
+
+Why cancel the timer explicitly? The reminder created it for its own
+use. If several reminders were waiting on the same timer, cancelling
+one reminder would leave the timer running for the others. Awaiting
+a task establishes a dependency. Your code determines who owns the
+operation and who should stop it or close its resources.
+
+A C<defer> block must finish synchronously even on ordinary return.
+Closing a handle fits there. A final exchange with a peer that requires
+awaiting its reply belongs in the body before returning. Cancellation
+can stop your task from waiting any longer. It cannot undo a message
+already sent or guarantee a system call has stopped.
+
+=head2 Cooperative cancellation
+
+Sometimes a worker needs to perform cleanup that suspends. Give it a
+cancellation token so it can observe a request and finish that cleanup in
+its own body. The source can request a stop; the token lets the worker
+observe it.
+
+    use xperl;
+    use XPerl::Task::CancellationSource;
+
+    async sub worker ($token) {
+        await $token->wait_task;
+        # Stand in for a peer acknowledging a final message.
+        await XPerl::Task->delay(0.01);
+        return 'Worker stopped';
+    }
+
+    async sub main () {
+        my $source = XPerl::Task::CancellationSource->new;
+        my $work = worker($source->token);
+        cede;
+        $source->request('no longer needed');
+        return await $work;
+    }
+
+    say run(main());
+
+The output is C<Worker stopped>. The request does not unwind the worker.
+The idle worker suspends until the request arrives, performs the
+awaited cleanup, and returns an acknowledgement. C<main> keeps the root
+alive until that return. A busy worker can check C<< $token->requested >>
+between batches of real work. A worker that ignores a request can continue
+indefinitely. Calling C<cancel> on the suspended worker would unwind
+its body immediately, skipping the rest of the exchange.
+
+=head1 SHARED MUTABLE STATE
+
+Consider two tasks counting completed jobs. Both refer to the same
+counter. This example deliberately separates reading it from updating it.
+
+    use xperl;
+
+    my $completed = 0;
+
+    async sub record () {
+        my $previous = $completed;
+        cede;
+        $completed = $previous + 1;
+    }
+
+    async sub main () {
+        my $a = record();
+        my $b = record();
+        await $a;
+        await $b;
+    }
+
+    run(main());
+    say $completed;
+
+The output is C<1>. Each task reads zero before its C<cede>. Each later
+writes one. Both tasks completed, but one update was lost. This kind
+of race is possible with cooperative scheduling even though two tasks
+never execute Perl code simultaneously.
+
+Move the update after the cede and change it to C<++$completed>.
+The example then prints C<2>. Each task uses the counter's current
+value when it is ready to update it. When a real program reads shared
+data and later acts on it, look for an intervening await, cede or call
+to a helper that might suspend.
+
+When several workers produce updates for one consumer, the consumer
+can keep its own counter and receive each update through a channel.
+A bounded channel also coordinates their rates. A worker that awaits
+each send pauses when the buffer fills, until the consumer makes room.
+See L<XPerl::Task::Channel/PRODUCER AND CONSUMER> for a complete example.
+
+=head1 DEFERRED TASKS AND RESOLVERS
+
+A producer may know something useful before it has finished all its
+work. Imagine a batch-processing job that assigns a ticket when it
+starts. The caller wants the ticket now and the job's final result
+later. Give it a separate task for each result.
+
+    use xperl;
+    use XPerl::Task ();
+
+    async sub process_batch ($publisher) {
+        $publisher->resolve('batch-17');
+        await XPerl::Task->delay(1);
+        return 'Batch finished';
+    }
+
+    sub start_batch () {
+        my ($ticket, $publisher) = XPerl::Task->deferred;
+        my $job = process_batch($publisher);
+        return ($ticket, $job);
+    }
+
+    async sub main () {
+        my ($ticket, $job) = start_batch();
+        say await $ticket;
+        say await $job;
+    }
+
+    run(main());
+
+The output is C<batch-17>, then C<Batch finished>. The I<deferred task>
+and its I<resolver> are two interfaces to the ticket. The consumer
+awaits the task. The producer holds the resolver and supplies its value
+with C<resolve>. Resolving the ticket allows the waiting caller to be
+scheduled. The producer can continue working until it suspends or
+finishes.
+
+If the producer cannot supply a ticket, C<reject($cause)> publishes a
+failure so the consumer's await throws. Once the task has an outcome,
+the resolver cannot change it. If the last reference to the resolver
+goes out of scope while the task is pending, the task fails with
+C<ERROR_ASYNC_TASK_ABANDONED>. This gives
+the consumer a failure it can handle when the producer has disappeared.
+
+=head1 READING A FILE ASYNCHRONOUSLY
+
+Save this program in a file and run it. It reads its own source and
+prints its size in bytes.
+
+    use xperl;
+    use Cwd qw(abs_path);
+    use XPerl::IO::Disk;
+
+    async sub main ($path) {
+        my $bytes = await XPerl::IO::Disk->read_file($path);
+        say length($bytes), ' bytes';
+    }
+
+    run(main(abs_path(__FILE__)));
+
+C<read_file> takes an absolute path and returns the same kind of task
+as a timer or an async subroutine. A native worker reads the file while
+the driver remains available to other tasks. This example requires a
+build with the disk worker, which uses POSIX threads, positional I/O
+and a monotonic clock. See L<XPerl::IO::Disk> for build requirements.
+
+=head1 A COMPLETE TCP CLIENT AND SERVER
+
+A server can use a deferred result to publish its local address as soon
+as it starts listening. The client uses that address to
+connect, sends C<ping> and reads back C<PING>. The server task's own
+result tells the root when the exchange is complete. This example
+requires local TCP sockets and no external server.
+
+There is one networking detail to settle first. TCP transports a
+stream of bytes. A read might deliver just C<pi>, even if the peer
+wrote all of C<ping> at once. Our protocol specifies four bytes for
+each message. C<read_exact> accumulates that many, and C<write_all>
+writes the entire message. Read C<main> first to see how the client
+and server fit together.
+
+    use xperl;
+    use XPerl::Task ();
+    use XPerl::IO;
+    use IO::Socket::INET;
+    use Socket qw(AF_INET SOCK_STREAM);
+
+    sub read_exact ($handle, $length) {
+        my $bytes = '';
+        while (length($bytes) < $length) {
+            my $left = $length - length($bytes);
+            my $part = await XPerl::IO->read($handle, $left, 5);
+            die "Connection ended in the middle of a message\n"
+                unless length $part;
+            $bytes .= $part;
+        }
+        return $bytes;
+    }
+
+    async sub serve_one ($publisher) {
+        my $listener;
+        try {
+            $listener = IO::Socket::INET->new(
+                LocalAddr => '127.0.0.1', LocalPort => 0,
+                Listen => 1, Proto => 'tcp',
+            ) or die "Cannot listen: $!\n";
+        }
+        catch ($cause, $exception) {
+            $publisher->reject($exception);
+            die $exception;
+        }
+        defer { XPerl::IO->close($listener) }
+        $publisher->resolve(getsockname($listener));
+
+        my $peer = await XPerl::IO->accept($listener, 5);
+        defer { XPerl::IO->close($peer) }
+        my $request = read_exact($peer, 4);
+        await XPerl::IO->write_all($peer, uc($request), 5);
+    }
+
+    sub start_server () {
+        my ($address, $publisher) = XPerl::Task->deferred;
+        my $server = serve_one($publisher);
+        return ($address, $server);
+    }
+
+    sub ask ($address) {
+        socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
+        defer { XPerl::IO->close($client) }
+        await XPerl::IO->connect($client, $address, 5);
+        await XPerl::IO->write_all($client, 'ping', 5);
+        return read_exact($client, 4);
+    }
+
+    async sub main () {
+        my ($address, $server) = start_server();
+        my $reply = ask(await $address);
+        await $server;
+        return $reply;
+    }
+
+    say run(main());
+
+The program prints C<PING>. The operating system picks a free port.
+The server publishes its packed socket address, then waits for a
+connection. If setup fails, it rejects the address task, so the client
+can observe the reason at its first await.
+
+C<ask> runs in the root task. Each time C<read_exact> needs more bytes,
+that task can suspend with the partial message intact. The server has
+its own task, so it can read the request and send the reply while the
+client waits. Receiving the reply completes the client's part of the
+exchange. C<await $server> lets the root observe completion or failure
+on the server side too.
+
+Each I/O operation borrows its handle. The code that created or
+accepted each socket closes it with C<defer>. The C<5> on an I/O
+request is its timeout in seconds. Each read in C<read_exact> is a new
+request with its own timeout. The loop shows how short reads work.
+For a reusable reader with a single timeout for the whole message,
+L<XPerl::IO::BufferedReader> provides C<read_exactly>.
+
+=head1 COMMON MISTAKES
+
+When a program behaves unexpectedly, trace where tasks are created,
+where execution can suspend and which work the root must finish.
+
+=over 4
+
+=item Independent operations run sequentially
+
+An immediate await prevents execution from reaching the next call until
+the first result is available. Create both tasks before awaiting either
+when their operations are independent. Keep sequential awaits when the
+second operation needs the first result.
+
+=item Other tasks stop making progress
+
+An async declaration does not make a blocking operation nonblocking.
+Ordinary C<sleep> and blocking I/O hold the interpreter. Use an
+asynchronous operation to suspend while waiting. Call C<cede> between batches
+of a long calculation so another task can run. The driver executes one
+Perl calculation at a time.
+
+=item Required work is cancelled at shutdown
+
+Check whether the root has returned. Unfinished tasks in its run are
+then cancelled. Await required work before the root finishes, and observe
+failures that must affect the program's result.
+
+=item Cancelling a waiter leaves an operation active
+
+Awaiting a task does not establish ownership. Other waiters may still
+need the operation. Decide who owns it and arrange cancellation or
+resource cleanup at that owner's scope boundary.
+
+=item Shared state has an unexpected value
+
+Look for suspension between reading and updating it. An ordinary helper
+can suspend too, even if the call contains no visible C<await>. Recheck
+the current state after suspension rather than relying on an earlier
+observation.
+
+=item Cleanup tries to suspend
+
+A C<defer> block must complete synchronously. If cleanup needs to
+await, perform it in the task body or use a cleanup scope that can run
+handlers after the work finishes. See L<perlasync/Awaited cleanup scopes>.
+
+=back
+
+=head1 FURTHER READING
+
+L<perlasync> is the language reference. L<XPerl::Task> and
+L<XPerl::Task::Resolver> describe task and resolver operations.
+L<XPerl::Task::Group> covers ownership and shutdown. For
+asynchronous file I/O, address lookup and encrypted streams, see
+L<XPerl::IO::Disk>, L<XPerl::IO::DNS> and L<XPerl::IO::TLS>.
+
+=cut

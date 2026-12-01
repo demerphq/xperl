@@ -548,6 +548,12 @@ There may well be none in a stable release.
 
 =item *
 
+Async tasks can yield without repeatedly scanning all idle I/O timeouts.
+The driver reuses information about future timers while preserving the
+registration order of each observed timeout batch.
+
+=item *
+
 Case-insensitive literal alternatives such as C<foo|bar|a_word|_qux> can
 compile into a single trie again.  Characters that do not participate in
 Unicode case folding can join neighboring folded literals after the
@@ -604,6 +610,115 @@ release manager will have to investigate the situation carefully.)
 =head2 New Modules and Pragmata
 
 =over 4
+
+=item *
+
+L<async> enables experimental C<async sub> and C<await> syntax and imports
+the built-in C<run> driver. Async calls return L<XPerl::Task> objects.
+Their executions can wait inside ordinary nested Perl helpers while
+preserving the Perl call stack and supported localizations. The initial
+driver supports task dependencies and timers. Native C callbacks cannot
+suspend, and generators which await require an explicit adapter. See
+L<XPerl::Task> for cancellation, ownership and prototype limitations.
+C<async multi sub> combines task creation with multisub dispatch. Guards
+and bodies may await, and all clauses in a group must agree on being async.
+No-match failures report the original asynchronous call location.
+
+C<collect(@tasks)> is imported by C<use async> and C<use xperl> as a
+convenient form of C<XPerl::Task-E<gt>all(@tasks)>. It returns a task to await.
+It also accepts a hash of tasks, producing a hash reference with the same
+keys and the corresponding results. Arrays and hashes are passed by
+reference through its prototype; explicit references are accepted too.
+
+C<XPerl::Task-E<gt>all(@tasks)> collects values in input order and reports
+an observed input failure without waiting for the other results.
+C<all_settled(@tasks)> waits for every outcome and returns the original
+terminal tasks. Both borrow their inputs rather than cancelling shared
+operations when the collection ends. See L<XPerl::Task/Collecting results>.
+C<race($first, @others)> supplies the first observed terminal outcome and
+leaves losing inputs available. See L<XPerl::Task/Racing results>.
+C<$task-E<gt>with_timeout($seconds)> observes a source with a private
+deadline, preserving the source when that observer expires or is cancelled.
+See L<XPerl::Task/Observer timeouts>.
+
+L<XPerl::Task::CancellationSource> and L<XPerl::Task::CancellationToken>
+provide cooperative requests. Workers choose checkpoints and can await
+cleanup before acknowledging a request. C<$task-E<gt>cancel> retains its
+existing termination behavior.
+
+L<XPerl::Task::Channel> provides item-bounded FIFO message passing. Sends
+wait for buffer space, receivers distinguish undef items from end of input,
+and close drains buffered values while releasing blocked operations.
+Cancelling an operation leaves the channel and other operations available.
+Optional buffer-byte, pending-byte and pending-send limits bound retained
+payloads, including undriven sends. Byte budgets accept byte-string messages;
+exceeding a pending budget throws before retaining another payload.
+
+L<XPerl::IO::QueuedWriter> serializes raw or TLS byte output with bounded
+queue admission. C<enqueue> reports admission; C<finish> drains accepted
+data and reports transport completion or failure. Each finish observer is
+independent, while explicit writer cancellation owns the active I/O task.
+
+L<XPerl::Task::Group> owns nested tasks, waits for their cleanup and preserves
+the first failure. Independent join observers and borrowed sources retain
+their own lifetimes. Explicit task cancellation now propagates cleanup
+exceptions to its caller, allowing groups to retain secondary failures.
+Groups provide cooperative cancellation tokens and shutdown observers with
+grace periods before forced termination.
+
+L<XPerl::Task::CleanupScope> runs awaited cleanup handlers after owned body
+work completes or fails. Handlers have independent optional deadlines and
+retain the original body failure when cleanup fails too.
+
+Generator calls made directly from tasks now relay pending awaits and
+scheduling handoffs while preserving call context, arguments and yielded
+values. Cancellation releases the exclusive generator claim so a later
+caller can continue its saved wait.
+
+Task-owned C<for> loops over C<iter($generator)> now relay pending awaits
+and C<cede>. Multi-variable loops preserve binding order and incomplete-row
+padding, while cancellation releases the pending pull and generator claim.
+
+L<XPerl::IO::UDP> provides asynchronous byte datagram sends and receives on
+borrowed sockets. Operations preserve packet boundaries and empty messages,
+bound receive buffers, and release readiness interest on cancellation or
+deadline expiry without closing the socket.
+
+L<XPerl::IO::Disk> adds C<read_dir> for bounded asynchronous directory
+enumeration on supported native-worker builds. It returns byte filenames,
+excludes dot entries and closes the directory before publishing a result.
+Entry and byte limits reject oversized listings without partial results.
+
+L<XPerl::IO::Process> adds bounded subprocess capture on Linux native-backend
+builds. It feeds input while draining stdout and stderr, returns exit status,
+and retains native responsibility for termination and reaping after task
+cancellation or timeout.
+
+L<XPerl::IO::BufferedReader> provides exact-length, delimiter and four-byte
+length-prefixed reads over raw or TLS streams. It retains surplus input,
+bounds buffer and frame sizes, and preserves an unfinished frame across
+raw-read timeout or cancellation. Framing errors retain typed progress.
+
+The C<cede> builtin gives other ready tasks a scheduling opportunity.
+It requeues the current task directly and accepts
+no arguments. C<use async> and C<use xperl> import it. C<yield> sends values
+only from a generator body to its caller, including an empty value list.
+A generator called from a task can use C<cede> without returning a value
+to that caller.
+
+The driver delivers queued I/O observations in slices so other ready tasks
+can run between them. Cancellation and deadlines remain active while an
+observation is queued. Explicit zero-time probes collect their results
+synchronously. See L<XPerl::Task/DEFAULT DRIVER> for the scheduling limits.
+
+L<XPerl::IO::TLS> uses native stream input and output on supported libuv
+runs when capacity is available. Other connections use readiness for their
+lifetime. Both transports support concurrent reading and writing,
+deadlines and cancellation through the same task API.
+
+Tasks and generators start without a previous regex match. Subsequent
+core-engine captures survive suspension independently of other executions.
+See L<perlgenerator> for unsupported match states.
 
 =item *
 
@@ -1332,6 +1447,12 @@ manager will later use a regex to expand these into links.
 [ List each fix as an =item entry ]
 
 =over 4
+
+=item *
+
+C<XPerl::IO> rejects custom PerlIO layers such as C<:via>, whose transforms
+would be bypassed by descriptor I/O. Ordinary binary buffering layers remain
+accepted, including Windows CRLF layers with translation disabled.
 
 =item *
 
