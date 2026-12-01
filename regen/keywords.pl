@@ -82,6 +82,8 @@ my %feature_kw = (
     any       => 'keyword_any',
     all       => 'keyword_all',
     yield               => 'generator',
+    async               => 'async',
+    await               => 'async',
     gen                 => 'generator',
     multi               => 'multisub',
     dispatch                => 'dispatch_on',
@@ -142,6 +144,11 @@ sub perl_keyword
 PERL_WARN_WARNING_SYNTAX_ELSEIF_SPELLING_UNRECOGNIZED();
 END
   }
+  elsif ($k eq 'yield') {
+    return <<END;
+return (all_keywords || FEATURE_GENERATOR_IS_ENABLED || FEATURE_ASYNC_IS_ENABLED ? KEY_yield : 0);
+END
+  }
   elsif (my $feature = $feature_kw{$k}) {
     $feature =~ s/([\\"])/\\$1/g;
     return <<END;
@@ -195,6 +202,8 @@ __END__
 -and
 -any
 -atan2
+-async
+-await
 -bind
 -binmode
 -bless

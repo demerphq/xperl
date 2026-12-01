@@ -1079,7 +1079,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 5: /* 48 tokens of length 5 */
+    case 5: /* 50 tokens of length 5 */
       switch (name[0])
       {
         case 'B':
@@ -1155,12 +1155,32 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
 
               goto unknown;
 
+            case 's':
+              if (name[2] == 'y' &&
+                  name[3] == 'n' &&
+                  name[4] == 'c')
+              {                                   /* async            */
+                return (all_keywords || FEATURE_ASYNC_IS_ENABLED ? -KEY_async : 0);
+              }
+
+              goto unknown;
+
             case 't':
               if (name[2] == 'a' &&
                   name[3] == 'n' &&
                   name[4] == '2')
               {                                   /* atan2            */
                 return -KEY_atan2;
+              }
+
+              goto unknown;
+
+            case 'w':
+              if (name[2] == 'a' &&
+                  name[3] == 'i' &&
+                  name[4] == 't')
+              {                                   /* await            */
+                return (all_keywords || FEATURE_ASYNC_IS_ENABLED ? -KEY_await : 0);
               }
 
               goto unknown;
@@ -1676,7 +1696,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               name[3] == 'l' &&
               name[4] == 'd')
           {                                       /* yield            */
-            return (all_keywords || FEATURE_GENERATOR_IS_ENABLED ? KEY_yield : 0);
+            return (all_keywords || FEATURE_GENERATOR_IS_ENABLED || FEATURE_ASYNC_IS_ENABLED ? KEY_yield : 0);
           }
 
           goto unknown;
@@ -3882,5 +3902,5 @@ unknown:
 }
 
 /* Generated from:
- * 1ff8187b130284a10322d64c129d8f827295afad5041eafbeef115b428848560 regen/keywords.pl
+ * 9eb760c10fc52cb609bb237e2919292198f62766ce5f58f0ec445a5ac44f1307 regen/keywords.pl
  * ex: set ro ft=c: */

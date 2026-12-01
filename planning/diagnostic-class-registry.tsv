@@ -2,6 +2,10 @@ class	parent	leaf_only	source	warning_category
 XPerl::DiagGroup		0	catalog class	-
 XPerl::Diagnostic	XPerl::DiagGroup	0	catalog class	-
 XPerl::Diagnostic::Error	XPerl::Diagnostic	0	catalog class	-
+XPerl::Diagnostic::Error::Async	XPerl::Diagnostic::Error	0	catalog class	-
+XPerl::Diagnostic::Error::Async::Abandoned	XPerl::Diagnostic::Error::Async	0	catalog class	-
+XPerl::Diagnostic::Error::Async::Cancelled	XPerl::Diagnostic::Error::Async	0	catalog class	-
+XPerl::Diagnostic::Error::Async::Timeout	XPerl::Diagnostic::Error::Async	0	catalog class	-
 XPerl::Diagnostic::Error::Call	XPerl::Diagnostic::Error	0	catalog class	-
 XPerl::Diagnostic::Error::Call::Binding	XPerl::Diagnostic::Error::Call	0	catalog class	-
 XPerl::Diagnostic::Error::Call::Binding::Arity	XPerl::Diagnostic::Error::Call::Binding	0	catalog class	-
@@ -33,6 +37,13 @@ XPerl::Diagnostic::Error::Format::Printf	XPerl::Diagnostic::Error::Format	0	cata
 XPerl::Diagnostic::Error::Format::Printf::Overflow	XPerl::Diagnostic::Error::Format::Printf	0	catalog class	-
 XPerl::Diagnostic::Error::Format::Report	XPerl::Diagnostic::Error::Format	0	catalog class	-
 XPerl::Diagnostic::Error::IO	XPerl::Diagnostic::Error	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async	XPerl::Diagnostic::Error::IO	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async::Framing	XPerl::Diagnostic::Error::IO::Async	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async::Libuv	XPerl::Diagnostic::Error::IO::Async	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async::Limit	XPerl::Diagnostic::Error::IO::Async	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async::Resolver	XPerl::Diagnostic::Error::IO::Async	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async::SystemFailure	XPerl::Diagnostic::Error::IO::Async	0	catalog class	-
+XPerl::Diagnostic::Error::IO::Async::Timeout	XPerl::Diagnostic::Error::IO::Async	0	catalog class	-
 XPerl::Diagnostic::Error::IO::Buffer	XPerl::Diagnostic::Error::IO	0	catalog class	-
 XPerl::Diagnostic::Error::IO::Control	XPerl::Diagnostic::Error::IO	0	catalog class	-
 XPerl::Diagnostic::Error::IO::DBM	XPerl::Diagnostic::Error::IO	0	catalog class	-
@@ -45,6 +56,7 @@ XPerl::Diagnostic::Error::IO::Handle	XPerl::Diagnostic::Error::IO	0	catalog clas
 XPerl::Diagnostic::Error::IO::InplaceEdit	XPerl::Diagnostic::Error::IO	0	catalog class	-
 XPerl::Diagnostic::Error::IO::Layer	XPerl::Diagnostic::Error::IO	0	catalog class	-
 XPerl::Diagnostic::Error::IO::Layer::ABI	XPerl::Diagnostic::Error::IO::Layer	0	catalog class	-
+XPerl::Diagnostic::Error::IO::LibuvProtocol	XPerl::Diagnostic::Error::IO	0	catalog class	-
 XPerl::Diagnostic::Error::IO::Open	XPerl::Diagnostic::Error::IO	0	catalog class	-
 XPerl::Diagnostic::Error::IO::Open::Script	XPerl::Diagnostic::Error::IO::Open	0	catalog class	-
 XPerl::Diagnostic::Error::IO::RecordSeparator	XPerl::Diagnostic::Error::IO	0	catalog class	-
@@ -374,6 +386,7 @@ XPerl::Diagnostic::Error::Value::SipHash	XPerl::Diagnostic::Error::Value	0	catal
 XPerl::Diagnostic::Error::Value::Version	XPerl::Diagnostic::Error::Value	0	catalog class	-
 XPerl::Diagnostic::Note	XPerl::Diagnostic	1	catalog class	-
 XPerl::Diagnostic::Note::Context	XPerl::Diagnostic::Note	1	catalog class	-
+XPerl::Diagnostic::Note::Context::AsyncIO	XPerl::Diagnostic::Note::Context	1	catalog class	-
 XPerl::Diagnostic::Note::Context::Locale	XPerl::Diagnostic::Note::Context	1	catalog class	-
 XPerl::Diagnostic::Note::Context::OS2	XPerl::Diagnostic::Note::Context	1	catalog class	-
 XPerl::Diagnostic::Note::Context::OS2::ThreadState	XPerl::Diagnostic::Note::Context::OS2	1	catalog class	-

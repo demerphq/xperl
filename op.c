@@ -4870,7 +4870,7 @@ S_multisub_free(pTHX_ void *pointer)
 }
 
 I32
-Perl_multisub_begin(pTHX_ OP *nameop, bool is_method)
+Perl_multisub_begin(pTHX_ OP *nameop, bool is_method, bool is_async)
 {
     PERL_ARGS_ASSERT_MULTISUB_BEGIN;
     yy_parser *parser = PL_parser;
@@ -4883,6 +4883,8 @@ Perl_multisub_begin(pTHX_ OP *nameop, bool is_method)
         croak_kw_unless_class("method");
 
     const char *short_name = GvNAME(gv);
+    if (is_async && (strEQ(short_name, "DESTROY") || strEQ(short_name, "TEARDOWN")))
+        PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
     if (strEQ(short_name, "BEGIN") || strEQ(short_name, "UNITCHECK")
             || strEQ(short_name, "CHECK") || strEQ(short_name, "INIT")
             || strEQ(short_name, "END"))
@@ -4940,6 +4942,8 @@ Perl_multisub_begin(pTHX_ OP *nameop, bool is_method)
 
         I32 floor = start_subparse(FALSE, 0);
         CvMULTISUB_on(PL_compcv);
+        if (is_async)
+            CvASYNC_on(PL_compcv);
         init_named_cv(PL_compcv, nameop);
         if (is_method) {
             class_prepare_method_parse(PL_compcv);
@@ -4965,7 +4969,8 @@ Perl_multisub_begin(pTHX_ OP *nameop, bool is_method)
             CvIsMETHOD_off(group->stub);
     }
 
-    if (!!CvIsMETHOD(group->state.compcv) != !!is_method)
+    if (!!CvIsMETHOD(group->state.compcv) != !!is_method
+        || !!CvASYNC(group->state.compcv) != !!is_async)
         PERL_THROW_ERROR_SYNTAX_MULTISUB_MIXED_DECLARATION(name);
 
     S_multisub_restore_stub(aTHX_ group);
@@ -5054,8 +5059,34 @@ S_multisub_finish_scope(pTHX_ I32 scope)
         /* Establish the statement stack base before dispatch saves it. */
         OP *body = newSTATEOP(0, NULL, dispatch);
         SvREFCNT_inc_simple_void(PL_compcv);
-        CV *cv = Perl_newATTRSUB_x(aTHX_ floor, (OP *)group->gv,
-            NULL, NULL, body, TRUE);
+        CV *cv;
+        if (CvASYNC(PL_compcv)) {
+            /* Keep the reserved public CV as the task factory. Compile the
+             * dispatch body separately so references taken before assembly
+             * still call that same factory when the group is complete. */
+            cv = newATTRSUB(floor, NULL, NULL, NULL, body);
+            if (cv) {
+                sv_2mortal(MUTABLE_SV(cv));
+                if (!PERL_DIAG_ERROR_COUNT) {
+                    S_multisub_restore_stub(aTHX_ group);
+                    /* The public glob owns the factory, not this body.
+                     * Give the body a private naming glob so introspection
+                     * cannot create a body-to-factory ownership cycle. */
+                    GV * const naming = MUTABLE_GV(sv_2mortal(newSV(0)));
+                    gv_init_pvn(naming, GvSTASH(group->gv), GvNAME(group->gv),
+                        GvNAMELEN(group->gv), GvNAMEUTF8(group->gv) ? SVf_UTF8 : 0);
+                    CvGV_set(cv, naming);
+                    CvSTASH_set(cv, group->stash);
+                    CvFILE_set_from_cop(cv, PL_curcop);
+                    if (CvOUTSIDE(cv) && !CvEVAL(CvOUTSIDE(cv)))
+                        pad_add_weakref(cv);
+                    async_install_multi(cv, group->name);
+                }
+            }
+        }
+        else
+            cv = Perl_newATTRSUB_x(aTHX_ floor, (OP *)group->gv,
+                NULL, NULL, body, TRUE);
         if (cv && CvIsMETHOD(cv)) {
             /* Assembly moves the body into the reserved public CV. Queue
              * that CV too: a qualified name can live outside this class. */
@@ -12136,7 +12167,8 @@ S_op_const_sv(pTHX_ const OP *o, CV *cv, bool allow_lex)
 
 static void
 S_already_defined(pTHX_ CV *const cv, OP * const block, OP * const o,
-                        PADNAME * const name, SV ** const const_svp)
+                        PADNAME * const name, SV ** const const_svp,
+                        bool release_old)
 {
     assert (cv);
     assert (o || name);
@@ -12178,7 +12210,8 @@ S_already_defined(pTHX_ CV *const cv, OP * const block, OP * const o,
         SvREFCNT_inc_simple_void_NN(PL_compcv);
         CopLINE_set(PL_curcop, oldline);
     }
-    SAVEFREESV(cv);
+    if (release_old)
+        SAVEFREESV(cv);
     return;
 }
 
@@ -12257,6 +12290,9 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
     CV *clonee = NULL;
     HEK *hek = NULL;
     bool reusable = FALSE;
+    CV *async_target = NULL;
+    bool async_defer_release = FALSE;
+    bool async_lvalue = FALSE;
     OP *start = NULL;
 #ifdef PERL_DEBUG_READONLY_OPS
     OPSLAB *slab = NULL;
@@ -12347,14 +12383,23 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
             block = newSTATEOP(0, NULL, 0);
             PL_parser->copline = l;
         }
-        block = CvLVALUE(compcv)
-             || (cv && CvLVALUE(cv) && !CvROOT(cv) && !CvXSUB(cv))
+        async_lvalue = CvLVALUE(compcv)
+             || (cv && CvLVALUE(cv) && !CvROOT(cv) && !CvXSUB(cv));
+        if (CvASYNC(compcv) && async_lvalue) {
+            /* Reject before redefinition transfers the old pad CV's
+             * ownership. A failed definition must leave that CV intact. */
+            op_free(block);
+            SvREFCNT_dec(compcv);
+            PL_compcv = NULL;
+            PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+        }
+        block = async_lvalue
                    ? newUNOP(OP_LEAVESUBLV, 0,
                              op_lvalue(voidnonfinal(block), OP_LEAVESUBLV))
                    : newUNOP(OP_LEAVESUB, 0, voidnonfinal(block));
         start = LINKLIST(block);
         block->op_next = 0;
-        if (ps && !*ps && !attrs && !CvLVALUE(compcv))
+        if (ps && !*ps && !attrs && !CvLVALUE(compcv) && !CvASYNC(compcv))
             const_sv = S_op_const_sv(aTHX_ start, compcv, FALSE);
         else
             const_sv = NULL;
@@ -12374,7 +12419,9 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
                                  ps_utf8);
         /* already defined? */
         if (exists) {
-            S_already_defined(aTHX_ cv, block, NULL, name, &const_sv);
+            async_defer_release = block && CvASYNC(compcv);
+            S_already_defined(aTHX_ cv, block, NULL, name, &const_sv,
+                              !async_defer_release);
             if (block)
                 cv = NULL;
             else {
@@ -12430,6 +12477,17 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
     }
     /* XXX else do we have a circular reference? */
 
+    if (block && CvASYNC(compcv)) {
+        /* Compile the body separately and leave the public lexical slot
+         * available for its task factory. Existing references to a forward
+         * declaration must continue to name that same factory. */
+        async_target = cv ? (CV *)SvREFCNT_inc_simple_NN(cv)
+                          : MUTABLE_CV(newSV_type(SVt_PVCV));
+        SAVEFREESV(async_target);
+        cv = NULL;
+        SAVEFREESV(compcv);
+    }
+
     if (cv) {	/* must reuse cv in case stub is referenced elsewhere */
         /* transfer PL_compcv to cv */
         if (block) {
@@ -12475,7 +12533,8 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
     }
     else {
         cv = compcv;
-        *spot = cv;
+        if (!async_target)
+            *spot = cv;
     }
 
   setname:
@@ -12566,14 +12625,49 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
     }
 
   clone:
+    if (async_target) {
+        if (CvLVALUE(cv))
+            PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+        if (SvMAGIC(compcv))
+            run_codemagics_post_newcv((SV *)cv, (SV *)compcv);
+        cv = async_lexical_factory(async_target, cv);
+        if (spot == &clonee)
+            clonee = cv;
+        else {
+            /* Attribute hooks can run Perl and change the pad. Publish the
+             * completed factory only now, leaving the old entry intact if
+             * compilation fails. */
+            spot = PadnameIsSTATE(name) || CvDEPTH(outcv)
+                ? (CV **)&PadARRAY(PadlistARRAY(CvPADLIST(outcv))
+                                  [CvDEPTH(outcv) ? CvDEPTH(outcv) : 1])[pax]
+                : &PadnamePROTOCV(name);
+            CV * const old = *spot;
+            *spot = (CV *)SvREFCNT_inc_simple_NN(cv);
+            SvREFCNT_dec(old);
+        }
+    }
     if (clonee) {
         assert(CvDEPTH(outcv));
         spot = (CV **)
             &PadARRAY(PadlistARRAY(CvPADLIST(outcv))[CvDEPTH(outcv)])[pax];
         if (reusable)
             cv_clone_into(clonee, *spot);
-        else *spot = cv_clone(clonee);
-        SvREFCNT_dec_NN(clonee);
+        else {
+            CV * const replacement = cv_clone(clonee);
+            if (async_defer_release) {
+                /* Release the old pad reference only after cloning succeeds.
+                 * Attribute hooks may have changed the slot in the meantime. */
+                spot = (CV **)
+                    &PadARRAY(PadlistARRAY(CvPADLIST(outcv))[CvDEPTH(outcv)])[pax];
+                CV * const old = *spot;
+                *spot = replacement;
+                SvREFCNT_dec(old);
+            }
+            else
+                *spot = replacement;
+        }
+        if (!async_target)
+            SvREFCNT_dec_NN(clonee);
         cv = *spot;
     }
 
@@ -12588,7 +12682,7 @@ Perl_newMYSUB(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs, OP *block)
         }
     }
 
-    if (PL_compcv && SvMAGIC((SV *)PL_compcv))
+    if (!async_target && PL_compcv && SvMAGIC((SV *)PL_compcv))
         run_codemagics_post_newcv((SV *)cv, (SV *)PL_compcv);
 
   done:
@@ -12702,6 +12796,190 @@ L<perlintern/C<newATTRSUB_x>>.
 =cut
 */
 
+/* A named async declaration has two CVs: a public task factory and its
+ * original compiler body. Callbacks can call or retain the factory while
+ * compilation is still in progress. Keep publication reversible until they
+ * finish, without replacing a forward reference or copying lexical storage.
+ *
+ * An undefined stub may own a pad and an op slab. Park those actual objects
+ * in a backup CV so rejection restores the stub, and interpreter cloning
+ * uses the ordinary CV ownership rules for its rollback state. */
+enum async_named_slot {
+    AN_GV, AN_SLOT, AN_OLD, AN_FACTORY, AN_BODY, AN_BACKUP, AN_FLAGS,
+    AN_CHECKER, AN_CHECKOBJ, AN_CHECKFLAGS, AN_NAME, AN_PUBLISHED, AN_COMMITTED, AN_LAST
+};
+
+static void
+S_async_named_rollback(pTHX_ void *data)
+{
+    AV * const state = MUTABLE_AV(PL_savestack[PTR2IV(data)].any_sv);
+    SV ** const saved = AvARRAY(state);
+    if (SvTRUE(saved[AN_COMMITTED]))
+        return;
+    GV * const gv = MUTABLE_GV(saved[AN_GV]);
+    GV * const slot = MUTABLE_GV(saved[AN_SLOT]);
+    CV * const factory = MUTABLE_CV(saved[AN_FACTORY]);
+    CV * const old = SvTYPE(saved[AN_OLD]) == SVt_PVCV ? MUTABLE_CV(saved[AN_OLD]) : NULL;
+    CV * const body = MUTABLE_CV(saved[AN_BODY]);
+    CV * const backup = SvTYPE(saved[AN_BACKUP]) == SVt_PVCV ? MUTABLE_CV(saved[AN_BACKUP]) : NULL;
+
+    const bool owns_body = CvISXSUB(factory) && CvASYNC(factory)
+        && CvREFCOUNTED_ANYSV(factory) && CvXSUBANY(factory).any_sv == MUTABLE_SV(body);
+    if (!owns_body && (SvTRUE(saved[AN_PUBLISHED])
+        || CvISXSUB(factory) || CvROOT(factory)))
+        return;
+
+    if (GvCV(slot) == factory && old != factory) {
+        GvCV_set(slot, (CV *)SvREFCNT_inc(old));
+        GvCVGEN(slot) = 0;
+        if (GvSTASH(slot) && HvENAME_HEK(GvSTASH(slot)))
+            gv_method_changed(slot);
+        SvREFCNT_dec_NN(factory);
+    }
+    if (backup && owns_body) {
+        /* A callback may have replaced this name or completed a nested
+         * declaration. Restore only the factory owned by this transaction. */
+        SV * const payload = CvXSUBANY(factory).any_sv;
+        CvXSUBANY(factory).any_sv = NULL;
+        CvXSUB(factory) = NULL;
+        if (CvDYNFILE(factory))
+            Safefree(CvFILE(factory));
+        CvFILE(factory) = CvFILE(backup);
+        CvFILE(backup) = NULL;
+        /* A cloned backup owns different resources. Restore ownership from
+         * that CV, not from the parent's saved declaration flags. */
+        CvFLAGS(factory) = (CvFLAGS(factory) & (CVf_CVGV_RC | CVf_HasNAME_HEK))
+            | (SvUV(saved[AN_FLAGS]) & ~(CVf_CVGV_RC | CVf_HasNAME_HEK
+                | CVf_SLABBED | CVf_WEAKOUTSIDE | CVf_DYNFILE))
+            | (CvFLAGS(backup) & (CVf_SLABBED | CVf_WEAKOUTSIDE | CVf_DYNFILE));
+        CvPADLIST_set(factory, CvPADLIST(backup));
+        CvPADLIST_set(backup, NULL);
+        CvSTART(factory) = CvSTART(backup);
+        CvSTART(backup) = NULL;
+        CvOUTSIDE(factory) = CvOUTSIDE(backup);
+        CvOUTSIDE(backup) = NULL;
+        CvOUTSIDE_SEQ(factory) = CvOUTSIDE_SEQ(backup);
+        CvFLAGS(backup) &= ~CVf_SLABBED;
+        CvSTASH_set(factory, CvSTASH(backup));
+        CvGV_set(factory, CvGV(backup) ? CvGV(backup) : gv);
+        if (SvPOK(backup)) {
+            sv_setpvn(MUTABLE_SV(factory), SvPVX(backup), SvCUR(backup));
+            if (SvUTF8(backup))
+                SvUTF8_on(factory);
+            else
+                SvUTF8_off(factory);
+        }
+        else {
+            SvPOK_off(factory);
+            SvUTF8_off(factory);
+        }
+        cv_set_call_checker_flags(factory,
+            DPTR2FPTR(Perl_call_checker, INT2PTR(void *, SvUV(saved[AN_CHECKER]))),
+            saved[AN_CHECKOBJ], SvUV(saved[AN_CHECKFLAGS]));
+        if (GvSTASH(slot) && HvENAME_HEK(GvSTASH(slot)))
+            gv_method_changed(slot);
+        SvREFCNT_dec_NN(payload);
+    }
+}
+
+static AV *
+S_async_named_begin(pTHX_ GV *gv, CV *body)
+{
+    AV * const state = newAV();
+    const I32 index = PL_savestack_ix;
+    SAVEFREESV(state);
+    for (I32 i = 0; i < AN_LAST; i++)
+        av_push(state, newSV(0));
+    av_store(state, AN_GV, SvREFCNT_inc_simple_NN(gv));
+    av_store(state, AN_BODY, SvREFCNT_inc_simple_NN(body));
+    SV * const name = newSV(0);
+    gv_fullname3(name, gv, NULL);
+    av_store(state, AN_NAME, name);
+
+    /* Retain the actual slot even if a callback reassigns the whole glob.
+     * Keeping the guard in a typed save entry makes interpreter cloning own
+     * its copy, rather than copying pointers into another interpreter. */
+    GV * const slot = MUTABLE_GV(newSV(0));
+    av_store(state, AN_SLOT, MUTABLE_SV(slot));
+    gv_init_pvn(slot, GvSTASH(gv), GvNAME(gv), GvNAMELEN(gv),
+                GvNAMEUTF8(gv) ? SVf_UTF8 : 0);
+    gp_free(slot);
+    GvGP_set(slot, gp_ref(GvGP(gv)));
+
+    CV * const old = GvCV(gv);
+    if (old)
+        av_store(state, AN_OLD, SvREFCNT_inc_simple_NN(old));
+    CV *target;
+    if (old && !CvISXSUB(old) && !CvROOT(old) && !GvIMPORTED_CV(gv)
+        && CvGV(old) && GvGP(CvGV(old)) == GvGP(gv))
+        target = (CV *)SvREFCNT_inc_simple_NN(old);
+    else
+        target = MUTABLE_CV(newSV_type(SVt_PVCV));
+    av_store(state, AN_FACTORY, MUTABLE_SV(target));
+    SAVEDESTRUCTOR_X(S_async_named_rollback, INT2PTR(void *, (IV)index));
+    if (!old) {
+        GvCV_set(gv, (CV *)SvREFCNT_inc_simple_NN(target));
+        GvCVGEN(gv) = 0;
+        CvGV_set(target, gv);
+    }
+    return state;
+}
+
+static void
+S_async_named_publish(pTHX_ AV *state)
+{
+    SV ** const saved = AvARRAY(state);
+    GV * const gv = MUTABLE_GV(saved[AN_GV]);
+    GV * const slot = MUTABLE_GV(saved[AN_SLOT]);
+    CV * const factory = MUTABLE_CV(saved[AN_FACTORY]);
+    CV * const body = MUTABLE_CV(saved[AN_BODY]);
+    if (GvGP(gv) != GvGP(slot) || GvCV(slot) !=
+        (SvTYPE(saved[AN_OLD]) == SVt_PVCV ? MUTABLE_CV(saved[AN_OLD]) : factory)
+        || CvISXSUB(factory) || CvROOT(factory))
+        PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+
+    if (SvTYPE(saved[AN_OLD]) == SVt_PVCV && MUTABLE_CV(saved[AN_OLD]) == factory) {
+        CV * const backup = MUTABLE_CV(newSV_type(SVt_PVCV));
+        av_store(state, AN_BACKUP, MUTABLE_SV(backup));
+        av_store(state, AN_FLAGS, newSVuv(CvFLAGS(factory)));
+        CvFLAGS(backup) = CvFLAGS(factory) & (CVf_SLABBED | CVf_WEAKOUTSIDE | CVf_DYNFILE);
+        CvSTASH_set(backup, CvSTASH(factory));
+        CvGV_set(backup, CvGV(factory));
+        if (SvPOK(factory)) {
+            sv_setpvn(MUTABLE_SV(backup), SvPVX(factory), SvCUR(factory));
+            if (SvUTF8(factory))
+                SvUTF8_on(backup);
+        }
+        Perl_call_checker checker;
+        SV *object;
+        U32 flags;
+        cv_get_call_checker_flags(factory, 0, &checker, &object, &flags);
+        av_store(state, AN_CHECKER, newSVuv(PTR2UV(FPTR2DPTR(void *, checker))));
+        av_store(state, AN_CHECKOBJ, SvREFCNT_inc_simple_NN(object));
+        av_store(state, AN_CHECKFLAGS, newSVuv(flags));
+        CvPADLIST_set(backup, CvPADLIST(factory));
+        CvPADLIST_set(factory, NULL);
+        CvSTART(backup) = CvSTART(factory);
+        CvSTART(factory) = NULL;
+        CvOUTSIDE(backup) = CvOUTSIDE(factory);
+        CvOUTSIDE(factory) = NULL;
+        CvOUTSIDE_SEQ(backup) = CvOUTSIDE_SEQ(factory);
+        CvFILE(backup) = CvFILE(factory);
+        CvFILE(factory) = NULL;
+        CvFLAGS(factory) &= ~(CVf_SLABBED | CVf_WEAKOUTSIDE | CVf_DYNFILE);
+    }
+    CV * const displaced = GvCV(slot);
+    if (displaced != factory) {
+        GvCV_set(slot, (CV *)SvREFCNT_inc_simple_NN(factory));
+        SvREFCNT_dec(displaced);
+    }
+    async_install(factory, body, gv);
+    sv_setiv(saved[AN_PUBLISHED], 1);
+    GvCVGEN(slot) = 0;
+    if (GvSTASH(slot) && HvENAME_HEK(GvSTASH(slot)))
+        gv_method_changed(slot);
+}
+
 /* _x = extended */
 CV *
 Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
@@ -12732,6 +13010,8 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
     bool name_is_utf8 = o && !o_is_gv && SvUTF8(cSVOPo->op_sv);
     bool evanescent = FALSE;
     bool isBEGIN = FALSE;
+    AV *async_state = NULL;
+    CV *async_body = NULL;
 
     /* If this is an anonymous sub, it might have been declared in the
      * middle of a statement. To avoid messing up the line numbering of
@@ -12761,7 +13041,7 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
         const I32 flags =
            ec ? GV_NOADD_NOINIT
               :   (IN_PERL_RUNTIME && PL_curstash != CopSTASH(PL_curcop))
-               || PL_curstash != PL_defstash
+               || PL_curstash != PL_defstash || CvASYNC(PL_compcv)
                || memchr(name, ':', namlen) || memchr(name, '\'', namlen)
                     ? gv_fetch_flags
                     : GV_ADDMULTI | GV_NOINIT | GV_NOTQUAL;
@@ -12890,6 +13170,12 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
                 ? (CV *)SvRV(gv)
                 : NULL;
 
+    if (name && block && CvASYNC(PL_compcv)) {
+        assert(isGV(gv));
+        async_state = S_async_named_begin(aTHX_ gv, PL_compcv);
+        cv = GvCV(gv);
+    }
+
     if (cv && !!CvMULTISUB(cv) != !!CvMULTISUB(PL_compcv))
         PERL_THROW_ERROR_SYNTAX_MULTISUB_MIXED_DECLARATION(o_is_gv ? (SV *)gv : cSVOPo->op_sv);
 
@@ -12909,15 +13195,24 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
             block = newSTATEOP(0, NULL, 0);
             PL_parser->copline = l;
         }
-        block = CvLVALUE(PL_compcv)
+        const bool is_lvalue = CvLVALUE(PL_compcv)
              || (cv && CvLVALUE(cv) && !CvROOT(cv) && !CvXSUB(cv)
-                    && (!isGV(gv) || !GvASSUMECV(gv)))
+                    && (async_state
+                        ? cv == MUTABLE_CV(AvARRAY(async_state)[AN_FACTORY])
+                        : !isGV(gv) || !GvASSUMECV(gv)));
+        if (async_state && is_lvalue) {
+            op_free(block);
+            SvREFCNT_dec(PL_compcv);
+            PL_compcv = NULL;
+            PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+        }
+        block = is_lvalue
                    ? newUNOP(OP_LEAVESUBLV, 0,
                              op_lvalue(voidnonfinal(block), OP_LEAVESUBLV))
                    : newUNOP(OP_LEAVESUB, 0, voidnonfinal(block));
         start = LINKLIST(block);
         block->op_next = 0;
-        if (ps && !*ps && !attrs && !CvLVALUE(PL_compcv))
+        if (ps && !*ps && !attrs && !CvLVALUE(PL_compcv) && !CvASYNC(PL_compcv))
             const_sv =
                 S_op_const_sv(aTHX_ start, PL_compcv,
                                         cBOOL(CvCLONE(PL_compcv)));
@@ -12972,8 +13267,9 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
         /* already defined (or promised)? */
         /* Reattaching a reserved multi CV sets GvASSUMECV without giving
          * that rootless reservation a definition. Complete it in place. */
-        if (exists || (isGV(gv) && GvASSUMECV(gv) && !CvMULTISUB(cv))) {
-            S_already_defined(aTHX_ cv, block, o, NULL, &const_sv);
+        if (exists || (isGV(gv) && GvASSUMECV(gv) && !CvMULTISUB(cv)
+            && (!async_state || cv != MUTABLE_CV(AvARRAY(async_state)[AN_FACTORY])))) {
+            S_already_defined(aTHX_ cv, block, o, NULL, &const_sv, !async_state);
             if (block)
                 cv = NULL;
             else {
@@ -13031,6 +13327,13 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
     /* don't copy new BEGIN CV to old BEGIN CV - RT #129099 */
     if (name && cv && *name == 'B' && strEQ(name, "BEGIN"))
         cv = NULL;
+
+    if (async_state) {
+        CV * const target = MUTABLE_CV(AvARRAY(async_state)[AN_FACTORY]);
+        CvFLAGS(PL_compcv) |= CvFLAGS(target) & CVf_BUILTIN_ATTRS;
+        SAVEFREESV(PL_compcv);
+        cv = NULL;
+    }
 
     if (cv) {				/* must reuse cv if autoloaded */
         /* transfer PL_compcv to cv */
@@ -13096,7 +13399,20 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
         if(name && CvHasNAME_HEK(cv))
             CvNAME_HEK_clear(cv);
 
-        if (name && isGV(gv)) {
+        if (async_state) {
+            /* The public reservation stays the task factory. Keep the
+             * original compiler CV and its lexical storage as the body.
+             * A private naming glob prevents introspection from making an
+             * ownership cycle through the public factory. */
+            GV * const naming = MUTABLE_GV(newSV(0));
+            SAVEFREESV(naming);
+            gv_init_pvn(naming, GvSTASH(gv), GvNAME(gv), GvNAMELEN(gv),
+                        GvNAMEUTF8(gv) ? SVf_UTF8 : 0);
+            CvGV_set(cv, naming);
+            CvSTASH_set(cv, PL_curstash);
+            CvFILE_set_from_cop(cv, PL_curcop);
+        }
+        else if (name && isGV(gv)) {
             GvCV_set(gv, cv);
             GvCVGEN(gv) = 0;
             if (HvENAME_HEK(GvSTASH(gv)))
@@ -13159,6 +13475,13 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
     }
 
   attrs:
+    if (async_state) {
+        if (CvLVALUE(cv))
+            PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+        async_body = cv;
+        S_async_named_publish(aTHX_ async_state);
+        cv = MUTABLE_CV(AvARRAY(async_state)[AN_FACTORY]);
+    }
     if (attrs) {
         /* Need to do a C<use attributes $stash_of_cv,\&cv,@attrs>. */
         HV *stash = name && !CvHasNAME_HEK(cv) && GvSTASH(CvGV(cv))
@@ -13170,6 +13493,9 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
         if (!name)
             SvREFCNT_inc_simple_void_NN(cv);
     }
+
+    if (async_state && (CvLVALUE(cv) || CvLVALUE(async_body)))
+        PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
 
     assert(cv);
 
@@ -13212,6 +13538,25 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
     }
 
   done:
+    if (async_state) {
+        SV ** const saved = AvARRAY(async_state);
+        if (gv_fetchsv(saved[AN_NAME], GV_NOADD_NOINIT, SVt_PVCV)
+                != MUTABLE_GV(saved[AN_GV])
+            || GvGP(MUTABLE_GV(saved[AN_GV])) != GvGP(MUTABLE_GV(saved[AN_SLOT]))
+            || GvCV(MUTABLE_GV(saved[AN_SLOT])) != cv
+            || !CvISXSUB(cv) || !CvASYNC(cv) || !CvREFCOUNTED_ANYSV(cv)
+            || CvXSUBANY(cv).any_sv != MUTABLE_SV(async_body)
+            || CvLVALUE(cv) || CvLVALUE(async_body))
+            PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+        sv_setiv(saved[AN_COMMITTED], 1);
+        /* Scope cleanup can run Perl after committing the name. Keep the
+         * factory alive through the return and the body through recording
+         * its enclosing pad's weak link, even if cleanup removes the name.
+         * Use temporary references so a thread clone sees ordinary CVs,
+         * without the creator's temporary-lifetime flags. */
+        sv_2mortal(newRV_inc(MUTABLE_SV(cv)));
+        sv_2mortal(newRV_inc(MUTABLE_SV(async_body)));
+    }
     assert(!cv || evanescent || SvREFCNT((SV*)cv) != 0);
     /* A code reference can create an undefined stub without declaring an
      * ordinary sub. Only an explicit declaration fixes that name's kind. */
@@ -13227,8 +13572,10 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
     if (slab)
         Slab_to_ro(slab);
 #endif
-    if (cv && name && block && CvOUTSIDE(cv) && !CvEVAL(CvOUTSIDE(cv)))
-        pad_add_weakref(cv);
+    CV * const registered = async_body ? async_body : cv;
+    if (registered && name && block && CvOUTSIDE(registered)
+        && !CvEVAL(CvOUTSIDE(registered)))
+        pad_add_weakref(registered);
     }
     return cv;
 }
@@ -13964,6 +14311,12 @@ Perl_newANONATTRSUB(pTHX_ I32 floor, OP *proto, OP *attrs, OP *block)
     PERL_ARGS_ASSERT_NEWANONATTRSUB;
 
     SV * const cv = MUTABLE_SV(newATTRSUB(floor, 0, proto, attrs, block));
+
+    /* An async call returns a task, so it cannot expose an lvalue result. */
+    if (CvASYNC(cv) && CvLVALUE(cv)) {
+        SvREFCNT_dec_NN(cv);
+        PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+    }
 
     bool is_const = CvANONCONST(cv);
 

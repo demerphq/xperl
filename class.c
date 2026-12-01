@@ -84,6 +84,34 @@ S_class_owner_stash(SV *token)
     return (HV *)SvRV(SvRV(token));
 }
 
+/* Async methods publish an XS task factory. Field bindings and closure
+ * storage belong to its Perl body, which class composition must inspect. */
+static CV *
+S_class_method_body(CV *cv)
+{
+    if (CvISXSUB(cv) && CvASYNC(cv) && CvREFCOUNTED_ANYSV(cv))
+        return MUTABLE_CV(CvXSUBANY(cv).any_sv);
+    return cv;
+}
+#define method_body(cv) S_class_method_body(cv)
+
+static CV *
+S_class_finish_method_clone(pTHX_ CV *source, CV *body)
+{
+    if (method_body(source) == source)
+        return body;
+    if (CvLEXICAL(source)) {
+        CV * const factory = MUTABLE_CV(newSV_type(SVt_PVCV));
+        async_lexical_factory(factory, body);
+        SvREFCNT_dec_NN(body);
+        return factory;
+    }
+    SV * const reference = async_wrap(body);
+    CV * const factory = MUTABLE_CV(SvREFCNT_inc_simple_NN(SvRV(reference)));
+    SvREFCNT_dec_NN(body);
+    return factory;
+}
+
 /* Clone a role CV and store a fieldix offset in its pad for composition.
  * The clone gets its own padlist (via cv_clone) and shares the optree
  * (via OpREFCNT). The offset is stored in pad slot PADIX_ROLE_OFFSET,
@@ -91,7 +119,7 @@ S_class_owner_stash(SV *token)
 static CV *
 S_cv_clone_with_field_offset(pTHX_ CV *proto, PADOFFSET offset, HV *owner)
 {
-    CV *cv = cv_clone(proto);
+    CV *cv = cv_clone(method_body(proto));
     PAD *pad1 = PadlistARRAY(CvPADLIST(cv))[1];
     sv_setuv(PadARRAY(pad1)[PADIX_ROLE_OFFSET], offset);
     SV *token = S_class_owner_token(aTHX_ owner);
@@ -101,7 +129,7 @@ S_cv_clone_with_field_offset(pTHX_ CV *proto, PADOFFSET offset, HV *owner)
     sv_magicext((SV *)cv, token, PERL_MAGIC_ext,
         &S_class_cv_context_vtbl, NULL, 0);
     SvREFCNT_dec_NN(token);
-    return cv;
+    return S_class_finish_method_clone(aTHX_ proto, cv);
 }
 #define cv_clone_with_field_offset(proto, offset, owner) \
     S_cv_clone_with_field_offset(aTHX_ proto, offset, owner)
@@ -109,6 +137,7 @@ S_cv_clone_with_field_offset(pTHX_ CV *proto, PADOFFSET offset, HV *owner)
 static PADOFFSET
 S_cv_field_offset(pTHX_ CV *cv)
 {
+    cv = method_body(cv);
     PAD *pad1 = PadlistARRAY(CvPADLIST(cv))[1];
     SV *offset = PadARRAY(pad1)[PADIX_ROLE_OFFSET];
     return SvOK(offset) ? SvUV(offset) : 0;
@@ -305,6 +334,8 @@ CV *
 Perl_class_bind_context(pTHX_ CV *cv, bool force_clone)
 {
     PERL_ARGS_ASSERT_CLASS_BIND_CONTEXT;
+    CV * const source = cv;
+    cv = method_body(cv);
     /* A captured lexical context wins over an unrelated caller. The shared
      * token preserves identity without owning the consumer stash. */
     SV *owner = S_class_captured_owner(aTHX_ cv, NULL);
@@ -331,7 +362,7 @@ Perl_class_bind_context(pTHX_ CV *cv, bool force_clone)
         }
     }
     if(!force_clone && (!owner || captured))
-        return cv;
+        return source;
     CV *bound = cv_clone(cv);
     if(owner) {
         if(CvIsMETHOD(bound)) {
@@ -348,7 +379,7 @@ Perl_class_bind_context(pTHX_ CV *cv, bool force_clone)
             &S_class_cv_context_vtbl, NULL, 0);
         SvREFCNT_dec_NN(token);
     }
-    return bound;
+    return S_class_finish_method_clone(aTHX_ source, bound);
 }
 
 static HV *
@@ -399,12 +430,12 @@ S_class_field_owner(pTHX_ SV *self, SV *instance, CV *cv)
         bool found = S_class_role_offset(aTHX_ consumer, role, &offset);
         assert(found);
         PERL_UNUSED_VAR(found);
-        save_item(owner);
-        SV *token = S_class_owner_token(aTHX_ consumer);
-        sv_setsv(owner, token);
-        SvREFCNT_dec_NN(token);
-        save_item(PAD_SVl(PADIX_ROLE_OFFSET));
-        sv_setuv(PAD_SVl(PADIX_ROLE_OFFSET), offset);
+        /* These bindings belong to this activation. Save pad slots rather
+         * than mutating their SVs so a suspended call owns private bindings. */
+        save_padsv(PADIX_FIELD_OWNER);
+        PAD_SVl(PADIX_FIELD_OWNER) = S_class_owner_token(aTHX_ consumer);
+        save_padsv(PADIX_ROLE_OFFSET);
+        PAD_SVl(PADIX_ROLE_OFFSET) = newSVuv(offset);
     }
     return consumer;
 }
@@ -2144,6 +2175,7 @@ S_class_cleanup_definition(pTHX_ HV *stash)
 static void
 S_class_seal_method_fieldmap(pTHX_ CV *cv)
 {
+    cv = method_body(cv);
     if(CvISXSUB(cv) || !CvROOT(cv))
         return;
 
@@ -3025,8 +3057,9 @@ S_proto_role_compose_and_install(pTHX_ HV *stash)
 
                 new_install_method: {
                     CV *composed_cv = rolecv;
-                    OP *methstart = CvISXSUB(rolecv) ? NULL
-                        : find_op_methstart(CvROOT(rolecv));
+                    CV *body = method_body(rolecv);
+                    OP *methstart = CvISXSUB(body) || !CvROOT(body) ? NULL
+                        : find_op_methstart(CvROOT(body));
                     if (!is_role && S_is_field_accessor(rolecv)) {
                         PADOFFSET base = role_field_base(field_roles,
                             field_bases, CvSTASH(rolecv));
@@ -3056,7 +3089,8 @@ S_proto_role_compose_and_install(pTHX_ HV *stash)
                              * prototype's outside pad to still exist, so
                              * clone the method from its original stash. */
                             CV *proto = stash_method_cv(provider, HeSVKEY_force(he));
-                            assert(proto && CvROOT(proto) == CvROOT(rolecv));
+                            assert(proto &&
+                                   CvROOT(method_body(proto)) == CvROOT(body));
                             composed_cv = cv_clone_with_field_offset(
                                               proto, fieldix_offset, stash);
                         }

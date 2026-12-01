@@ -979,7 +979,65 @@ static OP *ck_builtin_iter(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
     return ck_entersub_args_proto(entersubop, namegv, prototype);
 }
 
+static XS(XS_builtin_run)
+{
+    dXSARGS;
+    SV *task;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    task = sv_mortalcopy(ST(0));
+    async_load();
+    /* The driver can throw. Use an owned stack entry so unwinding does not
+     * leave a legacy XS stack segment in the caller's execution context. */
+    rpp_replace_1_1_NN(task);
+    PUSHMARK(PL_stack_sp - 1);
+    call_pv("XPerl::Task::_run", G_SCALAR);
+    return;
+}
+
+static XS(XS_builtin_collect)
+{
+    dXSARGS;
+    PERL_UNUSED_VAR(items);
+    async_load();
+    PUSHMARK(PL_stack_base + ax - 1);
+    call_pv("XPerl::Task::_collect", G_SCALAR);
+    return;
+}
+
+static OP *ck_builtin_collect(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
+{
+    SV *prototype = newSVpvs(";+@");
+    PERL_UNUSED_ARG(ckobj);
+    SAVEFREESV(prototype);
+    warn_experimental_builtin("collect");
+    return ck_entersub_args_proto(entersubop, namegv, prototype);
+}
+
+static XS(XS_builtin_cede)
+{
+    dXSARGS;
+    if (items)
+        croak_xs_usage(cv, "");
+    (void)async_cede(NULL);
+    XSRETURN_EMPTY;
+}
+
+static OP *ck_builtin_cede(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
+{
+    SV *prototype = newSVpvs("");
+    PERL_UNUSED_ARG(ckobj);
+    SAVEFREESV(prototype);
+    warn_experimental_builtin("cede");
+    entersubop = ck_entersub_args_proto(entersubop, namegv, prototype);
+    op_free(entersubop);
+    return newOP(OP_CEDE, 0);
+}
+
 static const struct BuiltinFuncDescriptor builtins[] = {
+    { "cede", NO_BUNDLE, true, &XS_builtin_cede, &ck_builtin_cede, OP_CEDE },
+    { "collect", NO_BUNDLE, true, &XS_builtin_collect, &ck_builtin_collect, 0 },
+    { "run", NO_BUNDLE, true, &XS_builtin_run, &ck_builtin_func1, 0 },
     { "iter", NO_BUNDLE, true, &XS_builtin_iter, &ck_builtin_iter, 0 },
     /* constants */
     { "true",  SHORTVER(5,39), false, &XS_builtin_true,   &ck_builtin_const, BUILTIN_CONST_TRUE  },
@@ -1183,7 +1241,7 @@ Perl_boot_core_builtin(pTHX)
         const struct BuiltinFuncDescriptor *builtin = &builtins[i];
 
         const char *proto = NULL;
-        if(builtin->checker == &ck_builtin_const)
+        if(builtin->checker == &ck_builtin_const || builtin->checker == &ck_builtin_cede)
             proto = "";
         else if(builtin->checker == &ck_builtin_func1)
             proto = "$";
@@ -1191,6 +1249,8 @@ Perl_boot_core_builtin(pTHX)
             proto = "@";
         else if(builtin->checker == &ck_builtin_iter)
             proto = "$;$";
+        else if(builtin->checker == &ck_builtin_collect)
+            proto = ";+@";
 
         SV *name = newSVpvs_flags("builtin::", SVs_TEMP);
         sv_catpv(name, builtin->name);
@@ -1198,12 +1258,12 @@ Perl_boot_core_builtin(pTHX)
         XSANY.any_i32 = builtin->ckval;
 
         if (   builtin->xsub == &XS_builtin_func1_void
-            || builtin->xsub == &XS_builtin_func1_scalar)
+            || builtin->xsub == &XS_builtin_func1_scalar
+            || builtin->xsub == &XS_builtin_run
+            || builtin->xsub == &XS_builtin_cede
+            || builtin->xsub == &XS_builtin_collect)
         {
-            /* these XS functions just call out to the relevant pp()
-             * functions, so they must operate with a reference-counted
-             * stack if the pp() do too.
-             */
+            /* These functions use reference-counted stack operations. */
                 CvXS_RCSTACK_on(cv);
         }
 
