@@ -386,7 +386,8 @@ is_deeply $tmp, {
     'fetchrow_hashref' => [ 1, 0, 0, 0, 0, 0, 0 ],
 }, 'should be able to filter by method';
 
-DBI->trace(0, "STDERR"); # close current log to flush it
+# Reopen the log to flush it, keeping later profile reports out of TAP.
+DBI->trace(0, $LOG_FILE);
 ok(-s $LOG_FILE, 'output should go to log file');
 
 # -----------------------------------------------------------------------------------
@@ -502,6 +503,18 @@ subtest "CVE-2026-14380" => sub {
     is $node && $node->{DESTROY} ? $node->{DESTROY}[0] : undef, 1, 'exactly one DESTROY call profiled';
     $prof->{Data} = undef; # no report at exit
 }
+
+# Destroy the final handle before closing the log so its profile stays there.
+undef $sth;
+undef $dbh;
+DBI->trace(0, "STDERR");
+open my $profile_log, '<', $LOG_FILE or die "Cannot read $LOG_FILE: $!";
+my $reports = do { local $/; <$profile_log> };
+close $profile_log;
+like $reports, qr/^DBI::Profile:.*\(203 calls\)/m,
+    'the synthetic profile report is written to the log';
+like $reports, qr/^'foo' =>/m,
+    'the final handle profile is written to the log';
 
 done_testing;
 
