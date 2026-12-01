@@ -11823,7 +11823,7 @@ S_dispatch_on_add_nv_bound(struct dispatch_on_aux *dispatch, SV *value)
 }
 
 static U8
-S_dispatch_on_strategy(U32 clause_count)
+S_dispatch_on_strategy(pTHX_ U32 clause_count)
 {
     const char *mode = PerlEnv_getenv("PERL_CONST_DISPATCH_STRATEGY");
 
@@ -12140,7 +12140,7 @@ Perl_dispatch_on_compile(pTHX_ OP *body)
         1, sizeof(struct dispatch_on_aux));
     dispatch->magic = DISPATCH_ON_AUX_MAGIC;
     dispatch->refcnt = 1;
-    dispatch->strategy = S_dispatch_on_strategy(clause_count);
+    dispatch->strategy = S_dispatch_on_strategy(aTHX_ clause_count);
     dispatch->undef_clause = DISPATCH_ON_NO_CLAUSE;
     dispatch->bool_clause[0] = DISPATCH_ON_NO_CLAUSE;
     dispatch->bool_clause[1] = DISPATCH_ON_NO_CLAUSE;
