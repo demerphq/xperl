@@ -13,7 +13,7 @@ BEGIN {
 use warnings;
 use strict;
 
-my $tests = 75; # not counting those in the __DATA__ section
+my $tests = 78; # not counting those in the __DATA__ section
 
 use B::Deparse;
 my $deparse = B::Deparse->new();
@@ -712,6 +712,23 @@ EOF
         is($copy->('ax$'), $orig->('ax$'),
            "GH #17942: deparsed s'x\$#c'R'x does not match a literal dollar sign");
     }
+}
+
+{
+    use feature 'try';
+    my $handler = sub {
+        try { die "caught\n" }
+        catch ($cause, $exception) {
+            return sub { return ($cause, $exception) };
+        }
+    };
+    my $source = B::Deparse->new->coderef2text($handler);
+    my $copy = eval "sub $source";
+    my $error = $@;
+    ok($copy, 'deparsed catch compiles with both lexical bindings') or diag $error;
+    my ($caught, $diagnostic) = $copy ? $copy->()->() : ();
+    is($caught, "caught\n", 'closure captures the original exception value');
+    isa_ok($diagnostic, 'XPerl::Exception', 'closure captures the canonical exception');
 }
 
 done_testing($tests);
@@ -3550,6 +3567,18 @@ try {
 }
 catch($var) {
     SECOND();
+}
+finally {
+    THIRD();
+}
+####
+# Two-variable catch with finally
+# CONTEXT use feature 'try'; no warnings 'experimental::try';
+try {
+    FIRST();
+}
+catch($cause, $exception) {
+    SECOND($cause, $exception);
 }
 finally {
     THIRD();
