@@ -5,6 +5,14 @@ Perl-core development. Installed documentation belongs in `pod/`; generated
 HTML, model responses and temporary build output belong under the workspace
 `tmp/` directory.
 
+## Immediate priorities
+
+The next library additions are `Sereal`, `Sereal::Encoder`,
+`Sereal::Decoder` and `Protobuf`, requested on 2026-12-01. Start with the
+Sereal distributions, then integrate Protobuf. See the
+[serialization integration checklist](serialization-integration.md).
+Database-driver implementation remains deferred.
+
 For the XS statistics library, see the [XStats implementation plan](xstats.md).
 
 For XPerl exceptions and diagnostics, start with:
