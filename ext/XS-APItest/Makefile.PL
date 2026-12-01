@@ -4,6 +4,12 @@ use ExtUtils::Constant 0.11 'WriteConstants';
 use Config;
 
 my $dtrace_o = $Config{dtraceobject} ? ' dtrace$(OBJ_EXT)' : '';
+my $ccflags = $Config{ccflags};
+$ccflags .= ' -Wno-deprecated-declarations'
+    if $Config{gccversion} && $Config{d_attribute_deprecated};
+# The debug build can exceed the COFF section limit in this large fixture.
+$ccflags .= ' -bigobj'
+    if $^O eq 'MSWin32' && $Config{cc} =~ /\bcl(?:\.exe)?(?:\s|$)/i;
 
 # There are lots of additional files included in APItest.xs. We should scan
 # the file looking for include directives to build the `depends` list
@@ -37,8 +43,7 @@ WriteMakefile(
     'C'                 => ['exception.c', 'core.c', 'notcore.c'],
     'OBJECT'            => '$(BASEEXT)$(OBJ_EXT) XSUB-undef-XS_VERSION$(OBJ_EXT) XSUB-redefined-macros$(OBJ_EXT) $(O_FILES)'. $dtrace_o,
     realclean => {FILES	=> 'const-c.inc const-xs.inc'},
-    ($Config{gccversion} && $Config{d_attribute_deprecated} ?
-      (CCFLAGS => $Config{ccflags} . ' -Wno-deprecated-declarations') : ()),
+    CCFLAGS => $ccflags,
     depend => {
         'core.o' => 'core_or_not.inc',
         'notcore.o' => 'core_or_not.inc',
