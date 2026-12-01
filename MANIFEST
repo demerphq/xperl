@@ -7727,6 +7727,7 @@ pod/splitpod				Splits perlfunc into multiple pod pages
 Porting/acknowledgements.pl			Generate perldelta acknowledgements text
 Porting/add-package.pl				Add/Update CPAN modules that are part of Core
 Porting/add-pod-file				Utility to add new pod/*.pod file to core distribution
+Porting/async-database-probe.pl			Manual PostgreSQL and MySQL driver integration probe
 Porting/async-dispatch-bench.pl			XBench measurements of async dispatch stages
 Porting/async-dispatch-probe.c			Benchmark-only native loop timing wrapper
 Porting/async-fairness-bench.pl			Dense async readiness and timer latency measurements
