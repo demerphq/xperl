@@ -1,0 +1,2024 @@
+#define PERL_NO_GET_CONTEXT
+#include "EXTERN.h"
+#include "perl.h"
+#include "XSUB.h"
+#include "xperl_task_publish.h"
+#ifdef USE_PERLIO
+#  include "perliol.h"
+#endif
+#include <uv.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/socket.h>
+#include <pthread.h>
+#include <poll.h>
+#include <limits.h>
+#include <errno.h>
+#include <signal.h>
+
+/* Readiness watches serve caller-owned handles without consuming bytes.
+ * The separate completion-based stream experiment owns its descriptors
+ * and buffers, with the bounded limits below. */
+#define PROOF_BUFFER 65536
+#define PROOF_STREAMS 16
+#define PROOF_REQUESTS 128
+#define PROOF_BYTES (16 * 1024 * 1024)
+#define PROOF_WRITE_AUDIT 128
+
+typedef struct proof_service proof_service;
+typedef struct proof_owner proof_owner;
+typedef struct proof_stream proof_stream;
+typedef struct proof_request proof_request;
+typedef struct proof_watch proof_watch;
+typedef struct proof_interest proof_interest;
+typedef struct proof_group proof_group;
+typedef struct proof_process proof_process;
+
+/* Group pending subscriptions by readiness mask so socket callbacks do
+ * not walk every subscriber. Keep membership and admission order in the
+ * snapshot while the driver delivers its rows in slices. */
+enum { PROOF_MASKS = (UV_READABLE | UV_WRITABLE) + 1 };
+
+/* The group links preserve admission order. hash_previous names the head
+ * or predecessor's next field so cancellation can unlink an ID directly. */
+struct proof_interest {
+    proof_interest *next, *previous;
+    proof_interest *hash_next, **hash_previous;
+    proof_group *group;
+    UV id;
+    uint64_t order;
+};
+
+/* A pending group owns subscriptions admitted for the same mask. Moving
+ * it to the ready list freezes that membership without visiting its rows.
+ * Members stay in admission order until acknowledged or cancelled. */
+struct proof_group {
+    proof_interest *first, *last;
+    proof_watch *watch;
+    proof_group *ready_next, *ready_previous;
+    int mask, status;
+    bool ready, arm_error, same_batch_next;
+};
+
+struct proof_watch {
+    proof_watch *next, **previous;
+    proof_watch *hash_next, **hash_previous;
+    proof_service *service;
+    uv_poll_t handle;
+    proof_group initial, *pending[PROOF_MASKS];
+    size_t interest_count;
+    uint64_t order;
+    dev_t device;
+    ino_t inode;
+    int fd, socket, closing, armed;
+};
+
+struct proof_request {
+    proof_request *next;
+    proof_stream *stream;
+    union { uv_write_t write; uv_shutdown_t shutdown; } native;
+    UV id;
+    int kind, active, done, released, status, submitted;
+    int cancel_called, cancel_status;
+    size_t length, progress;
+    uint64_t deadline;
+    char *bytes;
+};
+
+struct proof_stream {
+    proof_stream *next;
+    proof_service *service;
+    union { uv_tcp_t tcp; uv_pipe_t pipe; } handle;
+    uv_stream_t *io;
+    UV id;
+    int closing, closed, end;
+    dev_t device;
+    ino_t inode;
+    int mode, socket, write_closed, shutdown_status;
+    size_t used;
+    char bytes[PROOF_BUFFER];
+    proof_request *reader, *writer, *queued_writer, *shutdown;
+};
+
+struct proof_service {
+    proof_service *tls_next;
+    proof_service **tls_previous;
+    proof_owner *owner;
+    uv_loop_t loop;
+    uv_timer_t timer;
+    unsigned int references;
+    pid_t pid;
+    proof_stream *streams;
+    proof_request *requests;
+    proof_watch *watches;
+    proof_process *processes;
+    size_t process_count, process_bytes;
+    proof_watch **socket_index;
+    proof_interest **interest_index;
+    proof_group *ready_groups;
+    size_t index_size, interest_count, extra_groups;
+    size_t watch_count;
+    size_t request_count, write_bytes, stream_count, retired;
+    size_t cancelled_progress;
+    struct {
+        UV id;
+        size_t progress;
+        int known, status, submitted, cancel_called, cancel_status;
+    } write_audit[PROOF_WRITE_AUDIT];
+    size_t write_audit_next;
+    int closing, native_closed, pause_exit;
+};
+
+/* The thread-local reference and each service keep this record alive.
+ * Its lock protects service membership and both reference counts. */
+struct proof_owner {
+    proof_service *services;
+    pthread_mutex_t lock;
+    unsigned int references;
+    pid_t pid;
+};
+
+#define MY_CXT_KEY "XPerl::IO::UV::_context" XS_VERSION
+typedef struct {
+    void *owner;
+    proof_service *service;
+    UV next_id;
+    int closed;
+} my_cxt_t;
+START_MY_CXT
+
+static int proof_quiesce(proof_service *service);
+static pthread_key_t proof_thread_key;
+static pthread_once_t proof_thread_once = PTHREAD_ONCE_INIT;
+static int proof_thread_error;
+static pthread_mutex_t proof_exit_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t proof_exit_condition = PTHREAD_COND_INITIALIZER;
+static int proof_exit_entered, proof_exit_released, proof_exit_finished;
+
+static void
+proof_release_owner(proof_owner *owner)
+{
+    unsigned int remaining;
+    if (pthread_mutex_lock(&owner->lock)) abort();
+    assert(owner->references);
+    remaining = --owner->references;
+    if (pthread_mutex_unlock(&owner->lock)) abort();
+    if (!remaining) {
+        assert(!owner->services);
+        pthread_mutex_destroy(&owner->lock);
+        free(owner);
+    }
+}
+
+static void
+proof_release_reference(proof_service *service)
+{
+    proof_owner *owner = service->owner;
+    unsigned int remaining;
+    if (pthread_mutex_lock(&owner->lock)) abort();
+    assert(service->references);
+    remaining = --service->references;
+    if (pthread_mutex_unlock(&owner->lock)) abort();
+    if (!remaining) {
+        assert(service->native_closed);
+        free(service);
+        proof_release_owner(owner);
+    }
+}
+
+/* Transfer the list's native-cleanup reference to one shutdown caller.
+ * The interpreter or thread keeps the owner record alive while
+ * taking this lock. A caller taking the head must do so under the lock too:
+ * another thread can otherwise remove and free it before we claim it. */
+static proof_service *
+proof_take_service(proof_owner *owner, proof_service *service)
+{
+    if (pthread_mutex_lock(&owner->lock)) abort();
+    if (!service) service = owner->services;
+    if (service && service->tls_previous) {
+        assert(service->owner == owner);
+        *service->tls_previous = service->tls_next;
+        if (service->tls_next)
+            service->tls_next->tls_previous = service->tls_previous;
+        service->tls_next = NULL;
+        service->tls_previous = NULL;
+    }
+    else service = NULL;
+    if (pthread_mutex_unlock(&owner->lock)) abort();
+    return service;
+}
+
+/* Interpreter teardown and thread exit can race. Either may claim final
+ * cleanup. Only the claimant may drain and close the loop; the other path
+ * releases its own reference. The pinned Linux backend permits this final
+ * close after Perl execution has stopped. Live operations keep their thread
+ * affinity, and close callbacks touch only native storage. */
+static void
+proof_thread_exit(void *pointer)
+{
+    proof_owner *owner = (proof_owner *)pointer;
+    proof_service *service;
+    if (owner->pid != getpid()) return;
+    while ((service = proof_take_service(owner, NULL))) {
+        if (service->pause_exit) {
+            pthread_mutex_lock(&proof_exit_lock);
+            proof_exit_entered = 1;
+            while (!proof_exit_released)
+                pthread_cond_wait(&proof_exit_condition, &proof_exit_lock);
+            pthread_mutex_unlock(&proof_exit_lock);
+        }
+        if (proof_quiesce(service)) abort();
+        {
+            int paused = service->pause_exit;
+            proof_release_reference(service);
+            if (paused) {
+                pthread_mutex_lock(&proof_exit_lock);
+                proof_exit_finished = 1;
+                pthread_mutex_unlock(&proof_exit_lock);
+            }
+        }
+    }
+    proof_release_owner(owner);
+}
+
+static void
+proof_thread_key_init(void)
+{
+    proof_thread_error = pthread_key_create(&proof_thread_key, proof_thread_exit);
+}
+
+static int
+proof_thread_contains(proof_service *service)
+{
+    proof_owner *owner = (proof_owner *)pthread_getspecific(proof_thread_key);
+    return owner && owner->pid == getpid() && service->owner == owner;
+}
+
+static void
+proof_thread_detach(proof_service *service)
+{
+    if (!proof_take_service(service->owner, service)) abort();
+}
+
+typedef enum {
+    PROOF_ERROR_SYSTEM,
+    PROOF_ERROR_LIBUV,
+    PROOF_ERROR_FAILURE
+} proof_error_domain;
+
+/* Rejected adoption and submission have not transferred application data.
+ * Shared service and watch setup cannot know the public operation's progress,
+ * so its caller supplies that context when handling the failure. */
+static void
+proof_error(pTHX_ const char *operation, int error,
+            proof_error_domain domain, bool progress_known, const char *detail)
+{
+    dSP;
+    SV *exception;
+    char name[128], message[256];
+    const bool native = domain == PROOF_ERROR_LIBUV;
+    ENTER;
+    SAVETMPS;
+    PUSHMARK(SP);
+    XPUSHs(sv_2mortal(newSVpvs("XPerl::Exception")));
+    XPUSHs(sv_2mortal(native ? newSVpvs("ERROR_ASYNC_IO_LIBUV")
+        : domain == PROOF_ERROR_SYSTEM ? newSVpvs("ERROR_ASYNC_IO_SYSTEM_FAILURE")
+        : newSVpvs("ERROR_ASYNC_IO_FAILURE")));
+    XPUSHs(sv_2mortal(newSVpvs("operation")));
+    XPUSHs(sv_2mortal(newSVpv(operation, 0)));
+    XPUSHs(sv_2mortal(newSVpvs("message")));
+    XPUSHs(sv_2mortal(newSVpv(detail ? detail : native
+        ? uv_strerror_r(error, message, sizeof(message)) : strerror(error), 0)));
+    XPUSHs(sv_2mortal(newSVpvs("errno")));
+    XPUSHs(sv_2mortal(newSViv(native ? 0 : error)));
+    XPUSHs(sv_2mortal(newSVpvs("transferred")));
+    XPUSHs(sv_2mortal(newSVuv(0)));
+    XPUSHs(sv_2mortal(newSVpvs("progress_known")));
+    XPUSHs(sv_2mortal(newSVuv(progress_known ? 1 : 0)));
+    if (native) {
+        XPUSHs(sv_2mortal(newSVpvs("uv_status")));
+        XPUSHs(sv_2mortal(newSViv(error)));
+        XPUSHs(sv_2mortal(newSVpvs("uv_name")));
+        XPUSHs(sv_2mortal(newSVpv(uv_err_name_r(error, name, sizeof(name)), 0)));
+    }
+    PUTBACK;
+    call_pv("XPerl::Exception::_from_code", G_SCALAR);
+    SPAGAIN;
+    exception = SvREFCNT_inc(POPs);
+    PUTBACK;
+    FREETMPS;
+    LEAVE;
+    croak_sv(sv_2mortal(exception));
+}
+
+static void
+proof_io_error(pTHX_ const char *operation, int error,
+               proof_error_domain domain, bool progress_known)
+{
+    proof_error(aTHX_ operation, error, domain, progress_known, NULL);
+}
+
+static void
+proof_failure(pTHX_ const char *operation, const char *message)
+{
+    proof_error(aTHX_ operation, 0, PROOF_ERROR_FAILURE, TRUE, message);
+}
+
+static void
+proof_system_error(pTHX_ const char *operation, int error)
+{
+    proof_io_error(aTHX_ operation, error, PROOF_ERROR_SYSTEM, FALSE);
+}
+
+/* Limits include requests and storage awaiting physical retirement. A
+ * rejected operation has not used either, even if older writes progressed. */
+static void
+proof_limit_error(pTHX_ const char *operation, const char *resource,
+                  UV limit, UV used, UV requested)
+{
+    SV *exception = NULL;
+    PERL_APPEND_ERROR_ASYNC_IO_LIMIT(&exception, operation, resource,
+        limit, used, requested, 0, 0, 1);
+    Perl_diag_throw_exception_slot(aTHX_ &exception);
+}
+
+static proof_owner *
+proof_get_owner(pTHX)
+{
+    proof_owner *owner = (proof_owner *)pthread_getspecific(proof_thread_key);
+    int error;
+    /* Never lock the parent's inherited owner record after fork. */
+    if (owner && owner->pid == getpid()) return owner;
+    owner = (proof_owner *)calloc(1, sizeof(*owner));
+    if (!owner) proof_system_error(aTHX_ "libuv owner allocation", ENOMEM);
+    error = pthread_mutex_init(&owner->lock, NULL);
+    if (error) {
+        free(owner);
+        proof_system_error(aTHX_ "libuv owner initialization", error);
+    }
+    owner->references = 1;
+    owner->pid = getpid();
+    error = pthread_setspecific(proof_thread_key, owner);
+    if (error) {
+        pthread_mutex_destroy(&owner->lock);
+        free(owner);
+        proof_system_error(aTHX_ "libuv owner registration", error);
+    }
+    return owner;
+}
+
+static int
+proof_owned(pTHX)
+{
+    dMY_CXT;
+#ifdef MULTIPLICITY
+    return MY_CXT.owner == (void *)aTHX;
+#else
+    return 1;
+#endif
+}
+
+static proof_service *
+proof_get(pTHX)
+{
+    dMY_CXT;
+    proof_service *service;
+    proof_owner *owner;
+    int error;
+    if (!proof_owned(aTHX)) croak("libuv backend belongs to another interpreter");
+    if (MY_CXT.closed) croak("libuv backend interpreter is shutting down");
+    service = MY_CXT.service;
+    if (service) {
+        if (service->pid != getpid()) croak("libuv backend cannot be used after fork");
+        if (!proof_thread_contains(service))
+            croak("libuv backend belongs to another OS thread");
+        if (service->closing) croak("libuv backend service is shutting down");
+        return service;
+    }
+    error = pthread_once(&proof_thread_once, proof_thread_key_init);
+    if (error || proof_thread_error)
+        proof_system_error(aTHX_ "libuv owner cleanup initialization",
+                           error ? error : proof_thread_error);
+    owner = proof_get_owner(aTHX);
+    service = (proof_service *)calloc(1, sizeof(*service));
+    if (!service) proof_system_error(aTHX_ "libuv service allocation", ENOMEM);
+    error = uv_loop_init(&service->loop);
+    if (error) {
+        free(service);
+        proof_system_error(aTHX_ "libuv loop initialization", -error);
+    }
+    error = uv_timer_init(&service->loop, &service->timer);
+    if (error) {
+        uv_loop_close(&service->loop);
+        free(service);
+        proof_system_error(aTHX_ "libuv timer initialization", -error);
+    }
+    service->references = 2;
+    service->pid = getpid();
+    service->owner = owner;
+    if (pthread_mutex_lock(&owner->lock)) abort();
+    ++owner->references;
+    service->tls_next = owner->services;
+    service->tls_previous = &owner->services;
+    if (service->tls_next)
+        service->tls_next->tls_previous = &service->tls_next;
+    owner->services = service;
+    if (pthread_mutex_unlock(&owner->lock)) abort();
+    MY_CXT.service = service;
+    return service;
+}
+
+static proof_stream *
+proof_find_stream(pTHX_ proof_service *service, UV id, const char *operation)
+{
+    proof_stream *stream;
+    for (stream = service->streams; stream; stream = stream->next)
+        if (stream->id == id && !stream->closing) return stream;
+    proof_io_error(aTHX_ operation, EBADF, PROOF_ERROR_SYSTEM, TRUE);
+    return NULL;
+}
+
+static proof_request *
+proof_find_request(proof_service *service, UV id)
+{
+    proof_request *request;
+    for (request = service->requests; request; request = request->next)
+        if (request->id == id) return request;
+    return NULL;
+}
+
+static void
+proof_reap_stream(proof_stream *stream)
+{
+    proof_service *service = stream->service;
+    proof_stream **slot;
+    proof_request *request;
+    if (!stream->closed) return;
+    for (request = service->requests; request; request = request->next)
+        if (request->stream == stream) return;
+    for (slot = &service->streams; *slot != stream; slot = &(*slot)->next) {}
+    *slot = stream->next;
+    --service->stream_count;
+    free(stream);
+}
+
+static void
+proof_retire(proof_request *request)
+{
+    proof_stream *stream = request->stream;
+    proof_service *service = stream->service;
+    proof_request **slot;
+    if (!request->released || request->active) return;
+    if (request->kind == 2) {
+        size_t index = service->write_audit_next++ % PROOF_WRITE_AUDIT;
+        service->write_audit[index].id = request->id;
+        service->write_audit[index].progress = request->progress;
+        service->write_audit[index].known = request->done || !request->submitted;
+        service->write_audit[index].status = request->status;
+        service->write_audit[index].submitted = request->submitted;
+        service->write_audit[index].cancel_called = request->cancel_called;
+        service->write_audit[index].cancel_status = request->cancel_status;
+    }
+    for (slot = &service->requests; *slot != request; slot = &(*slot)->next) {}
+    *slot = request->next;
+    if (request->bytes) {
+        service->write_bytes -= request->length;
+        free(request->bytes);
+    }
+    --service->request_count;
+    ++service->retired;
+    free(request);
+    proof_reap_stream(stream);
+}
+
+typedef struct {
+    SV *backend, *token, *id;
+    const char *token_key, *id_key;
+    STRLEN token_length, id_length;
+    HV *tokens, *requests, *errors;
+    proof_request *request;
+} proof_read_accept;
+
+static bool
+proof_map_matches(pTHX_ HV *map, const char *key, I32 length, UV expected)
+{
+    SV **entry = hv_fetch(map, key, length, 0);
+    if (!entry) return FALSE;
+    SV *value = *entry;
+    return !SvMAGICAL(value) && SvIOK(value) && SvUV(value) == expected;
+}
+
+/* Input conversion may have cancelled the task or retired the service.
+ * Refetch the request only after the task's publication storage is ready.
+ * The facade maps distinguish a late completion from a reused run token. */
+static bool
+proof_validate_read(pTHX_ void *data, SV *payload, bool success)
+{
+    dMY_CXT;
+    proof_read_accept *read = (proof_read_accept *)data;
+    HV *backend = MUTABLE_HV(SvRV(read->backend));
+    UV id = SvUV(read->id), token = SvUV(read->token);
+    proof_service *service = MY_CXT.service;
+    proof_request *request;
+    read->tokens = S_task_plain_map(aTHX_ backend, STR_WITH_LEN("tokens"));
+    read->requests = S_task_plain_map(aTHX_ backend, STR_WITH_LEN("requests"));
+    read->errors = S_task_plain_map(aTHX_ backend, STR_WITH_LEN("timeout_errors"));
+    if (!read->tokens || !read->requests || !read->errors) return FALSE;
+    S_task_prepare_deletes(aTHX_ read->tokens, 1);
+    S_task_prepare_deletes(aTHX_ read->requests, 1);
+    S_task_prepare_deletes(aTHX_ read->errors, 1);
+    if (!proof_map_matches(aTHX_ read->tokens, read->token_key, read->token_length, id)
+        || !proof_map_matches(aTHX_ read->requests, read->id_key, read->id_length, token))
+        return FALSE;
+    if (!proof_owned(aTHX) || MY_CXT.closed || !service
+        || (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
+        || service->pid != getpid() || !proof_thread_contains(service)
+        || service->closing)
+        return FALSE;
+    request = proof_find_request(service, id);
+    if (!request || request->kind != 1 || request->active || !request->done
+        || request->released || request->status || request->stream->reader != request
+        || request->progress > request->stream->used)
+        return FALSE;
+    if (success && (!SvPOK(payload) || SvUTF8(payload)
+        || SvCUR(payload) != request->progress
+        || memNE(SvPVX(payload), request->stream->bytes, request->progress)))
+        return FALSE;
+    S_task_hold_delete_value(aTHX_ read->tokens, read->token_key, read->token_length);
+    S_task_hold_delete_value(aTHX_ read->requests, read->id_key, read->id_length);
+    S_task_hold_delete_value(aTHX_ read->errors, read->id_key, read->id_length);
+    read->request = request;
+    return TRUE;
+}
+
+static void
+proof_commit_read(pTHX_ void *data, bool success)
+{
+    proof_read_accept *read = (proof_read_accept *)data;
+    proof_request *request = read->request;
+    proof_stream *stream = request->stream;
+    if (success) {
+        stream->used -= request->progress;
+        memmove(stream->bytes, stream->bytes + request->progress, stream->used);
+    }
+    stream->reader = NULL;
+    request->released = 1;
+    proof_retire(request);
+    (void)hv_delete(read->tokens, read->token_key, read->token_length, G_DISCARD);
+    (void)hv_delete(read->requests, read->id_key, read->id_length, G_DISCARD);
+    (void)hv_delete(read->errors, read->id_key, read->id_length, G_DISCARD);
+}
+
+static void proof_start_write(proof_request *request);
+static void proof_start_shutdown(proof_request *request);
+
+static void
+proof_written(uv_write_t *write, int status)
+{
+    proof_request *request = (proof_request *)write->data;
+    proof_stream *stream = request->stream;
+    proof_request *next = stream->queued_writer;
+    proof_request *shutdown = stream->shutdown;
+    request->progress = uv_write_nwritten(write);
+    request->status = status;
+    request->active = 0;
+    request->done = 1;
+    if (request->released)
+        stream->service->cancelled_progress = request->progress;
+    stream->writer = request->released ? NULL : request;
+    stream->queued_writer = NULL;
+    proof_retire(request);
+    if (next) proof_start_write(next);
+    if (shutdown && !shutdown->submitted && !shutdown->done)
+        proof_start_shutdown(shutdown);
+}
+
+static void
+proof_start_write(proof_request *request)
+{
+    proof_stream *stream = request->stream;
+    uv_buf_t buffer;
+    int error;
+    if (stream->closing || stream->service->closing) {
+        request->status = UV_ECANCELED;
+        request->done = 1;
+        return;
+    }
+    if (request->deadline && uv_hrtime() >= request->deadline) {
+        request->status = UV_ETIMEDOUT;
+        request->done = 1;
+        return;
+    }
+    stream->writer = request;
+    request->native.write.data = request;
+    buffer = uv_buf_init(request->bytes, (unsigned int)request->length);
+    error = uv_write(&request->native.write, stream->io, &buffer, 1, proof_written);
+    if (error) {
+        stream->writer = NULL;
+        request->status = error;
+        request->done = 1;
+    }
+    else {
+        request->submitted = 1;
+        request->active = 1;
+    }
+}
+
+static void
+proof_shutdown_done(uv_shutdown_t *shutdown, int status)
+{
+    proof_request *request = (proof_request *)shutdown->data;
+    proof_stream *stream = request->stream;
+    stream->shutdown_status = status;
+    if (stream->shutdown == request) stream->shutdown = NULL;
+    request->status = status;
+    request->active = 0;
+    request->done = 1;
+    proof_retire(request);
+}
+
+/* A successor may still be waiting for a cancelled write's callback.
+ * Submit that accepted write before asking libuv to drain the output. */
+static void
+proof_start_shutdown(proof_request *request)
+{
+    proof_stream *stream = request->stream;
+    int error;
+    if (stream->closing || stream->service->closing) error = UV_ECANCELED;
+    else if (request->deadline && uv_hrtime() >= request->deadline) error = UV_ETIMEDOUT;
+    else {
+        request->native.shutdown.data = request;
+        error = uv_shutdown(&request->native.shutdown, stream->io, proof_shutdown_done);
+    }
+    if (error) {
+        if (stream->shutdown == request) stream->shutdown = NULL;
+        request->status = error;
+        request->done = 1;
+    }
+    else {
+        stream->write_closed = 1;
+        request->submitted = 1;
+        request->active = 1;
+    }
+}
+
+static void
+proof_alloc(uv_handle_t *handle, size_t suggested, uv_buf_t *buffer)
+{
+    proof_stream *stream = (proof_stream *)handle->data;
+    PERL_UNUSED_ARG(suggested);
+    buffer->base = stream->bytes + stream->used;
+    buffer->len = sizeof(stream->bytes) - stream->used;
+}
+
+static void
+proof_read(uv_stream_t *handle, ssize_t count, const uv_buf_t *buffer)
+{
+    proof_stream *stream = (proof_stream *)handle->data;
+    proof_request *request = stream->reader;
+    PERL_UNUSED_ARG(buffer);
+    if (!count) return;
+    uv_read_stop(handle);
+    if (count > 0) stream->used += (size_t)count;
+    else stream->end = (int)count;
+    request->active = 0;
+    request->done = 1;
+    request->status = count < 0 && count != UV_EOF ? (int)count : 0;
+    request->progress = stream->used < request->length ? stream->used : request->length;
+}
+
+static void
+proof_closed(uv_handle_t *handle)
+{
+    proof_stream *stream = (proof_stream *)handle->data;
+    stream->closed = 1;
+    proof_reap_stream(stream);
+}
+
+static void
+proof_close_stream(proof_stream *stream)
+{
+    proof_request *reader = stream->reader;
+    if (stream->closing) return;
+    stream->closing = 1;
+    if (reader && reader->active) {
+        uv_read_stop(stream->io);
+        reader->active = 0;
+        reader->done = 1;
+        reader->status = UV_ECANCELED;
+    }
+    uv_close((uv_handle_t *)stream->io, proof_closed);
+}
+
+/* Dropping an owner schedules close without entering Perl or pumping the
+ * loop. Requests and close callbacks keep their native storage alive.
+ * Shutdown owns global cleanup, and a stale wrapper must not create a new
+ * service or touch an inherited loop in a forked child. */
+static void
+proof_drop_stream_owner(pTHX_ SV *object)
+{
+    dMY_CXT;
+    proof_service *service;
+    proof_stream *stream;
+    HV *fields;
+    SV **slot;
+    MAGIC *magic;
+    UV id;
+
+    if (PL_dirty || MY_CXT.closed || !proof_owned(aTHX)) return;
+    service = MY_CXT.service;
+    if (!service || service->pid != getpid()
+        || !proof_thread_contains(service) || service->closing) return;
+    if (!SvROK(object) || SvTYPE(SvRV(object)) != SVt_PVHV) return;
+    fields = MUTABLE_HV(SvRV(object));
+    if (SvMAGICAL(fields)) {
+        for (magic = SvMAGIC(fields); magic; magic = magic->mg_moremagic)
+            if (magic->mg_type != PERL_MAGIC_backref
+                && !(magic->mg_type == PERL_MAGIC_ext && !magic->mg_virtual))
+                return;
+    }
+    slot = hv_fetchs(fields, "id", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot)) return;
+    id = SvUV(*slot);
+    for (stream = service->streams; stream; stream = stream->next) {
+        if (stream->id == id && !stream->closing) {
+            proof_close_stream(stream);
+            return;
+        }
+    }
+}
+
+static void
+proof_timer(uv_timer_t *timer)
+{
+    PERL_UNUSED_ARG(timer);
+}
+
+static uint64_t
+proof_mix(uint64_t value)
+{
+    value ^= value >> 30;
+    value *= UINT64_C(0xbf58476d1ce4e5b9);
+    value ^= value >> 27;
+    value *= UINT64_C(0x94d049bb133111eb);
+    return value ^ (value >> 31);
+}
+
+static size_t
+proof_socket_bucket(proof_service *service, dev_t device, ino_t inode)
+{
+    return (size_t)proof_mix((uint64_t)inode ^ proof_mix((uint64_t)device))
+        & (service->index_size - 1);
+}
+
+static size_t
+proof_interest_bucket(proof_service *service, UV id)
+{
+    return (size_t)proof_mix((uint64_t)id) & (service->index_size - 1);
+}
+
+static void
+proof_index_socket(proof_service *service, proof_watch *watch)
+{
+    proof_watch **slot = &service->socket_index[
+        proof_socket_bucket(service, watch->device, watch->inode)];
+    watch->hash_next = *slot;
+    watch->hash_previous = slot;
+    if (*slot) (*slot)->hash_previous = &watch->hash_next;
+    *slot = watch;
+}
+
+static void
+proof_index_interest(proof_service *service, proof_interest *interest)
+{
+    proof_interest **slot = &service->interest_index[proof_interest_bucket(service, interest->id)];
+    interest->hash_next = *slot;
+    interest->hash_previous = slot;
+    if (*slot) (*slot)->hash_previous = &interest->hash_next;
+    *slot = interest;
+}
+
+/* These C-only indexes belong to the native service, including during
+ * owner-thread cleanup after its interpreter has gone away. Grow both
+ * tables before publishing a subscription, so allocation failure leaves
+ * every existing watch and interest intact. */
+static int
+proof_reserve_indexes(proof_service *service)
+{
+    size_t old_size = service->index_size;
+    size_t size;
+    proof_watch **sockets, **old_sockets;
+    proof_interest **interests, **old_interests;
+    if (old_size && service->interest_count < old_size - old_size / 4) return 1;
+    size = old_size ? old_size * 2 : 64;
+    if (size < old_size || size > SIZE_MAX / sizeof(*interests)) return 0;
+    sockets = (proof_watch **)calloc(size, sizeof(*sockets));
+    interests = (proof_interest **)calloc(size, sizeof(*interests));
+    if (!sockets || !interests) {
+        free(sockets);
+        free(interests);
+        return 0;
+    }
+    old_sockets = service->socket_index;
+    old_interests = service->interest_index;
+    service->socket_index = sockets;
+    service->interest_index = interests;
+    service->index_size = size;
+    for (size_t bucket = 0; bucket < old_size; ++bucket) {
+        proof_watch *watch = old_sockets[bucket];
+        proof_interest *interest = old_interests[bucket];
+        while (watch) {
+            proof_watch *next = watch->hash_next;
+            proof_index_socket(service, watch);
+            watch = next;
+        }
+        while (interest) {
+            proof_interest *next = interest->hash_next;
+            proof_index_interest(service, interest);
+            interest = next;
+        }
+    }
+    free(old_sockets);
+    free(old_interests);
+    return 1;
+}
+
+static proof_interest *
+proof_find_interest(proof_service *service, UV id)
+{
+    proof_interest *interest;
+    if (!service->index_size) return NULL;
+    for (interest = service->interest_index[proof_interest_bucket(service, id)];
+         interest; interest = interest->hash_next)
+        if (interest->id == id) return interest;
+    return NULL;
+}
+
+/* Groups from one callback are adjacent. Each callback prepends its
+ * observation, as the old per-interest ready list did. A mask of zero
+ * can be registered privately and is notified only on error. */
+static void
+proof_groups_ready(proof_watch *watch, int status, int events, bool arm_error)
+{
+    proof_service *service = watch->service;
+    bool same_batch = FALSE;
+    for (int mask = 0; mask < PROOF_MASKS; ++mask) {
+        proof_group *group = watch->pending[mask];
+        if (!group || (!status && !(events & mask))) continue;
+        watch->pending[mask] = NULL;
+        group->ready = TRUE;
+        group->status = status;
+        group->arm_error = arm_error;
+        group->same_batch_next = same_batch;
+        group->ready_next = service->ready_groups;
+        if (group->ready_next) group->ready_next->ready_previous = group;
+        service->ready_groups = group;
+        same_batch = TRUE;
+    }
+}
+
+static void
+proof_remove_interest(proof_interest *interest)
+{
+    proof_group *group = interest->group;
+    proof_watch *watch = group->watch;
+    proof_service *service = watch->service;
+    if (interest->previous) interest->previous->next = interest->next;
+    else group->first = interest->next;
+    if (interest->next) interest->next->previous = interest->previous;
+    else group->last = interest->previous;
+    *interest->hash_previous = interest->hash_next;
+    if (interest->hash_next) interest->hash_next->hash_previous = interest->hash_previous;
+    --watch->interest_count;
+    --service->interest_count;
+    free(interest);
+    if (group->first) return;
+
+    if (!group->ready) {
+        watch->pending[group->mask] = NULL;
+    } else {
+        proof_group *previous = group->ready_previous;
+        proof_group *next = group->ready_next;
+        if (previous) {
+            previous->ready_next = next;
+            /* Removing the last member of a group must keep separate
+             * callbacks separate when they become neighbors. */
+            previous->same_batch_next &= group->same_batch_next;
+        } else {
+            service->ready_groups = next;
+        }
+        if (next) next->ready_previous = previous;
+    }
+    if (group == &watch->initial) memset(group, 0, sizeof(*group));
+    else {
+        --service->extra_groups;
+        free(group);
+    }
+}
+
+/* Interleaved mask groups from the same callback must be returned in
+ * admission order. IDs identify subscriptions and need not be ordered. */
+static proof_interest *
+proof_take_oldest(proof_interest **cursors, int count)
+{
+    if (count == 1) {
+        proof_interest *interest = cursors[0];
+        if (interest) cursors[0] = interest->next;
+        return interest;
+    }
+    int oldest = -1;
+    for (int i = 0; i < count; ++i)
+        if (cursors[i] && (oldest < 0 || cursors[i]->order < cursors[oldest]->order))
+            oldest = i;
+    if (oldest < 0) return NULL;
+    proof_interest *interest = cursors[oldest];
+    cursors[oldest] = interest->next;
+    return interest;
+}
+
+static void
+proof_renumber_pending(proof_watch *watch)
+{
+    proof_interest *cursors[PROOF_MASKS], *interest;
+    int count = 0;
+    for (int i = 0; i < PROOF_MASKS; ++i)
+        if (watch->pending[i]) cursors[count++] = watch->pending[i]->first;
+    watch->order = 0;
+    while ((interest = proof_take_oldest(cursors, count)))
+        interest->order = ++watch->order;
+}
+
+static void
+proof_watch_closed(uv_handle_t *handle)
+{
+    proof_watch *watch = (proof_watch *)handle->data;
+    proof_service *service = watch->service;
+    *watch->previous = watch->next;
+    if (watch->next) watch->next->previous = watch->previous;
+    assert(watch->fd == -1 && !watch->interest_count);
+    --service->watch_count;
+    free(watch);
+}
+
+static void
+proof_unwatch(proof_watch *watch)
+{
+    if (watch->closing) return;
+    watch->closing = 1;
+    if (watch->hash_previous) {
+        *watch->hash_previous = watch->hash_next;
+        if (watch->hash_next) watch->hash_next->hash_previous = watch->hash_previous;
+        watch->hash_previous = NULL;
+    }
+    uv_close((uv_handle_t *)&watch->handle, proof_watch_closed);
+    /* On the bundled Linux backend, uv_close unregisters this poll fd
+     * before returning. Close our duplicate now so the peer can observe
+     * EOF before the close callback frees the watch. */
+    close(watch->fd);
+    watch->fd = -1;
+}
+
+static void proof_watch_ready(uv_poll_t *, int, int);
+
+static void
+proof_watch_rearm(proof_watch *watch)
+{
+    int events = 0;
+    for (int mask = 1; mask < PROOF_MASKS; ++mask)
+        if (watch->pending[mask]) events |= mask;
+    int error;
+    if (events == watch->armed) return;
+    error = events ? uv_poll_start(&watch->handle, events, proof_watch_ready)
+                   : uv_poll_stop(&watch->handle);
+    watch->armed = error ? 0 : events;
+    if (error) {
+        uv_poll_stop(&watch->handle);
+        proof_groups_ready(watch, error, 0, TRUE);
+    }
+}
+
+static void
+proof_release_watch(proof_service *service, UV id)
+{
+    proof_interest *interest = proof_find_interest(service, id);
+    proof_watch *watch;
+    int pending;
+    if (!interest) return;
+    watch = interest->group->watch;
+    pending = !interest->group->ready;
+    proof_remove_interest(interest);
+    if (!watch->interest_count) proof_unwatch(watch);
+    else if (pending) proof_watch_rearm(watch);
+}
+
+static int
+proof_withdraw(proof_request *request)
+{
+    proof_stream *stream = request->stream;
+    if (request->kind == 1 && request->active) {
+        uv_read_stop(stream->io);
+        request->active = 0;
+        request->done = 1;
+        request->status = UV_ECANCELED;
+    }
+    else if (request->kind == 2 && stream->queued_writer == request) {
+        stream->queued_writer = NULL;
+        request->done = 1;
+        request->status = UV_ECANCELED;
+    }
+    else if (request->kind == 3 && !request->submitted) {
+        if (stream->shutdown == request) stream->shutdown = NULL;
+        request->done = 1;
+        request->status = UV_ECANCELED;
+    }
+    else if (request->kind == 2 && request->active) {
+        request->cancel_called = 1;
+        request->cancel_status = uv_cancel((uv_req_t *)&request->native.write);
+        return request->cancel_status;
+    }
+    return 0;
+}
+
+static void
+proof_watch_ready(uv_poll_t *handle, int status, int events)
+{
+    proof_watch *watch = (proof_watch *)handle->data;
+    proof_groups_ready(watch, status, events, FALSE);
+    proof_watch_rearm(watch);
+}
+
+#include "process_native.h"
+
+/* Stream callbacks retire outstanding writes. Owned children are killed
+ * and reaped before their process handles and this loop are destroyed. */
+static int
+proof_quiesce(proof_service *service)
+{
+    proof_stream *stream;
+    proof_request *request;
+    proof_watch *watch;
+    int error;
+    if (service->closing) return UV_EBUSY;
+    service->closing = 1;
+    while (service->ready_groups)
+        proof_remove_interest(service->ready_groups->first);
+    for (watch = service->watches; watch; watch = watch->next) {
+        for (int mask = 0; mask < PROOF_MASKS; ++mask)
+            while (watch->pending[mask])
+                proof_remove_interest(watch->pending[mask]->first);
+        proof_unwatch(watch);
+    }
+    for (stream = service->streams; stream; stream = stream->next)
+        proof_close_stream(stream);
+    proof_process_shutdown(service);
+    uv_timer_stop(&service->timer);
+    uv_close((uv_handle_t *)&service->timer, NULL);
+    uv_run(&service->loop, UV_RUN_DEFAULT);
+    assert(!service->processes && !service->process_count && !service->process_bytes);
+    error = uv_loop_close(&service->loop);
+    if (error) return error;
+    while ((request = service->requests)) {
+        request->released = 1;
+        proof_retire(request);
+    }
+    while ((stream = service->streams)) {
+        service->streams = stream->next;
+        free(stream);
+    }
+    service->native_closed = 1;
+    assert(!service->interest_count && !service->ready_groups && !service->extra_groups);
+    free(service->socket_index);
+    free(service->interest_index);
+    service->socket_index = NULL;
+    service->interest_index = NULL;
+    service->index_size = 0;
+    return 0;
+}
+
+static void
+proof_shutdown(pTHX_ void *unused)
+{
+    dMY_CXT;
+    proof_service *service;
+    PERL_UNUSED_ARG(unused);
+    if (!proof_owned(aTHX)) return;
+    MY_CXT.closed = 1;
+    service = MY_CXT.service;
+    MY_CXT.service = NULL;
+    if (!service || service->pid != getpid()) return;
+    if (proof_take_service(service->owner, service)) {
+        if (proof_quiesce(service)) abort();
+        proof_release_reference(service);
+    }
+    proof_release_reference(service);
+}
+
+MODULE = XPerl::IO::UV PACKAGE = XPerl::IO::UV
+PROTOTYPES: DISABLE
+
+void
+_handle_valid(record)
+    SV *record
+  PPCODE:
+#if defined(USE_PERLIO) && defined(PERL_PRESERVE_IVUV)
+    HV *fields;
+    SV **handle_slot, **fd_slot, **device_slot, **inode_slot;
+    SV *handle, *target, *numbers[3];
+    GV *gv = NULL;
+    IO *io;
+    PerlIO *fp, *layer;
+    int fd;
+    Size_t i;
+
+    /* Keep unusual handles and identity values on the Perl path. Decide
+     * before invoking a layer or fetching magic, so fallback keeps its
+     * callback order. Plain handles need no temporary stat result list. */
+    if ((PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
+        || sizeof(PL_statcache.st_dev) > sizeof(UV)
+        || sizeof(PL_statcache.st_ino) > sizeof(UV)
+        || SvMAGICAL(record) || !SvROK(record)
+        || SvTYPE(SvRV(record)) != SVt_PVHV || SvOBJECT(SvRV(record))
+        || SvMAGICAL(SvRV(record)) || SvREADONLY(SvRV(record)))
+        XSRETURN_UNDEF;
+    fields = MUTABLE_HV(SvRV(record));
+    handle_slot = hv_fetchs(fields, "handle", 0);
+    fd_slot = hv_fetchs(fields, "fd", 0);
+    device_slot = hv_fetchs(fields, "device", 0);
+    inode_slot = hv_fetchs(fields, "inode", 0);
+    if (!handle_slot || !fd_slot || !device_slot || !inode_slot)
+        XSRETURN_UNDEF;
+    numbers[0] = *fd_slot;
+    numbers[1] = *device_slot;
+    numbers[2] = *inode_slot;
+    for (i = 0; i < C_ARRAY_LENGTH(numbers); ++i) {
+        SV *value = numbers[i];
+        if (SvMAGICAL(value) || SvROK(value) || !SvIOK(value)
+            || (!SvIsUV(value) && SvIVX(value) < 0))
+            XSRETURN_UNDEF;
+    }
+    if (SvUV(numbers[0]) > INT_MAX) XSRETURN_UNDEF;
+    handle = *handle_slot;
+    if (SvMAGICAL(handle) || !SvROK(handle) || SvAMAGIC(handle)) XSRETURN_UNDEF;
+    target = SvRV(handle);
+    if (SvMAGICAL(target) && !S_task_identity_magic_only(aTHX_ target)) XSRETURN_UNDEF;
+    if (isGV_with_GP(target)) {
+        gv = MUTABLE_GV(target);
+        if (gv == PL_defgv) XSRETURN_UNDEF;
+        io = GvIOp(gv);
+    }
+    else if (SvTYPE(target) == SVt_PVIO) io = MUTABLE_IO(target);
+    else XSRETURN_UNDEF;
+    if (io && SvMAGICAL(io) && !S_task_identity_magic_only(aTHX_ MUTABLE_SV(io))) XSRETURN_UNDEF;
+    if (io && IoDIRP(io)) XSRETURN_UNDEF;
+    if (!io || !(fp = IoIFP(io))) XSRETURN_NO;
+    for (layer = fp; PerlIOValid(layer); layer = PerlIONext(layer)) {
+        const PerlIO_funcs *table = PerlIOBase(layer)->tab;
+        if (table != &PerlIO_unix && table != &PerlIO_perlio) XSRETURN_UNDEF;
+    }
+    fd = PerlIO_fileno(fp);
+    if (fd != (int)SvUV(numbers[0])) XSRETURN_NO;
+
+    /* Match stat(handle), including its cache for subsequent file tests.
+     * A descriptor mismatch above leaves the previous cache alone. */
+    PL_laststype = OP_STAT;
+    PL_statgv = gv ? gv : (GV *)io;
+    SvPVCLEAR(PL_statname);
+    PL_laststatval = PerlLIO_fstat(fd, &PL_statcache);
+    if (PL_laststatval < 0) XSRETURN_NO;
+    if ((NV)PL_statcache.st_dev < 0 || (NV)PL_statcache.st_ino < 0) XSRETURN_NO;
+    if ((UV)PL_statcache.st_dev == SvUV(numbers[1])
+        && (UV)PL_statcache.st_ino == SvUV(numbers[2])) XSRETURN_YES;
+    XSRETURN_NO;
+#else
+    PERL_UNUSED_ARG(record);
+    XSRETURN_UNDEF;
+#endif
+
+bool
+_available()
+  CODE:
+    RETVAL = TRUE;
+  OUTPUT: RETVAL
+
+bool
+_identity_supported()
+  CODE:
+#ifdef PERL_PRESERVE_IVUV
+    RETVAL = sizeof(((struct stat *)0)->st_dev) <= sizeof(UV)
+        && sizeof(((struct stat *)0)->st_ino) <= sizeof(UV);
+#else
+    RETVAL = FALSE;
+#endif
+  OUTPUT: RETVAL
+
+const char *
+_libuv_version()
+  CODE:
+    RETVAL = uv_version_string();
+  OUTPUT: RETVAL
+
+BOOT:
+    if (UV_VERSION_HEX != 0x013500 || uv_version() != UV_VERSION_HEX)
+        croak("libuv backend requires the pinned libuv 1.53.0 at build and runtime");
+    MY_CXT_INIT;
+    MY_CXT.service = NULL;
+    MY_CXT.next_id = 0;
+    MY_CXT.closed = 0;
+#ifdef MULTIPLICITY
+    MY_CXT.owner = (void *)aTHX;
+#endif
+    Perl_call_atexit(aTHX_ proof_shutdown, NULL);
+
+void
+CLONE(...)
+  CODE:
+#ifdef USE_ITHREADS
+    if (!proof_owned(aTHX)) {
+        MY_CXT_CLONE;
+        MY_CXT.owner = (void *)aTHX;
+        MY_CXT.service = NULL;
+        MY_CXT.next_id = 0;
+        MY_CXT.closed = 0;
+    }
+#endif
+
+UV
+_next_id()
+  CODE:
+    dMY_CXT;
+    (void)proof_get(aTHX);
+    if (MY_CXT.next_id == UV_MAX) croak("libuv backend identity space exhausted");
+    RETVAL = ++MY_CXT.next_id;
+  OUTPUT: RETVAL
+
+bool
+_adopt(id, fd, pipe_stream = 0, handle = &PL_sv_undef, capacity_optional = 0, expected_fd = -1, expected_device = 0, expected_inode = 0)
+    UV id
+    int fd
+    int pipe_stream
+    SV *handle
+    int capacity_optional
+    int expected_fd
+    UV expected_device
+    UV expected_inode
+  CODE:
+    proof_service *service;
+    proof_stream *stream;
+    proof_stream *other;
+    struct stat info;
+    struct sockaddr_storage address;
+    socklen_t address_length = sizeof(address);
+    int socket_type;
+    socklen_t type_length = sizeof(socket_type);
+    int mode;
+    int duplicate, error;
+    /* Resolve the live handle before looking up the native service. Perl
+     * callbacks can close the handle, reuse its descriptor or reset the
+     * service. Retain the IO while asking its layer for the descriptor. */
+    if (SvOK(handle)) {
+        IO *io = sv_2io(handle);
+        if (io) (void)sv_2mortal(SvREFCNT_inc(MUTABLE_SV(io)));
+        if (io && SvTIED_mg(MUTABLE_SV(io), PERL_MAGIC_tiedscalar))
+            croak_xs_usage(cv, "id, descriptor, pipe flag, untied filehandle");
+        PerlIO *fp = io ? IoIFP(io) : NULL;
+        if (!fp) proof_io_error(aTHX_ "adopt", EBADF, PROOF_ERROR_SYSTEM, TRUE);
+        fd = PerlIO_fileno(fp);
+        if (IoIFP(io) != fp || fd < 0
+            || SvTIED_mg(MUTABLE_SV(io), PERL_MAGIC_tiedscalar))
+            proof_io_error(aTHX_ "adopt", EBADF, PROOF_ERROR_SYSTEM, TRUE);
+    }
+    service = proof_get(aTHX);
+    if (fstat(fd, &info) < 0 || (mode = fcntl(fd, F_GETFL)) < 0)
+        proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
+    /* A layer can briefly return another socket, then report the original
+     * on the next check. Compare the resolved endpoint before duplicating. */
+    if (expected_fd >= 0 && (fd != expected_fd
+        || (UV)info.st_dev != expected_device || (UV)info.st_ino != expected_inode))
+        proof_io_error(aTHX_ "adopt", EBADF, PROOF_ERROR_SYSTEM, TRUE);
+    mode &= O_ACCMODE;
+    if (pipe_stream) {
+        if (!S_ISFIFO(info.st_mode))
+            proof_failure(aTHX_ "adopt", "Pipe adoption requires a FIFO");
+    }
+    else {
+        if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &socket_type, &type_length) < 0)
+            proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
+        if (socket_type != SOCK_STREAM)
+            proof_io_error(aTHX_ "adopt", EPROTOTYPE, PROOF_ERROR_SYSTEM, TRUE);
+        if (getpeername(fd, (struct sockaddr *)&address, &address_length) < 0)
+            proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
+        /* Unix-domain sockets use libuv's pipe stream handle. Select it
+         * from the connected socket's address family. */
+        if (address.ss_family == AF_UNIX) pipe_stream = 1;
+        else if (address.ss_family != AF_INET && address.ss_family != AF_INET6)
+            proof_io_error(aTHX_ "adopt", EAFNOSUPPORT, PROOF_ERROR_SYSTEM, TRUE);
+    }
+    for (other = service->streams; other; other = other->next)
+        if (!other->closed && other->device == info.st_dev && other->inode == info.st_ino
+            && other->mode == mode)
+            proof_failure(aTHX_ "adopt", "The endpoint is already adopted");
+    if (service->stream_count >= PROOF_STREAMS) {
+        /* Automatic selection can keep the readiness transport. Check here,
+         * after handle callbacks may have filled the final native slot. */
+        if (capacity_optional) XSRETURN_NO;
+        proof_limit_error(aTHX_ "adopt", "streams", PROOF_STREAMS, service->stream_count, 1);
+    }
+    stream = (proof_stream *)calloc(1, sizeof(*stream));
+    if (!stream) proof_io_error(aTHX_ "adopt", ENOMEM, PROOF_ERROR_SYSTEM, TRUE);
+    duplicate = fcntl(fd, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+    if (duplicate < 0) {
+        error = errno;
+        free(stream);
+        proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_SYSTEM, TRUE);
+    }
+    stream->service = service;
+    stream->id = id;
+    stream->device = info.st_dev;
+    stream->inode = info.st_ino;
+    stream->mode = mode;
+    stream->socket = S_ISSOCK(info.st_mode);
+    if (pipe_stream) {
+        error = uv_pipe_init(&service->loop, &stream->handle.pipe, 0);
+        stream->io = (uv_stream_t *)&stream->handle.pipe;
+    }
+    else {
+        error = uv_tcp_init(&service->loop, &stream->handle.tcp);
+        stream->io = (uv_stream_t *)&stream->handle.tcp;
+    }
+    if (error) {
+        close(duplicate);
+        free(stream);
+        proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
+    }
+    stream->io->data = stream;
+    stream->next = service->streams;
+    service->streams = stream;
+    ++service->stream_count;
+    error = pipe_stream ? uv_pipe_open(&stream->handle.pipe, duplicate)
+                        : uv_tcp_open(&stream->handle.tcp, duplicate);
+    if (error) {
+        close(duplicate);
+        proof_close_stream(stream);
+        proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
+    }
+    RETVAL = TRUE;
+  OUTPUT: RETVAL
+
+void
+_submit(id, stream_id, kind, value, budget = -1)
+    UV id
+    UV stream_id
+    int kind
+    SV *value
+    NV budget
+  CODE:
+    proof_service *service;
+    proof_stream *stream;
+    proof_request *request;
+    STRLEN length = 0;
+    const char *bytes = NULL;
+    uint64_t now = uv_hrtime();
+    int error;
+    const char *operation;
+    if (!(budget >= -1 && budget - budget == 0)) croak("Invalid libuv operation deadline");
+    if (kind != 1 && kind != 2 && kind != 3) croak("Unknown libuv backend operation");
+    operation = kind == 1 ? "read" : kind == 2 ? "write" : "shutdown";
+    if (kind == 1) length = SvUV(value);
+    else if (kind == 2) bytes = SvPVbyte(value, length);
+    service = proof_get(aTHX);
+    stream = proof_find_stream(aTHX_ service, stream_id, operation);
+    if (proof_find_request(service, id)) croak("Duplicate proof request");
+    if (service->request_count >= PROOF_REQUESTS)
+        proof_limit_error(aTHX_ operation, "requests",
+            PROOF_REQUESTS, service->request_count, 1);
+    if (kind == 1) {
+        if (length > PROOF_BUFFER)
+            proof_failure(aTHX_ "read", "The native read exceeds its buffer size");
+        if (stream->reader)
+            proof_failure(aTHX_ "read", "Another reader operation is active");
+    }
+    else if (kind == 2) {
+        if (stream->shutdown || stream->write_closed)
+            proof_io_error(aTHX_ "write", UV_EPIPE, PROOF_ERROR_LIBUV, TRUE);
+        if (length > PROOF_BYTES - service->write_bytes)
+            proof_limit_error(aTHX_ "write", "write bytes",
+                PROOF_BYTES, service->write_bytes, length);
+        if (stream->queued_writer)
+            proof_failure(aTHX_ "write", "Another writer operation is active");
+        if (stream->writer && !stream->writer->released)
+            proof_failure(aTHX_ "write", "Another writer operation is active");
+    }
+    else {
+        if (!stream->socket)
+            proof_io_error(aTHX_ "shutdown", UV_ENOTSUP, PROOF_ERROR_LIBUV, TRUE);
+        if (stream->shutdown)
+            proof_io_error(aTHX_ "shutdown", UV_EALREADY, PROOF_ERROR_LIBUV, TRUE);
+    }
+    request = (proof_request *)calloc(1, sizeof(*request));
+    if (!request) proof_io_error(aTHX_ operation,
+        ENOMEM, PROOF_ERROR_SYSTEM, TRUE);
+    if (kind == 2) {
+        request->bytes = (char *)malloc(length ? length : 1);
+        if (!request->bytes) {
+            free(request);
+            proof_io_error(aTHX_ "write", ENOMEM, PROOF_ERROR_SYSTEM, TRUE);
+        }
+        memcpy(request->bytes, bytes, length);
+        service->write_bytes += length;
+    }
+    request->id = id;
+    request->stream = stream;
+    request->kind = kind;
+    request->length = length;
+    if (budget >= 0) {
+        /* Keep the full scheduler deadline. Saturate this native guard
+         * when it lies beyond the monotonic clock's integer range. */
+        NV limit = (NV)((UINT64_MAX - now) / 1000000000);
+        request->deadline = budget < limit
+            ? now + (uint64_t)(budget * 1000000000) : UINT64_MAX;
+    }
+    request->next = service->requests;
+    service->requests = request;
+    ++service->request_count;
+    if (kind == 1) {
+        stream->reader = request;
+        if (stream->used || stream->end || !length) {
+            request->done = 1;
+            request->progress = stream->used < length ? stream->used : length;
+            request->status = stream->used || stream->end == UV_EOF ? 0 : stream->end;
+        }
+        else {
+            error = uv_read_start(stream->io, proof_alloc, proof_read);
+            if (error) { request->done = 1; request->status = error; }
+            else request->active = 1;
+        }
+    }
+    else if (kind == 2) {
+        if (stream->writer) stream->queued_writer = request;
+        else proof_start_write(request);
+    }
+    else if (stream->write_closed) {
+        request->done = 1;
+        request->status = stream->shutdown_status;
+    }
+    else {
+        stream->shutdown = request;
+        if (!stream->queued_writer) proof_start_shutdown(request);
+    }
+
+bool
+_publish_read(backend, task, token, id, bytes)
+    SV *backend
+    SV *task
+    UV token
+    UV id
+    SV *bytes
+  CODE:
+    task = sv_mortalcopy(task);
+    backend = sv_mortalcopy(backend);
+    if (!SvROK(backend) || SvTYPE(SvRV(backend)) != SVt_PVHV
+        || (SvMAGICAL(SvRV(backend))
+            && !S_task_identity_magic_only(aTHX_ SvRV(backend))))
+        croak_xs_usage(cv, "backend, task, token, request id, bytes");
+    proof_read_accept read;
+    Zero(&read, 1, proof_read_accept);
+    read.backend = backend;
+    read.token = sv_2mortal(S_task_new_identity(aTHX_ token));
+    read.id = sv_2mortal(S_task_new_identity(aTHX_ id));
+    read.token_key = SvPV(read.token, read.token_length);
+    read.id_key = SvPV(read.id, read.id_length);
+    task_io_publication io = {backend, read.token, &read,
+                              proof_validate_read, proof_commit_read};
+    RETVAL = S_task_publish(aTHX_ cv, task, 2, bytes, NULL, &io, NULL, FALSE);
+  OUTPUT: RETVAL
+
+void
+_release(id, delivered)
+    UV id
+    int delivered
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request = proof_find_request(service, id);
+    PERL_UNUSED_ARG(delivered);
+    proof_release_watch(service, id);
+    if (request && !request->released) {
+        proof_stream *stream = request->stream;
+        request->released = 1;
+        if (request->kind == 1) {
+            if (request->active) uv_read_stop(stream->io);
+            request->active = 0;
+            stream->reader = NULL;
+            /* Only publication of a successful task can consume input. */
+        }
+        else if (request->kind == 3) {
+            if (!request->submitted && stream->shutdown == request)
+                stream->shutdown = NULL;
+        }
+        else if (stream->queued_writer == request) stream->queued_writer = NULL;
+        else if (request->active) {
+            request->cancel_called = 1;
+            request->cancel_status = uv_cancel((uv_req_t *)&request->native.write);
+        }
+        else if (stream->writer == request) stream->writer = NULL;
+        proof_retire(request);
+    }
+
+void
+_withdraw(id)
+    UV id
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request = proof_find_request(service, id);
+    if (request) {
+        int error = proof_withdraw(request);
+        if (error) proof_io_error(aTHX_ "write", error, PROOF_ERROR_LIBUV, FALSE);
+    }
+    proof_release_watch(service, id);
+
+void
+_watch(id, fd, interest)
+    UV id
+    int fd
+    int interest
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_watch *watch = NULL;
+    proof_interest *subscription;
+    proof_group *group;
+    struct stat identity;
+    int error, events = 0;
+    if (fstat(fd, &identity))
+        proof_system_error(aTHX_ "libuv watch identification", errno);
+    if (proof_find_interest(service, id)) croak("Duplicate libuv watch identity");
+    if (!proof_reserve_indexes(service))
+        proof_system_error(aTHX_ "libuv watch index allocation", ENOMEM);
+    /* libuv requires one poll handle per socket. Each subscription keeps
+     * its own one-shot interest, including subscriptions through dup fds.
+     * Separate FIFO opens need not share an open file description. */
+    if (S_ISSOCK(identity.st_mode)) {
+        for (watch = service->socket_index[proof_socket_bucket(service, identity.st_dev, identity.st_ino)];
+             watch; watch = watch->hash_next)
+            if (watch->device == identity.st_dev && watch->inode == identity.st_ino) break;
+    }
+    subscription = (proof_interest *)calloc(1, sizeof(*subscription));
+    if (!subscription)
+        proof_system_error(aTHX_ "libuv subscription allocation", ENOMEM);
+    if (!watch) {
+        watch = (proof_watch *)calloc(1, sizeof(*watch));
+        if (!watch) {
+            free(subscription);
+            proof_system_error(aTHX_ "libuv watch allocation", ENOMEM);
+        }
+        watch->fd = fcntl(fd, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+        if (watch->fd < 0) {
+            error = errno;
+            free(subscription);
+            free(watch);
+            proof_system_error(aTHX_ "libuv watch duplication", error);
+        }
+        watch->service = service;
+        watch->socket = S_ISSOCK(identity.st_mode);
+        watch->device = identity.st_dev;
+        watch->inode = identity.st_ino;
+        error = uv_poll_init(&service->loop, &watch->handle, watch->fd);
+        if (error) {
+            close(watch->fd);
+            free(subscription);
+            free(watch);
+            proof_system_error(aTHX_ "libuv poll initialization", -error);
+        }
+        watch->handle.data = watch;
+        watch->next = service->watches;
+        watch->previous = &service->watches;
+        if (watch->next) watch->next->previous = &watch->next;
+        service->watches = watch;
+        if (watch->socket) proof_index_socket(service, watch);
+        ++service->watch_count;
+    }
+    if (interest & 1) events |= UV_READABLE;
+    if (interest & 2) events |= UV_WRITABLE;
+    group = watch->pending[events];
+    if (!group) {
+        /* Ordinary one-subscriber watches need no group allocation. */
+        if (!watch->initial.first) group = &watch->initial;
+        else {
+            group = (proof_group *)calloc(1, sizeof(*group));
+            if (!group) {
+                free(subscription);
+                proof_system_error(aTHX_ "libuv watch group allocation", ENOMEM);
+            }
+            ++service->extra_groups;
+        }
+        group->watch = watch;
+        group->mask = events;
+        watch->pending[events] = group;
+    }
+    if (watch->order == UINT64_MAX) proof_renumber_pending(watch);
+    subscription->id = id;
+    subscription->order = ++watch->order;
+    subscription->group = group;
+    subscription->previous = group->last;
+    if (group->last) group->last->next = subscription;
+    else group->first = subscription;
+    group->last = subscription;
+    ++watch->interest_count;
+    proof_index_interest(service, subscription);
+    ++service->interest_count;
+    proof_watch_rearm(watch);
+
+bool
+_usable()
+  CODE:
+    dMY_CXT;
+    RETVAL = proof_owned(aTHX) && !MY_CXT.closed
+        && !(PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
+        && (!MY_CXT.service || (MY_CXT.service->pid == getpid()
+            && proof_thread_contains(MY_CXT.service) && !MY_CXT.service->closing));
+  OUTPUT: RETVAL
+
+int
+_has_service()
+  CODE:
+    dMY_CXT;
+    RETVAL = proof_owned(aTHX) && !MY_CXT.closed && MY_CXT.service
+        && !(PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
+        && MY_CXT.service->pid == getpid() && proof_thread_contains(MY_CXT.service);
+  OUTPUT: RETVAL
+
+SV *
+_observe_write(id)
+    UV id
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request = proof_find_request(service, id);
+    AV *row;
+    int known, status, submitted, cancel_called, cancel_status;
+    size_t progress, index;
+    if (!id) XSRETURN_UNDEF;
+    if (request) {
+        if (request->kind != 2) croak("Observation requires a write request");
+        known = request->done || (!request->submitted && request->released);
+        status = request->status;
+        submitted = request->submitted;
+        progress = request->progress;
+        cancel_called = request->cancel_called;
+        cancel_status = request->cancel_status;
+    }
+    else {
+        for (index = 0; index < PROOF_WRITE_AUDIT; ++index)
+            if (service->write_audit[index].id == id) break;
+        if (index == PROOF_WRITE_AUDIT) XSRETURN_UNDEF;
+        known = service->write_audit[index].known;
+        status = service->write_audit[index].status;
+        submitted = service->write_audit[index].submitted;
+        progress = service->write_audit[index].progress;
+        cancel_called = service->write_audit[index].cancel_called;
+        cancel_status = service->write_audit[index].cancel_status;
+    }
+    row = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    av_push(row, newSViv(known));
+    av_push(row, known ? newSVuv(progress) : newSV(0));
+    av_push(row, newSViv(status));
+    av_push(row, newSViv(submitted));
+    av_push(row, cancel_called ? newSViv(cancel_status) : newSV(0));
+    RETVAL = newRV_inc(MUTABLE_SV(row));
+  OUTPUT: RETVAL
+
+int
+_pending()
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_stream *stream;
+    RETVAL = service->request_count || service->watch_count || service->process_count;
+    for (stream = service->streams; stream; stream = stream->next)
+        if (stream->closing && !stream->closed) RETVAL = 1;
+  OUTPUT: RETVAL
+
+void
+_pump(seconds)
+    NV seconds
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    if (!(seconds >= 0 && seconds <= 0.01)) croak("Proof requested wait must be at most 10ms");
+    if (seconds > 0) {
+        uint64_t milliseconds = (uint64_t)(seconds * 1000 + 0.999999);
+        uv_timer_start(&service->timer, proof_timer, milliseconds, 0);
+        uv_run(&service->loop, UV_RUN_ONCE);
+        uv_timer_stop(&service->timer);
+    }
+    else uv_run(&service->loop, UV_RUN_NOWAIT);
+
+bool
+_pump_unless_writing()
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request;
+    proof_process *process;
+    RETVAL = TRUE;
+    for (request = service->requests; request; request = request->next)
+        if (request->kind == 2 && !request->done) { RETVAL = FALSE; break; }
+    for (process = service->processes; process; process = process->next)
+        if (process->length[0] && !process->done[0]) { RETVAL = FALSE; break; }
+    /* Keep the check and pump in one native call. A Perl signal handler
+     * could otherwise submit a write between them. */
+    if (RETVAL) uv_run(&service->loop, UV_RUN_NOWAIT);
+  OUTPUT: RETVAL
+
+int
+_wait_events(seconds, epoch = 0, until = -1, idle = 0)
+    NV seconds
+    UV epoch
+    NV until
+    int idle
+  CODE:
+    proof_service *service = idle ? NULL : proof_get(aTHX);
+    struct pollfd descriptor;
+    struct timespec duration, *timeout;
+    sigset_t blocked, previous;
+    int milliseconds, native_timeout, result, mask_error, changed = 0;
+    SV *scheduler;
+    if (!(seconds == -1 || (seconds >= 0 && seconds <= NV_MAX)))
+        croak("Invalid libuv event wait duration");
+    if (until >= 0) {
+        struct timespec now;
+        NV remaining;
+        if (clock_gettime(CLOCK_MONOTONIC, &now)) croak("Cannot read the event clock");
+        remaining = until - ((NV)now.tv_sec + now.tv_nsec / 1000000000.0);
+        if (remaining < 0) remaining = 0;
+        if (seconds < 0 || remaining < seconds) seconds = remaining;
+    }
+    milliseconds = seconds == -1 ? -1
+        : seconds >= INT_MAX / 1000.0 ? INT_MAX
+        : (int)(seconds * 1000 + 0.999999);
+    native_timeout = idle ? -1 : uv_backend_timeout(&service->loop);
+    if (native_timeout >= 0 && (milliseconds < 0 || native_timeout < milliseconds))
+        milliseconds = native_timeout;
+    descriptor.fd = idle ? -1 : uv_backend_fd(&service->loop);
+    descriptor.events = POLLIN;
+    descriptor.revents = 0;
+    timeout = NULL;
+    if (idle && seconds >= 0) {
+        /* Timers need neither a libuv loop nor its millisecond rounding. */
+        NV bounded = seconds < INT_MAX / 1000.0 ? seconds : INT_MAX / 1000.0;
+        duration.tv_sec = (time_t)bounded;
+        duration.tv_nsec = (long)((bounded - duration.tv_sec) * 1000000000.0);
+        timeout = &duration;
+    }
+    else if (milliseconds >= 0) {
+        duration.tv_sec = milliseconds / 1000;
+        duration.tv_nsec = (milliseconds % 1000) * 1000000L;
+        timeout = &duration;
+    }
+    /* Block signals while checking the sleep decision, then restore the
+     * caller's mask atomically with the wait. A deferred Perl handler may
+     * already have changed the runnable queue or added an earlier timer.
+     * libuv retries EINTR internally, so wait on its notification fd and
+     * return to Perl on interruption instead. No callbacks run here. */
+    scheduler = get_sv("XPerl::Task::SCHEDULER", 0);
+    if (scheduler && SvROK(scheduler) && SvTYPE(SvRV(scheduler)) == SVt_PVHV) {
+        SV **current = hv_fetchs(MUTABLE_HV(SvRV(scheduler)), "epoch", 0);
+        changed = !current || !SvIOK(*current) || SvUV(*current) != epoch;
+    }
+    sigfillset(&blocked);
+    mask_error = pthread_sigmask(SIG_BLOCK, &blocked, &previous);
+    RETVAL = -mask_error;
+    if (!mask_error) {
+        changed |= PL_sig_pending != 0;
+        result = changed ? 0 : ppoll(idle ? NULL : &descriptor,
+                                    idle ? 0 : 1, timeout, &previous);
+        RETVAL = result < 0 ? -errno : 0;
+        mask_error = pthread_sigmask(SIG_SETMASK, &previous, NULL);
+        if (mask_error) RETVAL = -mask_error;
+    }
+  OUTPUT: RETVAL
+
+int
+_ready()
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request;
+    RETVAL = service->ready_groups != NULL;
+    for (request = service->requests; request; request = request->next)
+        if (request->done && !request->released) { RETVAL = 1; break; }
+  OUTPUT: RETVAL
+
+SV *
+_events()
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request;
+    proof_interest *interest;
+    AV *rows = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    for (request = service->requests; request; request = request->next) {
+        AV *row;
+        if (!request->done || request->released) continue;
+        row = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+        av_push(rows, newRV_inc(MUTABLE_SV(row)));
+        av_push(row, newSVuv(request->id));
+        av_push(row, newSViv(request->status));
+        if (request->kind == 1 && !request->status) {
+            SV *bytes = newSVpvn(request->stream->bytes, request->progress);
+            av_push(row, bytes);
+            SvTAINTED_on(bytes);
+            av_push(row, newSVpvs("publish"));
+        }
+        else {
+            av_push(row, newSVuv(request->kind == 3 && !request->status ? 1 : request->progress));
+            if (request->status) {
+                char name[128], message[256];
+                av_push(row, request->kind == 1 ? newSVpvs("read_error")
+                    : request->kind == 2 ? newSVpvs("write_error") : newSVpvs("shutdown_error"));
+                av_push(row, newSVpv(uv_err_name_r(request->status, name, sizeof(name)), 0));
+                av_push(row, newSVpv(uv_strerror_r(request->status, message, sizeof(message)), 0));
+            }
+        }
+    }
+    proof_group *group = service->ready_groups;
+    while (group) {
+        proof_interest *cursors[PROOF_MASKS];
+        int count = 0;
+        bool more;
+        do {
+            assert(count < PROOF_MASKS);
+            cursors[count++] = group->first;
+            more = group->same_batch_next;
+            group = group->ready_next;
+        } while (more);
+        while ((interest = proof_take_oldest(cursors, count))) {
+            AV *row = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+            av_push(rows, newRV_inc(MUTABLE_SV(row)));
+            av_push(row, newSVuv(interest->id));
+            av_push(row, newSViv(interest->group->status));
+            av_push(row, newSV(0));
+            av_push(row, interest->group->arm_error ? newSVpvs("watch_error") : newSVpvs("ready"));
+        }
+    }
+    RETVAL = newRV_inc(MUTABLE_SV(rows));
+  OUTPUT: RETVAL
+
+SV *
+_stats()
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_request *request;
+    proof_stream *stream;
+    AV *values = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    size_t active = 0, buffered = 0;
+    for (request = service->requests; request; request = request->next)
+        active += request->active != 0;
+    for (stream = service->streams; stream; stream = stream->next)
+        buffered += stream->used;
+    av_push(values, newSVuv(service->request_count));
+    av_push(values, newSVuv(active));
+    av_push(values, newSVuv(service->write_bytes));
+    av_push(values, newSVuv(buffered));
+    av_push(values, newSVuv(service->retired));
+    av_push(values, newSVuv(service->cancelled_progress));
+    av_push(values, newSVuv(service->watch_count));
+    av_push(values, newSVuv(service->interest_count));
+    av_push(values, newSVuv(service->index_size));
+    av_push(values, newSVuv(service->watch_count * sizeof(proof_watch)
+        + service->interest_count * sizeof(proof_interest)
+        + service->extra_groups * sizeof(proof_group)
+        + service->index_size * (sizeof(proof_watch *) + sizeof(proof_interest *))));
+    av_push(values, newSVuv(service->stream_count));
+    RETVAL = newRV_inc(MUTABLE_SV(values));
+  OUTPUT: RETVAL
+
+void
+_close(stream_id)
+    UV stream_id
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    proof_close_stream(proof_find_stream(aTHX_ service, stream_id, "close"));
+
+void
+_reset()
+  CODE:
+    dMY_CXT;
+    SV *running = get_sv("XPerl::Task::SCHEDULER", 0);
+    if (running && SvOK(running)) croak("Cannot reset libuv backend during a run");
+    proof_service *service = proof_get(aTHX);
+    int error = proof_quiesce(service);
+    if (error) croak("libuv backend loop remains busy: %s", uv_strerror(error));
+    proof_thread_detach(service);
+    MY_CXT.service = NULL;
+    proof_release_reference(service);
+    proof_release_reference(service);
+
+int
+_process_start(id, argv, input, output_limit, error_limit)
+    UV id
+    SV *argv
+    SV *input
+    UV output_limit
+    UV error_limit
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    AV *arguments;
+    char **values;
+    STRLEN input_length, total = 0;
+    SV *input_copy = sv_2mortal(newSVsv(input));
+    const char *input_bytes = SvPVbyte(input_copy, input_length);
+    if (!SvROK(argv) || SvTYPE(SvRV(argv)) != SVt_PVAV
+        || av_count(MUTABLE_AV(SvRV(argv))) < 1
+        || av_count(MUTABLE_AV(SvRV(argv))) > 256
+        || input_length > PROOF_BYTES || output_limit > PROOF_BYTES || error_limit > PROOF_BYTES
+        || input_length + output_limit + error_limit > PROOF_BYTES
+        || proof_process_find(service, id))
+        XSRETURN_IV(UV_EINVAL);
+    arguments = MUTABLE_AV(SvRV(argv));
+    ENTER;
+    Newxz(values, av_count(arguments) + 1, char *);
+    SAVEFREEPV((char *)values);
+    for (SSize_t i = 0; i <= av_top_index(arguments); ++i) {
+        SV **slot = av_fetch(arguments, i, 0);
+        SV *copy;
+        STRLEN length;
+        if (!slot) proof_failure(aTHX_ "process", "Missing process argument");
+        copy = sv_2mortal(newSVsv(*slot));
+        if (!SvOK(copy) || SvROK(copy))
+            proof_failure(aTHX_ "process", "Invalid process argument");
+        values[i] = SvPVbyte(copy, length);
+        total += length + 1;
+        if (total > 1024 * 1024 || memchr(values[i], 0, length) || (!i && !length))
+            proof_failure(aTHX_ "process", "Invalid process argument bytes");
+    }
+    RETVAL = proof_process_spawn(service, id, values, input_bytes, input_length,
+        (size_t)output_limit, (size_t)error_limit);
+    LEAVE;
+  OUTPUT: RETVAL
+
+int
+_process_notification(id)
+    UV id
+  CODE:
+    proof_process *process = proof_process_find(proof_get(aTHX), id);
+    RETVAL = process ? process->notify[0] : -1;
+  OUTPUT: RETVAL
+
+SV *
+_process_result(id)
+    UV id
+  CODE:
+    proof_process *process = proof_process_find(proof_get(aTHX), id);
+    if (!process || !proof_process_terminal(process)) XSRETURN_UNDEF;
+    AV *row = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    av_push(row, newSViv(process->error));
+    av_push(row, newSViv(process->overflow));
+    av_push(row, newSVuv(process->requested));
+    av_push(row, newSViv((IV)process->exit_status));
+    av_push(row, newSViv(process->term_signal));
+    av_push(row, newSVpvn(process->bytes[1], process->used[1]));
+    av_push(row, newSVpvn(process->bytes[2], process->used[2]));
+    RETVAL = newRV_inc(MUTABLE_SV(row));
+  OUTPUT: RETVAL
+
+void
+_process_release(id)
+    UV id
+  CODE:
+    proof_process *process = proof_process_find(proof_get(aTHX), id);
+    if (process) proof_process_release(process);
+
+UV
+_process_count()
+  CODE:
+    RETVAL = proof_get(aTHX)->process_count;
+  OUTPUT: RETVAL
+
+void
+_test_pause_owner_exit()
+  CODE:
+    proof_service *service = proof_get(aTHX);
+    pthread_mutex_lock(&proof_exit_lock);
+    proof_exit_entered = proof_exit_released = proof_exit_finished = 0;
+    service->pause_exit = 1;
+    pthread_mutex_unlock(&proof_exit_lock);
+
+int
+_test_owner_exit_state()
+  CODE:
+    pthread_mutex_lock(&proof_exit_lock);
+    RETVAL = proof_exit_finished ? 2 : proof_exit_entered;
+    pthread_mutex_unlock(&proof_exit_lock);
+  OUTPUT: RETVAL
+
+void
+_test_release_owner_exit()
+  CODE:
+    pthread_mutex_lock(&proof_exit_lock);
+    proof_exit_released = 1;
+    pthread_cond_broadcast(&proof_exit_condition);
+    pthread_mutex_unlock(&proof_exit_lock);
+
+MODULE = XPerl::IO::UV PACKAGE = XPerl::Task::Backend::Libuv::Stream
+
+void
+DESTROY(...)
+  PPCODE:
+    int saved_errno = errno;
+    if (items == 1) proof_drop_stream_owner(aTHX_ ST(0));
+    errno = saved_errno;
+    XSRETURN_EMPTY;
