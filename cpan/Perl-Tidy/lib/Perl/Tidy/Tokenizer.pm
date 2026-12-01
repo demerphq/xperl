@@ -34,7 +34,7 @@ use strict;
 use warnings;
 use English qw( -no_match_vars );
 
-our $VERSION = '20260826.04';
+our $VERSION = '20260826.06';
 
 use Carp;
 
@@ -460,6 +460,18 @@ sub check_options {
         }
     }
 
+    # A gen block produces a value, like an anonymous sub. A defer block
+    # ends a statement. Keeping these separate prevents the next statement
+    # from being pulled onto the closing brace of defer.
+    foreach my $word (qw( gen defer )) {
+        $is_code_block_token{$word} = !$use_feature{'noxperl'};
+    }
+    $is_zero_continuation_block_type{'defer'} = !$use_feature{'noxperl'};
+    $is_block_operator{'gen'}                 = !$use_feature{'noxperl'};
+    $is_block_operator{'gen()'}               = !$use_feature{'noxperl'};
+    $is_sort_map_grep_eval_do_sub{'gen'}      = !$use_feature{'noxperl'};
+    $is_sort_map_grep_eval_do_sub{'gen()'}    = !$use_feature{'noxperl'};
+
     # These are the main updates for this option. There are additional
     # changes elsewhere, usually indicated with a comment 'rt145706'
 
@@ -478,6 +490,7 @@ sub check_options {
     # Note: we must not set 'class' to be a keyword to avoid problems
     # with older uses.
     $is_package{'class'} = $use_feature_class;
+    $is_package{'role'}  = $use_feature_class && !$use_feature{'noxperl'};
 
     # 'method' - treated like sub using the sub-alias-list option
     # Note: we must not set 'method' to be a keyword to avoid problems
@@ -3756,8 +3769,11 @@ EOM
                 && substr( $block_type, 0, 3 ) eq 'sub' )
             {
                 my ( $subname, $package ) = @{ $ris_lexical_sub->{911} };
-                if (   $block_type =~ /^sub $subname/
-                    && $is_my_our_state{$last_last_nonblank_token} )
+                if (
+                    $block_type =~ /^sub $subname/
+                    && (   $is_my_our_state{$last_last_nonblank_token}
+                        || $last_last_nonblank_token eq 'async' )
+                  )
                 {
                     $ris_lexical_sub->{$subname}->{$package} =
                       $next_sequence_number;
@@ -5121,6 +5137,15 @@ EOM
               $self->find_next_nonblank_token( $i, $rtokens, $max_token_index );
         }
 
+        my $next_declaration_token = $next_nonblank_token;
+        if ( ( $tok eq 'async' || $tok eq 'gen' || $tok eq 'defer' )
+            && $next_declaration_token eq '#' )
+        {
+            ($next_declaration_token) =
+              $self->find_next_nonblank_token( $max_token_index, $rtokens,
+                $max_token_index );
+        }
+
         # Fix for git #182: If --use-feature=class is set, then
         # a colon between words 'ADJUST' and 'params', and on the same line,
         # does not form the label 'ADJUST:'. It will get marked as type 'A'.
@@ -5399,6 +5424,43 @@ EOM
             $i = $i_next;
         }
 
+        elsif ( !$use_feature{'noxperl'}
+            && $tok_kw eq 'implements'
+            && $expecting == OPERATOR )
+        {
+            $type = 'k';
+        }
+
+        # Only treat async as a declaration prefix in declaration syntax.
+        # Ordinary calls, methods and hash keys can use the same name.
+        elsif (
+              !$use_feature{'noxperl'}
+            && $tok_kw eq 'async'
+            && (   $next_declaration_token eq 'sub'
+                || $next_declaration_token eq 'method'
+                || $next_declaration_token eq 'multi' )
+          )
+        {
+            $type = 'k';
+        }
+        elsif ( !$use_feature{'noxperl'}
+            && ( $tok_kw eq 'gen' || $tok_kw eq 'defer' )
+            && $next_declaration_token eq '{' )
+        {
+            $type = 'k';
+        }
+        elsif ( !$use_feature{'noxperl'}
+            && ( $tok_kw eq 'await' || $tok_kw eq 'yield' )
+            && !$ris_constant->{$current_package}->{$tok_kw}
+            && !$ris_user_function->{$current_package}->{$tok_kw}
+            && !$ris_block_function->{$current_package}->{$tok_kw}
+            && !$ris_block_list_function->{$current_package}->{$tok_kw}
+            && ( $next_nonblank_token ne '/' || $use_feature{'xperl'} )
+            && $next_nonblank_token ne '(' )
+        {
+            $type = 'k';
+        }
+
         # 'sub' or other sub alias
         elsif ( $is_sub{$tok_kw} ) {
 
@@ -5407,6 +5469,7 @@ EOM
             if (   $tok_kw eq 'method'
                 && $guess_if_method
                 && $last_nonblank_token ne 'multi'
+                && $last_nonblank_token ne 'async'
                 && !$self->method_ok_here($next_nonblank_token) )
             {
                 $self->do_UNKNOWN_BAREWORD($next_nonblank_token);
@@ -5414,7 +5477,11 @@ EOM
             else {
                 $self->error_if_expecting_OPERATOR()
                   if ( $expecting == OPERATOR );
-                initialize_subname();
+                initialize_subname(
+                      $last_nonblank_token eq 'async'
+                    ? $last_last_nonblank_token
+                    : $last_nonblank_token
+                );
                 $self->scan_id();
             }
         }
@@ -5427,7 +5494,7 @@ EOM
             # purposes on older code; i.e.
             #   class($x)   - valid sub call
             #   package($x) - error
-            if ( $tok_kw eq 'class' ) {
+            if ( $tok_kw eq 'class' || $tok_kw eq 'role' ) {
                 if (   $expecting == OPERATOR
                     || $next_nonblank_token !~ /^[\w\:]/
                     || !$self->class_ok_here() )
@@ -9948,10 +10015,14 @@ EOM
 {    ## closure for sub do_scan_sub
 
     # saved package and subnames in case prototype is on separate line
-    my ( $package_saved, $subname_saved, $is_multi_saved );
+    my (
+        $package_saved,  $subname_saved,
+        $is_multi_saved, $lexical_keyword_saved
+    );
 
     # initialize subname each time a new 'sub' keyword is encountered
     sub initialize_subname {
+        ($lexical_keyword_saved) = @_;
         $package_saved  = EMPTY_STRING;
         $subname_saved  = EMPTY_STRING;
         $is_multi_saved = $last_nonblank_token eq 'multi';
@@ -10052,11 +10123,12 @@ EOM
         {
             $match   = 1;
             $subname = $2;
-            my $is_lexical_sub = $last_nonblank_type eq 'k'
-              && $is_my_our_state{$last_nonblank_token};
+            my $lexical_keyword = $lexical_keyword_saved;
+            my $is_lexical_sub  = $last_nonblank_type eq 'k'
+              && $is_my_our_state{$lexical_keyword};
             if ( $is_lexical_sub && $1 ) {
                 $self->warning(
-"'$last_nonblank_token' sub $subname cannot be in package '$1'\n"
+"'$lexical_keyword' sub $subname cannot be in package '$1'\n"
                 );
                 $is_lexical_sub = 0;
             }
@@ -10236,7 +10308,7 @@ EOM
                     # Check for multiple definitions of a sub, but
                     # it is ok to have multiple sub BEGIN, etc,
                     # so we do not complain if name is all caps
-                    if (   !$is_multi_saved
+                    if (  !$is_multi_saved
                         && $rsaw_function_definition->{$subname}->{$package}
                         && $subname !~ /^[A-Z]+$/ )
                     {

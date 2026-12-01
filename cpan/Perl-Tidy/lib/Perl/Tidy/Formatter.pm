@@ -79,7 +79,7 @@ use constant SEMICOLON    => q{;};
 use Carp;
 use English    qw( -no_match_vars );
 use List::Util qw( min max first );    # min, max first are in Perl 5.8
-our $VERSION = '20260826.04';
+our $VERSION = '20260826.06';
 
 # List of hash keys to prevent -duk from listing them.
 # 'Unicode::Collate::Locale' is in the data for scan_unique_keys
@@ -2529,6 +2529,8 @@ sub check_options {
 
     initialize_bond_strength_hashes();
 
+    initialize_use_feature();
+
     # This function must be called early to get hashes with grep initialized
     initialize_grep_and_friends();
 
@@ -2629,8 +2631,6 @@ EOM
     initialize_maximum_field_count_control_hash();
 
     initialize_here_doc_control_hash();
-
-    initialize_use_feature();
 
     initialize_break_at_old_comma_types();
 
@@ -2941,8 +2941,9 @@ EOM
     # we could remove sub and use ASUB pattern to also handle a
     # prototype/signature.  But that would slow things down and would probably
     # never be useful.
-    %is_block_with_ci = %is_sort_map_grep_eval_do;
+    %is_block_with_ci        = %is_sort_map_grep_eval_do;
     $is_block_with_ci{'sub'} = 1;
+    $is_block_with_ci{'gen'} = 1 unless $use_feature{'noxperl'};
 
     @q = qw( grep keys map reverse sort split );
     push @q, @grep_aliases;
@@ -3429,13 +3430,14 @@ sub initialize_use_feature {
                 option_name  => "--$option_name",
                 on_error     => 'die',
                 rexceptions  => undef,
-                rvalid_words => [qw(class noclass dispatch nodispatch)],
+                rvalid_words =>
+                  [qw(class noclass dispatch nodispatch xperl noxperl)],
             }
         );
 
         # check for conflicts like 'class' and 'noclass'
         $use_feature{$_} = 1 for @q;
-        foreach my $word (qw( class dispatch )) {
+        foreach my $word (qw( class dispatch xperl )) {
             if ( $use_feature{$word} && $use_feature{"no$word"} ) {
                 Warn(
 "Unexpected text in --$option_name: expecting just one of '$word' or 'no$word'\n"
@@ -3443,6 +3445,7 @@ sub initialize_use_feature {
             }
         }
     }
+    $is_extended_syntax_block_type{'gen()'} = !$use_feature{'noxperl'};
     return;
 } ## end sub initialize_use_feature
 
@@ -5666,7 +5669,7 @@ sub set_whitespace_flags {
                 # Space between keyword and '('
                 elsif ( $last_type eq 'k' ) {
 
-                    if ( $last_token eq 'sub' ) {
+                    if ( $last_token eq 'sub' || $last_token eq 'gen' ) {
                         $ws = $ws_signature_paren->($j);
                     }
                     else {
@@ -8005,6 +8008,10 @@ sub make_sub_matching_pattern {
         $SUB_PATTERN  =~ s/sub/\($alias_list\)/;
         $ASUB_PATTERN =~ s/sub/\($alias_list\)/;
     }
+    if ( !$use_feature{'noxperl'} ) {
+        $matches_ASUB{'gen'} = 1;
+        $ASUB_PATTERN .= '|^gen$';
+    }
     return;
 } ## end sub make_sub_matching_pattern
 
@@ -9092,6 +9099,8 @@ EOM
                         # 'on' to be type 'k'.  And we can remove the
                         # trailing '()' from the block type.
                         elsif ( $is_extended_syntax_block_type{$block_type} ) {
+                            $self->[_ris_asub_block_]->{$seqno} = 1
+                              if ( $block_type eq 'gen()' );
                             $self->[_ris_extended_syntax_block_seqno_]->{$seqno}
                               = 1;
                             $block_type =~ s/\(\)$//;

@@ -2849,6 +2849,7 @@ cpan/Perl-Tidy/t/testwide-tidy.t				Perl::Tidy distribution
 cpan/Perl-Tidy/t/testwide-tidy.pl.src				Perl::Tidy distribution
 cpan/Perl-Tidy/t/testwide-tidy.pl.srctdy			Perl::Tidy distribution
 cpan/Perl-Tidy/t/testwide.pl.src				Perl::Tidy distribution
+cpan/Perl-Tidy/t/xperl-syntax.t					XPerl syntax formatting tests
 cpan/Perl-Tidy/t/zero.t						Perl::Tidy distribution
 cpan/perlfaq/lib/perlfaq.pm		Perl frequently asked questions
 cpan/perlfaq/lib/perlfaq.pod		Perl frequently asked questions
