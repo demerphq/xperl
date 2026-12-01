@@ -1021,6 +1021,8 @@ CORE_NOCFG_H	=		\
 		..\perl_hv_oa.h	\
 		..\perl_hv_strtab.h \
 		..\perlapi.h	\
+		..\perldiag.h	\
+		..\perldiag_helpers.inc \
 		..\perlsdio.h	\
 		..\perly.h	\
 		..\pp.h		\
@@ -1538,6 +1540,7 @@ MakePPPort : $(HAVEMINIPERL) $(CONFIGPM)
 	$(RCOPY) include $(COREDIR)\\*.*
 	$(XCOPY) ..\\*.h $(COREDIR)\\*.*
 	$(XCOPY) ..\\charclass_invlists.inc $(COREDIR)\\*.*
+	$(XCOPY) ..\\perldiag_helpers.inc $(COREDIR)\\*.*
 	rem. > $@
 
 perlmain$(o) : runperl.c $(CONFIGPM)
