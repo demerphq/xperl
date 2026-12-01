@@ -10776,9 +10776,12 @@ Perl_newTRYCATCHOP(pTHX_ I32 flags, OP *tryblock, OP *catchvar, OP *catchblock)
     /* Manually construct a naked LOGOP.
      * Normally if we call newLOGOP the returned value is a UNOP(OP_NULL)
      * containing the LOGOP we wanted as its op_first */
-    catchmeta = newOP(OP_NULL, 0);
-    if (catchvar2)
-        catchmeta->op_targ = catchvar2->op_targ;
+    /* Keep the second variable as a PADSV, outside the execution chain.
+     * A NULL op's targ records a former opcode, not a pad offset. Storing
+     * the offset there can make cleanup mistake this node for a COP. */
+    catchmeta = catchvar2
+        ? op_sibling_splice(catchvars, catchvar, 1, NULL)
+        : newOP(OP_NULL, 0);
     catchop = (OP *)alloc_LOGOP(OP_CATCH, catchmeta, catchblock);
     if (catchvar2)
         catchop->op_private |= PERL_OPpCATCH_SECOND_ARG;
