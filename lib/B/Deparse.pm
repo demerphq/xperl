@@ -4802,7 +4802,11 @@ sub pp_leavetrycatch_with_finally {
     }
 
     my $trycode = scopeop(0, $self, $tryblock);
-    my $catchvar = $self->padname($catch->targ);
+    my $catchvars = $self->padname($catch->targ);
+    require B::Op_private;
+    if ($catch->private & $B::Op_private::defines{PERL_OPpCATCH_SECOND_ARG}) {
+        $catchvars .= ", " . $self->padname($catch->first->targ);
+    }
     my $catchcode = $name eq 'scope' ? scopeop(0, $self, $catchblock)
                                      : scopeop(1, $self, $catchblock);
 
@@ -4813,7 +4817,7 @@ sub pp_leavetrycatch_with_finally {
     }
 
     return "try {\n\t$trycode\n\b}\n" .
-           "catch($catchvar) {\n\t$catchcode\n\b}$finallycode\cK";
+           "catch($catchvars) {\n\t$catchcode\n\b}$finallycode\cK";
 }
 
 sub pp_leavetrycatch {
