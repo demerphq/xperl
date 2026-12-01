@@ -62,6 +62,13 @@ asks for a different approach.
   broad check for documentation, metadata, generated-file, and policy changes;
   for preliminary screening, `TEST_JOBS=N make -jN test_porting` is a
   reasonable parallel form.
+- During sustained development, periodically regenerate, configure and build
+  from clean build products, then run the complete core and Porting suites.
+  Use these checkpoints after substantial integration and before wrapping up
+  a large series. Focused tests must not become the only validation.
+- Record the date, revision, configuration and scope of broad validation in
+  the project plan or work report. Distinguish subsystem runs from complete
+  core and Porting runs when reporting results.
 - Use code archaeology when it helps explain bug reports, surprising behavior,
   compatibility constraints, or old design choices.
 
@@ -77,6 +84,12 @@ the target branch's interpreter. Occasional external helpers are acceptable
 when they save substantial hassle, but do not save Python in the project or
 introduce it as a project dependency. Keep any exceptional scratch helpers
 outside the source tree.
+
+On XPerl branches, use XPerl's own language and library features when they
+fit the task. Check existing framework APIs before adding subsystem wrappers.
+Use canonical exception objects and diagnostic queries, and use XBench and
+XStats for benchmark sampling and analysis. If an API cannot express a real
+requirement, improve the shared framework in a focused change.
 
 ## Project and upstream boundaries
 
@@ -225,6 +238,44 @@ feature needs both special syntax and associated callable builtins, provide a
 small wrapper pragma that enables the feature and imports the builtins
 together; keep the underlying feature and builtin mechanisms independently
 usable.
+
+## XPerl exception handling
+
+On XPerl branches, integrate new errors and warnings with the existing
+structured exception framework. Use `XPerl::Diagnostic` subclasses in the
+appropriate hierarchy and deliver them in a canonical `XPerl::Exception`.
+Do not introduce standalone blessed error objects or a parallel exception
+hierarchy for a feature or library.
+
+Before adding an error path, read the `xperl-structured-exceptions` and
+`xperl-structured-diagnostics` skills. Reuse existing diagnostic definitions
+and construction helpers. New conditions need catalog entries with named,
+typed parameters. Keep message templates in the catalog. If a suitable
+construction or propagation helper is missing, extend the framework rather
+than assembling its private object layout at the call site.
+
+Use `find_diagnostic($code, %params)` and `has_diagnostic` when inspecting a
+known condition. Use `diagnostics` for a depth-first view of the diagnostic
+graph; `contents` contains only immediate children. In framework-owned
+failure paths, inspect the canonical `${^ERROR_OBJ}` rather than adding an
+unnecessary fallback to the legacy `$@` projection.
+
+Preserve the original diagnostics, source locations and captured stack when
+propagating a failure. Do not stringify the exception and reconstruct it from
+that text. When several operations share a cause, give each operation its
+own context without changing an exception another operation has observed.
+Keep OS errors, resolver codes and partial progress as diagnostic parameters.
+
+Core-owned diagnostics belong in `diag_conf.pl`. Run `make regen` after
+catalog changes so the bundled diagnostic packs are updated with the core
+tables. Refresh the saved class registry with `regen/diag_mapping.pl` when
+class definitions change. Keep the public module catalog's reserved-namespace
+checks. Test canonical delivery, hooks and
+structured inspection as well as the readable message. Preserve the existing
+compatibility behavior for references explicitly thrown by user code.
+
+These requirements are specific to XPerl. Do not impose its exception APIs
+on Perl5 branches or portable upstream CPAN code.
 
 ## Companion instructions
 
