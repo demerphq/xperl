@@ -71,7 +71,7 @@ S_hv_index_capacity_for(U32 live, U32 minimum)
     if (live > HV_MAX_KEYS || !minimum || minimum > HV_MAX_BUCKETS
         || (minimum & (minimum - 1)))
         return 0;
-    capacity = MAX(minimum, 8);
+    capacity = minimum < 8 ? 8 : minimum;
     target = (UV)live * 3;
     while (capacity < target && capacity < HV_MAX_BUCKETS)
         capacity *= 2;
