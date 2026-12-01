@@ -586,6 +586,7 @@ $META = {
     "anonlist",
     "anystart",
     "atan2",
+    "await",
     "bind",
     "binmode",
     "bless",
@@ -751,6 +752,7 @@ $META = {
     "av2arylen",
     "avalues",
     "avhvswitch",
+    "await",
     "backtick",
     "bind",
     "binmode",
@@ -762,6 +764,7 @@ $META = {
     "break",
     "caller",
     "catch",
+    "cede",
     "ceil",
     "chdir",
     "chmod",
@@ -1201,6 +1204,7 @@ $META = {
     "av2arylen",
     "avalues",
     "avhvswitch",
+    "await",
     "backtick",
     "bind",
     "binmode",
@@ -1212,6 +1216,7 @@ $META = {
     "break",
     "caller",
     "catch",
+    "cede",
     "ceil",
     "chdir",
     "chmod",
@@ -1819,6 +1824,18 @@ $CONF = {
     "XPerl::Diagnostic::Error" => {
       "parent" => "XPerl::Diagnostic"
     },
+    "XPerl::Diagnostic::Error::Async" => {
+      "parent" => "XPerl::Diagnostic::Error"
+    },
+    "XPerl::Diagnostic::Error::Async::Abandoned" => {
+      "parent" => "XPerl::Diagnostic::Error::Async"
+    },
+    "XPerl::Diagnostic::Error::Async::Cancelled" => {
+      "parent" => "XPerl::Diagnostic::Error::Async"
+    },
+    "XPerl::Diagnostic::Error::Async::Timeout" => {
+      "parent" => "XPerl::Diagnostic::Error::Async"
+    },
     "XPerl::Diagnostic::Error::Call" => {
       "parent" => "XPerl::Diagnostic::Error"
     },
@@ -1912,6 +1929,27 @@ $CONF = {
     "XPerl::Diagnostic::Error::IO" => {
       "parent" => "XPerl::Diagnostic::Error"
     },
+    "XPerl::Diagnostic::Error::IO::Async" => {
+      "parent" => "XPerl::Diagnostic::Error::IO"
+    },
+    "XPerl::Diagnostic::Error::IO::Async::Framing" => {
+      "parent" => "XPerl::Diagnostic::Error::IO::Async"
+    },
+    "XPerl::Diagnostic::Error::IO::Async::Libuv" => {
+      "parent" => "XPerl::Diagnostic::Error::IO::Async"
+    },
+    "XPerl::Diagnostic::Error::IO::Async::Limit" => {
+      "parent" => "XPerl::Diagnostic::Error::IO::Async"
+    },
+    "XPerl::Diagnostic::Error::IO::Async::Resolver" => {
+      "parent" => "XPerl::Diagnostic::Error::IO::Async"
+    },
+    "XPerl::Diagnostic::Error::IO::Async::SystemFailure" => {
+      "parent" => "XPerl::Diagnostic::Error::IO::Async"
+    },
+    "XPerl::Diagnostic::Error::IO::Async::Timeout" => {
+      "parent" => "XPerl::Diagnostic::Error::IO::Async"
+    },
     "XPerl::Diagnostic::Error::IO::Buffer" => {
       "parent" => "XPerl::Diagnostic::Error::IO"
     },
@@ -1947,6 +1985,9 @@ $CONF = {
     },
     "XPerl::Diagnostic::Error::IO::Layer::ABI" => {
       "parent" => "XPerl::Diagnostic::Error::IO::Layer"
+    },
+    "XPerl::Diagnostic::Error::IO::LibuvProtocol" => {
+      "parent" => "XPerl::Diagnostic::Error::IO"
     },
     "XPerl::Diagnostic::Error::IO::Open" => {
       "parent" => "XPerl::Diagnostic::Error::IO"
@@ -2936,6 +2977,9 @@ $CONF = {
     "XPerl::Diagnostic::Note::Context" => {
       "leaf_only" => 1,
       "parent" => "XPerl::Diagnostic::Note"
+    },
+    "XPerl::Diagnostic::Note::Context::AsyncIO" => {
+      "parent" => "XPerl::Diagnostic::Note::Context"
     },
     "XPerl::Diagnostic::Note::Context::Locale" => {
       "parent" => "XPerl::Diagnostic::Note::Context"
@@ -19899,6 +19943,1494 @@ $CONF = {
         }
       },
       "CORE_RUNTIME" => {
+        "ERROR_ASYNC_CEDE_OUTSIDE_TASK" => {
+          "number" => 2826,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_CEDE_OUTSIDE_TASK",
+          "macro" => "PERL_THROW_ERROR_ASYNC_CEDE_OUTSIDE_TASK",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot cede to the scheduler outside its owning task execution loop"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_CHANNEL_CAPACITY" => {
+          "number" => 2827,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_CHANNEL_CAPACITY",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_CHANNEL_CAPACITY",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Channel capacity must be a positive integer"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_CHANNEL_LIMIT" => {
+          "number" => 2830,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_CHANNEL_LIMIT",
+          "macro" => "PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT",
+          "source_files" => [
+            "pp_ctl.c",
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Channel limit %{limit_name} (%{limit}) exceeded"
+            },
+            "args" => [
+              {
+                "name" => "limit_name",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "limit",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_CHANNEL_OPTION" => {
+          "number" => 2831,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_CHANNEL_OPTION",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_CHANNEL_OPTION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid channel option %{option}"
+            },
+            "args" => [
+              {
+                "name" => "option",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_CHANNEL_VALUE" => {
+          "number" => 2832,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_CHANNEL_VALUE",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_CHANNEL_VALUE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Byte-limited channels require byte strings"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_DECLARATION_UNSUPPORTED" => {
+          "number" => 2804,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_DECLARATION_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED",
+          "source_files" => [
+            "op.c",
+            "perly.y",
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "An async declaration requires a named body or an anonymous signatured subroutine"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_DEFERRED_LIST_CONTEXT" => {
+          "number" => 2821,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_DEFERRED_LIST_CONTEXT",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_DEFERRED_LIST_CONTEXT",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "XPerl::Task->deferred requires list context"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION" => {
+          "number" => 2805,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION",
+          "macro" => "PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Exceptional resumption requires a suspended execution context"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_FIBER_REQUIRED" => {
+          "number" => 2806,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_FIBER_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid async execution context"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_FIBER_RUNNING" => {
+          "number" => 2807,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_FIBER_RUNNING",
+          "macro" => "PERL_THROW_ERROR_ASYNC_FIBER_RUNNING",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot resume or close a running async execution context"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED" => {
+          "number" => 2808,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A generator which awaits or yields to the scheduler must be driven by the XPerl::Task::next_value adapter"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_GROUP_CALLBACK" => {
+          "number" => 2844,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_GROUP_CALLBACK",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_GROUP_CALLBACK",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A task group callback must be a code reference"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_GROUP_CLOSED" => {
+          "number" => 2843,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_GROUP_CLOSED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_GROUP_CLOSED",
+          "source_files" => [
+            "pp_ctl.c",
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The task group no longer accepts new members"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_GROUP_CONTEXT" => {
+          "number" => 2842,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_GROUP_CONTEXT",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_GROUP_CONTEXT",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A task group requires its creating run"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_GROUP_FACTORY" => {
+          "number" => 2845,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_GROUP_FACTORY",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_GROUP_FACTORY",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A task group factory must return its newly created task"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_IO_FAILURE" => {
+          "number" => 2813,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_FAILURE",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_FAILURE",
+          "source_files" => [
+            "ext/XPerl-IO-UV/UV.xs",
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: %{message}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "message",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async"
+        },
+        "ERROR_ASYNC_IO_LIBUV" => {
+          "number" => 2822,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_LIBUV",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_LIBUV",
+          "source_files" => [
+            "ext/XPerl-IO-UV/UV.xs",
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "message",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "uv_status",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              },
+              {
+                "name" => "uv_name",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Libuv"
+        },
+        "ERROR_ASYNC_IO_LIBUV_PROTOCOL" => {
+          "number" => 2823,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_LIBUV_PROTOCOL",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_LIBUV_PROTOCOL",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Native completion %{uv_status} has no libuv error details (rebuild XPerl::IO::UV)"
+            },
+            "args" => [
+              {
+                "name" => "uv_status",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::LibuvProtocol"
+        },
+        "ERROR_ASYNC_IO_LIMIT" => {
+          "number" => 2824,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_LIMIT",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_LIMIT",
+          "source_files" => [
+            "ext/XPerl-IO-UV/UV.xs",
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: %{resource} limit %{limit} exceeded (in use %{used}, requested %{requested})"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "resource",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "limit",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              },
+              {
+                "name" => "used",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              },
+              {
+                "name" => "requested",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Limit"
+        },
+        "ERROR_ASYNC_IO_RESOLVER" => {
+          "number" => 2816,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_RESOLVER",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_RESOLVER",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: %{message}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "message",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "resolver_code",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Resolver"
+        },
+        "ERROR_ASYNC_IO_SYSTEM_FAILURE" => {
+          "number" => 2815,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_SYSTEM_FAILURE",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_SYSTEM_FAILURE",
+          "source_files" => [
+            "ext/XPerl-IO-UV/UV.xs",
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: %{message}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "message",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::SystemFailure"
+        },
+        "ERROR_ASYNC_IO_TIMEOUT" => {
+          "number" => 2814,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_TIMEOUT",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_IO_TIMEOUT",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: %{message}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "message",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Timeout"
+        },
+        "ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED" => {
+          "number" => 2809,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot suspend await outside its owning Perl execution loop"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_READER_ACTIVE" => {
+          "number" => 2837,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_ACTIVE",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_ACTIVE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: another buffered read is active"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_READER_DELIMITER" => {
+          "number" => 2840,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_DELIMITER",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_DELIMITER",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: the delimiter must be a nonempty byte string"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_READER_EOF" => {
+          "number" => 2841,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_EOF",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_EOF",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: expected %{expected} bytes but reached EOF with %{transferred}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "expected",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_READER_FRAME_PENDING" => {
+          "number" => 2838,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_FRAME_PENDING",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_FRAME_PENDING",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: a length-prefixed frame is unfinished"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_READER_LENGTH" => {
+          "number" => 2839,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_LENGTH",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_LENGTH",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: the length must be a nonnegative integer"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_READER_OPTION" => {
+          "number" => 2835,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_OPTION",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_OPTION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: invalid option %{option}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              },
+              {
+                "name" => "option",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_READER_OWNER" => {
+          "number" => 2836,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_READER_OWNER",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_READER_OWNER",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "%{operation}: the stream already has a buffered reader"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "errno",
+                "type" => "iv",
+                "format_str" => "IVdf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::IO::Async::Framing"
+        },
+        "ERROR_ASYNC_RELAY_BUSY" => {
+          "number" => 2811,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_RELAY_BUSY",
+          "macro" => "PERL_THROW_ERROR_ASYNC_RELAY_BUSY",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A generator already has an active async adapter"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_SCOPE_CALLBACK" => {
+          "number" => 2848,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_SCOPE_CALLBACK",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_SCOPE_CALLBACK",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "An asynchronous cleanup scope callback must be a code reference"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_SCOPE_CLOSED" => {
+          "number" => 2847,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_SCOPE_CLOSED",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_SCOPE_CLOSED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The asynchronous cleanup scope no longer accepts handlers"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_SCOPE_OPTION" => {
+          "number" => 2846,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_SCOPE_OPTION",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_SCOPE_OPTION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid asynchronous cleanup scope option"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_ABANDONED" => {
+          "number" => 2819,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_ABANDONED",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_TASK_ABANDONED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Task producer abandoned its result"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async::Abandoned"
+        },
+        "ERROR_ASYNC_TASK_CANCELLED" => {
+          "number" => 2817,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_CANCELLED",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_TASK_CANCELLED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Task cancelled"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async::Cancelled"
+        },
+        "ERROR_ASYNC_TASK_EXCEPTION_REQUIRED" => {
+          "number" => 2820,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_EXCEPTION_REQUIRED",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_TASK_EXCEPTION_REQUIRED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Rejecting a task requires a defined exception"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_REQUIRED" => {
+          "number" => 2810,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_REQUIRED",
+          "source_files" => [
+            "run.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "await requires an XPerl::Task object"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_TIMEOUT" => {
+          "number" => 2828,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_TIMEOUT",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_TASK_TIMEOUT",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Timed out waiting for task"
+            },
+            "args" => [
+              {
+                "name" => "seconds",
+                "type" => "text",
+                "format_str" => "s",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async::Timeout"
+        },
+        "ERROR_ASYNC_TIMEOUT_DURATION" => {
+          "number" => 2829,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TIMEOUT_DURATION",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_TIMEOUT_DURATION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Task timeout must be a nonnegative finite number"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_WRITER_CONTEXT" => {
+          "number" => 2833,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_WRITER_CONTEXT",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_WRITER_CONTEXT",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A queued writer requires an active run"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_WRITER_IN_USE" => {
+          "number" => 2834,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_WRITER_IN_USE",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_WRITER_IN_USE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The stream already has a queued writer"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT" => {
           "number" => 1500,
           "severity" => "FATAL_ERROR",
@@ -30875,6 +32407,7 @@ $CONF = {
           "macro" => "PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE",
           "source_files" => [
             "run.c",
+            "scope.c",
             "sv.c"
           ],
           "tags" => [
@@ -30978,6 +32511,31 @@ $CONF = {
           "message" => {
             "templates" => {
               "en" => "Cannot yield with an unsupported localization still in scope"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
+        },
+        "ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED" => {
+          "number" => 2812,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:generators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot suspend with an unsupported regex match still in scope"
             },
             "args" => []
           },
@@ -45140,7 +46698,8 @@ $CONF = {
           "code" => "ERROR_RUNTIME_MULTISUB_NO_MATCH",
           "macro" => "PERL_THROW_ERROR_RUNTIME_MULTISUB_NO_MATCH",
           "source_files" => [
-            "pp.c"
+            "pp.c",
+            "util.c"
           ],
           "message" => {
             "templates" => {
@@ -80995,6 +82554,51 @@ $CONF = {
         }
       },
       "CORE_RUNTIME" => {
+        "NOTE_ASYNC_IO_OPERATION" => {
+          "number" => 2818,
+          "severity" => "NOTE",
+          "kind" => "CORE_RUNTIME",
+          "code" => "NOTE_ASYNC_IO_OPERATION",
+          "macro" => "PERL_APPEND_NOTE_ASYNC_IO_OPERATION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "During %{operation}"
+            },
+            "args" => [
+              {
+                "name" => "operation",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "transferred",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              },
+              {
+                "name" => "progress_known",
+                "type" => "uv",
+                "format_str" => "UVuf",
+                "internal" => 1
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Note::Context::AsyncIO"
+        },
         "NOTE_CONTEXT_NEAR_SOURCE_ANNOTATED" => {
           "number" => 2755,
           "severity" => "NOTE",
@@ -118813,7 +120417,8 @@ $CONF = {
     2391,
     2506,
     2635,
-    2746
+    2746,
+    2825
   ],
   "selector_aliases" => {
     "ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT:0" => "ARGUMENT_COUNT",

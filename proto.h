@@ -243,6 +243,94 @@ Perl_apply_builtin_cv_attributes(pTHX_ CV *cv, OP *attrlist)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
+PERL_CALLCONV OP *
+Perl_async_await(pTHX_ PERL_GENERATOR *owner)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_ASYNC_AWAIT            \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV OP *
+Perl_async_cede(pTHX_ PERL_GENERATOR *owner)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_ASYNC_CEDE             \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_async_check_name(pTHX_ OP *nameop)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_ASYNC_CHECK_NAME       \
+    STMT_START { Perl_assert_aTHX; assert(nameop);     \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_async_install(pTHX_ CV *target, CV *body, GV *gv)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+#define PERL_ARGS_ASSERT_ASYNC_INSTALL          \
+    STMT_START { Perl_assert_aTHX; assert(target);                                  \
+                 assert(SvTYPE(target) == SVt_PVCV || SvTYPE(target) == SVt_PVFM);  \
+                 assert(body);                                                      \
+                 assert(SvTYPE(body) == SVt_PVCV || SvTYPE(body) == SVt_PVFM);      \
+                 assert(gv); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_async_install_multi(pTHX_ CV *body, SV *name)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ASYNC_INSTALL_MULTI    \
+    STMT_START { Perl_assert_aTHX; assert(body);                                \
+                 assert(SvTYPE(body) == SVt_PVCV || SvTYPE(body) == SVt_PVFM);  \
+                 assert(name); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+    } STMT_END
+
+PERL_CALLCONV CV *
+Perl_async_lexical_factory(pTHX_ CV *target, CV *body)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ASYNC_LEXICAL_FACTORY  \
+    STMT_START { Perl_assert_aTHX; assert(target);                                  \
+                 assert(SvTYPE(target) == SVt_PVCV || SvTYPE(target) == SVt_PVFM);  \
+                 assert(body);                                                      \
+                 assert(SvTYPE(body) == SVt_PVCV || SvTYPE(body) == SVt_PVFM);      \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                               \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_async_load(pTHX)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_ASYNC_LOAD             \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV AV *
+Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ASYNC_MULTISUB_CALLSITE \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_async_wrap(pTHX_ CV *body)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_ASYNC_WRAP             \
+    STMT_START { Perl_assert_aTHX; assert(body);                                \
+                 assert(SvTYPE(body) == SVt_PVCV || SvTYPE(body) == SVt_PVFM);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                           \
+    } STMT_END
+
 PERL_CALLCONV void
 Perl_atfork_child(void);
 #define PERL_ARGS_ASSERT_ATFORK_CHILD
@@ -1965,6 +2053,17 @@ Perl_diag_mark_light_since(pTHX_ SV **exception_slot, SSize_t first_index)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV_NO_RET void
+Perl_diag_propagate_exception(pTHX_ SV *error)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__noreturn__
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_DIAG_PROPAGATE_EXCEPTION \
+    STMT_START { Perl_assert_aTHX; assert(error);      \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV void
 Perl_diag_reclassify_last(pTHX_ SV **exception_slot, const char *class_name)
         Perl_attribute_nonnull_aTHX
@@ -2804,6 +2903,16 @@ Perl_eval_sv(pTHX_ SV *sv, I32 flags)
 #define PERL_ARGS_ASSERT_EVAL_SV                \
     STMT_START { Perl_assert_aTHX; assert(sv);         \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV AV *
+Perl_execution_match_roots(pTHX_ AV *roots)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_EXECUTION_MATCH_ROOTS  \
+    STMT_START { Perl_assert_aTHX;                             \
+                 assert(!roots || SvTYPE(roots) == SVt_PVAV);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
 PERL_CALLCONV Size_t
@@ -6057,7 +6166,7 @@ Perl_multisub_add_clause(pTHX_ I32 floor, OP *clause)
     } STMT_END
 
 PERL_CALLCONV I32
-Perl_multisub_begin(pTHX_ OP *nameop, bool is_method)
+Perl_multisub_begin(pTHX_ OP *nameop, bool is_method, bool is_async)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__visibility__("hidden");

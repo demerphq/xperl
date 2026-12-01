@@ -979,6 +979,8 @@ struct block_loop {
     } itervar_u;
     SV          *itersave; /* the original iteration var */
     SV          *iter_source; /* private reference for a lazy iter() loop */
+    AV          *iter_async_values; /* values returned by an async pull */
+    PADOFFSET    iter_async_index; /* next variable in a partial loop row */
     union {
         struct { /* CXt_LOOP_ARY, C<for (@ary)>  */
             AV *ary; /* array being iterated over */
@@ -1536,6 +1538,13 @@ typedef struct perl_generator {
     AV *                    values;
     SV *                    value;
     SV *                    error;
+    SV *                    match_state;
+    AV *                    callsite;
+    SV *                    resume_exception;
+    SV *                    relay_token; /* borrowed until token magic clears it */
+    bool                    await_allowed;
+    bool                    awaiting;
+    bool                    ceding;
     struct perl_suspended_pad *pads;
     struct perl_local_bindings *local_bindings;
     bool                    pads_switching;

@@ -5027,7 +5027,10 @@ PP(pp_multideref)
 PP(pp_iter)
 {
     PERL_CONTEXT *cx = CX_CUR();
-    SV **itersvp = CxITERVAR(cx);
+    const PADOFFSET first_index = cx->blk_loop.iter_async_index;
+    AV * const async_values = cx->blk_loop.iter_async_values;
+    const bool async_has_value = async_values && AvFILLp(async_values) >= 0;
+    SV **itersvp = CxITERVAR(cx) + first_index;
     const U8 type = CxTYPE(cx);
     U8 pflags = PL_op->op_private;
     bool pflag_refalias = (pflags & OPpITER_REFALIAS);
@@ -5078,7 +5081,12 @@ PP(pp_iter)
         itervar_pnp = PadnamelistARRAY(pnl) + itervar_idx;
     }
 
-    PADOFFSET i = 0;
+    PADOFFSET i = first_index;
+
+    if (async_values) {
+        cx->blk_loop.iter_async_values = NULL;
+        sv_2mortal(MUTABLE_SV(async_values));
+    }
 
     assert(itersvp);
 
@@ -5092,7 +5100,12 @@ PP(pp_iter)
         bool refalias_this = (i < 24) && (refalias_mask & (1<<i));
 
         if (cx->blk_loop.iter_source) {
-            sv = iter_next(cx->blk_loop.iter_source);
+            if (async_values) {
+                SV **slot = av_fetch(async_values, 0, 0);
+                sv = slot ? sv_mortalcopy(*slot) : NULL;
+            }
+            else
+                sv = iter_next(cx->blk_loop.iter_source);
             /* Calling the producer can move the context stack. */
             cx = CX_CUR();
             itersvp = CxITERVAR(cx) + i;
@@ -5371,10 +5384,20 @@ PP(pp_iter)
         }
 
         /* Only relevant for a many-at-a-time loop: */
+        if (async_has_value && i < how_many) {
+            /* Bind each variable before pulling the next value. A producer
+             * can observe the bindings or suspend between columns. */
+            cx = CX_CUR();
+            cx->blk_loop.iter_async_index = i + 1;
+            return PL_op;
+        }
         ++itersvp;
         if(UNLIKELY(itervar_pnp))
             ++itervar_pnp;
     }
+
+    cx = CX_CUR();
+    cx->blk_loop.iter_async_index = 0;
 
     /* Try to bypass pushing &PL_sv_yes and calling pp_and(); instead
      * jump straight to the AND op's op_other */
@@ -5392,6 +5415,8 @@ PP(pp_iter)
     }
 
   retno:
+    cx = CX_CUR();
+    cx->blk_loop.iter_async_index = 0;
     /* Try to bypass pushing &PL_sv_no and calling pp_and(); instead
      * jump straight to the AND op's op_next */
     assert(PL_op->op_next->op_type == OP_AND);

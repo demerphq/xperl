@@ -1,5 +1,6 @@
 #!perl
 
+
 =head1 F<regen/op_private>
 
 This file contains all the definitions of the meanings of the flags in the
@@ -1011,6 +1012,7 @@ addbits('dispatchcoerce',
 addbits('catch',
     7 => qw(PERL_OPpCATCH_SECOND_ARG SECOND_ARG),
 );
+
 
 1;
 

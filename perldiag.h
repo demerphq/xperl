@@ -31,6 +31,48 @@ enum { perl_diag_word_value_outside_domain = 0xffff };
 
 enum perl_diag_index {
     perl_diag_index_none = 0,
+    perl_diag_error_async_cede_outside_task_idx,
+    perl_diag_error_async_channel_capacity_idx,
+    perl_diag_error_async_channel_limit_idx,
+    perl_diag_error_async_channel_option_idx,
+    perl_diag_error_async_channel_value_idx,
+    perl_diag_error_async_declaration_unsupported_idx,
+    perl_diag_error_async_deferred_list_context_idx,
+    perl_diag_error_async_exception_requires_suspension_idx,
+    perl_diag_error_async_fiber_required_idx,
+    perl_diag_error_async_fiber_running_idx,
+    perl_diag_error_async_generator_adapter_required_idx,
+    perl_diag_error_async_group_callback_idx,
+    perl_diag_error_async_group_closed_idx,
+    perl_diag_error_async_group_context_idx,
+    perl_diag_error_async_group_factory_idx,
+    perl_diag_error_async_io_failure_idx,
+    perl_diag_error_async_io_libuv_idx,
+    perl_diag_error_async_io_libuv_protocol_idx,
+    perl_diag_error_async_io_limit_idx,
+    perl_diag_error_async_io_resolver_idx,
+    perl_diag_error_async_io_system_failure_idx,
+    perl_diag_error_async_io_timeout_idx,
+    perl_diag_error_async_native_suspension_unsupported_idx,
+    perl_diag_error_async_reader_active_idx,
+    perl_diag_error_async_reader_delimiter_idx,
+    perl_diag_error_async_reader_eof_idx,
+    perl_diag_error_async_reader_frame_pending_idx,
+    perl_diag_error_async_reader_length_idx,
+    perl_diag_error_async_reader_option_idx,
+    perl_diag_error_async_reader_owner_idx,
+    perl_diag_error_async_relay_busy_idx,
+    perl_diag_error_async_scope_callback_idx,
+    perl_diag_error_async_scope_closed_idx,
+    perl_diag_error_async_scope_option_idx,
+    perl_diag_error_async_task_abandoned_idx,
+    perl_diag_error_async_task_cancelled_idx,
+    perl_diag_error_async_task_exception_required_idx,
+    perl_diag_error_async_task_required_idx,
+    perl_diag_error_async_task_timeout_idx,
+    perl_diag_error_async_timeout_duration_idx,
+    perl_diag_error_async_writer_context_idx,
+    perl_diag_error_async_writer_in_use_idx,
     perl_diag_error_call_binding_arity_invalid_argument_count_idx,
     perl_diag_error_call_binding_arity_odd_slurpy_hash_argument_count_idx,
     perl_diag_error_call_binding_arity_signature_mismatch_idx,
@@ -484,6 +526,7 @@ enum perl_diag_index {
     perl_diag_error_iterator_generator_continuation_unavailable_idx,
     perl_diag_error_iterator_generator_invalid_wrapper_idx,
     perl_diag_error_iterator_generator_localization_unsupported_idx,
+    perl_diag_error_iterator_generator_match_unsupported_idx,
     perl_diag_error_iterator_generator_no_suspended_continuation_idx,
     perl_diag_error_iterator_generator_running_invalid_argument_idx,
     perl_diag_error_iterator_generator_state_mutation_forbidden_idx,
@@ -1217,6 +1260,7 @@ enum perl_diag_index {
     perl_diag_error_value_version_input_not_numeric_idx,
     perl_diag_error_value_version_object_invalid_idx,
     perl_diag_invalid_package_code_suffix_idx,
+    perl_diag_note_async_io_operation_idx,
     perl_diag_note_context_global_destruction_idx,
     perl_diag_note_context_input_location_idx,
     perl_diag_note_context_locale_environment_row_idx,
@@ -1636,6 +1680,48 @@ enum perl_diag_index {
 
 enum perl_diag_number {
     perl_diag_number_none                                                                      =    0,
+    perl_diag_error_async_cede_outside_task_number                                             = 2826,
+    perl_diag_error_async_channel_capacity_number                                              = 2827,
+    perl_diag_error_async_channel_limit_number                                                 = 2830,
+    perl_diag_error_async_channel_option_number                                                = 2831,
+    perl_diag_error_async_channel_value_number                                                 = 2832,
+    perl_diag_error_async_declaration_unsupported_number                                       = 2804,
+    perl_diag_error_async_deferred_list_context_number                                         = 2821,
+    perl_diag_error_async_exception_requires_suspension_number                                 = 2805,
+    perl_diag_error_async_fiber_required_number                                                = 2806,
+    perl_diag_error_async_fiber_running_number                                                 = 2807,
+    perl_diag_error_async_generator_adapter_required_number                                    = 2808,
+    perl_diag_error_async_group_callback_number                                                = 2844,
+    perl_diag_error_async_group_closed_number                                                  = 2843,
+    perl_diag_error_async_group_context_number                                                 = 2842,
+    perl_diag_error_async_group_factory_number                                                 = 2845,
+    perl_diag_error_async_io_failure_number                                                    = 2813,
+    perl_diag_error_async_io_libuv_number                                                      = 2822,
+    perl_diag_error_async_io_libuv_protocol_number                                             = 2823,
+    perl_diag_error_async_io_limit_number                                                      = 2824,
+    perl_diag_error_async_io_resolver_number                                                   = 2816,
+    perl_diag_error_async_io_system_failure_number                                             = 2815,
+    perl_diag_error_async_io_timeout_number                                                    = 2814,
+    perl_diag_error_async_native_suspension_unsupported_number                                 = 2809,
+    perl_diag_error_async_reader_active_number                                                 = 2837,
+    perl_diag_error_async_reader_delimiter_number                                              = 2840,
+    perl_diag_error_async_reader_eof_number                                                    = 2841,
+    perl_diag_error_async_reader_frame_pending_number                                          = 2838,
+    perl_diag_error_async_reader_length_number                                                 = 2839,
+    perl_diag_error_async_reader_option_number                                                 = 2835,
+    perl_diag_error_async_reader_owner_number                                                  = 2836,
+    perl_diag_error_async_relay_busy_number                                                    = 2811,
+    perl_diag_error_async_scope_callback_number                                                = 2848,
+    perl_diag_error_async_scope_closed_number                                                  = 2847,
+    perl_diag_error_async_scope_option_number                                                  = 2846,
+    perl_diag_error_async_task_abandoned_number                                                = 2819,
+    perl_diag_error_async_task_cancelled_number                                                = 2817,
+    perl_diag_error_async_task_exception_required_number                                       = 2820,
+    perl_diag_error_async_task_required_number                                                 = 2810,
+    perl_diag_error_async_task_timeout_number                                                  = 2828,
+    perl_diag_error_async_timeout_duration_number                                              = 2829,
+    perl_diag_error_async_writer_context_number                                                = 2833,
+    perl_diag_error_async_writer_in_use_number                                                 = 2834,
     perl_diag_error_call_binding_arity_invalid_argument_count_number                           = 1500,
     perl_diag_error_call_binding_arity_odd_slurpy_hash_argument_count_number                   = 2432,
     perl_diag_error_call_binding_arity_signature_mismatch_number                               = 1314,
@@ -2089,6 +2175,7 @@ enum perl_diag_number {
     perl_diag_error_iterator_generator_continuation_unavailable_number                         = 1127,
     perl_diag_error_iterator_generator_invalid_wrapper_number                                  = 1129,
     perl_diag_error_iterator_generator_localization_unsupported_number                         = 2803,
+    perl_diag_error_iterator_generator_match_unsupported_number                                = 2812,
     perl_diag_error_iterator_generator_no_suspended_continuation_number                        = 1068,
     perl_diag_error_iterator_generator_running_invalid_argument_number                         = 1128,
     perl_diag_error_iterator_generator_state_mutation_forbidden_number                         = 1119,
@@ -2822,6 +2909,7 @@ enum perl_diag_number {
     perl_diag_error_value_version_input_not_numeric_number                                     = 1892,
     perl_diag_error_value_version_object_invalid_number                                        = 1893,
     perl_diag_invalid_package_code_suffix_number                                               = 1196,
+    perl_diag_note_async_io_operation_number                                                   = 2818,
     perl_diag_note_context_global_destruction_number                                           = 2633,
     perl_diag_note_context_input_location_number                                               = 2634,
     perl_diag_note_context_locale_environment_row_number                                       = 2661,
@@ -5066,7 +5154,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1601
+#define PERL_DIAG_METADATA_COUNT 1645
 
 #endif
 
@@ -20489,6 +20577,445 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_declaration_unsupported_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_exception_requires_suspension_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_fiber_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_FIBER_RUNNING() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_fiber_running_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_generator_adapter_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_native_suspension_unsupported_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_TASK_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_task_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_RELAY_BUSY() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_relay_busy_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_iterator_generator_match_unsupported_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_FAILURE(exception_slot, ma_operation, ma_message, ma_errno, ma_transferred, ma_progress_known) \
+    Perl_throw_append_exception_5_2813( \
+        aTHX_ perl_diag_error_async_io_failure_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        "%s", \
+        (const char *)(ma_message), \
+        ma_errno, \
+        ma_transferred, \
+        ma_progress_known \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_TIMEOUT(exception_slot, ma_operation, ma_message, ma_errno, ma_transferred, ma_progress_known) \
+    Perl_throw_append_exception_5_2813( \
+        aTHX_ perl_diag_error_async_io_timeout_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        "%s", \
+        (const char *)(ma_message), \
+        ma_errno, \
+        ma_transferred, \
+        ma_progress_known \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_SYSTEM_FAILURE(exception_slot, ma_operation, ma_message, ma_errno, ma_transferred, ma_progress_known) \
+    Perl_throw_append_exception_5_2813( \
+        aTHX_ perl_diag_error_async_io_system_failure_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        "%s", \
+        (const char *)(ma_message), \
+        ma_errno, \
+        ma_transferred, \
+        ma_progress_known \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_RESOLVER(exception_slot, ma_operation, ma_message, ma_errno, ma_transferred, ma_progress_known, ma_resolver_code) \
+    Perl_throw_append_exception_6_2816( \
+        aTHX_ perl_diag_error_async_io_resolver_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        "%s", \
+        (const char *)(ma_message), \
+        ma_errno, \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_resolver_code \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_TASK_CANCELLED(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_task_cancelled_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_NOTE_ASYNC_IO_OPERATION(exception_slot, ma_operation, ma_transferred, ma_progress_known) \
+    Perl_throw_append_exception_3_2818( \
+        aTHX_ perl_diag_note_async_io_operation_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_TASK_ABANDONED(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_task_abandoned_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_TASK_EXCEPTION_REQUIRED(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_task_exception_required_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_DEFERRED_LIST_CONTEXT(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_deferred_list_context_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_LIBUV(exception_slot, ma_operation, ma_message, ma_errno, ma_transferred, ma_progress_known, ma_uv_status, ma_uv_name) \
+    Perl_throw_append_exception_7_2822( \
+        aTHX_ perl_diag_error_async_io_libuv_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        "%s", \
+        (const char *)(ma_message), \
+        ma_errno, \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_uv_status, \
+        "%s", \
+        (const char *)(ma_uv_name) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_LIBUV_PROTOCOL(exception_slot, ma_uv_status) \
+    Perl_throw_append_exception_1_2823( \
+        aTHX_ perl_diag_error_async_io_libuv_protocol_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        ma_uv_status \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_IO_LIMIT(exception_slot, ma_operation, ma_resource, ma_limit, ma_used, ma_requested, ma_errno, ma_transferred, ma_progress_known) \
+    Perl_throw_append_exception_8_2824( \
+        aTHX_ perl_diag_error_async_io_limit_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        "%s", \
+        (const char *)(ma_resource), \
+        ma_limit, \
+        ma_used, \
+        ma_requested, \
+        ma_errno, \
+        ma_transferred, \
+        ma_progress_known \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_CEDE_OUTSIDE_TASK() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_cede_outside_task_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_CHANNEL_CAPACITY(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_channel_capacity_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_TASK_TIMEOUT(exception_slot, ma_seconds) \
+    Perl_throw_append_exception_1_1756( \
+        aTHX_ perl_diag_error_async_task_timeout_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_seconds) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_TIMEOUT_DURATION(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_timeout_duration_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT(ma_limit_name, ma_limit) \
+    Perl_throw_croak_2_1186( \
+        aTHX_ perl_diag_error_async_channel_limit_idx, \
+        __FILE__, \
+        __LINE__, \
+        "%s", \
+        (const char *)(ma_limit_name), \
+        ma_limit \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_CHANNEL_OPTION(exception_slot, ma_option) \
+    Perl_throw_append_exception_1_1756( \
+        aTHX_ perl_diag_error_async_channel_option_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_option) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_CHANNEL_VALUE(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_channel_value_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_WRITER_CONTEXT(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_writer_context_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_WRITER_IN_USE(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_writer_in_use_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_OPTION(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno, ma_option) \
+    Perl_throw_append_exception_5_2835( \
+        aTHX_ perl_diag_error_async_reader_option_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno, \
+        "%s", \
+        (const char *)(ma_option) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_OWNER(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno) \
+    Perl_throw_append_exception_4_2836( \
+        aTHX_ perl_diag_error_async_reader_owner_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_ACTIVE(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno) \
+    Perl_throw_append_exception_4_2836( \
+        aTHX_ perl_diag_error_async_reader_active_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_FRAME_PENDING(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno) \
+    Perl_throw_append_exception_4_2836( \
+        aTHX_ perl_diag_error_async_reader_frame_pending_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_LENGTH(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno) \
+    Perl_throw_append_exception_4_2836( \
+        aTHX_ perl_diag_error_async_reader_length_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_DELIMITER(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno) \
+    Perl_throw_append_exception_4_2836( \
+        aTHX_ perl_diag_error_async_reader_delimiter_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_READER_EOF(exception_slot, ma_operation, ma_transferred, ma_progress_known, ma_errno, ma_expected) \
+    Perl_throw_append_exception_5_2841( \
+        aTHX_ perl_diag_error_async_reader_eof_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_operation), \
+        ma_transferred, \
+        ma_progress_known, \
+        ma_errno, \
+        ma_expected \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_GROUP_CONTEXT(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_group_context_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_GROUP_CLOSED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_group_closed_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_GROUP_CALLBACK(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_group_callback_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_GROUP_FACTORY(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_group_factory_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_SCOPE_OPTION(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_scope_option_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_SCOPE_CLOSED(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_scope_closed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
+#define PERL_APPEND_ERROR_ASYNC_SCOPE_CALLBACK(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_scope_callback_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -20989,6 +21516,37 @@ enum perl_diag_selector_domain_id {
 /* PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_SOURCE_NON_ASCII_CHARACTER_FORBIDDEN => ERROR_SYNTAX_SOURCE_NON_ASCII_CHARACTER_FORBIDDEN */
 /* PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_SOURCE_VERSION_CONTROL_CONFLICT_MARKER => ERROR_SYNTAX_SOURCE_VERSION_CONTROL_CONFLICT_MARKER */
 /* PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_VERSION_INVALID_DECLARATION => ERROR_SYNTAX_VERSION_INVALID_DECLARATION */
+/* PERL_APPEND_ERROR_ASYNC_CHANNEL_CAPACITY => ERROR_ASYNC_CHANNEL_CAPACITY */
+/* PERL_APPEND_ERROR_ASYNC_CHANNEL_OPTION => ERROR_ASYNC_CHANNEL_OPTION */
+/* PERL_APPEND_ERROR_ASYNC_CHANNEL_VALUE => ERROR_ASYNC_CHANNEL_VALUE */
+/* PERL_APPEND_ERROR_ASYNC_DEFERRED_LIST_CONTEXT => ERROR_ASYNC_DEFERRED_LIST_CONTEXT */
+/* PERL_APPEND_ERROR_ASYNC_GROUP_CALLBACK => ERROR_ASYNC_GROUP_CALLBACK */
+/* PERL_APPEND_ERROR_ASYNC_GROUP_CONTEXT => ERROR_ASYNC_GROUP_CONTEXT */
+/* PERL_APPEND_ERROR_ASYNC_GROUP_FACTORY => ERROR_ASYNC_GROUP_FACTORY */
+/* PERL_APPEND_ERROR_ASYNC_IO_FAILURE => ERROR_ASYNC_IO_FAILURE */
+/* PERL_APPEND_ERROR_ASYNC_IO_LIBUV => ERROR_ASYNC_IO_LIBUV */
+/* PERL_APPEND_ERROR_ASYNC_IO_LIBUV_PROTOCOL => ERROR_ASYNC_IO_LIBUV_PROTOCOL */
+/* PERL_APPEND_ERROR_ASYNC_IO_LIMIT => ERROR_ASYNC_IO_LIMIT */
+/* PERL_APPEND_ERROR_ASYNC_IO_RESOLVER => ERROR_ASYNC_IO_RESOLVER */
+/* PERL_APPEND_ERROR_ASYNC_IO_SYSTEM_FAILURE => ERROR_ASYNC_IO_SYSTEM_FAILURE */
+/* PERL_APPEND_ERROR_ASYNC_IO_TIMEOUT => ERROR_ASYNC_IO_TIMEOUT */
+/* PERL_APPEND_ERROR_ASYNC_READER_ACTIVE => ERROR_ASYNC_READER_ACTIVE */
+/* PERL_APPEND_ERROR_ASYNC_READER_DELIMITER => ERROR_ASYNC_READER_DELIMITER */
+/* PERL_APPEND_ERROR_ASYNC_READER_EOF => ERROR_ASYNC_READER_EOF */
+/* PERL_APPEND_ERROR_ASYNC_READER_FRAME_PENDING => ERROR_ASYNC_READER_FRAME_PENDING */
+/* PERL_APPEND_ERROR_ASYNC_READER_LENGTH => ERROR_ASYNC_READER_LENGTH */
+/* PERL_APPEND_ERROR_ASYNC_READER_OPTION => ERROR_ASYNC_READER_OPTION */
+/* PERL_APPEND_ERROR_ASYNC_READER_OWNER => ERROR_ASYNC_READER_OWNER */
+/* PERL_APPEND_ERROR_ASYNC_SCOPE_CALLBACK => ERROR_ASYNC_SCOPE_CALLBACK */
+/* PERL_APPEND_ERROR_ASYNC_SCOPE_CLOSED => ERROR_ASYNC_SCOPE_CLOSED */
+/* PERL_APPEND_ERROR_ASYNC_SCOPE_OPTION => ERROR_ASYNC_SCOPE_OPTION */
+/* PERL_APPEND_ERROR_ASYNC_TASK_ABANDONED => ERROR_ASYNC_TASK_ABANDONED */
+/* PERL_APPEND_ERROR_ASYNC_TASK_CANCELLED => ERROR_ASYNC_TASK_CANCELLED */
+/* PERL_APPEND_ERROR_ASYNC_TASK_EXCEPTION_REQUIRED => ERROR_ASYNC_TASK_EXCEPTION_REQUIRED */
+/* PERL_APPEND_ERROR_ASYNC_TASK_TIMEOUT => ERROR_ASYNC_TASK_TIMEOUT */
+/* PERL_APPEND_ERROR_ASYNC_TIMEOUT_DURATION => ERROR_ASYNC_TIMEOUT_DURATION */
+/* PERL_APPEND_ERROR_ASYNC_WRITER_CONTEXT => ERROR_ASYNC_WRITER_CONTEXT */
+/* PERL_APPEND_ERROR_ASYNC_WRITER_IN_USE => ERROR_ASYNC_WRITER_IN_USE */
 /* PERL_APPEND_ERROR_CALL_BINDING_NAMED_PARAMETER_REQUIRED_NAME_MISSING => ERROR_CALL_BINDING_NAMED_PARAMETER_REQUIRED_NAME_MISSING */
 /* PERL_APPEND_ERROR_CALL_BINDING_NAMED_PARAMETER_UNKNOWN_NAME => ERROR_CALL_BINDING_NAMED_PARAMETER_UNKNOWN_NAME */
 /* PERL_APPEND_ERROR_COMPILATION_FAILED => ERROR_COMPILATION_FAILED */
@@ -21075,6 +21633,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_APPEND_ERROR_UNICODE_UTF8_CHARNAME_RESULT_MALFORMED => ERROR_UNICODE_UTF8_CHARNAME_RESULT_MALFORMED */
 /* PERL_APPEND_ERROR_USER_REFERENCE => ERROR_USER_REFERENCE */
 /* PERL_APPEND_ERROR_USER_TEXT => ERROR_USER_TEXT */
+/* PERL_APPEND_NOTE_ASYNC_IO_OPERATION => NOTE_ASYNC_IO_OPERATION */
 /* PERL_APPEND_NOTE_HINT_OPERATOR_EXPECTED_MISSING_OPERATOR => NOTE_HINT_OPERATOR_EXPECTED_MISSING_OPERATOR */
 /* PERL_APPEND_NOTE_HINT_OPERATOR_EXPECTED_MISSING_SEMICOLON => NOTE_HINT_OPERATOR_EXPECTED_MISSING_SEMICOLON */
 /* PERL_APPEND_NOTE_HINT_OPERATOR_EXPECTED_PREDECLARE => NOTE_HINT_OPERATOR_EXPECTED_PREDECLARE */
@@ -21521,6 +22080,17 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ENDNETENT_NOT_IMPLEMENTED => ERROR_SYSTEM_PLATFORM_PLAN9_NETWORK_FUNCTION_UNAVAILABLE */
 /* PERL_THROW_ENDPROTOENT_NOT_IMPLEMENTED => ERROR_SYSTEM_PLATFORM_PLAN9_NETWORK_FUNCTION_UNAVAILABLE */
 /* PERL_THROW_ENDSERVENT_NOT_IMPLEMENTED => ERROR_SYSTEM_PLATFORM_PLAN9_NETWORK_FUNCTION_UNAVAILABLE */
+/* PERL_THROW_ERROR_ASYNC_CEDE_OUTSIDE_TASK => ERROR_ASYNC_CEDE_OUTSIDE_TASK */
+/* PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT => ERROR_ASYNC_CHANNEL_LIMIT */
+/* PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED => ERROR_ASYNC_DECLARATION_UNSUPPORTED */
+/* PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION => ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION */
+/* PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED => ERROR_ASYNC_FIBER_REQUIRED */
+/* PERL_THROW_ERROR_ASYNC_FIBER_RUNNING => ERROR_ASYNC_FIBER_RUNNING */
+/* PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED => ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED */
+/* PERL_THROW_ERROR_ASYNC_GROUP_CLOSED => ERROR_ASYNC_GROUP_CLOSED */
+/* PERL_THROW_ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED => ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED */
+/* PERL_THROW_ERROR_ASYNC_RELAY_BUSY => ERROR_ASYNC_RELAY_BUSY */
+/* PERL_THROW_ERROR_ASYNC_TASK_REQUIRED => ERROR_ASYNC_TASK_REQUIRED */
 /* PERL_THROW_ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT => ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT */
 /* PERL_THROW_ERROR_CALL_BINDING_ARITY_ODD_SLURPY_HASH_ARGUMENT_COUNT => ERROR_CALL_BINDING_ARITY_ODD_SLURPY_HASH_ARGUMENT_COUNT */
 /* PERL_THROW_ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH => ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH */
@@ -21710,6 +22280,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE => ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER => ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED => ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED */
+/* PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED => ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION => ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT => ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN => ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN */
@@ -22773,7 +23344,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * c825756baabff6e2fa75cfb2cc241886c6223e7f433808258b4db05e9b389940 diag_conf.pl
- * 2d782aa7232094113b9b9205138381282d148545c1d4444211939e7659e39734 diag_op_conf.pl
- * b333aa9910dc95e9259def9af37a920ee035cdde0d414c3162bbf7e48536dde6 regen/opcodes
+ * 1bbc76bb3ee7f5b7e49bfab04d5009a5db3ab90998cf0f5e990e99367b5c605d diag_conf.pl
+ * 7ac1c192c26f5f697eca5db01f8f5844841c0128f83523e24b40d7001d38952c diag_op_conf.pl
+ * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

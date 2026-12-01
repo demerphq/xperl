@@ -1824,6 +1824,11 @@ Perl_diag_exception_for_stderr(pTHX_ SV *exception)
         return NULL;
 
     fields = MUTABLE_HV(SvRV(exception));
+    /* A warning can later become the reason for a fatal error. Its
+     * earlier warning delivery does not satisfy that fatal output. */
+    SV **thrown = hv_fetchs(fields, "thrown", FALSE);
+    if (thrown && SvTRUE(*thrown))
+        return NULL;
     messages_slot = hv_fetchs(fields, "contents", FALSE);
     if (!messages_slot || !SvROK(*messages_slot)
         || SvTYPE(SvRV(*messages_slot)) != SVt_PVAV)
@@ -2359,6 +2364,17 @@ Perl_diag_croak_caller_sv(UV diag_index, AV *params, SV *message)
     dTHX;
     {
         const PERL_CONTEXT *cx = caller_cx(0, NULL);
+        if (diag_index == perl_diag_error_runtime_multisub_no_match_idx) {
+            AV * const site = async_multisub_callsite(cx);
+            if (site) {
+                SV * const reference = newRV_inc(MUTABLE_SV(site));
+                if (!params)
+                    params = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+                (void)sv_magicext(MUTABLE_SV(params), reference, PERL_MAGIC_ext,
+                    NULL, "xperl_perl_source", sizeof("xperl_perl_source") - 1);
+                SvREFCNT_dec_NN(reference);
+            }
+        }
         if (cx)
             PL_curcop = (COP *)Perl_caller_cop(aTHX_ cx);
     }
@@ -3631,6 +3647,12 @@ typedef struct {
     SV *annotated_previous_header;
 } perl_diag_delivery;
 
+typedef enum {
+    PERL_DIAG_DELIVERED_WARNING = 1,
+    PERL_DIAG_DELIVERED_FATAL_CAUGHT,
+    PERL_DIAG_DELIVERED_FATAL_REPORTED
+} perl_diag_delivery_outcome;
+
 static AV *
 Perl_diag_messages(pTHX_ SV *exception)
 {
@@ -4633,8 +4655,64 @@ Perl_diag_process_delivery(pTHX_ SV *exception, U32 category, bool force_error)
     if (delivery.must_unwind && !Perl_diag_error_count(aTHX_ exception))
         Perl_diag_increment_error_count(aTHX_ exception);
 
-    (void)hv_stores(MUTABLE_HV(SvRV(exception)), "_delivery_output_complete", newSViv(1));
+    perl_diag_delivery_outcome outcome = !delivery.must_unwind
+        ? PERL_DIAG_DELIVERED_WARNING
+        : PL_in_eval ? PERL_DIAG_DELIVERED_FATAL_CAUGHT
+                     : PERL_DIAG_DELIVERED_FATAL_REPORTED;
+    (void)hv_stores(MUTABLE_HV(SvRV(exception)), "_delivery_output_complete",
+                    newSViv(outcome));
     return delivery.must_unwind;
+}
+
+/* A task can catch an error for delivery to its caller. At an uncaught
+ * destination emit the retained fatal groups using the active renderer.
+ * The original delivery has already run the hooks and handled warnings. */
+static void
+S_diag_report_forwarded_fatal(pTHX_ SV *exception)
+{
+    perl_diag_delivery delivery = { 0 };
+    delivery.exception = exception;
+    delivery.source = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    Perl_diag_copy_messages(aTHX_ delivery.source, Perl_diag_messages(aTHX_ exception));
+    delivery.actions = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    delivery.annotated_previous_header = sv_2mortal(newSVpvs(""));
+    Perl_diag_delivery_append_actions(aTHX_ &delivery, 0,
+                            Perl_diag_compile_error_batch(aTHX_ delivery.source));
+    for (SSize_t i = 0; i <= av_top_index(delivery.actions); i++) {
+        HV *action = MUTABLE_HV(SvRV(*av_fetch(delivery.actions, i, FALSE)));
+        SV *root = *hv_fetchs(action, "root", FALSE);
+        if (!Perl_diag_message_present(aTHX_ Perl_diag_messages(aTHX_ exception), root))
+            continue;
+        if (SvTRUE(*hv_fetchs(action, "warning", FALSE))
+            && !SvTRUE(Perl_diag_field(aTHX_ MUTABLE_HV(SvRV(root)), "_delivery_fatal")))
+            continue;
+        SV *group = *hv_fetchs(action, "group", FALSE);
+        Perl_diag_emit_group(aTHX_ &delivery, group, FALSE);
+    }
+}
+
+void
+Perl_diag_propagate_exception(pTHX_ SV *error)
+{
+    PERL_ARGS_ASSERT_DIAG_PROPAGATE_EXCEPTION;
+    if (sv_is_xperl_exception(error)) {
+        SV *complete = Perl_diag_field(aTHX_ MUTABLE_HV(SvRV(error)),
+                                       "_delivery_output_complete");
+        if (SvIOK(complete)) {
+            IV outcome = SvIV(complete);
+            if (outcome == PERL_DIAG_DELIVERED_FATAL_CAUGHT && !PL_in_eval) {
+                /* Rendering and tied STDERR can reenter this handoff. Only
+                 * the first uncaught observer reports the fatal groups. */
+                sv_setiv(complete, PERL_DIAG_DELIVERED_FATAL_REPORTED);
+                S_diag_report_forwarded_fatal(aTHX_ error);
+            }
+            if (outcome == PERL_DIAG_DELIVERED_FATAL_CAUGHT
+                || outcome == PERL_DIAG_DELIVERED_FATAL_REPORTED)
+                die_unwind(error);
+        }
+    }
+    PERL_THROW_ERROR_USER_OPAQUE_SV_DELIVERY_DIE_SV(error);
+    NOT_REACHED;
 }
 
 static void

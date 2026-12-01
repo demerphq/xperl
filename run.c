@@ -25,6 +25,8 @@
 #define PERL_IN_RUN_C
 #include "perl.h"
 #include "XSUB.h"
+#include "regcomp.h"
+#include "diagpack.h"
 
 /*
  * 'Away now, Shadowfax!  Run, greatheart, run as you have never run before!
@@ -49,8 +51,307 @@ static XS(XS_iterator_running);
 static int S_runops_with_boundary(pTHX);
 static int S_runops_with_hook(pTHX_ runops_boundary_proc_t hook, void *data);
 static XS(S_generator_xsub);
+static XS(S_async_factory);
+static XS(S_async_step);
+static XS(S_async_close);
+static void S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors);
+static int S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context);
+static XS(S_async_claim);
+static XS(S_task_timer_after);
+static XS(S_task_resolver_publish);
+static XS(S_task_resolver_destroy);
+static XS(S_task_cancel_deferred);
+static XS(S_task_channel_enroll);
+static XS(S_task_channel_close);
+static XS(S_task_channel_pump_one);
+static XS(S_task_channel_pump_finish);
+static XS(S_task_channel_cancel);
 
 static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+/* $1 and friends belong to a regexp, not just to PL_curpm. Two suspended
+ * calls can use the same match opcode and overwrite each other's results.
+ * We move each live result into its execution's saved state at a switch,
+ * then put it back before that execution runs again. The compiled pattern
+ * stays shared. Ordinary matches and subroutine calls need no new checks.
+ *
+ * Keep the actual regexp and its complete offsets. Replacing it with a
+ * frozen copy would change how repeated matches through the same opcode
+ * affect captures within one execution. Dynamic patterns need their opcode
+ * binding restored too. Several opcodes can share one regexp, so the result
+ * has one owner even when several saved bindings refer to it.
+ */
+typedef struct execution_match {
+    PMOP *pm;
+    REGEXP *rx;
+    regexp_paren_pair *offsets;
+    char *subject;
+#ifdef PERL_ANY_COW
+    SV *saved_copy;
+#endif
+    SSize_t length, byte_offset, char_offset;
+    U32 flags, lastparen, lastcloseparen;
+    bool owns_result;
+    struct execution_match *next;
+} EXECUTION_MATCH;
+
+typedef struct execution_matches {
+    EXECUTION_MATCH *head;
+    bool parked;
+    bool restore_on_free;
+} EXECUTION_MATCHES;
+
+#define EXECUTION_MATCH_FLAGS (RXf_COPY_DONE | RXf_MATCH_UTF8 | RXf_TAINTED_SEEN)
+
+static void S_execution_matches_restore(pTHX_ SV *holder);
+
+static int
+S_execution_matches_free(pTHX_ SV *sv, MAGIC *mg)
+{
+    EXECUTION_MATCHES * const matches = (EXECUTION_MATCHES *)mg->mg_ptr;
+    EXECUTION_MATCH *entry;
+    if (!matches)
+        return 0;
+    if (matches->restore_on_free && matches->parked)
+        S_execution_matches_restore(aTHX_ sv);
+    mg->mg_ptr = NULL;
+    entry = matches->head;
+    while (entry) {
+        EXECUTION_MATCH * const next = entry->next;
+        if (matches->parked && entry->owns_result) {
+            if (entry->flags & RXf_COPY_DONE)
+                Safefree(entry->subject);
+#ifdef PERL_ANY_COW
+            SvREFCNT_dec(entry->saved_copy);
+#endif
+        }
+        Safefree(entry->offsets);
+        SvREFCNT_dec(MUTABLE_SV(entry->rx));
+        Safefree(entry);
+        entry = next;
+    }
+    Safefree(matches);
+    return 0;
+}
+
+#ifdef USE_ITHREADS
+static int
+S_execution_matches_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(param);
+    /* The child has its own regexps and cannot own this native guard. */
+    mg->mg_ptr = NULL;
+    return 0;
+}
+#endif
+
+static MGVTBL S_execution_matches_magic = {
+    0, 0, 0, 0, S_execution_matches_free, 0,
+#ifdef USE_ITHREADS
+    S_execution_matches_dup,
+#else
+    0,
+#endif
+    0
+};
+
+/* Preparation can fail without changing any match. Moving and restoring
+ * results happen only after every allocation and eligibility check. */
+static void
+S_execution_match_root(pTHX_ AV **roots, void *pointer)
+{
+    if (!pointer)
+        return;
+    if (!*roots)
+        *roots = (AV *)sv_2mortal(MUTABLE_SV(newAV()));
+    av_push(*roots, newSVuv(PTR2UV(pointer)));
+}
+
+static SV *
+S_execution_matches_prepare(pTHX_ bool caller)
+{
+    SV *holder;
+    AV *roots = NULL, *rx_roots = NULL;
+    HV *seen_pm, *seen_rx;
+    EXECUTION_MATCHES *matches;
+    MAGIC *mg;
+    SSize_t i;
+    PERL_SI *si;
+    if (!caller && PL_curpm && PL_curpm == PL_reg_curpm)
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED();
+    S_execution_match_root(aTHX_ &roots, PL_curpm);
+    for (si = PL_curstackinfo; si; si = si->si_prev) {
+        for (i = 0; i <= si->si_cxix; ++i) {
+            PERL_CONTEXT * const cx = &si->si_cxstack[i];
+            if (CxTYPE(cx) == CXt_SUBST) {
+                if (!caller)
+                    PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED();
+                S_execution_match_root(aTHX_ &rx_roots, cx->sb_rx);
+                continue;
+            }
+            S_execution_match_root(aTHX_ &roots, cx->blk_oldpm);
+        }
+        if (si->si_type == PERLSI_GENERATOR)
+            break;
+    }
+    roots = execution_match_roots(roots);
+    /* curpm_under may be stale after (?{}) finishes. Read it only when the
+     * saved roots include the engine's active match. */
+    if (caller && roots) {
+        for (i = 0; i <= AvFILLp(roots); ++i) {
+            if (INT2PTR(PMOP *, SvUV(AvARRAY(roots)[i])) == PL_reg_curpm) {
+                S_execution_match_root(aTHX_ &roots, PL_curpm_under);
+                break;
+            }
+        }
+    }
+    if (!roots && !rx_roots)
+        return NULL;
+    holder = sv_newmortal();
+    seen_pm = (HV *)sv_2mortal(MUTABLE_SV(newHV()));
+    seen_rx = (HV *)sv_2mortal(MUTABLE_SV(newHV()));
+    Newxz(matches, 1, EXECUTION_MATCHES);
+    matches->restore_on_free = caller;
+    mg = sv_magicext(holder, NULL, PERL_MAGIC_ext, &S_execution_matches_magic,
+                     (char *)matches, 0);
+    mg->mg_flags |= MGf_DUP;
+    const SSize_t pm_count = roots ? AvFILLp(roots) + 1 : 0;
+    const SSize_t rx_count = rx_roots ? AvFILLp(rx_roots) + 1 : 0;
+    for (i = 0; i < pm_count + rx_count; ++i) {
+        PMOP * const pm = i < pm_count
+            ? INT2PTR(PMOP *, SvUV(AvARRAY(roots)[i])) : NULL;
+        REGEXP *rx;
+        EXECUTION_MATCH *entry;
+        if (i < pm_count) {
+            if (!pm || hv_exists(seen_pm, (char *)&pm, sizeof(pm)))
+                continue;
+            (void)hv_store(seen_pm, (char *)&pm, sizeof(pm), newSViv(1), 0);
+            rx = PM_GETRE(pm);
+        }
+        else
+            rx = INT2PTR(REGEXP *, SvUV(AvARRAY(rx_roots)[i - pm_count]));
+        if (!rx)
+            continue;
+        if (!caller && (pm == PL_reg_curpm
+            || RX_ENGINE(rx) != &PL_core_reg_engine
+            || sv_has_valuemagic(MUTABLE_SV(rx))
+            || (RX_SUBBEG(rx) && !RX_MATCH_COPIED(rx)
+#ifdef PERL_ANY_COW
+                && !RX_SAVED_COPY(rx)
+#endif
+                )))
+            PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED();
+        Newxz(entry, 1, EXECUTION_MATCH);
+        entry->pm = pm;
+        entry->rx = (REGEXP *)SvREFCNT_inc_simple_NN(rx);
+        entry->next = matches->head;
+        matches->head = entry;
+        /* Save a native caller's borrowed pointer without reading its bytes.
+         * The caller resumes before its native frame returns. Cleanup must
+         * not reject this caller. Custom engines retain ordinary callback
+         * semantics: we protect their binding, not private engine state. */
+        if (RX_ENGINE(rx) == &PL_core_reg_engine
+            && !hv_exists(seen_rx, (char *)&rx, sizeof(rx))) {
+            (void)hv_store(seen_rx, (char *)&rx, sizeof(rx), newSViv(1), 0);
+            entry->owns_result = TRUE;
+            if (RX_OFFSp(rx))
+                NewCopy(RX_OFFSp(rx), entry->offsets, RX_NPARENS(rx) + 1,
+                        regexp_paren_pair);
+        }
+    }
+    return holder;
+}
+
+static void
+S_execution_matches_park(pTHX_ SV *holder)
+{
+    if (!holder)
+        return;
+    EXECUTION_MATCHES * const matches = (EXECUTION_MATCHES *)
+        mg_findext(holder, PERL_MAGIC_ext, &S_execution_matches_magic)->mg_ptr;
+    EXECUTION_MATCH *entry;
+    PERL_UNUSED_CONTEXT;
+    assert(!matches->parked);
+    for (entry = matches->head; entry; entry = entry->next) {
+        REGEXP * const rx = entry->rx;
+        if (!entry->owns_result)
+            continue;
+        entry->subject = RX_SUBBEG(rx);
+#ifdef PERL_ANY_COW
+        entry->saved_copy = RX_SAVED_COPY(rx);
+        RX_SAVED_COPY(rx) = NULL;
+#endif
+        entry->length = RX_SUBLEN(rx);
+        entry->byte_offset = RX_SUBOFFSET(rx);
+        entry->char_offset = RX_SUBCOFFSET(rx);
+        entry->lastparen = RX_LASTPAREN(rx);
+        entry->lastcloseparen = RX_LASTCLOSEPAREN(rx);
+        entry->flags = RX_EXTFLAGS(rx) & EXECUTION_MATCH_FLAGS;
+        RX_EXTFLAGS(rx) &= ~EXECUTION_MATCH_FLAGS;
+        RX_SUBBEG(rx) = NULL;
+        RX_SUBLEN(rx) = RX_SUBOFFSET(rx) = RX_SUBCOFFSET(rx) = 0;
+        RX_LASTPAREN(rx) = RX_LASTCLOSEPAREN(rx) = 0;
+        if (RX_OFFSp(rx)) {
+            U32 i;
+            for (i = 0; i <= RX_NPARENS(rx); ++i)
+                RX_OFFSp(rx)[i].start = RX_OFFSp(rx)[i].end
+                    = RX_OFFSp(rx)[i].start_tmp = -1;
+        }
+    }
+    matches->parked = TRUE;
+}
+
+static void
+S_execution_matches_restore(pTHX_ SV *holder)
+{
+    if (!holder)
+        return;
+    EXECUTION_MATCHES * const matches = (EXECUTION_MATCHES *)
+        mg_findext(holder, PERL_MAGIC_ext, &S_execution_matches_magic)->mg_ptr;
+    EXECUTION_MATCH *entry;
+    SSize_t count = 0;
+    if (!matches || !matches->parked)
+        return;
+    for (entry = matches->head; entry; entry = entry->next)
+        ++count;
+    EXTEND_MORTAL(count);
+    /* Defer releasing displaced regexps. Their embedded code can have
+     * destructors, and those must see a fully restored execution. */
+    for (entry = matches->head; entry; entry = entry->next) {
+        if (!entry->pm)
+            continue;
+        REGEXP * const old = PM_GETRE(entry->pm);
+        if (old != entry->rx) {
+            PM_SETRE(entry->pm, (REGEXP *)SvREFCNT_inc_simple_NN(entry->rx));
+            if (old)
+                sv_2mortal(MUTABLE_SV(old));
+        }
+    }
+    for (entry = matches->head; entry; entry = entry->next) {
+        REGEXP * const rx = entry->rx;
+        if (!entry->owns_result)
+            continue;
+        RX_MATCH_COPY_FREE(rx);
+#ifdef PERL_ANY_COW
+        SvREFCNT_dec(RX_SAVED_COPY(rx));
+        RX_SAVED_COPY(rx) = entry->saved_copy;
+        entry->saved_copy = NULL;
+#endif
+        RX_SUBBEG(rx) = entry->subject;
+        entry->subject = NULL;
+        RX_SUBLEN(rx) = entry->length;
+        RX_SUBOFFSET(rx) = entry->byte_offset;
+        RX_SUBCOFFSET(rx) = entry->char_offset;
+        RX_LASTPAREN(rx) = entry->lastparen;
+        RX_LASTCLOSEPAREN(rx) = entry->lastcloseparen;
+        RX_EXTFLAGS(rx) = (RX_EXTFLAGS(rx) & ~EXECUTION_MATCH_FLAGS) | entry->flags;
+        if (entry->offsets)
+            Copy(entry->offsets, RX_OFFSp(rx), RX_NPARENS(rx) + 1,
+                 regexp_paren_pair);
+    }
+    matches->parked = FALSE;
+}
 
 /* A suspended Perl call keeps its live pad AVs, not copies of their values.
  * Otherwise returning from one generator can lower the shared CvDEPTH and
@@ -366,11 +667,19 @@ S_generator_park_pads(pTHX_ PERL_GENERATOR *generator)
     }
     if (generator->yield_pending)
         local_bindings_check(oldsave, generator->environment.rsgv);
+    SV * const match_state = generator->yield_pending
+        ? S_execution_matches_prepare(aTHX_ FALSE) : NULL;
     if (!local_bindings_park(&generator->local_bindings,
                              generator->environment.rsgv)) {
         if (generator->yield_pending)
             PERL_THROW_ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED();
         PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE();
+    }
+    if (generator->yield_pending) {
+        S_execution_matches_park(aTHX_ match_state);
+        if (generator->match_state)
+            sv_2mortal(generator->match_state);
+        generator->match_state = SvREFCNT_inc(match_state);
     }
     S_generator_restore_pads(aTHX_ generator);
     LEAVE_SCOPE(oldsave);
@@ -756,6 +1065,11 @@ S_generator_xsub(pTHX_ CV *cv)
 
     if (!generator || generator->magic != PERL_GENERATOR_MAGIC)
         PERL_THROW_ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER();
+    if (generator->relay_token)
+        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
+    if (generator->state == PERL_GENERATOR_YIELDED
+        && (generator->awaiting || generator->ceding))
+        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
     /* Argument cleanup can drop the caller's last wrapper reference. */
     SAVEFREESV(SvREFCNT_inc_simple_NN(cv));
     if (generator->pads_switching)
@@ -820,6 +1134,407 @@ Perl_generator_wrap(pTHX_ CV *body)
     reference = sv_2mortal(newRV_noinc(MUTABLE_SV(wrapper)));
     sv_bless(reference, gv_stashpvs("generator", GV_ADD));
     return reference;
+}
+
+static int
+S_async_relay_free(pTHX_ SV *token, MAGIC *magic)
+{
+    CV * const wrapper = MUTABLE_CV(magic->mg_obj);
+    PERL_GENERATOR * const owner = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
+    PERL_UNUSED_CONTEXT;
+    if (owner && owner->relay_token == token)
+        owner->relay_token = NULL;
+    return 0;
+}
+
+static MGVTBL S_async_relay_magic = {
+    0, 0, 0, 0, S_async_relay_free, 0, 0, 0
+};
+
+static XS(S_async_claim)
+{
+    dXSARGS;
+    CV *wrapper;
+    PERL_GENERATOR *owner;
+    SV *token, *reference;
+    if (items != 1)
+        croak_xs_usage(cv, "generator");
+    if (!S_iterator_is_generator(aTHX_ ST(0)))
+        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
+    wrapper = MUTABLE_CV(SvRV(ST(0)));
+    owner = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
+    if (owner->relay_token)
+        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
+    if (owner->state == PERL_GENERATOR_RUNNING || owner->pads_switching)
+        PERL_THROW_ERROR_ASYNC_FIBER_RUNNING();
+    reference = sv_2mortal(newRV_noinc(newSV(0)));
+    token = SvRV(reference);
+    /* The token owns the wrapper. The execution borrows the token, so there
+     * is no ownership cycle. Scope unwind releases the claim on cancellation
+     * and exceptions as well as on a normal generator yield. */
+    sv_magicext(token, MUTABLE_SV(wrapper), PERL_MAGIC_ext,
+                &S_async_relay_magic, NULL, 0);
+    owner->relay_token = token;
+    sv_bless(reference, gv_stashpvs("XPerl::_Relay", GV_ADD));
+    ST(0) = reference;
+    XSRETURN(1);
+}
+
+SV *
+Perl_async_wrap(pTHX_ CV *body)
+{
+    CV *wrapper;
+    PERL_ARGS_ASSERT_ASYNC_WRAP;
+    wrapper = newXS_flags(NULL, S_async_factory, CvFILE(body), NULL, XS_DYNAMIC_FILENAME);
+    /* This existing CV ownership flag also makes interpreter cloning retain
+     * the cloned body, rather than a pointer into the parent interpreter. */
+    CvXSUBANY(wrapper).any_sv = SvREFCNT_inc(MUTABLE_SV(body));
+    CvREFCOUNTED_ANYSV_on(wrapper);
+    CvASYNC_on(wrapper);
+    CvFLAGS(wrapper) |= CvFLAGS(body) & (CVf_IsMETHOD | PERL_CVf_MULTISUB);
+    CvSTASH_set(wrapper, CvSTASH(body));
+    if (SvPOK(body))
+        sv_setpvn(MUTABLE_SV(wrapper), SvPVX(body), SvCUR(body));
+    return sv_2mortal(newRV_noinc(MUTABLE_SV(wrapper)));
+}
+
+void
+Perl_async_check_name(pTHX_ OP *nameop)
+{
+    STRLEN length;
+    const char *name, *end, *part;
+    PERL_ARGS_ASSERT_ASYNC_CHECK_NAME;
+    if (nameop->op_type != OP_CONST)
+        return;
+    name = SvPV(cSVOPx(nameop)->op_sv, length);
+    end = name + length;
+    part = name;
+    while (name < end) {
+        if (*name == ':' || *name == '\'')
+            part = name + 1;
+        name++;
+    }
+    length = end - part;
+    /* Phase subs can run during compilation. Automatic destruction ignores
+     * returned tasks and needs synchronous cleanup. Reject both kinds before
+     * newATTRSUB can register their hooks. */
+    if (memEQs(part, length, "BEGIN") || memEQs(part, length, "UNITCHECK")
+        || memEQs(part, length, "CHECK") || memEQs(part, length, "INIT")
+        || memEQs(part, length, "END") || memEQs(part, length, "DESTROY")
+        || memEQs(part, length, "TEARDOWN"))
+        PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
+}
+
+CV *
+Perl_async_lexical_factory(pTHX_ CV *target, CV *body)
+{
+    PERL_ARGS_ASSERT_ASYNC_LEXICAL_FACTORY;
+    /* Keep the lexical name in its original pad slot. The factory owns a
+     * separate Perl body, so normal closure cloning can bind its captures
+     * without adding a Perl wrapper frame or recreating state variables. */
+    cv_undef(target);
+    if (CvOUTSIDE(target) && !CvWEAKOUTSIDE(target))
+        SvREFCNT_dec(CvOUTSIDE(target));
+    CvOUTSIDE(target) = NULL;
+    CvWEAKOUTSIDE_off(target);
+    CvISXSUB_on(target);
+    CvXSUB(target) = S_async_factory;
+    CvXSUBANY(target).any_sv = SvREFCNT_inc(MUTABLE_SV(body));
+    CvREFCOUNTED_ANYSV_on(target);
+#ifndef MULTIPLICITY
+    CvHSCXT(target) = &PL_stack_sp;
+#else
+    PoisonPADLIST(target);
+#endif
+    CvASYNC_on(target);
+    CvLEXICAL_on(target);
+    CvFLAGS(target) |= CvFLAGS(body) & (CVf_CLONE | CVf_CLONED);
+    CvFLAGS(target) |= CvFLAGS(body) & CVf_IsMETHOD;
+    CvNAME_HEK_set(target, share_hek_hek(CvNAME_HEK(body)));
+    CvFILE(target) = savepv(CvFILE(body));
+    CvDYNFILE_on(target);
+    CvSTASH_set(target, CvSTASH(body));
+    CvOUTSIDE(target) = CvOUTSIDE(body);
+    CvOUTSIDE_SEQ(target) = CvOUTSIDE_SEQ(body);
+    if (CvWEAKOUTSIDE(body))
+        CvWEAKOUTSIDE_on(target);
+    else
+        SvREFCNT_inc(CvOUTSIDE(target));
+    if (SvPOK(body)) {
+        sv_setpvn(MUTABLE_SV(target), SvPVX(body), SvCUR(body));
+        if (SvUTF8(body))
+            SvUTF8_on(target);
+        else
+            SvUTF8_off(target);
+    }
+    return target;
+}
+
+void
+Perl_async_install(pTHX_ CV *target, CV *body, GV *gv)
+{
+    PERL_ARGS_ASSERT_ASYNC_INSTALL;
+    /* The compiler has parked an undefined stub's pad and outside links.
+     * Preserve its identity and magic, including an installed call checker. */
+    assert(!CvISXSUB(target) && !CvROOT(target) && !CvPADLIST(target));
+    assert(!CvSTART(target) && !CvOUTSIDE(target) && !CvFILE(target));
+    CvFLAGS(target) &= CVf_CVGV_RC | CVf_HasNAME_HEK;
+    CvFLAGS(target) |= CvFLAGS(body)
+        & (CVf_IsMETHOD | CVf_NOWARN_AMBIGUOUS | CVf_NODEBUG | PERL_CVf_ASYNC);
+    CvISXSUB_on(target);
+    CvXSUB(target) = S_async_factory;
+    CvXSUBANY(target).any_sv = SvREFCNT_inc(MUTABLE_SV(body));
+    CvREFCOUNTED_ANYSV_on(target);
+#ifndef MULTIPLICITY
+    CvHSCXT(target) = &PL_stack_sp;
+#else
+    PoisonPADLIST(target);
+#endif
+    CvGV_set(target, gv);
+    CvSTASH_set(target, CvSTASH(body));
+    CvFILE(target) = savepv(CvFILE(body));
+    CvDYNFILE_on(target);
+    if (SvPOK(body)) {
+        sv_setpvn(MUTABLE_SV(target), SvPVX(body), SvCUR(body));
+        if (SvUTF8(body))
+            SvUTF8_on(target);
+        else
+            SvUTF8_off(target);
+    }
+    else {
+        SvPOK_off(target);
+        SvUTF8_off(target);
+    }
+}
+
+void
+Perl_async_install_multi(pTHX_ CV *body, SV *name)
+{
+    STRLEN length;
+    const char * const fullname = SvPV(name, length);
+    GV * const gv = gv_fetchsv(name, GV_NOADD_NOINIT, SVt_PVCV);
+    CV * const reserved = GvCV(gv);
+    CV *wrapper;
+    PERL_ARGS_ASSERT_ASYNC_INSTALL_MULTI;
+    /* newXS reuses the group's empty reservation. Replacing the glob's CV
+     * would leave early code references calling the raw dispatch body. */
+    assert(CvMULTISUB(reserved) && !CvROOT(reserved) && !CvISXSUB(reserved));
+    GvASSUMECV_off(gv);
+    wrapper = newXS_len_flags(fullname, length, S_async_factory, CvFILE(body),
+        NULL, NULL, XS_DYNAMIC_FILENAME | (SvUTF8(name) ? SVf_UTF8 : 0));
+    assert(wrapper == reserved);
+    PERL_UNUSED_VAR(reserved);
+    CvXSUBANY(wrapper).any_sv = SvREFCNT_inc(MUTABLE_SV(body));
+    CvREFCOUNTED_ANYSV_on(wrapper);
+    CvASYNC_on(wrapper);
+    CvMULTISUB_on(wrapper);
+    CvFLAGS(wrapper) |= CvFLAGS(body) & CVf_IsMETHOD;
+    CvSTASH_set(wrapper, CvSTASH(body));
+    gv_method_changed(gv);
+}
+
+void
+Perl_async_load(pTHX)
+{
+    I32 floor;
+    PERL_ARGS_ASSERT_ASYNC_LOAD;
+    if (get_cv("XPerl::Task::_run", 0))
+        return;
+    floor = PL_savestack_ix;
+    /* Loading the driver is an implementation detail of task creation.
+     * A successful load must not clear the caller's existing exception. */
+    save_scalar(PL_errgv);
+    save_scalar(PL_errorobjgv);
+    load_module(PERL_LOADMOD_NOIMPORT, newSVpvs("XPerl::Task"), NULL, NULL);
+    LEAVE_SCOPE(floor);
+}
+
+static AV *
+S_async_callsite(pTHX)
+{
+    const COP *source;
+    AV *site;
+    SV *hint;
+    if (!PL_curcop)
+        return NULL;
+    source = PL_op
+        ? closest_cop(PL_curcop, OpSIBLING(PL_curcop), PL_op, FALSE) : PL_curcop;
+    if (!source)
+        source = PL_curcop;
+    /* Keep diagnostic metadata, not the caller's optree or package. Either
+     * can disappear before dispatch starts. An absent language hint must
+     * keep using the mutable render default rather than the driver's hint. */
+    site = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    av_push(site, newSVpv(OutCopFILE(source), 0));
+    av_push(site, newSVuv(CopLINE(source)));
+    hint = cop_hints_fetch_pvs(source, PERL_DIAGPACK_HINT_KEY, 0);
+    av_push(site, newSVuv(hint && SvIOK(hint) ? SvUV(hint) : 0));
+    return site;
+}
+
+static XS(S_async_factory)
+{
+    dXSARGS;
+    CV * const body = MUTABLE_CV(CvXSUBANY(cv).any_sv);
+    SV *fiber;
+    AV *args;
+    I32 i;
+    AV * const callsite = CvMULTISUB(body) ? S_async_callsite(aTHX) : NULL;
+    PUTBACK;
+    /* Snapshotting the creator's environment can run magic. Keep the
+     * selected receiver before that code can reassign the caller's scalar. */
+    SV * const invocant = items && CvIsMETHOD(body)
+        ? sv_2mortal(newSVsv(ST(0))) : NULL;
+    async_load();
+    fiber = generator_wrap(body);
+    ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(fiber))).any_ptr)->callsite
+        = MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(callsite)));
+    sv_bless(fiber, gv_stashpvs("XPerl::_Fiber", GV_ADD));
+    args = newAV();
+    sv_2mortal(MUTABLE_SV(args));
+    for (i = 0; i < items; i++) {
+        /* Dispatch has selected a method for this object. Reassigning the
+         * caller's scalar must not change that pending call's invocant. */
+        av_push(args, SvREFCNT_inc(i == 0 && invocant ? invocant : ST(i)));
+    }
+    SPAGAIN;
+    SP -= items;
+    PUSHMARK(SP);
+    XPUSHs(fiber);
+    XPUSHs(sv_2mortal(newRV_inc(MUTABLE_SV(args))));
+    PUTBACK;
+    call_pv("XPerl::Task::_new", G_SCALAR);
+    SPAGAIN;
+    ST(0) = POPs;
+    XSRETURN(1);
+}
+
+static XS(S_async_step)
+{
+    dXSARGS;
+    PERL_GENERATOR *generator;
+    AV *args, *packet;
+    SSize_t i;
+    I32 floor;
+    U8 context = G_SCALAR;
+    bool first_call = FALSE;
+    if (items != 4 && items != 6)
+        croak_xs_usage(cv, "fiber, arguments, exception, relay [, context, first call]");
+    if (items == 6) {
+        if (SvMAGICAL(ST(4)) || !SvIOK(ST(4))
+            || (SvIV(ST(4)) != G_VOID && SvIV(ST(4)) != G_SCALAR
+                && SvIV(ST(4)) != G_LIST))
+            croak_xs_usage(cv, "fiber, arguments, exception, relay, context, first call");
+        context = (U8)SvIV(ST(4));
+        first_call = SvTRUE(ST(5));
+    }
+    if (!S_iterator_is_generator(aTHX_ ST(0)))
+        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
+    generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(ST(0)))).any_ptr;
+    if (generator->relay_token
+        && (!SvROK(ST(3)) || SvRV(ST(3)) != generator->relay_token))
+        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
+    if (generator->state == PERL_GENERATOR_RUNNING || generator->pads_switching)
+        PERL_THROW_ERROR_ASYNC_FIBER_RUNNING();
+    if (SvOK(ST(1)) && (!SvROK(ST(1)) || SvTYPE(SvRV(ST(1))) != SVt_PVAV))
+        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
+    if (SvOK(ST(2)) && generator->state != PERL_GENERATOR_YIELDED)
+        PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION();
+    floor = PL_savestack_ix;
+    SAVEFREESV(SvREFCNT_inc(SvRV(ST(0))));
+    SAVEBOOL(generator->await_allowed);
+    SAVEBOOL(generator->pads_switching);
+    generator->pads_switching = TRUE;
+    generator->await_allowed = TRUE;
+    args = newAV();
+    SAVEFREESV(args);
+    if (SvOK(ST(1))) {
+        AV * const source = MUTABLE_AV(SvRV(ST(1)));
+        for (i = 0; i <= AvFILLp(source); i++) {
+            SV **svp = av_fetch(source, i, 0);
+            av_push(args, SvREFCNT_inc(svp ? *svp : &PL_sv_undef));
+        }
+    }
+    {
+        SV * const old = generator->resume_exception;
+        generator->resume_exception = NULL;
+        SvREFCNT_dec(old);
+    }
+    generator->resume_exception = SvOK(ST(2)) ? newSVsv(ST(2)) : NULL;
+    generator->pads_switching = FALSE;
+    if (generator->state == PERL_GENERATOR_YIELDED
+        && (generator->awaiting || generator->ceding)
+        && (first_call || !SvOK(ST(1))) && !SvOK(ST(2))) {
+        /* Replay the saved suspension before supplying resume arguments.
+         * A replacement adapter must not invent an await result or skip a
+         * scheduling handoff left by its predecessor. */
+    }
+    else if (generator->state == PERL_GENERATOR_EXHAUSTED
+             || generator->state == PERL_GENERATOR_FAILED) {
+        S_generator_resume(aTHX_ generator, NULL, context);
+    }
+    else {
+        if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
+            PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION();
+        S_generator_resume(aTHX_ generator,
+                           MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(args))), context);
+    }
+    generator->pads_switching = TRUE;
+    packet = newAV();
+    sv_2mortal(MUTABLE_SV(packet));
+    av_push(packet, newSViv(generator->state == PERL_GENERATOR_EXHAUSTED ? 0
+                           : generator->awaiting ? 2
+                           : generator->ceding ? 3 : 1));
+    {
+        SV **result = generator->result ? av_fetch(generator->result, 0, 0) : NULL;
+        SV **yielded = generator->values ? av_fetch(generator->values, 0, 0) : NULL;
+        SV * const value = generator->state == PERL_GENERATOR_EXHAUSTED
+            ? (result ? *result : &PL_sv_undef)
+            : items == 6 ? (yielded ? *yielded : &PL_sv_undef)
+            : (generator->value ? generator->value : &PL_sv_undef);
+        av_push(packet, newSVsv(value));
+    }
+    if (items == 6 && context == G_LIST) {
+        AV *values = newAV();
+        AV *source = generator->state == PERL_GENERATOR_EXHAUSTED
+            ? generator->result : generator->values;
+        av_push(packet, newRV_noinc(MUTABLE_SV(values)));
+        for (i = 0; source && i <= AvFILLp(source); ++i) {
+            SV **slot = av_fetch(source, i, 0);
+            av_push(values, newSVsv(slot ? *slot : &PL_sv_undef));
+        }
+    }
+    LEAVE_SCOPE(floor);
+    ST(0) = sv_2mortal(newRV_inc(MUTABLE_SV(packet)));
+    XSRETURN(1);
+}
+
+static XS(S_async_close)
+{
+    dXSARGS;
+    CV *wrapper;
+    PERL_GENERATOR *generator;
+    MAGIC *magic;
+    AV *errors;
+    if (items != 1)
+        croak_xs_usage(cv, "fiber");
+    if (!S_iterator_is_generator(aTHX_ ST(0)))
+        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
+    wrapper = MUTABLE_CV(SvRV(ST(0)));
+    generator = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
+    if (generator->state == PERL_GENERATOR_RUNNING || generator->pads_switching)
+        PERL_THROW_ERROR_ASYNC_FIBER_RUNNING();
+    if (generator->relay_token)
+        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
+    magic = mg_findext(MUTABLE_SV(wrapper), PERL_MAGIC_ext, &S_generator_magic);
+    magic->mg_ptr = NULL;
+    CvXSUBANY(wrapper).any_ptr = NULL;
+    errors = newAV();
+    SAVEFREESV(errors);
+    S_generator_free(aTHX_ generator, errors);
+    if (AvFILLp(errors) >= 0)
+        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(*av_fetch(errors, 0, 0)));
+    XSRETURN_EMPTY;
 }
 
 static XS(XS_iterator_new)
@@ -997,10 +1712,1460 @@ static XS(XS_generator_running)
     XSRETURN(out);
 }
 
+#include "xperl_task_publish.h"
+
+static HV *
+S_async_task_fields(pTHX_ SV *task)
+{
+    if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV
+        || !sv_derived_from(task, "XPerl::Task")
+        || (SvMAGICAL(SvRV(task))
+            && !S_task_identity_magic_only(aTHX_ SvRV(task))))
+        PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+    return MUTABLE_HV(SvRV(task));
+}
+
+typedef enum {
+    TASK_CHANNEL_SEND,
+    TASK_CHANNEL_SEND_CLOSED,
+    TASK_CHANNEL_RECEIVE_ITEM,
+    TASK_CHANNEL_RECEIVE_EOF,
+    TASK_CHANNEL_CANCEL
+} task_channel_action;
+
+typedef struct {
+    SV *task, *task_owner, *channel, *channel_owner;
+    SV *operation, *operation_owner, *ticket, *ticket_owner;
+    SV *queue_owner, *items_owner, *item, *notice;
+    SV *scheduler_owner, *ready_owner;
+    HV *task_fields, *channel_fields, *operation_fields, *scheduler;
+    AV *queue, *items, *ready, *result;
+    SV **result_item;
+    task_channel_action action;
+    bool enrolled, arm_pump;
+} task_channel_commit_data;
+
+static HV *
+S_task_channel_fields(pTHX_ SV *channel)
+{
+    if (!SvROK(channel) || SvTYPE(SvRV(channel)) != SVt_PVHV
+        || !sv_derived_from(channel, "XPerl::Task::Channel")
+        || (SvMAGICAL(SvRV(channel))
+            && !S_task_identity_magic_only(aTHX_ SvRV(channel))))
+        return NULL;
+    return MUTABLE_HV(SvRV(channel));
+}
+
+static AV *
+S_task_channel_array(pTHX_ HV *fields, const char *name, I32 length)
+{
+    SV **slot = hv_fetch(fields, name, length, 0);
+    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
+        || SvREADONLY(SvRV(*slot)))
+        return NULL;
+    return MUTABLE_AV(SvRV(*slot));
+}
+
+static bool
+S_task_channel_live_task(pTHX_ SV *task)
+{
+    SV **state;
+    HV *fields;
+    if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV
+        || (SvMAGICAL(SvRV(task))
+            && !S_task_identity_magic_only(aTHX_ SvRV(task))))
+        return FALSE;
+    fields = MUTABLE_HV(SvRV(task));
+    state = hv_fetchs(fields, "state", 0);
+    return state && !SvMAGICAL(*state) && SvIOK(*state) && SvIV(*state) < 2;
+}
+
+/* Queue entries are weak task references. Compact holes and dead tickets
+ * before using the head, so cancelled operations release queue space. */
+static void
+S_task_channel_compact(pTHX_ AV *queue)
+{
+    SV **array = AvARRAY(queue);
+    SSize_t fill = AvFILLp(queue);
+    SSize_t read_index, write_index = 0;
+    if (fill < 0)
+        return;
+    if (array[0] && SvOK(array[0]) && SvROK(array[0])
+        && S_task_channel_live_task(aTHX_ array[0]))
+        return;
+    for (read_index = 0; read_index <= fill; ++read_index) {
+        SV *entry = array[read_index];
+        if (!entry || !SvOK(entry) || !SvROK(entry)
+            || !S_task_channel_live_task(aTHX_ entry)) {
+            if (entry && entry != &PL_sv_undef)
+                SvREFCNT_dec(entry);
+            continue;
+        }
+        if (write_index != read_index)
+            array[write_index] = entry;
+        ++write_index;
+    }
+    {
+        SSize_t retained = write_index;
+        while (write_index <= fill)
+            array[write_index++] = NULL;
+        AvFILLp(queue) = retained - 1;
+    }
+}
+
+static SSize_t
+S_task_channel_find_ticket(pTHX_ AV *queue, SV *task)
+{
+    SSize_t index;
+    for (index = 0; index <= AvFILLp(queue); ++index) {
+        SV **entry = av_fetch(queue, index, 0);
+        if (entry && SvROK(*entry) && SvRV(*entry) == SvRV(task))
+            return index;
+    }
+    return -1;
+}
+
+/* Remove a ticket without allocating or releasing the operation Task. */
+static void
+S_task_channel_remove_at(pTHX_ AV *queue, SSize_t index)
+{
+    if (index >= 0 && index <= AvFILLp(queue)) {
+        SV **array = AvARRAY(queue);
+        SSize_t fill = AvFILLp(queue);
+        SSize_t cursor;
+        SV *ticket = array[index];
+        for (cursor = index; cursor < fill; ++cursor)
+            array[cursor] = array[cursor + 1];
+        array[fill] = NULL;
+        AvFILLp(queue) = fill - 1;
+        SvREFCNT_dec(ticket);
+    }
+}
+
+static void
+S_task_channel_remove_ticket(pTHX_ AV *queue, SV *task)
+{
+    S_task_channel_remove_at(aTHX_ queue,
+        S_task_channel_find_ticket(aTHX_ queue, task));
+}
+
+static void
+S_task_channel_remove_head(pTHX_ AV *queue)
+{
+    SV *ticket = av_shift(queue);
+    if (ticket && ticket != &PL_sv_undef)
+        SvREFCNT_dec(ticket);
+}
+
+static bool
+S_task_channel_closed(pTHX_ HV *fields)
+{
+    SV **slot = hv_fetchs(fields, "closed", 0);
+    return slot && !SvMAGICAL(*slot) && SvTRUE(*slot);
+}
+
+static UV
+S_task_channel_size(AV *items)
+{
+    return AvFILLp(items) < 0 ? 0 : (UV)AvFILLp(items) + 1;
+}
+
+static bool
+S_task_channel_scheduler_id(pTHX_ HV *scheduler, UV *id)
+{
+    SV **slot = hv_fetchs(scheduler, "id", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || !SvUV(*slot))
+        return FALSE;
+    *id = SvUV(*slot);
+    return TRUE;
+}
+
+static UV
+S_task_channel_limit(pTHX_ HV *fields, const char *name, I32 length)
+{
+    SV **slot = hv_fetch(fields, name, length, 0);
+    return slot && !SvMAGICAL(*slot) && SvIOK(*slot) ? SvUV(*slot) : 0;
+}
+
+/* Byte budgets count snapshots owned by the channel, not the sizes of
+ * arbitrary reference graphs. Byte-limited channels only admit byte PVs. */
+static bool
+S_task_channel_send_fits(pTHX_ HV *fields, AV *buffer, SV *task)
+{
+    UV remaining = S_task_channel_limit(aTHX_ fields, STR_WITH_LEN("max_buffer_bytes"));
+    HV *operation;
+    SV **value;
+    SSize_t index;
+    if (!remaining)
+        return TRUE;
+    if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV)
+        return FALSE;
+    operation = S_task_plain_map(aTHX_ MUTABLE_HV(SvRV(task)), STR_WITH_LEN("channel_op"));
+    value = operation ? hv_fetchs(operation, "value", 0) : NULL;
+    if (!value || SvMAGICAL(*value) || !SvPOK(*value) || SvUTF8(*value)
+        || SvROK(*value) || SvCUR(*value) > remaining)
+        return FALSE;
+    remaining -= SvCUR(*value);
+    for (index = 0; index <= AvFILLp(buffer); ++index) {
+        SV **item = av_fetch(buffer, index, 0);
+        if (!item || SvMAGICAL(*item) || !SvPOK(*item) || SvUTF8(*item)
+            || SvROK(*item) || SvCUR(*item) > remaining)
+            return FALSE;
+        remaining -= SvCUR(*item);
+    }
+    return TRUE;
+}
+
+static SV *
+S_task_channel_prepare_notice(pTHX_ SV *channel, bool reserve_task_notice,
+                              AV **ready_out, HV **scheduler_out)
+{
+    SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
+    HV *scheduler;
+    SV **slot, *notice;
+    AV *ready, *record;
+    UV scheduler_id;
+    if (!active || !SvROK(active) || SvTYPE(SvRV(active)) != SVt_PVHV
+        || SvMAGICAL(SvRV(active)))
+        return NULL;
+    scheduler = MUTABLE_HV(SvRV(active));
+    if (!S_task_channel_scheduler_id(aTHX_ scheduler, &scheduler_id))
+        return NULL;
+    slot = hv_fetchs(scheduler, "closing", 0);
+    if (slot && SvTRUE(*slot))
+        return NULL;
+    slot = hv_fetchs(MUTABLE_HV(SvRV(channel)), "pump_queued", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot))
+        return NULL;
+    if (SvIOK(*slot) && SvUV(*slot) == scheduler_id)
+        return NULL;
+    slot = hv_fetchs(scheduler, "epoch", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot))
+        return NULL;
+    *scheduler_out = scheduler;
+    slot = hv_fetchs(scheduler, "ready", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvREADONLY(SvRV(*slot)))
+        return NULL;
+    ready = MUTABLE_AV(SvRV(*slot));
+    record = newAV();
+    av_push(record, newRV_inc(SvRV(channel)));
+    av_push(record, newSVpvs("channel"));
+    notice = sv_2mortal(newRV_noinc(MUTABLE_SV(record)));
+    av_extend(ready, AvFILLp(ready) + (reserve_task_notice ? 2 : 1));
+    *ready_out = ready;
+    return notice;
+}
+
+static void
+S_task_channel_queue_notice(pTHX_ HV *channel_fields, HV *scheduler,
+                            AV *ready, SV *notice)
+{
+    SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
+    SV **queued = hv_fetchs(channel_fields, "pump_queued", 0);
+    SV **epoch = hv_fetchs(scheduler, "epoch", 0);
+    SV **closing = hv_fetchs(scheduler, "closing", 0);
+    UV scheduler_id;
+    UV next;
+    if (!active || !SvROK(active) || SvRV(active) != (SV *)scheduler
+        || !S_task_channel_scheduler_id(aTHX_ scheduler, &scheduler_id)
+        || !queued || SvMAGICAL(*queued) || !SvIOK(*queued) || !epoch
+        || (closing && SvTRUE(*closing)) || SvUV(*queued) == scheduler_id)
+        return;
+    next = (SvIsUV(*epoch) ? SvUVX(*epoch) : (UV)SvIVX(*epoch)) + 1;
+    (void)SvIOK_only(*queued);
+    SvUV_set(*queued, scheduler_id);
+    SvIsUV_on(*queued);
+    av_push(ready, SvREFCNT_inc(notice));
+    (void)SvIOK_only(*epoch);
+    SvUV_set(*epoch, next);
+    SvIsUV_on(*epoch);
+}
+
+static bool
+S_task_channel_ready(pTHX_ HV *fields)
+{
+    AV *items = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("items"));
+    AV *senders = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("senders"));
+    AV *receivers = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("receivers"));
+    SV **capacity = hv_fetchs(fields, "capacity", 0);
+    SV **sender, **receiver;
+    UV size;
+    if (!items || !senders || !receivers || !capacity || !SvIOK(*capacity))
+        return FALSE;
+    S_task_channel_compact(aTHX_ senders);
+    S_task_channel_compact(aTHX_ receivers);
+    size = S_task_channel_size(items);
+    receiver = AvFILLp(receivers) >= 0 ? av_fetch(receivers, 0, 0) : NULL;
+    sender = AvFILLp(senders) >= 0 ? av_fetch(senders, 0, 0) : NULL;
+    if (receiver && SvROK(*receiver)
+        && (size || S_task_channel_closed(aTHX_ fields)))
+        return TRUE;
+    return sender && SvROK(*sender)
+        && (S_task_channel_closed(aTHX_ fields)
+            || (size < SvUV(*capacity)
+                && S_task_channel_send_fits(aTHX_ fields, items, *sender)));
+}
+
+static bool
+S_task_channel_publish_validate(pTHX_ void *data, SV *payload, bool success)
+{
+    task_channel_commit_data *commit = (task_channel_commit_data *)data;
+    SV **operation, **channel, **direction, **state, **capacity;
+    SV **array_ref, **ticket_ref;
+    SV **value_ref;
+    HV *fields = commit->task_fields;
+    UV size;
+    const char *queue_name;
+    I32 queue_name_length;
+    PERL_UNUSED_ARG(payload);
+    if (commit->arm_pump) {
+        SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
+        SV **queued = hv_fetchs(commit->channel_fields, "pump_queued", 0);
+        SV **ready_ref = commit->scheduler
+            ? hv_fetchs(commit->scheduler, "ready", 0) : NULL;
+        SV **closing = commit->scheduler
+            ? hv_fetchs(commit->scheduler, "closing", 0) : NULL;
+        UV scheduler_id = 0;
+        if (!active || !SvROK(active) || SvRV(active) != (SV *)commit->scheduler
+            || !S_task_channel_scheduler_id(aTHX_ commit->scheduler, &scheduler_id)
+            || (closing && SvTRUE(*closing)) || !queued
+            || (SvIOK(*queued) && SvUV(*queued) == scheduler_id)
+            || !ready_ref || !SvROK(*ready_ref)
+            || SvRV(*ready_ref) != (SV *)commit->ready
+            || SvREADONLY(commit->ready))
+            commit->arm_pump = FALSE;
+        else
+            av_extend(commit->ready, AvFILLp(commit->ready) + 1);
+    }
+    state = hv_fetchs(fields, "state", 0);
+    operation = hv_fetchs(fields, "channel_op", 0);
+    if (!state || SvMAGICAL(*state) || !SvIOK(*state) || SvIV(*state) >= 2
+        || !operation || SvMAGICAL(*operation) || !SvROK(*operation)
+        || SvRV(*operation) != (SV *)commit->operation_fields)
+        return FALSE;
+    channel = hv_fetchs(commit->operation_fields, "channel", 0);
+    direction = hv_fetchs(commit->operation_fields, "direction", 0);
+    if (!channel || !SvROK(*channel)
+        || SvRV(*channel) != SvRV(commit->channel)
+        || !direction || SvMAGICAL(*direction) || !SvPOK(*direction))
+        return FALSE;
+    if ((commit->action == TASK_CHANNEL_SEND
+            || commit->action == TASK_CHANNEL_SEND_CLOSED)
+        ? !strEQ(SvPV_nolen(*direction), "send")
+        : (commit->action != TASK_CHANNEL_CANCEL
+            && !strEQ(SvPV_nolen(*direction), "receive")))
+        return FALSE;
+    array_ref = hv_fetchs(commit->channel_fields, "items", 0);
+    if (!array_ref || !SvROK(*array_ref) || SvRV(*array_ref) != (SV *)commit->items)
+        return FALSE;
+    if (strEQ(SvPV_nolen(*direction), "send")) {
+        queue_name = "senders";
+        queue_name_length = sizeof("senders") - 1;
+    } else {
+        queue_name = "receivers";
+        queue_name_length = sizeof("receivers") - 1;
+    }
+    array_ref = hv_fetch(commit->channel_fields, queue_name,
+                         queue_name_length, 0);
+    if (!array_ref || !SvROK(*array_ref) || SvRV(*array_ref) != (SV *)commit->queue)
+        return FALSE;
+    if (commit->enrolled) {
+        if (commit->action == TASK_CHANNEL_CANCEL) {
+            SSize_t index = S_task_channel_find_ticket(aTHX_ commit->queue,
+                                                       commit->task);
+            ticket_ref = index >= 0 ? av_fetch(commit->queue, index, 0) : NULL;
+        } else {
+            ticket_ref = av_fetch(commit->queue, 0, 0);
+        }
+        if (!ticket_ref || *ticket_ref != commit->ticket)
+            return FALSE;
+    }
+    if (!success || commit->action == TASK_CHANNEL_CANCEL)
+        return TRUE;
+    size = S_task_channel_size(commit->items);
+    if (commit->action == TASK_CHANNEL_SEND) {
+        value_ref = hv_fetchs(commit->operation_fields, "value", 0);
+        capacity = hv_fetchs(commit->channel_fields, "capacity", 0);
+        return value_ref && *value_ref == commit->item
+            && capacity && !SvMAGICAL(*capacity) && SvIOK(*capacity)
+            && SvUV(*capacity) > 0
+            && !S_task_channel_closed(aTHX_ commit->channel_fields)
+            && size < SvUV(*capacity)
+            && S_task_channel_send_fits(aTHX_ commit->channel_fields,
+                                         commit->items, commit->task)
+            && commit->enrolled;
+    }
+    if (commit->action == TASK_CHANNEL_SEND_CLOSED)
+        return S_task_channel_closed(aTHX_ commit->channel_fields);
+    if (commit->action == TASK_CHANNEL_RECEIVE_ITEM)
+        return size && commit->enrolled
+            && av_fetch(commit->items, 0, 0)
+            && *av_fetch(commit->items, 0, 0) == commit->item;
+    if (commit->action == TASK_CHANNEL_RECEIVE_EOF)
+        return !size && S_task_channel_closed(aTHX_ commit->channel_fields)
+            && commit->enrolled;
+    return FALSE;
+}
+
+static void
+S_task_channel_publish_commit(pTHX_ void *data, bool success)
+{
+    task_channel_commit_data *commit = (task_channel_commit_data *)data;
+    if (success && commit->action == TASK_CHANNEL_SEND) {
+        av_push(commit->items, SvREFCNT_inc(commit->item));
+    }
+    else if (success && commit->action == TASK_CHANNEL_RECEIVE_ITEM) {
+        SV *item = av_shift(commit->items);
+        SV *placeholder = *commit->result_item;
+        *commit->result_item = item;
+        if (placeholder)
+            SvREFCNT_dec(placeholder);
+    }
+    if (commit->enrolled) {
+        if (commit->action == TASK_CHANNEL_CANCEL)
+            S_task_channel_remove_ticket(aTHX_ commit->queue, commit->task);
+        else
+            S_task_channel_remove_head(aTHX_ commit->queue);
+    }
+    if (commit->arm_pump && commit->notice)
+        S_task_channel_queue_notice(aTHX_ commit->channel_fields,
+                                    commit->scheduler, commit->ready,
+                                    commit->notice);
+    (void)hv_deletes(commit->task_fields, "channel_op", G_DISCARD);
+}
+
+static bool
+S_task_channel_publication(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
+                           task_channel_commit_data *data)
+{
+    task_state_publication publication;
+    Zero(&publication, 1, task_state_publication);
+    publication.data = data;
+    publication.validate = S_task_channel_publish_validate;
+    publication.commit = S_task_channel_publish_commit;
+    S_task_hold_delete_value(aTHX_ data->task_fields, STR_WITH_LEN("channel_op"));
+    return S_task_publish(aTHX_ cv, task, outcome, input, NULL, NULL,
+                          &publication, FALSE);
+}
+
+static bool
+S_task_channel_init_commit(pTHX_ SV *task, task_channel_action action,
+                           task_channel_commit_data *commit)
+{
+    SV **slot, **direction, **channel;
+    const char *name;
+    I32 length;
+    Zero(commit, 1, task_channel_commit_data);
+    if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV)
+        return FALSE;
+    commit->task_owner = sv_2mortal(newRV_inc(SvRV(task)));
+    commit->task = commit->task_owner;
+    commit->task_fields = S_async_task_fields(aTHX_ commit->task);
+    slot = hv_fetchs(commit->task_fields, "channel_op", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVHV || SvMAGICAL(SvRV(*slot)))
+        return FALSE;
+    commit->operation_owner = sv_2mortal(SvREFCNT_inc(*slot));
+    commit->operation = commit->operation_owner;
+    commit->operation_fields = MUTABLE_HV(SvRV(*slot));
+    channel = hv_fetchs(commit->operation_fields, "channel", 0);
+    direction = hv_fetchs(commit->operation_fields, "direction", 0);
+    if (!channel || !SvROK(*channel) || !direction || SvMAGICAL(*direction)
+        || !SvPOK(*direction))
+        return FALSE;
+    commit->channel_owner = sv_2mortal(newRV_inc(SvRV(*channel)));
+    commit->channel = commit->channel_owner;
+    commit->channel_fields = S_task_channel_fields(aTHX_ commit->channel);
+    if (!commit->channel_fields)
+        return FALSE;
+    slot = hv_fetchs(commit->channel_fields, "items", 0);
+    commit->items = S_task_channel_array(aTHX_ commit->channel_fields, STR_WITH_LEN("items"));
+    if (!commit->items)
+        return FALSE;
+    commit->items_owner = sv_2mortal(SvREFCNT_inc(*slot));
+    slot = hv_fetchs(commit->operation_fields, "enrolled", 0);
+    if (!slot || SvMAGICAL(*slot))
+        return FALSE;
+    commit->enrolled = SvTRUE(*slot);
+    if (strEQ(SvPV_nolen(*direction), "send")) {
+        name = "senders";
+        length = sizeof("senders") - 1;
+        slot = hv_fetchs(commit->operation_fields, "value", 0);
+        if (!slot)
+            return FALSE;
+        commit->item = sv_2mortal(SvREFCNT_inc(*slot));
+    } else if (strEQ(SvPV_nolen(*direction), "receive")) {
+        name = "receivers";
+        length = sizeof("receivers") - 1;
+    } else {
+        return FALSE;
+    }
+    slot = hv_fetch(commit->channel_fields, name, length, 0);
+    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
+        || SvREADONLY(SvRV(*slot)))
+        return FALSE;
+    commit->queue = MUTABLE_AV(SvRV(*slot));
+    commit->queue_owner = sv_2mortal(SvREFCNT_inc(*slot));
+    commit->action = action;
+    if (commit->enrolled) {
+        SSize_t index = action == TASK_CHANNEL_CANCEL
+            ? S_task_channel_find_ticket(aTHX_ commit->queue, commit->task) : 0;
+        SV **ticket = index >= 0 ? av_fetch(commit->queue, index, 0) : NULL;
+        if (ticket && SvROK(*ticket) && SvRV(*ticket) == SvRV(commit->task)) {
+            commit->ticket_owner = sv_2mortal(SvREFCNT_inc(*ticket));
+            commit->ticket = commit->ticket_owner;
+        }
+    }
+    return TRUE;
+}
+
+static void
+S_task_channel_prepare_arm(pTHX_ task_channel_commit_data *commit,
+                           bool reserve_task_notice)
+{
+    commit->notice = S_task_channel_prepare_notice(aTHX_ commit->channel,
+        reserve_task_notice, &commit->ready, &commit->scheduler);
+    commit->arm_pump = commit->notice != NULL;
+    if (commit->arm_pump) {
+        commit->scheduler_owner = sv_2mortal(
+            newRV_inc(MUTABLE_SV(commit->scheduler)));
+        commit->ready_owner = sv_2mortal(newRV_inc(MUTABLE_SV(commit->ready)));
+    }
+}
+
+/* Reserve pending-send capacity before registering the task, including
+ * tasks created outside a run. Weak reservations release their budget on
+ * cancellation, publication or destruction without a separate counter. */
+static XS(S_task_channel_reserve)
+{
+    dXSARGS;
+    task_channel_commit_data commit;
+    AV *reservations;
+    UV max_sends, max_bytes, count = 0, remaining;
+    SSize_t index, free_index = -1;
+    SV *ticket;
+    if (items != 1)
+        croak_xs_usage(cv, "channel send task");
+    if (!S_task_channel_init_commit(aTHX_ ST(0), TASK_CHANNEL_SEND, &commit))
+        croak_xs_usage(cv, "channel send task");
+    if (S_task_channel_closed(aTHX_ commit.channel_fields)) {
+        commit.action = TASK_CHANNEL_SEND_CLOSED;
+        (void)S_task_channel_publication(aTHX_ cv, ST(0), 2, &PL_sv_no, &commit);
+        XSRETURN_EMPTY;
+    }
+    max_sends = S_task_channel_limit(aTHX_ commit.channel_fields,
+                                    STR_WITH_LEN("max_pending_sends"));
+    max_bytes = S_task_channel_limit(aTHX_ commit.channel_fields,
+                                    STR_WITH_LEN("max_pending_bytes"));
+    if (!max_sends && !max_bytes)
+        XSRETURN_EMPTY;
+    reservations = S_task_channel_array(aTHX_ commit.channel_fields,
+                                        STR_WITH_LEN("reservations"));
+    if (!reservations)
+        croak_xs_usage(cv, "channel send task");
+    remaining = max_bytes;
+    for (index = 0; index <= AvFILLp(reservations); ++index) {
+        SV **entry = av_fetch(reservations, index, 0);
+        HV *operation;
+        SV **value;
+        if (!entry || !S_task_channel_live_task(aTHX_ *entry)) {
+            if (free_index < 0)
+                free_index = index;
+            continue;
+        }
+        if (SvRV(*entry) == SvRV(commit.task))
+            XSRETURN_EMPTY;
+        ++count;
+        if (!max_bytes)
+            continue;
+        operation = S_task_plain_map(aTHX_ MUTABLE_HV(SvRV(*entry)),
+                                      STR_WITH_LEN("channel_op"));
+        value = operation ? hv_fetchs(operation, "value", 0) : NULL;
+        if (!value || SvMAGICAL(*value) || !SvPOK(*value) || SvUTF8(*value)
+            || SvROK(*value) || SvCUR(*value) > remaining)
+            PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT("max_pending_bytes", max_bytes);
+        remaining -= SvCUR(*value);
+    }
+    if (max_sends && count >= max_sends)
+        PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT("max_pending_sends", max_sends);
+    if (max_bytes && (SvMAGICAL(commit.item) || !SvPOK(commit.item)
+            || SvUTF8(commit.item) || SvROK(commit.item)
+            || SvCUR(commit.item) > remaining))
+        PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT("max_pending_bytes", max_bytes);
+    ticket = sv_2mortal(newRV_inc(SvRV(commit.task)));
+    sv_rvweaken(ticket);
+    if (free_index >= 0)
+        (void)av_store(reservations, free_index, SvREFCNT_inc(ticket));
+    else
+        av_push(reservations, SvREFCNT_inc(ticket));
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_channel_enroll)
+{
+    dXSARGS;
+    task_channel_commit_data commit;
+    SV **slot, **direction, *ticket, *enrolled;
+    AV *queue;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    if (!S_task_channel_init_commit(aTHX_ ST(0), TASK_CHANNEL_CANCEL, &commit))
+        croak_xs_usage(cv, "channel operation task");
+    if (commit.enrolled) {
+        if (S_task_channel_ready(aTHX_ commit.channel_fields)) {
+            S_task_channel_prepare_arm(aTHX_ &commit, FALSE);
+            if (commit.arm_pump)
+                S_task_channel_queue_notice(aTHX_ commit.channel_fields,
+                    commit.scheduler, commit.ready, commit.notice);
+        }
+        XSRETURN_EMPTY;
+    }
+    queue = commit.queue;
+    S_task_channel_compact(aTHX_ queue);
+    av_extend(queue, AvFILLp(queue) + 1);
+    ticket = sv_2mortal(newRV_inc(SvRV(ST(0))));
+    sv_rvweaken(ticket);
+    S_task_channel_prepare_arm(aTHX_ &commit, FALSE);
+
+    slot = hv_fetchs(commit.task_fields, "state", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvIV(*slot) >= 2)
+        XSRETURN_EMPTY;
+    slot = hv_fetchs(commit.task_fields, "channel_op", 0);
+    if (!slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit.operation))
+        XSRETURN_EMPTY;
+    slot = hv_fetchs(commit.operation_fields, "enrolled", 0);
+    if (!slot || SvMAGICAL(*slot) || SvTRUE(*slot))
+        XSRETURN_EMPTY;
+    enrolled = *slot;
+    if (SvREADONLY(enrolled) || SvROK(enrolled))
+        croak_xs_usage(cv, "channel operation task");
+    direction = hv_fetchs(commit.operation_fields, "direction", 0);
+    if (!direction || SvMAGICAL(*direction) || !SvPOK(*direction))
+        XSRETURN_EMPTY;
+    slot = hv_fetch(commit.channel_fields,
+        strEQ(SvPV_nolen(*direction), "send") ? "senders" : "receivers",
+        strEQ(SvPV_nolen(*direction), "send")
+            ? sizeof("senders") - 1 : sizeof("receivers") - 1, 0);
+    if (!slot || !SvROK(*slot) || SvRV(*slot) != (SV *)commit.queue)
+        XSRETURN_EMPTY;
+    slot = hv_fetchs(commit.operation_fields, "channel", 0);
+    if (!slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit.channel))
+        XSRETURN_EMPTY;
+
+    /* Publish the weak ticket, operation state and scheduler wake together. */
+    av_push(queue, SvREFCNT_inc(ticket));
+    (void)SvIOK_only(enrolled);
+    SvIV_set(enrolled, 1);
+    if (commit.arm_pump)
+        S_task_channel_queue_notice(aTHX_ commit.channel_fields,
+                                    commit.scheduler, commit.ready,
+                                    commit.notice);
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_channel_close)
+{
+    dXSARGS;
+    HV *fields;
+    AV *senders, *receivers;
+    SV **closed;
+    bool was_closed;
+    task_channel_commit_data commit;
+    if (items != 1)
+        croak_xs_usage(cv, "channel");
+    fields = S_task_channel_fields(aTHX_ ST(0));
+    if (!fields)
+        croak_xs_usage(cv, "channel");
+    senders = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("senders"));
+    receivers = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("receivers"));
+    if (!S_task_channel_array(aTHX_ fields, STR_WITH_LEN("items")))
+        croak_xs_usage(cv, "channel");
+    closed = hv_fetchs(fields, "closed", 0);
+    if (!senders || !receivers || !closed || SvMAGICAL(*closed)
+        || SvREADONLY(*closed) || SvROK(*closed))
+        croak_xs_usage(cv, "channel");
+    was_closed = SvTRUE(*closed);
+    Zero(&commit, 1, task_channel_commit_data);
+    commit.channel = ST(0);
+    commit.channel_fields = fields;
+    S_task_channel_compact(aTHX_ senders);
+    S_task_channel_compact(aTHX_ receivers);
+    if (AvFILLp(senders) >= 0 || AvFILLp(receivers) >= 0)
+        S_task_channel_prepare_arm(aTHX_ &commit, FALSE);
+    if (!was_closed) {
+        (void)SvIOK_only(*closed);
+        SvIV_set(*closed, 1);
+    }
+    if (commit.arm_pump)
+        S_task_channel_queue_notice(aTHX_ commit.channel_fields,
+                                    commit.scheduler, commit.ready,
+                                    commit.notice);
+    ST(0) = boolSV(!was_closed);
+    XSRETURN(1);
+}
+
+static XS(S_task_channel_pump_one)
+{
+    dXSARGS;
+    HV *fields;
+    AV *buffer, *senders, *receivers;
+    SV **capacity, **head;
+    UV size;
+    SV *task, *input;
+    task_channel_commit_data commit;
+    bool published;
+    if (items != 1)
+        croak_xs_usage(cv, "channel");
+    fields = S_task_channel_fields(aTHX_ ST(0));
+    if (!fields)
+        croak_xs_usage(cv, "channel");
+    buffer = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("items"));
+    senders = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("senders"));
+    receivers = S_task_channel_array(aTHX_ fields, STR_WITH_LEN("receivers"));
+    capacity = hv_fetchs(fields, "capacity", 0);
+    if (!buffer || !senders || !receivers || !capacity || SvMAGICAL(*capacity)
+        || !SvIOK(*capacity) || !SvUV(*capacity))
+        croak_xs_usage(cv, "channel");
+    S_task_channel_compact(aTHX_ senders);
+    S_task_channel_compact(aTHX_ receivers);
+    size = S_task_channel_size(buffer);
+
+    if (AvFILLp(receivers) >= 0
+        && (size || S_task_channel_closed(aTHX_ fields))) {
+        head = av_fetch(receivers, 0, 0);
+        task = head && SvROK(*head) ? *head : NULL;
+        if (!task || !S_task_channel_init_commit(aTHX_ task,
+                size ? TASK_CHANNEL_RECEIVE_ITEM : TASK_CHANNEL_RECEIVE_EOF, &commit))
+            XSRETURN_IV(0);
+        if (size) {
+            AV *result = newAV();
+            av_extend(result, 1);
+            av_push(result, newSViv(1));
+            av_push(result, newSV(0));
+            commit.result = result;
+            commit.result_item = av_fetch(result, 1, 0);
+            head = av_fetch(buffer, 0, 0);
+            if (!head)
+                XSRETURN_IV(0);
+            commit.item = sv_2mortal(SvREFCNT_inc(*head));
+            input = sv_2mortal(newRV_noinc(MUTABLE_SV(result)));
+        } else {
+            AV *result = newAV();
+            av_extend(result, 1);
+            av_push(result, newSViv(0));
+            av_push(result, newSV(0));
+            input = sv_2mortal(newRV_noinc(MUTABLE_SV(result)));
+        }
+    }
+    else if (AvFILLp(senders) >= 0
+        && (S_task_channel_closed(aTHX_ fields)
+            || (size < SvUV(*capacity)
+                && S_task_channel_send_fits(aTHX_ fields, buffer, *av_fetch(senders, 0, 0))))) {
+        head = av_fetch(senders, 0, 0);
+        task = head && SvROK(*head) ? *head : NULL;
+        if (!task || !S_task_channel_init_commit(aTHX_ task,
+                S_task_channel_closed(aTHX_ fields) ? TASK_CHANNEL_SEND_CLOSED
+                                              : TASK_CHANNEL_SEND, &commit))
+            XSRETURN_IV(0);
+        input = boolSV(commit.action == TASK_CHANNEL_SEND);
+        input = sv_2mortal(newSVsv(input));
+        if (commit.action == TASK_CHANNEL_SEND)
+            av_extend(buffer, AvFILLp(buffer) + 1);
+    }
+    else {
+        XSRETURN_IV(0);
+    }
+
+    published = S_task_channel_publication(aTHX_ cv, task, 2, input, &commit);
+    ST(0) = boolSV(published);
+    XSRETURN(1);
+}
+
+static XS(S_task_channel_pump_finish)
+{
+    dXSARGS;
+    HV *fields;
+    SV **queued;
+    SV *active;
+    UV scheduler_id;
+    task_channel_commit_data commit;
+    if (items != 1)
+        croak_xs_usage(cv, "channel");
+    fields = S_task_channel_fields(aTHX_ ST(0));
+    if (!fields)
+        croak_xs_usage(cv, "channel");
+    queued = hv_fetchs(fields, "pump_queued", 0);
+    if (!queued || SvMAGICAL(*queued) || SvREADONLY(*queued) || SvROK(*queued))
+        croak_xs_usage(cv, "channel");
+    active = get_sv("XPerl::Task::SCHEDULER", 0);
+    if (active && SvROK(active) && SvTYPE(SvRV(active)) == SVt_PVHV
+        && S_task_channel_scheduler_id(aTHX_ MUTABLE_HV(SvRV(active)),
+                                       &scheduler_id)
+        && SvIOK(*queued) && SvUV(*queued) == scheduler_id) {
+        (void)SvIOK_only(*queued);
+        SvIV_set(*queued, 0);
+    }
+    if (S_task_channel_ready(aTHX_ fields)) {
+        Zero(&commit, 1, task_channel_commit_data);
+        commit.channel = ST(0);
+        commit.channel_fields = fields;
+        S_task_channel_prepare_arm(aTHX_ &commit, FALSE);
+        if (commit.arm_pump)
+            S_task_channel_queue_notice(aTHX_ commit.channel_fields,
+                                        commit.scheduler, commit.ready,
+                                        commit.notice);
+    }
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_channel_cancel)
+{
+    dXSARGS;
+    task_channel_commit_data commit;
+    bool published;
+    if (items != 2)
+        croak_xs_usage(cv, "task, exception");
+    if (!S_task_channel_init_commit(aTHX_ ST(0), TASK_CHANNEL_CANCEL, &commit))
+        croak_xs_usage(cv, "task, exception");
+    if (commit.enrolled)
+        S_task_channel_prepare_arm(aTHX_ &commit, TRUE);
+    published = S_task_channel_publication(aTHX_ cv, ST(0), 3, ST(1), &commit);
+    ST(0) = boolSV(published);
+    XSRETURN(1);
+}
+
+typedef struct {
+    HV *scheduler;
+    AV *ready;
+    SV *queued, *epoch, *notice;
+} task_group_notice;
+
+typedef struct {
+    HV *fields, *parent_fields, *data, *members, *own_data;
+    SV *parent, *key, *remaining, *open, *body_done, *failed;
+    SV *payload;
+    bool body, retire_group, own_failed;
+    task_group_notice notice;
+} task_group_commit;
+
+static SV *
+S_task_group_number(pTHX_ HV *fields, const char *name, I32 length)
+{
+    SV **slot = hv_fetch(fields, name, length, 0);
+    return slot && !SvMAGICAL(*slot) && SvIOK(*slot) && !SvREADONLY(*slot)
+        && !SvROK(*slot) && !SvOOK(*slot) ? *slot : NULL;
+}
+
+static void
+S_task_group_set_uv(SV *target, UV value)
+{
+    (void)SvIOK_only(target);
+    SvUV_set(target, value);
+    SvIsUV_on(target);
+}
+
+static bool
+S_task_group_prepare_notice(pTHX_ HV *fields, task_group_notice *notice)
+{
+    SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
+    SV **slot;
+    Zero(notice, 1, task_group_notice);
+    if (!active || !SvROK(active) || SvTYPE(SvRV(active)) != SVt_PVHV)
+        return FALSE;
+    notice->scheduler = MUTABLE_HV(SvRV(active));
+    slot = hv_fetchs(notice->scheduler, "closing", 0);
+    if (slot && SvTRUE(*slot))
+        return FALSE;
+    notice->queued = S_task_group_number(aTHX_ fields, STR_WITH_LEN("queued"));
+    notice->epoch = S_task_group_number(aTHX_ notice->scheduler, STR_WITH_LEN("epoch"));
+    slot = hv_fetchs(notice->scheduler, "ready", 0);
+    if (!notice->queued || !notice->epoch || !slot || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
+        || SvREADONLY(SvRV(*slot)))
+        return FALSE;
+    notice->ready = MUTABLE_AV(SvRV(*slot));
+    notice->notice = sv_2mortal(newRV_inc(MUTABLE_SV(fields)));
+    av_extend(notice->ready, AvFILLp(notice->ready) + 2);
+    return TRUE;
+}
+
+static void
+S_task_group_queue_notice(pTHX_ task_group_notice *notice)
+{
+    if (notice->notice && !SvTRUE(notice->queued)) {
+        av_push(notice->ready, SvREFCNT_inc(notice->notice));
+        S_task_group_set_uv(notice->queued, 1);
+        S_task_group_set_uv(notice->epoch, SvUV(notice->epoch) + 1);
+    }
+    PERL_UNUSED_CONTEXT;
+}
+
+/* Install membership before the fresh execution joins the run. The group
+ * owns the member; the reverse link is weak and only identifies its owner. */
+static XS(S_task_group_admit)
+{
+    dXSARGS;
+    HV *fields, *data, *members, *member;
+    SV *open, *remaining, *owner, *body, *key, *reference;
+    SV **owner_slot, **body_slot;
+    HE *entry;
+    if (items != 3 || SvMAGICAL(ST(2)) || !SvIOK(ST(2)))
+        croak_xs_usage(cv, "group task, fresh member task, body flag");
+    fields = S_async_task_fields(aTHX_ ST(0));
+    member = S_async_task_fields(aTHX_ ST(1));
+    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("group"));
+    open = data ? S_task_group_number(aTHX_ data, STR_WITH_LEN("open")) : NULL;
+    remaining = data ? S_task_group_number(aTHX_ data, STR_WITH_LEN("remaining")) : NULL;
+    if (!open || !remaining || !SvTRUE(open))
+        PERL_THROW_ERROR_ASYNC_GROUP_CLOSED();
+    {
+        HV *request = S_task_plain_map(aTHX_ data, STR_WITH_LEN("cancel_task"));
+        SV *state = request ? S_task_group_number(aTHX_ request, STR_WITH_LEN("state")) : NULL;
+        if (!state || SvUV(state) >= 2)
+            PERL_THROW_ERROR_ASYNC_GROUP_CLOSED();
+    }
+    members = S_task_plain_map(aTHX_ data, STR_WITH_LEN("members"));
+    {
+        SV *state = S_task_group_number(aTHX_ member, STR_WITH_LEN("state"));
+        if (!members || !state || SvUV(state) >= 2 || hv_existss(member, "group_owner")
+            || SvUV(remaining) == UV_MAX)
+            croak_xs_usage(cv, "group task, fresh member task, body flag");
+    }
+    key = sv_2mortal(S_task_new_identity(aTHX_ PTR2UV(member)));
+    entry = hv_fetch_ent(members, key, 1, 0);
+    if (!entry || SvOK(HeVAL(entry)))
+        croak_xs_usage(cv, "group task, fresh member task, body flag");
+    owner = sv_2mortal(newRV_inc(MUTABLE_SV(fields)));
+    sv_rvweaken(owner);
+    body = sv_2mortal(newSViv(SvTRUE(ST(2))));
+    reference = sv_2mortal(newRV_inc(MUTABLE_SV(member)));
+    (void)hv_fetchs(member, "group_owner", 1);
+    (void)hv_fetchs(member, "group_body", 1);
+    owner_slot = hv_fetchs(member, "group_owner", 0);
+    body_slot = hv_fetchs(member, "group_body", 0);
+    sv_2mortal(HeVAL(entry));
+    sv_2mortal(*owner_slot);
+    sv_2mortal(*body_slot);
+    *owner_slot = SvREFCNT_inc(owner);
+    *body_slot = SvREFCNT_inc(body);
+    HeVAL(entry) = SvREFCNT_inc(reference);
+    S_task_group_set_uv(remaining, SvUV(remaining) + 1);
+    XSRETURN_EMPTY;
+}
+
+static bool
+S_task_group_publish_validate(pTHX_ void *opaque, SV *payload, bool success)
+{
+    task_group_commit *commit = (task_group_commit *)opaque;
+    SV **slot;
+    HE *entry;
+    PERL_UNUSED_ARG(success);
+    commit->payload = payload;
+    if (commit->retire_group) {
+        HV *data = S_task_plain_map(aTHX_ commit->fields, STR_WITH_LEN("group"));
+        SV *failed = data ? S_task_group_number(aTHX_ data, STR_WITH_LEN("failed")) : NULL;
+        if (data != commit->own_data || !failed || !!SvTRUE(failed) != commit->own_failed)
+            return FALSE;
+    }
+    if (!commit->parent)
+        return TRUE;
+    slot = hv_fetchs(commit->fields, "group_owner", 0);
+    if (!slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit->parent))
+        return FALSE;
+    entry = hv_fetch_ent(commit->members, commit->key, 0, 0);
+    slot = entry ? &HeVAL(entry) : NULL;
+    if (!slot || !SvROK(*slot) || SvRV(*slot) != MUTABLE_SV(commit->fields)
+        || !SvUV(commit->remaining))
+        return FALSE;
+    S_task_prepare_deletes(aTHX_ commit->members, 1);
+    if (commit->notice.notice)
+        av_extend(commit->notice.ready, AvFILLp(commit->notice.ready) + 2);
+    return TRUE;
+}
+
+/* Member terminal state, body sealing, failure selection and outstanding
+ * membership change together. No observer can see a half-finished member. */
+static void
+S_task_group_publish_commit(pTHX_ void *opaque, bool success)
+{
+    task_group_commit *commit = (task_group_commit *)opaque;
+    if (commit->parent) {
+        if (commit->body) {
+            if (success) {
+                SV **slot = hv_fetchs(commit->data, "body_value", 0);
+                SV *old = *slot;
+                *slot = SvREFCNT_inc(commit->payload);
+                SvREFCNT_dec(old);
+            }
+            S_task_group_set_uv(commit->body_done, 1);
+            S_task_group_set_uv(commit->open, 0);
+        }
+        if (!success && !SvTRUE(commit->failed)) {
+            SV **slot = hv_fetchs(commit->data, "failure", 0);
+            SV *old = *slot;
+            *slot = SvREFCNT_inc(commit->payload);
+            SvREFCNT_dec(old);
+            S_task_group_set_uv(commit->failed, 1);
+            S_task_group_set_uv(commit->open, 0);
+        }
+        S_task_group_set_uv(commit->remaining, SvUV(commit->remaining) - 1);
+        (void)hv_delete_ent(commit->members, commit->key, G_DISCARD, 0);
+        (void)hv_deletes(commit->fields, "group_owner", G_DISCARD);
+        (void)hv_deletes(commit->fields, "group_body", G_DISCARD);
+        S_task_group_queue_notice(aTHX_ &commit->notice);
+    }
+    if (commit->retire_group)
+        (void)hv_deletes(commit->fields, "group", G_DISCARD);
+}
+
+static XS(S_task_group_publish)
+{
+    dXSARGS;
+    task_group_commit commit;
+    task_state_publication publication;
+    bool published;
+    IV outcome;
+    SV *payload;
+    SV **owner, **slot;
+    HV *own_data;
+    if (items != 3 || SvMAGICAL(ST(1)) || !SvIOK(ST(1))
+        || (SvIV(ST(1)) != 2 && SvIV(ST(1)) != 3))
+        croak_xs_usage(cv, "member task, terminal state, value");
+    Zero(&commit, 1, task_group_commit);
+    outcome = SvIV(ST(1));
+    payload = ST(2);
+    commit.fields = S_async_task_fields(aTHX_ ST(0));
+    own_data = S_task_plain_map(aTHX_ commit.fields, STR_WITH_LEN("group"));
+    if (own_data) {
+        SV *remaining = S_task_group_number(aTHX_ own_data, STR_WITH_LEN("remaining"));
+        SV *open = S_task_group_number(aTHX_ own_data, STR_WITH_LEN("open"));
+        if (!remaining || !open || SvUV(remaining) || SvTRUE(open))
+            XSRETURN_IV(0);
+        commit.retire_group = TRUE;
+        commit.own_data = own_data;
+        {
+            SV *failed = S_task_group_number(aTHX_ own_data, STR_WITH_LEN("failed"));
+            if (!failed)
+                croak_xs_usage(cv, "member task, terminal state, value");
+            commit.own_failed = SvTRUE(failed);
+            outcome = commit.own_failed ? 3 : 2;
+            slot = commit.own_failed ? hv_fetchs(own_data, "failure", 0)
+                                     : hv_fetchs(own_data, "body_value", 0);
+            if (!slot)
+                croak_xs_usage(cv, "member task, terminal state, value");
+            payload = *slot;
+        }
+        S_task_hold_delete_value(aTHX_ commit.fields, STR_WITH_LEN("group"));
+    }
+    owner = hv_fetchs(commit.fields, "group_owner", 0);
+    if (owner && SvROK(*owner)) {
+        STRLEN key_length;
+        const char *key_bytes;
+        commit.parent = sv_2mortal(newRV_inc(SvRV(*owner)));
+        commit.parent_fields = S_async_task_fields(aTHX_ commit.parent);
+        commit.data = S_task_plain_map(aTHX_ commit.parent_fields, STR_WITH_LEN("group"));
+        commit.members = commit.data
+            ? S_task_plain_map(aTHX_ commit.data, STR_WITH_LEN("members")) : NULL;
+        if (!commit.members)
+            croak_xs_usage(cv, "member task, terminal state, value");
+        sv_2mortal(newRV_inc(MUTABLE_SV(commit.data)));
+        sv_2mortal(newRV_inc(MUTABLE_SV(commit.members)));
+        commit.remaining = S_task_group_number(aTHX_ commit.data, STR_WITH_LEN("remaining"));
+        commit.open = S_task_group_number(aTHX_ commit.data, STR_WITH_LEN("open"));
+        commit.body_done = S_task_group_number(aTHX_ commit.data, STR_WITH_LEN("body_done"));
+        commit.failed = S_task_group_number(aTHX_ commit.data, STR_WITH_LEN("failed"));
+        slot = hv_fetchs(commit.fields, "group_body", 0);
+        if (!commit.remaining || !commit.open || !commit.body_done || !commit.failed
+            || !slot || SvMAGICAL(*slot) || !SvIOK(*slot))
+            croak_xs_usage(cv, "member task, terminal state, value");
+        commit.body = SvTRUE(*slot);
+        commit.key = sv_2mortal(S_task_new_identity(aTHX_ PTR2UV(commit.fields)));
+        key_bytes = SvPV(commit.key, key_length);
+        S_task_hold_delete_value(aTHX_ commit.members, key_bytes, key_length);
+        S_task_hold_delete_value(aTHX_ commit.data, STR_WITH_LEN("body_value"));
+        S_task_hold_delete_value(aTHX_ commit.data, STR_WITH_LEN("failure"));
+        S_task_hold_delete_value(aTHX_ commit.fields, STR_WITH_LEN("group_owner"));
+        S_task_hold_delete_value(aTHX_ commit.fields, STR_WITH_LEN("group_body"));
+        (void)S_task_group_prepare_notice(aTHX_ commit.parent_fields, &commit.notice);
+    }
+    if (!commit.parent && !commit.retire_group)
+        croak_xs_usage(cv, "member task, terminal state, value");
+    S_task_prepare_deletes(aTHX_ commit.fields, 3);
+    publication.data = &commit;
+    publication.validate = S_task_group_publish_validate;
+    publication.commit = S_task_group_publish_commit;
+    published = S_task_publish(aTHX_ cv, ST(0), outcome, payload,
+                               NULL, NULL, &publication, FALSE);
+    ST(0) = boolSV(published);
+    XSRETURN(1);
+}
+
+static XS(S_task_group_queue)
+{
+    dXSARGS;
+    task_group_notice notice;
+    HV *fields;
+    if (items != 1)
+        croak_xs_usage(cv, "group task");
+    fields = S_async_task_fields(aTHX_ ST(0));
+    if (S_task_group_prepare_notice(aTHX_ fields, &notice))
+        S_task_group_queue_notice(aTHX_ &notice);
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_group_stop)
+{
+    dXSARGS;
+    HV *fields, *data;
+    SV *failed, *open, *error, *old;
+    SV **slot;
+    task_group_notice notice;
+    if (items != 2)
+        croak_xs_usage(cv, "group task, reason");
+    fields = S_async_task_fields(aTHX_ ST(0));
+    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("group"));
+    if (!data)
+        XSRETURN_IV(0);
+    sv_2mortal(newRV_inc(MUTABLE_SV(data)));
+    failed = S_task_group_number(aTHX_ data, STR_WITH_LEN("failed"));
+    open = S_task_group_number(aTHX_ data, STR_WITH_LEN("open"));
+    if (!failed || !open)
+        croak_xs_usage(cv, "group task, reason");
+    if (SvTRUE(failed))
+        XSRETURN_IV(0);
+    error = sv_mortalcopy(ST(1));
+    (void)S_task_group_prepare_notice(aTHX_ fields, &notice);
+    if (SvTRUE(failed) || S_task_plain_map(aTHX_ fields, STR_WITH_LEN("group")) != data)
+        XSRETURN_IV(0);
+    slot = hv_fetchs(data, "failure", 0);
+    if (!slot)
+        croak_xs_usage(cv, "group task, reason");
+    old = sv_2mortal(SvREFCNT_inc(*slot));
+    *slot = SvREFCNT_inc(error);
+    S_task_group_set_uv(failed, 1);
+    S_task_group_set_uv(open, 0);
+    S_task_group_queue_notice(aTHX_ &notice);
+    SvREFCNT_dec(old);
+    XSRETURN_IV(1);
+}
+
+static XS(S_task_validate_inputs)
+{
+    dXSARGS;
+    for (Stack_off_t i = 0; i < items; ++i) {
+        HV *fields = S_async_task_fields(aTHX_ sv_mortalcopy(ST(i)));
+        if (!hv_existss(fields, "state"))
+            PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+    }
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_publish_collection)
+{
+    dXSARGS;
+    bool published;
+    if (items != 3 || SvMAGICAL(ST(1)) || !SvIOK(ST(1))
+        || (SvIV(ST(1)) != 2 && SvIV(ST(1)) != 3))
+        croak_xs_usage(cv, "task, terminal state, value");
+    (void)S_async_task_fields(aTHX_ ST(0));
+    published = S_task_publish(aTHX_ cv, ST(0), SvIV(ST(1)), ST(2),
+                               NULL, NULL, NULL, TRUE);
+    ST(0) = boolSV(published);
+    XSRETURN(1);
+}
+
+static AV *
+S_task_collection_array(pTHX_ HV *fields, const char *name, I32 length)
+{
+    SV **slot = hv_fetch(fields, name, length, 0);
+    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
+        || SvREADONLY(SvRV(*slot)))
+        return NULL;
+    return MUTABLE_AV(SvRV(*slot));
+}
+
+/* Queue ownership and its activation marker must agree even if a signal
+ * throws as soon as we return to Perl. Allocate first, then publish both
+ * without running Perl or allocating memory. */
+static XS(S_task_queue_collection)
+{
+    dXSARGS;
+    HV *fields, *data, *scheduler;
+    AV *ready, *record;
+    SV **slot, *state, *activated, *queued, *notice;
+    const char *usage = "task, collection";
+    if (items != 2)
+        croak_xs_usage(cv, usage);
+    fields = S_async_task_fields(aTHX_ ST(0));
+    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("collection"));
+    if (!data || !SvROK(ST(1)) || SvRV(ST(1)) != MUTABLE_SV(data))
+        XSRETURN_EMPTY;
+    slot = hv_fetchs(fields, "state", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot))
+        croak_xs_usage(cv, usage);
+    state = *slot;
+    slot = hv_fetchs(data, "activated", 1);
+    activated = *slot;
+    if (SvMAGICAL(activated) || SvREADONLY(activated) || SvROK(activated))
+        croak_xs_usage(cv, usage);
+    if (SvIV(state) >= 2 || SvTRUE(activated))
+        XSRETURN_EMPTY;
+    slot = hv_fetchs(fields, "queued", 1);
+    queued = *slot;
+    if (SvMAGICAL(queued) || SvREADONLY(queued) || SvROK(queued))
+        croak_xs_usage(cv, usage);
+    SvUPGRADE(activated, SVt_IV);
+    SvUPGRADE(queued, SVt_IV);
+    {
+        SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
+        if (!active || !SvROK(active) || SvTYPE(SvRV(active)) != SVt_PVHV)
+            croak_xs_usage(cv, usage);
+        scheduler = MUTABLE_HV(SvRV(active));
+    }
+    ready = S_task_collection_array(aTHX_ scheduler, STR_WITH_LEN("ready"));
+    if (!ready)
+        croak_xs_usage(cv, usage);
+    record = newAV();
+    notice = sv_2mortal(newRV_noinc(MUTABLE_SV(record)));
+    av_push(record, newRV_inc(MUTABLE_SV(fields)));
+    av_push(record, newSVpvs("collection"));
+    av_extend(ready, AvFILLp(ready) + 1);
+    (void)SvIOK_only(activated);
+    SvIV_set(activated, 1);
+    (void)SvIOK_only(queued);
+    SvIV_set(queued, 1);
+    av_push(ready, SvREFCNT_inc(notice));
+    XSRETURN_EMPTY;
+}
+
+/* Admission belongs to the live collection. Once admitted, an input is
+ * borrowed work owned by the run, and cancelling the collection does not
+ * revoke it. Neither weak queue can be left half-installed by a signal. */
+static XS(S_task_subscribe_collection)
+{
+    dXSARGS;
+    HV *fields, *data, *source, *node;
+    AV *nodes, *waiters = NULL;
+    SV **slot, *state, *subscription, *weak_notice = NULL;
+    const char *usage = "task, collection, input, index";
+    if (items != 4 || SvMAGICAL(ST(3)) || !SvIOK(ST(3)))
+        croak_xs_usage(cv, usage);
+    fields = S_async_task_fields(aTHX_ ST(0));
+    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("collection"));
+    if (!data || !SvROK(ST(1)) || SvRV(ST(1)) != MUTABLE_SV(data))
+        XSRETURN_UNDEF;
+    slot = hv_fetchs(fields, "state", 0);
+    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot))
+        croak_xs_usage(cv, usage);
+    state = *slot;
+    if (SvIV(state) >= 2)
+        XSRETURN_UNDEF;
+    source = S_async_task_fields(aTHX_ ST(2));
+    nodes = S_task_collection_array(aTHX_ data, STR_WITH_LEN("nodes"));
+    slot = hv_fetchs(source, "state", 0);
+    if (!nodes || !slot || SvMAGICAL(*slot) || !SvIOK(*slot))
+        croak_xs_usage(cv, usage);
+    if (SvIV(*slot) < 2) {
+        waiters = S_task_collection_array(aTHX_ source, STR_WITH_LEN("waiters"));
+        if (!waiters)
+            croak_xs_usage(cv, usage);
+        /* Terminal owners can disappear before Perl compacts their queues.
+         * Trim dead trailing weak slots here, so repeated abandoned
+         * collections do not accumulate an unbounded empty suffix. */
+        while (AvFILLp(waiters) >= 0) {
+            SV **last = av_fetch(waiters, AvFILLp(waiters), 0);
+            if (last && SvOK(*last))
+                break;
+            sv_2mortal(av_pop(waiters));
+        }
+    }
+    node = newHV();
+    subscription = sv_2mortal(newRV_noinc(MUTABLE_SV(node)));
+    (void)hv_stores(node, "state", S_task_new_identity(aTHX_ 0));
+    (void)hv_stores(node, "index", S_task_new_identity(aTHX_ SvUV(ST(3))));
+    {
+        SV *owner = newRV_inc(MUTABLE_SV(fields));
+        SV *dependency = newRV_inc(MUTABLE_SV(source));
+        sv_rvweaken(owner);
+        sv_rvweaken(dependency);
+        (void)hv_stores(node, "collection_owner", owner);
+        (void)hv_stores(node, "dependency", dependency);
+    }
+    av_extend(nodes, AvFILLp(nodes) + 1);
+    if (waiters) {
+        weak_notice = sv_mortalcopy(subscription);
+        sv_rvweaken(weak_notice);
+        av_extend(waiters, AvFILLp(waiters) + 1);
+    }
+    av_push(nodes, SvREFCNT_inc(subscription));
+    if (waiters)
+        av_push(waiters, SvREFCNT_inc(weak_notice));
+    ST(0) = subscription;
+    XSRETURN(1);
+}
+
+static bool
+S_task_publish_deferred(pTHX_ CV *cv, SV *resolver, IV outcome, SV *input)
+{
+    HV *owner;
+    SV **slot, *task;
+    const char *usage = "resolver, terminal state, value";
+
+    if (!SvROK(resolver) || SvTYPE(SvRV(resolver)) != SVt_PVHV
+        || (SvMAGICAL(SvRV(resolver))
+            && !S_task_identity_magic_only(aTHX_ SvRV(resolver)))
+        || (outcome != 2 && outcome != 3))
+        croak_xs_usage(cv, usage);
+    owner = MUTABLE_HV(SvRV(resolver));
+    slot = hv_fetchs(owner, "task", 0);
+    if (!slot)
+        return FALSE;
+    task = sv_mortalcopy(*slot);
+    return S_task_publish(aTHX_ cv, task, outcome, input, owner, NULL, NULL, FALSE);
+}
+
+/* A weak anchor identifies the last future timer in a previous ordered
+ * scan. Refetch the entry: compaction moves entries, and a different task
+ * may reuse a cancelled task's address. Return undef for a full scan, zero
+ * for an empty suffix, or the ID of the single later registration. */
+static XS(S_task_timer_after)
+{
+    dXSARGS;
+    HV *timers;
+    SV **slot;
+    HE *anchor;
+    UV result = 0;
+    U32 index, limit;
+
+    if (items != 3)
+        croak_xs_usage(cv, "timers, anchor, id");
+    if ((PL_signals & PERL_SIGNALS_UNSAFE_FLAG) || !SvROK(ST(0))
+        || SvTYPE(SvRV(ST(0))) != SVt_PVHV || !SvROK(ST(1))
+        || !SvOK(ST(2)) || SvROK(ST(2)) || SvGMAGICAL(ST(2)))
+        XSRETURN_UNDEF;
+    timers = MUTABLE_HV(SvRV(ST(0)));
+    if (SvMAGICAL(timers) || HvIS_LINEAR(timers))
+        XSRETURN_UNDEF;
+    anchor = hv_fetch_ent(timers, ST(2), 0, 0);
+    if (!anchor)
+        XSRETURN_UNDEF;
+    slot = &HeVAL(anchor);
+    if (SvGMAGICAL(*slot) || !SvROK(*slot) || SvRV(*slot) != SvRV(ST(1))
+        || !HvENTRY_INDEX(timers, slot, index))
+        XSRETURN_UNDEF;
+    limit = HvENTRY_LIMIT(timers);
+    /* A formerly large registry can have many vacant positions. Spend no
+     * more suffix probes than there are live timers before falling back. */
+    if (limit - index - 1 > HvUSEDKEYS(timers))
+        XSRETURN_UNDEF;
+    for (++index; index < limit; ++index) {
+        HE *entry = HvENTRY_FIRST(timers, index);
+        if (!entry || HeVAL(entry) == &PL_sv_placeholder)
+            continue;
+        if (result || SvGMAGICAL(HeVAL(entry)) || !SvROK(HeVAL(entry)))
+            XSRETURN_UNDEF;
+        result = PTR2UV(SvRV(HeVAL(entry)));
+    }
+    XSRETURN_UV(result);
+}
+
+static XS(S_task_resolver_publish)
+{
+    dXSARGS;
+    bool published;
+    if (items != 3 || SvMAGICAL(ST(1)) || !SvIOK(ST(1)))
+        croak_xs_usage(cv, "resolver, terminal state, value");
+    published = S_task_publish_deferred(aTHX_ cv, ST(0), SvIV(ST(1)), ST(2));
+    ST(0) = boolSV(published);
+    XSRETURN(1);
+}
+
+static XS(S_task_resolver_destroy)
+{
+    dXSARGS;
+    SV **abandonment;
+    dSAVE_ERRNO;
+    if (items != 1 || PL_phase == PERL_PHASE_DESTRUCT
+        || !SvROK(ST(0)) || SvTYPE(SvRV(ST(0))) != SVt_PVHV)
+        XSRETURN_EMPTY;
+    abandonment = hv_fetchs(MUTABLE_HV(SvRV(ST(0))), "abandonment", 0);
+    if (abandonment)
+        (void)S_task_publish_deferred(aTHX_ cv, ST(0), 3, *abandonment);
+    RESTORE_ERRNO;
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_cancel_deferred)
+{
+    dXSARGS;
+    HV *owner;
+    SV *resolver;
+    if (items != 2)
+        croak_xs_usage(cv, "task, exception");
+    owner = newHV();
+    resolver = sv_2mortal(newRV_noinc(MUTABLE_SV(owner)));
+    (void)hv_stores(owner, "task", newSVsv(ST(0)));
+    (void)S_task_publish_deferred(aTHX_ cv, resolver, 3, ST(1));
+    XSRETURN_EMPTY;
+}
+
+static XS(S_task_propagate)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "exception");
+    Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(ST(0)));
+}
+
 void
 Perl_boot_core_generator(pTHX)
 {
     PERL_ARGS_ASSERT_BOOT_CORE_GENERATOR;
+    newXS_flags("XPerl::Task::_timer_after", S_task_timer_after, __FILE__, "$$$", 0);
+    newXS_flags("XPerl::Task::_step", S_async_step, __FILE__, "$$$$;$$", 0);
+    newXS_flags("XPerl::Task::_claim", S_async_claim, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_close", S_async_close, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::Resolver::_publish", S_task_resolver_publish,
+                __FILE__, "$$$", 0);
+    newXS_flags("XPerl::Task::Resolver::DESTROY", S_task_resolver_destroy,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_cancel_deferred", S_task_cancel_deferred,
+                __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_channel_enroll", S_task_channel_enroll,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_channel_reserve", S_task_channel_reserve,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_channel_close", S_task_channel_close,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_channel_pump_one", S_task_channel_pump_one,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_channel_pump_finish", S_task_channel_pump_finish,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_channel_cancel", S_task_channel_cancel,
+                __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_group_admit", S_task_group_admit,
+                __FILE__, "$$$", 0);
+    newXS_flags("XPerl::Task::_group_publish", S_task_group_publish,
+                __FILE__, "$$$", 0);
+    newXS_flags("XPerl::Task::_group_queue", S_task_group_queue,
+                __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_group_stop", S_task_group_stop,
+                __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_propagate", S_task_propagate, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_validate_inputs", S_task_validate_inputs,
+                __FILE__, NULL, 0);
+    newXS_flags("XPerl::Task::_publish_collection", S_task_publish_collection,
+                __FILE__, "$$$", 0);
+    newXS_flags("XPerl::Task::_queue_collection", S_task_queue_collection,
+                __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_subscribe_collection", S_task_subscribe_collection,
+                __FILE__, "$$$$", 0);
+    newXS_flags("XPerl::_Fiber::CLONE_SKIP", XS_generator_clone_skip, __FILE__, "$", 0);
+    newXS_flags("XPerl::_Relay::CLONE_SKIP", XS_generator_clone_skip, __FILE__, "$", 0);
     newXS_flags("iterator::new", &XS_iterator_new,
                 __FILE__, "$", 0);
     newXS_flags("iterator::state", &XS_iterator_state,
@@ -1166,10 +3331,11 @@ S_generator_unwind(pTHX_ PERL_GENERATOR *generator, JMPENV *env)
     process_state_save(&generator->process);
 }
 
-void
-Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
+static void
+S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
 {
     PERL_PROCESS_STATE caller_state;
+    SV *caller_matches = NULL;
     AV * volatile cleanup_errors = NULL;
     volatile bool exiting = FALSE;
 
@@ -1195,11 +3361,15 @@ Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
             int ret;
             dJMPENV;
 
+            caller_matches = S_execution_matches_prepare(aTHX_ TRUE);
+            S_execution_matches_park(aTHX_ caller_matches);
             process_state_save(&caller_state);
             if (generator->stack_detached)
                 S_generator_attach_stackinfo(aTHX_ generator);
             S_generator_install_pads(aTHX_ generator);
             process_state_restore(&generator->process);
+            if (generator->match_state)
+                S_execution_matches_restore(aTHX_ generator->match_state);
             const bool bindings_valid = local_bindings_validate(
                 generator->local_bindings, &generator->process,
                 generator->environment.rsgv);
@@ -1222,6 +3392,7 @@ Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
                 S_generator_restore_pads(aTHX_ generator);
                 S_generator_swap_environment(aTHX_ generator, FALSE);
                 process_state_restore(&caller_state);
+                S_execution_matches_restore(aTHX_ caller_matches);
                 PL_runops_boundary_hook = old_hook;
                 PL_runops_boundary_data = old_data;
                 PL_restartjmpenv = old_restartjmpenv;
@@ -1230,7 +3401,7 @@ Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
             if (ret == 3) {
                 SV * const error = SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV;
                 if (!cleanup_errors)
-                    cleanup_errors = newAV();
+                    cleanup_errors = errors ? errors : newAV();
                 av_push(cleanup_errors, newSVsv(error));
             }
             S_generator_unwind(aTHX_ generator, &cur_env);
@@ -1239,6 +3410,7 @@ Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
             S_generator_restore_pads(aTHX_ generator);
             S_generator_swap_environment(aTHX_ generator, FALSE);
             process_state_restore(&caller_state);
+            S_execution_matches_restore(aTHX_ caller_matches);
             PL_runops_boundary_hook = old_hook;
             PL_runops_boundary_data = old_data;
             PL_restartjmpenv = old_restartjmpenv;
@@ -1264,14 +3436,23 @@ Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
     cophh_free(generator->environment.hints_hash);
     SvREFCNT_dec(generator->error);
     SvREFCNT_dec((SV *)generator->initial_args);
+    SvREFCNT_dec(generator->resume_exception);
     SvREFCNT_dec((SV *)generator->resume_args);
     SvREFCNT_dec((SV *)generator->result);
+    SvREFCNT_dec(generator->match_state);
+    SvREFCNT_dec(MUTABLE_SV(generator->callsite));
     SvREFCNT_dec((SV *)generator->body);
     Safefree(generator);
-    if (cleanup_errors)
+    if (cleanup_errors && !errors)
         S_generator_defer_cleanup_errors(aTHX_ cleanup_errors);
     if (exiting)
         my_exit_jump();
+}
+
+void
+Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
+{
+    S_generator_free(aTHX_ generator, NULL);
 }
 
 static void
@@ -1350,9 +3531,160 @@ typedef struct generator_run {
     PERL_GENERATOR *generator;
     JMPENV *env;
     PERL_SI *stackinfo;
+    OP relay_invoke;
 } GENERATOR_RUN;
 
+AV *
+Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
+{
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    PERL_GENERATOR *generator;
+    I32 i;
+    PERL_ARGS_ASSERT_ASYNC_MULTISUB_CALLSITE;
+    if (PL_runops_boundary_hook || !cx || CxTYPE(cx) != CXt_SUB
+        || !cx->blk_sub.cv || !CvASYNC(cx->blk_sub.cv) || !CvMULTISUB(cx->blk_sub.cv))
+        return NULL;
+    if (!run || !(generator = run->generator)
+        || generator->magic != PERL_GENERATOR_MAGIC || !generator->callsite
+        || cx->blk_sub.cv != generator->body
+        || !run->stackinfo)
+        return NULL;
+    /* A synchronous call inside the selected clause keeps its own caller
+     * location, including a direct recursive call to the raw body. */
+    for (i = 0; i <= run->stackinfo->si_cxix; ++i) {
+        PERL_CONTEXT * const frame = &run->stackinfo->si_cxstack[i];
+        if (CxTYPE(frame) == CXt_SUB)
+            return frame == cx ? generator->callsite : NULL;
+    }
+    return NULL;
+}
+
 static int S_generator_boundary(pTHX_ OP *nextop, void *data);
+
+/* Enter the relay as ordinary Perl on the task's stack. Calling it from
+ * the generator XSUB would leave a native frame across an awaited result.
+ * The copied call op supplies explicit arguments for bare ampersand calls
+ * without changing the caller's optree. Its return op is the original one.
+ * Code references to cede hand off before entering their native XSUB. */
+static OP *
+S_async_entersub(pTHX_ GENERATOR_RUN *run)
+{
+    OP * const original = PL_op;
+    CV *relay;
+    SV *callee = *PL_stack_sp;
+    if (!callee)
+        return original->op_ppaddr(aTHX);
+    if (SvGMAGICAL(callee)) {
+        rpp_replace_1_1_NN(sv_mortalcopy(callee));
+        callee = *PL_stack_sp;
+    }
+    if (SvROK(callee) && SvAMAGIC(callee)) {
+        SV *resolved = amagic_deref_call(callee, to_cv_amg);
+        if (resolved != callee) {
+            rpp_replace_1_1_NN(sv_mortalcopy(resolved));
+            callee = *PL_stack_sp;
+        }
+    }
+    {
+        SV *target = SvROK(callee) ? SvRV(callee) : callee;
+        if (SvTYPE(target) == SVt_PVCV
+            && CvISXSUB(MUTABLE_CV(target))
+            && CvXSUBANY(MUTABLE_CV(target)).any_i32 == OP_CEDE
+            && target == MUTABLE_SV(get_cv("builtin::cede", 0))) {
+            const Stack_off_t mark = TOPMARK;
+            const bool hasargs = original->op_flags & OPf_STACKED;
+            if (PL_stack_sp != PL_stack_base + mark + 1
+                || (!hasargs && GvAV(PL_defgv) && AvFILL(GvAV(PL_defgv)) >= 0))
+                croak_xs_usage(MUTABLE_CV(target), "");
+            (void)POPMARK;
+            rpp_popfree_1();
+            return async_cede(run->generator);
+        }
+    }
+    if (!S_iterator_is_generator(aTHX_ callee))
+        return original->op_ppaddr(aTHX);
+    relay = get_cv("XPerl::Task::_generator_call", 0);
+    if (!relay)
+        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+    rpp_replace_1_1_NN(sv_mortalcopy(callee));
+    if (original->op_flags & OPf_STACKED) {
+        const Stack_off_t mark = TOPMARK;
+        const SSize_t count = PL_stack_sp - (PL_stack_base + mark + 1);
+        SV *wrapper = *PL_stack_sp;
+        SV **first;
+        rpp_extend(1);
+        first = PL_stack_base + mark + 1;
+        Move(first, first + 1, count, SV *);
+        *first = wrapper;
+    }
+    else {
+        AV * const source = GvAV(PL_defgv);
+        const SSize_t count = source ? AvFILL(source) + 1 : 0;
+        SSize_t i;
+        rpp_extend(count + 1);
+        for (i = 0; i < count; ++i) {
+            SV **slot = av_fetch(source, i, 0);
+            rpp_xpush_1(slot ? *slot : &PL_sv_undef);
+        }
+    }
+    rpp_xpush_1(MUTABLE_SV(relay));
+    run->relay_invoke = *original;
+    run->relay_invoke.op_flags |= OPf_STACKED;
+    PL_op = &run->relay_invoke;
+    return PL_op->op_ppaddr(aTHX);
+}
+
+/* Pull on the task's Perl stack, then revisit the iterator op to bind its
+ * result. The loop owns the pending value through suspension and unwind. */
+static OP *
+S_async_iter(pTHX_ GENERATOR_RUN *run)
+{
+    OP * const original = PL_op;
+    PERL_CONTEXT *cx = CX_CUR();
+    AV *values;
+    CV *relay;
+    if (original->op_ppaddr != Perl_pp_iter || !CxFOREACH(cx)
+        || !cx->blk_loop.iter_source || cx->blk_loop.iter_async_values
+        || !is_iter_adapter(cx->blk_loop.iter_source))
+        return original->op_ppaddr(aTHX);
+    relay = get_cv("XPerl::Task::_iter_next", 0);
+    if (!relay)
+        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+    values = newAV();
+    cx->blk_loop.iter_async_values = values;
+    PUSHMARK(PL_stack_sp);
+    rpp_xpush_1(cx->blk_loop.iter_source);
+    rpp_xpush_1(sv_2mortal(newRV_inc(MUTABLE_SV(values))));
+    rpp_xpush_1(MUTABLE_SV(relay));
+    Zero(&run->relay_invoke, 1, OP);
+    run->relay_invoke.op_type = OP_ENTERSUB;
+    run->relay_invoke.op_ppaddr = PL_ppaddr[OP_ENTERSUB];
+    run->relay_invoke.op_flags = OPf_STACKED | OPf_WANT_VOID;
+    run->relay_invoke.op_next = original;
+    PL_op = &run->relay_invoke;
+    return PL_op->op_ppaddr(aTHX);
+}
+
+/* This dispatcher is used only while explicitly driving a suspendable task
+ * or a generator adapter. Ordinary opcode dispatch and ordinary generator
+ * execution do not test for await. Nested native callbacks enter a different
+ * dispatcher, so they cannot inherit this permission. */
+static void
+S_async_runops(pTHX_ GENERATOR_RUN *run)
+{
+    OP *op = PL_op;
+    PERL_DTRACE_PROBE_OP(op);
+    while ((PL_op = op = op->op_type == OP_AWAIT
+            ? async_await(run->generator)
+            : op->op_type == OP_CEDE ? async_cede(run->generator)
+            : op->op_type == OP_ENTERSUB ? S_async_entersub(aTHX_ run)
+            : op->op_type == OP_ITER ? S_async_iter(aTHX_ run)
+            : op->op_ppaddr(aTHX))) {
+        PERL_DTRACE_PROBE_OP(op);
+        S_generator_boundary(aTHX_ op, run);
+    }
+    S_generator_boundary(aTHX_ NULL, run);
+}
 
 void
 Perl_generator_mark_return(pTHX)
@@ -1568,6 +3900,57 @@ Perl_generator_capture(pTHX_ PERL_GENERATOR *generator, SV *value)
     generator->state = PERL_GENERATOR_YIELDED;
 }
 
+/* Ceding has no recipient for a value. It parks the Perl stack
+ * just like await, but asks the driver to requeue this task directly. Only
+ * the owning dispatcher can authorize it: a nested C caller cannot park. */
+OP *
+Perl_async_cede(pTHX_ PERL_GENERATOR *owner)
+{
+    PERL_ARGS_ASSERT_ASYNC_CEDE;
+    if (!owner)
+        PERL_THROW_ERROR_ASYNC_CEDE_OUTSIDE_TASK();
+    if (!owner->await_allowed)
+        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+    generator_yield_values(PL_stack_sp + 1, 0);
+    owner->ceding = TRUE;
+    return PL_op->op_next;
+}
+
+OP *
+Perl_async_await(pTHX_ PERL_GENERATOR *owner)
+{
+    SV *task = sv_mortalcopy(*PL_stack_sp);
+    HV *fields;
+    SV **state, **value;
+    PERL_ARGS_ASSERT_ASYNC_AWAIT;
+    fields = S_async_task_fields(aTHX_ task);
+    state = hv_fetchs(fields, "state", 0);
+    if (!state)
+        PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+    if (SvIV(*state) == 2) {
+        value = hv_fetchs(fields, "value", 0);
+        rpp_replace_1_1_NN(sv_mortalcopy(value ? *value : &PL_sv_undef));
+        return PL_op->op_next;
+    }
+    if (SvIV(*state) == 3) {
+        value = hv_fetchs(fields, "error", 0);
+        if (!value)
+            PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(*value));
+    }
+    /* Only the owning dispatcher calls this entry with an owner. A nested
+     * runloop entered by XS, sort or regex code uses pp_await instead. It
+     * cannot leave its native caller suspended, even on the same Perl stack. */
+    if (!owner)
+        PERL_THROW_ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED();
+    if (!owner->await_allowed)
+        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+    generator_yield_values(&task, 1);
+    owner->awaiting = TRUE;
+    rpp_popfree_1();
+    return PL_op->op_next;
+}
+
 static void
 S_generator_push_resume_result(pTHX_ PERL_GENERATOR *generator)
 {
@@ -1585,10 +3968,11 @@ S_generator_push_resume_result(pTHX_ PERL_GENERATOR *generator)
     }
 }
 
-int
-Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
+static int
+S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 {
     PERL_PROCESS_STATE caller_state;
+    SV *caller_matches;
     runops_boundary_proc_t old_hook = PL_runops_boundary_hook;
     void * const old_data = PL_runops_boundary_data;
     JMPENV * const caller_restartjmpenv = PL_restartjmpenv;
@@ -1596,7 +3980,7 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
     volatile bool default_variables_swapped = FALSE;
     volatile bool exiting = FALSE;
     AV * volatile exit_errors = NULL;
-    GENERATOR_RUN run = { generator, NULL, NULL };
+    GENERATOR_RUN run = { generator, NULL, NULL, {0} };
     int ret;
     I32 caller_save;
 
@@ -1625,7 +4009,6 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
     if (new_generator) {
         if (generator->initial_args)
             PERL_THROW_ERROR_ITERATOR_GENERATOR_ALREADY_INVOKED();
-        generator->initial_args = (AV *)SvREFCNT_inc(args);
     }
     else {
         AV *old_args = generator->resume_args;
@@ -1636,23 +4019,32 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
         if (!local_bindings_validate(generator->local_bindings,
                                     &generator->process, generator->environment.rsgv))
             PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE();
-        generator->resume_args = (AV *)SvREFCNT_inc(args);
     }
+    caller_matches = S_execution_matches_prepare(aTHX_ TRUE);
+    if (new_generator)
+        generator->initial_args = (AV *)SvREFCNT_inc(args);
+    else
+        generator->resume_args = (AV *)SvREFCNT_inc(args);
     LEAVE_SCOPE(caller_save);
 
+    S_execution_matches_park(aTHX_ caller_matches);
     process_state_save(&caller_state);
     generator->invoke.op_flags = OPf_STACKED
-        | (GIMME_V == G_LIST ? OPf_WANT_LIST
-           : GIMME_V == G_VOID ? OPf_WANT_VOID : OPf_WANT_SCALAR);
+        | (context == G_LIST ? OPf_WANT_LIST
+           : context == G_VOID ? OPf_WANT_VOID : OPf_WANT_SCALAR);
     generator->captured = FALSE;
     generator->yield_pending = FALSE;
     generator->explicit_return = FALSE;
+    generator->awaiting = FALSE;
+    generator->ceding = FALSE;
     generator->state = PERL_GENERATOR_RUNNING;
     if (generator->stack_pushed) {
         if (generator->stack_detached)
             S_generator_attach_stackinfo(aTHX_ generator);
         S_generator_install_pads(aTHX_ generator);
         process_state_restore(&generator->process);
+        if (generator->match_state)
+            S_execution_matches_restore(aTHX_ generator->match_state);
     }
     /* Native callbacks can run another loop on this same Perl stack. Their
      * return is not completion of the generator. Only its owning loop gets
@@ -1693,6 +4085,11 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
              * Do not save an unowned pointer to the initial caller's pad. */
             PL_comppad = NULL;
             PL_curpad = NULL;
+            /* A new execution has no previous match. Inheriting a caller's
+             * opcode would leave a dangling pointer if that caller returns
+             * while this execution is suspended. */
+            PL_curpm = NULL;
+            PL_curpm_under = NULL;
             S_generator_swap_environment(aTHX_ generator, TRUE);
             default_variables_swapped = TRUE;
             PL_in_eval = 0;
@@ -1718,11 +4115,19 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
             S_generator_swap_environment(aTHX_ generator, TRUE);
             default_variables_swapped = TRUE;
             local_bindings_resume(generator->local_bindings, PL_savestack);
+            if (generator->resume_exception) {
+                SV * const error = generator->resume_exception;
+                generator->resume_exception = NULL;
+                Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
+            }
             S_generator_push_resume_result(aTHX_ generator);
         }
     run_execution:
         run.stackinfo = PL_curstackinfo;
-        S_runops_with_hook(aTHX_ S_generator_boundary, &run);
+        if (generator->await_allowed)
+            S_async_runops(aTHX_ &run);
+        else
+            S_runops_with_hook(aTHX_ S_generator_boundary, &run);
         break;
     case 2:
         exiting = TRUE;
@@ -1740,6 +4145,7 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
         if (default_variables_swapped)
             S_generator_swap_environment(aTHX_ generator, FALSE);
         process_state_restore(&caller_state);
+        S_execution_matches_restore(aTHX_ caller_matches);
         PL_runops_boundary_hook = old_hook;
         PL_runops_boundary_data = old_data;
         PL_restartjmpenv = caller_restartjmpenv;
@@ -1776,6 +4182,9 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
             cophh_free(generator->environment.hints_hash);
             generator->environment.hints_hash = NULL;
             RELEASE_FIELD(error);
+            RELEASE_FIELD(resume_exception);
+            RELEASE_FIELD(match_state);
+            RELEASE_FIELD(callsite);
             RELEASE_FIELD(body);
 #undef RELEASE_FIELD
             LEAVE_SCOPE(floor);
@@ -1802,6 +4211,8 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
                 AV * const values = generator->values;
                 generator->yield_pending = FALSE;
                 generator->value = NULL;
+                generator->awaiting = FALSE;
+                generator->ceding = FALSE;
                 generator->values = NULL;
                 if (value)
                     sv_2mortal(value);
@@ -1814,6 +4225,8 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
             goto run_execution;
         }
         generator->state = PERL_GENERATOR_FAILED;
+        generator->awaiting = FALSE;
+        generator->ceding = FALSE;
         generator->eval_active = FALSE;
         SvREFCNT_dec(generator->error);
         generator->error = newSVsv(SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
@@ -1833,6 +4246,7 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
         if (default_variables_swapped)
             S_generator_swap_environment(aTHX_ generator, FALSE);
         process_state_restore(&caller_state);
+        S_execution_matches_restore(aTHX_ caller_matches);
         S_generator_free_pads(aTHX_ generator);
         PL_restartjmpenv = PL_top_env;
         {
@@ -1862,8 +4276,15 @@ Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
     if (default_variables_swapped)
         S_generator_swap_environment(aTHX_ generator, FALSE);
     process_state_restore(&caller_state);
+    S_execution_matches_restore(aTHX_ caller_matches);
     PL_restartjmpenv = caller_restartjmpenv;
     return generator->state == PERL_GENERATOR_YIELDED ? 1 : 0;
+}
+
+int
+Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
+{
+    return S_generator_resume(aTHX_ generator, args, GIMME_V);
 }
 
 static int
