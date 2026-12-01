@@ -1,0 +1,427 @@
+#!./perl
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_without_dynamic_extension('XPerl/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+    require XPerl::IO::UV;
+    skip_all('native libuv backend unavailable') unless XPerl::IO::UV::_available();
+}
+use v5.40;
+use async;
+use XPerl::IO;
+use IO::Handle;
+use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
+use Errno qw(EAGAIN EWOULDBLOCK EPIPE EMFILE ENFILE ENOMEM);
+use POSIX ();
+no warnings qw(experimental::builtin redefine);
+
+alarm 60;
+
+fresh_perl_is(<<'PERL', 'lazy', {}, 'a timer-only run does not load the native backend');
+use async;
+no warnings 'experimental::builtin';
+run(XPerl::Task->delay(0));
+print exists $INC{'XPerl/IO/UV.pm'} ? 'loaded' : 'lazy';
+PERL
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 3);
+        await XPerl::Task->delay(0);
+        isa_ok($XPerl::Task::SCHEDULER->{backend}, 'XPerl::Task::Backend::Libuv');
+        await XPerl::IO->write_all($writer, 'abc');
+        return await $read;
+    };
+    is(run($root->()), 'abc', 'public I/O selects libuv without a backend override');
+    ok(!exists $INC{'IO/Poll.pm'}, 'native public I/O does not load IO::Poll');
+}
+
+{
+    socketpair(my $socket, my $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+    open my $alias, '+<&', $socket or die $!;
+    my $root = async sub () {
+        my $one = XPerl::Task::_io_wait($socket, 1, undef, 'closed', undef);
+        my $two = XPerl::Task::_io_wait($alias, 1, undef, 'closed', undef);
+        my $writable = XPerl::Task::_io_wait($socket, 2, undef, 'closed', undef);
+        is(XPerl::IO::UV::_stats()->[6], 1, 'socket aliases share one native watch');
+        await $writable;
+        ok(!$one->completed && !$two->completed, 'writability does not finish read subscriptions');
+        $one->cancel;
+        CORE::syswrite($peer, 'x') // die $!;
+        await $two;
+        CORE::sysread($socket, my $bytes, 1) // die $!;
+        return $bytes;
+    };
+    is(run($root->()), 'x', 'cancelling one alias preserves another subscription');
+}
+
+{
+    socketpair(my $socket, my $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+    defined $socket->blocking(0) or die $!;
+    my @aliases;
+    for (1..4) {
+        open my $alias, '<&', $socket or die $!;
+        push @aliases, $alias;
+    }
+    my $filled = 0;
+    for my $block ('p' x 8192, 'p') {
+        while (defined(my $count = CORE::syswrite($socket, $block))) {
+            $filled += $count;
+        }
+        die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+    }
+    my $drain = sub () {
+        my $remaining = $filled;
+        while ($remaining) {
+            my $count = CORE::sysread($peer, my $bytes, $remaining);
+            die 'short socket prefill' unless $count;
+            $remaining -= $count;
+        }
+    };
+    my $root = async sub () {
+        my @reads = map { XPerl::IO->read($_, 1) } @aliases;
+        my $write = XPerl::IO->write($socket, 'x');
+        await XPerl::Task->delay(0);
+        is(scalar(grep { $_->state eq 'waiting' } (@reads, $write)), 1 + @aliases,
+            'public reads on duplicated handles park alongside the blocked writer');
+        is(XPerl::IO::UV::_stats()->[6], 1, 'the public operations share one socket watch');
+        $drain->();
+        is(await $write, 1, 'draining the peer wakes the public writer');
+        is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@aliases),
+            'opposite-direction public reads remain parked');
+    };
+    run($root->());
+    CORE::sysread($peer, my $byte, 1) == 1 or die $!;
+    is($byte, 'x', 'the peer received the byte from the public write');
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    my $read;
+    my $wait = \&XPerl::Task::Backend::Libuv::wait;
+    local *XPerl::Task::Backend::Libuv::wait = sub ($self, $seconds) {
+        my $events = $wait->($self, $seconds);
+        $read->cancel if $read && $events && @$events;
+        return $events;
+    };
+    my $root = async sub () {
+        $read = XPerl::IO->read($reader, 3);
+        await XPerl::Task->delay(0);
+        CORE::syswrite($writer, 'abc') // die $!;
+        eval { await $read };
+        CORE::sysread($reader, my $bytes, 3) // die $!;
+        return $bytes;
+    };
+    is(run($root->()), 'abc', 'cancellation after notification leaves bytes for direct sysread');
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    $reader->blocking(0);
+    $writer->blocking(0);
+    my $block = 'x' x 65536;
+    1 while defined CORE::syswrite($writer, $block);
+    die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+    my $root = async sub () {
+        my $write = XPerl::IO->write($writer, 'z');
+        await XPerl::Task->delay(0);
+        $write->cancel;
+        return 1;
+    };
+    run($root->());
+    CORE::close($writer) or die $!;
+    my $count;
+    do { $count = CORE::sysread($reader, my $bytes, 65536) } while defined $count && $count;
+    is($count, 0, 'cancelling a watch permits peer EOF without another native pump');
+    run(XPerl::Task->delay(.001));
+    is(XPerl::IO::UV::_stats()->[6], 0, 'a later run retires closed watch storage');
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    my $reuse = POSIX::dup(fileno($reader));
+    die $! if $reuse < 0;
+    POSIX::close($reuse);
+    my ($next_reader, $next_writer);
+    my $root = async sub () {
+        my $watch = XPerl::Task::_io_wait($reader, 1, undef, 'closed', undef);
+        $watch->cancel;
+        pipe($next_reader, $next_writer) or die $!;
+        is(fileno($next_reader), $reuse, 'a cancelled watch releases its duplicate immediately');
+        XPerl::IO::UV::_pump(0);
+        CORE::syswrite($next_writer, 'n') // die $!;
+        CORE::sysread($next_reader, my $bytes, 1) // die $!;
+        return $bytes;
+    };
+    is(run($root->()), 'n', 'a late close callback does not close a reused descriptor');
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    my $root = async sub () {
+        my $write = XPerl::IO->write_all($writer, 'x' x (4 * 1024 * 1024));
+        await XPerl::Task->delay(0);
+        CORE::close($reader) or die $!;
+        eval { await $write };
+        return $@;
+    };
+    my $failure = run($root->());
+    is($failure->contents->[0]->code, 'ERROR_ASYNC_IO_SYSTEM_FAILURE',
+        'a poll error lets the public write report its syscall failure');
+    is(XPerl::IO::_details($failure)->{errno}, EPIPE, 'a broken pipe retains the actual errno');
+    ok(XPerl::IO::_details($failure)->{transferred} > 0,
+        'a broken pipe retains progress from before the failure');
+}
+
+SKIP: {
+    my (@readers, @writers, @duplicates);
+    my $capacity = 1;
+    for (1..160) {
+        my ($reader, $writer);
+        unless (pipe($reader, $writer)) {
+            die $! unless $! == EMFILE || $! == ENFILE;
+            $capacity = 0;
+            last;
+        }
+        # Reserve enough descriptors for the native watches as well.
+        my $duplicate = POSIX::dup(fileno($reader));
+        if (!defined $duplicate || $duplicate < 0) {
+            die $! unless $! == EMFILE || $! == ENFILE;
+            $capacity = 0;
+            last;
+        }
+        push @duplicates, $duplicate;
+        push @readers, $reader;
+        push @writers, $writer;
+    }
+    POSIX::close($_) for @duplicates;
+    skip('insufficient file descriptors for a large watch batch', 4) unless $capacity;
+    my $root = async sub () {
+        my @reads = map { XPerl::IO->read($_, 1) } @readers;
+        await XPerl::Task->delay(0);
+        is(scalar(grep { $_->failed } @reads), 0, 'public watches are not limited by the stream experiment');
+        is(scalar(keys %{$XPerl::Task::SCHEDULER->{io}}), scalar(@reads), 'all public reads retain their watches');
+        return 1;
+    };
+    ok(run($root->()), 'root completion cancels a large batch of public reads');
+    run(XPerl::Task->delay(.001));
+    is(XPerl::IO::UV::_stats()->[6], 0, 'large watch batches retire completely');
+}
+
+fresh_perl_is(<<'PERL', 'child:parent', {}, 'fork between runs leaves the parent native service intact');
+use async;
+no warnings 'experimental::builtin';
+use XPerl::IO;
+sub exchange {
+    pipe(my $r, my $w) or die $!;
+    my $body = async sub () {
+        my $read = XPerl::IO->read($r, 1);
+        await XPerl::Task->delay(0);
+        await XPerl::IO->write($w, 'x');
+        return await $read;
+    };
+    return run($body->());
+}
+exchange() eq 'x' or die;
+my $pid = fork // die $!;
+if (!$pid) {
+    alarm 5;
+    run(XPerl::Task->delay(.001));
+    exchange() eq 'x' or die;
+    print 'child:';
+    exit;
+}
+waitpid($pid, 0) == $pid && $? == 0 or die 'child failed';
+exchange() eq 'x' or die;
+print 'parent';
+PERL
+
+fresh_perl_is(<<'PERL', 'signal', {}, 'an idle native wait returns to Perl signal handlers');
+use async;
+no warnings 'experimental::builtin';
+use XPerl::IO;
+use Time::HiRes qw(ualarm);
+pipe(my $r, my $w) or die $!;
+my $read = XPerl::IO->read($r, 1);
+my $signalled;
+local $SIG{ALRM} = sub { $signalled = 1; $read->cancel };
+ualarm(50000);
+eval { run($read) };
+ualarm(0);
+print $signalled && $read->failed ? 'signal' : 'missed';
+PERL
+
+fresh_perl_is(<<'PERL', 'signal', {}, 'readiness waits do not consume an application SIGPIPE');
+use async;
+no warnings 'experimental::builtin';
+use XPerl::IO;
+use Time::HiRes qw(usleep);
+use POSIX ();
+pipe(my $r, my $w) or die $!;
+my $read = XPerl::IO->read($r, 1);
+my $signalled;
+local $SIG{PIPE} = sub { $signalled = 1; $read->cancel };
+my $parent = $$;
+my $pid = fork // die $!;
+if (!$pid) {
+    usleep(50000);
+    kill 'PIPE', $parent;
+    POSIX::_exit(0);
+}
+eval { run($read) };
+waitpid($pid, 0);
+print $signalled && $read->failed ? 'signal' : 'missed';
+PERL
+
+fresh_perl_is(<<'PERL', 'awake', {}, 'a cancellation at native wait entry cannot lose its wakeup');
+use async;
+no warnings qw(experimental::builtin redefine);
+use XPerl::IO;
+use XPerl::Task::Backend::Libuv;
+use Time::HiRes qw(ualarm);
+pipe(my $r, my $w) or die $!;
+my ($pending, $read, $injected, $rescued);
+my $wait = \&XPerl::Task::Backend::Libuv::_wait_events;
+local *XPerl::Task::Backend::Libuv::_wait_events = sub (@arguments) {
+    unless ($injected++) { $pending->cancel }
+    return $wait->(@arguments);
+};
+local $SIG{ALRM} = sub { $rescued = 1; $read->cancel };
+ualarm(200000);
+my $root = async sub () {
+    $pending = XPerl::Task::_pending();
+    $read = XPerl::IO->read($r, 1);
+    await $pending;
+};
+eval { run($root->()) };
+ualarm(0);
+print $injected && !$rescued ? 'awake' : 'lost';
+PERL
+
+fresh_perl_is(<<'PERL', 'awake', {}, 'root cancellation before poll entry cannot leave the driver asleep');
+use async;
+no warnings qw(experimental::builtin redefine);
+use XPerl::IO;
+use Time::HiRes qw(ualarm);
+pipe(my $r, my $w) or die $!;
+my ($root, $read, $injected, $rescued);
+my $poll = \&XPerl::Task::_poll_io;
+local *XPerl::Task::_poll_io = sub ($timeout, @rest) {
+    if (!defined $timeout && !$injected++) { $root->cancel }
+    return $poll->($timeout, @rest);
+};
+local $SIG{ALRM} = sub { $rescued = 1; $read->cancel };
+ualarm(200000);
+$root = (async sub () {
+    my $pending = XPerl::Task::_pending();
+    $read = XPerl::IO->read($r, 1);
+    await $pending;
+})->();
+eval { run($root) };
+ualarm(0);
+print $injected && !$rescued ? 'awake' : 'lost';
+PERL
+
+fresh_perl_is(<<'PERL', 'expired', {}, 'native setup cannot extend an already expired wait budget');
+use async;
+no warnings 'experimental::builtin';
+use XPerl::IO;
+use XPerl::Task::Backend::Libuv;
+use Time::HiRes qw(ualarm);
+pipe(my $r, my $w) or die $!;
+my $rescued;
+local $SIG{ALRM} = sub { $rescued = 1 };
+my $root = async sub () {
+    XPerl::Task::_io_wait($r, 1, undef, 'closed', undef);
+    XPerl::IO::UV::_pump(0);
+    ualarm(100000);
+    XPerl::IO::UV::_wait_events(5, $XPerl::Task::SCHEDULER->{epoch}, XPerl::Task::_now() - 1);
+    ualarm(0);
+    return !$rescued;
+};
+print run($root->()) ? 'expired' : 'late';
+PERL
+
+{
+    local $ENV{PERL_SIGNALS} = 'unsafe';
+    fresh_perl_is(<<'PERL', 'fallback', {}, 'unsafe signal mode uses the fallback backend');
+use async;
+no warnings 'experimental::builtin';
+use XPerl::IO;
+pipe(my $r, my $w) or die $!;
+my $root = async sub () {
+    my $read = XPerl::IO->read($r, 1);
+    await XPerl::Task->delay(0);
+    my $fallback = $XPerl::Task::SCHEDULER->{backend}->isa('XPerl::Task::Backend::Poll');
+    $read->cancel;
+    return $fallback;
+};
+print run($root->()) ? 'fallback' : 'wrong';
+PERL
+}
+
+# A run can retire earlier native work before installing its new watch.
+# Do not publish the injected error until registration supplies its id.
+for my $operation (qw(read readable)) {
+    pipe(my $reader, my $writer) or die $!;
+    my ($id, $registrations);
+    my $watch = \&XPerl::Task::Backend::Libuv::_watch;
+    local *XPerl::Task::Backend::Libuv::_watch = sub (@arguments) {
+        $id = $arguments[0];
+        ++$registrations;
+        $watch->(@arguments);
+    };
+    local *XPerl::Task::Backend::Libuv::_ready = sub { defined $id };
+    local *XPerl::Task::Backend::Libuv::_events = sub {
+        return defined $id ? [[$id, -ENOMEM, undef, 'watch_error']] : [];
+    };
+    my $task = $operation eq 'read' ? XPerl::IO->read($reader, 1)
+                                  : XPerl::IO->_readable($reader);
+    my $ok = eval { run($task); 1 };
+    my $error = $@;
+    ok(!$ok && $task->failed, "$operation does not treat registration failure as readiness");
+    my $diagnostic = XPerl::IO::_diagnostic($error);
+    ok($diagnostic && $diagnostic->isa('XPerl::Diagnostic::Error::IO::Async::SystemFailure'),
+        "$operation reports a structured registration error");
+    is($diagnostic ? $diagnostic->errno : undef, ENOMEM,
+        "$operation retains the registration errno");
+    is(XPerl::IO::_details($error)->{operation}, $operation,
+        "$operation identifies the public operation in its error context");
+    is($registrations, 1, "$operation does not retry a failed registration indefinitely");
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    my $id;
+    my $watch = \&XPerl::Task::Backend::Libuv::_watch;
+    local *XPerl::Task::Backend::Libuv::_watch = sub (@arguments) {
+        $id = $arguments[0];
+        $watch->(@arguments);
+    };
+    local *XPerl::Task::Backend::Libuv::_ready = sub { defined $id };
+    local *XPerl::Task::Backend::Libuv::_events = sub {
+        return defined $id ? [[$id, -ENOMEM, undef, 'watch_error']] : [];
+    };
+    my $payload = 'x' x (1024 * 1024);
+    eval { run(XPerl::IO->write_all($writer, $payload)) };
+    my $error = $@;
+    CORE::close($writer) or die $!;
+    my $received = '';
+    while (1) {
+        my $count = CORE::sysread($reader, my $bytes, 65536);
+        die $! unless defined $count;
+        last unless $count;
+        $received .= $bytes;
+    }
+    ok(length($received) > 0, 'the write made real progress before registration failed');
+    my $details = XPerl::IO::_details($error);
+    is($details->{operation}, 'write', 'registration failure retains the public operation');
+    is($details->{errno}, ENOMEM, 'partial write retains the registration errno');
+    is($details->{transferred}, length($received), 'reported progress matches bytes read through peer EOF');
+    is($received, substr($payload, 0, $details->{transferred}), 'the peer received exactly the reported prefix');
+}
+
+done_testing();
