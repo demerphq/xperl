@@ -120,6 +120,25 @@ FALLBACK
 ok_compile_only({ code => \$fallback_code, opts => $ccflags }, $ccpp_cfg,
     'void diagnostic helpers with the noreturn fallback');
 
+# Public inline functions cannot rely on core-only macros. A system header
+# may provide MAX on some hosts and hide that dependency from ordinary tests.
+my $public_hash_code = <<'PUBLIC_HASH';
+#include "config.h"
+#ifdef I_SYS_PARAM
+#ifdef PARAM_NEEDS_TYPES
+#include <sys/types.h>
+#endif
+#include <sys/param.h>
+#endif
+#undef MAX
+#include "EXTERN.h"
+#include "perl.h"
+#include "XSUB.h"
+int main() { return 0; }
+PUBLIC_HASH
+ok_compile_only({ code => \$public_hash_code, opts => $ccflags }, $ccpp_cfg,
+    'public hash headers without a system MAX macro');
+
 done_testing();
 
 sub shellquote (@words) {
