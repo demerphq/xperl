@@ -1,0 +1,134 @@
+diff --git a/src/unix/internal.h b/src/unix/internal.h
+index f557f94d42..331d0c6108 100644
+--- a/src/unix/internal.h
++++ b/src/unix/internal.h
+@@ -374,5 +374,5 @@ int uv__pipe_listen(uv_pipe_t* handle, int backlog, uv_connection_cb cb);
+ /* signal */
+ void uv__signal_close(uv_signal_t* handle);
+-void uv__signal_global_once_init(void);
++int uv__signal_global_once_init(void);
+ void uv__signal_loop_cleanup(uv_loop_t* loop);
+ int uv__signal_loop_fork(uv_loop_t* loop);
+diff --git a/src/unix/loop.c b/src/unix/loop.c
+index da9fa3c8b8..9f027e16ff 100644
+--- a/src/unix/loop.c
++++ b/src/unix/loop.c
+@@ -81,5 +81,7 @@ int uv_loop_init(uv_loop_t* loop) {
+     goto fail_platform_init;
+
+-  uv__signal_global_once_init();
++  err = uv__signal_global_once_init();
++  if (err)
++    goto fail_process_init;
+   err = uv__process_init(loop);
+   if (err)
+diff --git a/src/unix/signal.c b/src/unix/signal.c
+index 91fb149464..eb23d37d85 100644
+--- a/src/unix/signal.c
++++ b/src/unix/signal.c
+@@ -29,4 +29,15 @@
+ #include <unistd.h>
+
++#ifdef __linux__
++# include <stdatomic.h>
++# include <linux/futex.h>
++# include <sys/syscall.h>
++# ifdef SYS_futex
++#  define UV__SIGNAL_FUTEX SYS_futex
++# else
++#  define UV__SIGNAL_FUTEX SYS_futex_time64
++# endif
++#endif
++
+ #ifndef SA_RESTART
+ # define SA_RESTART 0
+@@ -51,8 +62,6 @@ static void uv__signal_unregister_handler(int signum);
+
+
+-static uv_once_t uv__signal_global_init_guard = UV_ONCE_INIT;
+ static struct uv__signal_tree_s uv__signal_tree =
+     RB_INITIALIZER(uv__signal_tree);
+-static int uv__signal_lock_pipefd[2] = { -1, -1 };
+
+ RB_GENERATE_STATIC(uv__signal_tree_s,
+@@ -60,4 +69,64 @@ RB_GENERATE_STATIC(uv__signal_tree_s,
+                    uv__signal_compare)
+
++#ifdef __linux__
++/* The process-wide signal lock must work inside a signal handler. A
++ * lock-free atomic and a futex need no file descriptors, so the first
++ * loop can report descriptor exhaustion without aborting in this setup.
++ *
++ * Store the owning PID so a child can take a lock another thread held at
++ * fork. The child handler may be missed if fork was already in progress
++ * when it was registered.
++ */
++static _Atomic int uv__signal_owner;
++_Static_assert(ATOMIC_INT_LOCK_FREE == 2 && sizeof(uv__signal_owner) == 4
++               && _Alignof(_Atomic int) >= 4,
++               "Linux futex word must be lock-free and 32-bit");
++
++static void uv__signal_child(void) {
++  atomic_store_explicit(&uv__signal_owner, 0, memory_order_relaxed);
++}
++
++static uv_once_t uv__signal_once = UV_ONCE_INIT;
++static int uv__signal_once_error;
++
++static void uv__signal_register_child(void) {
++  uv__signal_once_error = pthread_atfork(NULL, NULL, uv__signal_child);
++}
++
++int uv__signal_global_once_init(void) {
++  uv_once(&uv__signal_once, uv__signal_register_child);
++  return uv__signal_once_error ? UV__ERR(uv__signal_once_error) : 0;
++}
++
++void uv__signal_cleanup(void) {
++}
++
++static int uv__signal_lock(void) {
++  const int pid = getpid();
++  int owner = atomic_load_explicit(&uv__signal_owner, memory_order_relaxed);
++  for (;;) {
++    if (owner != pid) {
++      if (atomic_compare_exchange_weak_explicit(&uv__signal_owner, &owner, pid,
++                  memory_order_acquire, memory_order_relaxed))
++        return 0;
++      continue;
++    }
++    if (syscall(UV__SIGNAL_FUTEX, &uv__signal_owner, FUTEX_WAIT_PRIVATE, pid,
++                NULL, NULL, 0) < 0 && errno != EINTR && errno != EAGAIN)
++      return -1;
++    owner = atomic_load_explicit(&uv__signal_owner, memory_order_relaxed);
++  }
++}
++
++static int uv__signal_unlock(void) {
++  atomic_store_explicit(&uv__signal_owner, 0, memory_order_release);
++  return syscall(UV__SIGNAL_FUTEX, &uv__signal_owner, FUTEX_WAKE_PRIVATE, 1,
++                 NULL, NULL, 0) < 0 ? -1 : 0;
++}
++
++#else
++static uv_once_t uv__signal_global_init_guard = UV_ONCE_INIT;
++static int uv__signal_lock_pipefd[2] = { -1, -1 };
++
+ static void uv__signal_global_reinit(void);
+
+@@ -108,6 +177,7 @@ static void uv__signal_global_reinit(void) {
+
+
+-void uv__signal_global_once_init(void) {
++int uv__signal_global_once_init(void) {
+   uv_once(&uv__signal_global_init_guard, uv__signal_global_init);
++  return 0;
+ }
+
+@@ -137,4 +207,6 @@ static int uv__signal_unlock(void) {
+
+
++#endif
++
+ static void uv__signal_block_and_lock(sigset_t* saved_sigmask) {
+   sigset_t new_mask;

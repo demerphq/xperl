@@ -1,0 +1,56 @@
+#!/usr/bin/env perl
+use v5.40;
+use Cwd qw(abs_path);
+use File::Path qw(make_path);
+use File::Basename qw(dirname);
+use Digest::SHA qw(sha256_hex);
+
+my $source = abs_path(shift // die "Usage: ./perl -Ilib Porting/import-libuv SOURCE_CHECKOUT\n");
+my $revision = '840404ce8ba7cc0204be52389a6cfff9f2c90fb6';
+open my $git, '-|', 'git', '-C', $source, 'rev-parse', 'HEAD' or die $!;
+chomp(my $actual = <$git>);
+close $git or die 'Cannot read libuv source revision';
+die "Expected libuv $revision, found $actual" unless $actual eq $revision;
+open $git, '-|', 'git', '-C', $source, 'ls-tree', '-r', '--name-only', $revision or die $!;
+my @paths = grep {
+    m{\A(?:src|include)/}
+        || /\A(?:AUTHORS|ChangeLog|LICENSE(?:-extra)?|README\.md|SECURITY\.md|SUPPORTED_PLATFORMS\.md|CMakeLists\.txt|Makefile\.am|configure\.ac)\z/
+} map { chomp; $_ } <$git>;
+close $git or die 'Cannot list libuv sources';
+
+my $destination = 'ext/XPerl-IO-UV/libuv';
+my @digests;
+for my $path (sort @paths) {
+    make_path(dirname("$destination/$path"));
+    # Read Git objects so checkout filters and line endings cannot alter
+    # the upstream sources we ship.
+    open my $blob, '-|', 'git', '-C', $source, 'cat-file', 'blob', "$revision:$path" or die $!;
+    binmode $blob;
+    my $bytes = do { local $/; <$blob> };
+    close $blob or die "Cannot read libuv source $path";
+    open my $file, '>:raw', "$destination/$path" or die $!;
+    print {$file} $bytes or die $!;
+    close $file or die $!;
+    push @digests, sha256_hex($bytes) . "  $path\n";
+}
+open my $files, '>', "$destination/FILES" or die $!;
+print {$files} "$_\n" for sort @paths;
+close $files or die $!;
+open my $sums, '>', "$destination/UPSTREAM_SHA256SUMS" or die $!;
+print {$sums} @digests;
+close $sums or die $!;
+for my $patch (sort glob 'ext/XPerl-IO-UV/patches/*.patch') {
+    system 'git', 'apply', "--directory=$destination", '--check', $patch;
+    die "Cannot apply $patch" if $?;
+    system 'git', 'apply', "--directory=$destination", $patch;
+    die "Failed to apply $patch" if $?;
+}
+open $sums, '>', "$destination/SHA256SUMS" or die $!;
+for my $path (sort @paths) {
+    open my $file, '<:raw', "$destination/$path" or die $!;
+    my $bytes = do { local $/; <$file> };
+    close $file or die $!;
+    print {$sums} sha256_hex($bytes), "  $path\n";
+}
+close $sums or die $!;
+say "Imported libuv v1.53.0 ($revision) with local patches into $destination";

@@ -1,0 +1,52 @@
+XPerl bundles libuv v1.53.0, upstream commit
+840404ce8ba7cc0204be52389a6cfff9f2c90fb6.
+
+The libuv/ directory contains upstream src/ and include/ trees, license
+notices, and the upstream build descriptions used to select sources.
+FILES lists the imported paths. UPSTREAM_SHA256SUMS records their original
+digests, and SHA256SUMS records the shipped files after local fixes. Run
+./perl -Ilib Porting/import-libuv /path/to/pinned/libuv/checkout from the
+core root to reproduce the import. The importer reads Git objects, so local
+checkout filters cannot change the shipped bytes. Updating the release also
+requires reviewing the source list and flags in Makefile.PL, the version
+check in UV.xs, and upstream's ChangeLog and security notices.
+
+The importer applies patches/ in filename order after extracting upstream
+sources. Keep local fixes there so importing the pinned release reproduces
+the shipped tree. Local fixes preserve existing poll watches when growing
+libuv's watcher table fails, and report the allocation error instead of
+claiming the new watch started successfully. On Linux the process-wide
+signal lock uses a lock-free atomic and a futex instead of a pipe. Creating
+that pipe could abort the process when descriptors ran out during first
+loop initialization. The lock records its owning PID so a forked child
+does not wait for a thread left in the parent. Per-loop signal notification
+pipes and signal delivery use the upstream implementation.
+
+The core build compiles these sources directly. CMake, an installed libuv,
+and network access are not required. Linux dynamic-extension builds with
+the required compiler support supply the native backend. Other targets
+build an unavailable stub. Windows integration is unfinished.
+
+Vendor symbols are hidden inside the Linux shared object. We keep that
+object loaded because owner-thread cleanup may outlive its interpreter.
+Static extension builds use the stub until we have a symbol-isolation
+scheme that also works when libuv is linked into an embedding application.
+
+Upstream licensing and attribution are in libuv/LICENSE, LICENSE-extra
+and AUTHORS. Keep them with any redistributed copy of these sources.
+
+Maintenance
+-----------
+
+XPerl core maintainers own this bundled dependency. Before an XPerl release,
+the release maintainer reviews upstream releases, reported bugs and local
+patches, and records the pinned-version decision in the release notes or
+release checklist. Deferring an update needs a reason and an account of any
+relevant fixes left out. Updates use the ordinary core review process.
+
+An update must reproduce the imported source digests and preserve the local
+fixes, or explain why upstream changes replace them. Run the native async
+and generator suites on the supported ordinary, threaded, RC/debug and
+sanitizer configurations, then complete core, Porting and installed-build
+checks. Validate each newly supported platform separately. A successful
+unavailable-stub build does not establish native backend support there.
