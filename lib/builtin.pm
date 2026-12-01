@@ -1,4 +1,4 @@
-package builtin 0.022;
+package builtin 0.023;
 
 use v5.40;
 
@@ -498,6 +498,56 @@ Available starting with Perl 5.36. Since Perl 5.40, it is no longer
 experimental and it is included in the 5.40 and higher builtin version
 bundles.
 
+=head2 cede
+
+    cede;
+
+Give other ready tasks a scheduling opportunity, then resume the current
+execution. This operation accepts no arguments, creates no timer and waits
+for no external event. It returns C<undef> in scalar context or an empty list
+in list context. A lone runnable task may resume immediately.
+
+C<use async> and C<use xperl> import C<cede>. Ordinary helpers can import it
+with C<use builtin 'cede'>. It requires the owning task dispatcher and cannot
+suspend through a native callback or synchronous C<defer> cleanup.
+
+In a generator called from a task, C<cede> schedules other work without
+yielding an application value. C<yield>, including an empty C<yield;>, is
+reserved for sending generator values to the caller. A zero-duration task
+delay remains a timer operation. See L<perlasync>.
+
+=head2 collect
+
+    my $values = await collect($first_task, $second_task);
+    my $named = await collect(%tasks_by_name);
+
+For a list or array of tasks, returns a task equivalent to
+C<XPerl::Task-E<gt>all(@tasks)>. Awaiting it
+produces an array reference of scalar results in input order. The inputs
+may execute concurrently. An empty input produces an empty array reference.
+An input failure fails the collection without cancelling other inputs.
+
+For a hash of tasks, awaiting the collection produces a hash reference
+with the same keys and each task replaced by its scalar result. Keys and
+task inputs are captured when C<collect> is called. An empty hash produces
+an empty hash reference.
+
+The C<;+@> prototype passes a leading array or hash by reference.
+Explicit array and hash references work too. Calls through a coderef do
+not apply prototypes, so pass references explicitly in that form.
+
+C<collect> does not await its result. C<use async> and C<use xperl> import
+it. See L<XPerl::Task/Collecting results> for the collection's full contract.
+
+=head2 run
+
+    my $value = run($task);
+
+Drives an experimental C<XPerl::Task> and returns its eventual scalar value,
+or raises its exception. The default driver handles task dependencies and
+timers. It rejects nested invocations. See L<XPerl::Task> for ownership,
+cancellation and suspension rules.
+
 =head2 iter
 
     use builtin 'iter';
@@ -520,6 +570,13 @@ C<undef>, C<0>, and the empty string are ordinary values. A generator may
 yield several values at once or return values when it completes. The
 adapter keeps those values until they have been consumed, including when
 a loop stops early and a later consumer resumes the same adapter.
+
+In a task-owned C<for> loop, the producer can await or C<cede> while supplying
+an item. The loop retains its pending pull until resumption or cancellation.
+Multi-variable loops bind each variable before pulling the next item and
+pad incomplete rows with C<undef>. Outside tasks, and in C<map> or C<grep>
+producer pulls, items must be immediately available. Native callbacks cannot
+suspend an enclosing native call. See L<perlasync/GENERATORS>.
 
 With a second argument, any callable can be used. The adapter calls it
 without arguments until its result matches the stop value, which is not

@@ -635,6 +635,8 @@ multiparam	signature processing	ck_null		+
 paramtest	signature argument value test	ck_null	|
 paramstore	signature parameter default expression	ck_null	1
 yield	yield values from a generator	ck_null	m@	L
+cede	cede to the task scheduler	ck_null	0
 
 multisubfail	multisub		ck_null		s$
 dispatchfail	dispatch without a matching clause	ck_null	0
+await	await			ck_fun	s1	S
