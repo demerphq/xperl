@@ -142,7 +142,9 @@ our %Modules = (
     },
 
     'XPerl async' => {
-        'FILES'      => q[lib/async.pm lib/XPerl/Task.pm],
+        'FILES'      => q[lib/async.pm lib/XPerl/Task.pm lib/XPerl/IO.pm
+                          lib/XPerl/IO/ lib/XPerl/Task/
+                          ext/XPerl-IO-Worker/ ext/XPerl-IO-UV/],
         'MAINTAINER' => 'XPERL',
         'UPSTREAM'   => 'xperl/main',
     },
@@ -1560,7 +1562,7 @@ our %Modules = (
     #    perl Porting/Maintainers --checkmani
 
     '_PERLLIB' => {
-        'EXCLUDED' => [ 'lib/XPerl/Task.pm' ],
+        'EXCLUDED' => [ qr{^lib/XPerl/Task(?:\.pm|/)}, qr{^lib/XPerl/IO(?:\.pm|/)} ],
         'FILES'    => q[
                 ext/Amiga-ARexx/
                 ext/Amiga-Exec/

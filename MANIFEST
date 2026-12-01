@@ -6638,6 +6638,7 @@ ext/XPerl-DiagPack-ZH/Makefile.PL	MakeMaker driver for XPerl::DiagPack::ZH
 ext/XPerl-DiagPack-ZH/ZH.pm		Simplified Chinese diagnostic language pack
 ext/XPerl-DiagPack-ZH/ZH.xs		Simplified Chinese diagnostic language-pack XS interface
 ext/XPerl-DiagPack-ZH/ZH_data.inc	Simplified Chinese diagnostic language-pack catalog
+ext/XPerl-IO-UV/lib/XPerl/IO/UV.pm			Native libuv event backend
 ext/XPerl-IO-UV/libuv/AUTHORS				Native libuv event backend
 ext/XPerl-IO-UV/libuv/ChangeLog				Native libuv event backend
 ext/XPerl-IO-UV/libuv/CMakeLists.txt			Native libuv event backend
@@ -6769,9 +6770,37 @@ ext/XPerl-IO-UV/libuv/src/win/winsock.c			Native libuv event backend
 ext/XPerl-IO-UV/libuv/src/win/winsock.h			Native libuv event backend
 ext/XPerl-IO-UV/libuv/SUPPORTED_PLATFORMS.md		Native libuv event backend
 ext/XPerl-IO-UV/libuv/UPSTREAM_SHA256SUMS		Original imported libuv digests
+ext/XPerl-IO-UV/Makefile.PL				Native libuv event backend
 ext/XPerl-IO-UV/patches/01-poll-oom.patch		Preserve poll watches on allocation failure
 ext/XPerl-IO-UV/patches/02-signal-init.patch		Descriptor-free Linux signal lock
+ext/XPerl-IO-UV/process_native.h			Owned native subprocess capture
 ext/XPerl-IO-UV/README.vendor				Native libuv event backend
+ext/XPerl-IO-UV/t/adopt_fault.c				Native stream adoption fault injection
+ext/XPerl-IO-UV/t/adopt_fault.t				Stream adoption cleanup and diagnostic regressions
+ext/XPerl-IO-UV/t/basic.t				Native libuv event backend
+ext/XPerl-IO-UV/t/loop_init.c				Native loop initialization failure probe
+ext/XPerl-IO-UV/t/loop_init.t				Native loop initialization failure regression
+ext/XPerl-IO-UV/t/poll_oom.c				Native poll allocation failure probe
+ext/XPerl-IO-UV/t/poll_oom.t				Native poll allocation failure regression
+ext/XPerl-IO-UV/t/reinit.c				Native libuv event backend
+ext/XPerl-IO-UV/t/reinit.t				Native libuv event backend
+ext/XPerl-IO-UV/t/signal_lock.c				Concurrent signal locking and fork probe
+ext/XPerl-IO-UV/t/valid_handle.t			Handle identity and stat-cache compatibility
+ext/XPerl-IO-UV/t/vendor.t				Bundled libuv source integrity
+ext/XPerl-IO-UV/t/watch_groups.c			Native readiness fault injection
+ext/XPerl-IO-UV/t/watch_groups.t			Readiness group failure and recovery
+ext/XPerl-IO-UV/UV.xs					Native libuv event backend
+ext/XPerl-IO-UV/UV_unavailable.xs			Native libuv event backend
+ext/XPerl-IO-Worker/lib/XPerl/IO/Worker.pm	Native I/O service loader
+ext/XPerl-IO-Worker/Makefile.PL			Native I/O worker build configuration
+ext/XPerl-IO-Worker/t/delayed_resolver.c	Controlled native resolver completion shim
+ext/XPerl-IO-Worker/t/reinit.c			Embedded interpreter reinitialization helper
+ext/XPerl-IO-Worker/t/reinit.t			Native service reinitialization tests
+ext/XPerl-IO-Worker/t/worker_teardown.c		Late worker retirement embedding helper
+ext/XPerl-IO-Worker/t/worker_teardown.t		Worker retirement across interpreter lifetimes
+ext/XPerl-IO-Worker/Worker.xs			Interpreter-owned native I/O service
+ext/XPerl-IO-Worker/worker_native.h		Native queue, worker and ownership machinery
+ext/XPerl-IO-Worker/worker_probe.c		Native worker platform capability probe
 ext/XS-APItest/APItest.pm			XS::APItest extension
 ext/XS-APItest/APItest.xs			XS::APItest extension
 ext/XS-APItest/APItest_autoload.xs		XS::APItest AUTOLOAD-related XS split
@@ -7389,6 +7418,15 @@ lib/XPerl/Diagnostic.pm			Structured diagnostic object
 lib/XPerl/Diagnostic/Catalog.pm		Experimental module diagnostic declarations
 lib/XPerl/DiagPack.pm			Loads optional diagnostic language packs
 lib/XPerl/Exception.pm			Structured exception object
+lib/XPerl/IO.pm				Experimental task-based socket and pipe I/O
+lib/XPerl/IO/BufferedReader.pm		Bounded buffered byte-stream framing
+lib/XPerl/IO/Disk.pm			Task-based regular-file I/O
+lib/XPerl/IO/DNS.pm			Task-based system name resolution
+lib/XPerl/IO/Process.pm			Bounded asynchronous subprocess capture
+lib/XPerl/IO/QueuedWriter.pm		Bounded ordered stream output
+lib/XPerl/IO/TLS.pm			Task-based verified TLS connections
+lib/XPerl/IO/UDP.pm			Async byte datagrams on borrowed sockets
+lib/XPerl/IO/WorkerService.pm		Private native completion adapter
 lib/XPerl/REPL.pm			xperl interactive shell engine
 lib/XPerl/REPL/Commands.pm		repl :commands
 lib/XPerl/REPL/Complete.pm		repl tab-completion candidates
@@ -7397,6 +7435,7 @@ lib/XPerl/REPL/Evaluator.pm		repl compile/execute/persistence
 lib/XPerl/REPL/Input.pm			repl list and handle input sources
 lib/XPerl/REPL/Render.pm		repl result, diagnostic and colour rendering
 lib/XPerl/Task.pm			Experimental cooperative task driver
+lib/XPerl/Task/Backend/Libuv.pm		Native libuv event backend
 lib/XPerl/Task/Backend/Poll.pm		Private readiness event backend
 lib/XPerl/Task/CancellationSource.pm	Cooperative task cancellation requests
 lib/XPerl/Task/CancellationToken.pm	Observe cooperative cancellation requests
@@ -8174,20 +8213,54 @@ t/op/async_backend.t			Private async backend contracts and deadlines
 t/op/async_cancellation.t		Cooperative cancellation requests
 t/op/async_cede.t			Task scheduling handoffs and generator adapters
 t/op/async_channel.t			Bounded FIFO communication between tasks
+t/op/async_cleanup_scope.t		Awaited owned cleanup scopes
 t/op/async_collect.t			Task collections and borrowed input ownership
+t/op/async_coordination.t		Public async request and connection lifetimes
+t/op/async_deferred.t			Library task producer ownership and settlement
+t/op/async_disk.t			Native disk tasks and lifecycle tests
+t/op/async_dns.t			Native resolver tasks and lifecycle tests
+t/op/async_event_slices.t		Budgeted async event delivery and queued results
+t/op/async_framed_reader.t		Buffered byte-stream framing operations
 t/op/async_generator_call.t		Automatic generator calls from tasks
 t/op/async_group.t			Nested owned task groups
+t/op/async_io.t				Task I/O readiness and lifecycle tests
+t/op/async_io_bounds.t			Bounded raw I/O chunks and exact byte retention
+t/op/async_io_diagnostics.t		Structured async I/O diagnostics and context
+t/op/async_io_edges.t			Short writes, zero-time I/O and accepted handle reuse
+t/op/async_io_layers.t			Byte handle checks with binary CRLF buffering
+t/op/async_io_rounds.t			Native ready-queue scans and descriptor replacement
 t/op/async_iteration.t			Async generator and callable iteration
 t/op/async_lexical.t			Lexical async closures and lifetime
+t/op/async_mixed.t			Concurrent TCP, TLS, disk, DNS and task activity
 t/op/async_multi.t			Async multisub dispatch and suspension
 t/op/async_notification_failures.t	Task driver failures during waiter notification
+t/op/async_process.t			Async child lifetime and concurrent output capture
+t/op/async_queued_writer.t		Bounded ordered stream output
+t/op/async_queues.t			Bounded task queues and ordered transport output
 t/op/async_races.t			Task race ownership and timeout cancellation policies
 t/op/async_references.t			Early async references and compiler callbacks
 t/op/async_rejection.t			Structured delivery of async task rejections
 t/op/async_task_race.t			Task race results, sharing and dependency cycles
 t/op/async_task_timeout.t		Task observer deadlines and borrowed input ownership
 t/op/async_threads.t			Async interpreter isolation
+t/op/async_tls.t			TLS tasks, ownership and signal tests
+t/op/async_tls_completion.t		TLS ciphertext completion and duplex progress
+t/op/async_tls_input.t			TLS native input ownership and idle publication races
+t/op/async_tls_native.t			Run TLS regressions through native completion transports
+t/op/async_tls_readiness.t		Run TLS regressions through readiness transports
+t/op/async_tls_selection.t		TLS native transport selection and capacity fallback
+t/op/async_udp.t			Async datagram ownership and deadlines
+t/op/async_uv.t				Native libuv event backend
+t/op/async_uv_contract.t		Native completion stream admission diagnostics
+t/op/async_uv_errors.t			Native service and registration failure diagnostics
+t/op/async_uv_index.t			Native readiness indexes and retained event snapshots
+t/op/async_uv_limits.t			Native stream capacity rejection and recovery
+t/op/async_uv_local.t			Native Unix-domain completion streams
+t/op/async_uv_progress.t		Native libuv event backend
+t/op/async_uv_public.t			Public I/O through the libuv backend
+t/op/async_uv_shutdown.t		Native outgoing shutdown and cancellation
 t/op/async_waiters.t			Task observer cancellation and FIFO cleanup
+t/op/async_write_fairness.t		Cooperative raw writes and exact timeout progress
 t/op/attrhand.t				See if attribute handlers work
 t/op/attrproto.t			See if the prototype attribute works
 t/op/attrs.t				See if attributes on declarations work

@@ -1,0 +1,210 @@
+#!./perl
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_without_dynamic_extension('XPerl/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+}
+use v5.40;
+use async;
+use XPerl::IO;
+use POSIX ();
+no warnings qw(experimental::builtin redefine);
+
+skip_all('native readiness backend unavailable') unless XPerl::Task::_native_backend();
+plan(tests => 30);
+alarm 60;
+
+for my $timeout (undef, 1) {
+    pipe(my $reader, my $writer) or die $!;
+    my $built = 0;
+    my $make_timeout = \&XPerl::IO::_timeout_error;
+    local *XPerl::IO::_timeout_error = sub (@args) {
+        ++$built;
+        return $make_timeout->(@args);
+    };
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 1, $timeout);
+        await XPerl::Task->delay(0);
+        CORE::syswrite($writer, 'x') == 1 or die $!;
+        return await $read;
+    };
+    is(run($root->()), 'x', 'a parked read completes with or without a deadline');
+    is($built, defined $timeout ? 1 : 0,
+        'only a timed wait prepares a timeout diagnostic');
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    my @aliases;
+    for (1..8) {
+        open my $alias, '<&', $reader or die $!;
+        push @aliases, $alias;
+    }
+    my $checks = 0;
+    my %checked;
+    my $validate = \&XPerl::Task::_io_valid;
+    local *XPerl::Task::_io_valid = sub ($io) {
+        ++$checks;
+        ++$checked{$io->{fd}};
+        return $validate->($io);
+    };
+    my $root = async sub () {
+        my @reads = map { XPerl::IO->read($_, 1) } @aliases;
+        await XPerl::Task->delay(0);
+        is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@reads),
+            'each public read has registered its own wait');
+        is(scalar(keys %checked), scalar(@reads), 'each admitted handle was checked');
+        cmp_ok($checks, '<', 4 * @reads,
+            'admitting a ready queue of reads avoids rescanning all earlier watches on every turn');
+    };
+    run($root->());
+}
+
+{
+    my (@readers, @writers);
+    for (1..8) {
+        pipe(my $reader, my $writer) or die $!;
+        push @readers, $reader;
+        push @writers, $writer;
+    }
+    my ($active, $checks, $pumps) = (0, 0, 0);
+    my $validate = \&XPerl::Task::_io_valid;
+    local *XPerl::Task::_io_valid = sub ($io) {
+        ++$checks if $active;
+        return $validate->($io);
+    };
+    my $wait = \&XPerl::Task::Backend::Libuv::wait;
+    local *XPerl::Task::Backend::Libuv::wait = sub (@args) {
+        ++$pumps if $active;
+        return $wait->(@args);
+    };
+    my $root = async sub () {
+        my @reads = map { XPerl::IO->read($_, 1) } @readers;
+        await XPerl::Task->delay(0);
+        is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@reads),
+            'quiet reads are parked before the sole runnable task yields');
+        $active = 1;
+        for (1..256) { await XPerl::Task->delay(0) }
+        $active = 0;
+        cmp_ok($checks, '<', 16 * @reads,
+            'a short ready queue amortizes idle handle validation');
+        cmp_ok($pumps, '>=', 256, 'the sole yielding task continues polling events every turn');
+    };
+    run($root->());
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    pipe(my $replacement, my $replacement_writer) or die $!;
+    CORE::syswrite($replacement_writer, 'n') == 1 or die $!;
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 1, 2);
+        await XPerl::Task->delay(0);
+        is($read->state, 'waiting', 'the sole-yielder read is parked before dup2');
+        my $watch = $read->{dependency};
+        defined(POSIX::dup2(fileno($replacement), fileno($reader))) or die $!;
+        my $observed;
+        for my $turn (1..65) {
+            await XPerl::Task->delay(0);
+            if ($watch->failed) { $observed = $turn; last }
+        }
+        cmp_ok($observed // 66, '<=', 64,
+            'quiet descriptor replacement is detected within the dispatch bound');
+        eval { await $read };
+        return $@;
+    };
+    my $diagnostic = XPerl::IO::_diagnostic(run($root->()));
+    is($diagnostic && $diagnostic->code, 'ERROR_ASYNC_IO_FAILURE',
+        'the sole-yielder read reports the replaced handle');
+    CORE::sysread($reader, my $byte, 1) // die $!;
+    is($byte, 'n', 'the sole-yielder read leaves replacement input untouched');
+}
+
+for my $expected ('x', 'ab') {
+    my (@readers, @writers);
+    for (1..length $expected) {
+        pipe(my $reader, my $writer) or die $!;
+        push @readers, $reader;
+        push @writers, $writer;
+    }
+    my $now = 100;
+    local *XPerl::Task::_now = sub () { $now };
+    my $root = async sub () {
+        my @reads = map { XPerl::IO->read($_, 1, 1) } @readers;
+        await XPerl::Task->delay(0);
+        is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@reads),
+            "all reads for '$expected' are parked before the writer runs");
+        (async sub () {
+            for my $i (0..$#writers) {
+                CORE::syswrite($writers[$i], substr($expected, $i, 1)) == 1 or die $!;
+            }
+        })->();
+        (async sub () { $now = 102 })->();
+        my @results;
+        for my $read (@reads) {
+            my $byte = eval { await $read };
+            push @results, defined $byte ? $byte : $@->contents->[0]->code;
+        }
+        return join '', @results;
+    };
+    is(run($root->()), $expected, length($expected) == 1
+        ? 'readiness is observed before the next runnable task advances the clock'
+        : 'reads in one delivery slice beat the next task clock change');
+}
+
+for my $case ('old endpoint ready', 'old endpoint silent', 'idle driver') {
+    pipe(my $reader, my $writer) or die $!;
+    pipe(my $replacement, my $replacement_writer) or die $!;
+    CORE::syswrite($replacement_writer, 'n') // die $!;
+    close $replacement_writer or die $!;
+    open my $original, '<&', $reader or die $!;
+    my $replace = sub () {
+        my $fd = fileno($reader);
+        defined(POSIX::dup2(fileno($replacement), $fd)) or die $!;
+        if ($case eq 'old endpoint ready') {
+            CORE::syswrite($writer, 'o') // die $!;
+        }
+    };
+
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 1, 2);
+        await XPerl::Task->delay(0);
+        is($read->state, 'waiting', "$case: the public read is parked before dup2");
+        if ($case eq 'idle driver') {
+            $replace->();
+        }
+        else {
+            # The readiness task can settle while its public reader is
+            # queued behind our observers. Inspect the watch at that point.
+            my $watch = $read->{dependency};
+            (async sub () { $replace->() })->();
+            my $turn = async sub () { return };
+            if ($case eq 'old endpoint silent') {
+                $turn->() for 1..63;
+            }
+            (async sub () {
+                ok(defined $watch && $watch->failed,
+                    "$case: the driver rejects the watch while the FIFO is busy");
+            })->();
+            $turn->() for 1..10;
+        }
+        eval { await $read };
+        return $@;
+    };
+
+    my $error = run($root->());
+    my $diagnostic = XPerl::IO::_diagnostic($error);
+    is($diagnostic && $diagnostic->code, 'ERROR_ASYNC_IO_FAILURE',
+        "$case: the public read reports the replaced handle");
+    CORE::sysread($reader, my $new_byte, 1) // die $!;
+    is($new_byte, 'n', "$case: the read leaves the replacement byte untouched");
+    if ($case eq 'old endpoint ready') {
+        close $writer or die $!;
+        CORE::sysread($original, my $old_byte, 1) // die $!;
+        is($old_byte, 'o', 'the obsolete readiness event leaves the original byte untouched');
+    }
+}
+
+alarm 0;
