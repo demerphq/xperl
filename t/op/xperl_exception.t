@@ -9014,4 +9014,70 @@ hash: die
 EXPECT
     'non-hash objects derived from XPerl::Exception are ordinary references');
 
+{
+    my $code = 'ERROR_ASYNC_IO_RESOLVER';
+    my $message = "no address for \x{3b6}\0host";
+    my %values = (operation => 'resolve', message => $message, errno => 0,
+        transferred => 0, progress_known => 1, resolver_code => -2);
+    my $line = __LINE__ + 1;
+    my $cause = XPerl::Exception->_from_code($code, %values);
+    my $root = $cause->contents->[0];
+    isa_ok($root, 'XPerl::Diagnostic::Error::IO::Async::Resolver');
+    isa_ok($root, 'XPerl::Diagnostic::Error::IO::Async');
+    is($root->location->{line}, $line, 'construction captures the producer location');
+    is_captured_parameter_schema($root, 'construction follows the core parameter schema');
+    $values{message} = 'changed';
+    ok($cause->has_diagnostic($code, message => $message, resolver_code => -2),
+        'the occurrence owns its text and signed resolver code');
+    ok(!defined $cause->stack_trace, 'building a task failure precedes delivery');
+    $cause->_record_throw({reason => 'throw', file => 'wire.pl', line => 17});
+    eval { die $cause };
+    my $frames = @{$cause->stack_trace};
+
+    my @branches;
+    my @notes;
+    for my $operation ('TLS read', 'TLS write') {
+        my $note = XPerl::Exception->_from_code('NOTE_ASYNC_IO_OPERATION',
+            operation => $operation, transferred => 0, progress_known => 1)->contents->[0];
+        push @notes, $note;
+        push @branches, $cause->_with_context($note);
+    }
+    is($cause->contents_count, 1, 'branching preserves the original contents');
+    ok($branches[0]->contains($root) && $branches[1]->contains($root),
+        'both branches retain the original diagnostic object');
+    ok($branches[0]->contains($notes[0]) && !$branches[0]->contains($notes[1])
+        && $branches[1]->contains($notes[1]) && !$branches[1]->contains($notes[0]),
+        'each branch owns its operation context');
+    is($branches[0]->origin->{file}, 'wire.pl', 'a branch retains the first origin');
+    is($branches[0]->stack_trace->[0]{line}, $cause->stack_trace->[0]{line},
+        'a branch retains the first stack segment');
+    $branches[0]->extend_stack;
+    ok(@{$branches[0]->stack_trace} > $frames, 'a branch can extend its trace');
+    is(scalar @{$branches[1]->stack_trace}, $frames, 'a sibling keeps its initial trace');
+    is(scalar @{$cause->stack_trace}, $frames, 'the source keeps its initial trace');
+
+    for my $case (
+        [missing => [operation => 'read']],
+        [duplicate => [map { $_ => $values{$_} } qw(operation message errno transferred progress_known progress_known)]],
+        [unknown => [map { ($_ eq 'message' ? 'other' : $_) => $values{$_} } keys %values]],
+        [reference => [map { $_ => ($_ eq 'message' ? [] : $values{$_}) } keys %values]],
+        [signed => [map { $_ => ($_ eq 'transferred' ? -1 : $values{$_}) } keys %values]],
+        [flag => [map { $_ => ($_ eq 'progress_known' ? 2 : $values{$_}) } keys %values]],
+    ) {
+        my $ok = eval { XPerl::Exception->_from_code($code, @{$case->[1]}); 1 };
+        ok(!$ok, "reject $case->[0] parameter");
+    }
+}
+
+{
+    my $exception = XPerl::Exception->_from_code('ERROR_ASYNC_CHANNEL_CAPACITY');
+    my $ok = eval { die $exception; 1 };
+    my $caught = ${^ERROR_OBJ};
+    ok(!$ok, 'channel capacity diagnostic throws normally');
+    ok($caught->has_diagnostic('ERROR_ASYNC_CHANNEL_CAPACITY'),
+        'channel capacity retains its structured diagnostic');
+    like("$caught", qr/Channel capacity must be a positive integer/,
+        'channel capacity describes the required argument');
+}
+
 done_testing();

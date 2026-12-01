@@ -1169,6 +1169,7 @@ XS(Perl_XPerl_Diagnostic_location)
     XSRETURN(1);
 }
 
+XS(Perl_XPerl_Exception_from_code);
 XS(Perl_XPerl_Exception_new);
 XS(Perl_XPerl_Exception_new)
 {
@@ -1364,21 +1365,15 @@ XS(Perl_XPerl_Exception_origin)
     XSRETURN(1);
 }
 
-XS(Perl_XPerl_Exception_stack_trace);
-XS(Perl_XPerl_Exception_stack_trace)
+static SV *
+Perl_xperl_copy_stack_trace(pTHX_ HV *fields)
 {
-    dXSARGS;
-    HV *fields;
-    SV *trace;
+    SV *trace = Perl_xperl_field(aTHX_ fields, "stack_trace");
     AV *copy;
     AV *source;
     SSize_t i;
-    if (items != 1)
-        croak_xs_usage(cv, "self");
-    fields = Perl_xperl_object_hv(aTHX_ ST(0), "XPerl::Exception");
-    trace = Perl_xperl_field(aTHX_ fields, "stack_trace");
     if (!SvROK(trace) || SvTYPE(SvRV(trace)) != SVt_PVAV)
-        XSRETURN_UNDEF;
+        return NULL;
     source = MUTABLE_AV(SvRV(trace));
     copy = Perl_xperl_copy_array(aTHX_ source, TRUE);
     for (i = 0; i <= av_top_index(copy); i++) {
@@ -1391,7 +1386,53 @@ XS(Perl_XPerl_Exception_stack_trace)
                     Perl_xperl_copy_array(aTHX_ MUTABLE_AV(SvRV(args)), FALSE))));
         }
     }
-    ST(0) = sv_2mortal(newRV_noinc(MUTABLE_SV(copy)));
+    return newRV_noinc(MUTABLE_SV(copy));
+}
+
+XS(Perl_XPerl_Exception_stack_trace);
+XS(Perl_XPerl_Exception_stack_trace)
+{
+    dXSARGS;
+    SV *trace;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    trace = Perl_xperl_copy_stack_trace(aTHX_
+        Perl_xperl_object_hv(aTHX_ ST(0), "XPerl::Exception"));
+    if (!trace) XSRETURN_UNDEF;
+    ST(0) = sv_2mortal(trace);
+    XSRETURN(1);
+}
+
+/* Several tasks can receive one transport failure. Each task adds its own
+ * operation and can extend its stack independently of the other recipients. */
+XS(Perl_XPerl_Exception_with_context);
+XS(Perl_XPerl_Exception_with_context)
+{
+    dXSARGS;
+    HV *source, *fields;
+    AV *contents;
+    SV *origin, *trace, *result;
+
+    if (items != 2 || !sv_derived_from(ST(1), "XPerl::Diagnostic::Note"))
+        croak_xs_usage(cv, "self, context note");
+    source = Perl_xperl_object_hv(aTHX_ ST(0), "XPerl::Exception");
+    (void)Perl_xperl_object_hv(aTHX_ ST(1), "XPerl::Diagnostic::Note");
+    fields = newHV();
+    result = sv_2mortal(newRV_noinc(MUTABLE_SV(fields)));
+    sv_bless(result, gv_stashpvs("XPerl::Exception", GV_ADD));
+    SV *roots = Perl_xperl_field(aTHX_ source, "contents");
+    contents = SvROK(roots) && SvTYPE(SvRV(roots)) == SVt_PVAV
+        ? Perl_xperl_copy_array(aTHX_ MUTABLE_AV(SvRV(roots)), FALSE) : newAV();
+    (void)hv_stores(fields, "contents", newRV_noinc(MUTABLE_SV(contents)));
+    av_push(contents, newSVsv(ST(1)));
+    origin = Perl_xperl_field(aTHX_ source, "origin");
+    (void)hv_stores(fields, "origin", SvROK(origin) && SvTYPE(SvRV(origin)) == SVt_PVHV
+        ? newRV_noinc(MUTABLE_SV(newHVhv(MUTABLE_HV(SvRV(origin))))) : newSV(0));
+    trace = Perl_xperl_copy_stack_trace(aTHX_ source);
+    if (trace) (void)hv_stores(fields, "stack_trace", trace);
+    (void)hv_stores(fields, "error_count", Perl_xperl_copy_field(aTHX_ source, "error_count"));
+    (void)hv_stores(fields, "thrown", newSViv(0));
+    ST(0) = result;
     XSRETURN(1);
 }
 
@@ -4009,6 +4050,8 @@ Perl_xperl_boot_core(pTHX)
     newXS("XPerl::Diagnostic::render_as_legacy",
           Perl_XPerl_Diagnostic_render_as_legacy, file);
     newXS("XPerl::Exception::_new", Perl_XPerl_Exception_new, file);
+    newXS("XPerl::Exception::_from_code", Perl_XPerl_Exception_from_code, file);
+    newXS("XPerl::Exception::_with_context", Perl_XPerl_Exception_with_context, file);
     newXS("XPerl::Exception::DESTROY", Perl_XPerl_noop_destroy, file);
     newXS("XPerl::Exception::PROPAGATE", Perl_XPerl_Exception_propagate, file);
     newXS("XPerl::Exception::_record_throw", Perl_XPerl_Exception_record_throw, file);

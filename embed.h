@@ -33,6 +33,8 @@
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
 #   undef compose_origins
+#   undef CvASYNC
+#   undef CvASYNC_on
 #   undef CvFORWARD_DECL
 #   undef CvFORWARD_DECL_on
 #   undef CvGENERATOR
@@ -71,6 +73,8 @@
 #   undef HvSTASH_IS_ROLE
 #   undef isFOO_or_UNDERSCORE_
 #   undef isIDCONT_lazy_if_safe
+#   undef KEY_async
+#   undef KEY_await
 #   undef KEY_DefinedVal
 #   undef KEY_dispatch
 #   undef KEY_equ
@@ -197,6 +201,12 @@
 # define api_version_assert                     Perl_api_version_assert
 # define apply_attrs_string(a,b,c,d)            Perl_apply_attrs_string(aTHX_ a,b,c,d)
 # define apply_builtin_cv_attributes(a,b)       Perl_apply_builtin_cv_attributes(aTHX_ a,b)
+# define async_await(a)                         Perl_async_await(aTHX_ a)
+# define async_cede(a)                          Perl_async_cede(aTHX_ a)
+# define async_check_name(a)                    Perl_async_check_name(aTHX_ a)
+# define async_install(a,b,c)                   Perl_async_install(aTHX_ a,b,c)
+# define async_load()                           Perl_async_load(aTHX)
+# define async_wrap(a)                          Perl_async_wrap(aTHX_ a)
 # define atfork_child                           Perl_atfork_child
 # define atfork_lock                            Perl_atfork_lock
 # define atfork_unlock                          Perl_atfork_unlock
@@ -1142,6 +1152,9 @@
 #   define amagic_applies(a,b,c)                Perl_amagic_applies(aTHX_ a,b,c)
 #   define amagic_is_enabled(a)                 Perl_amagic_is_enabled(aTHX_ a)
 #   define apply(a,b,c)                         Perl_apply(aTHX_ a,b,c)
+#   define async_install_multi(a,b)             Perl_async_install_multi(aTHX_ a,b)
+#   define async_lexical_factory(a,b)           Perl_async_lexical_factory(aTHX_ a,b)
+#   define async_multisub_callsite(a)           Perl_async_multisub_callsite(aTHX_ a)
 #   define av_extend_guts(a,b,c,d,e)            Perl_av_extend_guts(aTHX_ a,b,c,d,e)
 #   define av_nonelem(a,b)                      Perl_av_nonelem(aTHX_ a,b)
 #   define av_remove_offset(a)                  Perl_av_remove_offset(aTHX_ a)
@@ -1215,6 +1228,7 @@
 #   define dump_all_perl(a)                     Perl_dump_all_perl(aTHX_ a)
 #   define dump_packsubs_perl(a,b)              Perl_dump_packsubs_perl(aTHX_ a,b)
 #   define dump_sub_perl(a,b)                   Perl_dump_sub_perl(aTHX_ a,b)
+#   define execution_match_roots(a)             Perl_execution_match_roots(aTHX_ a)
 #   define find_lexical_cv(a)                   Perl_find_lexical_cv(aTHX_ a)
 #   define find_runcv_where(a,b,c)              Perl_find_runcv_where(aTHX_ a,b,c)
 #   define find_script(a,b,c,d)                 Perl_find_script(aTHX_ a,b,c,d)
@@ -1319,7 +1333,7 @@
 #   define mro_isa_changed_in(a)                Perl_mro_isa_changed_in(aTHX_ a)
 #   define mro_package_moved(a,b,c,d)           Perl_mro_package_moved(aTHX_ a,b,c,d)
 #   define multisub_add_clause(a,b)             Perl_multisub_add_clause(aTHX_ a,b)
-#   define multisub_begin(a,b)                  Perl_multisub_begin(aTHX_ a,b)
+#   define multisub_begin(a,b,c)                Perl_multisub_begin(aTHX_ a,b,c)
 #   define my_attrs(a,b)                        Perl_my_attrs(aTHX_ a,b)
 #   define my_clearenv()                        Perl_my_clearenv(aTHX)
 #   define my_exit_jump()                       Perl_my_exit_jump(aTHX)

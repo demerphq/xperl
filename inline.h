@@ -4433,6 +4433,8 @@ Perl_cx_pushloop_for(pTHX_ PERL_CONTEXT *cx, void *itervarp, SV* itersave)
     cx->blk_loop.itervar_u.svp = (SV**)itervarp;
     cx->blk_loop.itersave      = itersave;
     cx->blk_loop.iter_source   = NULL;
+    cx->blk_loop.iter_async_values = NULL;
+    cx->blk_loop.iter_async_index = 0;
 #ifdef USE_ITHREADS
     cx->blk_loop.oldcomppad = PL_comppad;
 #endif
@@ -4449,8 +4451,11 @@ Perl_cx_poploop(pTHX_ PERL_CONTEXT *cx)
     assert(CxTYPE_is_LOOP(cx));
     if (CxFOREACH(cx)) {
         SV *source = cx->blk_loop.iter_source;
+        AV *values = cx->blk_loop.iter_async_values;
         cx->blk_loop.iter_source = NULL;
+        cx->blk_loop.iter_async_values = NULL;
         SvREFCNT_dec(source);
+        SvREFCNT_dec(MUTABLE_SV(values));
     }
     if (  CxTYPE(cx) == CXt_LOOP_ARY
        || CxTYPE(cx) == CXt_LOOP_LAZYSV)

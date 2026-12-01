@@ -932,6 +932,23 @@ Apx	|void	|apply_attrs_string					\
 Adp	|OP *	|apply_builtin_cv_attributes				\
 				|NN CV *cv				\
 				|NULLOK OP *attrlist
+Chp	|OP *	|async_await	|NULLOK PERL_GENERATOR *owner
+Chp	|OP *	|async_cede	|NULLOK PERL_GENERATOR *owner
+Chp	|void	|async_check_name					\
+				|NN OP *nameop
+Chp	|void	|async_install	|NN CV *target				\
+				|NN CV *body				\
+				|NN GV *gv
+p	|void	|async_install_multi					\
+				|NN CV *body				\
+				|NN SV *name
+p	|CV *	|async_lexical_factory					\
+				|NN CV *target				\
+				|NN CV *body
+Chp	|void	|async_load
+p	|AV *	|async_multisub_callsite				\
+				|NULLOK const PERL_CONTEXT *cx
+Chp	|SV *	|async_wrap	|NN CV *body
 CTp	|void	|atfork_child
 CTp	|void	|atfork_lock
 CTp	|void	|atfork_unlock
@@ -1509,6 +1526,8 @@ QXop	|SV *	|diagpack_render_format_engine				\
 QXop	|void	|diagpack_set_lexical_hint				\
 				|NN const char *language
 QXop	|void	|diagpack_startup
+opr	|void	|diag_propagate_exception				\
+				|NN SV *error
 op	|void	|diag_reclassify_last					\
 				|NN SV **exception_slot 		\
 				|NN const char *class_name
@@ -1785,6 +1804,8 @@ AOdp	|SV *	|eval_pv	|NN const char *p			\
 				|I32 croak_on_error
 AOdp	|SSize_t|eval_sv	|NN SV *sv				\
 				|I32 flags
+p	|AV *	|execution_match_roots					\
+				|NULLOK AV *roots
 CTmpx	|Size_t |expected_size	|UV size
 Adp	|PADOFFSET|export_lexical					\
 				|NN SV *name				\
@@ -2828,7 +2849,8 @@ p	|void	|multisub_add_clause					\
 				|NN OP *clause
 
 p	|I32	|multisub_begin |NN OP *nameop				\
-				|bool is_method
+				|bool is_method 			\
+				|bool is_async
 opr	|void	|multisub_fail	|NN SV *name				\
 				|bool is_method
 Adp	|NV	|my_atof	|NN const char *s

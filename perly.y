@@ -74,7 +74,7 @@
 %token <ival> KW_RefVal KW_ScalarVal KW_ObjectVal KW_DefinedVal
 %token <ival> KW_Int KW_Float KW_IntStr KW_FloatStr KW_Num KW_NumStr KW_Strict KW_NumEq
 %token <ival> KW_TRUE KW_FALSE
-%token <ival> KW_TRY KW_CATCH KW_FINALLY KW_DEFER KW_GEN KW_YIELD
+%token <ival> KW_TRY KW_CATCH KW_FINALLY KW_DEFER KW_GEN KW_YIELD KW_ASYNC
 %token <ival> KW_REQUIRE KW_DO
 
 /* The 'use' and 'no' keywords both emit this */
@@ -140,11 +140,11 @@
 %type <opval> subscript_keys
 %type <opval> subscriptable_reference
 
-%type <ival>  startsub startanonsub startgen startanonmethod startformsub
+%type <ival>  startsub startanonsub startgen startasync startanonmethod startformsub
 
 %type <ival> mintro
 
-%type <ival>  sigsub_or_method_named
+%type <ival>  sigsub_or_method_named sub_or_async_named
 %type <opval> stmtseq fullstmt labfullstmt barestmt block mblock else finally
 %type <opval> expr term subscripted scalar ary hsh arylen star amper sideff
 %type <opval> condition
@@ -463,12 +463,15 @@ bare_statement_multisub
 
 startmultisub
     : %empty
-        { $$ = multisub_begin($<opval>0, $<ival>-1 == KW_MULTI_METHOD); }
+        { $$ = multisub_begin($<opval>0, $<ival>-1 & CVf_IsMETHOD,
+                             $<ival>-1 & PERL_CVf_ASYNC); }
 ;
 
 multi_kind
-    : KW_MULTI_SUB { $$ = KW_MULTI_SUB; }
-    | KW_MULTI_METHOD { $$ = KW_MULTI_METHOD; }
+    : KW_MULTI_SUB { $$ = 0; }
+    | KW_MULTI_METHOD { $$ = CVf_IsMETHOD; }
+    | KW_ASYNC KW_MULTI_SUB { $$ = PERL_CVf_ASYNC; }
+    | KW_ASYNC KW_MULTI_METHOD { $$ = PERL_CVf_ASYNC | CVf_IsMETHOD; }
 ;
 
 multisub_header
@@ -950,9 +953,13 @@ bare_statement_sub_signature
 		startsub
 		{
 			init_named_cv(PL_compcv, $subname);
-			if($sigsub_or_method_named == KW_METHOD_named) {
+			if ($sigsub_or_method_named & CVf_IsMETHOD) {
 				croak_kw_unless_class("method");
 				class_prepare_method_parse(PL_compcv);
+			}
+			if ($sigsub_or_method_named & PERL_CVf_ASYNC) {
+			    async_check_name($subname);
+			    CvASYNC_on(PL_compcv);
 			}
 			parser->in_my = 0;
 			parser->in_my_stash = NULL;
@@ -961,12 +968,15 @@ bare_statement_sub_signature
 		optsigsubbody
 		{
 			OP *body = $optsigsubbody;
+			if (($sigsub_or_method_named & PERL_CVf_ASYNC) && !body)
+			    PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
 
 			SvREFCNT_inc_simple_void(PL_compcv);
-			$subname->op_type == OP_CONST
+			CV *cv = $subname->op_type == OP_CONST
 				? newATTRSUB($startsub, $subname, NULL, $subattrlist, body)
 				: newMYSUB(  $startsub, $subname, NULL, $subattrlist, body)
 				;
+			PERL_UNUSED_VAR(cv);
 			intro_my();
 			parser->parsed_sub = 1;
 			$$ = NULL;
@@ -975,10 +985,14 @@ bare_statement_sub_signature
 
 bare_statement_sub_traditional
 	/* sub declaration or definition not within scope of 'use feature "signatures"'*/
-	:	KW_SUB_named
+	:	sub_or_async_named
 		subname
 		startsub
 		{
+			if ($sub_or_async_named == KW_ASYNC) {
+			    async_check_name($subname);
+			    CvASYNC_on(PL_compcv);
+			}
 			init_named_cv(PL_compcv, $subname);
 			parser->in_my = 0;
 			parser->in_my_stash = NULL;
@@ -987,11 +1001,14 @@ bare_statement_sub_traditional
 		subattrlist
 		optsubbody
 		{
+			if ($sub_or_async_named == KW_ASYNC && !$optsubbody)
+			    PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
 			SvREFCNT_inc_simple_void(PL_compcv);
-			$subname->op_type == OP_CONST
+			CV *cv = $subname->op_type == OP_CONST
 				? newATTRSUB($startsub, $subname, $proto, $subattrlist, $optsubbody)
 				: newMYSUB($startsub, $subname, $proto, $subattrlist, $optsubbody)
 				;
+			PERL_UNUSED_VAR(cv);
 			intro_my();
 			parser->parsed_sub = 1;
 			$$ = NULL;
@@ -1143,9 +1160,18 @@ subscriptable_reference
 /* Either a signatured 'sub' or 'method' keyword */
 sigsub_or_method_named
 	:	KW_SUB_named_sig
-			{ $$ = KW_SUB_named_sig; }
+			{ $$ = 0; }
+	|	KW_ASYNC KW_SUB_named_sig
+			{ $$ = PERL_CVf_ASYNC; }
 	|	KW_METHOD_named
-			{ $$ = KW_METHOD_named; }
+			{ $$ = CVf_IsMETHOD; }
+	|	KW_ASYNC KW_METHOD_named
+			{ $$ = PERL_CVf_ASYNC | CVf_IsMETHOD; }
+	;
+
+sub_or_async_named
+	:	KW_SUB_named { $$ = KW_SUB_named; }
+	|	KW_ASYNC KW_SUB_named { $$ = KW_ASYNC; }
 	;
 
 /* An ordinary block */
@@ -1422,6 +1448,12 @@ startanonsub:	%empty	/* start an anonymous subroutine scope */
 
 startgen:	KW_GEN startanonsub
 			{ CvGENERATOR_on(PL_compcv); $$ = $startanonsub; }
+	;
+
+startasync: KW_ASYNC KW_SUB_anon_sig startanonsub
+			{ CvASYNC_on(PL_compcv); $$ = $startanonsub; }
+	|	KW_ASYNC KW_METHOD_anon startanonmethod
+			{ CvASYNC_on(PL_compcv); $$ = $startanonmethod; }
 	;
 
 startanonmethod:	%empty	/* start an anonymous method scope */
@@ -1982,6 +2014,10 @@ anonymous
 			{ SvREFCNT_inc_simple_void(PL_compcv);
 			  $$ = newANONATTRSUB($startgen, NULL,
 			                      $subattrlist, $sigsubbody); }
+	|	startasync subattrlist sigsubbody %prec PERLY_PAREN_OPEN
+			{ SvREFCNT_inc_simple_void(PL_compcv);
+			  $$ = newANONATTRSUB($startasync, NULL,
+			                      $subattrlist, $sigsubbody); }
 	|	KW_SUB_anon     startanonsub proto subattrlist subbody    %prec PERLY_PAREN_OPEN
 			{ SvREFCNT_inc_simple_void(PL_compcv);
 			  $$ = newANONATTRSUB($startanonsub, $proto, $subattrlist, $subbody); }
@@ -2018,7 +2054,9 @@ yield_tail
 	;
 
 yield_args
-	:       term yield_tail
+	:       %empty %prec PREC_LOW
+			{ $$ = NULL; }
+	|       term yield_tail
 			{ $$ = $yield_tail
 			        ? op_append_elem(OP_LIST, list($term), $yield_tail)
 			        : $term; }
@@ -2031,9 +2069,10 @@ termyield
 			  }
 			  $$ = newLISTOP(OP_YIELD, 0,
                                       newOP(OP_PUSHMARK, 0),
-				      (($yield_args->op_flags & OPf_PARENS)
+				      !$yield_args ? NULL : (($yield_args->op_flags & OPf_PARENS)
                                           ? list(op_force_list($yield_args))
-					      : list($yield_args))); }
+					      : list($yield_args)));
+                        }
 	;
 
 term[product]	:	termbinop

@@ -4,6 +4,7 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
+    skip_all_without_dynamic_extension('B');
 }
 
 use strict;
@@ -37,8 +38,20 @@ say is_class_object($object) ? 'class' : 'wrong';
 sub named(:$value) { $value }
 say named(value => 9);
 say is_bool(true) && !false ? 'builtins' : 'wrong';
+async sub increment($value) { return $value + 1 }
+say run(increment(4));
+async sub fail () { die "expected\n" }
+async sub caught () {
+    try { await fail(); }
+    catch ($cause, $exception) {
+        return $cause eq "expected\n" && $exception->isa('XPerl::Exception')
+            ? 'caught' : 'wrong';
+    }
+    return 'uncaught';
+}
+say run(caught());
 PROG
-fresh_perl_is($program, "55\nvalue\n7\ncompleted\n4\nclass\n9\nbuiltins\n", {},
+fresh_perl_is($program, "55\nvalue\n7\ncompleted\n4\nclass\n9\nbuiltins\n5\ncaught\n", {},
               'one pragma enables XPerl syntax and supporting functions');
 
 $program = <<'PROG';
@@ -55,6 +68,33 @@ work();
 PROG
 fresh_perl_is($program, "body\ninner cleanup\nafter inner\nouter cleanup\n", {},
               'xperl enables defer with cleanup at each scope exit');
+
+for my $pragma ('async', 'xperl') {
+    $program = <<'PROG';
+use feature ();
+my @before;
+BEGIN { @before = sort(feature::features_enabled(0)) }
+{
+    use PRAGMA;
+    no warnings qw(experimental::builtin experimental::defer);
+    my @events;
+    async sub child () { return 42 }
+    my $work = async sub () {
+        defer { push @events, 'cleanup' }
+        push @events, await child();
+    };
+    run($work->());
+    print join ',', @events;
+}
+BEGIN {
+    my @after = sort(feature::features_enabled(0));
+    die 'pragma features leaked out of scope' unless "@before" eq "@after";
+}
+PROG
+    $program =~ s/PRAGMA/$pragma/;
+    fresh_perl_is($program, '42,cleanup', {},
+        "$pragma enables async execution and defer in one lexical scope");
+}
 
 $program = <<'PROG';
 use feature ();

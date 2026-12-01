@@ -62,6 +62,14 @@ for the core implementation.
 The constructor and mutation methods are currently private to the core
 diagnostics work.
 
+Core task producers use C<_from_code> to capture a supported async catalog
+condition and its named parameters before delivery. The diagnostic records
+the producer's source location and lexical language. A failure shared by
+several operations can acquire a distinct context note for each recipient
+through C<_with_context>. Each resulting exception retains the original
+diagnostic references, origin and captured stack. Extending one recipient's
+stack affects only that recipient.
+
 C<${^DIAG_RENDER}> controls implicit stringification. It is initialized from
 C<PERL_DIAG_RENDER> at startup, defaulting to C<auto:legacy>. Assignments apply
 at render time, including to previously caught exceptions, and C<local>

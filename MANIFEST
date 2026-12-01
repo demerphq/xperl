@@ -235,6 +235,7 @@ write_buildcustomize.pl			Generate lib/buildcustomize.pl
 XPERL-MISSION.md			Mission and contribution principles for AI Perl
 xperl_catalog.inc			Native module diagnostic catalog support
 xperl_exception.inc			Built-in structured exception and diagnostic methods
+xperl_task_publish.h			Private task result publication helpers
 XSUB.h					Include file for extension subroutines
 zaphod32_hash.h				Zaphod32 hash code (32 bit fast hash function)
 amigaos4/amigaio.c			AmigaOS4 port
@@ -6960,6 +6961,7 @@ hints/vos.sh				Hints for named architecture
 lib/_charnames.pm			Character names
 lib/AnyDBM_File.pm			Perl module to emulate dbmopen
 lib/AnyDBM_File.t			See if AnyDBM_File works
+lib/async.pm				Enable experimental async task syntax and driver
 lib/B/Deparse.pm			Compiler Deparse backend
 lib/B/Deparse.t				See if B::Deparse works
 lib/B/Deparse-core.t			See if B::Deparse knows when to use CORE::
@@ -7260,6 +7262,9 @@ lib/XPerl/REPL/Config.pm		repl command line, paths and colour detection
 lib/XPerl/REPL/Evaluator.pm		repl compile/execute/persistence
 lib/XPerl/REPL/Input.pm			repl list and handle input sources
 lib/XPerl/REPL/Render.pm		repl result, diagnostic and colour rendering
+lib/XPerl/Task.pm			Experimental cooperative task driver
+lib/XPerl/Task/Backend/Poll.pm		Private readiness event backend
+lib/XPerl/Task/Resolver.pm		Library-produced task results
 os2/Changes				Changelog for OS/2 port
 os2/diff.configure			Patches to Configure
 os2/dl_os2.c				Addon for dl_open
@@ -7721,6 +7726,7 @@ t/bigmem/sv_gets.t			Test reading a lot with sv_gets()
 t/bigmem/vec.t				Check vec() handles large offsets
 t/charset_tools.pl			To aid in portable testing across platforms with different character sets
 t/class/accessor.t			See if accessor methods work
+t/class/async_method.t			Async methods and role composition
 t/class/blessed_references.t		Ordinary blessed references for modern classes
 t/class/class.t				See if class declarations work
 t/class/construct.t			See if class constructors work
@@ -7739,6 +7745,7 @@ t/class/method.t			See if class method declarations work
 t/class/object_hash.t			Test class object hash conversion
 t/class/object_snapshot.t		Class live snapshots and deferred restoration
 t/class/phasers.t			See if class phaser blocks work
+t/class/role_suspend.t			Role method bindings across suspension
 t/class/threads.t			See if classes work across multiple threads
 t/class/utf8.t				See if class syntax works with non-ASCII UTF-8
 t/cmd/elsif.t				See if else-if works
@@ -8022,6 +8029,22 @@ t/op/args.t				See if operations on @_ work
 t/op/arith2.t				See if arithmetic works
 t/op/array.t				See if array operations work
 t/op/assignwarn.t			See if OP= operators warn correctly for undef targets
+t/op/async.t				Experimental async task execution
+t/op/async_backend.t			Private async backend contracts and deadlines
+t/op/async_cede.t			Task scheduling handoffs and generator adapters
+t/op/async_collect.t			Task collections and borrowed input ownership
+t/op/async_generator_call.t		Automatic generator calls from tasks
+t/op/async_iteration.t			Async generator and callable iteration
+t/op/async_lexical.t			Lexical async closures and lifetime
+t/op/async_multi.t			Async multisub dispatch and suspension
+t/op/async_notification_failures.t	Task driver failures during waiter notification
+t/op/async_races.t			Task race ownership and timeout cancellation policies
+t/op/async_references.t			Early async references and compiler callbacks
+t/op/async_rejection.t			Structured delivery of async task rejections
+t/op/async_task_race.t			Task race results, sharing and dependency cycles
+t/op/async_task_timeout.t		Task observer deadlines and borrowed input ownership
+t/op/async_threads.t			Async interpreter isolation
+t/op/async_waiters.t			Task observer cancellation and FIFO cleanup
 t/op/attrhand.t				See if attribute handlers work
 t/op/attrproto.t			See if the prototype attribute works
 t/op/attrs.t				See if attributes on declarations work

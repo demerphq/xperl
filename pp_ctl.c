@@ -4838,6 +4838,22 @@ Perl_diag_append(pTHX_ SV **exception_slot, SV *err, UV diag_index,
     const perl_diag_metadata_t *meta;
     const COP *location_cop;
     MAGIC *source_magic;
+    AV *callsite = NULL;
+
+    /* Deferred dispatch can retain its call location without retaining the
+     * caller's code or installing a synthetic COP in the interpreter. */
+    for (MAGIC *mg = diagnostic_params ? SvMAGIC(MUTABLE_SV(diagnostic_params)) : NULL;
+         mg; mg = mg->mg_moremagic) {
+        if (mg->mg_type == PERL_MAGIC_ext
+            && mg->mg_len == sizeof("xperl_perl_source") - 1 && mg->mg_ptr
+            && memEQ(mg->mg_ptr, "xperl_perl_source", sizeof("xperl_perl_source") - 1)
+            && mg->mg_obj && SvROK(mg->mg_obj)
+            && SvTYPE(SvRV(mg->mg_obj)) == SVt_PVAV
+            && av_top_index(MUTABLE_AV(SvRV(mg->mg_obj))) == 2) {
+            callsite = MUTABLE_AV(SvRV(mg->mg_obj));
+            break;
+        }
+    }
 
     assert(diag_index && diag_index <= PERL_DIAG_METADATA_COUNT);
     meta = &perl_diag_metadata[diag_index];
@@ -4896,7 +4912,9 @@ Perl_diag_append(pTHX_ SV **exception_slot, SV *err, UV diag_index,
     PERL_SAFE_HV_FETCHS(diagnostic_hv, "severity");
     sv_setpv(*slot, meta->severity);
     {
-        const perl_diagpack_engine *engine = Perl_diagpack_current_hint(aTHX);
+        const perl_diagpack_engine *engine = callsite
+            ? INT2PTR(const perl_diagpack_engine *, SvUV(AvARRAY(callsite)[2]))
+            : Perl_diagpack_current_hint(aTHX);
         if (engine) {
             PERL_SAFE_HV_FETCHS(diagnostic_hv, "_diagpack_engine");
             sv_setuv(*slot, PTR2UV(engine));
@@ -4965,9 +4983,13 @@ Perl_diag_append(pTHX_ SV **exception_slot, SV *err, UV diag_index,
     PERL_SAFE_HV_FETCHS(diagnostic_hv, "location");
     sv_setrv_noinc(*slot, MUTABLE_SV(location_hv = newHV()));
     PERL_SAFE_HV_FETCHS(location_hv, "file");
-    sv_setpv(*slot, location_cop ? OutCopFILE(location_cop) : "");
+    if (callsite)
+        sv_setsv(*slot, AvARRAY(callsite)[0]);
+    else
+        sv_setpv(*slot, location_cop ? OutCopFILE(location_cop) : "");
     PERL_SAFE_HV_FETCHS(location_hv, "line");
-    sv_setiv(*slot, location_cop ? CopLINE(location_cop) : 0);
+    sv_setiv(*slot, callsite ? SvIV(AvARRAY(callsite)[1])
+                           : location_cop ? CopLINE(location_cop) : 0);
     if (category) {
         AV *warning_categories;
         U8 values[4];
@@ -14438,6 +14460,16 @@ PP(pp_yield)
     return PL_op->op_next;
 }
 
+PP(pp_cede)
+{
+    return async_cede(NULL);
+}
+
+PP(pp_await)
+{
+    return async_await(NULL);
+}
+
 static MAGIC *
 S_doparseform(pTHX_ SV *sv)
 {
@@ -14916,6 +14948,113 @@ S_run_user_filter(pTHX_ int idx, SV *buf_sv, int maxlen)
         return 1;
     }
     return status;
+}
+
+#include "XSUB.h"
+
+/* Core Perl modules use these catalog entries to construct task results
+ * before the driver knows whether an exception will be delivered. */
+XS(Perl_XPerl_Exception_from_code);
+XS(Perl_XPerl_Exception_from_code)
+{
+    dXSARGS;
+    static const UV supported[] = {
+        perl_diag_error_async_channel_capacity_idx,
+        perl_diag_error_async_channel_limit_idx,
+        perl_diag_error_async_channel_option_idx,
+        perl_diag_error_async_channel_value_idx,
+        perl_diag_error_async_writer_context_idx,
+        perl_diag_error_async_writer_in_use_idx,
+        perl_diag_error_async_group_context_idx,
+        perl_diag_error_async_group_closed_idx,
+        perl_diag_error_async_group_callback_idx,
+        perl_diag_error_async_group_factory_idx,
+        perl_diag_error_async_scope_option_idx,
+        perl_diag_error_async_scope_closed_idx,
+        perl_diag_error_async_scope_callback_idx,
+        perl_diag_error_async_reader_option_idx,
+        perl_diag_error_async_reader_owner_idx,
+        perl_diag_error_async_reader_active_idx,
+        perl_diag_error_async_reader_frame_pending_idx,
+        perl_diag_error_async_reader_length_idx,
+        perl_diag_error_async_reader_delimiter_idx,
+        perl_diag_error_async_reader_eof_idx,
+        perl_diag_error_async_io_limit_idx,
+        perl_diag_error_async_task_timeout_idx,
+        perl_diag_error_async_timeout_duration_idx,
+        perl_diag_error_async_io_failure_idx,
+        perl_diag_error_async_io_timeout_idx,
+        perl_diag_error_async_io_system_failure_idx,
+        perl_diag_error_async_io_resolver_idx,
+        perl_diag_error_async_io_libuv_idx,
+        perl_diag_error_async_io_libuv_protocol_idx,
+        perl_diag_error_async_task_cancelled_idx,
+        perl_diag_error_async_task_abandoned_idx,
+        perl_diag_error_async_task_exception_required_idx,
+        perl_diag_error_async_deferred_list_context_idx,
+        perl_diag_note_async_io_operation_idx
+    };
+    const perl_diag_metadata_t *meta = NULL;
+    UV index = 0;
+    AV *params;
+    SV *exception = NULL;
+    const char *usage = "class, core diagnostic code, named typed parameters";
+
+    if (items < 2 || (items % 2) || SvMAGICAL(ST(1)) || !SvPOK(ST(1))
+        || SvROK(ST(1)))
+        croak_xs_usage(cv, usage);
+    for (Size_t i = 0; i < C_ARRAY_LENGTH(supported); i++) {
+        index = supported[i];
+        const char *code = perl_diag_metadata[index].code;
+        if (strlen(code) == SvCUR(ST(1)) && memEQ(code, SvPVX(ST(1)), SvCUR(ST(1)))) {
+            meta = &perl_diag_metadata[index];
+            break;
+        }
+    }
+    if (!meta || items != 2 + 2 * meta->param_count)
+        croak_xs_usage(cv, usage);
+
+    params = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    for (I32 i = 2; i < items; i += 2) {
+        SV *key = ST(i);
+        SV *value = ST(i + 1);
+        U8 field;
+        const perl_diag_param_metadata_t *param = NULL;
+        SV *copy;
+        if (SvMAGICAL(key) || SvROK(key) || !SvPOK(key)
+            || SvMAGICAL(value) || SvROK(value) || !SvOK(value))
+            croak_xs_usage(cv, usage);
+        for (field = 0; field < meta->param_count; field++) {
+            param = &perl_diag_param_metadata[perl_diag_param_ids[meta->param_offset + field]];
+            if (strlen(param->name) == SvCUR(key)
+                && memEQ(param->name, SvPVX(key), SvCUR(key)))
+                break;
+        }
+        if (field == meta->param_count || av_exists(params, field))
+            croak_xs_usage(cv, usage);
+        copy = Perl_diag_setup_param(aTHX_ params, index, field, 0, 0);
+        if (strEQ(param->type, "text")) {
+            STRLEN length;
+            const char *bytes = SvPV(value, length);
+            sv_setpvn(copy, bytes, length);
+            if (SvUTF8(value)) SvUTF8_on(copy);
+        }
+        else if (strEQ(param->type, "uv")) {
+            if (!SvIOK(value) || (!SvIsUV(value) && SvIV(value) < 0)
+                || (strEQ(param->name, "progress_known") && SvUV(value) > 1))
+                croak_xs_usage(cv, usage);
+            sv_setuv(copy, SvUV(value));
+        }
+        else {
+            assert(strEQ(param->type, "iv"));
+            if (!SvIOK(value) || (SvIsUV(value) && SvUV(value) > IV_MAX))
+                croak_xs_usage(cv, usage);
+            sv_setiv(copy, SvIV(value));
+        }
+    }
+    Perl_diag_append(aTHX_ &exception, NULL, index, params, 0);
+    ST(0) = exception;
+    XSRETURN(1);
 }
 
 /*
