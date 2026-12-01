@@ -745,6 +745,7 @@ unless ($Config{d_double_has_nan}) {
 
                 # Unfortunately, we have to deal specially with some functions
                 # that have both the E and X flags.
+                my $is_QX = $flags =~ /Q/ && $flags =~ /X/;
                 my $is_EX = $flags =~ tr/EX// > 1;
 
                 # These should be visible to Perl extensions, so they need to
@@ -752,14 +753,13 @@ unless ($Config{d_double_has_nan}) {
                 # special.  That is turned into a special module that has
                 # copies of the related .c files, and those need access to
                 # certain functions that normally aren't enabled outside those
-                # .c files.   What we do here is to locally override these few
-                # %define entries for just these flags.  (It might be that
-                # this could globally be done, but it is safer to restrict it
-                # to here.)
+                # .c files. QX exports need the same source guards enabled when
+                # the generator evaluates their conditional embed.fnc entries.
+                # Keep the override local to these export flags.
                 local $define{PERL_EXT} = 1 if $is_EX;
-                local $define{PERL_IN_REGCOMP_C} = 1 if $is_EX;
-                local $define{PERL_IN_REGEXEC_C} = 1 if $is_EX;
-                local $define{PERL_IN_REGCOMP_ANY} = 1 if $is_EX;
+                local $define{PERL_IN_REGCOMP_C} = 1 if $is_EX || $is_QX;
+                local $define{PERL_IN_REGEXEC_C} = 1 if $is_EX || $is_QX;
+                local $define{PERL_IN_REGCOMP_ANY} = 1 if $is_EX || $is_QX;
 
                 # And eval to do the export depending on the conditions
                 eval $lines;
