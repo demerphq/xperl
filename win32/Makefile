@@ -750,6 +750,8 @@ CORE_NOCFG_H	=		\
 		..\perl_hv_oa.h	\
 		..\perl_hv_strtab.h \
 		..\perlapi.h	\
+		..\perldiag.h	\
+		..\perldiag_helpers.inc \
 		..\perlsdio.h	\
 		..\perly.h	\
 		..\pp.h		\
@@ -910,6 +912,7 @@ $(CONFIGPM) : $(MINIPERL) ..\config.sh config_h.PL ..\git_version.h
 	$(XCOPY) ..\*.h $(COREDIR)\*.*
 	$(XCOPY) ..\charclass_invlists.inc $(COREDIR)\*.*
 	$(XCOPY) *.h $(COREDIR)\*.*
+	$(XCOPY) ..\perldiag_helpers.inc $(COREDIR)\*.*
 	$(RCOPY) include $(COREDIR)\*.*
 	if not exist "$(FULLDIR)" mkdir "$(FULLDIR)"
 	$(MINIPERL) -I..\lib config_h.PL "CONFIG_H=$(CONFIG_H)" 
@@ -1110,27 +1113,32 @@ MakePPPort: $(MINIPERL) $(CONFIGPM) Extensions_nonxs
 Extensions: ..\make_ext.pl ..\lib\buildcustomize.pl $(PERLDEP) $(CONFIGPM) $(DYNALOADER)
 	$(XCOPY) ..\*.h $(COREDIR)\*.*
 	$(XCOPY) ..\charclass_invlists.inc $(COREDIR)\*.*
+	$(XCOPY) ..\perldiag_helpers.inc $(COREDIR)\*.*
 	$(MINIPERL) -I..\lib ..\make_ext.pl "MAKE=$(MAKE)" --dir=$(CPANDIR) --dir=$(DISTDIR) --dir=$(EXTDIR) --dynamic
 
 Extensions_reonly: ..\make_ext.pl ..\lib\buildcustomize.pl $(PERLDEP) $(CONFIGPM) $(DYNALOADER)
 	$(XCOPY) ..\*.h $(COREDIR)\*.*
 	$(XCOPY) ..\charclass_invlists.inc $(COREDIR)\*.*
+	$(XCOPY) ..\perldiag_helpers.inc $(COREDIR)\*.*
 	$(MINIPERL) -I..\lib ..\make_ext.pl "MAKE=$(MAKE)" --dir=$(CPANDIR) --dir=$(DISTDIR) --dir=$(EXTDIR) --dynamic +re
 
 Extensions_static : ..\make_ext.pl ..\lib\buildcustomize.pl list_static_libs.pl $(PERLDEP) $(CONFIGPM) Extensions_nonxs
 	$(XCOPY) ..\*.h $(COREDIR)\*.*
 	$(XCOPY) ..\charclass_invlists.inc $(COREDIR)\*.*
+	$(XCOPY) ..\perldiag_helpers.inc $(COREDIR)\*.*
 	$(MINIPERL) -I..\lib ..\make_ext.pl "MAKE=$(MAKE)" --dir=$(CPANDIR) --dir=$(DISTDIR) --dir=$(EXTDIR) --static
 	$(MINIPERL) -I..\lib list_static_libs.pl -o Extensions_static
 
 Extensions_nonxs: ..\make_ext.pl ..\lib\buildcustomize.pl $(PERLDEP) $(CONFIGPM) ..\pod\perlfunc.pod
 	$(XCOPY) ..\*.h $(COREDIR)\*.*
 	$(XCOPY) ..\charclass_invlists.inc $(COREDIR)\*.*
+	$(XCOPY) ..\perldiag_helpers.inc $(COREDIR)\*.*
 	$(MINIPERL) -I..\lib ..\make_ext.pl "MAKE=$(MAKE)" --dir=$(CPANDIR) --dir=$(DISTDIR) --dir=$(EXTDIR) --nonxs
 
 $(DYNALOADER) : ..\make_ext.pl ..\lib\buildcustomize.pl $(PERLDEP) $(CONFIGPM) Extensions_nonxs
 	$(XCOPY) ..\*.h $(COREDIR)\*.*
 	$(XCOPY) ..\charclass_invlists.inc $(COREDIR)\*.*
+	$(XCOPY) ..\perldiag_helpers.inc $(COREDIR)\*.*
 	$(MINIPERL) -I..\lib ..\make_ext.pl "MAKE=$(MAKE)" --dir=$(EXTDIR) --dynaloader
 
 Extensions_clean: 
