@@ -239,6 +239,16 @@ small wrapper pragma that enables the feature and imports the builtins
 together; keep the underlying feature and builtin mechanisms independently
 usable.
 
+## XPerl implementation classes
+
+On XPerl branches, prefer descriptive class and package names without a
+leading underscore. Document implementation classes when that helps someone
+debug the system. Explain their purpose, ownership and important operations,
+and state that direct use is unsupported, the interface is unstable, and
+there are no backward-compatibility guarantees. Private helper subs may use
+a leading underscore. Do not rename upstream CPAN classes to follow this
+convention.
+
 ## XPerl exception handling
 
 On XPerl branches, integrate new errors and warnings with the existing
