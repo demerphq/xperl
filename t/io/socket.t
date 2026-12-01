@@ -22,6 +22,7 @@ BEGIN {
 
 use strict;
 use Socket;
+use Errno qw(EINVAL);
 
 our $TODO;
 
@@ -41,6 +42,10 @@ my $fork = $Config{d_fork} || $Config{d_pseudofork};
     # basic socket creation
     socket(my $sock, PF_INET, SOCK_STREAM, $tcp)
 	or skip_all('socket() for tcp failed ($!), nothing else will work');
+    my $address = accept(my $peer, $sock);
+    my $error = 0 + $!;
+    ok(!defined $address, 'accept fails on a socket that is not listening');
+    is($error, EINVAL, 'failed accept preserves its socket error');
     ok(close($sock), "close the socket");
 }
 
