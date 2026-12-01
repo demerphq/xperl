@@ -1,14 +1,10 @@
 #
 # Run the tests on various build configurations and various operating systems.
 #
-# In the Perl/perl5 repository all jobs are run by default.
+# XPerl runs the 'Sanity Check' job by default. Enable further build
+# configurations with repository variables. Results stay in GitHub Actions.
 #
-# To enable the testing on a fork of the perl5 repository you first need to
-# enable GitHub Actions in 'Settings' -> 'Actions' -> 'General'.
-#
-# When actions are enabled then it will - by default - run the 'Sanity Check' job.
-#
-# Testing other build configurations is controlled by the 'Secrets' configured
+# Testing other build configurations is controlled by repository variables
 # in 'Settings' -> 'Secrets and Variables' -> 'Actions' -> 'Variables':
 #   - DO_EXTENDED_TESTING: when this var exists and is set to a true value then
 #     all build configurations are tested;
@@ -63,41 +59,6 @@ permissions:
   contents: read # to fetch code
 
 jobs:
-  #  ___           _         ___       __                    _   _
-  # / __|_ __  ___| |_____  |_ _|_ _  / _|___ _ _ _ __  __ _| |_(_)___ _ _  ___
-  # \__ \ '  \/ _ \ / / -_)  | || ' \|  _/ _ \ '_| '  \/ _` |  _| / _ \ ' \(_-<
-  # |___/_|_|_\___/_\_\___| |___|_||_|_| \___/_| |_|_|_\__,_|\__|_\___/_||_/__/
-
-  involved_authors_debug:
-    runs-on: ubuntu-latest
-    if: ( github.event.pull_request.head.repo.full_name == 'Perl/perl5' || github.repository == 'Perl/perl5' ) && github.base_ref != ''
-    continue-on-error: true
-
-    steps:
-      - name: Dump GitHub context
-        env:
-          GITHUB_CONTEXT: ${{ toJson(github) }}
-        run: echo "$GITHUB_CONTEXT"
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 1000
-      - name: git setup
-        run: |
-          echo "Pull request authors"
-          echo "# git merge-base origin/${BASE_REF} HEAD"
-          git config diff.renameLimit 999999
-          git fetch --depth=1000 origin ${BASE_REF}
-        env:
-          BASE_REF: ${{ github.base_ref }}
-      - name: Involved authors
-        run: |
-          echo "Authors from origin/${BASE_REF}..${SHA}^2"
-          echo "specifically: $(git rev-parse origin/${BASE_REF})..$(git rev-parse ${SHA}^2)"
-          git log --pretty=format:"Author: %aN <%aE>" origin/${BASE_REF}..${SHA}^2 | sort | uniq -c
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          SHA: ${{ github.sha }}
-
   #  ___            _ _           ___ _           _
   # / __| __ _ _ _ (_) |_ _  _   / __| |_  ___ __| |__
   # \__ \/ _` | ' \| |  _| || | | (__| ' \/ -_) _| / /
@@ -117,15 +78,6 @@ jobs:
   # with the default setting (1), which performs a shallow clone. In
   # these shallow checkouts, the git related porting tests skip (or
   # rapidly pass), but they won't fail spuriously.
-  #
-  # TODO - Now that we do not use secrets and instead use vars for the
-  # control of which tests we run (due to the way secrets are elided
-  # from the output), we can simplify the shell code below.  The
-  # following url includes discussion on what next steps we could take
-  # to simplify the complexity of this code.
-  #
-  # https://github.com/Perl/perl5/pull/20845#issuecomment-1440676127
-  #
 
   sanity_check:
     name: "Sanity: Linux -Dusethreads"
@@ -194,7 +146,7 @@ jobs:
       - name: Configure
         if: steps.ci_config.outputs.ci_skip_sanity != 'true'
         run: |
-          ./Configure -des -Dusedevel ${CONFIGURE_ARGS} -Dprefix="$HOME/perl-blead"
+          ./Configure -des -Dusedevel ${CONFIGURE_ARGS} -Dprefix="$HOME/xperl"
         env:
           CONFIGURE_ARGS: "-Dusethreads"
       - name: Build
@@ -220,12 +172,8 @@ jobs:
         id: check_extended_testing
         env:
           DO_EXTENDED_TESTING: ${{ vars.DO_EXTENDED_TESTING }}
-          CURRENT_REPOSITORY: ${{ github.repository }}
         run: |
-          if [[ "${CURRENT_REPOSITORY}" = 'Perl/perl5' ]]; then
-            echo "Running all test jobs"
-            echo "run_all_jobs=true" >> "$GITHUB_OUTPUT"
-          elif [[ -n "${DO_EXTENDED_TESTING}" ]] && [[ "${DO_EXTENDED_TESTING%[!0 ]*}" != "${DO_EXTENDED_TESTING}" ]]; then
+          if [[ -n "${DO_EXTENDED_TESTING}" ]] && [[ "${DO_EXTENDED_TESTING%[!0 ]*}" != "${DO_EXTENDED_TESTING}" ]]; then
             echo "Running all test jobs"
             echo "run_all_jobs=true" >> "$GITHUB_OUTPUT"
           else
@@ -278,7 +226,7 @@ jobs:
           git config diff.renameLimit 999999
       - name: Configure
         run: |
-          ./Configure -des -Dusedevel ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/perl-blead" -DDEBUGGING
+          ./Configure -des -Dusedevel ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/xperl" -DDEBUGGING
       - name: Build
         run: |
           MALLOC_PERTURB_=254 MALLOC_CHECK_=3 make -j2 test_prep
@@ -352,7 +300,7 @@ jobs:
           git config diff.renameLimit 999999
       - name: Configure
         run: |
-          ./Configure -des -Dusedevel ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/perl-blead"
+          ./Configure -des -Dusedevel ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/xperl"
       - name: Build
         run: |
           MALLOC_PERTURB_=254 MALLOC_CHECK_=3 make -j2
@@ -390,7 +338,7 @@ jobs:
           git config diff.renameLimit 999999
       - name: Configure
         run: |
-          ./Configure -des -Dusedevel -Duseshrplib -Dusesitecustomize -Duselongdouble -Dprefix="$HOME/perl-blead" -DDEBUGGING
+          ./Configure -des -Dusedevel -Duseshrplib -Dusesitecustomize -Duselongdouble -Dprefix="$HOME/xperl" -DDEBUGGING
       - name: Build
         run: |
           MALLOC_PERTURB_=254 MALLOC_CHECK_=3 make -j2
@@ -460,6 +408,9 @@ jobs:
     name: "Windows msvc143"
     runs-on: windows-2022
     timeout-minutes: 120
+    # The runner's MSVC OpenSSL SDK is outside Net::SSLeay's search paths.
+    env:
+      OPENSSL_PREFIX: 'C:\Program Files\OpenSSL'
     needs: sanity_check
     if: (! cancelled() && (needs.sanity_check.outputs.run_all_jobs == 'true' || needs.sanity_check.outputs.ci_force_msvc143 == 'true'))
 
@@ -676,7 +627,7 @@ jobs:
           perl Porting/manicheck --exitstatus
       - name: Configure
         run: |
-          ./Configure -des -Dusedevel -Dprefix="$HOME/perl-blead"
+          ./Configure -des -Dusedevel -Dprefix="$HOME/xperl"
       - name: Build
         run: |
           make -j2 minitest_prep
@@ -724,7 +675,7 @@ jobs:
           git config diff.renameLimit 999999
       - name: Configure
         run: |
-          ./Configure -des -Dusedevel -Dcc="clang -fsanitize=address" -Dld="clang -fsanitize=address" ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/perl-blead"
+          ./Configure -des -Dusedevel -Dcc="clang -fsanitize=address" -Dld="clang -fsanitize=address" ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/xperl"
       - name: Build
         run: |
           PERL_DESTRUCT_LEVEL=2 make -j2 test_prep
@@ -774,7 +725,7 @@ jobs:
         run: locale -a
       - name: Configure
         run: |
-          ./Configure -des -Dusedevel  ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/perl-blead"
+          ./Configure -des -Dusedevel  ${{ matrix.CONFIGURE_ARGS }} -Dprefix="$HOME/xperl"
       - name: Build
         run: |
           LC_ALL=en_US.UTF-8 PERL_UNICODE="" PERL_DESTRUCT_LEVEL=2 make -j2 test_prep
