@@ -6,10 +6,32 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan 36;
+plan 44;
 
 use feature 'defer';
 no warnings 'experimental::defer';
+
+for my $case (
+    ['return', 'sub f { defer { grow(200) } return 42 } print f()', '42'],
+    ['die', 'sub f { defer { grow(200) } die "expected\\n" }'
+          . ' eval { f() }; print $@', "expected\n"],
+    ['block exit', '{ defer { grow(200) } } print "done"', 'done'],
+    ['last', 'for (1) { defer { grow(200) } last } print "done"', 'done'],
+    ['next', 'for (1) { defer { grow(200) } next } print "done"', 'done'],
+    ['redo', 'my $n = 0; { defer { grow(200) } redo if !$n++ } print $n', '2'],
+    ['tail call', 'sub g { 42 } sub f { defer { grow(200) } goto &g }'
+                . ' print f()', '42'],
+    ['eval exit', 'print eval { defer { grow(200) } 42 }', '42'],
+) {
+    my ($exit, $source, $expected) = @$case;
+
+    fresh_perl_is(qq{
+        use feature 'defer';
+        no warnings qw(experimental::defer recursion);
+        sub grow { my \$n = shift; grow(\$n - 1) if \$n }
+        $source
+    }, $expected, {}, "cleanup may grow the context stack during $exit");
+}
 
 {
     my $x = "";

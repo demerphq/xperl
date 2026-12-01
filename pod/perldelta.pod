@@ -1335,6 +1335,12 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+C<defer> blocks that grow the context stack during scope cleanup no longer
+leave scope-exit code using a pointer into the freed stack allocation.
+This could cause a crash during normal return or exception unwinding.
+
+=item *
+
 Interleaved generators keep their own arguments and lexical variables when
 another generator using the same subroutine returns, dies, or is destroyed.
 New calls no longer reuse storage belonging to a suspended call.
