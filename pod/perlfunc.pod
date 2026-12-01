@@ -3700,12 +3700,19 @@ context all yielded values are returned.  C<undef> is a valid yielded value.
 Arguments passed to a later generator call are returned by the suspended
 C<yield>.  In list context all arguments are returned; in scalar
 context the first argument is returned, and in void context they are
-discarded.  C<yield> is only valid lexically inside a
-C<gen> block.  It cannot be used in an ordinary subroutine or in
-callback code such as C<sort>, C<map>, C<grep>, or a regular-expression code
+discarded. This form of C<yield> is only valid lexically inside a
+C<gen> block. It cannot send generator values from an ordinary subroutine
+or from callback code such as C<sort>, C<map>, C<grep>, or a regular-expression code
 block.
 
 This keyword is experimental and requires C<use feature 'generator'>.
+
+The C<async> feature enables a second form, C<yield;>, outside generator
+bodies. It gives other ready tasks a turn by putting the current task at
+the back of the ready queue. It accepts no values. It returns C<undef> in
+scalar context and an empty list in list context. Ordinary Perl helpers
+can use this form while running inside a task. Native callbacks and
+C<defer> blocks cannot suspend their callers. See L<XPerl::Task>.
 
 =item glob EXPR
 X<glob> X<wildcard> X<filename, expansion> X<expand>

@@ -1,0 +1,808 @@
+=encoding utf8
+
+=head1 NAME
+
+perlasync - Asynchronous programming in XPerl
+
+=head1 SYNOPSIS
+
+    use xperl;
+
+    async sub measurement ($name) {
+        await XPerl::Task->delay(1);
+        return "$name ready";
+    }
+
+    async sub report () {
+        my $air   = measurement('air');
+        my $water = measurement('water');
+        say await $air;
+        say await $water;
+    }
+
+    run(report());
+
+Both one-second delays can elapse concurrently. The two C<say>
+statements print their results in the order specified by C<report>.
+For a step-by-step introduction, see L<perlasynctut>.
+
+=head1 DESCRIPTION
+
+A synchronous subroutine call executes the subroutine before the caller
+continues. An asynchronous call can return before the requested work is
+complete. The caller can start other work and wait for the result at
+the point where it needs it. This is useful when independent operations
+spend much of their time waiting, for example for input from a socket.
+
+Calling an C<async sub> gives the caller a I<task>, an L<XPerl::Task>
+object, before its Perl body runs. Timers, socket reads and results
+published by a producer use the same task interface. Each task records
+one outcome, either a single value or an exception. C<await $task>
+obtains that outcome, suspending the current task only if it must wait.
+If you have used futures or promises, see L</COMPARISON WITH OTHER LANGUAGES> for
+differences in when work starts and where execution can suspend.
+
+A I<driver> schedules runnable tasks until the root task passed to C<run>
+finishes. A task executing Perl code can I<suspend>, preserving its
+active Perl calls so the driver can run other code. On I<resumption> it
+continues from the suspension point. A blocking call such as C<sleep>
+holds the interpreter for the duration of the call. A suspended task
+leaves the interpreter available to the driver.
+
+Independent tasks that make progress over the same interval are
+I<concurrent>. I<Parallel> execution means doing work at the same
+instant. Within one driver, only one Perl task executes at a time.
+An external operation, such as a disk read on a worker thread, can
+proceed in parallel with that Perl code. Scheduling of Perl tasks is
+I<cooperative>. The running task retains control until it suspends or
+finishes. A long calculation can therefore delay the resumption of a
+task whose input is ready.
+
+=head1 ENABLING ASYNC
+
+C<use xperl;> enables C<async>, C<await>, C<cede>, C<defer>,
+C<try>/C<catch> and the built-in C<run> in its lexical scope.
+C<use async;> enables the async syntax, C<defer> and signatures.
+It imports C<run>, C<cede> and C<collect>.
+See L<xperl> and L<async> for the full pragma settings.
+
+An async invocation loads L<XPerl::Task> as needed. Code that uses a
+task constructor directly can load the module with C<use XPerl::Task ();>.
+C<use async;> loads it on import.
+
+=head1 ASYNC SUBROUTINES AND METHODS
+
+=head2 Creation, arguments and return values
+
+Calling an C<async sub> creates a new task and returns it before the
+body begins. When the driver executes the body, it does so in scalar
+context, whatever the caller's context was. Its return value, including
+C<undef>, becomes the task's single result. Return an array or hash
+reference to supply a collection as that result.
+
+Ordinary arguments retain their aliases until the task starts. If the
+caller passes C<$name> and assigns another value to it before the
+signature binds, the body can receive the new value. A method retains
+the object on which it was invoked even if the caller reassigns the
+variable that held it. Closures capture lexicals under the usual Perl
+rules.
+
+=head2 Declarations, recursion and dispatch
+
+C<async sub> and C<async method> can be named or anonymous. Lexical
+subroutines use C<my async sub> or C<state async sub>. Methods can be
+lexical or supplied by a role. A recursive call by the declared name
+creates another task. Calling C<__SUB__> invokes the underlying body
+directly. See L<XPerl::Task/EXECUTION> and L<XPerl::Task/METHODS>.
+
+C<async multi sub> and C<async multi method> select an implementation
+by argument patterns. All clauses in the group must be async. Dispatch
+takes place when the task starts, so a failure to match is a failure of
+the task. Both the guards and the selected body may await.
+
+=head1 EXECUTING TASKS
+
+=head2 The driver and the root
+
+C<run($root)> drives a task to completion and delivers its outcome to
+synchronous code. The argument is the I<root task> of this run. A task
+created by an async call outside a run can be passed to C<run> as its
+root, or awaited by a task already in a run. Until then the new task's
+body remains unexecuted. An async call made during a run schedules
+its new task in that run. Its body can therefore start before any
+caller awaits its result. Unrelated tasks created before the run
+remain available for a later run.
+
+This rule describes when a Perl body starts. Other task producers can
+act at the time of the request. A timer measures its interval from
+construction, and a resolver can publish a result before a run starts.
+Passing a finished root to C<run> delivers its stored outcome directly.
+
+The root determines the lifetime of the run. When the root finishes,
+the driver cancels unfinished participating tasks before returning
+the root's value or raising its exception. A successful root can thus
+leave other tasks cancelled. Await work whose successful completion
+is required before returning from the root. Failure during cleanup
+can make C<run> throw. When the root has already failed, C<run>
+reports its exception in preference to a cleanup failure. Tasks created
+during driver shutdown remain unstarted and can be run later.
+See L<XPerl::Task/DEFAULT DRIVER>.
+
+C<run> cannot be nested. A task already executing in a driver can use
+C<await> to obtain another task's result.
+
+=head2 Sequential and concurrent operations
+
+These requests are sequential. The second call cannot take place until
+the first await succeeds.
+
+    my $a = await operation_a();
+    my $b = await operation_b();
+
+When the operations are independent, request both first.
+
+    my $task_a = operation_a();
+    my $task_b = operation_b();
+    my $a = await $task_a;
+    my $b = await $task_b;
+
+The order of the awaits determines when this caller uses each result.
+It does not require operation A to finish first. For example, a call to
+L<XPerl::IO::Disk> can start a file read while a call to L<XPerl::IO::DNS>
+looks up a hostname. If operation B needs information produced by A,
+the sequential form expresses that dependency.
+
+Awaiting a task gives the caller a dependency on its result. Ownership
+stays with the code responsible for the operation. Several callers can
+share the result. Cancelling one caller ends its wait and leaves the
+operation available to the others. To take responsibility for stopping
+an operation as well, see L</OWNED TASK GROUPS>.
+
+=head2 Collecting independent results
+
+C<collect(@tasks)> combines input tasks into one task. Awaiting
+it returns an array reference of values in input order, or propagates the
+first input failure the collection observes.
+
+    my $values = await collect(operation_a(), operation_b());
+    my ($a, $b) = @$values;
+
+C<use async> and C<use xperl> import C<collect>. It is equivalent to
+C<XPerl::Task-E<gt>all(@tasks)> for a list or array of tasks and does not
+itself suspend execution.
+
+For named results, pass a hash of tasks. Awaiting it produces a hash
+reference with the same keys and the corresponding scalar results.
+
+    my %tasks = (profile => fetch_profile(), orders => fetch_orders());
+    my $results = await collect(%tasks);
+
+To receive every outcome, including failures, await
+C<< XPerl::Task->all_settled(@tasks) >>. It returns the original tasks
+in input order once every task has finished. Call C<result> on each to
+get its value or raise its exception.
+
+To act on whichever outcome arrives first, await
+C<< XPerl::Task->race($first, @others) >>. The first input the race sees
+finish supplies its value or exception. The other inputs remain available.
+
+Both collections and races I<borrow> their inputs. They arrange for the
+driver to run them and observe their results. Cancelling the collection
+or race leaves those tasks alone. The enclosing run still determines
+how long unfinished work can continue. For example, if the race itself
+is the root, its completion ends the run. See L<XPerl::Task/Collecting
+results> and L<XPerl::Task/Racing results>.
+
+=head2 Limiting one caller's wait
+
+Suppose two callers share a lookup. One needs an answer within half a
+second. The other is prepared to wait. Give the first caller its own
+I<observer>, a task that reports the lookup's outcome to that caller.
+
+    my $value = await $lookup->with_timeout(0.5);
+
+If the driver observes expiry first, the observer fails with
+C<ERROR_ASYNC_TASK_TIMEOUT>. The lookup and the second caller can
+continue as long as their run stays alive. By contrast, a timeout
+passed to an I/O method applies to that operation itself and affects
+everyone awaiting it. See L</ASYNCHRONOUS I/O>.
+
+The observer's deadline runs from the method call. The driver processes
+expiry when it has control. A result already available when the observer
+first executes wins even if the deadline has passed. See
+L<XPerl::Task/Observer timeouts>.
+
+=head1 SUSPENDING EXECUTION
+
+=head2 await TASK
+
+C<await> accepts one task. If it has succeeded, the expression returns
+its scalar result. If it has failed, the expression raises its
+exception. An await on a finished task can complete immediately, even
+outside a run. Awaiting an unfinished task requires a running execution
+that can suspend. The driver can run other ready tasks until the awaited
+task finishes. A circular chain of task dependencies raises an error.
+
+A task keeps its outcome. Several callers can await the same task, and
+one caller can await it repeatedly. These awaits observe the same
+operation. A result that is a reference can still refer to mutable data.
+
+=head2 Suspension through ordinary Perl subroutines
+
+C<async> controls what happens at I<invocation>. C<await> controls
+whether the I<current task> suspends. An ordinary subroutine called by
+a task can await on its behalf. Its caller can also be an ordinary
+subroutine.
+
+    use xperl;
+
+    sub sample_after ($seconds) {
+        await XPerl::Task->delay($seconds);
+        return 21;
+    }
+
+    sub format_sample ($unit) {
+        my $value = sample_after(1);
+        return "$value $unit";
+    }
+
+    async sub report () { return format_sample('C') }
+    say run(report());
+
+While the timer is pending, one task retains all three Perl calls.
+
+    report  ->  format_sample('C')  ->  sample_after(1)  ->  await timer
+
+On resumption C<sample_after> returns to the same invocation of
+C<format_sample>, with C<$unit> still bound to C<'C'>. Calling
+C<format_sample> returns a string. Calling C<report> returns a task.
+Use an ordinary helper to factor work within a task. Use an async
+declaration when the caller needs an independently schedulable
+operation. A call to an ordinary helper can consequently be a point
+where other tasks run. See L</SHARED MUTABLE STATE> and
+L</SUSPENSION RESTRICTIONS>.
+
+=head2 cede and blocking operations
+
+C<cede;> suspends the current task and puts it at the back of the
+ready queue. It accepts no values and waits for no event. If no other
+task is ready, the driver can resume it immediately. Use it between
+batches of a lengthy calculation when other tasks need to run.
+For generator values from C<yield>, see L</GENERATORS>.
+
+An await can continue straight through a ready result. Here the child
+is ready to run when its parent awaits an already completed task:
+
+    use xperl;
+
+    async sub child () { say 'child' }
+    async sub parent () {
+        my $task = child();
+        await XPerl::Task->resolved(1);
+        say 'parent';
+        await $task;
+    }
+
+    run(parent());
+
+The parent prints first. Its first await returns immediately and its
+second suspends until the child finishes. Replacing the first await
+with C<cede;> lets the queued child run and print first.
+
+Ordinary blocking I/O and C<sleep> retain their usual behavior inside
+async code. Use an asynchronous I/O operation or a timer to suspend
+while waiting. A C<cede;> before a blocking call cannot make that
+call asynchronous.
+
+=head1 TASK STATES AND RESULTS
+
+C<$task-E<gt>state> returns one of four strings describing the task's
+progress.
+
+=over 4
+
+=item pending
+
+The task is unfinished and has no current task dependency. A body
+scheduled to start, a body ready to resume, and a timer whose deadline
+has not arrived can all be pending.
+
+=item waiting
+
+The task has suspended awaiting another task. For example, while a
+body awaits a timer, the body reports C<waiting> and the timer can
+report C<pending>. The body can become pending again when the timer
+finishes. A body may wait and resume many times.
+
+=item completed
+
+The task finished successfully and has a result. C<$task-E<gt>completed>
+tests for this state, including success with an undefined value.
+
+=item failed
+
+The task finished unsuccessfully. C<$task-E<gt>failed> includes failure
+by cancellation. Both C<completed> and C<failed> are terminal states.
+
+=back
+
+C<$task-E<gt>running> is a separate predicate. It is true while the
+driver processes an invocation of the task body, including delivery of
+its result to waiters. To inspect a terminal outcome directly, call
+C<$task-E<gt>result>. This method returns the value or raises the stored
+exception. On an unfinished task it raises an error immediately.
+
+=head1 EXCEPTIONS
+
+A body that throws fails its task. A child task can fail while the
+root succeeds if the root never observes that failure. A caller can
+handle a task's failure at C<await> inside the run or at C<run>
+outside it. For example, a caller waiting for an operation to end
+can accept cancellation and propagate any other failure.
+
+    try {
+        await $task;
+    }
+    catch ($cause, $exception) {
+        die $exception unless
+            $exception->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED');
+    }
+
+The first catch variable follows the same rules as C<$@>. For a text
+error it holds the structured exception. For a user-thrown reference
+it can hold that original reference. The second variable supplies the
+canonical L<XPerl::Exception> in both cases. The example rethrows that
+exception to retain its diagnostics and original stack. See L<perlexcept>
+and L<XPerl::Task/EXECUTION> for exception delivery.
+
+=head1 OWNED TASK GROUPS
+
+A run may serve many requests. Each request may need its own tasks to
+finish together, or to stop together if one fails. A I<task group> gives
+that work a lifetime within the run. This is I<structured concurrency>:
+joining the group lets the caller account for all the work it put in
+that group, including nested groups.
+
+Group membership is explicit. For example, two requests might await
+the same lookup. A group can own one request's callback while the
+lookup serves them both.
+
+    group --- owns ---> callback --- awaits ---> shared lookup
+                                                    ^
+    another task -------------------- awaits -------|
+
+Stopping the group stops its callback. The other task can still receive
+the lookup's result. The enclosing run has its own wider responsibility:
+its driver cancels unfinished participating tasks when the root ends.
+An external resource such as the socket used for the lookup also has an
+owner. Borrowing its read task gives a caller no duty to close the socket.
+
+Within a run, start a group with an ordinary callback. It receives the
+group handle. C<spawn> gives the group ownership of a callback's
+execution. Use C<spawn_task> when it should also own a new task, such
+as a private socket read. Its factory must create and return the task
+synchronously.
+
+    my $group = XPerl::Task::Group->start(sub ($group) {
+        my $read = $group->spawn_task(sub {
+            return XPerl::IO->read($socket, 8192);
+        });
+        return await $read;
+    });
+    my $bytes = await $group->join;
+
+When the body returns, the group stops accepting new children. A join
+waits until every owned member has finished and returns the body's
+scalar result. If a member fails, the group stops accepting children,
+terminates unfinished members and subgroups, and reports the first
+failure. Exceptions raised while cancelling siblings are available from
+C<cleanup_failures>. Each join creates a separate observer. Cancelling
+one observer leaves the group and its other observers running.
+See L<XPerl::Task::Group>.
+
+=head1 CANCELLATION AND CLEANUP
+
+=head2 Terminating a task
+
+C<< $task->cancel >> ends an unstarted or suspended task. Cancelling a
+suspended body unwinds its scopes. Its normal execution ends at the
+suspension point. Code awaiting the cancelled task receives a failure,
+normally C<ERROR_ASYNC_TASK_CANCELLED>. Supply a reason with
+C<< $task->cancel($exception) >>. Cancelling a finished task has no
+effect. Attempting to cancel the currently executing task raises an
+exception.
+
+Cancelling a waiter removes its interest in the awaited task. The
+operation can continue to serve its other waiters. An owner can use
+C<defer> to cancel a private timer or close a socket when a scope ends.
+The block runs synchronously on return, exception or forced unwind.
+Automatic C<DESTROY> and C<TEARDOWN> hooks also require synchronous
+cleanup.
+
+=head2 Requesting cancellation
+
+A worker may need time to finish a batch or await a final reply. Give
+it a L<XPerl::Task::CancellationToken> and keep the corresponding
+L<XPerl::Task::CancellationSource> with the code that decides when to
+stop. The source publishes a request. The worker chooses when to check
+C<< $token->requested >>, and can read the reason or suspend until a
+request arrives with C<< await $token->wait_task >>. Await the worker
+itself to learn when its work and cleanup have finished.
+
+Each C<wait_task> creates a separate observer. A worker racing incoming
+work against cancellation can reuse one observer across races and cancel
+it when the worker's scope ends. See L<XPerl::Task::CancellationToken>.
+
+=head2 Shutting down a group
+
+C<< $group->request_cancel($reason) >> closes the group to new children
+and publishes a request to its token and its subgroups. Members can
+finish normally and await cleanup. A worker that ignores the request
+may continue indefinitely.
+
+C<< await $group->shutdown($seconds, $reason) >> gives the group that
+long to finish before forcing it to stop. The grace period starts at
+the call. The driver acts on expiry when it next has control. Await
+shutdown inside a live root so members have time to act on the request.
+Cancelling this observer withdraws its deadline. The request remains
+in effect.
+
+To ask for forced termination directly, call C<< $group->stop($reason) >>.
+The driver acts at its next scheduling boundary, so a group member can
+make this call from its own running body. Ending the enclosing run also
+terminates unfinished groups.
+
+=head2 Awaited cleanup scopes
+
+Some cleanup requires further asynchronous execution. For example, a
+writer may have to flush queued bytes after its producers finish.
+A L<XPerl::Task::CleanupScope> owns the body and its children, then
+runs registered cleanup callbacks once that work has returned or
+unwound. These callbacks can await on either success or failure.
+
+    my $scope = XPerl::Task::CleanupScope->start(sub ($scope) {
+        $scope->defer_async(sub ($cleanup, $outcome) {
+            my $flush = $cleanup->spawn_task(sub {
+                return $writer->finish;
+            });
+            await $flush;
+        });
+        return await produce_output();
+    });
+    return await $scope->join;
+
+Handlers run in reverse registration order. Each receives its own group
+and a finished task holding the body's value or failure. A handler
+failure or per-handler timeout still allows later handlers to run. If
+the body failed, joining the scope raises its original exception.
+Otherwise the first cleanup failure takes precedence. C<cleanup_failures>
+retains the cleanup exceptions.
+
+Keep the root alive through the join. A cooperative cancellation request
+lets the scope complete awaited cleanup. A forced stop, expiry of the
+scope's shutdown grace period, or the end of the run terminates active
+handlers and skips those still waiting to start. Release resources that
+must be freed during forced unwind in synchronous C<defer> blocks.
+See L<XPerl::Task::CleanupScope> for handler deadlines and ownership.
+
+=head1 SHARED MUTABLE STATE
+
+Suspension preserves a task's lexical variables and active Perl calls.
+Two tasks holding references to the same hash still share that hash.
+In the following code, a task retains the old value of a shared
+counter across an await.
+
+    my $old = $counts->{$key};
+    await $operation;
+    $counts->{$key} = $old + 1;
+
+Another task can update the counter during the await. The last
+assignment then overwrites that update. If the intent is to count
+successful completions, await the operation first and increment the
+current counter afterward. This reasoning applies equally when the
+await is inside an ordinary helper called between the read and write.
+
+=head1 COMMUNICATING BETWEEN TASKS
+
+A producer may generate values faster than a consumer can process
+them. A L<XPerl::Task::Channel> carries the values in order and has
+room for a bounded number of items. A producer that awaits each send
+waits for space when the buffer fills. This lets the consumer's pace
+limit the producer, a practice called I<backpressure>.
+
+    my $channel = XPerl::Task::Channel->new(4);
+    await $channel->send('message');
+    my ($received, $value) = @{ await $channel->receive };
+    $channel->close;
+
+A successful send means the channel accepted the item. On receive, the
+flag distinguishes a value, including C<undef>, from the end of input.
+Closing the channel lets receivers drain buffered items and releases
+blocked senders with a false result. Cancelling one send or receive
+leaves the channel open. See L<XPerl::Task::Channel> for a producer and
+consumer running concurrently and for limits on buffered and pending data.
+
+=head1 PRODUCING TASK RESULTS
+
+An async body produces its result by returning or throwing. These
+constructors produce tasks without defining a Perl body.
+
+=over 4
+
+=item XPerl::Task->delay($seconds)
+
+Create a timer that completes with C<undef> when the requested interval
+has elapsed and the driver processes it. The interval is nonnegative
+and can be fractional.
+
+=item XPerl::Task->resolved($value = undef)
+
+Create a task that already holds a successful result.
+
+=item XPerl::Task->rejected($exception)
+
+Create a task that has already failed. The exception must be defined.
+
+=item XPerl::Task->deferred
+
+In list context, return a task for consumers and a resolver for its
+producer. For instance, a server can publish its address as soon as it
+is listening while its own task continues serving requests.
+
+=back
+
+C<$resolver-E<gt>resolve($value)> supplies a value, defaulting to
+C<undef>. C<$resolver-E<gt>reject($exception)> supplies a defined
+exception. The call that supplies the task's outcome returns true.
+Later attempts, including attempts after cancellation, return false. Waiting bodies
+resume under the driver's control after the producer publishes.
+
+The task does not keep its resolver alive. Dropping the last reference
+to a resolver while its task is pending fails the task with
+C<ERROR_ASYNC_TASK_ABANDONED>. A resolver cannot revive a cancelled
+task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
+
+=head1 ASYNCHRONOUS I/O
+
+=over 4
+
+=item Socket and pipe I/O
+
+L<XPerl::IO> provides C<accept>, C<connect>, C<read>, C<write> and
+C<write_all>. A read or write can be short. For a positive read length,
+an empty byte string indicates end of input. C<write_all> writes an
+entire byte string. The application defines message boundaries.
+
+The caller owns the handle. The module sets it to nonblocking mode and
+expects unbuffered byte I/O. One read and one write can be outstanding
+at the same time. An operation requested in a busy direction fails.
+Cancellation releases the operation's claim on the handle. The owner
+can close it immediately with C<XPerl::IO-E<gt>close($handle)>.
+
+=item Datagram I/O
+
+L<XPerl::IO::UDP> sends and receives individual byte datagrams. A
+successful receive returns one complete message and its sender address.
+An empty message is valid. The caller owns the socket. A successful
+send means the local system accepted the datagram. UDP does not
+guarantee delivery or ordering.
+
+=item Buffered and framed input
+
+When a protocol needs a whole message, one socket read may supply only
+part of it or include the start of the next message.
+L<XPerl::IO::BufferedReader> assembles bytes across reads and saves any
+extra bytes for the next request. It supports fixed lengths, delimiters
+and length-prefixed frames over raw streams and TLS connections.
+
+=item Queued output
+
+L<XPerl::IO::QueuedWriter> serializes byte-string output over a raw stream
+or TLS connection. Create it inside the run, await C<enqueue> to apply
+backpressure, then await C<finish> to wait for actual output.
+The first await tells you the queue accepted the bytes. The second
+tells you the writer has finished writing them to the stream.
+Finishing drains accepted data and leaves the stream open. Explicit
+cancellation terminates the worker and its owned I/O operation.
+
+=item Disk and name resolution
+
+L<XPerl::IO::Disk> reads or writes whole files and byte ranges, provides
+C<stat> and C<sync>, and enumerates directories with C<read_dir>. The
+worker closes the directory before returning the entry names. Exceeding
+the entry or byte limit fails the task. These operations take absolute paths.
+L<XPerl::IO::DNS> runs the system resolver and returns an array
+reference of address records. A record's packed address can be used
+with C<XPerl::IO-E<gt>connect>. See L<Socket/getaddrinfo>.
+
+=item Subprocesses
+
+L<XPerl::IO::Process> owns a direct child and captures its standard output
+and error while feeding optional input. Await C<capture> for the
+captured bytes and the child's exit status or terminating signal.
+A nonzero exit status is a result. Output limits bound the captured
+bytes. Cancellation or timeout closes the streams and requests forced
+termination of the direct child. The native service keeps responsibility
+for reaping it. Descendants have their own lifetimes.
+
+=item TLS
+
+L<XPerl::IO::TLS> upgrades a connected socket. Await C<client> or
+C<server> for the TLS connection. The client verifies the certificate
+and hostname. Once the upgrade claims the socket, the TLS connection
+owns it. Use the connection's methods for subsequent I/O. C<shutdown>
+exchanges TLS close notifications and closes the transport. C<close>
+closes it immediately. Once an operation claims its direction, failure,
+timeout or cancellation closes the transport. A competing request
+rejected for a busy direction leaves the active operation in place.
+
+=back
+
+An optional timeout is measured from the request, in seconds, and can
+be fractional. It covers the whole operation, including partial
+progress. C<undef> or an omitted timeout allows an indefinite wait.
+See the module for zero-timeout behavior. Cancellation or timeout ends
+the task's wait. Bytes already written stay written, and a worker may
+finish an outstanding system call later. A cancelled disk write can
+leave a truncated or partly written file. Some request errors arise
+before a task is returned. I/O diagnostics can identify the operation,
+the system error and known write progress. See L<XPerl::IO/ERRORS AND
+CANCELLATION>.
+
+=head1 GENERATORS
+
+A task has one eventual outcome. A generator can supply a sequence of
+values as its caller asks for them. A generator called directly from a
+task can await or call C<cede>. Either
+can suspend the calling task in the middle of obtaining a value. The
+generator call returns when the generator yields values or completes. Scalar,
+list and void contexts and initial and resume arguments follow ordinary
+generator calls. The call holds an exclusive claim while waiting;
+cancellation releases it without cancelling a borrowed awaited task.
+
+Inside a generator, C<yield;> produces an empty value list for its caller.
+C<cede;> suspends and reschedules the task. C<< await XPerl::Task->delay(0) >>
+awaits a timer whose interval is zero. Neither produces a generator value.
+
+In a lazy C<for> loop, obtaining the next value can suspend the task:
+
+    use xperl;
+
+    async sub readings () {
+        my $samples = gen {
+            for my $value (1, 2) {
+                await XPerl::Task->delay(0.01);
+                yield $value;
+            }
+            return;
+        };
+        for my $sample (iter($samples)) { say $sample }
+    }
+
+    run(readings());
+
+The loop prints C<1> and C<2> on separate lines. Each await suspends
+the consumer while the generator waits. Each C<yield> supplies a value
+to the loop. An empty generator yield makes the loop pull again.
+C<undef> remains an ordinary item. Multi-variable loops can suspend between
+columns and pad an incomplete final row with C<undef>. Each variable is
+bound before pulling the next column. C<next> and C<redo> keep their ordinary
+meaning, and C<last> stops pulling. Retain the C<iter> adapter to consume its
+remaining queued values in a later loop.
+
+C<map> and C<grep> still require the producer to supply its items
+synchronously.
+
+C<XPerl::Task::next_value($generator)> remains available as an explicit
+scalar adapter. Outside a task, generator calls and iteration require an
+immediately available value. Native callbacks cannot suspend an enclosing
+native call. See L<XPerl::Task/GENERATORS> and L<perlgenerator>.
+
+=head1 SUSPENSION RESTRICTIONS
+
+=head2 Dynamic localization
+
+C<local> can temporarily rebind an ordinary package scalar, a whole
+array or a whole hash. On suspension, other tasks see the bindings
+appropriate to their own execution. Resumption restores the suspended
+task's binding. Some localizations, including individual ordinary
+array or hash elements and whole globs, prevent suspension. An attempt
+to suspend raises an exception before transferring control to another
+task. End such a localization's scope before the await. Details are in
+L<perlgenerator/FINISHING AND ERRORS>.
+
+=head2 Native call boundaries
+
+Suspension preserves Perl calls. A Perl callback entered through a
+native C frame, such as a comparison callback for C<sort>, cannot
+suspend across that frame. The callback can obtain an already finished
+task's result. Awaiting an unfinished one or calling C<cede> raises an
+exception. The same restriction applies during scope-exit cleanup.
+See L<XPerl::Task/NATIVE BOUNDARIES>.
+
+=head1 COMPARISON WITH OTHER LANGUAGES
+
+In Python, JavaScript, C# and Rust, a helper that uses C<await> in
+its own body needs an async context there. In XPerl an ordinary Perl
+helper can await an unfinished operation on behalf of the running
+task. Its caller still gets an ordinary return value. While the
+helper waits, the driver preserves the whole chain of Perl calls.
+Declare the helper C<async> when you want calling it to create a
+separate task. See L</Suspension through ordinary Perl subroutines>
+for an example and L</Native call boundaries> for the limits.
+
+=head2 Python (asyncio)
+
+Calling a Python coroutine function declared with C<async def> gives
+you a coroutine object. To run its body in the current task, await the
+coroutine. To give it a task of its own, pass it to
+C<asyncio.create_task()>. An XPerl async call during a run corresponds
+more closely to this second operation. Python also supports eager task
+creation, which can run the body during C<create_task()> itself.
+See L<Python's coroutines and tasks|https://docs.python.org/3.14/library/asyncio-task.html>.
+
+Python's C<Task.cancel()> arranges for the coroutine to receive a
+C<CancelledError>, which it can catch. In XPerl, cancelling a
+suspended task unwinds its body. If the worker should decide when to
+stop or should await cleanup, give it a cancellation token. See
+L</Requesting cancellation> and
+L<Python's task cancellation|https://docs.python.org/3.14/library/asyncio-task.html#task-cancellation>.
+
+=head2 JavaScript and TypeScript
+
+Calling a JavaScript C<async function> starts executing its body in
+the call. Code before the first C<await> can therefore change state
+that the caller sees as soon as the function returns its promise.
+TypeScript uses the same execution model. Once JavaScript reaches an
+C<await>, the rest of the function runs later, even if the promise
+is already fulfilled. In XPerl, if other runnable tasks need a turn
+even when the result was ready, use C<cede;> after the await. See the
+JavaScript references for
+L<async functions|https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function>
+and L<await|https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await>.
+
+=head2 C#
+
+A C# async method that returns a C<Task> also begins executing in the
+call. Like XPerl, C# can continue straight through an await whose
+operation has completed. If every await is ready, the method can
+finish before its caller receives the task. In XPerl even the first
+statement of an async subroutine waits for the driver to run its
+body. See the C# references for
+L<async|https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/async>
+and L<await|https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/await>.
+
+=head2 Rust
+
+Calling a Rust C<async fn> returns a future. Its body starts when the
+future is I<polled>, meaning it is asked to make progress. Writing
+C<.await> inside an async function or block polls the future as part
+of the current task. A ready value lets the caller continue. A pending
+result suspends the enclosing future until it is polled again. In
+XPerl, calling two async subroutines during a run and saving both
+tasks already schedules both bodies. Either can run while the caller
+awaits the other. They take turns executing Perl code in one driver.
+See L<Rust's async keyword|https://doc.rust-lang.org/stable/core/keyword.async.html>
+and L<await expressions|https://doc.rust-lang.org/reference/expressions/await-expr.html>.
+
+=head1 PLATFORM SUPPORT
+
+Timers use L<Time::HiRes>. Supported Linux builds use bundled libuv for
+event notification. Other builds use a polling fallback. Asynchronous
+disk I/O and DNS require native worker support. TLS requires its SSL
+dependencies. Programs that fork should start disk or DNS workers after
+the fork and keep live TLS connections in their owning process. See the
+individual module manuals for platform requirements. Subprocess capture
+currently requires the Linux native libuv backend.
+
+=head1 SEE ALSO
+
+L<perlasynctut>, L<async>, L<xperl>, L<XPerl::Task>,
+L<XPerl::Task::Group>, L<XPerl::Task::CancellationSource>,
+L<XPerl::Task::CancellationToken>, L<XPerl::Task::CleanupScope>,
+L<XPerl::Task::Channel>, L<XPerl::Task::Resolver>, L<XPerl::IO>, L<XPerl::IO::UDP>,
+L<XPerl::IO::BufferedReader>, L<XPerl::IO::QueuedWriter>,
+L<XPerl::IO::Disk>, L<XPerl::IO::DNS>, L<XPerl::IO::Process>, L<XPerl::IO::TLS>,
+L<perlgenerator>, L<perlexcept>.
+
+=cut
