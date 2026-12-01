@@ -181,10 +181,13 @@ Implicit stringification uses this flag when handling warning records
 already marked C<_warning_delivered>. Normally those records can be
 suppressed from a later aggregate rendering to avoid duplicate output.
 An explicitly thrown warning aggregate must show its warning contents
-again. C<_delivery_output_complete> separately records completion of the
-automatic delivery output path. Neither field replaces the episode's
-C<must_unwind> decision. Exception boolean overload returns true without
-rendering or checking these fields.
+again. C<_delivery_output_complete> records the outcome of the completed
+episode. It distinguishes a warning, a fatal error caught before automatic
+fatal output, and a reported fatal error. A task forwarding a caught fatal
+error can therefore report its groups at an uncaught destination without
+calling the hooks again. An explicit C<die> starts its usual delivery
+episode. Exception boolean overload returns true without rendering or
+checking these fields.
 
 C<origin> is written by the private C<_record_throw> method. That method
 copies the first event hash, can append a supplied diagnostic, and associates

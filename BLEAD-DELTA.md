@@ -73,6 +73,11 @@ are put aside on yield and reinstated on resume. The caller sees its own
 bindings while the generator is suspended. Generators preserve selected
 interpreter settings too, including the input record separator.
 
+Generators and tasks start with undefined regex captures. Later captures
+survive suspension independently of other executions, and the caller gets
+its own match back when they return. Some regex states cannot be suspended;
+see the generator reference for the prototype's limits.
+
 A generator cannot yield with unsupported localizations still in scope,
 such as ordinary array or hash elements, whole globs, or tied variables.
 These may be used in scopes which end before yielding. Suspension checks
@@ -80,6 +85,86 @@ report an exception before putting any bindings aside.
 
 See [perlgenerator](pod/perlgenerator.pod) for calling rules, cleanup,
 and suspension limits.
+
+### Async tasks
+
+The experimental `async sub` syntax creates functions which return
+`XPerl::Task` objects. `await` reads a task's eventual result or exception,
+pausing the current execution if necessary. Ordinary nested Perl helpers
+can await without an async declaration.
+
+`yield;` gives other ready tasks a scheduling opportunity without creating
+a timer. A lone task can resume immediately. In a generator body, `yield`
+sends values to its caller instead. Ordinary helpers called by a generator
+can give the scheduler a turn through the task's generator adapter.
+
+`XPerl::Task->deferred` gives libraries a task and a separate resolver for
+publishing its result. Settlement is one-shot, and abandoning an unfinished
+producer fails its task rather than leaving observers waiting indefinitely.
+
+`my async sub` and `state async sub` provide lexical async functions with
+the usual closure and state behavior. Each call returns a task.
+
+`async method` and `async multi method` extend this to methods, including
+role composition, inheritance and private lexical methods. A pending
+call keeps its receiver alive. Automatic destruction hooks stay synchronous.
+
+Early code references and forward declarations identify the completed task
+factory for named async functions and methods.
+
+`async multi sub` combines pattern dispatch with tasks. Every clause in a
+group must be async. Dispatch runs when the task starts, and clause guards
+and bodies can await. No-match errors report the original call location.
+
+The experimental `XPerl::IO` library adds task-based byte reads, writes and
+connection setup for sockets and pipes. The scheduler accepts both readiness
+notifications and completed operations through a private event backend.
+Native signal protection permits pipe writes in ithreads too. Ordinary
+blocking I/O is unchanged.
+
+`XPerl::IO::Disk` adds regular-file reads, writes, metadata and sync through
+an interpreter-owned native worker. Tasks remain responsive while a disk
+syscall blocks. Queued jobs which expire do not start, while an operation
+already in progress may outlive its cancelled task.
+
+`XPerl::IO::DNS` resolves hostnames through the system resolver without
+blocking Perl tasks. DNS and disk work have independent native queues.
+
+`XPerl::IO::TLS` adds TLS handshakes, encrypted byte I/O and graceful shutdown
+on connected sockets. Clients verify the server's certificate and hostname.
+Each connection permits a reader and a writer to run concurrently.
+Certificate configuration is synchronous, while network waits cooperate
+with other tasks. Once an operation owns the transport, failure or
+cancellation closes it.
+
+The built-in `run` drives cooperative tasks, I/O readiness and timers.
+Perl task bodies run on the interpreter thread. Disk work uses a native
+thread, and ordinary opcode dispatch has no scheduling checks.
+Suspension cannot cross an active native C callback. A generator which
+awaits uses an explicit adapter in this prototype.
+
+See [XPerl::Task](lib/XPerl/Task.pm) for scheduling, cleanup and current
+limits. The `async` pragma enables the syntax and imports `run`.
+
+Cancelled observers do not accumulate indefinitely on shared tasks, and
+signal-driven cancellation remains terminal while a task is being woken.
+
+The source distribution bundles libuv for native event and stream I/O.
+The normal build supplies its extension on supported Linux configurations.
+Supported Linux builds use it for public socket and pipe readiness,
+including TLS and worker notifications. Byte reads and writes execute in
+the public task, preserving caller-owned handles and partial progress.
+Other platforms currently build an unavailable stub and use Poll.
+Native event delivery and cancellation avoid rescanning idle watches.
+The scheduler batches its defensive handle scans across runnable tasks,
+while polling native events and checking deadlines on every turn.
+After interpreter execution stops, final teardown can release the Linux
+native event service from another thread without waiting for its creator
+thread to exit. Live operations keep their original thread affinity.
+When native readiness setup returns an error, the exception retains its
+errno and the public write's byte progress. Tasks can catch a failed first
+registration without the driver
+retrying initialization before their handler runs.
 
 ### Iterators
 
@@ -173,6 +258,11 @@ object even when `$@` preserves an application's thrown reference.
 See [the exception guide](pod/perlexcept.pod),
 [XPerl::Exception](lib/XPerl/Exception.pm), and
 [XPerl::Diagnostic](lib/XPerl/Diagnostic.pm).
+
+Async I/O failures use the same exception framework. Their diagnostics
+retain the operation, numeric OS or resolver error, and known or unknown
+write progress. TLS adds context for the public operation while preserving
+the underlying cause and stack trace.
 
 ### Translated diagnostics
 
