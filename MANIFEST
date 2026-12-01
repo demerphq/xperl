@@ -7264,6 +7264,11 @@ lib/XPerl/REPL/Input.pm			repl list and handle input sources
 lib/XPerl/REPL/Render.pm		repl result, diagnostic and colour rendering
 lib/XPerl/Task.pm			Experimental cooperative task driver
 lib/XPerl/Task/Backend/Poll.pm		Private readiness event backend
+lib/XPerl/Task/CancellationSource.pm	Cooperative task cancellation requests
+lib/XPerl/Task/CancellationToken.pm	Observe cooperative cancellation requests
+lib/XPerl/Task/Channel.pm		Bounded FIFO communication between tasks
+lib/XPerl/Task/CleanupScope.pm		Awaited owned cleanup scopes
+lib/XPerl/Task/Group.pm			Nested owned task groups
 lib/XPerl/Task/Resolver.pm		Library-produced task results
 os2/Changes				Changelog for OS/2 port
 os2/diff.configure			Patches to Configure
@@ -8031,9 +8036,12 @@ t/op/array.t				See if array operations work
 t/op/assignwarn.t			See if OP= operators warn correctly for undef targets
 t/op/async.t				Experimental async task execution
 t/op/async_backend.t			Private async backend contracts and deadlines
+t/op/async_cancellation.t		Cooperative cancellation requests
 t/op/async_cede.t			Task scheduling handoffs and generator adapters
+t/op/async_channel.t			Bounded FIFO communication between tasks
 t/op/async_collect.t			Task collections and borrowed input ownership
 t/op/async_generator_call.t		Automatic generator calls from tasks
+t/op/async_group.t			Nested owned task groups
 t/op/async_iteration.t			Async generator and callable iteration
 t/op/async_lexical.t			Lexical async closures and lifetime
 t/op/async_multi.t			Async multisub dispatch and suspension
