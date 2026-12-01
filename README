@@ -24,6 +24,19 @@ We aim to be highly backwards compatible with perl code, and mostly backwards
 compatible with XS code, but we will deviate from both when it benefits the
 language.
 
+## Continuous integration
+
+XPerl's workflows build and test this repository. They do not send IRC or
+email reports, post comments, or report to Perl5 services. Results appear
+in this repository's GitHub Actions checks and logs. GitHub's own email
+notifications follow each user's notification preferences.
+
+The general test matrix is controlled by repository variables documented
+in `.github/workflows/testsuite.yml`. The async workflow runs its own
+build matrix. Workflows use read-only token permissions. The pull-request
+commit check reads commit metadata and reports a check result without
+submitting a review or changing labels.
+
 # ABOUT PERL
 
 Perl is a general-purpose programming language originally developed for
