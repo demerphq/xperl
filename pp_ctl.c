@@ -6824,7 +6824,7 @@ PP(pp_last)
     if (CxTYPE(cx) == CXt_DISPATCH) {
         rpp_popfree_to_NN(PL_stack_base + cx->blk_oldsp);
         TAINT_NOT;
-        CX_LEAVE_SCOPE(cx);
+        CX_LEAVE_SCOPE_AND_REFRESH(cx);
         cx_popdispatch(cx);
         cx_popblock(cx);
         nextop = cx->blk_dispatch.leave_op->op_next;
@@ -6862,7 +6862,7 @@ PP(pp_next)
     if (CxTYPE(cx) == CXt_DISPATCH) {
         rpp_popfree_to_NN(PL_stack_base + cx->blk_oldsp);
         TAINT_NOT;
-        CX_LEAVE_SCOPE(cx);
+        CX_LEAVE_SCOPE_AND_REFRESH(cx);
         cx_popdispatch(cx);
         cx_popblock(cx);
         {
@@ -6917,7 +6917,7 @@ PP(pp_redo)
         }
 
         FREETMPS;
-        CX_LEAVE_SCOPE(cx);
+        CX_LEAVE_SCOPE_AND_REFRESH(cx);
         cx_topblock(cx);
         cx->blk_dispatch.on_active = FALSE;
         cx->blk_dispatch.dispatch_clause = DISPATCH_ON_NO_CLAUSE;
@@ -9790,7 +9790,7 @@ PP(pp_leavedispatch)
     else
         leave_adjust_stacks(oldsp, oldsp, gimme, 1);
 
-    CX_LEAVE_SCOPE(cx);
+    CX_LEAVE_SCOPE_AND_REFRESH(cx);
     cx_popdispatch(cx);
     cx_popblock(cx);
     CX_POP(cx);
