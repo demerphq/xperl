@@ -1751,15 +1751,19 @@ The caller, of course, is responsible for freeing any returned AV.
 
 /* Deliver a catalogued UTF-8 warning either immediately or into an exception
  * being assembled by a caller.  Append macros take the exception slot and
- * category before the diagnostic parameters; warning macros take the
+ * category before the diagnostic parameters. Warning macros take the
  * category last. */
+/* MSVC's traditional preprocessor can treat forwarded __VA_ARGS__ as one
+ * argument. Expand the parenthesized list before invoking the catalog macro. */
+#define PERL_UTF8_DIAG_INVOKE(macro, args) macro args
 #define PERL_UTF8_WARN_OR_APPEND(exception_slot, category, warn_macro, append_macro, ...) \
     STMT_START {                                                               \
         if (exception_slot) {                                                  \
-            append_macro(exception_slot, category, __VA_ARGS__);              \
+            PERL_UTF8_DIAG_INVOKE(append_macro,                                \
+                (exception_slot, category, __VA_ARGS__));                      \
         }                                                                      \
         else {                                                                 \
-            warn_macro(__VA_ARGS__, category);                                \
+            PERL_UTF8_DIAG_INVOKE(warn_macro, (__VA_ARGS__, category));         \
         }                                                                      \
     } STMT_END
 
@@ -2980,6 +2984,7 @@ Perl_utf8_to_uv_msgs_helper_(const U8 * const s0,
     return success;
 }
 #undef PERL_UTF8_WARN_OR_APPEND
+#undef PERL_UTF8_DIAG_INVOKE
 
 /*
 =for apidoc utf8_length
