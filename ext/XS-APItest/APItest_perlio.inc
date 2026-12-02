@@ -138,7 +138,7 @@ static const PerlIO_funcs APItest_perlio_sink = {
 
 static SV *
 APItest_perlio_flush_test(pTHX_ int failure, bool encoded, bool recursive,
-                         bool stacked)
+                         bool stacked, bool crlf)
 {
     PerlIO *f = PerlIO_allocate(aTHX);
     APItestPerlIOSink *sink;
@@ -157,7 +157,7 @@ APItest_perlio_flush_test(pTHX_ int failure, bool encoded, bool recursive,
     sink->stream = f;
     sink->recursive = recursive;
 
-    if (!PerlIO_push(aTHX_ f, &PerlIO_perlio, "w", NULL))
+    if (!PerlIO_push(aTHX_ f, crlf ? &PerlIO_crlf : &PerlIO_perlio, "w", NULL))
         croak("Cannot push the test buffer");
     PerlIOSelf(f, PerlIOBuf)->bufsiz = 8;
     if (stacked) {
@@ -171,7 +171,7 @@ APItest_perlio_flush_test(pTHX_ int failure, bool encoded, bool recursive,
         PerlIOSelf(f, PerlIOBuf)->bufsiz = 8;
     }
     SETERRNO(0, 0);
-    written = PerlIO_write(f, "abcdefgh", 8);
+    written = PerlIO_write(f, crlf ? "ab\ncdef\n" : "abcdefgh", 8);
     saved_errno = errno;
     av_push(results, newSViv(written));
     av_push(results, newSViv(saved_errno));
