@@ -7,7 +7,7 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 no warnings qw(experimental::builtin redefine);
 
 {
@@ -48,7 +48,7 @@ for my $action (qw(cancel timeout)) {
     local *XPerl::Task::_new_backend = sub { $backend };
     my $now = 100;
     local *XPerl::Task::_now = sub () { $now };
-    my $failure = XPerl::IO::_timeout_error('read');
+    my $failure = XPerl::Async::IO::_timeout_error('read');
     my ($target, $token);
     my $root = async sub () {
         my @requests = map {
@@ -257,7 +257,7 @@ SKIP: {
     my $error = ${^ERROR_OBJ};
     ok(!$ok && builtin::blessed($error) && $error->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
         'a native read can expire while its observation is queued');
-    my $buffered = XPerl::IO::UV::_stats()->[3];
+    my $buffered = XPerl::Async::IO::UV::_stats()->[3];
     is($buffered, 1, 'expiry leaves queued native input unconsumed');
     SKIP: {
         skip('input was not retained', 1) unless $buffered;
@@ -265,7 +265,7 @@ SKIP: {
             'a later read receives the uncommitted byte');
     }
     undef $stream;
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 done_testing;

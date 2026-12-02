@@ -11,7 +11,7 @@ BEGIN {
 use v5.40;
 use async;
 use feature 'defer';
-use XPerl::IO;
+use XPerl::Async::IO;
 use Fcntl qw(F_GETFL F_SETFL O_NONBLOCK);
 use Errno qw(EAGAIN EWOULDBLOCK);
 no warnings qw(experimental::builtin experimental::defer);
@@ -124,7 +124,7 @@ package QueueFixture {
                 my $request = $queue->get;
                 next if $request->{receipt}->failed;
                 $active = $request->{id};
-                $physical = XPerl::IO->write_all($writer, $request->{bytes}, 10);
+                $physical = XPerl::Async::IO->write_all($writer, $request->{bytes}, 10);
                 $publish_writing->resolve if $active eq 'A';
                 my $count = await $physical;
                 push @written, $request->{id};
@@ -136,7 +136,7 @@ package QueueFixture {
                 undef $active;
             }
             $queue->close;
-            XPerl::IO->close_now($writer);
+            XPerl::Async::IO->close_now($writer);
         })->();
         my $input = (async sub () {
             await $read_gate;
@@ -144,7 +144,7 @@ package QueueFixture {
             my $initial_length = length($prefix) + 3 * $chunk;
             while (length($bytes) < $initial_length) {
                 my $remaining = $initial_length - length($bytes);
-                my $part = await XPerl::IO->read($reader, $remaining < 8192 ? $remaining : 8192, 10);
+                my $part = await XPerl::Async::IO->read($reader, $remaining < 8192 ? $remaining : 8192, 10);
                 die 'unexpected early EOF' unless length $part;
                 $bytes .= $part;
                 await XPerl::Task->delay(0);
@@ -152,12 +152,12 @@ package QueueFixture {
             $publish_drained->resolve;
             await $tail_gate;
             while (1) {
-                my $part = await XPerl::IO->read($reader, 8192, 10);
+                my $part = await XPerl::Async::IO->read($reader, 8192, 10);
                 last unless length $part;
                 $tail_seen = 1;
                 $bytes .= $part;
             }
-            XPerl::IO->close_now($reader);
+            XPerl::Async::IO->close_now($reader);
             return $bytes;
         })->();
 

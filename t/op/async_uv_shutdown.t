@@ -3,8 +3,8 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_dynamic_extension('XPerl/IO/UV');
-    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
     require XPerl::Task;
     skip_all('native completion backend unavailable') unless XPerl::Task::_native_backend();
 }
@@ -12,7 +12,7 @@ use v5.40;
 use async;
 use feature 'defer';
 use XPerl::Task::Backend::Libuv;
-use XPerl::IO;
+use XPerl::Async::IO;
 use IO::Socket::IP;
 use IO::Select;
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC SOL_SOCKET SO_SNDBUF);
@@ -53,7 +53,7 @@ for my $kind (qw(tcp local)) {
         is(@ready ? sysread($peer, my $byte, 1) : -1, 0,
             "$kind the original overlapping shutdown produces EOF");
         undef $stream;
-        XPerl::IO::UV::_reset();
+        XPerl::Async::IO::UV::_reset();
     }
     for my $case (qw(normal cancelled expired closed)) {
         my ($handle, $peer) = endpoints($kind);
@@ -106,9 +106,9 @@ for my $kind (qw(tcp local)) {
                 operation => 'write', uv_name => 'EPIPE', transferred => 0, progress_known => 1),
                 "$kind writes after shutdown report a structured known-zero failure");
         }
-        is(XPerl::IO::UV::_stats()->[0], 0, "$kind shutdown requests retire completely");
+        is(XPerl::Async::IO::UV::_stats()->[0], 0, "$kind shutdown requests retire completely");
         undef $stream;
-        XPerl::IO::UV::_reset();
+        XPerl::Async::IO::UV::_reset();
     }
     {
         my ($handle, $peer) = endpoints($kind);
@@ -120,7 +120,7 @@ for my $kind (qw(tcp local)) {
         sysread($peer, my $byte, 1) == 1 or die $!;
         is($byte, 'x', "$kind an unstarted shutdown has no native side effect");
         undef $stream;
-        XPerl::IO::UV::_reset();
+        XPerl::Async::IO::UV::_reset();
     }
 }
 
@@ -137,7 +137,7 @@ for my $kind (qw(tcp local)) {
     sysread($reader, my $byte, 1) == 1 or die $!;
     is($byte, 'x', 'the FIFO retains its normal output');
     undef $stream;
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 for my $kind (qw(tcp local)) {
@@ -228,9 +228,9 @@ for my $kind (qw(tcp local)) {
         ok($progress->[0], "$kind cancelled-write progress is final after shutdown");
         is($received, substr($payload, 0, $progress->[1]) . $suffix . $marker,
             "$kind $case peer receives the exact old prefix and successor through EOF");
-        is(XPerl::IO::UV::_stats()->[0], 0, "$kind $case releases every native request");
+        is(XPerl::Async::IO::UV::_stats()->[0], 0, "$kind $case releases every native request");
         undef $stream;
-        XPerl::IO::UV::_reset();
+        XPerl::Async::IO::UV::_reset();
     }
 }
 

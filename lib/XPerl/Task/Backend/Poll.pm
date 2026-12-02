@@ -67,7 +67,7 @@ delivering it. C<release> removes a registration, and C<close> clears the
 run's registrations. Handles remain owned by their callers.
 
 This backend provides readiness notification. Native completion operations
-are handled by other providers. Application code uses L<XPerl::IO> and
+are handled by other providers. Application code uses L<XPerl::Async::IO> and
 L<XPerl::Task> without choosing a backend.
 
 =cut

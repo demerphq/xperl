@@ -3,8 +3,8 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_dynamic_extension('XPerl/IO/UV');
-    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
     require XPerl::Task;
     skip_all('native completion backend unavailable') unless XPerl::Task::_native_backend();
 }
@@ -63,7 +63,7 @@ for my $named (0, 1) {
     sysread($peer, $reply, 5) == 5 or die $!;
     is($reply, 'reply', 'half-close preserves the reverse direction');
     undef $stream;
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 {
@@ -77,7 +77,7 @@ for my $named (0, 1) {
     syswrite($peer, 'x') == 1 or die $!;
     sysread($handle, my $byte, 1) == 1 or die $!;
     is($byte, 'x', 'rejected adoption leaves the original datagram socket usable');
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 alarm 0;

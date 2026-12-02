@@ -3,17 +3,17 @@ BEGIN {
     chdir q{t} if -d q{t};
     require q{./test.pl};
     set_up_inc(q{../lib});
-    skip_all_without_dynamic_extension(q{XPerl/IO/UV});
-    skip_all_without_dynamic_extension(q{XPerl/IO/Worker});
-    require XPerl::IO::UV;
-    skip_all(q{native libuv backend unavailable in this build}) unless XPerl::IO::UV::_available();
-    require XPerl::IO::Worker;
-    skip_all(q{native SIGPIPE protection required}) unless XPerl::IO::Worker::_sigpipe_available();
+    skip_all_without_dynamic_extension(q{XPerl/Async/IO/UV});
+    skip_all_without_dynamic_extension(q{XPerl/Async/IO/Worker});
+    require XPerl::Async::IO::UV;
+    skip_all(q{native libuv backend unavailable in this build}) unless XPerl::Async::IO::UV::_available();
+    require XPerl::Async::IO::Worker;
+    skip_all(q{native SIGPIPE protection required}) unless XPerl::Async::IO::Worker::_sigpipe_available();
 }
 use v5.40;
 use async;
 use XPerl::Task::Backend::Libuv;
-use XPerl::IO;
+use XPerl::Async::IO;
 use IO::Socket::IP;
 use IO::Handle;
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC SOL_SOCKET SO_SNDBUF);
@@ -64,15 +64,15 @@ sub through_eof ($reader) {
 for my $kind (qw(pipe tcp local)) {
     my ($reader, $writer) = endpoints($kind);
     binmode($writer, ':raw:pop') or die $!;
-    my $ok = eval { run(XPerl::IO->write_all($writer, $payload, .002)); 1 };
+    my $ok = eval { run(XPerl::Async::IO->write_all($writer, $payload, .002)); 1 };
     my $error = $@;
-    ok(!$ok && XPerl::IO::_diagnostic($error), "$kind baseline write times out");
+    ok(!$ok && XPerl::Async::IO::_diagnostic($error), "$kind baseline write times out");
     close $writer;
     my $received = through_eof($reader);
-    is(length($received), XPerl::IO::_details($error)->{transferred}, "$kind old timeout progress matches bytes through EOF");
+    is(length($received), XPerl::Async::IO::_details($error)->{transferred}, "$kind old timeout progress matches bytes through EOF");
     is($received, substr($payload, 0, length($received)), "$kind old transport preserves the payload prefix");
     push @observations, {kind => $kind, mode => 'existing', bytes => length($received),
-        reported => XPerl::IO::_details($error)->{transferred}};
+        reported => XPerl::Async::IO::_details($error)->{transferred}};
 }
 
 local *XPerl::Task::_new_backend = sub { XPerl::Task::Backend::Libuv->new };
@@ -255,7 +255,7 @@ for my $kind (qw(pipe tcp local)) {
     local *XPerl::Task::_now = sub { $now };
     my $release = \&XPerl::Task::Backend::Libuv::release;
     local *XPerl::Task::Backend::Libuv::release = sub ($self, $token, $reason) {
-        $at_publication = [$target->failed ? 1 : 0, XPerl::IO::_details($target->{timeout_error})->{transferred}];
+        $at_publication = [$target->failed ? 1 : 0, XPerl::Async::IO::_details($target->{timeout_error})->{transferred}];
         $release->($self, $token, $reason);
     };
     my $root = async sub () {
@@ -272,9 +272,9 @@ for my $kind (qw(pipe tcp local)) {
     XPerl::Task::Backend::Libuv::close_stream($stream);
     XPerl::Task::Backend::Libuv::_pump(0);
     my $received = through_eof($reader);
-    is(length($received), XPerl::IO::_details($error)->{transferred}, "$kind typed timeout reports exact peer prefix length");
+    is(length($received), XPerl::Async::IO::_details($error)->{transferred}, "$kind typed timeout reports exact peer prefix length");
     is($received, substr($payload, 0, length($received)), "$kind typed timeout preserves prefix content");
-    is(XPerl::IO::_details($error)->{transferred}, $at_publication->[1], "$kind published progress remains unchanged after retirement");
+    is(XPerl::Async::IO::_details($error)->{transferred}, $at_publication->[1], "$kind published progress remains unchanged after retirement");
     XPerl::Task::Backend::Libuv::_reset();
 }
 
@@ -285,7 +285,7 @@ for my $kind (qw(pipe tcp local)) {
     local *XPerl::Task::_now = sub { $now };
     my $ok = eval { run(XPerl::Task::Backend::Libuv::timeout_write_task($stream, $payload, 0)); 1 };
     my $error = $@;
-    ok(!$ok && XPerl::IO::_details($error)->{transferred} == 0, 'pre-admission timeout has a definite zero count');
+    ok(!$ok && XPerl::Async::IO::_details($error)->{transferred} == 0, 'pre-admission timeout has a definite zero count');
     is(XPerl::Task::Backend::Libuv::_stats()->[0], 0, 'pre-admission timeout submits no native write');
     XPerl::Task::Backend::Libuv::_reset();
 }
@@ -369,7 +369,7 @@ for my $kind (qw(pipe tcp local)) {
     XPerl::Task::Backend::Libuv::close_stream($_) for @streams;
     XPerl::Task::Backend::Libuv::_guard(sub { XPerl::Task::Backend::Libuv::_pump(0) });
     my @received = map { through_eof($_) } @readers;
-    is(length($received[$survivor]), XPerl::IO::_details($errors->[$survivor])->{transferred},
+    is(length($received[$survivor]), XPerl::Async::IO::_details($errors->[$survivor])->{transferred},
         "$kind surviving timeout retains its exact peer byte count");
     XPerl::Task::Backend::Libuv::_reset();
 }

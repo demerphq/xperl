@@ -9,12 +9,12 @@ BEGIN {
     };
 }
 use v5.40;
-use XPerl::IO::TLS;
+use XPerl::Async::IO::TLS;
 use XPerl::Task::Backend::Libuv;
 no warnings 'redefine';
 local *XPerl::Task::_new_backend = sub { XPerl::Task::Backend::Libuv->new };
-local *XPerl::IO::TLS::_completion_reads = sub ($state) { 1 };
-local *XPerl::IO::TLS::_completion_stream = sub ($state) {
+local *XPerl::Async::IO::TLS::_completion_reads = sub ($state) { 1 };
+local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) {
     die 'submission inside the SSL engine' if $state->{engine_depth};
     return XPerl::Task::Backend::Libuv::adopt_duplicate($state->{handle});
 };

@@ -5,13 +5,13 @@ BEGIN {
     set_up_inc('../lib');
     require XPerl::Task;
     skip_all('requires native completion and SSL') unless eval {
-        XPerl::Task::_native_backend() && XPerl::IO::UV::_identity_supported()
+        XPerl::Task::_native_backend() && XPerl::Async::IO::UV::_identity_supported()
             && require IO::Socket::SSL;
     };
 }
 use v5.40;
 use async;
-use XPerl::IO::TLS;
+use XPerl::Async::IO::TLS;
 use XPerl::Task::Backend::Libuv;
 use IO::Socket::INET;
 use Socket qw(SOL_SOCKET SO_SNDBUF SO_RCVBUF);
@@ -29,16 +29,16 @@ sub connection_pair () {
     setsockopt($raw_client, SOL_SOCKET, SO_SNDBUF, pack('i', 4096)) or die $!;
     setsockopt($raw_server, SOL_SOCKET, SO_RCVBUF, pack('i', 16384)) or die $!;
     my $connect = async sub () {
-        my $client = XPerl::IO::TLS->client($raw_client, 'server.local',
+        my $client = XPerl::Async::IO::TLS->client($raw_client, 'server.local',
             {SSL_ca_file => "$certs/test-ca.pem"}, 5);
-        my $server = XPerl::IO::TLS->server($raw_server,
+        my $server = XPerl::Async::IO::TLS->server($raw_server,
             {SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 5);
         return [await $client, await $server];
     };
     return (@{run($connect->())}, $raw_client, $raw_server);
 }
 my ($client, $server, $raw_client, $raw_server) = connection_pair();
-local *XPerl::IO::TLS::_completion_stream = sub ($state) {
+local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) {
     ok(!$state->{engine_depth}, 'native submission starts outside the SSL engine guard');
     return XPerl::Task::Backend::Libuv::adopt_duplicate($state->{handle});
 };
@@ -89,9 +89,9 @@ ok(!exists $client->{state}{completion_write}, 'successful output consumes its r
 my $owner = $client->{state}{completion_stream}{id};
 my $before = @native_writes;
 {
-    my $write = \&XPerl::IO::_write_once;
+    my $write = \&XPerl::Async::IO::_write_once;
     my $blocked;
-    local *XPerl::IO::_write_once = sub ($state, @args) {
+    local *XPerl::Async::IO::_write_once = sub ($state, @args) {
         return (undef, Errno::EAGAIN()) if $state == $client->{state} && !$blocked++;
         return $write->($state, @args);
     };
@@ -106,15 +106,15 @@ my $shutdown = async sub () {
     return [await $a, await $b];
 };
 is(join(',', @{run($shutdown->())}), '1,1', 'authenticated shutdown works after native output');
-is(XPerl::IO::UV::_stats()->[0], 0, 'TLS shutdown retires logical and native requests');
-XPerl::IO::UV::_reset();
+is(XPerl::Async::IO::UV::_stats()->[0], 0, 'TLS shutdown retires logical and native requests');
+XPerl::Async::IO::UV::_reset();
 
 for my $case (qw(cancel timeout replacement native_failure)) {
     my ($client, $server, $handle) = connection_pair();
     my ($reader, $writer);
     if ($case eq 'replacement') { pipe($reader, $writer) or die $! }
-    my $wire_read = \&XPerl::IO::TLS::_wire_read;
-    local *XPerl::IO::TLS::_wire_read = sub ($state, $length) {
+    my $wire_read = \&XPerl::Async::IO::TLS::_wire_read;
+    local *XPerl::Async::IO::TLS::_wire_read = sub ($state, $length) {
         return (undef, '', Errno::EAGAIN())
             if $case eq 'native_failure' && $state == $client->{state};
         return $wire_read->($state, $length);
@@ -146,7 +146,7 @@ for my $case (qw(cancel timeout replacement native_failure)) {
         : $case eq 'native_failure' ? 'ERROR_ASYNC_IO_LIBUV' : 'ERROR_ASYNC_IO_FAILURE';
     ok($error->has_diagnostic($code), "$case retains its structured TLS failure");
     if ($case eq 'native_failure') {
-        my $details = XPerl::IO::_details($error);
+        my $details = XPerl::Async::IO::_details($error);
         ok($details->{operation} eq 'TLS write' && $details->{transferred} > 0,
             'a native wire failure retains public plaintext progress separately');
     }
@@ -161,8 +161,8 @@ for my $case (qw(cancel timeout replacement native_failure)) {
     else { ok(!defined fileno($handle), "$case closes the original TLS socket") }
     $server->close;
     XPerl::Task::Backend::Libuv::_pump(0);
-    is(XPerl::IO::UV::_stats()->[0], 0, "$case physically retires native output before reset");
-    XPerl::IO::UV::_reset();
+    is(XPerl::Async::IO::UV::_stats()->[0], 0, "$case physically retires native output before reset");
+    XPerl::Async::IO::UV::_reset();
 }
 
 SKIP: {
@@ -177,7 +177,7 @@ SKIP: {
         }
     }
     my ($client, $server, $handle) = connection_pair();
-    my $exception = XPerl::IO::_error('TLS close', 'Injected descriptor callback failure');
+    my $exception = XPerl::Async::IO::_error('TLS close', 'Injected descriptor callback failure');
     local $PerlIO::via::TLSCloseFailure::failure;
     local $PerlIO::via::TLSCloseFailure::calls = 0;
     my $work = async sub () {
@@ -202,9 +202,9 @@ SKIP: {
     close $handle;
     $server->close;
     XPerl::Task::Backend::Libuv::_pump(0);
-    ok($cleaned && !XPerl::IO::UV::_stats()->[0],
+    ok($cleaned && !XPerl::Async::IO::UV::_stats()->[0],
         'throwing descriptor callbacks preserve the exception and finish independent TLS cleanup');
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 alarm 0;
 done_testing;

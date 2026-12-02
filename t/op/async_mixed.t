@@ -4,20 +4,20 @@ BEGIN {
     require './test.pl';
     set_up_inc('../lib');
     skip_all('requires native workers and TLS') unless eval {
-        require XPerl::IO::Worker;
+        require XPerl::Async::IO::Worker;
         require IO::Socket::SSL;
-        XPerl::IO::Worker::_available() && XPerl::IO::Worker::_available(1)
-            && XPerl::IO::Worker::_sigpipe_available();
+        XPerl::Async::IO::Worker::_available() && XPerl::Async::IO::Worker::_available(1)
+            && XPerl::Async::IO::Worker::_sigpipe_available();
     };
 }
 use v5.40;
 use async;
-use XPerl::IO;
-use XPerl::IO::Disk;
-use XPerl::IO::DNS;
-use XPerl::IO::TLS;
-use XPerl::IO::UDP;
-use XPerl::IO::Process;
+use XPerl::Async::IO;
+use XPerl::Async::IO::Disk;
+use XPerl::Async::IO::DNS;
+use XPerl::Async::IO::TLS;
+use XPerl::Async::IO::UDP;
+use XPerl::Async::IO::Process;
 use IO::Socket::INET;
 use Socket qw(SOCK_STREAM AI_NUMERICHOST AI_NUMERICSERV);
 use File::Temp ();
@@ -31,7 +31,7 @@ my %server_options = (SSL_cert_file => "$certs/server-cert.pem", SSL_key_file =>
 my %client_options = (SSL_ca_file => "$certs/test-ca.pem");
 my %hints = (socktype => SOCK_STREAM, flags => AI_NUMERICHOST | AI_NUMERICSERV);
 my $payload = "mixed\0traffic\n" x 2048;
-my $processes = XPerl::IO::UV::_available();
+my $processes = XPerl::Async::IO::UV::_available();
 
 sub sockets () {
     my $listener = IO::Socket::INET->new(
@@ -70,33 +70,33 @@ for my $round (1..2) {
     binmode $udp;
     my ($client, $server);
     my $root = async sub () {
-        my $client_handshake = XPerl::IO::TLS->client($tls_raw_client, 'server.local', \%client_options, 5);
-        my $server_handshake = XPerl::IO::TLS->server($tls_raw_server, \%server_options, 5);
+        my $client_handshake = XPerl::Async::IO::TLS->client($tls_raw_client, 'server.local', \%client_options, 5);
+        my $server_handshake = XPerl::Async::IO::TLS->server($tls_raw_server, \%server_options, 5);
         $client = await $client_handshake;
         $server = await $server_handshake;
 
         my @tasks = (
-            transfer(sub ($length) { XPerl::IO->read($raw_server, $length, 5) },
-                sub ($bytes) { XPerl::IO->write_all($raw_client, $bytes, 5) }),
-            transfer(sub ($length) { XPerl::IO->read($raw_client, $length, 5) },
-                sub ($bytes) { XPerl::IO->write_all($raw_server, $bytes, 5) }),
+            transfer(sub ($length) { XPerl::Async::IO->read($raw_server, $length, 5) },
+                sub ($bytes) { XPerl::Async::IO->write_all($raw_client, $bytes, 5) }),
+            transfer(sub ($length) { XPerl::Async::IO->read($raw_client, $length, 5) },
+                sub ($bytes) { XPerl::Async::IO->write_all($raw_server, $bytes, 5) }),
             transfer(sub ($length) { $server->read($length, 5) },
                 sub ($bytes) { $client->write_all($bytes, 5) }),
             transfer(sub ($length) { $client->read($length, 5) },
                 sub ($bytes) { $server->write_all($bytes, 5) }),
             (async sub () {
                 for (1..20) {
-                    await XPerl::IO::Disk->write_file("$directory/data", $payload, 5);
+                    await XPerl::Async::IO::Disk->write_file("$directory/data", $payload, 5);
                     die 'mixed disk data changed'
-                        unless await XPerl::IO::Disk->read_file("$directory/data", length($payload), 5) eq $payload;
-                    my $names = await XPerl::IO::Disk->read_dir($directory);
+                        unless await XPerl::Async::IO::Disk->read_file("$directory/data", length($payload), 5) eq $payload;
+                    my $names = await XPerl::Async::IO::Disk->read_dir($directory);
                     die 'mixed directory result changed' unless grep { $_ eq 'data' } @$names;
                 }
                 return 'disk';
             })->(),
             (async sub () {
                 for (1..20) {
-                    my $addresses = await XPerl::IO::DNS->resolve('127.0.0.1', '443', \%hints, 5);
+                    my $addresses = await XPerl::Async::IO::DNS->resolve('127.0.0.1', '443', \%hints, 5);
                     die 'missing numeric address' unless @$addresses;
                 }
                 return 'DNS';
@@ -107,7 +107,7 @@ for my $round (1..2) {
             })->(),
             (async sub () {
                 for (1..20) {
-                    my $pending = XPerl::IO->read($reader, 1, 5);
+                    my $pending = XPerl::Async::IO->read($reader, 1, 5);
                     await XPerl::Task->delay(0);
                     die 'read did not park before cancellation' unless $pending->state eq 'waiting';
                     $pending->cancel;
@@ -116,7 +116,7 @@ for my $round (1..2) {
                     die 'read failed without the cancellation diagnostic'
                         unless !$ok && ref($error) && $error->isa('XPerl::Exception')
                             && $error->contents->[0]->code eq 'ERROR_ASYNC_TASK_CANCELLED';
-                    die 'cancelled read retained its claim' unless await XPerl::IO->read($reader, 0, 0) eq '';
+                    die 'cancelled read retained its claim' unless await XPerl::Async::IO->read($reader, 0, 0) eq '';
                 }
                 return 'cancellation';
             })->(),
@@ -126,8 +126,8 @@ for my $round (1..2) {
             })->(),
             (async sub () {
                 for (1..20) {
-                    my $packet = XPerl::IO::UDP->receive($udp, length($payload), 5);
-                    await XPerl::IO::UDP->send($udp, $payload, getsockname($udp), 5);
+                    my $packet = XPerl::Async::IO::UDP->receive($udp, length($payload), 5);
+                    await XPerl::Async::IO::UDP->send($udp, $payload, getsockname($udp), 5);
                     die 'mixed datagram changed' unless (await $packet)->{bytes} eq $payload;
                 }
                 return 'UDP';
@@ -136,7 +136,7 @@ for my $round (1..2) {
         if ($processes) {
             push @tasks, (async sub () {
                 for (1..5) {
-                    my $result = await XPerl::IO::Process->capture([
+                    my $result = await XPerl::Async::IO::Process->capture([
                         $^X, '-e', 'binmode STDIN; binmode STDOUT; local $/; print scalar reverse <STDIN>',
                     ], input => $payload, timeout => 5);
                     die 'mixed process output changed'
@@ -156,8 +156,8 @@ for my $round (1..2) {
         "mixed streams, workers, datagrams, child processes and cancellation complete in run $round");
     $client->close;
     $server->close;
-    XPerl::IO->close_now($_) for ($raw_client, $raw_server, $reader, $writer);
-    XPerl::IO::UDP->close($udp);
+    XPerl::Async::IO->close_now($_) for ($raw_client, $raw_server, $reader, $writer);
+    XPerl::Async::IO::UDP->close($udp);
 }
 
 alarm 0;

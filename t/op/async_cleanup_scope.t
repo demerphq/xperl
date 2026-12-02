@@ -204,7 +204,7 @@ SKIP: {
     skip('requires POSIX pipes', 3) if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
     skip('requires IO and B extensions', 3)
         unless $Config::Config{extensions} =~ /\bIO\b/ && $Config::Config{extensions} =~ /\bB\b/;
-    require XPerl::IO;
+    require XPerl::Async::IO;
     pipe(my $reader, my $writer) or die $!;
     binmode $reader;
     binmode $writer;
@@ -213,7 +213,7 @@ SKIP: {
         my $scope = XPerl::Task::CleanupScope->start(sub ($scope) {
             $scope->defer_async(sub ($cleanup, $outcome) {
                 my $read = $cleanup->spawn_task(sub {
-                    return $operation = XPerl::IO->read($reader, 1);
+                    return $operation = XPerl::Async::IO->read($reader, 1);
                 });
                 await $read;
             });
@@ -226,7 +226,7 @@ SKIP: {
             or diag("$failure");
         ok($operation && $operation->failed, 'cleanup owns and retires its private read task');
         syswrite($writer, 'x') == 1 or die $!;
-        is(await XPerl::IO->read($reader, 1), 'x', 'deadline cleanup releases the read claim and borrowed handle');
+        is(await XPerl::Async::IO->read($reader, 1), 'x', 'deadline cleanup releases the read claim and borrowed handle');
     };
     run($main->());
     close $reader;

@@ -3,8 +3,8 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_dynamic_extension('XPerl/IO/UV');
-    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
     require XPerl::Task;
     skip_all('native completion backend unavailable') unless XPerl::Task::_native_backend();
 }
@@ -61,7 +61,7 @@ rejected(sub { XPerl::Task::Backend::Libuv::adopt_duplicate($handle) }, 'adopt',
     'duplicate adoption preserves the existing owner');
 rejected(sub { XPerl::Task::Backend::Libuv::adopt_duplicate($peer, 1) }, 'adopt',
     'a socket cannot be adopted as a FIFO');
-is(XPerl::IO::UV::_stats()->[0], 0, 'rejected arguments admit no native requests');
+is(XPerl::Async::IO::UV::_stats()->[0], 0, 'rejected arguments admit no native requests');
 
 {
     package StreamReadLength;
@@ -70,7 +70,7 @@ is(XPerl::IO::UV::_stats()->[0], 0, 'rejected arguments admit no native requests
 }
 my $length = bless {calls => 0}, 'StreamReadLength';
 my $maximum = 1.7976931348623157e308;
-ok(defined XPerl::IO::UV::_wait_events($maximum, 0, XPerl::Task::_now() - 1),
+ok(defined XPerl::Async::IO::UV::_wait_events($maximum, 0, XPerl::Task::_now() - 1),
     'the largest finite double is accepted by an already-expired wait');
 
 my $root = async sub () {
@@ -92,6 +92,6 @@ my $root = async sub () {
 };
 run($root->());
 undef $stream;
-XPerl::IO::UV::_reset();
+XPerl::Async::IO::UV::_reset();
 alarm 0;
 done_testing;

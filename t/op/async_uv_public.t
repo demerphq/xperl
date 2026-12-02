@@ -3,14 +3,14 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_dynamic_extension('XPerl/IO/UV');
-    skip_all_without_dynamic_extension('XPerl/IO/Worker');
-    require XPerl::IO::UV;
-    skip_all('native libuv backend unavailable') unless XPerl::IO::UV::_available();
+    skip_all_without_dynamic_extension('XPerl/Async/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
+    require XPerl::Async::IO::UV;
+    skip_all('native libuv backend unavailable') unless XPerl::Async::IO::UV::_available();
 }
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use IO::Handle;
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 use Errno qw(EAGAIN EWOULDBLOCK EPIPE EMFILE ENFILE ENOMEM);
@@ -23,16 +23,16 @@ fresh_perl_is(<<'PERL', 'lazy', {}, 'a timer-only run does not load the native b
 use async;
 no warnings 'experimental::builtin';
 run(XPerl::Task->delay(0));
-print exists $INC{'XPerl/IO/UV.pm'} ? 'loaded' : 'lazy';
+print exists $INC{'XPerl/Async/IO/UV.pm'} ? 'loaded' : 'lazy';
 PERL
 
 {
     pipe(my $reader, my $writer) or die $!;
     my $root = async sub () {
-        my $read = XPerl::IO->read($reader, 3);
+        my $read = XPerl::Async::IO->read($reader, 3);
         await XPerl::Task->delay(0);
         isa_ok($XPerl::Task::SCHEDULER->{backend}, 'XPerl::Task::Backend::Libuv');
-        await XPerl::IO->write_all($writer, 'abc');
+        await XPerl::Async::IO->write_all($writer, 'abc');
         return await $read;
     };
     is(run($root->()), 'abc', 'public I/O selects libuv without a backend override');
@@ -46,7 +46,7 @@ PERL
         my $one = XPerl::Task::_io_wait($socket, 1, undef, 'closed', undef);
         my $two = XPerl::Task::_io_wait($alias, 1, undef, 'closed', undef);
         my $writable = XPerl::Task::_io_wait($socket, 2, undef, 'closed', undef);
-        is(XPerl::IO::UV::_stats()->[6], 1, 'socket aliases share one native watch');
+        is(XPerl::Async::IO::UV::_stats()->[6], 1, 'socket aliases share one native watch');
         await $writable;
         ok(!$one->completed && !$two->completed, 'writability does not finish read subscriptions');
         $one->cancel;
@@ -82,12 +82,12 @@ PERL
         }
     };
     my $root = async sub () {
-        my @reads = map { XPerl::IO->read($_, 1) } @aliases;
-        my $write = XPerl::IO->write($socket, 'x');
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @aliases;
+        my $write = XPerl::Async::IO->write($socket, 'x');
         await XPerl::Task->delay(0);
         is(scalar(grep { $_->state eq 'waiting' } (@reads, $write)), 1 + @aliases,
             'public reads on duplicated handles park alongside the blocked writer');
-        is(XPerl::IO::UV::_stats()->[6], 1, 'the public operations share one socket watch');
+        is(XPerl::Async::IO::UV::_stats()->[6], 1, 'the public operations share one socket watch');
         $drain->();
         is(await $write, 1, 'draining the peer wakes the public writer');
         is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@aliases),
@@ -108,7 +108,7 @@ PERL
         return $events;
     };
     my $root = async sub () {
-        $read = XPerl::IO->read($reader, 3);
+        $read = XPerl::Async::IO->read($reader, 3);
         await XPerl::Task->delay(0);
         CORE::syswrite($writer, 'abc') // die $!;
         eval { await $read };
@@ -127,7 +127,7 @@ PERL
     1 while defined CORE::syswrite($writer, $block);
     die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
     my $root = async sub () {
-        my $write = XPerl::IO->write($writer, 'z');
+        my $write = XPerl::Async::IO->write($writer, 'z');
         await XPerl::Task->delay(0);
         $write->cancel;
         return 1;
@@ -138,7 +138,7 @@ PERL
     do { $count = CORE::sysread($reader, my $bytes, 65536) } while defined $count && $count;
     is($count, 0, 'cancelling a watch permits peer EOF without another native pump');
     run(XPerl::Task->delay(.001));
-    is(XPerl::IO::UV::_stats()->[6], 0, 'a later run retires closed watch storage');
+    is(XPerl::Async::IO::UV::_stats()->[6], 0, 'a later run retires closed watch storage');
 }
 
 {
@@ -152,7 +152,7 @@ PERL
         $watch->cancel;
         pipe($next_reader, $next_writer) or die $!;
         is(fileno($next_reader), $reuse, 'a cancelled watch releases its duplicate immediately');
-        XPerl::IO::UV::_pump(0);
+        XPerl::Async::IO::UV::_pump(0);
         CORE::syswrite($next_writer, 'n') // die $!;
         CORE::sysread($next_reader, my $bytes, 1) // die $!;
         return $bytes;
@@ -163,7 +163,7 @@ PERL
 {
     pipe(my $reader, my $writer) or die $!;
     my $root = async sub () {
-        my $write = XPerl::IO->write_all($writer, 'x' x (4 * 1024 * 1024));
+        my $write = XPerl::Async::IO->write_all($writer, 'x' x (4 * 1024 * 1024));
         await XPerl::Task->delay(0);
         CORE::close($reader) or die $!;
         eval { await $write };
@@ -172,10 +172,10 @@ PERL
     my $failure = run($root->());
     is($failure->contents->[0]->code, 'ERROR_ASYNC_IO_SYSTEM_FAILURE',
         'a poll error lets the public write report its syscall failure');
-    is(XPerl::IO::_details($failure)->{errno}, EPIPE, 'a broken pipe retains the actual errno');
-    ok(XPerl::IO::_details($failure)->{transferred} > 0,
+    is(XPerl::Async::IO::_details($failure)->{errno}, EPIPE, 'a broken pipe retains the actual errno');
+    ok(XPerl::Async::IO::_details($failure)->{transferred} > 0,
         'a broken pipe retains progress from before the failure');
-    XPerl::IO->close_now($writer);
+    XPerl::Async::IO->close_now($writer);
 }
 
 SKIP: {
@@ -202,7 +202,7 @@ SKIP: {
     POSIX::close($_) for @duplicates;
     skip('insufficient file descriptors for a large watch batch', 4) unless $capacity;
     my $root = async sub () {
-        my @reads = map { XPerl::IO->read($_, 1) } @readers;
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
         await XPerl::Task->delay(0);
         is(scalar(grep { $_->failed } @reads), 0, 'public watches are not limited by the stream experiment');
         is(scalar(keys %{$XPerl::Task::SCHEDULER->{io}}), scalar(@reads), 'all public reads retain their watches');
@@ -210,19 +210,19 @@ SKIP: {
     };
     ok(run($root->()), 'root completion cancels a large batch of public reads');
     run(XPerl::Task->delay(.001));
-    is(XPerl::IO::UV::_stats()->[6], 0, 'large watch batches retire completely');
+    is(XPerl::Async::IO::UV::_stats()->[6], 0, 'large watch batches retire completely');
 }
 
 fresh_perl_is(<<'PERL', 'child:parent', {}, 'fork between runs leaves the parent native service intact');
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO;
+use XPerl::Async::IO;
 sub exchange {
     pipe(my $r, my $w) or die $!;
     my $body = async sub () {
-        my $read = XPerl::IO->read($r, 1);
+        my $read = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
-        await XPerl::IO->write($w, 'x');
+        await XPerl::Async::IO->write($w, 'x');
         return await $read;
     };
     return run($body->());
@@ -244,10 +244,10 @@ PERL
 fresh_perl_is(<<'PERL', 'signal', {}, 'an idle native wait returns to Perl signal handlers');
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO;
+use XPerl::Async::IO;
 use Time::HiRes qw(ualarm);
 pipe(my $r, my $w) or die $!;
-my $read = XPerl::IO->read($r, 1);
+my $read = XPerl::Async::IO->read($r, 1);
 my $signalled;
 local $SIG{ALRM} = sub { $signalled = 1; $read->cancel };
 ualarm(50000);
@@ -259,11 +259,11 @@ PERL
 fresh_perl_is(<<'PERL', 'signal', {}, 'readiness waits do not consume an application SIGPIPE');
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO;
+use XPerl::Async::IO;
 use Time::HiRes qw(usleep);
 use POSIX ();
 pipe(my $r, my $w) or die $!;
-my $read = XPerl::IO->read($r, 1);
+my $read = XPerl::Async::IO->read($r, 1);
 my $signalled;
 local $SIG{PIPE} = sub { $signalled = 1; $read->cancel };
 my $parent = $$;
@@ -281,7 +281,7 @@ PERL
 fresh_perl_is(<<'PERL', 'awake', {}, 'a cancellation at native wait entry cannot lose its wakeup');
 use async;
 no warnings qw(experimental::builtin redefine);
-use XPerl::IO;
+use XPerl::Async::IO;
 use XPerl::Task::Backend::Libuv;
 use Time::HiRes qw(ualarm);
 pipe(my $r, my $w) or die $!;
@@ -295,7 +295,7 @@ local $SIG{ALRM} = sub { $rescued = 1; $read->cancel };
 ualarm(200000);
 my $root = async sub () {
     $pending = XPerl::Task::_pending();
-    $read = XPerl::IO->read($r, 1);
+    $read = XPerl::Async::IO->read($r, 1);
     await $pending;
 };
 eval { run($root->()) };
@@ -306,7 +306,7 @@ PERL
 fresh_perl_is(<<'PERL', 'awake', {}, 'root cancellation before poll entry cannot leave the driver asleep');
 use async;
 no warnings qw(experimental::builtin redefine);
-use XPerl::IO;
+use XPerl::Async::IO;
 use Time::HiRes qw(ualarm);
 pipe(my $r, my $w) or die $!;
 my ($root, $read, $injected, $rescued);
@@ -319,7 +319,7 @@ local $SIG{ALRM} = sub { $rescued = 1; $read->cancel };
 ualarm(200000);
 $root = (async sub () {
     my $pending = XPerl::Task::_pending();
-    $read = XPerl::IO->read($r, 1);
+    $read = XPerl::Async::IO->read($r, 1);
     await $pending;
 })->();
 eval { run($root) };
@@ -330,7 +330,7 @@ PERL
 fresh_perl_is(<<'PERL', 'expired', {}, 'native setup cannot extend an already expired wait budget');
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO;
+use XPerl::Async::IO;
 use XPerl::Task::Backend::Libuv;
 use Time::HiRes qw(ualarm);
 pipe(my $r, my $w) or die $!;
@@ -338,9 +338,9 @@ my $rescued;
 local $SIG{ALRM} = sub { $rescued = 1 };
 my $root = async sub () {
     XPerl::Task::_io_wait($r, 1, undef, 'closed', undef);
-    XPerl::IO::UV::_pump(0);
+    XPerl::Async::IO::UV::_pump(0);
     ualarm(100000);
-    XPerl::IO::UV::_wait_events(5, $XPerl::Task::SCHEDULER->{epoch}, XPerl::Task::_now() - 1);
+    XPerl::Async::IO::UV::_wait_events(5, $XPerl::Task::SCHEDULER->{epoch}, XPerl::Task::_now() - 1);
     ualarm(0);
     return !$rescued;
 };
@@ -352,10 +352,10 @@ PERL
     fresh_perl_is(<<'PERL', 'fallback', {}, 'unsafe signal mode uses the fallback backend');
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO;
+use XPerl::Async::IO;
 pipe(my $r, my $w) or die $!;
 my $root = async sub () {
-    my $read = XPerl::IO->read($r, 1);
+    my $read = XPerl::Async::IO->read($r, 1);
     await XPerl::Task->delay(0);
     my $fallback = $XPerl::Task::SCHEDULER->{backend}->isa('XPerl::Task::Backend::Poll');
     $read->cancel;
@@ -380,17 +380,17 @@ for my $operation (qw(read readable)) {
     local *XPerl::Task::Backend::Libuv::_events = sub {
         return defined $id ? [[$id, -ENOMEM, undef, 'watch_error']] : [];
     };
-    my $task = $operation eq 'read' ? XPerl::IO->read($reader, 1)
-                                  : XPerl::IO->_readable($reader);
+    my $task = $operation eq 'read' ? XPerl::Async::IO->read($reader, 1)
+                                  : XPerl::Async::IO->_readable($reader);
     my $ok = eval { run($task); 1 };
     my $error = $@;
     ok(!$ok && $task->failed, "$operation does not treat registration failure as readiness");
-    my $diagnostic = XPerl::IO::_diagnostic($error);
+    my $diagnostic = XPerl::Async::IO::_diagnostic($error);
     ok($diagnostic && $diagnostic->isa('XPerl::Diagnostic::Error::IO::Async::SystemFailure'),
         "$operation reports a structured registration error");
     is($diagnostic ? $diagnostic->errno : undef, ENOMEM,
         "$operation retains the registration errno");
-    is(XPerl::IO::_details($error)->{operation}, $operation,
+    is(XPerl::Async::IO::_details($error)->{operation}, $operation,
         "$operation identifies the public operation in its error context");
     is($registrations, 1, "$operation does not retry a failed registration indefinitely");
 }
@@ -409,7 +409,7 @@ for my $operation (qw(read readable)) {
         return defined $id ? [[$id, -ENOMEM, undef, 'watch_error']] : [];
     };
     my $payload = 'x' x (1024 * 1024);
-    eval { run(XPerl::IO->write_all($writer, $payload)) };
+    eval { run(XPerl::Async::IO->write_all($writer, $payload)) };
     my $error = $@;
     CORE::close($writer) or die $!;
     my $received = '';
@@ -420,7 +420,7 @@ for my $operation (qw(read readable)) {
         $received .= $bytes;
     }
     ok(length($received) > 0, 'the write made real progress before registration failed');
-    my $details = XPerl::IO::_details($error);
+    my $details = XPerl::Async::IO::_details($error);
     is($details->{operation}, 'write', 'registration failure retains the public operation');
     is($details->{errno}, ENOMEM, 'partial write retains the registration errno');
     is($details->{transferred}, length($received), 'reported progress matches bytes read through peer EOF');

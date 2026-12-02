@@ -4,17 +4,17 @@ BEGIN {
     require './test.pl';
     set_up_inc('../lib');
     skip_all('requires native SIGPIPE protection and SSL') unless eval {
-        require XPerl::IO::Worker;
+        require XPerl::Async::IO::Worker;
         require IO::Socket::SSL;
-        XPerl::IO::Worker::_sigpipe_available();
+        XPerl::Async::IO::Worker::_sigpipe_available();
     };
 }
 use strict;
 use warnings;
 use async;
-use XPerl::IO::TLS;
-use XPerl::IO::QueuedWriter;
-use XPerl::IO::BufferedReader;
+use XPerl::Async::IO::TLS;
+use XPerl::Async::IO::QueuedWriter;
+use XPerl::Async::IO::BufferedReader;
 use IO::Socket::INET ();
 use File::Spec ();
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK SIG_SETMASK);
@@ -34,8 +34,8 @@ sub pair () {
     return ($client, $server);
 }
 async sub connect_pair ($client, $server, $hostname = 'server.local') {
-    my $ct = XPerl::IO::TLS->client($client, $hostname, \%client_options, 2);
-    my $st = XPerl::IO::TLS->server($server, \%server_options, 2);
+    my $ct = XPerl::Async::IO::TLS->client($client, $hostname, \%client_options, 2);
+    my $st = XPerl::Async::IO::TLS->server($server, \%server_options, 2);
     return [await $ct, await $st];
 }
 sub failure ($task) {
@@ -48,9 +48,9 @@ sub failure ($task) {
     my ($client, $server) = @{run(connect_pair($raw_client, $raw_server))};
     my $expected = join '', map { "frame $_\n" } 1 .. 40;
     my $main = async sub () {
-        my $writer = XPerl::IO::QueuedWriter->new($client,
+        my $writer = XPerl::Async::IO::QueuedWriter->new($client,
             capacity => 2, max_buffer_bytes => 32, write_timeout => 2);
-        my $reader = XPerl::IO::BufferedReader->new($server, max_buffer_bytes => 32);
+        my $reader = XPerl::Async::IO::BufferedReader->new($server, max_buffer_bytes => 32);
         my $consumer = async sub () {
             my $bytes = '';
             $bytes .= await $reader->read_until("\n", 2) while length($bytes) < length($expected);
@@ -61,7 +61,7 @@ sub failure ($task) {
         is(await $writer->finish, length($expected), 'queued TLS output reports written bytes');
         is(await $received, $expected, 'queued TLS output preserves frame order');
         await $server->write_all(pack('N', 5) . 'reply', 2);
-        my $reply_reader = XPerl::IO::BufferedReader->new($client);
+        my $reply_reader = XPerl::Async::IO::BufferedReader->new($client);
         is(await $reply_reader->read_frame(2), 'reply',
             'finishing queued output keeps TLS usable for framed input');
     };
@@ -74,8 +74,8 @@ sub failure ($task) {
     my ($raw_client, $raw_server) = pair();
     my $pair = run(connect_pair($raw_client, $raw_server));
     my ($client, $server) = @$pair;
-    isa_ok($client, 'XPerl::IO::TLS');
-    isa_ok($server, 'XPerl::IO::TLS');
+    isa_ok($client, 'XPerl::Async::IO::TLS');
+    isa_ok($server, 'XPerl::Async::IO::TLS');
     is(run($client->write_all("abc\0def")), 7, 'TLS writes binary data');
     is(run($server->read(1)), 'a', 'TLS can return a partial read');
     is(run($server->read(6, .1)), "bc\0def", 'buffered plaintext is read without another readiness event');
@@ -83,8 +83,8 @@ sub failure ($task) {
     is(run($client->read(5)), 'reply', 'encrypted traffic works in both directions');
     is(run($client->read(0)), '', 'a zero-length read does not wait');
     is(run($client->write_all('')), 0, 'an empty write makes no network call');
-    my $ok = eval { XPerl::IO->read($raw_client, 1); 1 };
-    ok(!$ok && XPerl::IO::_diagnostic($@), 'raw reads reject an SSL socket');
+    my $ok = eval { XPerl::Async::IO->read($raw_client, 1); 1 };
+    ok(!$ok && XPerl::Async::IO::_diagnostic($@), 'raw reads reject an SSL socket');
     my $both = async sub () {
         my $a = $client->shutdown(2);
         my $b = $server->shutdown(2);
@@ -107,14 +107,14 @@ sub failure ($task) {
 }
 {
     my ($client, $server) = pair();
-    my $error = failure(XPerl::IO::TLS->client($client, 'server.local', \%client_options, .01));
+    my $error = failure(XPerl::Async::IO::TLS->client($client, 'server.local', \%client_options, .01));
     like("$error", qr/timed out/, 'a stalled handshake respects its deadline');
     ok(!defined fileno($client), 'a timed-out handshake closes the transport');
     close $server;
 }
 {
     my ($client, $server) = pair();
-    my $raw_task = XPerl::IO->read($client, 1);
+    my $raw_task = XPerl::Async::IO->read($client, 1);
     my $pair = run(connect_pair($client, $server));
     my $error = failure($raw_task);
     like("$error", qr/belongs to its TLS/, 'a raw task created before upgrade cannot consume TLS bytes');
@@ -123,9 +123,9 @@ sub failure ($task) {
 {
     my ($client, $server) = pair();
     my $work = async sub () {
-        my $raw = XPerl::IO->read($client, 1);
+        my $raw = XPerl::Async::IO->read($client, 1);
         await XPerl::Task->delay(.001);
-        my $tls = XPerl::IO::TLS->client($client, 'server.local', \%client_options, 1);
+        my $tls = XPerl::Async::IO::TLS->client($client, 'server.local', \%client_options, 1);
         my $ok = eval { await $tls; 1 };
         my $error = $@;
         $raw->cancel;
@@ -199,7 +199,7 @@ SKIP: {
     }
     my ($raw_client, $raw_server) = pair();
     my ($client, $server) = @{run(connect_pair($raw_client, $raw_server))};
-    my $exception = XPerl::IO::_error('TLS close', 'Injected descriptor callback failure');
+    my $exception = XPerl::Async::IO::_error('TLS close', 'Injected descriptor callback failure');
     local $PerlIO::via::TLSCleanupThrow::failure;
     my $work = async sub () {
         my $read = $client->read(1, 2);
@@ -253,7 +253,7 @@ SKIP: {
     my $pair = run(connect_pair($raw_client, $raw_server));
     my $error = failure($pair->[0]->write_all('x' x 1000000, .01));
     isa_ok($error, 'XPerl::Exception');
-    ok(XPerl::IO::_details($error)->{transferred} > 0 && XPerl::IO::_details($error)->{transferred} < 1000000,
+    ok(XPerl::Async::IO::_details($error)->{transferred} > 0 && XPerl::Async::IO::_details($error)->{transferred} < 1000000,
         'a write timeout reports known accepted bytes');
     ok(!defined fileno($raw_client), 'a timed-out partial write closes the transport');
     $pair->[1]->close;
@@ -274,7 +274,7 @@ SKIP: {
         return [$ok, $error, $byte, $count, await $server->read(1)];
     };
     my $result = run($work->());
-    ok(!$result->[0] && XPerl::IO::_diagnostic($result->[1]), 'a second TLS reader raises a typed error');
+    ok(!$result->[0] && XPerl::Async::IO::_diagnostic($result->[1]), 'a second TLS reader raises a typed error');
     like("$result->[1]", qr/Another TLS reader operation is active/, 'the overlap diagnostic identifies the conflict');
     is($result->[2], 'a', 'the original TLS read remains usable after overlap rejection');
     ok($result->[3] == 1 && $result->[4] eq 'b', 'a subsequent TLS write remains usable');
@@ -287,7 +287,7 @@ SKIP: {
     my ($before, $after) = (POSIX::SigSet->new, POSIX::SigSet->new);
     POSIX::sigprocmask(SIG_BLOCK, POSIX::SigSet->new, $before);
     my $exception = bless {}, 'TLSCallbackFailure';
-    my $ok = eval { XPerl::IO::TLS::_attempt(sub { die $exception }); 1 };
+    my $ok = eval { XPerl::Async::IO::TLS::_attempt(sub { die $exception }); 1 };
     my $error = $@;
     POSIX::sigprocmask(SIG_BLOCK, POSIX::SigSet->new, $after);
     ok(!$ok && $error == $exception, 'an SSL callback exception retains its identity');
@@ -297,15 +297,15 @@ SKIP: {
 SKIP: {
     skip 'requires ithreads', 1 unless $Config::Config{useithreads};
     fresh_perl_is(<<'CHILD', 'protected', {}, 'a broken peer cannot kill a child interpreter with SIGPIPE');
-use XPerl::IO::TLS;
-use XPerl::IO::Worker;
+use XPerl::Async::IO::TLS;
+use XPerl::Async::IO::Worker;
 use threads ();
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 $SIG{PIPE} = 'DEFAULT';
 my $child = threads->create(sub {
     socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
     close $b;
-    my $result = XPerl::IO::TLS::_attempt(sub { CORE::syswrite($a, 'x') });
+    my $result = XPerl::Async::IO::TLS::_attempt(sub { CORE::syswrite($a, 'x') });
     return !defined $result->[0] ? 'protected' : 'wrong';
 });
 print $child->join;
@@ -313,13 +313,13 @@ CHILD
 }
 
 fresh_perl_is(<<'CHILD', 'pending:blocked', {}, 'a signal pending before the guard is preserved');
-use XPerl::IO::Worker;
+use XPerl::Async::IO::Worker;
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
 my $set = POSIX::SigSet->new(SIGPIPE);
 POSIX::sigprocmask(SIG_BLOCK, $set);
 kill SIGPIPE, $$;
-my $guard = XPerl::IO::Worker::_sigpipe_guard() or die $!;
-XPerl::IO::Worker::_sigpipe_release($guard);
+my $guard = XPerl::Async::IO::Worker::_sigpipe_guard() or die $!;
+XPerl::Async::IO::Worker::_sigpipe_release($guard);
 my $pending = POSIX::SigSet->new;
 POSIX::sigpending($pending);
 my $mask = POSIX::SigSet->new;
@@ -331,15 +331,15 @@ POSIX::sigprocmask(SIG_UNBLOCK, $set);
 CHILD
 
 fresh_perl_is(<<'CHILD', 'clear:blocked', {}, 'a broken write does not leave a fresh SIGPIPE pending');
-use XPerl::IO::TLS;
-use XPerl::IO::Worker;
+use XPerl::Async::IO::TLS;
+use XPerl::Async::IO::Worker;
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 my $set = POSIX::SigSet->new(SIGPIPE);
 POSIX::sigprocmask(SIG_BLOCK, $set);
 socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
 close $b;
-XPerl::IO::TLS::_attempt(sub { CORE::syswrite($a, 'x') });
+XPerl::Async::IO::TLS::_attempt(sub { CORE::syswrite($a, 'x') });
 my $pending = POSIX::SigSet->new;
 POSIX::sigpending($pending);
 my $mask = POSIX::SigSet->new;
@@ -352,7 +352,7 @@ CHILD
 
 fresh_perl_is(<<'CHILD', 'eof:pending:blocked', {}, 'real TLS EOF and shutdown preserve a pending SIGPIPE');
 use async;
-use XPerl::IO::TLS;
+use XPerl::Async::IO::TLS;
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 use File::Spec;
@@ -364,8 +364,8 @@ my $set = POSIX::SigSet->new(SIGPIPE);
 POSIX::sigprocmask(SIG_BLOCK, $set);
 kill SIGPIPE, $$;
 async sub work () {
-    my $ct = XPerl::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 2);
-    my $st = XPerl::IO::TLS->server($b, {
+    my $ct = XPerl::Async::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 2);
+    my $st = XPerl::Async::IO::TLS->server($b, {
         SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 2);
     my $client = await $ct;
     my $server = await $st;
@@ -400,7 +400,7 @@ CHILD
 
 {
     my ($client, $server) = pair();
-    my $error = failure(XPerl::IO::TLS->client($client, 'server.local',
+    my $error = failure(XPerl::Async::IO::TLS->client($client, 'server.local',
         {SSL_ca_file => "$certs/missing-ca.pem"}, 1));
     ok(defined $error, 'certificate configuration failures reach the caller');
     ok(!defined fileno($client), 'certificate setup failure closes the owned transport');
@@ -445,10 +445,10 @@ async sub read_exact ($connection, $length) {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
     run($client->write_all('a single record'));
-    my $read = \&XPerl::IO::TLS::_wire_read;
+    my $read = \&XPerl::Async::IO::TLS::_wire_read;
     my $calls = 0;
     no warnings 'redefine';
-    local *XPerl::IO::TLS::_wire_read = sub ($state, $length) {
+    local *XPerl::Async::IO::TLS::_wire_read = sub ($state, $length) {
         return (undef, '', Errno::EAGAIN()) if ++$calls == 2;
         return $read->($state, $calls == 1 ? 7 : $length);
     };
@@ -463,19 +463,19 @@ async sub read_exact ($connection, $length) {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
     my $now = \&XPerl::Task::_now;
-    my $write = \&XPerl::IO::_write_once;
+    my $write = \&XPerl::Async::IO::_write_once;
     my $elapsed = 0;
     no warnings 'redefine';
     local *XPerl::Task::_now = sub { $now->() + $elapsed };
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         my @result = $write->($state, $bytes, $offset);
         $elapsed += 1 if defined $result[0] && $result[0] > 0;
         return @result;
     };
     my $error = failure($client->write_all('x' x 1048576, .1));
     like("$error", qr/timed out/, 'continuous wire progress cannot evade an absolute deadline');
-    is(XPerl::IO::_details($error)->{operation}, 'TLS write', 'progress deadline errors identify the public operation');
-    ok(XPerl::IO::_details($error)->{transferred} > 0 && XPerl::IO::_details($error)->{transferred} < 1048576,
+    is(XPerl::Async::IO::_details($error)->{operation}, 'TLS write', 'progress deadline errors identify the public operation');
+    ok(XPerl::Async::IO::_details($error)->{transferred} > 0 && XPerl::Async::IO::_details($error)->{transferred} < 1048576,
         'progress deadline errors retain accepted plaintext bytes');
     $server->close;
 }
@@ -483,9 +483,9 @@ async sub read_exact ($connection, $length) {
 {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
-    my $write = \&XPerl::IO::_write_once;
+    my $write = \&XPerl::Async::IO::_write_once;
     no warnings 'redefine';
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         return (length($bytes) - $offset, 0) if $state == $client->{state};
         return $write->($state, $bytes, $offset);
     };
@@ -567,27 +567,27 @@ async sub read_exact ($connection, $length) {
 for my $background (0, 1) {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
-    my $write = \&XPerl::IO::_write_once;
-    my $read = \&XPerl::IO::TLS::_wire_read;
+    my $write = \&XPerl::Async::IO::_write_once;
+    my $read = \&XPerl::Async::IO::TLS::_wire_read;
     my $calls = 0;
     no warnings 'redefine';
     # This fixture injects syscall errors. Native completion failures have
     # their own fixture, since they bypass the second syscall attempt.
-    local *XPerl::IO::TLS::_completion_writes = sub ($state) { return 0 };
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    local *XPerl::Async::IO::TLS::_completion_writes = sub ($state) { return 0 };
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         if ($state == $client->{state}) {
             return (undef, $background && ++$calls == 1 ? Errno::EAGAIN() : Errno::EIO());
         }
         return $write->($state, $bytes, $offset);
     };
-    local *XPerl::IO::TLS::_wire_read = sub ($state, $length) {
+    local *XPerl::Async::IO::TLS::_wire_read = sub ($state, $length) {
         return (undef, '', Errno::EAGAIN()) if $state == $client->{state};
         return $read->($state, $length);
     };
     my $error = failure($client->write('x' x 100, 1));
-    is(XPerl::IO::_details($error)->{operation}, 'TLS write', 'wire errors identify the public write operation');
-    is(XPerl::IO::_details($error)->{errno}, Errno::EIO(), 'wire errors preserve their numeric errno');
-    is(XPerl::IO::_details($error)->{transferred}, 100, 'wire errors retain the accepted plaintext count');
+    is(XPerl::Async::IO::_details($error)->{operation}, 'TLS write', 'wire errors identify the public write operation');
+    is(XPerl::Async::IO::_details($error)->{errno}, Errno::EIO(), 'wire errors preserve their numeric errno');
+    is(XPerl::Async::IO::_details($error)->{transferred}, 100, 'wire errors retain the accepted plaintext count');
     my ($context) = reverse grep { $_->code eq 'NOTE_ASYNC_IO_OPERATION' } @{$error->contents};
     ok($context, 'wire failure includes a public operation-context diagnostic');
     my %public = map { $_->{name} => $_->{value} } @{$context->params};
@@ -610,8 +610,8 @@ for my $background (0, 1) {
     close $chain or die $!;
     my ($a, $b) = pair();
     my $work = async sub () {
-        my $client = XPerl::IO::TLS->client($a, 'server.local', \%client_options, 2);
-        my $server = XPerl::IO::TLS->server($b,
+        my $client = XPerl::Async::IO::TLS->client($a, 'server.local', \%client_options, 2);
+        my $server = XPerl::Async::IO::TLS->server($b,
             {SSL_cert_file => $filename, SSL_key_file => "$certs/server-key.pem"}, 2);
         return await $server;
     };
@@ -625,17 +625,17 @@ for my $background (0, 1) {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
     my $now = \&XPerl::Task::_now;
-    my $write = \&XPerl::IO::_write_once;
+    my $write = \&XPerl::Async::IO::_write_once;
     my ($elapsed, $calls) = (0, 0);
     no warnings 'redefine';
     local *XPerl::Task::_now = sub { $now->() + $elapsed };
-    local *XPerl::IO::_write_once = sub { ++$calls; return $write->(@_) };
+    local *XPerl::Async::IO::_write_once = sub { ++$calls; return $write->(@_) };
     my $task = $client->write_all('x' x 65536, .1);
     $elapsed = 1;
     my $error = failure($task);
     like("$error", qr/timed out/, 'a positive timeout can expire before its task starts');
     is($calls, 0, 'an expired queued write makes no socket write attempt');
-    is(XPerl::IO::_details($error)->{transferred}, 0, 'an expired queued write accepts no plaintext');
+    is(XPerl::Async::IO::_details($error)->{transferred}, 0, 'an expired queued write accepts no plaintext');
     $server->close;
 }
 
@@ -677,11 +677,11 @@ for my $background (0, 1) {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
     run($server->write('x'));
-    my $checkpoint = \&XPerl::IO::TLS::_checkpoint;
+    my $checkpoint = \&XPerl::Async::IO::TLS::_checkpoint;
     my $read = \&Net::SSLeay::read;
     my ($checks, $native_reads) = (0, 0);
     no warnings 'redefine';
-    local *XPerl::IO::TLS::_checkpoint = sub {
+    local *XPerl::Async::IO::TLS::_checkpoint = sub {
         await XPerl::Task->delay(0) if $_[1] eq 'TLS read' && ++$checks == 2;
         return $checkpoint->(@_);
     };
@@ -697,7 +697,7 @@ for my $background (0, 1) {
             await XPerl::Task->delay(0);
             my $deferred = !$native_reads;
             delete $client->{state}{retry_owner};
-            XPerl::IO::TLS::_changed($client->{state});
+            XPerl::Async::IO::TLS::_changed($client->{state});
             return $deferred;
         })->();
         return [await $reader, await $owner];
@@ -712,9 +712,9 @@ for my $background (0, 1) {
 {
     my ($a, $b) = pair();
     my ($client, $server) = @{run(connect_pair($a, $b))};
-    my $write = \&XPerl::IO::_write_once;
+    my $write = \&XPerl::Async::IO::_write_once;
     no warnings 'redefine';
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         substr($bytes, 0, 1, "\xff") if $state == $client->{state};
         return $write->($state, $bytes, $offset);
     };
@@ -733,9 +733,9 @@ for my $background (0, 1) {
     run($client->write('bad record'));
     my $error = failure($server->read(100, 1));
     isa_ok($error, 'XPerl::Exception');
-    is(XPerl::IO::_details($error)->{operation}, 'TLS read', 'a malformed record identifies the failed read');
+    is(XPerl::Async::IO::_details($error)->{operation}, 'TLS read', 'a malformed record identifies the failed read');
     like("$error", qr/SSL read error/, 'a native protocol failure reaches the caller');
-    is(XPerl::IO::_details($error)->{errno}, $native_errno, 'TLS errors retain errno while formatting diagnostics');
+    is(XPerl::Async::IO::_details($error)->{errno}, $native_errno, 'TLS errors retain errno while formatting diagnostics');
     ok(!defined fileno($b), 'a malformed record closes its transport');
     $client->close;
 }

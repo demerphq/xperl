@@ -503,10 +503,10 @@ prints its size in bytes.
 
     use xperl;
     use Cwd qw(abs_path);
-    use XPerl::IO::Disk;
+    use XPerl::Async::IO::Disk;
 
     async sub main ($path) {
-        my $bytes = await XPerl::IO::Disk->read_file($path);
+        my $bytes = await XPerl::Async::IO::Disk->read_file($path);
         say length($bytes), ' bytes';
     }
 
@@ -516,7 +516,7 @@ C<read_file> takes an absolute path and returns the same kind of task
 as a timer or an async subroutine. A native worker reads the file while
 the driver remains available to other tasks. This example requires a
 build with the disk worker, which uses POSIX threads, positional I/O
-and a monotonic clock. See L<XPerl::IO::Disk> for build requirements.
+and a monotonic clock. See L<XPerl::Async::IO::Disk> for build requirements.
 
 =head1 A COMPLETE TCP CLIENT AND SERVER
 
@@ -535,7 +535,7 @@ and server fit together.
 
     use xperl;
     use XPerl::Task ();
-    use XPerl::IO;
+    use XPerl::Async::IO;
     use IO::Socket::INET;
     use Socket qw(AF_INET SOCK_STREAM);
 
@@ -543,7 +543,7 @@ and server fit together.
         my $bytes = '';
         while (length($bytes) < $length) {
             my $left = $length - length($bytes);
-            my $part = await XPerl::IO->read($handle, $left, 5);
+            my $part = await XPerl::Async::IO->read($handle, $left, 5);
             die "Connection ended in the middle of a message\n"
                 unless length $part;
             $bytes .= $part;
@@ -563,13 +563,13 @@ and server fit together.
             $publisher->reject($exception);
             die $exception;
         }
-        defer { XPerl::IO->close_now($listener) }
+        defer { XPerl::Async::IO->close_now($listener) }
         $publisher->resolve(getsockname($listener));
 
-        my $peer = await XPerl::IO->accept($listener, 5);
-        defer { XPerl::IO->close_now($peer) }
+        my $peer = await XPerl::Async::IO->accept($listener, 5);
+        defer { XPerl::Async::IO->close_now($peer) }
         my $request = read_exact($peer, 4);
-        await XPerl::IO->write_all($peer, uc($request), 5);
+        await XPerl::Async::IO->write_all($peer, uc($request), 5);
     }
 
     sub start_server () {
@@ -580,9 +580,9 @@ and server fit together.
 
     sub ask ($address) {
         socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
-        defer { XPerl::IO->close_now($client) }
-        await XPerl::IO->connect($client, $address, 5);
-        await XPerl::IO->write_all($client, 'ping', 5);
+        defer { XPerl::Async::IO->close_now($client) }
+        await XPerl::Async::IO->connect($client, $address, 5);
+        await XPerl::Async::IO->write_all($client, 'ping', 5);
         return read_exact($client, 4);
     }
 
@@ -612,7 +612,7 @@ accepted each socket closes it with C<defer>. The C<5> on an I/O
 request is its timeout in seconds. Each read in C<read_exact> is a new
 request with its own timeout. The loop shows how short reads work.
 For a reusable reader with a single timeout for the whole message,
-L<XPerl::IO::BufferedReader> provides C<read_exactly>.
+L<XPerl::Async::IO::BufferedReader> provides C<read_exactly>.
 
 =head1 COMMON MISTAKES
 
@@ -669,6 +669,6 @@ L<perlasync> is the language reference. L<XPerl::Task> and
 L<XPerl::Task::Resolver> describe task and resolver operations.
 L<XPerl::Task::Group> covers ownership and shutdown. For
 asynchronous file I/O, address lookup and encrypted streams, see
-L<XPerl::IO::Disk>, L<XPerl::IO::DNS> and L<XPerl::IO::TLS>.
+L<XPerl::Async::IO::Disk>, L<XPerl::Async::IO::DNS> and L<XPerl::Async::IO::TLS>.
 
 =cut

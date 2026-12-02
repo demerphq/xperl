@@ -3,12 +3,12 @@ BEGIN {
     chdir q{t} if -d q{t};
     require q{./test.pl};
     set_up_inc(q{../lib});
-    skip_all_without_dynamic_extension(q{XPerl/IO/UV});
-    skip_all_without_dynamic_extension(q{XPerl/IO/Worker});
-    require XPerl::IO::UV;
-    skip_all(q{native libuv backend unavailable in this build}) unless XPerl::IO::UV::_available();
-    require XPerl::IO::Worker;
-    skip_all(q{native SIGPIPE protection required}) unless XPerl::IO::Worker::_sigpipe_available();
+    skip_all_without_dynamic_extension(q{XPerl/Async/IO/UV});
+    skip_all_without_dynamic_extension(q{XPerl/Async/IO/Worker});
+    require XPerl::Async::IO::UV;
+    skip_all(q{native libuv backend unavailable in this build}) unless XPerl::Async::IO::UV::_available();
+    require XPerl::Async::IO::Worker;
+    skip_all(q{native SIGPIPE protection required}) unless XPerl::Async::IO::Worker::_sigpipe_available();
 }
 use v5.40;
 use async;
@@ -396,10 +396,10 @@ for my $phase (qw(before after cancel fetch_throw)) {
 }
 
 {
-    require XPerl::IO::Disk;
+    require XPerl::Async::IO::Disk;
     require Cwd;
     my $path = Cwd::abs_path(q{op/async_uv.t});
-    is(run(XPerl::IO::Disk->read_at($path, 0, 3)), '#!.',
+    is(run(XPerl::Async::IO::Disk->read_at($path, 0, 3)), '#!.',
         'existing disk worker completion wakes through a libuv pipe watch');
     run(XPerl::Task->delay(.001));
     is(XPerl::Task::Backend::Libuv::_stats()->[6], 0, 'retired worker watches release their duplicate descriptors');
@@ -428,13 +428,13 @@ for my $phase (qw(before after cancel fetch_throw)) {
 
         pipe(my $reader, my $writer) or die $!;
         my $left = threads->create(sub {
-            my $id = XPerl::IO::Worker::_submit_fd(10, fileno($reader), 0, 1) // die $!;
+            my $id = XPerl::Async::IO::Worker::_submit_fd(10, fileno($reader), 0, 1) // die $!;
             my $limit = Time::HiRes::time() + 3;
-            until (XPerl::IO::Worker::_debug_state()->{active} == $id) {
+            until (XPerl::Async::IO::Worker::_debug_state()->{active} == $id) {
                 die 'worker did not start' if Time::HiRes::time() > $limit;
                 Time::HiRes::sleep(.001);
             }
-            open my $notice, '<&', XPerl::IO::Worker::_notification_fd() or die $!;
+            open my $notice, '<&', XPerl::Async::IO::Worker::_notification_fd() or die $!;
             my $root = async sub () {
                 XPerl::Task::_io_wait($notice, XPerl::Task::_READ(), undef, 'closed', 'timeout');
                 await XPerl::Task->delay(.001);
@@ -652,7 +652,7 @@ for my $phase (qw(before after cancel fetch_throw)) {
     ok(builtin::blessed($error) && $error->isa('XPerl::Exception')
         && $error->has_diagnostic('ERROR_ASYNC_IO_LIBUV_PROTOCOL'),
         'an older native failure row cannot become a successful result');
-    like("$error", qr/-123.*rebuild XPerl::IO::UV/,
+    like("$error", qr/-123.*rebuild XPerl::Async::IO::UV/,
         'an incompatible native row reports its status and the required rebuild');
     is(run(XPerl::Task::Backend::Libuv::read_task($stream, 4)), 'kept',
         'rejecting an incompatible row leaves native input available');

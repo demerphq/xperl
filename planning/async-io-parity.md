@@ -101,3 +101,26 @@ The guide's full example runs against this worktree and preserves its entire
 Unicode round trip. Installer guide snapshot/protocol checks pass with the
 installed XPerl; they are synthetic installer tests, not external module
 compatibility trials. The installed interpreter was not replaced.
+
+## Async namespace, 2026-12-02
+
+The public facade and adapters now use `XPerl::Async::IO`. Native Worker
+and UV extensions use matching package, bootstrap and loader identities,
+with source directories under `ext/XPerl-Async-IO-*`. The manifest,
+ownership metadata, CI, diagnostics, probes and documentation follow these
+paths. Vendored libuv contents retain their upstream checksums. Earlier
+work reports use the current module spelling; their commit IDs identify
+the historical implementations.
+
+Configure enumerates the renamed extensions, and the original compiler,
+flags, optimization, threading, multiplicity and allocator settings are
+preserved. The native loader check confirms the new Worker and UV shared
+library paths. The character-string example using `use xperl` passes under
+the new namespace.
+
+The async and native extension scopes pass on both debug builds: 66 files
+and 3,845 tests without threads, and 66 files and 3,862 tests with threads.
+Manifest and ownership checks pass, as do the module/tutorial POD checks.
+Installer migration guide revision 3 and the repair prompt use the new
+namespace; its snapshot/protocol checks pass with the installed XPerl.
+These are subsystem results rather than a complete-core validation claim.

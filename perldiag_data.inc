@@ -13904,7 +13904,7 @@ static const char perl_diag_template_text_45bb4340[] = "Name %1$s changed while 
 static const char perl_diag_template_text_11c3a900[] = "Named capture '%1$s' occurs in multiple regexes in a dispatch-on clause; only the first regex maps to its lexical variable; later captures are not visible through that variable";
 static const char perl_diag_template_text_027c8983[] = "Named parameters in signatures are experimental";
 static const char perl_diag_template_text_7d96447f[] = "Named parameters must actually have a name";
-static const char perl_diag_template_text_584def8e[] = "Native completion %1$s has no libuv error details (rebuild XPerl::IO::UV)";
+static const char perl_diag_template_text_51c91cbf[] = "Native completion %1$s has no libuv error details (rebuild XPerl::Async::IO::UV)";
 static const char perl_diag_template_text_ba3759c0[] = "Need exactly 3 octal digits in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_5121070a[] = "negation (-)";
 static const char perl_diag_template_text_e110171a[] = "Negative '/' count in unpack";
@@ -19937,7 +19937,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_task_exception_required_number,                                       UINT64_C(         0), perl_diag_template_text_9e3167af,  0,   0 },
     { perl_diag_error_async_deferred_list_context_number,                                         UINT64_C(         0), perl_diag_template_text_9ed21aff,  0,   0 },
     { perl_diag_error_async_io_libuv_number,                                                      UINT64_C(         0), perl_diag_template_text_ce350dc6,  4,  29 },
-    { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_584def8e,  1,   1 },
+    { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_51c91cbf,  1,   1 },
     { perl_diag_error_async_io_limit_number,                                                      UINT64_C(         0), perl_diag_template_text_5adcc508,  5,   1 },
     { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_30a4bf98,  0,   0 },
     { perl_diag_error_async_channel_capacity_number,                                              UINT64_C(         0), perl_diag_template_text_e18223cb,  0,   0 },
@@ -22288,7 +22288,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 7157ac0d453bcd72dee1ce1f751b49931664e4d95913db4a2b0ca4e20fd82a56 diag_conf.pl
+ * f3dc01a731d609fb8e4050235f745ee8e364a8fe67d2b1d794ecfd6846c77a41 diag_conf.pl
  * 7ac1c192c26f5f697eca5db01f8f5844841c0128f83523e24b40d7001d38952c diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

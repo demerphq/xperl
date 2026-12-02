@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 29f5f00994e711e7440d2c68d39c9edc5509f4e513df6375cb556a1395038f68 */
+/* Language-scoped rendered data SHA-256: 639f16274014692d7dbff53c9169b2fa120e67d19021e687ef65da7c6c36991c */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -2050,7 +2050,7 @@ static const char perl_diag_template_text_45bb4340[] = "Name %1$s changed while 
 static const char perl_diag_template_text_11c3a900[] = "Named capture '%1$s' occurs in multiple regexes in a dispatch-on clause; only the first regex maps to its lexical variable; later captures are not visible through that variable";
 static const char perl_diag_template_text_027c8983[] = "Named parameters in signatures are experimental";
 static const char perl_diag_template_text_7d96447f[] = "Named parameters must actually have a name";
-static const char perl_diag_template_text_584def8e[] = "Native completion %1$s has no libuv error details (rebuild XPerl::IO::UV)";
+static const char perl_diag_template_text_51c91cbf[] = "Native completion %1$s has no libuv error details (rebuild XPerl::Async::IO::UV)";
 static const char perl_diag_template_text_ba3759c0[] = "Need exactly 3 octal digits in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_5121070a[] = "negation (-)";
 static const char perl_diag_template_text_e110171a[] = "Negative '/' count in unpack";
@@ -7341,7 +7341,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_task_exception_required_number,                                       UINT64_C(         0), perl_diag_template_text_9e3167af,  0,   0 },
     { perl_diag_error_async_deferred_list_context_number,                                         UINT64_C(         0), perl_diag_template_text_9ed21aff,  0,   0 },
     { perl_diag_error_async_io_libuv_number,                                                      UINT64_C(         0), perl_diag_template_text_ce350dc6,  4,  29 },
-    { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_584def8e,  1,   1 },
+    { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_51c91cbf,  1,   1 },
     { perl_diag_error_async_io_limit_number,                                                      UINT64_C(         0), perl_diag_template_text_5adcc508,  5,   1 },
     { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_30a4bf98,  0,   0 },
     { perl_diag_error_async_channel_capacity_number,                                              UINT64_C(         0), perl_diag_template_text_e18223cb,  0,   0 },
