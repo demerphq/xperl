@@ -134,6 +134,10 @@ Do not ask the user to reauthorize routine work already covered by the task.
 
 Status commands run directly and do not need a dedicated pane. Use a visible,
 reused tmux work window for long builds, Configure runs, and test harnesses.
+Type the command into that window's shell rather than running it as a hidden
+background job, so the user can watch it, interrupt it, or take it over and
+rerun it. Write each phase to its own log, record the exit status in a file,
+and tell the user the window, the command and the log paths.
 Run short reads, edits, and lightweight scripts directly. Do not send work
 into a pane occupied by the user or another running job.
 
