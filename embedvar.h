@@ -242,6 +242,7 @@
 # define PL_perl_diag_hook_capture              (vTHX->Iperl_diag_hook_capture)
 # define PL_perldb                              (vTHX->Iperldb)
 # define PL_perlio                              (vTHX->Iperlio)
+# define PL_perlio_nbio                         (vTHX->Iperlio_nbio)
 # define PL_phase                               (vTHX->Iphase)
 # define PL_pidstatus                           (vTHX->Ipidstatus)
 # define PL_Posix_ptrs                          (vTHX->IPosix_ptrs)

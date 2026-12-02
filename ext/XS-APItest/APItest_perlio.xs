@@ -1,3 +1,102 @@
+void
+perlio_nbio_passthrough(InputStream stream)
+    CODE:
+        if (!PerlIO_push(aTHX_ stream, &APItest_nbio_passthrough, "r", NULL))
+            croak("Cannot push the passthrough test layer");
+
+void
+perlio_nbio_register(bool enabled)
+    CODE:
+        Perl_PerlIO_define_nbio_layer(aTHX_ &APItest_nbio_passthrough,
+            enabled ? APItest_nbio_query : APItest_nbio_unsupported);
+
+SV *
+perlio_duplex(InputStream source)
+    CODE:
+    {
+        int fd = PerlLIO_dup(PerlIO_fileno(source));
+        PerlIO *stream;
+        GV *handle;
+        IO *io;
+        if (fd < 0)
+            croak("Cannot duplicate the test descriptor");
+        stream = PerlIO_fdopen(fd, "r+");
+        if (!stream) {
+            PerlLIO_close(fd);
+            croak("Cannot create a duplex test stream");
+        }
+        handle = (GV *)sv_newmortal();
+        gv_init_pvn(handle, gv_stashpvs("IO::Handle", GV_ADD), "__ANONIO__", 10, 0);
+        io = GvIOn(handle);
+        IoIFP(io) = stream;
+        IoOFP(io) = stream;
+        IoTYPE(io) = IoTYPE_RDWR;
+        RETVAL = newRV_inc((SV *)handle);
+        sv_bless(RETVAL, gv_stashpvs("IO::Handle", GV_ADD));
+    }
+    OUTPUT:
+        RETVAL
+
+void
+perlio_legacy_layer(InputStream stream)
+    CODE:
+        if (!APItest_push_legacy(aTHX_ stream))
+            croak("Cannot push the legacy test layer");
+
+UV
+perlio_nbio_capabilities(InputStream stream)
+    CODE:
+        RETVAL = PerlIO_nbio_capabilities(stream);
+    OUTPUT:
+        RETVAL
+
+SV *
+perlio_nbio_read(InputStream stream, UV limit)
+    CODE:
+    {
+        PerlIO_nbio_result result;
+        int status;
+        SV *buffer;
+        if (limit > PERLIO_NBIO_MAX)
+            limit = PERLIO_NBIO_MAX;
+        buffer = sv_2mortal(newSV(limit + 1));
+        SvPOK_on(buffer);
+        status = PerlIO_nbio_read(stream, SvPVX(buffer), limit, &result);
+        SvCUR_set(buffer, result.transferred);
+        *SvEND(buffer) = '\0';
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, buffer);
+    }
+    OUTPUT:
+        RETVAL
+
+SV *
+perlio_nbio_write(OutputStream stream, SV *buffer, UV offset = 0)
+    CODE:
+    {
+        STRLEN length;
+        const char *bytes = SvPVbyte(buffer, length);
+        PerlIO_nbio_result result;
+        int status;
+        if (offset > length)
+            croak("Offset exceeds buffer length");
+        status = PerlIO_nbio_write(stream, bytes + offset, length - offset,
+                                  &result);
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, NULL);
+    }
+    OUTPUT:
+        RETVAL
+
+SV *
+perlio_nbio_flush(OutputStream stream)
+    CODE:
+    {
+        PerlIO_nbio_result result;
+        int status = PerlIO_nbio_flush(stream, &result);
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, NULL);
+    }
+    OUTPUT:
+        RETVAL
+
 SV *
 perlio_flush_test(int failure, bool encoded = FALSE, bool recursive = FALSE, bool stacked = FALSE)
     CODE:

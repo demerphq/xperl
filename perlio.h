@@ -62,6 +62,25 @@ typedef struct _PerlIO_funcs PerlIO_funcs;
 typedef PerlIOl *PerlIO;
 #define PerlIO PerlIO
 #define PERLIO_LAYERS 1
+struct PerlIO_nbio_registration;
+typedef U32 (*PerlIO_nbio_query_t)(pTHX_ PerlIO *f);
+
+typedef struct {
+    Size_t transferred;
+    int error;
+    int fd;
+    U32 events;
+} PerlIO_nbio_result;
+
+#define PERLIO_NBIO_READ        1u
+#define PERLIO_NBIO_WRITE       2u
+#define PERLIO_NBIO_ERROR      -1
+#define PERLIO_NBIO_UNSUPPORTED -2
+#define PERLIO_NBIO_WAIT        0
+#define PERLIO_NBIO_PROGRESS    1
+#define PERLIO_NBIO_EOF         2
+#define PERLIO_NBIO_DONE        3
+#define PERLIO_NBIO_MAX         65536u
 
 /*
 =for apidoc_section $io

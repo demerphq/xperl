@@ -925,6 +925,7 @@ PERLVAR(I, custom_op_descs, HV *)	/* Descriptions of user defined ops */
 #ifdef PERLIO_LAYERS
 PERLVARI(I, perlio,	PerlIOl *, NULL)
 PERLVARI(I, known_layers, PerlIO_list_t *, NULL)
+PERLVARI(I, perlio_nbio, struct PerlIO_nbio_registration *, NULL)
 PERLVARI(I, def_layerlist, PerlIO_list_t *, NULL)
 #endif
 

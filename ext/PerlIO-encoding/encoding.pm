@@ -45,6 +45,18 @@ When the layer is pushed, the current value of C<$PerlIO::encoding::fallback>
 is saved and used as the CHECK argument when calling the Encode methods
 encode() and decode().
 
+=head2 Native nonblocking operations
+
+The experimental C<PerlIO_nbio_*> interface supports the built-in UTF-8
+codecs. Other encodings and replaced encode/decode methods are rejected
+before nonblocking transfer. See L<perliol/Experimental nonblocking operations>.
+
+C<PerlIO::encoding::NbioUTF8> is an implementation class used for temporary
+codec state during native reads. Its C<renewed> method is a native shim, so
+the decoder's partial-input behavior is controlled by the explicit check
+flags. It does not own the stream. Direct use is unsupported, the interface
+is unstable, and there are no backward-compatibility guarantees.
+
 =head1 SEE ALSO
 
 L<open>, L<Encode>, L<perlfunc/binmode>, L<perluniintro>
