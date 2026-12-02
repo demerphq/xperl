@@ -7,6 +7,9 @@
 #define OUR_DEFAULT_FB	"Encode::PERLQQ"
 #define OUR_STOP_AT_PARTIAL "Encode::STOP_AT_PARTIAL"
 #define OUR_LEAVE_SRC "Encode::LEAVE_SRC"
+#define OUR_NBIO_CODEC "PerlIO::encoding::NbioUTF8"
+#define OUR_NBIO_ENCODE "PerlIO::encoding::nbio_encode"
+#define OUR_NBIO_DECODE "PerlIO::encoding::nbio_decode"
 
 /* This will be set during BOOT */
 static unsigned int encode_stop_at_partial = 0;
@@ -67,6 +70,72 @@ typedef struct {
 } PerlIOEncode;
 
 #define NEEDS_LINES	1
+
+static void
+XS_PerlIOEncode_nbio_renewed(pTHX_ CV *cv)
+{
+    dXSARGS;
+    PERL_UNUSED_ARG(cv);
+    PERL_UNUSED_VAR(items);
+    XSRETURN_IV(0);
+}
+
+static U32
+PerlIOEncode_nbio(pTHX_ PerlIO *f)
+{
+    PerlIOEncode *e = PerlIOSelf(f, PerlIOEncode);
+    HV *stash;
+    GV *method;
+    CV *encode;
+    CV *decode;
+    SV *original_encode;
+    SV *original_decode;
+    SV **field;
+    U32 capabilities = 0;
+
+    if (!e->enc || !SvROK(e->enc) || !SvOBJECT(SvRV(e->enc))
+        || (e->flags & NEEDS_LINES)
+        || (PerlIOBase(f)->flags & (PERLIO_F_TTY | PERLIO_F_LINEBUF)))
+        return 0;
+    stash = SvSTASH(SvRV(e->enc));
+    if (stash != gv_stashpvs("Encode::utf8", 0)
+        || SvTYPE(SvRV(e->enc)) != SVt_PVHV || SvMAGICAL(SvRV(e->enc)))
+        return 0;
+    decode = get_cv(OUR_NBIO_CODEC "::renewed", 0);
+    if (!decode || !CvISXSUB(decode)
+        || CvXSUB(decode) != XS_PerlIOEncode_nbio_renewed)
+        return 0;
+    field = hv_fetchs((HV *)SvRV(e->enc), "renewed", 0);
+    if (field && (SvROK(*field) || SvMAGICAL(*field)))
+        return 0;
+    field = hv_fetchs((HV *)SvRV(e->enc), "strict_utf8", 0);
+    if (field && (SvROK(*field) || SvMAGICAL(*field)))
+        return 0;
+    method = gv_fetchmethod_autoload(stash, "encode", FALSE);
+    encode = method ? GvCV(method) : NULL;
+    method = gv_fetchmethod_autoload(stash, "decode", FALSE);
+    decode = method ? GvCV(method) : NULL;
+    original_encode = get_sv(OUR_NBIO_ENCODE, 0);
+    original_decode = get_sv(OUR_NBIO_DECODE, 0);
+    if (!encode || !decode || !CvISXSUB(encode) || !CvISXSUB(decode)
+        || !original_encode || !original_decode
+        || !SvROK(original_encode) || !SvROK(original_decode)
+        || SvTYPE(SvRV(original_encode)) != SVt_PVCV
+        || SvTYPE(SvRV(original_decode)) != SVt_PVCV
+        || !CvISXSUB((CV *)SvRV(original_encode))
+        || !CvISXSUB((CV *)SvRV(original_decode))
+        || CvXSUB(encode) != CvXSUB((CV *)SvRV(original_encode))
+        || CvXSUB(decode) != CvXSUB((CV *)SvRV(original_decode)))
+        return 0;
+    if (PerlIOBase(f)->flags & PERLIO_F_CANREAD)
+        capabilities |= PERLIO_NBIO_READ;
+    if (PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
+        capabilities |= PERLIO_NBIO_WRITE;
+    if (((PerlIOBase(f)->flags & PERLIO_F_RDBUF) && e->base.ptr < e->base.end)
+        || (e->dataSV && SvCUR(e->dataSV)))
+        capabilities &= ~PERLIO_NBIO_WRITE;
+    return capabilities;
+}
 
 /* An empty hook structure just for the purpose of marking an SV */
 static const struct MagicFunctions magicfuncs_perlencoding = {
@@ -308,6 +377,7 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	SSize_t use  = (avail >= 0) ? avail : 0;
 	SV *uni;
 	SV *decoder = e->enc;
+        CV *decode_method = NULL;
 	char *s = NULL;
 	STRLEN len = 0;
 	e->base.ptr = e->base.end = (STDCHAR *) NULL;
@@ -357,7 +427,24 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	}
 	sv_catpvn(e->dataSV,(char*)ptr,use);
 	SvUTF8_off(e->dataSV);
-        if (final && SvROK(decoder) && SvTYPE(SvRV(decoder)) == SVt_PVHV
+        if (PerlIONbioActive(f)) {
+            GV *method;
+            HV *state;
+            if (!(PerlIOEncode_nbio(aTHX_ f) & PERLIO_NBIO_READ)) {
+                SETERRNO(ENOSYS, 0);
+                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                Perl_PerlIO_save_errno(aTHX_ f);
+                code = -1;
+                goto done;
+            }
+            method = gv_fetchmethod_autoload(SvSTASH(SvRV(e->enc)), "decode", FALSE);
+            decode_method = GvCV(method);
+            SAVEFREESV(SvREFCNT_inc_simple_NN((SV *)decode_method));
+            state = newHVhv((HV *)SvRV(e->enc));
+            decoder = sv_2mortal(newRV_noinc((SV *)state));
+            sv_bless(decoder, gv_stashpvs(OUR_NBIO_CODEC, GV_ADD));
+        }
+        else if (final && SvROK(decoder) && SvTYPE(SvRV(decoder)) == SVt_PVHV
             && SvSTASH(SvRV(decoder)) == gv_stashpvs("Encode::utf8", 0)) {
             /* A renewed UTF-8 codec always stops at a partial character.
              * Finalize a copy so EOF can apply the configured fallback.
@@ -378,7 +465,8 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	XPUSHs(final ? sv_2mortal(newSVuv(SvUV(e->chk) & ~encode_stop_at_partial))
                     : e->chk);
 	PUTBACK;
-	if (call_method("decode", G_SCALAR) != 1) {
+	if ((decode_method ? call_sv((SV *)decode_method, G_SCALAR)
+                           : call_method("decode", G_SCALAR)) != 1) {
 	    Perl_die(aTHX_ "panic: decode did not return a value");
 	}
 	SPAGAIN;
@@ -557,8 +645,20 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 	char *s;
 	STRLEN len;
 	SSize_t count = 0;
+        CV *encode_method = NULL;
 	if ((PerlIOBase(f)->flags & PERLIO_F_WRBUF) && (e->base.ptr > e->base.buf)) {
 	    if (e->inEncodeCall) return 0;
+        if (PerlIONbioActive(f)) {
+            GV *method;
+            if (!(PerlIOEncode_nbio(aTHX_ f) & PERLIO_NBIO_WRITE)) {
+                SETERRNO(ENOSYS, 0);
+                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                Perl_PerlIO_save_errno(aTHX_ f);
+                return -1;
+            }
+            method = gv_fetchmethod_autoload(SvSTASH(SvRV(e->enc)), "encode", FALSE);
+            encode_method = GvCV(method);
+        }
 	    /* Write case - encode the buffer and write() to layer below */
 	    PUSHSTACKi(PERLSI_MAGIC);
 	    ENTER;
@@ -566,6 +666,8 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
         SAVEFREESV(SvREFCNT_inc_simple_NN(e->enc));
         SAVEFREESV(SvREFCNT_inc_simple_NN(e->bufsv));
         SAVEFREESV(SvREFCNT_inc_simple_NN(e->chk));
+        if (encode_method)
+            SAVEFREESV(SvREFCNT_inc_simple_NN((SV *)encode_method));
 	    PUSHMARK(sp);
 	    XPUSHs(e->enc);
 	    SvCUR_set(e->bufsv, e->base.ptr - e->base.buf);
@@ -573,8 +675,11 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 	    XPUSHs(e->bufsv);
 	    XPUSHs(e->chk);
 	    PUTBACK;
+        if (PerlIONbioActive(f))
+            SAVEINT(e->inEncodeCall);
 	    e->inEncodeCall = 1;
-	    if (call_method("encode", G_SCALAR) != 1) {
+	    if ((encode_method ? call_sv((SV *)encode_method, G_SCALAR)
+                               : call_method("encode", G_SCALAR)) != 1) {
 		e->inEncodeCall = 0;
 		Perl_die(aTHX_ "panic: encode did not return a value");
 	    }
@@ -704,6 +809,8 @@ PerlIOEncode_close(pTHX_ PerlIO * f)
 {
     PerlIOEncode *e = PerlIOSelf(f, PerlIOEncode);
     IV code;
+    if (e->inEncodeCall && PerlIONbioActive(f))
+        e->base.ptr = e->base.end = e->base.buf;
     if (PerlIOBase(f)->flags & PERLIO_F_RDBUF) {
 	/* Discard partial character */
 	if (e->dataSV) {
@@ -841,6 +948,24 @@ BOOT:
 	assert(sp == PL_stack_sp);
     }
 
+    {
+        CV *encode = get_cv("Encode::utf8::encode", 0);
+        CV *decode = get_cv("Encode::utf8::decode", 0);
+        if (encode && decode && CvISXSUB(encode) && CvISXSUB(decode)) {
+            SV *original_encode = get_sv(OUR_NBIO_ENCODE, GV_ADD);
+            SV *original_decode = get_sv(OUR_NBIO_DECODE, GV_ADD);
+            if (!SvOK(original_encode)) {
+                sv_setsv(original_encode, sv_2mortal(newRV_inc((SV *)encode)));
+                SvREADONLY_on(original_encode);
+            }
+            if (!SvOK(original_decode)) {
+                sv_setsv(original_decode, sv_2mortal(newRV_inc((SV *)decode)));
+                SvREADONLY_on(original_decode);
+            }
+        }
+        newXS(OUR_NBIO_CODEC "::renewed", XS_PerlIOEncode_nbio_renewed, __FILE__);
+    }
+
     PUSHMARK(sp);
     PUTBACK;
     if (call_pv(OUR_STOP_AT_PARTIAL, G_SCALAR) != 1) {
@@ -862,6 +987,7 @@ BOOT:
     PUTBACK;
 #ifdef PERLIO_LAYERS
     PerlIO_define_layer(aTHX_ PERLIO_FUNCS_CAST(&PerlIO_encode));
+    Perl_PerlIO_define_nbio_layer(aTHX_ &PerlIO_encode, PerlIOEncode_nbio);
 #endif
     POPSTACK;
 }

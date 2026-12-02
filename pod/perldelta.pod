@@ -1179,6 +1179,14 @@ Jaguar (Darwin 6) once again.
 
 =head1 Internal Changes
 
+Experimental C<PerlIO_nbio_read>, C<PerlIO_nbio_write>, and
+C<PerlIO_nbio_flush> APIs report progress, EOF, failures, and explicit
+descriptor wait dependencies for audited nonblocking layer stacks.
+C<PerlIO_define_nbio_layer> registers an instance capability query without
+changing the layer function-table layout. Registrations belong to each
+interpreter and are inherited by cloned interpreters. See
+L<perliol/Experimental nonblocking operations>.
+
 The experimental C<Perl_parse_nv> API converts a bounded numeric string and
 returns classification and range flags without warning.  Typed companions
 convert directly to C<float>, C<double>, C<long double>, or binary128 where

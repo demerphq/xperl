@@ -21500,6 +21500,16 @@ Perl_PerlIO_close(pTHX_ PerlIO *f)
      STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV void
+Perl_PerlIO_define_nbio_layer(pTHX_ const PerlIO_funcs *tab, PerlIO_nbio_query_t query)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_PERLIO_DEFINE_NBIO_LAYER \
+     STMT_START { Perl_assert_aTHX; assert(tab); assert(query);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 PERL_CALLCONV int
 Perl_PerlIO_eof(pTHX_ PerlIO *f)
         Perl_attribute_nonnull_aTHX;
@@ -21563,6 +21573,42 @@ Perl_PerlIO_get_ptr(pTHX_ PerlIO *f)
         Perl_attribute_nonnull_aTHX;
 # define PERL_ARGS_ASSERT_PERLIO_GET_PTR        \
      STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV U32
+Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_CAPABILITIES \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_PerlIO_nbio_flush(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_FLUSH     \
+     STMT_START { Perl_assert_aTHX; assert(result);     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_PerlIO_nbio_read(pTHX_ PerlIO *f, void *buffer, Size_t count, PerlIO_nbio_result *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_READ      \
+     STMT_START { Perl_assert_aTHX; assert(buffer); assert(result);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count, PerlIO_nbio_result *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_WRITE     \
+     STMT_START { Perl_assert_aTHX; assert(buffer); assert(result);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
     } STMT_END
 
 PERL_CALLCONV SSize_t

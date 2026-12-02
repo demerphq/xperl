@@ -7541,6 +7541,9 @@ TXop	|void	|warn_problematic_locale
 #if defined(USE_PERLIO)
 Adhp	|void	|PerlIO_clearerr|NULLOK PerlIO *f
 Adhp	|int	|PerlIO_close	|NULLOK PerlIO *f
+Adpx	|void	|PerlIO_define_nbio_layer				\
+				|NN const PerlIO_funcs *tab		\
+				|NN PerlIO_nbio_query_t query
 Adhp	|int	|PerlIO_eof	|NULLOK PerlIO *f
 Adhp	|int	|PerlIO_error	|NULLOK PerlIO *f
 Adhp	|int	|PerlIO_fileno	|NULLOK PerlIO *f
@@ -7553,6 +7556,21 @@ ARdhp	|SSize_t|PerlIO_get_bufsiz					\
 ARdhp	|SSize_t|PerlIO_get_cnt |NULLOK PerlIO *f
 Adhp	|STDCHAR *|PerlIO_get_ptr					\
 				|NULLOK PerlIO *f
+Adpx	|U32	|PerlIO_nbio_capabilities				\
+				|NULLOK PerlIO *f
+Adpx	|int	|PerlIO_nbio_flush					\
+				|NULLOK PerlIO *f			\
+				|NN PerlIO_nbio_result *result
+Adpx	|int	|PerlIO_nbio_read					\
+				|NULLOK PerlIO *f			\
+				|NN void *buffer			\
+				|Size_t count				\
+				|NN PerlIO_nbio_result *result
+Adpx	|int	|PerlIO_nbio_write					\
+				|NULLOK PerlIO *f			\
+				|NN const void *buffer			\
+				|Size_t count				\
+				|NN PerlIO_nbio_result *result
 Adhp	|SSize_t|PerlIO_read	|NULLOK PerlIO *f			\
 				|NN void *vbuf				\
 				|Size_t count

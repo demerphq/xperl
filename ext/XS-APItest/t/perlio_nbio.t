@@ -1,0 +1,351 @@
+#!./perl
+use strict;
+use warnings;
+use Config;
+use Test::More;
+use XS::APItest ();
+use Errno qw(EAGAIN EWOULDBLOCK);
+
+plan skip_all => 'requires nonblocking Unix pipes and PerlIO'
+    unless $Config{useperlio} && $Config{d_fcntl} && $Config{d_pipe}
+        && $^O ne 'MSWin32';
+plan skip_all => 'requires IO::Handle'
+    unless eval { require IO::Handle; 1 };
+$SIG{ALRM} = sub { die "nonblocking PerlIO test timed out\n" };
+alarm 30;
+
+use constant {
+    ERROR => -1, UNSUPPORTED => -2, WAIT => 0, PROGRESS => 1, EOF => 2,
+    DONE => 3, READ => 1, WRITE => 2,
+};
+
+sub would_block {
+    return $_[0] == EAGAIN || $_[0] == EWOULDBLOCK;
+}
+
+sub pipes {
+    pipe(my $reader, my $writer) or die "pipe: $!";
+    for my $handle ($reader, $writer) {
+        binmode($handle, ':raw:perlio') or die "binmode: $!";
+        defined IO::Handle::blocking($handle, 0) or die "nonblocking: $!";
+    }
+    return ($reader, $writer);
+}
+
+sub no_wait {
+    my ($result, $label) = @_;
+    is($result->{fd}, -1, "$label has no wait descriptor");
+    is($result->{events}, 0, "$label has no wait interest");
+}
+
+subtest 'eligibility and explicit read outcomes' => sub {
+    my ($reader, $writer) = pipes();
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ, 'read end supports layered reads');
+    is(XS::APItest::perlio_nbio_capabilities($writer), WRITE, 'write end supports layered writes');
+    IO::Handle::blocking($reader, 1);
+    my $result = XS::APItest::perlio_nbio_read($reader, 8);
+    is($result->{status}, UNSUPPORTED, 'blocking descriptor is rejected before reading');
+    is($result->{transferred}, 0, 'a rejected read consumes no input');
+    no_wait($result, 'rejection');
+    IO::Handle::blocking($reader, 0);
+
+    $result = XS::APItest::perlio_nbio_read($reader, 0);
+    is($result->{status}, PROGRESS, 'an empty read succeeds without testing EOF');
+    is($result->{transferred}, 0, 'an empty read transfers nothing');
+    $result = XS::APItest::perlio_nbio_read($reader, 8);
+    is($result->{status}, WAIT, 'an empty open pipe requests a wait');
+    is($result->{fd}, fileno($reader), 'wait identifies the descriptor');
+    is($result->{events}, READ, 'wait identifies read interest');
+    is($result->{error}, 0, 'waiting is not an error');
+
+    syswrite($writer, 'abc') == 3 or die "write: $!";
+    $result = XS::APItest::perlio_nbio_read($reader, 8);
+    is($result->{status}, PROGRESS, 'a short read reports progress');
+    is($result->{data}, 'abc', 'a short read returns its bytes');
+    is($result->{transferred}, 3, 'a short read accounts for progress');
+    no_wait($result, 'progress');
+    close($writer) or die "close writer: $!";
+    $result = XS::APItest::perlio_nbio_read($reader, 8);
+    is($result->{status}, EOF, 'a drained closed pipe reports EOF');
+    no_wait($result, 'EOF');
+    close($reader) or die "close reader: $!";
+    $result = XS::APItest::perlio_nbio_read($reader, 8);
+    is($result->{status}, ERROR, 'a closed handle reports failure');
+};
+
+subtest 'old method tables remain usable and unsupported' => sub {
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_legacy_layer($reader);
+    syswrite($writer, 'untouched') == 9 or die "write: $!";
+    my $result = XS::APItest::perlio_nbio_read($reader, 9);
+    is($result->{status}, UNSUPPORTED, 'a legacy layer has no implicit capability');
+    is($result->{transferred}, 0, 'an unsupported layer is not called');
+    is(sysread($reader, my $bytes, 9), 9, 'the descriptor still holds the input');
+    is($bytes, 'untouched', 'unsupported stacks do not consume input');
+};
+
+subtest 'unbuffered descriptors and rejected transforms' => sub {
+    my ($reader, $writer) = pipes();
+    binmode($reader, ':pop') or die "pop: $!";
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ, 'a bare unix layer is supported');
+    is(XS::APItest::perlio_nbio_read($reader, 1)->{status}, WAIT,
+        'an unbuffered read has the same wait contract');
+    binmode($reader, ':perlio:utf8') or die "utf8 flag: $!";
+    is(XS::APItest::perlio_nbio_read($reader, 1)->{status}, UNSUPPORTED,
+        'a UTF-8 flag alone does not qualify as a decoder');
+
+    open(my $file, '+>', undef) or die "temporary file: $!";
+    binmode($file, ':raw:perlio') or die "file binmode: $!";
+    IO::Handle::blocking($file, 0);
+    is(XS::APItest::perlio_nbio_read($file, 1)->{status}, UNSUPPORTED,
+        'regular files are rejected even with O_NONBLOCK');
+};
+
+subtest 'capability registration is explicit and replaceable' => sub {
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_nbio_passthrough($reader);
+    is(XS::APItest::perlio_nbio_capabilities($reader), 0,
+        'inherited buffering helpers do not imply nonblocking support');
+    XS::APItest::perlio_nbio_register(1);
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ,
+        'registration qualifies the layer explicitly');
+    syswrite($writer, 'registered') == 10 or die "write: $!";
+    is(XS::APItest::perlio_nbio_read($reader, 10)->{data}, 'registered',
+        'registered layers participate in native reads');
+    XS::APItest::perlio_nbio_register(0);
+    is(XS::APItest::perlio_nbio_read($reader, 1)->{status}, UNSUPPORTED,
+        'replacing a registration takes effect on the next attempt');
+    XS::APItest::perlio_nbio_register(1);
+};
+
+subtest 'bounded writes and resumable output' => sub {
+    my ($reader, $writer) = pipes();
+    my $input = join '', map { pack 'N', $_ } 0 .. 131071;
+    my ($offset, $received, $waits) = (0, '', 0);
+    for (1 .. 1024) {
+        for (1 .. 2) {
+            last if $offset == length($input);
+            my $result = XS::APItest::perlio_nbio_write($writer, $input, $offset);
+            ok($result->{transferred} <= 65536, 'each write has a bounded input count');
+            $offset += $result->{transferred};
+            die "native write error $result->{error}" if $result->{status} < 0;
+            if ($result->{status} == WAIT) {
+                is($result->{fd}, fileno($writer), 'write wait identifies its descriptor');
+                is($result->{events}, WRITE, 'write wait requests output capacity');
+                $waits++;
+            }
+        }
+        my $flush = XS::APItest::perlio_nbio_flush($writer);
+        die "native flush error $flush->{error}" if $flush->{status} < 0;
+        is($flush->{transferred}, 0, 'flush does not count external bytes as input');
+        $waits++ if $flush->{status} == WAIT;
+        while (1) {
+            my $count = sysread($reader, my $buffer, 16384);
+            last if !defined($count) && would_block(0 + $!);
+            die "drain: $!" unless defined($count) && $count > 0;
+            $received .= $buffer;
+        }
+        last if $offset == length($input) && $flush->{status} == DONE;
+    }
+    ok($waits, 'output encounters backpressure');
+    is($offset, length($input), 'writes account for all input');
+    ok($received eq $input, 'retrying writes and flushes preserves the byte stream');
+};
+
+subtest 'a layered read can require write readiness' => sub {
+    plan skip_all => 'requires Unix socketpair'
+        unless eval { require Socket; Socket->import(qw(AF_UNIX SOCK_STREAM)); 1 }
+            && $Config{d_sockpair};
+    socketpair(my $local, my $peer, Socket::AF_UNIX(), Socket::SOCK_STREAM(), 0)
+        or die "socketpair: $!";
+    for my $handle ($local, $peer) {
+        binmode($handle, ':raw:perlio') or die "socket binmode: $!";
+        IO::Handle::blocking($handle, 0);
+    }
+    $local = XS::APItest::perlio_duplex($local);
+    is(XS::APItest::perlio_nbio_capabilities($local), READ | WRITE,
+        'a stream socket supports both directions');
+    while (defined(syswrite($local, 'x' x 16384))) { }
+    would_block(0 + $!) or die "fill socket: $!";
+    is(XS::APItest::perlio_nbio_write($local, 'pending')->{status}, PROGRESS,
+        'the top layer accepts pending output');
+    my $result = XS::APItest::perlio_nbio_read($local, 1);
+    is($result->{status}, WAIT, 'the read cannot flush pending output yet');
+    is($result->{events}, WRITE, 'the actual dependency is writability');
+    is($result->{fd}, fileno($local), 'the dependency identifies the local socket');
+    while (defined(sysread($peer, my $buffer, 16384))) { }
+    would_block(0 + $!) or die "drain socket: $!";
+    is(XS::APItest::perlio_nbio_flush($local)->{status}, DONE, 'output drains after peer progress');
+    syswrite($peer, 'r') == 1 or die "peer write: $!";
+    $result = XS::APItest::perlio_nbio_read($local, 1);
+    is($result->{data}, 'r', 'the original read resumes');
+    no_wait($result, 'the resumed read');
+
+    socket(my $datagram, Socket::AF_UNIX(), Socket::SOCK_DGRAM(), 0)
+        or die "datagram socket: $!";
+    binmode($datagram, ':raw:perlio') or die "datagram binmode: $!";
+    IO::Handle::blocking($datagram, 0);
+    is(XS::APItest::perlio_nbio_read($datagram, 1)->{status}, UNSUPPORTED,
+        'datagrams are rejected by the stream interface');
+};
+
+subtest 'audited UTF-8 layers and decoder finalization' => sub {
+    plan skip_all => 'requires Encode on ASCII'
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-8)') or die "encoding: $!";
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ, 'native UTF-8 decoding is supported');
+    my $bytes = Encode::encode('UTF-8', "\x{20ac}");
+    syswrite($writer, substr($bytes, 0, 1)) == 1 or die "write: $!";
+    is(XS::APItest::perlio_nbio_read($reader, 16)->{status}, WAIT,
+        'a split character waits without producing data');
+    syswrite($writer, substr($bytes, 1)) == 2 or die "write: $!";
+    is(XS::APItest::perlio_nbio_read($reader, 16)->{data}, $bytes,
+        'the decoder resumes its incomplete character');
+    {
+        no warnings qw(redefine once);
+        local *Encode::utf8::decode = sub { die 'a replaced decoder must not run' };
+        is(XS::APItest::perlio_nbio_read($reader, 1)->{status}, UNSUPPORTED,
+            'replacing a codec method invalidates eligibility');
+    }
+    {
+        no warnings qw(redefine once);
+        local *Encode::Encoding::renewed = sub { die 'native reads must not call this helper' };
+        syswrite($writer, 'ok') == 2 or die "write: $!";
+        is(XS::APItest::perlio_nbio_read($reader, 16)->{data}, 'ok',
+            'native decoding does not invoke a replaceable renewed helper');
+    }
+    syswrite($writer, substr($bytes, 0, 1)) == 1 or die "write: $!";
+    close($writer) or die "close writer: $!";
+    my $result;
+    my @warnings;
+    {
+        local $SIG{__WARN__} = sub { push @warnings, @_ };
+        $result = XS::APItest::perlio_nbio_read($reader, 16);
+    }
+    is($result->{status}, PROGRESS, 'EOF finalizes a pending UTF-8 prefix');
+    is($result->{data}, '\\xE2', 'the decoder applies its configured fallback at EOF');
+    ok(@warnings, 'truncated input retains the configured warning behavior');
+    is(XS::APItest::perlio_nbio_read($reader, 16)->{status}, EOF,
+        'EOF follows the finalized prefix');
+
+    ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-16LE)') or die "encoding: $!";
+    is(XS::APItest::perlio_nbio_read($reader, 1)->{status}, UNSUPPORTED,
+        'an unaudited codec is rejected');
+};
+
+subtest 'codec warning callbacks cannot invalidate borrowed arguments' => sub {
+    plan skip_all => 'requires Encode on ASCII'
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-8)') or die "encoding reader: $!";
+    syswrite($writer, "\xff") == 1 or die "write: $!";
+    close($writer) or die "close writer: $!";
+    my $result;
+    my $warned = 0;
+    {
+        local $SIG{__WARN__} = sub { $warned++; close($reader) };
+        $result = XS::APItest::perlio_nbio_read($reader, 16);
+    }
+    ok($warned, 'decoding invokes the configured warning handler');
+    is($result->{status}, ERROR, 'closing during decode returns an error safely');
+    no_wait($result, 'a stream closed by its decoder warning');
+
+    ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-8)') or die "encoding reader: $!";
+    syswrite($writer, "\xff") == 1 or die "write: $!";
+    my $nested;
+    {
+        local $SIG{__WARN__} = sub {
+            $nested = XS::APItest::perlio_nbio_read($reader, 1);
+        };
+        $result = XS::APItest::perlio_nbio_read($reader, 16);
+    }
+    is($nested->{status}, ERROR, 'recursive native operations are rejected');
+    is($result->{status}, PROGRESS, 'the outer decoder retains its progress');
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ,
+        'the stream is no longer busy after the attempt');
+
+    ($reader, $writer) = pipes();
+    binmode($writer, ':encoding(UTF-8)') or die "encoding writer: $!";
+    my $surrogate = chr(0xd800);
+    utf8::encode($surrogate);
+    is(XS::APItest::perlio_nbio_write($writer, $surrogate)->{status}, PROGRESS,
+        'the layer accepts input before encoding it');
+    $warned = 0;
+    {
+        local $SIG{__WARN__} = sub { $warned++; close($writer) };
+        $result = XS::APItest::perlio_nbio_flush($writer);
+    }
+    ok($warned, 'encoding invokes the configured warning handler');
+    is($result->{status}, ERROR, 'closing during encode returns an error safely');
+};
+
+subtest 'codec exceptions release native operation ownership' => sub {
+    plan skip_all => 'requires Encode on ASCII'
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-8)') or die "encoding reader: $!";
+    syswrite($writer, "\xff") == 1 or die "write: $!";
+    my $exception;
+    {
+        local $SIG{__WARN__} = sub { die "codec warning interrupted\n" };
+        eval { XS::APItest::perlio_nbio_read($reader, 16) };
+        $exception = $@;
+    }
+    like($exception, qr/codec warning interrupted/, 'codec exceptions propagate');
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ,
+        'unwinding releases native operation ownership');
+};
+
+subtest 'callback changes cannot make a native read block' => sub {
+    plan skip_all => 'requires Encode on ASCII'
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-8)') or die "encoding reader: $!";
+    syswrite($writer, "\xff") == 1 or die "write: $!";
+    my $result;
+    {
+        local $SIG{__WARN__} = sub { IO::Handle::blocking($reader, 1) };
+        $result = XS::APItest::perlio_nbio_read($reader, 16);
+    }
+    is($result->{status}, ERROR, 'a descriptor changed to blocking mode fails promptly');
+    ok($result->{transferred}, 'the failure preserves progress made before the change');
+    is(length($result->{data}), $result->{transferred}, 'the returned buffer contains that progress');
+    no_wait($result, 'a descriptor-mode failure');
+};
+
+subtest 'cloned interpreters own their capability registrations' => sub {
+    plan skip_all => 'requires ithreads'
+        unless $Config{useithreads} && eval { require threads; 1 };
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_nbio_passthrough($reader);
+    my $thread = threads->create(sub {
+        my $before = XS::APItest::perlio_nbio_capabilities($reader);
+        XS::APItest::perlio_nbio_register(0);
+        return [$before, XS::APItest::perlio_nbio_capabilities($reader)];
+    });
+    is_deeply($thread->join, [READ, 0], 'the clone inherits and can replace its query');
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ,
+        'the parent registration is unchanged');
+};
+subtest 'cloned interpreters retain qualified UTF-8 codecs' => sub {
+    plan skip_all => 'requires ithreads and Encode on ASCII'
+        unless $Config{useithreads} && ord('A') == 65
+            && eval { require threads; require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = pipes();
+    binmode($reader, ':encoding(UTF-8)') or die "encoding reader: $!";
+    syswrite($writer, "\xe2\x82\xac") == 3 or die "write: $!";
+    my $thread = threads->create(sub {
+        my $capabilities = XS::APItest::perlio_nbio_capabilities($reader);
+        my $result = XS::APItest::perlio_nbio_read($reader, 3);
+        return [$capabilities, $result->{status}, $result->{data}];
+    });
+    is_deeply($thread->join, [READ, PROGRESS, "\xe2\x82\xac"],
+        'the clone qualifies and invokes its retained native decoder');
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ,
+        'the parent codec remains qualified');
+};
+alarm 0;
+done_testing();

@@ -6950,6 +6950,7 @@ ext/XS-APItest/t/overload.t			XS::APItest: tests for overload related APIs
 ext/XS-APItest/t/pad_scalar.t			Test pad_findmy_* functions
 ext/XS-APItest/t/parse_number.t			Tests for typed numeric string conversion
 ext/XS-APItest/t/peep.t				test PL_peepp/PL_rpeepp
+ext/XS-APItest/t/perlio_nbio.t			Test the native nonblocking PerlIO contract
 ext/XS-APItest/t/perlio_nonblocking.t		Test resumable nonblocking PerlIO
 ext/XS-APItest/t/pmflag.t			Test removal of Perl_pmflag()
 ext/XS-APItest/t/postinc.t			test op_lvalue()

@@ -53,7 +53,9 @@
 #  include <rms.h>
 #endif
 
-#define PerlIO_lockcnt(f) (((PerlIOl*)(void*)(f))->head->flags)
+#define PerlIO_busy(f) (((PerlIOl*)(void*)(f))->head->flags)
+#define PerlIO_lockcnt(f) (PerlIO_busy(f) & ~PERLIO_NBIO_ACTIVE)
+#define PerlIO_nbio_active(f) (PerlIO_busy(f) & PERLIO_NBIO_ACTIVE)
 
 /* Call the callback or PerlIOBase, and return failure. */
 #define Perl_PerlIO_or_Base(f, callback, base, failure, args) 	\
@@ -330,6 +332,12 @@ Perl_boot_core_PerlIO(pTHX)
 
 #include "perliol.h"
 
+struct PerlIO_nbio_registration {
+    const PerlIO_funcs *layer;
+    PerlIO_nbio_query_t query;
+    struct PerlIO_nbio_registration *next;
+};
+
 void
 PerlIO_debug(const char *fmt, ...)
 {
@@ -589,6 +597,13 @@ PerlIO_clone(pTHX_ PerlInterpreter *proto, CLONE_PARAMS *param)
     PerlIOl **table = &proto->Iperlio;
     PerlIOl *f;
     PL_perlio = NULL;
+    PL_perlio_nbio = NULL;
+    {
+        const struct PerlIO_nbio_registration *registration;
+        for (registration = proto->Iperlio_nbio; registration;
+             registration = registration->next)
+            Perl_PerlIO_define_nbio_layer(aTHX_ registration->layer, registration->query);
+    }
     PL_known_layers = PerlIO_clone_list(aTHX_ proto->Iknown_layers, param);
     PL_def_layerlist = PerlIO_clone_list(aTHX_ proto->Idef_layerlist, param);
     PerlIO_init_table(aTHX);
@@ -658,7 +673,7 @@ PerlIO_pop(pTHX_ PerlIO *f)
             if ((*l->tab->Popped) (aTHX_ f) != 0)
                 return;
         }
-        if (PerlIO_lockcnt(f)) {
+        if (PerlIO_busy(f)) {
             /* we're in use; defer freeing the structure */
             PerlIOBase(f)->flags = PERLIO_F_CLEARED;
             PerlIOBase(f)->tab = NULL;
@@ -801,6 +816,44 @@ PerlIO_define_layer(pTHX_ PerlIO_funcs *tab)
         PL_known_layers = PerlIO_list_alloc(aTHX);
     PerlIO_list_push(aTHX_ PL_known_layers, tab, NULL);
     DEBUG_i( PerlIO_debug("define %s %p\n", tab->name, (void*)tab) );
+}
+
+/*
+=for apidoc PerlIO_define_nbio_layer
+
+Register an experimental nonblocking capability query for C<tab> in this
+interpreter. The callback type is C<PerlIO_nbio_query_t>, taking interpreter
+context and a C<PerlIO *> and returning C<PERLIO_NBIO_READ>,
+C<PERLIO_NBIO_WRITE>, their union, or zero. The query must be pure: no
+transfer, state changes, Perl callbacks, or waits. It describes only the
+given layer instance, not the lower stack or descriptor.
+
+The table and callback must remain valid for this interpreter and all
+clones that inherit the registration.
+Registering the same table again replaces its query. Registrations are
+copied into cloned interpreters. Copying a function table does not copy its
+registration. This interface does not change the C<PerlIO_funcs> layout.
+
+=cut
+*/
+void
+Perl_PerlIO_define_nbio_layer(pTHX_ const PerlIO_funcs *tab,
+                            PerlIO_nbio_query_t query)
+{
+    struct PerlIO_nbio_registration *registration;
+    PERL_ARGS_ASSERT_PERLIO_DEFINE_NBIO_LAYER;
+
+    for (registration = PL_perlio_nbio; registration; registration = registration->next) {
+        if (registration->layer == tab) {
+            registration->query = query;
+            return;
+        }
+    }
+    Newx(registration, 1, struct PerlIO_nbio_registration);
+    registration->layer = tab;
+    registration->query = query;
+    registration->next = PL_perlio_nbio;
+    PL_perlio_nbio = registration;
 }
 
 int
@@ -1699,7 +1752,7 @@ Perl_PerlIO_close(pTHX_ PerlIO *f)
     const int code = PerlIO__close(aTHX_ f);
     while (PerlIOValid(f)) {
         PerlIO_pop(aTHX_ f);
-        if (PerlIO_lockcnt(f))
+        if (PerlIO_busy(f))
             /* we're in use; the 'pop' deferred freeing the structure */
             f = PerlIONext(f);
     }
@@ -2660,6 +2713,11 @@ PerlIO_cleanup(pTHX)
     for (i=0; i < 3; i++)
         PerlIOUnix_refcnt_inc(i);
     PerlIO_cleantable(aTHX_ &PL_perlio);
+    while (PL_perlio_nbio) {
+        struct PerlIO_nbio_registration *registration = PL_perlio_nbio;
+        PL_perlio_nbio = registration->next;
+        Safefree(registration);
+    }
     /* Restore STDIN..STDERR refcount */
     for (i=0; i < 3; i++)
         PerlIOUnix_refcnt_dec(i);
@@ -2730,7 +2788,7 @@ S_lockcnt_dec(pTHX_ void* f)
 #ifndef PERL_IMPLICIT_SYS
     PERL_UNUSED_CONTEXT;
 #endif
-    PerlIO_lockcnt((PerlIO*)f)--;
+    PerlIO_busy((PerlIO*)f)--;
 }
 
 
@@ -2742,7 +2800,7 @@ S_perlio_async_run(pTHX_ PerlIO* f)
 {
     ENTER;
     SAVEDESTRUCTOR_X(S_lockcnt_dec, (void*)f);
-    PerlIO_lockcnt(f)++;
+    PerlIO_busy(f)++;
     PERL_ASYNC_CHECK();
     if ( !(PerlIOBase(f)->flags & PERLIO_F_CLEARED) ) {
         LEAVE;
@@ -2752,7 +2810,7 @@ S_perlio_async_run(pTHX_ PerlIO* f)
      * anything, including closing the file or clearing this layer.
      * If so, free any lower layers that have already been
      * cleared, then return an error. */
-    while (PerlIOValid(f) &&
+    while (PerlIOValid(f) && !PerlIO_nbio_active(f) &&
             (PerlIOBase(f)->flags & PERLIO_F_CLEARED))
     {
         const PerlIOl *l = *f;
@@ -2997,6 +3055,341 @@ PerlIOUnix_dup(pTHX_ PerlIO *f, PerlIO *o, CLONE_PARAMS *param, int flags)
 }
 
 
+static bool
+S_perlio_nbio_nonblocking(int fd)
+{
+#if defined(HAS_FCNTL) && defined(F_GETFL) && defined(O_NONBLOCK)
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags < 0)
+        return FALSE;
+    if (flags & O_NONBLOCK)
+        return TRUE;
+    SETERRNO(EINVAL, 0);
+#else
+    PERL_UNUSED_ARG(fd);
+    SETERRNO(ENOSYS, 0);
+#endif
+    return FALSE;
+}
+
+static U32
+S_perlio_nbio_layer(pTHX_ PerlIO *f)
+{
+    U32 flags = PerlIOBase(f)->flags;
+    U32 capabilities = 0;
+    PERL_UNUSED_CONTEXT;
+
+    if (flags & (PERLIO_F_UTF8 | PERLIO_F_TTY | PERLIO_F_LINEBUF))
+        return 0;
+    if (flags & PERLIO_F_CANREAD)
+        capabilities |= PERLIO_NBIO_READ;
+    if (flags & PERLIO_F_CANWRITE)
+        capabilities |= PERLIO_NBIO_WRITE;
+    if (PerlIOBase(f)->tab == &PerlIO_perlio && (flags & PERLIO_F_RDBUF)) {
+        PerlIOBuf *buffer = PerlIOSelf(f, PerlIOBuf);
+        if (buffer->ptr < buffer->end)
+            capabilities &= ~PERLIO_NBIO_WRITE;
+    }
+    return capabilities;
+}
+
+/*
+=for apidoc PerlIO_nbio_capabilities
+
+Return the supported directions, C<PERLIO_NBIO_READ> and/or
+C<PERLIO_NBIO_WRITE>, for a nonblocking layered stream. Every layer must
+provide a registered capability query. Unknown layers, blocking descriptors,
+regular files, terminals, and datagram sockets are rejected with zero and
+C<errno> set. This query does not change descriptor flags or consume data.
+It is a capability check, not a readiness test.
+
+=cut
+*/
+U32
+Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
+{
+    PerlIO *layer = f;
+    PerlIO *bottom = NULL;
+    U32 capabilities = PERLIO_NBIO_READ | PERLIO_NBIO_WRITE;
+    Stat_t identity;
+    int fd;
+
+    PERL_ARGS_ASSERT_PERLIO_NBIO_CAPABILITIES;
+    if (!PerlIOValid(f)
+        || !(PerlIOBase(f)->flags & (PERLIO_F_CANREAD | PERLIO_F_CANWRITE))
+        || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+        SETERRNO(EBADF, SS_IVCHAN);
+        return 0;
+    }
+    if (PerlIO_busy(f)) {
+        SETERRNO(EBUSY, 0);
+        return 0;
+    }
+    while (PerlIOValid(layer)) {
+        const PerlIO_funcs *tab = PerlIOBase(layer)->tab;
+        PerlIO_nbio_query_t query = NULL;
+        {
+            const struct PerlIO_nbio_registration *registration;
+            for (registration = PL_perlio_nbio; registration;
+                 registration = registration->next) {
+                if (registration->layer == tab) {
+                    query = registration->query;
+                    break;
+                }
+            }
+        }
+        if (!query && (tab == &PerlIO_unix || tab == &PerlIO_perlio))
+            query = S_perlio_nbio_layer;
+        if (!query) {
+            SETERRNO(ENOSYS, 0);
+            return 0;
+        }
+        capabilities &= query(aTHX_ layer);
+        if (!capabilities) {
+            SETERRNO(ENOSYS, 0);
+            return 0;
+        }
+        bottom = layer;
+        layer = PerlIONext(layer);
+    }
+    if (!bottom || PerlIOBase(bottom)->tab != &PerlIO_unix) {
+        SETERRNO(ENOSYS, 0);
+        return 0;
+    }
+    fd = PerlIOSelf(bottom, PerlIOUnix)->fd;
+    if (!S_perlio_nbio_nonblocking(fd) || PerlLIO_fstat(fd, &identity) < 0)
+        return 0;
+    if (S_ISSOCK(identity.st_mode)) {
+#ifdef HAS_SOCKET
+        int type;
+        Sock_size_t length = sizeof(type);
+        if (PerlSock_getsockopt(fd, SOL_SOCKET, SO_TYPE, (char *)&type, &length) < 0)
+            return 0;
+        if (type == SOCK_STREAM)
+            return capabilities;
+#endif
+    }
+    else if (S_ISFIFO(identity.st_mode))
+        return capabilities;
+    SETERRNO(ENOSYS, 0);
+    return 0;
+}
+
+static void
+S_perlio_nbio_leave(pTHX_ void *stream)
+{
+    PerlIO *f = (PerlIO *)stream;
+    int saved_errno = errno;
+
+    PerlIO_busy(f) &= ~PERLIO_NBIO_ACTIVE;
+    while (PerlIOValid(f)) {
+        PerlIOl *layer = *f;
+        if (layer->flags & PERLIO_F_CLEARED) {
+            *f = layer->next;
+            Safefree(layer);
+        }
+        else
+            f = PerlIONext(f);
+    }
+    errno = saved_errno;
+}
+
+static bool
+S_perlio_nbio_start(pTHX_ PerlIO *f, U32 direction, PerlIO_nbio_result *result,
+                   int *status)
+{
+    U32 capabilities;
+    PerlIO *layer;
+
+    Zero(result, 1, PerlIO_nbio_result);
+    result->fd = -1;
+    capabilities = PerlIO_nbio_capabilities(f);
+    if (!(capabilities & direction)) {
+        if (capabilities)
+            SETERRNO(ENOSYS, 0);
+        result->error = errno;
+        *status = errno == EBADF || errno == EBUSY
+            ? PERLIO_NBIO_ERROR : PERLIO_NBIO_UNSUPPORTED;
+        return FALSE;
+    }
+    for (layer = f; PerlIOValid(layer); layer = PerlIONext(layer)) {
+        if (PerlIOBase(layer)->flags & PERLIO_F_ERROR) {
+            result->error = PerlIOBase(layer)->err;
+            if (!result->error)
+                result->error = EIO;
+            errno = result->error;
+            *status = PERLIO_NBIO_ERROR;
+            return FALSE;
+        }
+        PerlIOBase(layer)->flags &= ~(PERLIO_F_WANTREAD | PERLIO_F_WANTWRITE);
+    }
+    return TRUE;
+}
+
+static int
+S_perlio_nbio_result(pTHX_ PerlIO *f, PerlIO_nbio_result *result,
+                    SSize_t transferred, bool reading, bool completed,
+                    int saved_errno)
+{
+    PerlIO *layer;
+    U32 events = 0;
+    int fd = -1;
+    PERL_UNUSED_CONTEXT;
+
+    if (transferred > 0)
+        result->transferred = transferred;
+    if (!PerlIOValid(f)
+        || !(PerlIOBase(f)->flags & (PERLIO_F_CANREAD | PERLIO_F_CANWRITE))
+        || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+        result->error = EBADF;
+        return PERLIO_NBIO_ERROR;
+    }
+    for (layer = f; PerlIOValid(layer); layer = PerlIONext(layer)) {
+        U32 flags = PerlIOBase(layer)->flags;
+        if (flags & PERLIO_F_ERROR) {
+            result->error = PerlIOBase(layer)->err;
+            if (!result->error)
+                result->error = saved_errno ? saved_errno : EIO;
+            return PERLIO_NBIO_ERROR;
+        }
+        if (flags & PERLIO_F_WANTREAD)
+            events |= PERLIO_NBIO_READ;
+        if (flags & PERLIO_F_WANTWRITE)
+            events |= PERLIO_NBIO_WRITE;
+        if (PerlIOBase(layer)->tab == &PerlIO_unix)
+            fd = PerlIOSelf(layer, PerlIOUnix)->fd;
+    }
+    if (result->transferred)
+        return PERLIO_NBIO_PROGRESS;
+    if (reading && (PerlIOBase(f)->flags & PERLIO_F_EOF))
+        return PERLIO_NBIO_EOF;
+    if (completed)
+        return reading ? PERLIO_NBIO_PROGRESS : PERLIO_NBIO_DONE;
+    if (events && fd >= 0) {
+        result->fd = fd;
+        result->events = events;
+        return PERLIO_NBIO_WAIT;
+    }
+    result->error = saved_errno && !PerlIOWouldBlock(saved_errno)
+        ? saved_errno : EIO;
+    return PERLIO_NBIO_ERROR;
+}
+
+/*
+=for apidoc PerlIO_nbio_read
+
+Attempt a layered read without waiting for descriptor readiness. The stream
+must pass C<PerlIO_nbio_capabilities>. At most C<PERLIO_NBIO_MAX> bytes are
+requested from the layer stack per attempt. Counts and buffers use the
+native PerlIO representation: encoding layers return internal UTF-8 bytes.
+A zero-length read reports C<PERLIO_NBIO_PROGRESS> with zero transferred.
+
+The return status is C<PERLIO_NBIO_PROGRESS>, C<PERLIO_NBIO_EOF>,
+C<PERLIO_NBIO_WAIT>, C<PERLIO_NBIO_ERROR>, or C<PERLIO_NBIO_UNSUPPORTED>.
+C<result-E<gt>transferred> records progress, including progress before a
+permanent failure. On a wait, C<fd> and C<events> identify the actual
+descriptor dependency. Retry the same operation when that event occurs.
+A read may need write readiness to flush pending output first.
+
+On failure, C<result-E<gt>error> holds errno. Other results leave it zero.
+Only waits populate C<fd> and C<events>. Existing stream errors are not
+cleared. Exceptions from transforms propagate normally. Callers must not
+replace a descriptor or change a layer stack while an operation is pending.
+
+=for apidoc PerlIO_nbio_write
+
+Attempt a layered write using the status and result contract of
+C<PerlIO_nbio_read>. C<transferred> counts input bytes accepted by the top
+layer, including retained output, rather than external bytes transmitted.
+Advance the caller's input offset by that amount before retrying. Empty
+writes report C<PERLIO_NBIO_DONE> without flushing.
+
+=for apidoc PerlIO_nbio_flush
+
+Attempt to drain pending output using the status and result contract of
+C<PerlIO_nbio_read>. Success reports C<PERLIO_NBIO_DONE>. C<transferred> is
+always zero: external output bytes are not top-layer input bytes. Complete
+the flush before closing. This function does not finalize a transform or
+make C<PerlIO_close> resumable.
+
+=cut
+*/
+int
+Perl_PerlIO_nbio_read(pTHX_ PerlIO *f, void *buffer, Size_t count,
+                      PerlIO_nbio_result *result)
+{
+    int status;
+    SSize_t transferred;
+    int saved_errno;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_READ;
+
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_READ, result, &status))
+        return status;
+    if (!count)
+        return PERLIO_NBIO_PROGRESS;
+    if (count > PERLIO_NBIO_MAX)
+        count = PERLIO_NBIO_MAX;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    SETERRNO(0, 0);
+    transferred = PerlIO_read(f, buffer, count);
+    saved_errno = errno;
+    status = S_perlio_nbio_result(aTHX_ f, result, transferred, TRUE, FALSE,
+                                saved_errno);
+    LEAVE;
+    return status;
+}
+
+int
+Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count,
+                       PerlIO_nbio_result *result)
+{
+    int status;
+    SSize_t transferred;
+    int saved_errno;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_WRITE;
+
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_WRITE, result, &status))
+        return status;
+    if (!count)
+        return PERLIO_NBIO_DONE;
+    if (count > PERLIO_NBIO_MAX)
+        count = PERLIO_NBIO_MAX;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    SETERRNO(0, 0);
+    transferred = PerlIO_write(f, buffer, count);
+    saved_errno = errno;
+    status = S_perlio_nbio_result(aTHX_ f, result, transferred, FALSE, FALSE,
+                                saved_errno);
+    LEAVE;
+    return status;
+}
+
+int
+Perl_PerlIO_nbio_flush(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
+{
+    int status;
+    int code;
+    int saved_errno;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_FLUSH;
+
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_WRITE, result, &status))
+        return status;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    SETERRNO(0, 0);
+    code = PerlIO_flush(f);
+    saved_errno = errno;
+    status = S_perlio_nbio_result(aTHX_ f, result, 0, FALSE, code == 0,
+                                saved_errno);
+    LEAVE;
+    return status;
+}
+
 SSize_t
 PerlIOUnix_read(pTHX_ PerlIO *f, void *vbuf, Size_t count)
 {
@@ -3009,10 +3402,17 @@ PerlIOUnix_read(pTHX_ PerlIO *f, void *vbuf, Size_t count)
         return 0;
     }
     while (1) {
+        if (PerlIO_nbio_active(f) && !S_perlio_nbio_nonblocking(fd)) {
+            PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+            PerlIO_save_errno(f);
+            return -1;
+        }
         const SSize_t len = PerlLIO_read(fd, vbuf, count);
         if (len >= 0 || errno != EINTR) {
             if (len < 0) {
-                if (!PerlIOWouldBlock(errno)) {
+                if (PerlIOWouldBlock(errno))
+                    PerlIOBase(f)->flags |= PERLIO_F_WANTREAD;
+                else {
                     PerlIOBase(f)->flags |= PERLIO_F_ERROR;
                     PerlIO_save_errno(f);
                 }
@@ -3038,10 +3438,17 @@ PerlIOUnix_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
         return -1;
     fd = PerlIOSelf(f, PerlIOUnix)->fd;
     while (1) {
+        if (PerlIO_nbio_active(f) && !S_perlio_nbio_nonblocking(fd)) {
+            PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+            PerlIO_save_errno(f);
+            return -1;
+        }
         const SSize_t len = PerlLIO_write(fd, vbuf, count);
         if (len >= 0 || errno != EINTR) {
             if (len < 0) {
-                if (!PerlIOWouldBlock(errno)) {
+                if (PerlIOWouldBlock(errno))
+                    PerlIOBase(f)->flags |= PERLIO_F_WANTWRITE;
+                else {
                     PerlIOBase(f)->flags |= PERLIO_F_ERROR;
                     PerlIO_save_errno(f);
                 }
@@ -4425,6 +4832,13 @@ PerlIOBuf_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
         return 0;
     if (PerlIOBase(f)->flags & PERLIO_F_RDBUF) {
         if (PerlIO_flush(f) != 0) {
+            return -1;
+        }
+        /* An unseekable read buffer cannot become an output buffer while
+         * it retains unread bytes. A native attempt must preserve them.
+         */
+        if (PerlIONbioActive(f) && (PerlIOBase(f)->flags & PERLIO_F_RDBUF)) {
+            SETERRNO(EBUSY, 0);
             return -1;
         }
     }
