@@ -166,5 +166,147 @@ for my $layers (':encoding(UTF-8)', ':crlf:encoding(UTF-8)') {
     XPerl::Async::IO->close_now($writer);
 }
 
+{
+    my ($reader, $writer) = endpoints(':crlf:encoding(UTF-8)');
+    my $text = "0\x{e9}\x{20ac}\n";
+    run(XPerl::Async::IO->write_all($writer, $text, 1));
+    run(XPerl::Async::IO->close($writer, 1));
+    is(run(XPerl::Async::IO->getc($reader, 1)), $_,
+        'getc returns one logical character, including a false string')
+        for split //, $text;
+    is(run(XPerl::Async::IO->getc($reader, 1)), undef, 'getc returns undef at EOF');
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    my $root = async sub () {
+        my $pending = XPerl::Async::IO->getc($reader, 5);
+        await XPerl::Task->delay(0);
+        is($pending->state, 'waiting', 'getc waits for input');
+        $pending->cancel;
+        my $ok = eval { await $pending; 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED'),
+            'getc cancellation releases its operation');
+        await XPerl::Async::IO->say($writer, ["\x{20ac}"], 1);
+        is(await XPerl::Async::IO->getc($reader, 1), "\x{20ac}",
+            'another reader can follow a cancelled getc');
+        is(CORE::getc($reader), "\n", 'synchronous getc sees shared read-ahead');
+    };
+    run($root->());
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+{
+    package AsyncPrintValue;
+    use overload '""' => sub ($self, @) { ++$self->{calls}; return $self->{value} },
+        fallback => 1;
+}
+
+for my $method ('print', 'say') {
+    my ($reader, $writer) = endpoints(':crlf:encoding(UTF-8)');
+    my $value = bless { value => "\x{20ac}", calls => 0 }, 'AsyncPrintValue';
+    my @values = ("\xe9", $value, 42);
+    my ($task, $expected);
+    {
+        local $, = '|';
+        local $\ = '!';
+        open(my $capture, '>:utf8', \$expected) or die $!;
+        if ($method eq 'say') { CORE::say {$capture} @values }
+        else { CORE::print {$capture} @values }
+        CORE::close($capture) or die $!;
+        utf8::decode($expected);
+        $value->{calls} = 0;
+        $task = XPerl::Async::IO->$method($writer, \@values, 1);
+    }
+    $value->{value} = 'changed';
+    @values = ('replaced');
+    is(run($task), 1, "$method returns true after writing its snapshot");
+    is($value->{calls}, 1, "$method stringifies an object once at request time");
+    run(XPerl::Async::IO->close($writer, 1));
+    my $received = '';
+    while (length(my $part = run(XPerl::Async::IO->read($reader, 100, 1)))) {
+        $received .= $part;
+    }
+    is($received, $expected, "$method matches core output with separators and text layers");
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    is(run(XPerl::Async::IO->print($writer, [], 0)), 1, 'empty print succeeds');
+    is(run(XPerl::Async::IO->say($writer, [], 1)), 1, 'empty say succeeds');
+    is(run(XPerl::Async::IO->getc($reader, 1)), "\n", 'empty say emits a newline');
+    my $ok = eval { run(XPerl::Async::IO->getc($reader, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT', operation => 'getc'),
+        'getc timeout identifies the public operation');
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+for my $method ('print', 'say') {
+    my ($reader, $writer) = endpoints(':raw');
+    IO::Handle::blocking($writer, 0);
+    my $prefill = 0;
+    while (defined(my $n = syswrite($writer, 'p' x 4096))) { $prefill += $n }
+    die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+    binmode($_, ':encoding(UTF-8)') or die $! for ($reader, $writer);
+    my $text = "\x{20ac}" x 20000;
+    my $formatted = $text . ($method eq 'say' ? "\n" : '');
+    my $ok = eval { run(XPerl::Async::IO->$method($writer, [$text], 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT', operation => $method),
+        "$method timeout identifies the public operation");
+    my $accepted = XPerl::Async::IO::_details(${^ERROR_OBJ})->{transferred};
+    ok($accepted > 0 && $accepted < length($formatted),
+        "$method timeout reports a logical prefix of formatted output");
+    my $root = async sub () {
+        my $receive = (async sub () {
+            my $all = '';
+            while (length(my $part = await XPerl::Async::IO->read($reader, 1024, 5))) {
+                $all .= $part;
+            }
+            return $all;
+        })->();
+        await XPerl::Async::IO->flush($writer, 5);
+        await XPerl::Async::IO->close($writer, 5);
+        return await $receive;
+    };
+    is(run($root->()), ('p' x $prefill) . substr($formatted, 0, $accepted),
+        "$method retains exactly its accepted prefix after timeout");
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    my @warnings;
+    {
+        local $SIG{__WARN__} = sub { push @warnings, shift };
+        run(XPerl::Async::IO->print($writer, ["\x{20ac}"], 1));
+    }
+    is(scalar @warnings, 1, 'binary print preserves the core wide-character warning');
+    is(run(XPerl::Async::IO->read($reader, 10, 1)), "\xe2\x82\xac",
+        'binary print preserves core wide-character output bytes');
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+for my $method ('print', 'say') {
+    my ($reader, $writer) = endpoints();
+    my @warnings;
+    {
+        no warnings 'uninitialized';
+        local $SIG{__WARN__} = sub { push @warnings, shift };
+        run(XPerl::Async::IO->$method($writer, [undef], 1));
+    }
+    is(scalar @warnings, 0, "$method honors disabled caller warnings");
+    my $ok;
+    {
+        use warnings FATAL => 'uninitialized';
+        $ok = eval { XPerl::Async::IO->$method($writer, [undef], 1); 1 };
+    }
+    ok(!$ok, "$method honors fatal caller warnings before starting output");
+    is(run(XPerl::Async::IO->write_all($writer, 'x', 1)), 1,
+        "$method formatting failure leaves the writer available");
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
 alarm 0;
 done_testing();

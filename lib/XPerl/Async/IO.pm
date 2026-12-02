@@ -16,8 +16,9 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.06';
+our $VERSION = '0.07';
 my %handles;
+my %output_formatters;
 my $signal_guard;
 my $native_perlio;
 my $has_sigpipe = $Config::Config{sig_name} =~ /(?:\A| )PIPE(?: |\z)/;
@@ -328,31 +329,35 @@ sub read_bytes ($class, $handle, $length, $timeout = undef) {
     return _read_request($handle, $length, $timeout, 0);
 }
 
+sub getc ($class, $handle, $timeout = undef) {
+    return _read_request($handle, 1, $timeout, 1, 'getc');
+}
+
 sub _text_mode ($handle, $output) {
     my @layers = PerlIO::get_layers($handle, details => 1, output => $output);
     return @layers && ($layers[-1] & PerlIO::F_UTF8()) ? 1 : 0;
 }
 
-sub _read_request ($handle, $length, $timeout, $characters) {
+sub _read_request ($handle, $length, $timeout, $characters, $operation = 'read') {
     die _error('read', 'The length must be a nonnegative integer')
         unless defined $length && $length =~ /\A[0-9]+\z/ && $length <= 0x7fffffff;
     my $perlio = _perlio_available();
     my $state = _state($handle, SOCK_STREAM, $perlio);
     return _read($state, 0 + $length, _deadline($timeout), $perlio,
-        $characters && $perlio && _text_mode($handle, 0));
+        $characters && $perlio && _text_mode($handle, 0), $operation);
 }
 
-async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0) {
-    _claim($state, 'reader', 'read');
+async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0, $operation = 'read') {
+    _claim($state, 'reader', $operation);
     defer { delete $state->{reader} }
     return '' unless $length;
     # sysread allocates for its requested length before checking the socket.
     # A short read needs a bounded buffer even when the caller asks for more.
     my $size = $length > _IO_CHUNK ? _IO_CHUNK : $length;
     while (1) {
-        _check($state, 'read');
+        _check($state, $operation);
         if ($perlio) {
-            my $result = _perlio_call('read', 0, sub {
+            my $result = _perlio_call($operation, 0, sub {
                 return $characters
                     ? XPerl::Async::IO::Worker::_perlio_read($state->{handle}, $size, 1)
                     : XPerl::Async::IO::Worker::_perlio_read($state->{handle}, $size);
@@ -360,17 +365,17 @@ async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0) {
             # Deliver consumed input before surfacing a retained stream error
             # on the next read. The byte-string result cannot carry both.
             return $result->{data} if $result->{transferred};
-            return '' if $result->{status} == _NBIO_EOF;
-            _perlio_failure($result, 'read', 0);
-            _perlio_wait($state, $result, $deadline, 'read');
+            return $operation eq 'getc' ? undef : '' if $result->{status} == _NBIO_EOF;
+            _perlio_failure($result, $operation, 0);
+            _perlio_wait($state, $result, $deadline, $operation);
             next;
         }
         my $count = CORE::sysread($state->{handle}, my $bytes, $size);
-        return $bytes if defined $count;
+        return $count || $operation ne 'getc' ? $bytes : undef if defined $count;
         my $errno = _errno();
         next if $errno == EINTR;
-        die _os_error('read', $errno) unless $errno == EAGAIN || $errno == EWOULDBLOCK;
-        _wait($state, XPerl::Task::_READ(), $deadline, 'read');
+        die _os_error($operation, $errno) unless $errno == EAGAIN || $errno == EWOULDBLOCK;
+        _wait($state, XPerl::Task::_READ(), $deadline, $operation);
     }
 }
 
@@ -390,7 +395,48 @@ sub write_all_bytes ($class, $handle, $bytes, $timeout = undef) {
     return _write_request($handle, $bytes, $timeout, 1, 0);
 }
 
-sub _write_request ($handle, $bytes, $timeout, $all, $characters) {
+sub print ($class, $handle, $values, $timeout = undef) {
+    return _print_request($handle, $values, $timeout, 'print', (caller(0))[9]);
+}
+
+sub say ($class, $handle, $values, $timeout = undef) {
+    return _print_request($handle, $values, $timeout, 'say', (caller(0))[9]);
+}
+
+sub _output_formatter ($warning_bits) {
+    my $key = defined $warning_bits ? "bits:$warning_bits" : 'global';
+    return $output_formatters{$key} if exists $output_formatters{$key};
+    local $@;
+    local ${^ERROR_OBJ};
+    # Compile core output with the caller's warning policy. A fixed wrapper
+    # would use this module's policy for undefined and wide-character values.
+    my $formatter = eval q{
+        BEGIN { ${^WARNING_BITS} = $warning_bits }
+        sub ($capture, $values, $operation) {
+            if ($operation eq 'say') { CORE::say {$capture} @$values }
+            else { CORE::print {$capture} @$values }
+        }
+    };
+    die ${^ERROR_OBJ} unless defined $formatter;
+    return $output_formatters{$key} = $formatter;
+}
+
+sub _print_request ($handle, $values, $timeout, $operation, $warning_bits) {
+    die _error($operation, 'The values must be an array reference')
+        unless (reftype($values) // '') eq 'ARRAY';
+    my $text = _text_mode($handle, 1);
+    my $snapshot = '';
+    # Core output supplies stringification, separators and warnings before
+    # the task starts. The scalar handle cannot wait for external IO.
+    CORE::open(my $capture, $text ? '>:utf8' : '>:raw', \$snapshot)
+        or die _os_error($operation, _errno());
+    _output_formatter($warning_bits)->($capture, $values, $operation);
+    CORE::close($capture) or die _os_error($operation, _errno());
+    utf8::decode($snapshot) if $text;
+    return _write_request($handle, $snapshot, $timeout, 1, 1, $operation);
+}
+
+sub _write_request ($handle, $bytes, $timeout, $all, $characters, $operation = 'write') {
     my $probe = 0;
     my $perlio = _perlio_available();
     my $state = _state($handle, SOCK_STREAM, $perlio);
@@ -405,7 +451,7 @@ sub _write_request ($handle, $bytes, $timeout, $all, $characters) {
         $bytes = _bytes($bytes);
     }
     return _write($state, $bytes, _deadline($timeout, \$probe),
-        $all, $probe, $perlio, $text);
+        $all, $probe, $perlio, $text, $operation);
 }
 
 sub _perlio_call ($operation, $progress, $attempt) {
@@ -530,10 +576,10 @@ sub _signal_guard_available () {
     return $signal_guard;
 }
 
-sub _guarded_write ($state, $bytes, $offset) {
+sub _guarded_write ($state, $bytes, $offset, $operation = 'write') {
     my $size = length($bytes) - $offset;
     $size = _IO_CHUNK if $size > _IO_CHUNK;
-    return _guarded_syscall('write', $offset, sub {
+    return _guarded_syscall($operation, $offset, sub {
         return CORE::syswrite($state->{handle}, $bytes, $size, $offset);
     });
 }
@@ -576,7 +622,7 @@ sub _send_datagram_once ($state, $bytes, $address) {
     return ($count, defined $count ? 0 : _errno());
 }
 
-sub _write_once ($state, $bytes, $offset) {
+sub _write_once ($state, $bytes, $offset, $operation = 'write') {
     my $count;
     if ($state->{socket} && defined $no_signal) {
         # send has no offset argument. Bound the temporary slice instead of
@@ -586,11 +632,11 @@ sub _write_once ($state, $bytes, $offset) {
     else {
         # Blocking SIGPIPE on this thread makes broken pipes safe in ithreads
         # without changing the process-wide signal handler.
-        return _guarded_write($state, $bytes, $offset)
+        return _guarded_write($state, $bytes, $offset, $operation)
             if $has_sigpipe && _signal_guard_available();
         # Child interpreters cannot change the native signal disposition.
         # Decline writes which could kill the process instead of failing a task.
-        die _error('write', 'Writes in child threads require native SIGPIPE protection', 0, $offset)
+        die _error($operation, 'Writes in child threads require native SIGPIPE protection', 0, $offset)
             if $has_sigpipe && $INC{'threads.pm'} && threads->tid;
         local $SIG{PIPE} = 'IGNORE' if $has_sigpipe;
         my $size = length($bytes) - $offset;
@@ -601,8 +647,8 @@ sub _write_once ($state, $bytes, $offset) {
     return ($count, defined $count ? 0 : _errno());
 }
 
-async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0) {
-    _claim($state, 'writer', 'write');
+async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0, $operation = 'write') {
+    _claim($state, 'writer', $operation);
     defer { delete $state->{writer} }
     my $offset = 0;
     my $progress = 0;
@@ -615,48 +661,50 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $cha
         # outside the low-level write helper used by TLS. Zero-time calls
         # keep their immediate probe semantics.
         if (!$remaining && !$probe) {
-            die _timeout_error('write', $progress)
+            die _timeout_error($operation, $progress)
                 if defined $deadline && XPerl::Task::_now() >= $deadline;
             cede;
-            die _timeout_error('write', $progress)
+            die _timeout_error($operation, $progress)
                 if defined $deadline && XPerl::Task::_now() >= $deadline;
             $remaining = _WRITE_BURST;
         }
-        _check($state, 'write', $progress);
+        _check($state, $operation, $progress);
         --$remaining;
         if ($perlio) {
-            my $result = _perlio_call('write', $progress, sub {
+            my $result = _perlio_call($operation, $progress, sub {
                 return $characters
                     ? XPerl::Async::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset, 1)
                     : XPerl::Async::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset);
             });
             $offset += $result->{transferred};
             $progress += $characters ? $result->{characters} : $result->{transferred};
-            _perlio_failure($result, 'write', $progress);
+            _perlio_failure($result, $operation, $progress);
             if ($result->{transferred}) {
                 last unless $all;
                 next;
             }
-            _perlio_wait($state, $result, $deadline, 'write', $progress);
+            _perlio_wait($state, $result, $deadline, $operation, $progress);
             $remaining = _WRITE_BURST;
             next;
         }
-        my ($count, $errno) = _write_once($state, $bytes, $offset);
+        my ($count, $errno) = $operation eq 'write'
+            ? _write_once($state, $bytes, $offset)
+            : _write_once($state, $bytes, $offset, $operation);
         if (defined $count) {
-            die _error('write', 'Write made no progress', 0, $offset) unless $count;
+            die _error($operation, 'Write made no progress', 0, $offset) unless $count;
             $offset += $count;
             $progress = $offset;
             return $offset unless $all;
             next;
         }
         next if $errno == EINTR;
-        die _os_error('write', $errno, $offset)
+        die _os_error($operation, $errno, $offset)
             unless $errno == EAGAIN || $errno == EWOULDBLOCK;
-        _wait($state, XPerl::Task::_WRITE(), $deadline, 'write', $offset);
+        _wait($state, XPerl::Task::_WRITE(), $deadline, $operation, $offset);
         $remaining = _WRITE_BURST;
     }
-    _drain_perlio($state, $deadline, 'write', $progress) if $perlio && $offset;
-    return $progress;
+    _drain_perlio($state, $deadline, $operation, $progress) if $perlio && $offset;
+    return $operation eq 'print' || $operation eq 'say' ? 1 : $progress;
 }
 
 sub accept ($class, $handle, $timeout = undef) {
@@ -728,7 +776,7 @@ sub DESTROY ($self) { XPerl::Async::IO::_forget($self) }
 
 =head1 NAME
 
-XPerl::Async::IO - experimental task-based byte I/O for stream sockets and pipes
+XPerl::Async::IO - experimental task-based layered I/O for stream sockets and pipes
 
 =head1 SYNOPSIS
 
@@ -832,6 +880,38 @@ A zero length returns an empty string without consuming input.
 The length must be an integer from zero through 2147483647.
 Reads use bounded buffers. A result can be shorter than requested even
 when more input is available. Keep reading to collect a larger message.
+
+=item getc($handle, $timeout = undef)
+
+Return one logical character, or undef at EOF. Binary handles return one
+byte. A returned C<"0"> is input, so test definedness when looping.
+Cancellation releases the reader direction and leaves incomplete decoder
+input with the handle, as for C<read>.
+
+=item print($handle, \@values, $timeout = undef)
+
+=item say($handle, \@values, $timeout = undef)
+
+    await XPerl::Async::IO->say($socket, ["Hello, ", $name], 5);
+
+Write all formatted values through the handle's layers and return true.
+The array reference separates output values from the optional timeout.
+Perl's C<print> and C<say> supply stringification, output separators and
+warnings. C<say> appends its newline and ignores C<$\>. Both methods honor
+C<$,>; C<print> honors C<$\>. An empty array prints no values; C<say> then
+emits a newline. Neither method implicitly supplies C<$_>.
+
+Values, overloaded string representations and separators are captured when
+the method is called. Later changes do not affect pending output. The
+formatted snapshot occupies memory until the task ends. The operation owns
+the writer direction throughout its write and drain, preventing output from
+other operations on that handle from interleaving.
+
+Timeout and IO failure diagnostics name C<print> or C<say>. Progress counts
+the accepted prefix of the formatted snapshot, including separators and
+the C<say> newline, in the handle's character or byte units. Accepted output
+stays buffered after cancellation or timeout. Use C<flush> to drain it;
+repeating the original print would repeat its accepted prefix.
 
 =item write($handle, $bytes, $timeout = undef)
 
