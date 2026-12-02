@@ -285,6 +285,7 @@ worker_perlio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *dat
         (void)hv_stores(record, "data", SvREFCNT_inc_simple_NN(data));
     return newRV_noinc((SV *)record);
 }
+#include "record_layer.h"
 #endif
 
 MODULE = XPerl::Async::IO::Worker    PACKAGE = XPerl::Async::IO::Worker
@@ -344,6 +345,27 @@ _perlio_read(InputStream stream, UV limit, bool characters = FALSE)
     PERL_UNUSED_ARG(stream);
     PERL_UNUSED_ARG(limit);
     PERL_UNUSED_ARG(characters);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_record(SV *handle, int mode, SV *separator, UV fixed = 0)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    RETVAL = worker_record_step(aTHX_ io ? IoIFP(io) : NULL, mode, separator, fixed);
+    if (io && RETVAL && hv_exists((HV *)SvRV(RETVAL), "data", 4)) {
+        ++IoLINES(io);
+        if (SvROK(handle) && SvTYPE(SvRV(handle)) == SVt_PVGV)
+            PL_last_in_gv = (GV *)SvRV(handle);
+    }
+#else
+    PERL_UNUSED_ARG(handle);
+    PERL_UNUSED_ARG(mode);
+    PERL_UNUSED_ARG(separator);
+    PERL_UNUSED_ARG(fixed);
     XSRETURN_UNDEF;
 #endif
   OUTPUT:
@@ -526,6 +548,10 @@ _sigpipe_release(token)
 
 BOOT:
     MY_CXT_INIT;
+#ifdef USE_PERLIO
+    PerlIO_define_layer(aTHX_ (PerlIO_funcs *)&worker_record_funcs);
+    PerlIO_define_nbio_layer(&worker_record_funcs, worker_record_query);
+#endif
     /* Without MULTIPLICITY this context is static. A later interpreter in
      * the same embedding process must reopen it after the previous shutdown. */
     MY_CXT.closed = FALSE;

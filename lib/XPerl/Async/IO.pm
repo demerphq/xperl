@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.07';
+our $VERSION = '0.08';
 my %handles;
 my %output_formatters;
 my $signal_guard;
@@ -144,7 +144,7 @@ sub _byte_layers ($handle, $output) {
     while (@layers) {
         my ($name, $argument, $flags) = splice @layers, 0, 3;
         return 0 unless $name eq 'unix' || $name eq 'perlio'
-            || $name eq 'stdio' || $name eq 'crlf';
+            || $name eq 'stdio' || $name eq 'crlf' || $name eq 'async_record';
         # On Windows a binary handle keeps its crlf layer, with translation
         # disabled. The flags distinguish that buffer from text conversion.
         return 0 if $name eq 'encoding'
@@ -331,6 +331,72 @@ sub read_bytes ($class, $handle, $length, $timeout = undef) {
 
 sub getc ($class, $handle, $timeout = undef) {
     return _read_request($handle, 1, $timeout, 1, 'getc');
+}
+
+sub readline ($class, $handle, $timeout = undef) {
+    my $separator = $/;
+    return _record_request($handle, $separator, $timeout);
+}
+
+sub slurp ($class, $handle, $timeout = undef) {
+    return _record_request($handle, undef, $timeout, 'slurp');
+}
+
+sub _record_request ($handle, $separator, $timeout, $operation = 'readline') {
+    die _error($operation, 'Nonblocking PerlIO support is unavailable')
+        unless _perlio_available();
+    my $state = _state($handle, SOCK_STREAM, 1);
+    my ($mode, $fixed) = (3, 0);
+    if (ref($separator)) {
+        die _error($operation, 'A fixed record length must be a positive integer')
+            unless (reftype($separator) // '') eq 'SCALAR'
+                && defined $$separator && $$separator =~ /\A[0-9]+\z/
+                && $$separator > 0 && $$separator <= 0x7fffffff;
+        ($mode, $fixed) = (2, 0 + $$separator);
+        $separator = '';
+    }
+    elsif (defined $separator) {
+        $separator = "$separator";
+        $mode = length($separator) ? 0 : 1;
+        if (_text_mode($handle, 0)) {
+            utf8::upgrade($separator);
+            utf8::encode($separator);
+        }
+        else {
+            $separator = _bytes($separator, $operation);
+        }
+    }
+    my $probe = 0;
+    my $deadline = _deadline($timeout, \$probe);
+    return _read_record($state, $mode, $separator // '', $fixed, $deadline, $probe, $operation);
+}
+
+async sub _read_record ($state, $mode, $separator, $fixed, $deadline, $probe, $operation) {
+    _claim($state, 'reader', $operation);
+    defer { delete $state->{reader} }
+    my $remaining = _WRITE_BURST;
+    while (1) {
+        _check($state, $operation);
+        my $result = _perlio_call($operation, 0, sub {
+            return XPerl::Async::IO::Worker::_perlio_record(
+                $state->{handle}, $mode, $separator, $fixed);
+        });
+        return $result->{data} if exists $result->{data};
+        return undef if $result->{status} == _NBIO_EOF;
+        _perlio_failure($result, $operation, 0);
+        if ($result->{status} == _NBIO_WAIT) {
+            _perlio_wait($state, $result, $deadline, $operation);
+            $remaining = _WRITE_BURST;
+        }
+        elsif (!--$remaining && !$probe) {
+            die _timeout_error($operation)
+                if defined $deadline && XPerl::Task::_now() >= $deadline;
+            cede;
+            die _timeout_error($operation)
+                if defined $deadline && XPerl::Task::_now() >= $deadline;
+            $remaining = _WRITE_BURST;
+        }
+    }
 }
 
 sub _text_mode ($handle, $output) {
@@ -887,6 +953,43 @@ Return one logical character, or undef at EOF. Binary handles return one
 byte. A returned C<"0"> is input, so test definedness when looping.
 Cancellation releases the reader direction and leaves incomplete decoder
 input with the handle, as for C<read>.
+
+=item readline($handle, $timeout = undef)
+
+=item slurp($handle, $timeout = undef)
+
+Return one record, or undef at EOF. C<readline> captures C<$/> when called:
+a nonempty string includes the first complete separator in the result,
+an empty string selects paragraph mode, a scalar reference selects a
+positive fixed record length, and undef reads through EOF. Fixed lengths
+count characters on text handles and bytes on binary handles, and must be
+at most 2147483647. C<slurp> reads through EOF without consulting C<$/>,
+including buffered read-ahead. An empty slurp returns C<""> once and then
+undef, matching scalar C<readline> with an undefined separator.
+
+Every call returns a task for one record, including calls made in list
+context. Completed records increment the handle's input line number and
+select that handle for C<$.>. The native PerlIO adapter is required.
+
+Record reads install an internal C<async_record> layer above the existing
+input stack. It retains an unreturned record across timeout or cancellation;
+ordinary synchronous C<read>, C<getc> and C<readline> see the same prefix.
+Changing separators rescans unconsumed input. An empty binary record layer
+does not prevent subsequent raw transport takeover or a TLS upgrade;
+retained input continues to prevent takeover.
+
+The layer accumulates a complete record before returning it, using memory
+proportional to that record and bounded read-ahead. Slurping accumulates the
+remaining stream. A peer that never sends a separator or EOF can therefore
+keep growing the buffer until cancellation, timeout or memory exhaustion.
+Choose a bounded framing adapter when the protocol requires a hard buffer
+limit. Literal separators use an incremental scan rather than rescanning
+the retained prefix after every input chunk. Ordinary reads and completed
+records release consumed buffer storage.
+
+No input is delivered to the caller before a record completes. Timeout
+progress is therefore zero; accumulated input stays with the handle.
+Diagnostics identify C<readline> or C<slurp>, respectively.
 
 =item print($handle, \@values, $timeout = undef)
 
