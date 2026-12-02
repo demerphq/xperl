@@ -652,6 +652,19 @@ character, after which more white-space and comments are allowed.
         # neither this one...
   ]
 
+=item * C and C++ style comments
+
+C-style C</* ... */> comments and C++-style C<//> comments are allowed
+wherever whitespace is, as in JSON::PP. A C<//> comment ends at the first
+carriage-return or line-feed character. An unterminated C</*> comment is
+a syntax error reported where it starts. The incremental parser still
+only recognises C<#> comments.
+
+  [
+     1, // this comment not allowed in JSON
+        /* neither this one... */
+  ]
+
 =item * literal ASCII TAB characters in strings
 
 Literal ASCII TAB characters are now allowed in strings (and treated as

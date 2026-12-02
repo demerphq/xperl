@@ -1,4 +1,4 @@
-use Test::More tests => 44;
+use Test::More tests => 46;
 
 use utf8;
 use Cpanel::JSON::XS;
@@ -68,3 +68,10 @@ ok $@ =~ /allow_nonref/, 'allow_nonref(0) decode rejects scalar';
 # re-enabling must work
 my $v = Cpanel::JSON::XS->new->allow_nonref(0)->allow_nonref(1)->decode ('42');
 is $v, 42, 'allow_nonref(0)->allow_nonref(1) restores nonref decode';
+
+# The control character error names the character, as JSON::PP does.
+eval { Cpanel::JSON::XS->new->allow_nonref->decode ("\"\x01\"") };
+like $@, qr/^invalid character 0x1 encountered while parsing JSON string, at character offset 1 /,
+  'control character error names the character';
+eval { Cpanel::JSON::XS->new->allow_nonref->decode ("[\"a\x1f\"]") };
+like $@, qr/^invalid character 0x1F encountered/, 'control character code is hex';
