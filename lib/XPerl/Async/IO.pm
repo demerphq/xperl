@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.11';
+our $VERSION = '0.12';
 my %handles;
 my %output_formatters;
 my $signal_guard;
@@ -538,24 +538,42 @@ sub write_all_bytes ($class, $handle, $bytes, $timeout = undef) {
 }
 
 sub print ($class, $handle, $values, $timeout = undef) {
-    return _print_request($handle, $values, $timeout, 'print', (caller(0))[9]);
+    return _print_request($handle, $values, $timeout, 'print', (caller(0))[8, 9]);
 }
 
 sub say ($class, $handle, $values, $timeout = undef) {
-    return _print_request($handle, $values, $timeout, 'say', (caller(0))[9]);
+    return _print_request($handle, $values, $timeout, 'say', (caller(0))[8, 9]);
 }
 
-sub _output_formatter ($warning_bits) {
-    my $key = defined $warning_bits ? "bits:$warning_bits" : 'global';
+sub printf ($class, $handle, $format, $values, $timeout = undef) {
+    die _error('printf', 'The format must be a defined string')
+        unless defined $format && !ref($format);
+    die _error('printf', 'The values must be an array reference')
+        unless (reftype($values) // '') eq 'ARRAY';
+    return _print_request($handle, [$format, @$values], $timeout, 'printf',
+        (caller(0))[8, 9]);
+}
+
+# The hint bit that "use locale" sets in $^H.
+use constant _HINT_LOCALE => 0x00000004;
+
+sub _output_formatter ($hints, $warning_bits) {
+    my $locale = ($hints // 0) & _HINT_LOCALE ? 1 : 0;
+    my $key = (defined $warning_bits ? "bits:$warning_bits" : 'global') . ":locale:$locale";
     return $output_formatters{$key} if exists $output_formatters{$key};
     local $@;
     local ${^ERROR_OBJ};
-    # Compile core output with the caller's warning policy. A fixed wrapper
-    # would use this module's policy for undefined and wide-character values.
+    # Compile core output with the caller's warning policy and locale scope.
+    # A fixed wrapper would use this module's policy for undefined and
+    # wide-character values, and its own number formatting.
     my $formatter = eval q{
-        BEGIN { ${^WARNING_BITS} = $warning_bits }
+        BEGIN {
+            ${^WARNING_BITS} = $warning_bits;
+            if ($locale) { require locale; locale->import }
+        }
         sub ($capture, $values, $operation) {
             if ($operation eq 'say') { CORE::say {$capture} @$values }
+            elsif ($operation eq 'printf') { CORE::printf {$capture} @$values }
             else { CORE::print {$capture} @$values }
         }
     };
@@ -563,7 +581,7 @@ sub _output_formatter ($warning_bits) {
     return $output_formatters{$key} = $formatter;
 }
 
-sub _print_request ($handle, $values, $timeout, $operation, $warning_bits) {
+sub _print_request ($handle, $values, $timeout, $operation, $hints, $warning_bits) {
     die _error($operation, 'The values must be an array reference')
         unless (reftype($values) // '') eq 'ARRAY';
     my $text = _text_mode($handle, 1);
@@ -572,7 +590,7 @@ sub _print_request ($handle, $values, $timeout, $operation, $warning_bits) {
     # the task starts. The scalar handle cannot wait for external IO.
     CORE::open(my $capture, $text ? '>:utf8' : '>:raw', \$snapshot)
         or die _os_error($operation, _errno());
-    _output_formatter($warning_bits)->($capture, $values, $operation);
+    _output_formatter($hints, $warning_bits)->($capture, $values, $operation);
     CORE::close($capture) or die _os_error($operation, _errno());
     utf8::decode($snapshot) if $text;
     return _write_request($handle, $snapshot, $timeout, 1, 1, $operation);
@@ -871,7 +889,7 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $cha
         $remaining = _WRITE_BURST;
     }
     _drain_perlio($state, $deadline, $operation, $progress) if $perlio && $offset;
-    return $operation eq 'print' || $operation eq 'say' ? 1 : $progress;
+    return $operation =~ /\A(?:print|printf|say)\z/ ? 1 : $progress;
 }
 
 sub accept ($class, $handle, $timeout = undef) {
@@ -1213,6 +1231,19 @@ the accepted prefix of the formatted snapshot, including separators and
 the C<say> newline, in the handle's character or byte units. Accepted output
 stays buffered after cancellation or timeout. Use C<flush> to drain it;
 repeating the original print would repeat its accepted prefix.
+
+Formatting follows the caller's warnings and C<use locale> scope, so
+numbers use the locale's decimal point exactly as core output would.
+
+=item printf($handle, $format, \@values, $timeout = undef)
+
+    await XPerl::Async::IO->printf($fh, "%s %.2f\n", [$name, $cost]);
+
+Format the values with Perl's C<printf> and write the result as C<print>
+does, returning true. Like core C<printf>, it ignores C<$,> and C<$\>. The
+format and values are captured when the method is called, and the same
+warnings, locale, progress, timeout and cancellation rules apply as for
+C<print>. Diagnostics name C<printf>.
 
 =item write($handle, $bytes, $timeout = undef)
 
