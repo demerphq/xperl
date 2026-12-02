@@ -23,6 +23,10 @@ sub would_block {
     return $_[0] == EAGAIN || $_[0] == EWOULDBLOCK;
 }
 
+my $cr = chr utf8::unicode_to_native(0x0d);
+my $lf = chr utf8::unicode_to_native(0x0a);
+my $crlf = $cr . $lf;
+
 sub pipes {
     pipe(my $reader, my $writer) or die "pipe: $!";
     for my $handle ($reader, $writer) {
@@ -71,6 +75,72 @@ subtest 'eligibility and explicit read outcomes' => sub {
     close($reader) or die "close reader: $!";
     $result = XS::APItest::perlio_nbio_read($reader, 8);
     is($result->{status}, ERROR, 'a closed handle reports failure');
+};
+
+subtest 'CRLF waits preserve newline translation' => sub {
+    for my $layers (':crlf', ':crlf:perlio', ':crlf:encoding(UTF-8)') {
+        next if $layers =~ /encoding/
+            && (ord('A') != 65 || !eval { require PerlIO::encoding; 1 });
+        my ($reader, $writer) = pipes();
+        binmode($reader, $layers) or die "binmode $layers: $!";
+        is(XS::APItest::perlio_nbio_capabilities($reader), READ,
+            "$layers supports native reads");
+        syswrite($writer, $cr) == 1 or die "write: $!";
+        my $result = XS::APItest::perlio_nbio_read($reader, 8);
+        is($result->{status}, WAIT, "$layers retains an incomplete CRLF");
+        is($result->{transferred}, 0, 'pending CR delivers no bytes');
+        is($result->{events}, READ, 'pending CR requests read readiness');
+        syswrite($writer, "${lf}end$cr") == 5 or die "write: $!";
+        $result = XS::APItest::perlio_nbio_read($reader, 8);
+        is($result->{data}, "\nend", 'read resolves CRLF and retains the next CR');
+        close($writer) or die "close writer: $!";
+        $result = XS::APItest::perlio_nbio_read($reader, 8);
+        is($result->{data}, $cr, 'EOF delivers a bare CR');
+        is(XS::APItest::perlio_nbio_read($reader, 8)->{status}, EOF,
+            'EOF follows the bare CR');
+    }
+};
+
+subtest 'CRLF finish drains expanded output once' => sub {
+    my ($reader, $writer) = pipes();
+    binmode($writer, ':crlf') or die "binmode crlf: $!";
+    is(XS::APItest::perlio_nbio_capabilities($writer), WRITE | FINISH,
+        'CRLF supports writes and finish');
+    my $result = XS::APItest::perlio_nbio_write($writer, "a\nb\r\n");
+    is($result->{transferred}, 5, 'write counts input bytes before expansion');
+    is(XS::APItest::perlio_nbio_finish($writer)->{status}, DONE,
+        'finish drains CRLF output');
+    is(XS::APItest::perlio_nbio_finish($writer)->{status}, DONE,
+        'CRLF finish is idempotent');
+    is(sysread($reader, my $wire, 32), 7, 'read the expanded bytes');
+    is($wire, "a${crlf}b${cr}$crlf", 'finish preserves the exact expansion');
+};
+
+subtest 'shared CRLF buffers preserve read-ahead on a direction change' => sub {
+    plan skip_all => 'requires Unix socketpair'
+        unless $Config{d_sockpair} && eval { require Socket; 1 };
+    socketpair(my $local, my $peer, Socket::AF_UNIX(), Socket::SOCK_STREAM(), 0)
+        or die "socketpair: $!";
+    $local = XS::APItest::perlio_duplex($local);
+    IO::Handle::blocking($local, 0);
+    binmode($local, ':crlf') or die "binmode crlf: $!";
+    syswrite($peer, "a${crlf}b") == 4 or die "write: $!";
+    is(XS::APItest::perlio_nbio_read($local, 1)->{data}, 'a',
+        'a shared CRLF buffer retains read-ahead');
+    is(XS::APItest::perlio_nbio_capabilities($local), READ,
+        'unread CRLF input withholds output capabilities');
+    is(XS::APItest::perlio_nbio_write($local, 'X')->{status}, UNSUPPORTED,
+        'a direction change cannot overwrite input');
+    is(XS::APItest::perlio_nbio_finish($local)->{status}, UNSUPPORTED,
+        'finish cannot overwrite unread input');
+    is(XS::APItest::perlio_nbio_read($local, 2)->{data}, "\nb",
+        'rejected output preserves translated input');
+    is(XS::APItest::perlio_nbio_write($local, "X\n")->{transferred}, 2,
+        'a drained CRLF buffer switches to output');
+    is(XS::APItest::perlio_nbio_finish($local)->{status}, DONE,
+        'finish drains output after changing direction');
+    sysread($peer, my $wire, 32) == 3 or die "read: $!";
+    is($wire, "X$crlf", 'the direction change never echoes input');
 };
 
 subtest 'old method tables remain usable and unsupported' => sub {

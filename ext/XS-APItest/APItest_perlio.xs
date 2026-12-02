@@ -110,11 +110,11 @@ perlio_nbio_flush(OutputStream stream)
         RETVAL
 
 SV *
-perlio_flush_test(int failure, bool encoded = FALSE, bool recursive = FALSE, bool stacked = FALSE)
+perlio_flush_test(int failure, bool encoded = FALSE, bool recursive = FALSE, bool stacked = FALSE, bool crlf = FALSE)
     CODE:
 #ifdef USE_PERLIO
         RETVAL = APItest_perlio_flush_test(aTHX_ failure, encoded, recursive,
-                                         stacked);
+                                         stacked, crlf);
 #else
         RETVAL = newSV(0);
 #endif
