@@ -1,6 +1,96 @@
 #ifdef USE_PERLIO
 #include "perliol.h"
 
+static SV *
+APItest_nbio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *data)
+{
+    HV *values = newHV();
+    (void)hv_stores(values, "status", newSViv(status));
+    (void)hv_stores(values, "transferred", newSVuv(result->transferred));
+    (void)hv_stores(values, "error", newSViv(result->error));
+    (void)hv_stores(values, "fd", newSViv(result->fd));
+    (void)hv_stores(values, "events", newSVuv(result->events));
+    if (data)
+        (void)hv_stores(values, "data", SvREFCNT_inc_simple_NN(data));
+    return newRV_noinc((SV *)values);
+}
+
+static IV
+APItest_legacy_popped(pTHX_ PerlIO *f)
+{
+    PERL_UNUSED_CONTEXT;
+    Safefree(PerlIOBase(f)->tab);
+    PerlIOBase(f)->tab = NULL;
+    return 0;
+}
+
+static const PerlIO_funcs APItest_legacy_layer = {
+    .fsize = sizeof(PerlIO_funcs),
+    .name = "APItest_legacy",
+    .size = sizeof(PerlIOl),
+    .Pushed = PerlIOBase_pushed,
+    .Popped = APItest_legacy_popped,
+    .Fileno = PerlIOBase_fileno,
+    .Flush = PerlIOBase_noop_ok,
+    .Close = PerlIOBase_close,
+};
+
+static bool
+APItest_push_legacy(pTHX_ PerlIO *f)
+{
+    PerlIO_funcs *table;
+    Newxc(table, sizeof(PerlIO_funcs), char, PerlIO_funcs);
+    Copy((const char *)&APItest_legacy_layer, (char *)table,
+         sizeof(PerlIO_funcs), char);
+    if (PerlIO_push(aTHX_ f, table, "r", NULL))
+        return TRUE;
+    Safefree(table);
+    return FALSE;
+}
+
+static const PerlIO_funcs APItest_nbio_passthrough = {
+    .fsize = sizeof(PerlIO_funcs),
+    .name = "APItest_nbio_passthrough",
+    .size = sizeof(PerlIOBuf),
+    .kind = PERLIO_K_BUFFERED | PERLIO_K_RAW,
+    .Pushed = PerlIOBuf_pushed,
+    .Popped = PerlIOBuf_popped,
+    .Fileno = PerlIOBase_fileno,
+    .Dup = PerlIOBuf_dup,
+    .Read = PerlIOBuf_read,
+    .Write = PerlIOBuf_write,
+    .Flush = PerlIOBuf_flush,
+    .Fill = PerlIOBuf_fill,
+    .Close = PerlIOBuf_close,
+    .Error = PerlIOBase_error,
+    .Eof = PerlIOBase_eof,
+    .Clearerr = PerlIOBase_clearerr,
+    .Get_base = PerlIOBuf_get_base,
+    .Get_bufsiz = PerlIOBuf_bufsiz,
+    .Get_ptr = PerlIOBuf_get_ptr,
+    .Get_cnt = PerlIOBuf_get_cnt,
+    .Set_ptrcnt = PerlIOBuf_set_ptrcnt,
+};
+
+static U32
+APItest_nbio_query(pTHX_ PerlIO *f)
+{
+    U32 flags = PerlIOBase(f)->flags;
+    PERL_UNUSED_CONTEXT;
+    if (flags & (PERLIO_F_UTF8 | PERLIO_F_LINEBUF | PERLIO_F_TTY))
+        return 0;
+    return ((flags & PERLIO_F_CANREAD) ? PERLIO_NBIO_READ : 0)
+        | ((flags & PERLIO_F_CANWRITE) ? PERLIO_NBIO_WRITE : 0);
+}
+
+static U32
+APItest_nbio_unsupported(pTHX_ PerlIO *f)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(f);
+    return 0;
+}
+
 typedef struct {
     PerlIOl base;
     SV *captured;

@@ -51,14 +51,6 @@ struct _PerlIO_funcs {
     void (*Set_ptrcnt) (pTHX_ PerlIO *f, STDCHAR * ptr, SSize_t cnt);
 };
 
-#ifdef PERL_CORE
-#  ifdef EWOULDBLOCK
-#    define PerlIOWouldBlock(err) ((err) == EAGAIN || (err) == EWOULDBLOCK)
-#  else
-#    define PerlIOWouldBlock(err) ((err) == EAGAIN)
-#  endif
-#endif
-
 /*--------------------------------------------------------------------------------------*/
 /* Kind values */
 #define PERLIO_K_RAW		0x00000001
@@ -107,11 +99,24 @@ struct _PerlIO {
 #define PERLIO_F_TTY		0x00800000
 #define PERLIO_F_NOTREG         0x01000000   
 #define PERLIO_F_CLEARED        0x02000000 /* layer cleared but not freed */
+#define PERLIO_F_WANTREAD       0x04000000
+#define PERLIO_F_WANTWRITE      0x08000000
 
 #define PerlIOBase(f)      (*(f))
 #define PerlIOSelf(f,type) ((type *)PerlIOBase(f))
 #define PerlIONext(f)      (&(PerlIOBase(f)->next))
 #define PerlIOValid(f)     ((f) && *(f))
+#define PERLIO_NBIO_ACTIVE 0x80000000u
+#define PerlIONbioActive(f) \
+    (((PerlIOl *)(void *)(f))->head->flags & PERLIO_NBIO_ACTIVE)
+
+#ifdef PERL_CORE
+#  ifdef EWOULDBLOCK
+#    define PerlIOWouldBlock(err) ((err) == EAGAIN || (err) == EWOULDBLOCK)
+#  else
+#    define PerlIOWouldBlock(err) ((err) == EAGAIN)
+#  endif
+#endif
 
 /*--------------------------------------------------------------------------------------*/
 EXTCONST PerlIO_funcs PerlIO_unix;

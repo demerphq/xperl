@@ -640,6 +640,11 @@ provide "fast gets" methods.
 
 Returns actual bytes read, or -1 on an error.
 
+The buffering helpers can return a short count, including zero, when
+C<Fill> cannot obtain more input. A zero count alone does not establish
+EOF. Inspect the EOF and error indicators and C<errno> to distinguish a
+temporary would-block condition from the end of the stream.
+
 =item	Unread
 
 	SSize_t	(*Unread)(pTHX_ PerlIO *f,
@@ -659,6 +664,11 @@ Returns the number of unread chars.
 Basic write operation.
 
 Returns bytes written or -1 on an error.
+
+A buffering layer counts input bytes it accepts, including bytes it retains
+for a later C<Flush>. If a downstream write fails after some input has been
+accepted, return that accepted count. Returning -1 would invite the caller
+to submit the same input again.
 
 =item Seek
 
@@ -710,6 +720,20 @@ I<_read> method and to supply your own fill method, which fills the
 PerlIOBuf's buffer.
 
 Returns 0 on success, -1 on failure.
+
+For a nonblocking descriptor, C<EAGAIN> and C<EWOULDBLOCK> indicate a
+temporary shortage of input or output capacity. The C<:unix>, C<:perlio>
+and C<:encoding> layers do not set a persistent error for that condition.
+A failed output C<Flush> retains the bytes not yet accepted downstream.
+Retry the flush after capacity becomes available, without resubmitting
+input the layer already accepted.
+
+These rules do not make an arbitrary layer stack safe for an event loop.
+The caller must account for buffered input before waiting for descriptor
+readiness. Other layers may block, discard partial state, or require a
+different event than the requested operation suggests. C<Close> is not a
+resumable flush: complete pending output before closing a nonblocking
+stream.
 
 =item Eof
 
@@ -777,6 +801,134 @@ The application (or layer above) must ensure they are consistent.
 (Checking is allowed by the paranoid.)
 
 =back
+
+=head2 Experimental nonblocking operations
+
+C<PerlIO_nbio_capabilities>, C<PerlIO_nbio_read>,
+C<PerlIO_nbio_write>, and C<PerlIO_nbio_flush> provide a native interface
+for event loops. Layers opt in with C<PerlIO_define_nbio_layer>, separately
+from their existing function tables. The C<PerlIO_funcs> layout and size
+are unchanged. See L<perlapi/PerlIO_nbio_read> for the result contract.
+The caller supplies a C<PerlIO_nbio_result>:
+
+    typedef struct {
+        Size_t transferred;
+        int error;
+        int fd;
+        U32 events;
+    } PerlIO_nbio_result;
+
+The operation's return value is one of:
+
+=over 4
+
+=item C<PERLIO_NBIO_PROGRESS>
+
+The read or write transferred native bytes. A zero-length read reports
+progress with a zero count.
+
+=item C<PERLIO_NBIO_WAIT>
+
+No top-layer bytes were returned or accepted by this attempt. Lower layers
+may have made progress and retain state. C<fd> and C<events> describe the
+dependency to wait for before retrying the same operation.
+
+=item C<PERLIO_NBIO_EOF>
+
+A read reached EOF without returning bytes in this attempt.
+
+=item C<PERLIO_NBIO_DONE>
+
+Currently encodable output is drained, or an empty write completed without
+flushing. An incomplete internal UTF-8 prefix can remain in the encoding
+layer. A successful flush does not finalize that prefix.
+
+=item C<PERLIO_NBIO_ERROR>
+
+The operation failed. C<error> records errno. C<transferred> can still be
+nonzero: consume returned read bytes or advance the write offset before
+handling the failure.
+
+=item C<PERLIO_NBIO_UNSUPPORTED>
+
+The current stack, direction or descriptor is unsupported. No bytes were
+transferred. C<error> records the reason as errno.
+
+=back
+
+Only wait results populate C<fd> and C<events>; other results leave them at
+C<-1> and zero. C<error> is zero on nonfailure results. Flush always reports
+zero C<transferred>, since draining output accepts no new top-layer input.
+
+Read and write counts use the top layer's native bytes. For an encoding
+layer these are internal UTF-8 bytes, not character counts or external
+encoded byte counts. A write accepts input into bounded buffers; a
+successful flush separately establishes that the stack has drained its
+currently encodable output. A short encoded write can accept an incomplete
+character prefix, retaining it until later input completes the character.
+A permanent failure can accompany a nonzero accepted count.
+
+A wait result supplies the actual descriptor and C<PERLIO_NBIO_READ> or
+C<PERLIO_NBIO_WRITE> interest. Attempt the operation before waiting, since
+buffered input may exist without descriptor readability. Retry the same
+operation after the event. A layered read that must first flush output can
+request write readiness.
+
+The initial implementation supports nonblocking Unix pipes and stream
+sockets with audited C<:unix>, C<:perlio>, and native UTF-8 encoding layers.
+It rejects terminals, regular files, datagrams, line buffering, unknown
+layers, and unaudited codecs. C<:utf8> alone is a flag, not an audited
+decoder. Both strict C<UTF-8> and permissive C<utf8> codecs retain their
+own decoding rules. The encoding layer rechecks the effective native
+encode/decode methods before using them.
+
+A shared duplex buffer cannot switch to output while retaining unread
+input. Its write capability is withheld until the input buffer and any
+partial decoder prefix have been consumed. Separate input and output stacks
+avoid this restriction.
+
+A read or write requests at most C<PERLIO_NBIO_MAX> native bytes from the
+top layer. Lower layers may read ahead or transform buffered blocks.
+The scheduler, deadlines, cancellation, and application
+buffer ownership remain outside PerlIO. Diagnostic and signal callbacks
+can execute synchronously, and their exceptions propagate normally.
+Ordinary PerlIO signal behavior, including C<SIGPIPE>, is retained.
+Callers must not replace descriptors or mutate layer stacks while an
+operation is pending. Other users of an aliased descriptor must preserve
+its nonblocking mode. The transport rechecks that mode before system calls,
+including retries after signals.
+
+Native attempts reject recursive entry. Their allocation guard keeps
+cleared layer structures alive until callback cleanup finishes. Encoding
+calls retain their argument SVs across callbacks, so a warning handler can
+close the stream without freeing arguments still in use by Encode.
+
+These operations do not provide resumable close or transform finalization
+on output. Flush pending output before closing. On input, EOF finalizes
+an incomplete UTF-8 prefix through the configured fallback.
+
+Duplicating or cloning a handle does not copy pending encoded output or
+partial decoder input into the new stream. Drain output before duplicating
+a handle, and avoid duplicating a stream with an incomplete input prefix.
+Capability registrations are inherited independently of stream buffers.
+
+A registered capability query has type C<PerlIO_nbio_query_t>. It returns
+C<PERLIO_NBIO_READ>, C<PERLIO_NBIO_WRITE>, their union, or zero for the
+given instance. It must not transfer data, change state, invoke Perl
+callbacks, or wait. The API intersects its result with every lower layer
+and validates the descriptor separately.
+
+Advertise support only when partial input and output survive retries,
+would-block does not set a persistent error, and an unfinished operation
+preserves the dependency recorded by the transport. Dynamic properties
+must be rechecked each time. A layer name or an encoding name alone cannot
+establish support. Missing registration means unsupported, even for a
+copied function table that inherits all the buffering helpers.
+
+Registrations belong to the interpreter and are copied into cloned
+interpreters. The table and callback must stay valid for the interpreter's
+lifetime, including all clones that inherit them. Registering a table
+again replaces its query.
 
 =head2 Utilities
 
