@@ -956,6 +956,81 @@ interpreters. The table and callback must stay valid for the interpreter's
 lifetime, including all clones that inherit them. Registering a table
 again replaces its query.
 
+=head3 Migrating an existing layer
+
+Keep the synchronous callbacks and public behavior while auditing each
+operation independently. First fix retry behavior without registering the
+layer. A short write must report accepted input and retain its transformed
+output suffix. Input must retain incomplete units on would-block and apply
+its final policy only at EOF. A successful buffered C<Fill> must expose
+consumable data to an upper buffer. Test waits at every boundary, including
+inside an expanded unit or final trailer.
+
+Next audit callbacks and lifetime. Keep SV arguments alive through Perl
+calls and revalidate the layer and buffers after handlers return. The native
+guard retains cleared layer structures, not their released buffers. Keep
+buffer allocation pointers fixed across callback-capable IO. Query any
+dynamic codec methods again on each attempt. Do not retain a readiness
+assumption from an earlier attempt.
+
+Only then register a query for the exact method table. For example, an
+audited byte-buffer subclass whose state begins with C<PerlIOBuf> can use
+the following pattern. This query assumes its read/write callbacks already
+meet the nonblocking contract and its flush needs no transform finalization.
+A codec or compression layer needs additional instance checks and an explicit
+final-input implementation before advertising C<PERLIO_NBIO_FINISH>.
+
+    #ifdef PERLIO_NBIO_MAX
+    static U32
+    my_buffer_nbio(pTHX_ PerlIO *f)
+    {
+        PerlIOl *layer = PerlIOBase(f);
+        PerlIOBuf *buffer = PerlIOSelf(f, PerlIOBuf);
+        U32 flags = layer->flags;
+        U32 caps = 0;
+        PERL_UNUSED_CONTEXT;
+
+        if (flags & (PERLIO_F_UTF8 | PERLIO_F_TTY | PERLIO_F_LINEBUF))
+            return 0;
+        if (flags & PERLIO_F_CANREAD)
+            caps |= PERLIO_NBIO_READ;
+        if (flags & PERLIO_F_CANWRITE)
+            caps |= PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
+        if ((flags & PERLIO_F_RDBUF) && buffer->ptr < buffer->end)
+            caps &= ~(PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH);
+        return caps;
+    }
+    #endif
+
+In the extension's C<BOOT> initialization, with the existing method table
+C<My_buffer_layer>:
+
+    #ifdef PERLIO_NBIO_MAX
+        PerlIO_define_nbio_layer(&My_buffer_layer, my_buffer_nbio);
+    #endif
+
+Compile and link against the target interpreter's headers and library to
+check API availability. The header guard allows a synchronous build on
+interpreters without this experimental interface. Neither an interpreter
+version nor successful registration proves a layer's implementation safe.
+Keep callbacks and tables valid for every interpreter inheriting them.
+
+Validate the registered layer with a controlled lower layer that produces
+short writes, would-block, zero progress and permanent failure after a
+prefix. Use pipes and socketpairs to test buffered input without descriptor
+readiness, actual wait directions, EOF, repeated finish, cancellation and
+timeout followed by resumption, reentry and callback close. Compare exact
+output and accepted input offsets. Check shared duplex read-ahead, cloning
+and duplication separately. Run threaded and sanitizer configurations where
+available. A synchronous test-suite pass alone does not establish eligibility.
+
+C<:via> classes cannot opt in individually by registering the common bridge
+table. Their callback contract and per-instance qualification need a bridge
+audit first. Layers without a descriptor or with another completion source
+need a transport design beyond the current descriptor/event-mask contract.
+Keep unsupported cases explicit instead of removing transforms or routing
+their IO through raw descriptor calls.
+
 =head2 Utilities
 
 To ask for the next layer down use PerlIONext(PerlIO *f).
