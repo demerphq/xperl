@@ -557,14 +557,17 @@ print threads->create(sub {
 CHILD
 }
 
-fresh_perl_is(<<'CHILD', 'rejected', {}, 'output encoding layers are checked independently of input');
+fresh_perl_is(<<'CHILD', 'translated', {}, 'output CRLF layers are checked independently of input');
 use async;
+no warnings 'experimental::builtin';
 use XPerl::IO;
 use Socket qw(AF_UNIX SOCK_STREAM);
 use open IN => ':raw', OUT => ':crlf';
 socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, 0) or die $!;
-my $ok = eval { XPerl::IO->write($a, 'x'); 1 };
-print !$ok && XPerl::IO::_diagnostic($@) ? 'rejected' : 'wrong';
+run(XPerl::IO->write($a, "x\n"));
+sysread($b, my $wire, 8) == 3 or die $!;
+my $crlf = join '', map { chr utf8::unicode_to_native($_) } 13, 10;
+print $wire eq "x$crlf" ? 'translated' : 'wrong';
 CHILD
 
 alarm 0;

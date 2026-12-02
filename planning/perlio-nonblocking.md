@@ -41,9 +41,9 @@ Clones inherit independent registrations. Unknown layers remain unsupported,
 even if they copy a supported table or inherit its buffering helpers.
 
 The initial supported stacks use nonblocking Unix pipes or stream sockets,
-ordinary byte buffers, and qualified native UTF-8 codecs. Qualification
-checks the effective codec methods against references retained by that
-interpreter. Regular files, datagrams, blocking descriptors, unqualified
+ordinary byte buffers, CRLF translation, and qualified native UTF-8 codecs.
+Qualification checks the effective codec methods against references retained
+by that interpreter. Regular files, datagrams, blocking descriptors, unqualified
 codecs, and other layers are rejected before attempting IO.
 
 Run the prototype from the built worktree:
@@ -117,7 +117,7 @@ would require an extended contract. There is no Perl-level character
 interface yet. `XPerl::IO` exposes the native byte contract, including
 internal UTF-8 bytes for encoding stacks.
 
-Audit `:crlf`, `:stdio`, `:via`, scalar handles, pending layers, custom
+Audit `:stdio`, `:via`, scalar handles, pending layers, custom
 encoders, and stateful encodings before advertising support. Test decoder
 finalization at EOF, expansion limits, cancellation, failure after partial
 progress, and duplication before expanding support. Current regressions
@@ -359,3 +359,54 @@ IO tests. The finish tests and stress seed `246813579` with 500 cases pass
 with leak detection and `PERL_DESTRUCT_LEVEL=2`. Coverage includes deferred
 task execution, policy changed by a codec warning callback, late retry
 without repeated output, zero-time policy preservation and pipe close.
+
+## CRLF layer audit, 2026-12-02
+
+The native interface now qualifies the exact built-in `:crlf` layer on
+nonblocking Unix pipes and stream sockets. It supports byte translation
+and translation below a qualified encoding, for example
+`:crlf:encoding(UTF-8)`. A CRLF layer with the UTF-8 flag is unsupported.
+The XPerl adapter and private binding are now version 0.05.
+
+Generic CRLF changes are committed as `2dd795084a`, separately from the
+XPerl adapter integration, and marked suitable for a separate Perl5 port.
+
+CRLF output checks every flush result. It buffers an entire expanded
+newline before accepting that input byte, so a downstream write stopping
+between CR and LF retains the LF without repeating CR on retry. Counts
+refer to input bytes before expansion. Input retains a trailing CR across
+would-block, timeout and cancellation, and resolves it against the next
+byte or EOF. Refill keeps the allocation pointer fixed across downstream
+calls, allowing a signal handler to close the stream safely. A successful
+refill exposes data to upper buffers instead of presenting a pending CR
+as false EOF.
+
+The shared duplex restriction applies to CRLF read-ahead: native writes
+and finish are unavailable until retained input is consumed. Finish and
+graceful close use the existing resumable output contract. Raw transport
+takeover continues to reject active translation and retained input/output.
+
+Validation uses the existing GCC debug configurations based on `3cf8e0937f`
+with these changes applied. The nonthreaded async, IO and PerlIO scope passes
+134 files and 39,868 tests. The threaded native/IO/TLS scope passes 20 files
+and 18,306 tests. Focused ASan coverage passes, including CRLF through-IO,
+signal-handler close, native operations, async layers and finish. The final
+duplex and output-flush checks pass in nonthreaded and threaded builds.
+Native and signal-close tests pass with leak detection enabled and
+`PERL_DESTRUCT_LEVEL=2` in an untraced tmux shell.
+
+The stress probe now combines raw or UTF-8 layers with CRLF translation.
+Payloads contain bare CR and CRLF, and random read/write boundaries can
+split either. Normal seed `314159265` and ASan/LSan seed `271828182` each
+pass 1,000 cases, including timeout/cancellation recovery, pipes,
+socketpairs and graceful completion. Explicit abort checks retain their
+raw byte scope because a truncated external CRLF need not decode to a
+prefix of accepted input. POD and whitespace checks pass. These are
+subsystem results, not a complete-core or cross-platform validation claim.
+
+A separate leak check of the full async layer test reports 576 bytes in
+Net::SSLeay/OpenSSL DH-parameter allocations. The unchanged test from
+`3cf8e0937f` reproduces the same report in this build. Native CRLF tests,
+signal-handler close and the stress probe pass their leak checks. The TLS
+fixture report is recorded separately rather than treated as a CRLF leak
+or repaired as part of this layer audit.
