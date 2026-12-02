@@ -1,16 +1,32 @@
-#!/usr/bin/env perl
+#!./perl -w
 
+# Unit tests for the diagnostic review tools in Porting/diag-review.
+
+BEGIN {
+    @INC = '..' if -f '../TestInit.pm';
+}
+use TestInit qw(T); # T is chdir to the top level
 use strict;
 use warnings;
-use FindBin;
-use lib $FindBin::Bin, "$FindBin::Bin/../../Porting";
+use lib 'Porting/diag-review', 'Porting';
 use SourceOwners qw(definition_index enclosing_definition);
 use ClassTree qw(template_cases);
 use SourceReference;
 use BenchUtils qw(write_text);
 use File::Temp qw(tempdir);
 use File::Path qw(make_path);
-use Test::More;
+use Data::Dumper ();
+
+require './t/test.pl';
+
+# t/test.pl has no is_deeply, so compare canonical dumps instead.
+sub is_deeply {
+    my ($got, $expected, $name) = @_;
+    local $Data::Dumper::Sortkeys = 1;
+    local $Data::Dumper::Indent = 1;
+    local $Data::Dumper::Terse = 1;
+    return is(Data::Dumper::Dumper($got), Data::Dumper::Dumper($expected), $name);
+}
 
 my $source = <<'C';
 #define TEST(x) do { \
@@ -50,16 +66,16 @@ my $temporary = tempdir(CLEANUP => 1);
 write_text("$temporary/rows.tsv", "code\tclass\na\tA\n\nb\tB\n");
 is(scalar @{ClassTree::read_rows("$temporary/rows.tsv")}, 2, 'blank report lines do not become empty assignments');
 SKIP: {
-    skip 'byte-valued Unix filesystem path check', 2 if $^O =~ /\A(?:MSWin32|dos|os2)\z/;
+    skip('byte-valued Unix filesystem path check', 2) if $^O =~ /\A(?:MSWin32|dos|os2)\z/;
     for my $case (["caf\xc3\xa9", 'caf%C3%A9'], ['back\\slash', 'back%5Cslash']) {
         my $root = "$temporary/$case->[0]";
-        make_path("$root/planning");
-        write_text("$root/planning/diagnostic-class-registry.tsv", "class\tparent\nXPerl::Root\t\n");
-        write_text("$root/planning/diagnostic-error-family-proposal.tsv", "code\trecommendation\n");
+        make_path("$root/Porting/diag-review");
+        write_text("$root/Porting/diag-review/diagnostic-class-registry.tsv", "class\tparent\nXPerl::Root\t\n");
+        write_text("$root/Porting/diag-review/diagnostic-error-family-proposal.tsv", "code\trecommendation\n");
         no warnings 'redefine';
         local *ClassTree::english_templates = sub { {} };
         local *ClassTree::source_contexts = sub {};
-        like(ClassTree::tree_data("$root/planning")->{source_root}, qr{/\Q$case->[1]\E\z},
+        like(ClassTree::tree_data("$root/Porting/diag-review")->{source_root}, qr{/\Q$case->[1]\E\z},
             'source links preserve and encode Unix filesystem bytes');
     }
 }

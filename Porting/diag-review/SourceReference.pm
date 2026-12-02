@@ -5,6 +5,9 @@ use warnings;
 use utf8;
 use Encode qw(decode encode);
 use Digest::SHA qw(sha256_hex);
+use File::Basename qw(dirname);
+# Find this directory's modules and Porting/BenchUtils.pm however we are loaded.
+use lib dirname(__FILE__), dirname(__FILE__) . '/..';
 use BenchUtils qw(read_text read_json write_json source_info);
 use SourceOwners qw(definition_index enclosing_definition);
 use ClassTree qw(english_templates);
@@ -19,9 +22,9 @@ sub checked_note {
 # Index only catalog references. Lexical ownership and optional reviewed
 # notes do not establish a call graph or prove that a reference emits an error.
 sub build_index {
-    my ($planning, $notes_path) = @_;
-    my $root = "$planning/..";
-    my $entries = english_templates($planning);
+    my ($dir, $notes_path) = @_;
+    my $root = "$dir/../..";
+    my $entries = english_templates($dir);
     my $notes = -e $notes_path ? read_json($notes_path) : {files => {}};
     my %manifest;
     for my $line (split /\n/, decode('UTF-8', read_text("$root/MANIFEST"))) {
@@ -105,8 +108,8 @@ sub prompt_note {
 }
 
 sub add_reference_context {
-    my ($packet, $planning) = @_;
-    my $path = "$planning/diagnostic-source-context.json";
+    my ($packet, $dir) = @_;
+    my $path = "$dir/diagnostic-source-context.json";
     if (!-e $path) {
         $packet->{source_reference} = {status => 'not generated'};
         return;
@@ -128,7 +131,7 @@ sub add_reference_context {
             $selected{$file} = {status => 'not indexed'};
             next;
         }
-        if (sha256_hex(read_text("$planning/../$file")) ne $entry->{source_sha256}) {
+        if (sha256_hex(read_text("$dir/../../$file")) ne $entry->{source_sha256}) {
             $selected{$file} = {status => 'stale; regenerate source reference before relying on descriptions'};
             next;
         }

@@ -460,22 +460,6 @@ The installed module POD is the user-facing API reference:
 
     perldoc XGraph
 
-The design and implementation record is in ``planning/``:
-
-    planning/xgraph.md
-        Normative data model, API contract, representation, ownership,
-        algorithms, error behavior, and deferred work.
-    planning/xgraph-implementation-packets.md
-        Bounded implementation and validation packets.
-    planning/xperl-graph-module-recommendations.md
-        Rationale and comparison with the OTP graph model.
-    planning/xgraph-discussion-summary.md
-        Short summary of the design discussion.
-
-The planning documents are excluded from release archives.  They remain in
-the repository because they explain choices which are not visible in the
-public API.
-
 COPYRIGHT AND LICENSE
 ---------------------
 

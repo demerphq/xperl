@@ -46,7 +46,7 @@
     a diagnostic instance.</p>
   </aside>
 </main>
-<noscript>This class browser requires JavaScript. The text report is available in planning/diagnostic-error-family-proposal.tsv.</noscript>
+<noscript>This class browser requires JavaScript. The text report is available in Porting/diag-review/diagnostic-error-family-proposal.tsv.</noscript>
 <script id="tree-data" type="application/json">__DATA__</script>
 <script>__CONTROLLER__</script>
 </html>
