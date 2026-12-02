@@ -1,4 +1,4 @@
-BEGIN { $| = 1; print "1..5\n"; }
+BEGIN { $| = 1; print "1..6\n"; }
 END {print "not ok 1\n" unless $loaded;}
 use Cpanel::JSON::XS;
 $loaded = 1;
@@ -30,3 +30,11 @@ if ($] >= 5.010) {
   print "ok 4 # skip parent.pm not available\n";
   print "ok 5 # skip parent.pm not available\n";
 }
+
+# The constructor used to compare the class name with a fixed-length
+# memcmp, reading past the end of a name shorter than "Cpanel::JSON::XS".
+# A memory checker sees that only if the read leaves the allocation.
+@J::ISA = ('Cpanel::JSON::XS');
+print ref(J->new) eq 'J'
+  ? "ok 6 - short subclass name\n"
+  : "not ok 6 - short subclass name\n";
