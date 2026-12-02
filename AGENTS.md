@@ -9,15 +9,8 @@ asks for a different approach.
 - Keep changes to existing code or infra small, incremental, and reviewable.
 - Prefer self-contained commits that include code, tests, documentation, and
   generated-file updates required by the change.
-- Never put test-related counts in commit messages, including counts of tests,
-  test cases, subtests, assertions, checks, or test files added or run, whether
-  written as digits or words. It is fine to mention adding or updating tests,
-  describe their coverage, or name new test files without counts.
-  Omit routine validation summaries, including passing suites, successful
-  builds, syntax checks, and clean diff checks. Only include those results in
-  the PR description or work report or commit on specific request. Include
-  validation details in a commit message only when they explain the change,
-  a compatibility constraint, or a significant limitation.
+- Keep test counts and routine validation results out of commit messages, as
+  described under Commit messages.
 - Make changes to modules maintained on CPAN in their upstream module
   repository. Do not patch the bundled copies under `cpan/` as part of a
   Perl-core change.
@@ -166,16 +159,26 @@ the original branch.
 
 ## Commit messages
 
-Use a concise explanatory voice. Start with the purpose and intended
-outcome, then explain the broad change and why it achieves that outcome.
-Give the reason and effect as much attention as the implementation. Keep
-the message as short as the explanation allows. Avoid inventories of facts,
-files, edits, or implementation details. Include detail only when it helps
-a future reader understand a design decision or constraint.
+The reviewer has the diff. Supply the context and reasoning it cannot show.
+Explain why the patch exists, what larger work it belongs to, and why the
+approach was chosen when that matters. Describe the edits only at the
+highest level. Do not narrate the diff or list its implementation details.
+A small patch usually needs only a short paragraph.
 
-Passing tests are expected. Do not report test counts or routine validation
-results in commit messages. Mention added or removed test files and explain
-new coverage at a high level when relevant.
+Write plainly, developer to developer. Prefer natural sentences over dense
+terminology, lists, and repeated colons or semicolons. Review the prose
+separately for accuracy, purpose, and voice.
+
+Passing tests are expected. Never put test-related counts in commit
+messages, including counts of tests, test cases, subtests, assertions,
+checks, or test files, whether written as digits or words. Leave out routine
+validation such as passing suites, successful builds, syntax checks, and
+clean diff checks. Put those results in the PR description or work report.
+Mention tests or coverage only when that helps explain the problem, a
+compatibility constraint, or a notable limit of the patch.
+
+The writing skills in `perl_core_skillz/writing_agents/` describe this style
+in more detail, including voices for Perl5 and other upstream projects.
 
 Compose messages with `git-compose-commit`. Use its structured paragraphs,
 details, lists, tables, or footers when they help tell the narrative, rather
@@ -190,7 +193,8 @@ saved as project tools. Separate logical sections and distinct thoughts
 with whitespace. Avoid dense walls of statements or compressed expressions
 that make control flow difficult to follow. Use section comments or line
 ending comments where they explain purpose, constraints, or a surprising
-step. Do not add comments that merely repeat the code.
+step. A comment should add the reason, assumption, or constraint missing
+from the code. Do not add comments that merely repeat the code.
 
 ## Comment and commit quality
 
