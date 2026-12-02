@@ -376,7 +376,12 @@ our %Modules = (
     'Cpanel::JSON::XS' => {
         'DISTRIBUTION' => 'RURBAN/Cpanel-JSON-XS-4.43.tar.gz',
         'FILES'        => 'cpan/Cpanel-JSON-XS',
-        'CUSTOMIZED'   => [qw(xt/manifest.t)],
+        'CUSTOMIZED'   => [qw(
+            XS.xs
+            t/compact-hash.t
+            xt/manifest.t
+            )],
+        'EXCLUDED'     => [qw(.appveyor.yml .whitesource)],
     },
 
     'Data::Dumper' => {
