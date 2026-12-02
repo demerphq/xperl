@@ -1,4 +1,10 @@
 void
+perlio_noclone(InputStream stream)
+    CODE:
+        if (!PerlIO_push(aTHX_ stream, (PerlIO_funcs *)&APItest_noclone, "r", NULL))
+            croak("Cannot push the noncloning layer");
+
+void
 perlio_nbio_position_transport(InputStream stream)
     CODE:
         while (PerlIOValid(PerlIONext(stream)))
