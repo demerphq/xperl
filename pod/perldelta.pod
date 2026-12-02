@@ -901,7 +901,7 @@ destructor is preserved.
 
 =item *
 
-L<PerlIO::encoding> has been upgraded from version 0.32 to 0.34.
+L<PerlIO::encoding> has been upgraded from version 0.32 to 0.35.
 
 At EOF, incomplete UTF-8 input is finalized through the configured fallback.
 
