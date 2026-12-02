@@ -7,6 +7,10 @@ HTML, model responses and temporary build output belong under the workspace
 
 ## Immediate priorities
 
+The [master TODO list](TODO.md) collects open work across all areas and
+links to the detailed notes. An item may appear both there and in its
+own note.
+
 The next library additions are `Sereal`, `Sereal::Encoder`,
 `Sereal::Decoder` and `Protobuf`, requested on 2026-12-01. Start with the
 Sereal distributions, then integrate Protobuf. See the
