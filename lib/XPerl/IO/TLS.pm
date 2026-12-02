@@ -9,7 +9,7 @@ use Errno qw(EAGAIN EWOULDBLOCK EINTR EPIPE);
 use XPerl::IO ();
 use XPerl::Task ();
 use IO::Socket::SSL ();
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 
 use constant {
     _INPUT_LIMIT  => 64 * 1024,
@@ -423,6 +423,7 @@ sub _wire_read ($state, $length) {
 # Choose once at upgrade. Keep that transport as capacity changes, so raw
 # input and native read-ahead never disagree about the next ciphertext byte.
 sub _completion_stream ($state) {
+    XPerl::IO::_check_layers($state->{handle}, 0);
     return XPerl::Task::Backend::Libuv::try_adopt_duplicate($state->{handle}, 0,
         [@{$state}{qw(fd device inode)}]);
 }
@@ -748,6 +749,7 @@ sub _access ($state, $direction, $deadline, $operation, $transferred = 0) {
 async sub _upgrade ($state, $options, $clock) {
     my $deadline = $clock->{deadline};
     XPerl::IO::_check($state, 'TLS handshake');
+    XPerl::IO::_check_layers($state->{handle}, 0);
     die XPerl::IO::_error('TLS handshake', 'A connected stream socket is required')
         unless $state->{socket} && defined CORE::getpeername($state->{handle});
     die XPerl::IO::_error('TLS handshake', 'A raw I/O operation is active')
@@ -773,6 +775,7 @@ async sub _upgrade ($state, $options, $clock) {
         die _map_error(_caught(), 'TLS handshake', 0) unless $ok;
     }
     XPerl::IO::_check($state, 'TLS handshake', 0, 1);
+    XPerl::IO::_check_layers($state->{handle}, 0);
     my $transport = XPerl::IO::TLS::Transport->new($state);
     $options->{SSL_usebio} = 1;
     $options->{SSL_keepSocketOnError} = 0;
@@ -1063,6 +1066,9 @@ Once the upgrade task starts, it takes ownership of the transport. An active
 raw read or write prevents upgrade. Raw tasks created earlier cannot use
 the socket after upgrade starts. Do not use descriptor aliases or call
 I/O methods on the underlying socket outside this adapter.
+Upgrade rejects pending PerlIO input or output, including data retained
+between task creation and execution. Consume buffered input and drain
+output before requesting a transport change.
 Connections belong to their creating interpreter and are not cloned into
 ithreads. Do not share a live TLS connection across fork.
 

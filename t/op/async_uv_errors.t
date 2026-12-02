@@ -276,6 +276,7 @@ XPerl::Task::_native_backend();
 XPerl::Task::_now();
 XPerl::IO::UV::_stats() if $warm;
 pipe(my $reader, my $writer) or die $!;
+binmode($writer, ':raw:pop') or die $!;
 my @duplicates;
 while (1) {
     my $fd = POSIX::dup(fileno($reader));

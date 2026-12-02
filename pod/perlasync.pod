@@ -568,16 +568,26 @@ task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
 
 =item Socket and pipe I/O
 
-L<XPerl::IO> provides C<accept>, C<connect>, C<read>, C<write> and
-C<write_all>. A read or write can be short. For a positive read length,
+L<XPerl::IO> provides C<accept>, C<connect>, C<read>, C<write>,
+C<write_all> and C<flush>. A read or write can be short. For a positive read length,
 an empty byte string indicates end of input. C<write_all> writes an
 entire byte string. The application defines message boundaries.
 
 The caller owns the handle. The module sets it to nonblocking mode and
-expects unbuffered byte I/O. One read and one write can be outstanding
-at the same time. An operation requested in a busy direction fails.
-Cancellation releases the operation's claim on the handle. The owner
-can close it immediately with C<XPerl::IO-E<gt>close($handle)>.
+uses audited PerlIO stacks on supported Unix builds. Reads consume buffered
+input before waiting. Writes drain pending output before completing.
+The interface counts bytes; UTF-8 encoding layers accept and return internal
+UTF-8 bytes, not character strings. See L<XPerl::IO> for supported layers
+and the raw descriptor fallback on other builds.
+
+One read and one write can be outstanding at the same time. An operation
+requested in a busy direction fails. Cancellation releases the operation's
+claim on the handle but can leave accepted output in PerlIO buffers.
+C<flush> can drain that output without closing the stream. Timeout progress
+counts include buffered input accepted by the writer; cancellation does not
+report an accepted offset. Do not replay a possibly accepted prefix.
+The owner can close an abandoned handle with
+C<XPerl::IO-E<gt>close($handle)>. Close is synchronous and is not resumable.
 
 =item Datagram I/O
 
@@ -593,11 +603,13 @@ When a protocol needs a whole message, one socket read may supply only
 part of it or include the start of the next message.
 L<XPerl::IO::BufferedReader> assembles bytes across reads and saves any
 extra bytes for the next request. It supports fixed lengths, delimiters
-and length-prefixed frames over raw streams and TLS connections.
+and length-prefixed frames over supported PerlIO streams and TLS connections.
+Encoding stacks supply internal UTF-8 bytes. Framing limits exclude the
+underlying PerlIO buffers.
 
 =item Queued output
 
-L<XPerl::IO::QueuedWriter> serializes byte-string output over a raw stream
+L<XPerl::IO::QueuedWriter> serializes byte-string output over a supported stream
 or TLS connection. Create it inside the run, await C<enqueue> to apply
 backpressure, then await C<finish> to wait for actual output.
 The first await tells you the queue accepted the bytes. The second

@@ -9,7 +9,7 @@ use XPerl::Task ();
 use XPerl::Task::Channel ();
 use XPerl::Exception ();
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 my %writers;
 
 sub new ($class, $stream, @options) {
@@ -24,7 +24,8 @@ sub new ($class, $stream, @options) {
     $options{max_buffer_bytes} //= 65536;
     my $queue = XPerl::Task::Channel->new($capacity, %options);
     my $tls = blessed($stream) && $stream->isa('XPerl::IO::TLS');
-    my $state = $tls ? $stream : XPerl::IO::_state($stream);
+    my $state = $tls ? $stream : XPerl::IO::_state($stream,
+        Socket::SOCK_STREAM(), XPerl::IO::_perlio_available());
     my $key = refaddr($state);
     if (my $owner = $writers{$key}) {
         die XPerl::Exception->_from_code('ERROR_ASYNC_WRITER_IN_USE')
@@ -131,7 +132,7 @@ XPerl::IO::QueuedWriter - bounded ordered stream output
 
 =head1 DESCRIPTION
 
-Create a writer inside an active C<run>. It borrows a raw stream socket or
+Create a writer inside an active C<run>. It borrows a supported stream socket or
 pipe, or a connection returned by L<XPerl::IO::TLS>. One driver-owned task
 serializes the output. The writer does not close its underlying stream on
 normal completion. Do not mix direct writes with a queued writer.
@@ -171,8 +172,15 @@ terminate output after that wait expires.
 
 The writer retains the original transport diagnostic and adds queued-write
 context recording progress before the failing item. The transport diagnostic
-retains its own partial-item progress. Buffered output is released after a
-failure; it is not replayed automatically.
+retains its own partial-item progress. The writer releases its queued
+payloads after failure; it does not replay them automatically.
+
+Supported PerlIO stacks and their native byte units follow L<XPerl::IO>.
+After failure or cancellation, accepted output can remain in the borrowed
+handle's PerlIO buffers even though the writer releases its own queue.
+After timeout or cancellation, C<XPerl::IO-E<gt>flush> can drain retained
+output. It does not clear a permanent stream error. Explicitly close an
+abandoned handle through C<XPerl::IO>.
 
 This API is experimental and may change.
 
