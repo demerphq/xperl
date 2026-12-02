@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.10';
+our $VERSION = '0.11';
 my %handles;
 my %output_formatters;
 my $signal_guard;
@@ -184,14 +184,26 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
         unless $type eq 'GLOB' || $type eq 'IO';
     die _error('handle', 'Tied handles are not supported')
         if $type eq 'GLOB' && tied(*$handle);
-    my $fd = CORE::fileno($handle);
-    die _error('handle', 'The handle is closed') unless defined $fd;
-    my @identity = stat($handle);
-    die _os_error('handle', _errno(), 0, 'Cannot identify the handle') unless @identity;
-    my $socket = -S _;
-    my $pipe = -p _;
-    die _error('handle', 'Only sockets and pipes are supported')
-        unless $socket || $pipe;
+    my $file = _perlio_available() ? XPerl::Async::IO::Worker::_file_info($handle) : undef;
+    my ($fd, @identity);
+    my ($socket, $pipe) = (0, 0);
+    if ($file) {
+        die _error('handle', 'The file belongs to another process or interpreter') unless $file->{owned};
+        die _error('handle', 'The handle is closed') if $file->{teardown};
+        die _error('handle', 'The file is closing') if $file->{phase} && defined $perlio;
+        $fd = $file->{fd};
+        @identity = (0, 0);
+    }
+    else {
+        $fd = CORE::fileno($handle);
+        die _error('handle', 'The handle is closed') unless defined $fd;
+        @identity = stat($handle);
+        die _os_error('handle', _errno(), 0, 'Cannot identify the handle') unless @identity;
+        $socket = -S _;
+        $pipe = -p _;
+        die _error('handle', 'Only sockets, pipes and async file handles are supported')
+            unless $socket || $pipe;
+    }
     my $native_type;
     if ($socket || ($^O eq 'MSWin32' && $pipe)) {
         # Windows stat represents Winsock sockets as FIFOs. SO_TYPE
@@ -214,8 +226,10 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
     if (my $state = $handles{$key}) {
         die _error('handle', 'The socket belongs to its TLS connection') if $state->{tls};
         die _error('handle', 'The handle was closed or replaced')
-            if $state->{closed} || $state->{fd} != $fd
-            || $state->{device} != $identity[0] || $state->{inode} != $identity[1];
+            if $state->{closed} || ($state->{file} || $file
+                ? !$file || !$state->{file} || $state->{file} != $file->{generation}
+                : $state->{fd} != $fd || $state->{device} != $identity[0]
+                    || $state->{inode} != $identity[1]);
         _check_layers($handle, $perlio);
         return $state;
     }
@@ -223,11 +237,13 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
     # The nonblocking mode belongs to the connection, including aliases of
     # its descriptor. Restoring it after one operation could block another.
     die _os_error('handle', _errno(), 0, 'Cannot enable nonblocking I/O')
-        unless defined IO::Handle::blocking($handle, 0);
+        unless ($file && $file->{phase}) || defined IO::Handle::blocking($handle, 0);
     _check_layers($handle, 1) if $perlio;
     my $state = bless {
         key => $key, handle => $handle, fd => $fd,
         device => $identity[0], inode => $identity[1], socket => $socket,
+        file => $file ? $file->{generation} : undef,
+        notification_fd => $file ? $file->{notification} : undef,
     }, 'XPerl::Async::IO::HandleState';
     $handles{$key} = $state;
     weaken($handles{$key});
@@ -245,6 +261,15 @@ sub _check ($state, $operation, $transferred = 0, $tls = 0) {
         if $state->{closing} && $operation ne 'close';
     die _error($operation, 'The socket belongs to its TLS connection', 0, $transferred)
         if $state->{tls} && !$tls;
+    if ($state->{file}) {
+        my $file = XPerl::Async::IO::Worker::_file_info($state->{handle});
+        die _error($operation, 'The handle was closed or replaced', 0, $transferred)
+            if $state->{closed} || !$file || !$file->{owned}
+                || $file->{generation} != $state->{file};
+        die _error($operation, 'The file is closing', 0, $transferred)
+            if $file->{phase} && $operation ne 'close';
+        return;
+    }
     my $fd = CORE::fileno($state->{handle});
     my @identity = defined $fd ? stat($state->{handle}) : ();
     die _error($operation, 'The handle was closed or replaced', 0, $transferred)
@@ -269,6 +294,8 @@ sub _deadline ($timeout, $probe = undef) {
 
 sub _claim ($state, $direction, $operation) {
     _check($state, $operation);
+    die _error($operation, 'Another file operation is active')
+        if $state->{file} && ($state->{reader} || $state->{writer});
     die _error($operation, "Another $direction operation is active") if $state->{$direction};
     $state->{$direction} = 1;
 }
@@ -323,6 +350,26 @@ async sub _ready ($state, $mask, $deadline, $operation) {
 
 sub read ($class, $handle, $length, $timeout = undef) {
     return _read_request($handle, $length, $timeout, 1);
+}
+
+sub open ($class, $mode, $path, $timeout = undef) {
+    require XPerl::Async::IO::File;
+    return XPerl::Async::IO::File->_open($mode, $path, $timeout, (caller(0))[10]);
+}
+
+sub sysopen ($class, $path, $flags, $permissions = 0666, $timeout = undef) {
+    require XPerl::Async::IO::File;
+    return XPerl::Async::IO::File->_sysopen($path, $flags, $permissions, $timeout, (caller(0))[10]);
+}
+
+sub seek ($class, $handle, $offset, $whence, $timeout = undef) {
+    require XPerl::Async::IO::File;
+    return XPerl::Async::IO::File->_position($handle, $offset, $whence, $timeout, 'seek');
+}
+
+sub tell ($class, $handle, $timeout = undef) {
+    require XPerl::Async::IO::File;
+    return XPerl::Async::IO::File->_position($handle, 0, 0, $timeout, 'tell');
 }
 
 sub read_bytes ($class, $handle, $length, $timeout = undef) {
@@ -569,8 +616,21 @@ sub _perlio_failure ($result, $operation, $progress) {
 
 sub _perlio_wait ($state, $result, $deadline, $operation, $progress = 0) {
     die _error($operation, 'Invalid PerlIO wait dependency', 0, $progress)
-        unless $result->{status} == _NBIO_WAIT && $result->{fd} == $state->{fd}
+        unless $result->{status} == _NBIO_WAIT
+            && $result->{fd} == ($state->{file} ? $state->{notification_fd} : $state->{fd})
             && $result->{events} && !($result->{events} & ~3);
+    if ($state->{file}) {
+        _check($state, $operation, $progress);
+        if (!$state->{notification}) {
+            CORE::open(my $notification, '<&', $state->{notification_fd})
+                or die _os_error($operation, _errno(), $progress);
+            CORE::binmode($notification, ':raw') or die _os_error($operation, _errno(), $progress);
+            $state->{notification} = $notification;
+        }
+        _wait(_state($state->{notification}), $result->{events}, $deadline, $operation, $progress);
+        _check($state, $operation, $progress);
+        return;
+    }
     _wait($state, $result->{events}, $deadline, $operation, $progress);
 }
 
@@ -615,7 +675,11 @@ sub _finish_perlio ($state, $deadline, $operation) {
 sub close ($class, $handle, $timeout = undef) {
     die _error('close', 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
-    return _close_async(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
+    my $state = _state($handle, SOCK_STREAM, undef);
+    my $info = $state->{file}
+        ? XPerl::Async::IO::Worker::_file_info($handle) : undef;
+    _check_layers($handle, 1) unless $info && $info->{phase};
+    return _close_async($state, _deadline($timeout));
 }
 
 sub _check_close ($state) {
@@ -634,6 +698,10 @@ async sub _close_async ($state, $deadline) {
         delete $state->{closing};
         delete $state->{reader};
         delete $state->{writer};
+    }
+    if ($state->{file}) {
+        require XPerl::Async::IO::File;
+        return XPerl::Async::IO::File->_close_owned($state, $deadline);
     }
     _finish_perlio($state, $deadline, 'close');
     _check_close($state);
@@ -745,6 +813,10 @@ sub _write_once ($state, $bytes, $offset, $operation = 'write') {
 async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0, $operation = 'write') {
     _claim($state, 'writer', $operation);
     defer { delete $state->{writer} }
+    if ($state->{file} && length($bytes)) {
+        require XPerl::Async::IO::File;
+        XPerl::Async::IO::File->_align_output($state, $deadline, $operation);
+    }
     my $offset = 0;
     my $progress = 0;
     my $length = length($bytes);
@@ -860,7 +932,9 @@ sub close_now ($class, $handle) {
 sub _close_state ($state) {
     $state->{closed} = 1;
     _forget($state);
+    XPerl::Async::IO::Worker::_file_teardown($state->{handle}) if $state->{file};
     XPerl::Task::_io_closed($state->{handle});
+    XPerl::Task::_io_closed($state->{notification}) if $state->{notification};
     return _perlio_call('close', 0, sub { return CORE::close($state->{handle}) });
 }
 
@@ -879,7 +953,9 @@ XPerl::Async::IO - experimental task-based layered I/O for stream sockets and pi
     use XPerl::Async::IO;
 
     async sub echo($socket) {
-        while (length(my $bytes = await XPerl::Async::IO->read($socket, 8192))) {
+        while (length(my $bytes = await XPerl::Async::IO->read(
+            $socket, 8192,
+        ))) {
             await XPerl::Async::IO->write_all($socket, $bytes);
         }
         await XPerl::Async::IO->close($socket);
@@ -891,8 +967,8 @@ XPerl::Async::IO - experimental task-based layered I/O for stream sockets and pi
 
 These operations return L<XPerl::Task> objects. A syscall which would block
 waits for readiness and retries while other tasks run. The default task
-driver waits for sockets, pipes and timers together. No worker threads are
-created. This is a prototype, not a stable public API.
+driver waits for sockets, pipes and timers together. Stream operations do
+not create worker threads. This is a prototype, not a stable public API.
 
 Pass a real stream-socket or pipe handle reference. On supported Unix
 builds, reads, writes and flushes use the native nonblocking PerlIO API.
@@ -925,15 +1001,18 @@ The readiness-only, accept and connect methods retain their raw-handle
 contract. Raw transport takeover, including a TLS upgrade, rejects retained
 PerlIO input or output instead of bypassing it. Consume buffered input and
 drain output before switching transports. On a shared duplex PerlIO stack,
-writes are rejected while unread input or a partial decoder prefix remains;
+socket writes are rejected while unread input or a partial decoder prefix remains;
 consume that input before switching direction. Ordinary Perl socket handles
 normally use separate input and output stacks.
-Tied handles, regular files, DNS resolution and TLS are not
-supported by this layer.
+Tied handles are unsupported. Regular files must be opened through this
+module's C<open> or C<sysopen> methods. Their native worker transport sits
+below the buffering and encoding layers, so the same character and record
+operations apply. An ordinary file handle cannot be adopted by this API.
 L<XPerl::Async::IO::DNS> provides system name resolution as a separate adapter.
 L<XPerl::Async::IO::TLS> upgrades connected sockets for verified encrypted I/O.
-Use L<XPerl::Async::IO::Disk> for regular files. It runs filesystem calls on a
-native worker rather than treating disk readiness as asynchronous I/O.
+L<XPerl::Async::IO::Disk> provides separate filesystem and positional byte
+operations. Both file adapters run filesystem calls on native workers
+rather than treating disk readiness as asynchronous IO.
 This initial transport is tested on POSIX systems and requires working
 nonblocking sockets or pipes. Supported Linux builds use the bundled
 libuv event service, with L<IO::Poll> as a fallback. The event backend is
@@ -966,6 +1045,66 @@ operation is requested, throughout the operation. A zero timeout permits
 immediate progress without waiting.
 
 =over 4
+
+=item open($mode, $path, $timeout = undef)
+
+Open a regular file and return a real Perl filehandle. Modes C<E<lt>>,
+C<E<gt>>, C<E<gt>E<gt>> and their C<+> variants accept an optional layer
+specification, for example C<E<lt>:encoding(UTF-8)>. With no explicit
+specification, the caller's lexical C<open> defaults apply. An update file
+requires matching input and output defaults. Pathnames are literal and
+never interpreted as commands. UTF-8 flagged paths use their UTF-8 bytes.
+
+The request captures the pathname and retains its current directory for a
+relative path. Later C<chdir> calls or renaming that directory do not
+redirect the request. Opening and data IO run on native workers. Codec
+callbacks run on the owning interpreter. Each live file has a dedicated
+worker thread and notification pipe. Close files promptly to release them.
+
+The returned handle remains nonblocking. Ordinary synchronous reads can
+report C<EAGAIN> while a worker request is pending. The async methods wait
+and retry through the same layer state. Use awaited C<close> for graceful
+completion of pending output and physical close.
+Cancellation does not undo file creation or truncation that a worker has
+already started.
+
+Only regular files are accepted. Duplicating a handle, transferring it to
+another interpreter, raw descriptor IO and external descriptor changes are
+unsupported. Reads and writes share one position and cannot run
+concurrently on the same file. Switching to output aligns the file at the
+logical read position, including buffered read-ahead.
+
+=item sysopen($path, $flags, $permissions = 0666, $timeout = undef)
+
+Open a regular file with C<Fcntl> flags and permission bits, returning the
+same worker-backed handle as C<open>. The process umask applies. Caller
+lexical layer defaults apply. Append output uses actual C<O_APPEND> writes.
+
+=item seek($handle, $offset, $whence, $timeout = undef)
+
+Move a worker-backed regular file's position and return true. Use
+C<SEEK_SET>, C<SEEK_CUR> or C<SEEK_END> from C<Fcntl>. Seeking from the end
+prepares file-size metadata on the worker before changing the layered
+position. Cancellation or failure during that preparation preserves input.
+A subsequent operation issues a fresh metadata request.
+
+Encoding and newline layers use their ordinary seek rules. Use positions
+returned by C<tell> as opaque cookies. Arbitrary character offsets and
+relative offsets within transformed text are not portable.
+
+=item tell($handle, $timeout = undef)
+
+Return the logical position of a worker-backed regular file, accounting
+for buffering and supported encoding/newline layers. This returns a task:
+reconciling codec buffers or append output may need to await a worker.
+Seek and tell own both IO directions until completion.
+
+An interrupted record read can retain an unreturned prefix in its layer.
+Tell reports its original position. If part of that prefix is subsequently
+consumed under a different record mode or through ordinary reads, translated
+text may no longer have an exact external-position cookie. Position queries
+and relative seeks then fail until the retained prefix is drained. An
+absolute seek to a saved cookie remains available.
 
 =item read($handle, $length, $timeout = undef)
 
@@ -1193,6 +1332,38 @@ One consuming reader and one writer may run concurrently on a handle.
 A second operation in either occupied direction fails when it starts.
 Readiness waits do not acquire either direction. Outside an active driver,
 operations stay unstarted until run or awaited, following normal task rules.
+
+=head1 FILE EXAMPLE
+
+This copies decoded lines through ordinary UTF-8 layers. The callers pass
+Perl character strings directly. The cleanup block abandons either handle
+if an operation fails; the normal path awaits graceful close.
+
+    use xperl;
+    use XPerl::Async::IO;
+
+    my $copy = async sub () {
+        my ($input, $output);
+        defer {
+            for my $handle ($output, $input) {
+                XPerl::Async::IO->close_now($handle)
+                    if $handle && defined fileno($handle);
+            }
+        }
+        $input = await XPerl::Async::IO->open(
+            '<:encoding(UTF-8)', 'input.txt');
+        $output = await XPerl::Async::IO->open(
+            '>:encoding(UTF-8)', 'output.txt');
+
+        while (defined(my $line =
+                await XPerl::Async::IO->readline($input))) {
+            await XPerl::Async::IO->print($output, [$line]);
+        }
+        await XPerl::Async::IO->close($output);
+        await XPerl::Async::IO->close($input);
+    };
+
+    run($copy->());
 
 =head1 ERRORS AND CANCELLATION
 

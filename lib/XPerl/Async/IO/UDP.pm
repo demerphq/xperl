@@ -143,7 +143,9 @@ XPerl::Async::IO::UDP - asynchronous byte datagrams on borrowed sockets
     binmode $_ for $server, $client;
 
     async sub reply ($socket) {
-        my $packet = await XPerl::Async::IO::UDP->receive($socket, 8192, 5);
+        my $packet = await XPerl::Async::IO::UDP->receive(
+            $socket, 8192, 5,
+        );
         return await XPerl::Async::IO::UDP->send(
             $socket, uc($packet->{bytes}), $packet->{peer}, 5,
         );
@@ -154,7 +156,9 @@ XPerl::Async::IO::UDP - asynchronous byte datagrams on borrowed sockets
         await XPerl::Async::IO::UDP->send(
             $client, 'ping', getsockname($server), 5,
         );
-        my $packet = await XPerl::Async::IO::UDP->receive($client, 8192, 5);
+        my $packet = await XPerl::Async::IO::UDP->receive(
+            $client, 8192, 5,
+        );
         await $reply;
         return $packet->{bytes};
     }
