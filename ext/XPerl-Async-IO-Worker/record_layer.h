@@ -122,6 +122,8 @@ worker_record_scan(pTHX_ PerlIO *f)
     worker_record_state *state = PerlIOSelf(f, worker_record_layer)->state;
     const U8 *bytes = (const U8 *)SvPVX(state->buffer);
     const STRLEN length = SvCUR(state->buffer);
+    if (state->ready)
+        return;
     if (state->mode == 0) {
         const U8 *separator = (const U8 *)SvPVX(state->separator);
         const STRLEN size = SvCUR(state->separator);
@@ -187,19 +189,36 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
             worker_record_consumed(aTHX_ f);
             return take;
         }
-        /* Do not inspect this layer after calling down: a codec callback
-         * can close it. Native attempts provide the enclosing lifetime guard.
+        /* Revalidate before inspecting state after calling down: a codec
+         * callback can close it. Only native attempts supply the enclosing
+         * lifetime guard for layer structures.
          */
+        bool guarded = PerlIONbioActive(f) != 0;
         SSize_t got = PerlIO_read(PerlIONext(f), target, count);
+        if (!guarded)
+            return !got && S_record_would_block(errno) ? -1 : got;
         if (PerlIOValid(f) && PerlIOBase(f)->tab == worker_record_table()
-            && PerlIOSelf(f, worker_record_layer)->state == state
-            && PerlIO_eof(PerlIONext(f))) {
-            state->eof = TRUE;
-            PerlIOBase(f)->flags |= PERLIO_F_EOF;
+            && PerlIOSelf(f, worker_record_layer)->state == state) {
+            PerlIO *next = PerlIONext(f);
+            if (!got && PerlIO_error(next))
+                return -1;
+            if (PerlIO_eof(next)) {
+                state->eof = TRUE;
+                PerlIOBase(f)->flags |= PERLIO_F_EOF;
+            }
+            else if (!got && S_record_would_block(errno)) {
+                /* Buffered Read callbacks can return zero on EAGAIN.
+                 * Our unbuffered callback must report a wait as -1, so a
+                 * buffer installed above us does not mistake it for EOF.
+                 */
+                return -1;
+            }
         }
         return got;
     }
     state->called = TRUE;
+    if (PerlIO_eof(PerlIONext(f)))
+        state->eof = TRUE;
     worker_record_scan(aTHX_ f);
     if (!state->ready && !state->eof) {
         SV *scratch = sv_2mortal(newSV(PERLIO_NBIO_MAX));
@@ -216,7 +235,6 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
         }
         if (PerlIO_eof(PerlIONext(f))) {
             state->eof = TRUE;
-            state->empty_record = state->mode == 3 && !SvCUR(state->buffer);
         }
         worker_record_scan(aTHX_ f);
     }
@@ -315,7 +333,8 @@ worker_record_table(void)
 }
 
 static SV *
-worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed)
+worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed,
+                   bool consume, bool allow_empty)
 {
     worker_record_state *state;
     PerlIO_nbio_result result;
@@ -381,6 +400,7 @@ worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed)
     state->collecting = TRUE;
     state->progress = FALSE;
     state->called = FALSE;
+    state->empty_record = allow_empty;
     status = PerlIO_nbio_read(stream, &probe, 1, &result);
     for (PerlIO *layer = stream; PerlIOValid(layer); layer = PerlIONext(layer)) {
         if (PerlIOBase(layer)->flags & PERLIO_F_ERROR)
@@ -391,7 +411,7 @@ worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed)
         status = PERLIO_NBIO_ERROR;
         result.error = EBADF;
     }
-    else if (state->ready) {
+    else if (state->ready && (state->end > state->start || !stream_error)) {
         STRLEN length = state->end - state->start;
         const char *start = SvPVX(state->buffer) + state->start;
         if (PerlIO_isutf8(stream) && !is_utf8_string((const U8 *)start, length)) {
@@ -406,11 +426,13 @@ worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed)
             data = sv_2mortal(newSVpvn(start, length));
             if (PerlIO_isutf8(stream))
                 SvUTF8_on(data);
-            state->offset = state->end;
             result.transferred = SvUTF8(data)
                 ? utf8_length((const U8 *)SvPVX(data), (const U8 *)SvPVX(data) + length) : length;
             status = PERLIO_NBIO_PROGRESS;
-            worker_record_consumed(aTHX_ stream);
+            if (consume) {
+                state->offset = state->end;
+                worker_record_consumed(aTHX_ stream);
+            }
         }
     }
     else if (state->called

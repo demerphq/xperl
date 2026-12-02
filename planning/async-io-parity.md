@@ -31,7 +31,7 @@ operation owner.
 | Ordinary operation | Async counterpart and required work |
 | --- | --- |
 | `open`, `sysopen` | Preserve modes, layer specifications, permissions and error behavior. Move blocking open work behind the operation, then construct the PerlIO stack in its owning interpreter. Integrate regular files with the existing disk worker without sharing interpreter-owned objects across threads. |
-| `binmode` | Apply the same layer changes while idle. Reject changes during a pending operation. Do not lose read-ahead or pending output. |
+| `binmode` | Implemented for qualified streams: own both directions, drain output, then apply ordinary layer changes. Retained input stays below newly pushed layers; cancellation during draining leaves the old configuration. |
 | `read` | Implemented for the audited stacks: logical characters on text handles, bytes otherwise, with retained decoder state and logical length bounds. |
 | `getc` | Implemented using the logical read task, with one character or byte and undef at EOF. |
 | `readline`, slurp | Implemented with stream-owned record buffering, captured separators, paragraph/fixed/slurp modes, scalar EOF behavior and synchronous handoff. Buffer growth is proportional to the record; bounded framing remains a separate explicit adapter. |
@@ -39,8 +39,9 @@ operation owner.
 | Formatted output | Add a formatted-output counterpart after deciding its argument and timeout interface. |
 | `write`, `write_all` | Implemented for the audited stacks: honor string representation, character counts and partial logical progress; retain transformed suffixes across waits. |
 | `flush` | Drain currently encodable output without pretending incomplete codec input is finalized. Existing operation needs text-progress integration checks. |
-| `close` | Make graceful awaited finalization the ordinary async path. Provide a clearly named abortive/synchronous cleanup escape hatch and migrate existing callers deliberately; do not silently change current synchronous close calls. |
-| `seek`, `tell`, `eof`, `fileno` | Match layer logical position and buffered EOF, not raw descriptor offsets or readiness. Specify which are immediate queries and which return tasks. |
+| `close` | Implemented as the graceful awaited operation, with `close_now` for immediate cleanup. Existing callers have been migrated. |
+| `eof`, `fileno` | Implemented: awaited EOF probes retain logical input; fileno is an immediate ordinary descriptor query. |
+| `seek`, `tell` | Integrate logical layer positions with regular-file worker transport. Source descriptor offsets alone are insufficient. |
 | Socket operations | Preserve existing adapters and distinguish connect, accept, shutdown, TLS shutdown and descriptor close. |
 
 ## Implementation and evidence
@@ -192,3 +193,48 @@ leak detection enabled and `PERL_DESTRUCT_LEVEL=2` from an untraced tmux shell.
 Its focused suite passes 67 assertions; the threaded run additionally executes
 the clone controls that the nonthreaded configurations skip. The facade POD
 check passes. These are subsystem results rather than full-core validation.
+
+## Graceful close name, 2026-12-02
+
+`close` now returns the graceful finalization/close task. The method `close_now` retains the immediate cleanup
+operation that
+cancels pending waits. Existing cleanup callers, tutorials and probes have
+been migrated explicitly. This is an intentional experimental API change;
+callers using an immediate return value must select `close_now`.
+
+The complete async scope passes on the existing debug builds: 57 files and
+3,688 tests without threads, and 57 files and 3,703 tests with threads.
+The focused finish/close suite passes ASan/LSan with destruction level 2,
+including task-return behavior, delayed close start and physical closure. Module and tutorial POD checks pass. Socket/pipe
+final descriptor close remains synchronous after the asynchronous drain,
+with the existing nonzero-linger guard.
+
+## EOF, descriptor queries and layer changes, 2026-12-02
+
+`eof` inspects one logical unit through the stream-owned record buffer without
+consuming input or advancing line counts. Empty slurp behavior now follows
+ordinary IO's record-seen flag independently of cached EOF, including prior
+ordinary/async record reads and EOF probes. `fileno` is an immediate query.
+`binmode` owns both directions while draining output and applying the layer
+specification; cancelling the drain leaves the old configuration in place.
+
+A control that pushes an encoding above an existing record buffer exposed
+zero-on-EAGAIN from the lower buffered reader. The unbuffered record callback
+now returns -1 for that wait, preventing an upper buffer from mistaking it
+for EOF. Callback revalidation is restricted to native guarded calls; an
+ordinary unguarded callback does not inspect possibly closed layer state
+on return from a codec. Stream-error/EOF controls cover each public operation
+on a fresh failing handle.
+
+Both existing debug builds pass the full async scope: 57 files and 3,719
+tests without threads, and 57 files and 3,734 tests with threads. The focused
+record/handle suite passes 98 assertions under ASan/LSan with destruction
+level 2 in an untraced tmux shell. Native extension loading is checked before
+that run; an earlier stale extension version caused a skipped run and is not
+counted as validation. The facade POD check passes.
+
+Installer migration guide revision 4 documents record/output methods and the
+close naming transition, checking `close_now` availability rather than
+assuming a version. Its agent/repair protocol tests pass with the installed
+XPerl v5.45.5. These are synthetic installer fixtures, not third-party module
+compatibility trials; the installed interpreter has not been replaced.

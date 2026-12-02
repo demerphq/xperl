@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.08';
+our $VERSION = '0.10';
 my %handles;
 my %output_formatters;
 my $signal_guard;
@@ -184,7 +184,7 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
         unless $type eq 'GLOB' || $type eq 'IO';
     die _error('handle', 'Tied handles are not supported')
         if $type eq 'GLOB' && tied(*$handle);
-    my $fd = fileno($handle);
+    my $fd = CORE::fileno($handle);
     die _error('handle', 'The handle is closed') unless defined $fd;
     my @identity = stat($handle);
     die _os_error('handle', _errno(), 0, 'Cannot identify the handle') unless @identity;
@@ -245,7 +245,7 @@ sub _check ($state, $operation, $transferred = 0, $tls = 0) {
         if $state->{closing} && $operation ne 'close';
     die _error($operation, 'The socket belongs to its TLS connection', 0, $transferred)
         if $state->{tls} && !$tls;
-    my $fd = fileno($state->{handle});
+    my $fd = CORE::fileno($state->{handle});
     my @identity = defined $fd ? stat($state->{handle}) : ();
     die _error($operation, 'The handle was closed or replaced', 0, $transferred)
         if $state->{closed} || !defined $fd || $fd != $state->{fd} || !@identity
@@ -342,7 +342,36 @@ sub slurp ($class, $handle, $timeout = undef) {
     return _record_request($handle, undef, $timeout, 'slurp');
 }
 
-sub _record_request ($handle, $separator, $timeout, $operation = 'readline') {
+sub eof ($class, $handle, $timeout = undef) {
+    return _record_request($handle, \1, $timeout, 'eof', 1);
+}
+
+sub fileno ($class, $handle) {
+    return CORE::fileno($handle);
+}
+
+sub binmode ($class, $handle, $layers = ':raw', $timeout = undef) {
+    die _error('binmode', 'A layer specification must be a defined string without NUL bytes')
+        unless defined $layers && !ref($layers) && index($layers, "\0") < 0;
+    die _error('binmode', 'Nonblocking PerlIO support is unavailable')
+        unless _perlio_available();
+    return _binmode(_state($handle, SOCK_STREAM, 1), "$layers", _deadline($timeout));
+}
+
+async sub _binmode ($state, $layers, $deadline) {
+    _check($state, 'binmode');
+    die _error('binmode', 'An I/O operation is active')
+        if $state->{reader} || $state->{writer} || $state->{closing};
+    $state->{reader} = $state->{writer} = 1;
+    defer { delete $state->{reader}; delete $state->{writer} }
+    _drain_perlio($state, $deadline, 'binmode', 0)
+        if XPerl::Async::IO::Worker::_perlio_canwrite($state->{handle});
+    die _os_error('binmode', _errno()) unless CORE::binmode($state->{handle}, $layers);
+    _check_layers($state->{handle}, 1);
+    return 1;
+}
+
+sub _record_request ($handle, $separator, $timeout, $operation = 'readline', $peek = 0) {
     die _error($operation, 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     my $state = _state($handle, SOCK_STREAM, 1);
@@ -368,21 +397,21 @@ sub _record_request ($handle, $separator, $timeout, $operation = 'readline') {
     }
     my $probe = 0;
     my $deadline = _deadline($timeout, \$probe);
-    return _read_record($state, $mode, $separator // '', $fixed, $deadline, $probe, $operation);
+    return _read_record($state, $mode, $separator // '', $fixed, $deadline, $probe, $operation, $peek);
 }
 
-async sub _read_record ($state, $mode, $separator, $fixed, $deadline, $probe, $operation) {
+async sub _read_record ($state, $mode, $separator, $fixed, $deadline, $probe, $operation, $peek) {
     _claim($state, 'reader', $operation);
     defer { delete $state->{reader} }
     my $remaining = _WRITE_BURST;
     while (1) {
         _check($state, $operation);
         my $result = _perlio_call($operation, 0, sub {
-            return XPerl::Async::IO::Worker::_perlio_record(
-                $state->{handle}, $mode, $separator, $fixed);
+            return $peek ? XPerl::Async::IO::Worker::_perlio_peek($state->{handle})
+                : XPerl::Async::IO::Worker::_perlio_record($state->{handle}, $mode, $separator, $fixed);
         });
-        return $result->{data} if exists $result->{data};
-        return undef if $result->{status} == _NBIO_EOF;
+        return $peek ? 0 : $result->{data} if exists $result->{data};
+        return $peek ? 1 : undef if $result->{status} == _NBIO_EOF;
         _perlio_failure($result, $operation, 0);
         if ($result->{status} == _NBIO_WAIT) {
             _perlio_wait($state, $result, $deadline, $operation);
@@ -917,7 +946,7 @@ operation. Nonblocking mode is enabled when requesting an operation and
 is left enabled. This affects aliases of the same underlying descriptor.
 The caller remains responsible for closing the handle.
 
-Use C<XPerl::Async::IO-E<gt>close_now> while operations are pending. Do not close,
+Use C<XPerl::Async::IO-E<gt>close_now> to abandon pending operations. Do not close,
 reopen, reconfigure or replace the handle through an alias during an
 operation. Descriptor and file-identity checks detect many such changes,
 but are not a portable handle-generation mechanism. The native backend
@@ -929,7 +958,8 @@ can finish the operation first.
 
 =head1 OPERATIONS
 
-These class methods return tasks except for C<close_now>. An optional timeout
+These class methods return tasks except for C<close_now> and C<fileno>.
+An optional timeout
 is expressed in seconds and may be fractional. Omit it, or pass undef, to
 wait indefinitely. A timeout uses one deadline established when the
 operation is requested, throughout the operation. A zero timeout permits
@@ -953,6 +983,35 @@ Return one logical character, or undef at EOF. Binary handles return one
 byte. A returned C<"0"> is input, so test definedness when looping.
 Cancellation releases the reader direction and leaves incomplete decoder
 input with the handle, as for C<read>.
+
+=item eof($handle, $timeout = undef)
+
+Return true when logical input has ended, or false when a character or byte
+is available. This operation owns the reader direction and may wait for
+input or EOF. It does not interpret temporary lack of input as EOF. Inspected
+input stays in the internal record buffer and remains visible to ordinary
+and async reads. Repeated probes do not consume it or advance line counts.
+
+=item fileno($handle)
+
+Return the descriptor number immediately, or undef for a closed handle,
+following C<CORE::fileno>. This is a query and does not return a task.
+
+=item binmode($handle, $layers = ':raw', $timeout = undef)
+
+Drain pending output, apply the layer specification with C<CORE::binmode>,
+and return true. Both directions must be idle and remain owned by this task
+until it ends. Await the operation before requesting IO with the new layers.
+Input read-ahead stays in its existing buffers beneath newly pushed layers.
+The native adapter is required.
+
+A cancelled or timed-out output drain leaves the original configuration
+in place, with accepted output still retained. Layer modification itself
+runs on the owning interpreter and follows ordinary PerlIO behavior,
+including any layer callbacks. If the resulting stack is unsupported for
+nonblocking IO, the operation diagnoses it after applying the configuration;
+this is not a transactional layer replacement. Use C<close_now> for cleanup
+if the changed stack cannot perform async IO.
 
 =item readline($handle, $timeout = undef)
 
@@ -1094,7 +1153,7 @@ Timeout or cancellation while waiting for output releases both claims and
 leaves the handle open. Finalization cannot be undone, so resume with another
 C<close> or C<finish>; new nonempty writes remain prohibited. A codec
 failure also leaves the handle open unless a user callback closed it.
-Synchronous C<close_now> can explicitly abandon retained input after failed
+C<close_now> can explicitly abandon retained input after failed
 finalization and report failure while closing the descriptor.
 
 Only finalization and output draining are resumable. The final descriptor
@@ -1124,7 +1183,7 @@ until completion. Await connection completion before using that socket.
 =item close_now($handle)
 
 Fail pending readiness waits, then close the handle synchronously with
-SIGPIPE protection. Return the result of Perl's C<close_now>.
+SIGPIPE protection. Return the result of Perl's C<close>.
 Operations which have already been woken
 check their saved handle identity before making another syscall.
 
@@ -1192,7 +1251,7 @@ on the application's protocol.
 
 Permanent stream errors remain set. C<flush> does not clear them or promise
 recovery from a system failure. Subsequent writes preserve the order of
-retained output when the stream is usable. C<close_now> is not resumable and can
+retained output when the stream is usable. C<close> is not resumable and can
 discard pending output if flushing would block. Explicitly close abandoned
 handles through this API: implicit Perl handle destruction uses ordinary
 synchronous PerlIO signal behavior.
