@@ -34,7 +34,7 @@ operation owner.
 | `binmode` | Apply the same layer changes while idle. Reject changes during a pending operation. Do not lose read-ahead or pending output. |
 | `read` | Implemented for the audited stacks: logical characters on text handles, bytes otherwise, with retained decoder state and logical length bounds. |
 | `getc` | Implemented using the logical read task, with one character or byte and undef at EOF. |
-| `readline`, slurp | Preserve record semantics, separators, EOF and ownership. Keep resumable state in the IO implementation. Document necessary accumulation and explicit resource limits. |
+| `readline`, slurp | Implemented with stream-owned record buffering, captured separators, paragraph/fixed/slurp modes, scalar EOF behavior and synchronous handoff. Buffer growth is proportional to the record; bounded framing remains a separate explicit adapter. |
 | `print`, `say` | Implemented using core formatting and the logical writer. Values are an array reference followed by the optional timeout. Snapshots preserve values, overload results, separators and caller warning policy. |
 | Formatted output | Add a formatted-output counterpart after deciding its argument and timeout interface. |
 | `write`, `write_all` | Implemented for the audited stacks: honor string representation, character counts and partial logical progress; retain transformed suffixes across waits. |
@@ -158,3 +158,37 @@ the retained prefix and invalidate cached record-scanning state when they
 consume it. Controls need literal, paragraph, fixed-length and slurp modes,
 separator changes, read-ahead, EOF, cancellation, timeout, close callbacks,
 duplex direction changes and interpreter cloning.
+
+## Record input, 2026-12-02
+
+Based on `5eac349bb3`, record tasks retain their unreturned prefix in an
+internal PerlIO layer. Literal separators use incremental prefix matching;
+paragraph and fixed-length scans retain their own cursor. Cancellation and
+timeout release the task claim without moving this data out of the stream.
+Ordinary reads consume the same buffer and reset its scanner. Duplication
+and interpreter cloning copy unread bytes into independent layer state.
+Fully consumed buffer storage is released rather than kept for the life
+of the handle.
+
+The record state is pinned across the enclosing native read attempt and its
+callback cleanup. A codec callback closing the handle cannot free that state
+while the record step examines the result. Downstream errors take precedence
+over EOF, including an EIO/EOF combination raised during the read callback.
+The generic XS::APItest fixture for that combination is separately committed
+as `fe6313bdd0`; it is marked suitable for a separate Perl5 port and has not
+been tested on blead.
+
+Binary record buffers permit raw/TLS takeover after retained input is fully
+consumed, while a nonempty prefix still blocks takeover. Text buffers retain
+the destination stack's encoding and CRLF behavior. The separator and fixed
+length are captured at request time. Completed records update the handle's
+line count; timeout progress remains zero because no record was delivered.
+
+The existing nonthreaded debug async/native scope passes, as does the
+threaded debug scope (58 files and 3,720 tests). Metadata checks pass after
+adding the new distribution files to Git and MANIFEST (2 files and 32,945
+tests). The fresh GCC ASan debug build passes the focused record suite with
+leak detection enabled and `PERL_DESTRUCT_LEVEL=2` from an untraced tmux shell.
+Its focused suite passes 67 assertions; the threaded run additionally executes
+the clone controls that the nonthreaded configurations skip. The facade POD
+check passes. These are subsystem results rather than full-core validation.
