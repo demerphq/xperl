@@ -136,7 +136,7 @@ package QueueFixture {
                 undef $active;
             }
             $queue->close;
-            XPerl::IO->close($writer);
+            XPerl::IO->close_now($writer);
         })->();
         my $input = (async sub () {
             await $read_gate;
@@ -157,7 +157,7 @@ package QueueFixture {
                 $tail_seen = 1;
                 $bytes .= $part;
             }
-            XPerl::IO->close($reader);
+            XPerl::IO->close_now($reader);
             return $bytes;
         })->();
 

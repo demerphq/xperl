@@ -367,6 +367,30 @@ _perlio_write(OutputStream stream, SV *payload, UV offset)
     RETVAL
 
 SV *
+_perlio_finish(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    PerlIO_nbio_result result;
+    int status;
+    if (io && (PerlIO_nbio_capabilities(IoIFP(io)) & PERLIO_NBIO_READ)
+        && (!PerlIOValid(IoOFP(io))
+            || !(PerlIOBase(IoOFP(io))->flags & PERLIO_F_CANWRITE))) {
+        Zero(&result, 1, PerlIO_nbio_result);
+        result.fd = -1;
+        status = PERLIO_NBIO_DONE;
+    }
+    else
+        status = PerlIO_nbio_finish(io ? IoOFP(io) : NULL, &result);
+    RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+#else
+    PERL_UNUSED_ARG(handle);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
 _perlio_flush(OutputStream stream)
   CODE:
 #ifdef USE_PERLIO

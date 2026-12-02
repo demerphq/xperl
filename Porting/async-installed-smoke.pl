@@ -83,8 +83,8 @@ my $main = async sub () {
     my $line = $buffered->read_until("\n", 2);
     is(await $scope->join, 'body', 'installed cleanup scope joins its flush');
     is(await $line, "queued\n", 'installed buffered input reads queued output');
-    XPerl::IO->close($reader);
-    XPerl::IO->close($writer);
+    XPerl::IO->close_now($reader);
+    XPerl::IO->close_now($writer);
 
     my ($file, $path) = tempfile(DIR => $scratch, UNLINK => 1);
     close $file or die $!;

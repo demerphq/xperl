@@ -45,7 +45,7 @@ sub fill ($writer) {
         'a small buffered write completes without a newline');
     is(run(XPerl::IO->read($reader, 1, 0)), 'x',
         'write completion drains the output buffer');
-    XPerl::IO->close($_) for ($writer, $reader);
+    XPerl::IO->close_now($_) for ($writer, $reader);
 }
 
 SKIP: {
@@ -62,7 +62,7 @@ SKIP: {
     is(run(XPerl::IO->write($local, 'X', 0)), 1, 'output resumes after read-ahead is consumed');
     sysread($peer, my $bytes, 16) == 1 or die $!;
     is($bytes, 'X', 'consumed input is never echoed into output');
-    XPerl::IO->close($_) for ($local, $peer);
+    XPerl::IO->close_now($_) for ($local, $peer);
 
     socketpair($local, $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
     IO::Handle::blocking($local, 0);
@@ -87,7 +87,7 @@ SKIP: {
         return await $read;
     };
     is(run($root->()), 'r', 'the read resumes after its pending output drains');
-    XPerl::IO->close($_) for ($local, $peer);
+    XPerl::IO->close_now($_) for ($local, $peer);
 }
 
 SKIP: {
@@ -99,7 +99,7 @@ SKIP: {
     ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
         'raw transport takeover rejects retained PerlIO data');
     is(run(XPerl::IO->read($local, 2, 0)), 'bc', 'a rejected takeover preserves the retained bytes');
-    XPerl::IO->close($_) for ($local, $peer);
+    XPerl::IO->close_now($_) for ($local, $peer);
 }
 
 SKIP: {
@@ -120,7 +120,7 @@ SKIP: {
         'the retained error fails a later read');
     is(XPerl::IO::_details(${^ERROR_OBJ})->{transferred}, 0,
         'the later failure does not count bytes already returned');
-    XPerl::IO->close($_) for ($writer, $reader);
+    XPerl::IO->close_now($_) for ($writer, $reader);
 }
 
 SKIP: {
@@ -137,7 +137,7 @@ SKIP: {
     ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
         'a deferred TLS upgrade rechecks read-ahead before taking ownership');
     is(run(XPerl::IO->read($local, 2, 0)), 'bc', 'rejected TLS takeover leaves the stream usable');
-    XPerl::IO->close($_) for ($local, $peer);
+    XPerl::IO->close_now($_) for ($local, $peer);
 }
 
 SKIP: {
@@ -157,7 +157,7 @@ SKIP: {
         return await $read;
     };
     is(run($root->()), $expected, 'the framing adapters honor their underlying encoding layers');
-    XPerl::IO->close($_) for ($output, $input);
+    XPerl::IO->close_now($_) for ($output, $input);
 }
 
 SKIP: {
@@ -178,14 +178,14 @@ SKIP: {
         is($receive->state, 'waiting', 'an encoded read suspends while a timer runs');
         is(await XPerl::IO->write_all($writer, $payload, 5), length($payload),
             'encoded write_all counts accepted internal UTF-8 bytes');
-        XPerl::IO->close($writer);
+        XPerl::IO->close_now($writer);
         return await $receive;
     };
     my $received = run($root->());
     ok($received eq $payload, 'encoded backpressure preserves the full byte stream');
     ok(!utf8::is_utf8($received), 'the public byte API returns internal UTF-8 as bytes');
     is(run(XPerl::IO->read($reader, 1, 0)), '', 'encoded EOF remains EOF');
-    XPerl::IO->close($reader);
+    XPerl::IO->close_now($reader);
 }
 
 for my $ending ('timeout', 'cancel') {
@@ -216,12 +216,12 @@ for my $ending ('timeout', 'cancel') {
         })->();
         is(await XPerl::IO->flush($writer, 2), undef,
             "$ending releases the writer claim for a resumable flush");
-        XPerl::IO->close($writer);
+        XPerl::IO->close_now($writer);
         return await $receive;
     };
     is(run($root->()), ('f' x $filled) . 'tail',
         "$ending retains accepted output without dropping or duplicating it");
-    XPerl::IO->close($reader);
+    XPerl::IO->close_now($reader);
 }
 
 {
@@ -238,7 +238,7 @@ for my $ending ('timeout', 'cancel') {
         return await XPerl::IO->read($reader, 1, 0);
     };
     is(run($root->()), 'x', 'the rejected operation leaves input unconsumed');
-    XPerl::IO->close($_) for ($writer, $reader);
+    XPerl::IO->close_now($_) for ($writer, $reader);
 }
 
 {
@@ -249,7 +249,7 @@ for my $ending ('timeout', 'cancel') {
         'a native buffered flush reports a broken pipe without terminating the process');
     is(XPerl::IO::_details(${^ERROR_OBJ})->{transferred}, 6,
         'the flush failure retains the accepted input count');
-    ok(!XPerl::IO->close($writer), 'guarded close safely reports its retained flush failure');
+    ok(!XPerl::IO->close_now($writer), 'guarded close safely reports its retained flush failure');
 }
 
 {
@@ -293,7 +293,7 @@ for my $ending ('timeout', 'cancel') {
         'the native writer yields to other tasks before completing');
     cmp_ok($observed, '<=', 8 * 65536, 'each native writer turn has bounded input progress');
     ok($received eq $payload, 'native fairness checkpoints preserve every byte');
-    XPerl::IO->close($_) for ($writer, $reader);
+    XPerl::IO->close_now($_) for ($writer, $reader);
 }
 
 alarm 0;

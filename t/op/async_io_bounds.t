@@ -44,7 +44,7 @@ my $payload = ("a\0" x 32768) . ("b\xff" x 32768);
         }
         is($bytes, substr($payload, 0, $count), 'later reads retain the complete suffix');
     }
-    XPerl::IO->close($_) for ($reader, $writer);
+    XPerl::IO->close_now($_) for ($reader, $writer);
 }
 
 SKIP: {
@@ -64,7 +64,7 @@ SKIP: {
         is($bytes, substr($payload, 0, $count), 'the guarded write reports its exact prefix');
     }
     else { fail('the guarded write reports its exact prefix') }
-    XPerl::IO->close($_) for ($reader, $writer);
+    XPerl::IO->close_now($_) for ($reader, $writer);
 }
 
 {
@@ -75,10 +75,10 @@ SKIP: {
     my $ok = eval { run(XPerl::IO->read($reader, 16 * 1024 * 1024, 0)); 1 };
     ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
         'a large request preserves zero-time would-block behavior');
-    XPerl::IO->close($writer);
+    XPerl::IO->close_now($writer);
     is(run(XPerl::IO->read($reader, 16 * 1024 * 1024, 1)), '',
         'a large request preserves EOF');
-    XPerl::IO->close($reader);
+    XPerl::IO->close_now($reader);
 }
 
 alarm 0;

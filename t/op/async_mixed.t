@@ -156,7 +156,7 @@ for my $round (1..2) {
         "mixed streams, workers, datagrams, child processes and cancellation complete in run $round");
     $client->close;
     $server->close;
-    XPerl::IO->close($_) for ($raw_client, $raw_server, $reader, $writer);
+    XPerl::IO->close_now($_) for ($raw_client, $raw_server, $reader, $writer);
     XPerl::IO::UDP->close($udp);
 }
 

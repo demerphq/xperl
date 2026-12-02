@@ -45,7 +45,7 @@ sub task_error ($task) {
     is("@events", 'timer hello', 'I/O and timers cooperate');
     is(run(XPerl::IO->read($r, 0)), '', 'a zero-length read is immediate');
     is(run(XPerl::IO->write($w, '')), 0, 'an empty write is immediate');
-    XPerl::IO->close($w);
+    XPerl::IO->close_now($w);
     is(run(XPerl::IO->read($r, 16)), '', 'EOF returns an empty byte string');
 }
 
@@ -119,7 +119,7 @@ sub task_error ($task) {
     my $root = async sub () {
         my $reader = XPerl::IO->read($r, 1);
         await XPerl::Task->delay(0);
-        XPerl::IO->close($r);
+        XPerl::IO->close_now($r);
         my $ok = eval { await $reader; 1 };
         ok(!$ok, 'closing a watched handle fails the pending read');
         like("$@", qr/closed/, 'close reaches the waiter as an exception');
@@ -185,7 +185,7 @@ sub task_error ($task) {
     my $error = task_error(XPerl::IO->write_all($w, 'b' x (1024 * 1024), 0.002));
     like("$error", qr/timed out/, 'a blocked write times out');
     ok(XPerl::IO::_details($error)->{transferred} > 0 && XPerl::IO::_details($error)->{transferred} < 1024 * 1024, 'timeout retains partial-write progress');
-    XPerl::IO->close($w);
+    XPerl::IO->close_now($w);
 }
 
 {
@@ -194,7 +194,7 @@ sub task_error ($task) {
     my $error = task_error(XPerl::IO->write($w, 'broken'));
     isa_ok($error, 'XPerl::Exception');
     ok(XPerl::IO::_details($error)->{errno}, 'a broken pipe fails the task without killing the process');
-    XPerl::IO->close($w);
+    XPerl::IO->close_now($w);
 }
 
 {
@@ -210,12 +210,12 @@ sub task_error ($task) {
         my $read = XPerl::IO->read($server, 4, 1);
         await XPerl::IO->write_all($client, 'ping', 1);
         is(await $read, 'ping', 'accepted socket participates in asynchronous I/O');
-        XPerl::IO->close($server);
-        XPerl::IO->close($client);
+        XPerl::IO->close_now($server);
+        XPerl::IO->close_now($client);
         return 1;
     };
     ok(run($root->()), 'socket exchange completes');
-    XPerl::IO->close($listener);
+    XPerl::IO->close_now($listener);
 }
 
 {
@@ -252,7 +252,7 @@ sub task_error ($task) {
             return $suffix;
         })->();
         is(await XPerl::IO->write($w, 'next'), 4, 'cancelled writer releases its direction');
-        XPerl::IO->close($w);
+        XPerl::IO->close_now($w);
         like(await $drain, qr/next\z/, 'retained buffered output precedes the next write');
         return 1;
     };
@@ -345,7 +345,7 @@ sub task_error ($task) {
         my $ok = eval { await XPerl::IO->read($io, 1, 0.002); 1 };
         ok(!$ok, 'an IO-slot alias shares the reader claim');
         like("$@", qr/Another reader/, 'the alias fails for a conflict, rather than timing out');
-        XPerl::IO->close($io);
+        XPerl::IO->close_now($io);
         $ok = eval { await $reader; 1 };
         ok(!$ok, 'close through the IO slot wakes a watcher registered through the glob');
         return 1;
@@ -363,7 +363,7 @@ delete $SIG{PIPE};
 my $ok = eval { run(XPerl::IO->write($w, 'x')); 1 };
 print !$ok && ref($@) && XPerl::IO::_details($@)->{errno} ? 'failed:' : 'wrong:',
     exists $SIG{PIPE} ? 'present' : 'absent';
-XPerl::IO->close($w);
+XPerl::IO->close_now($w);
 CHILD
 
 {
@@ -382,14 +382,14 @@ CHILD
     my $ok = eval { XPerl::IO->read($datagram, 1); 1 };
     ok(!$ok, 'datagram sockets are outside the stream API');
     open my $file, '<', 'op/async_io.t' or die $!;
-    $ok = eval { XPerl::IO->close($file); 1 };
+    $ok = eval { XPerl::IO->close_now($file); 1 };
     ok(!$ok && defined fileno($file), 'close validates the same handle contract as other operations');
 }
 
 {
     my ($r, $w) = pipe_pair();
     my $old = XPerl::IO->read($r, 1);
-    XPerl::IO->close($r);
+    XPerl::IO->close_now($r);
     my ($new_r, $new_w) = pipe_pair();
     open($r, '<&', $new_r) or die $!;
     syswrite($new_w, 'n');
@@ -525,7 +525,7 @@ print threads->create(sub {
     my $ok = eval { run(XPerl::IO->write($w, 'broken')); 1 };
     my $failed = !$ok && XPerl::IO::_diagnostic($@)
         && XPerl::IO::_details($@)->{errno} == EPIPE;
-    XPerl::IO->close($w);
+    XPerl::IO->close_now($w);
     return ($copied ? 'copied' : 'wrong')
         . ($cancelled ? ':cancelled' : ':wrong')
         . ($failed ? ':failed' : ':wrong');

@@ -64,8 +64,8 @@ sub exercise ($case) {
     defer {
         local $@;
         local ${^ERROR_OBJ};
-        eval { XPerl::IO->close($writer) if defined fileno($writer) };
-        eval { XPerl::IO->close($reader) if defined fileno($reader) };
+        eval { XPerl::IO->close_now($writer) if defined fileno($writer) };
+        eval { XPerl::IO->close_now($reader) if defined fileno($reader) };
     }
     my $prefix = '';
     if ($encoded) {
@@ -140,7 +140,7 @@ sub exercise ($case) {
             await XPerl::Task->delay(0);
             my $aborting = $abort && $round == 1;
             if ($aborting) {
-                XPerl::IO->close($writer);
+                XPerl::IO->close_now($writer);
                 $closed = 1;
                 ++$stats{aborts};
             }
@@ -177,8 +177,7 @@ sub exercise ($case) {
             await XPerl::Task->delay(0);
         }
         unless ($closed) {
-            await XPerl::IO->flush($writer, 5);
-            XPerl::IO->close($writer) or die 'close after drain failed';
+            await XPerl::IO->close($writer, 5);
             $closed = 1;
         }
         $paused = 0;
@@ -201,7 +200,7 @@ sub exercise ($case) {
     }
     $stats{accepted} += length($accepted);
     $stats{received} += length($received);
-    XPerl::IO->close($reader);
+    XPerl::IO->close_now($reader);
     record("case=$case encoded=$encoded socket=$socket abort=$abort complete");
 }
 

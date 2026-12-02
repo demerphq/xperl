@@ -1200,6 +1200,11 @@ C<PerlIO_nbio_finish> finalizes participating output layers in order and
 drains their output across retries. Layers opt in through
 C<PERLIO_NBIO_FINISH> without changing the function-table layout.
 
+C<XPerl::IO> adds C<finish> and C<close> tasks. A timed-out or
+cancelled output wait leaves the descriptor open for resumption.
+Starting finalization prevents new native
+writes; the final descriptor close remains synchronous.
+
 The experimental C<Perl_parse_nv> API converts a bounded numeric string and
 returns classification and range flags without warning.  Typed companions
 convert directly to C<float>, C<double>, C<long double>, or binary128 where
