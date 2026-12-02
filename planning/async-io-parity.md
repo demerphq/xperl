@@ -419,3 +419,25 @@ with installed XPerl v5.45.5. No installed interpreter was replaced and no
 CPAN layer compatibility trial is claimed. The CPAN survey remains the
 separate plan for extending the audited layer set. The closing report edit
 does not change the implementation exercised by the final checkpoint.
+
+## Integration into xperl/main, 2026-12-02
+
+The list-loop boundary fix and the database probe correction landed first,
+as `29307dc601` and `9c3a035755`. The probe commit message now names the
+`porting/utils.t` compile failure it fixes. The reviewed IO series was then
+rebased onto them and `xperl/main` fast-forwarded to `157b07a6fe`. History
+stays linear. The reviewed tip before the rebase is kept on
+`backup/nbio-reviewed-20261202`.
+
+The tree at `157b07a6fe` differs from the combined checkpoint `8c03a7984c`
+only in `AGENTS.md`, `CLAUDE.md` and this report. A fresh detached tree at
+`157b07a6fe` was configured with usethreads, DEBUGGING, GCC through the
+workspace ccache and `-O2 -g`. Its complete core and Porting run passed:
+3,751 files and 1,571,065 tests in 476 seconds, exit status zero. Logs,
+revision and exit status use the workspace tmp `main-integration-20261202`
+prefix. The guidance commits that followed change no code.
+
+The separate branches `xperl/fix-list-loop-boundaries`,
+`xperl/async-database-drivers` and `xperl/perlio-nonblocking-retry` keep
+their pre-landing commit IDs. The retry branch remains the reference for a
+Perl5 port of the retry correction.
