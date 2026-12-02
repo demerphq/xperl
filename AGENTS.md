@@ -33,10 +33,12 @@ asks for a different approach.
 - On XPerl branches, separate fixes to inherited Perl blead code from fixes
   to XPerl-specific changes. Keep generic fixes and portable tests in commits
   suitable for blead, without mixing in XPerl syntax, functionality, or API
-  adaptations. Mark those commits with `Blead-port: suitable` and explain
-  the upstream applicability. Testing on blead and resolving migration
-  conflicts can be a separate follow-up; the marker does not claim blead
-  validation. Do not add this marker to commits made directly on blead or
+  adaptations. Use `Blead-port: suitable` for corrections that can be
+  proposed as ordinary Perl5 patches. Use `Blead-port: proposal` for portable
+  interface work that needs upstream design agreement before a port.
+  Explain the upstream applicability. Testing on blead and resolving
+  migration conflicts can be a separate follow-up. Neither marker claims
+  blead validation. Do not add these markers to commits made on blead or
   a blead-based feature branch. Determine whether a branch is XPerl from its
   codebase, not the checkout directory or branch name.
 - Add or update tests for behavior changes, bug fixes, generated-file checks,
