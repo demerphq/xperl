@@ -143,6 +143,9 @@ for my $phase (qw(before after cancel fetch_throw)) {
         syswrite($writer, 'abcdef') == 6 or die $!;
         close $writer or die $!;
 
+        # The scheduler holds signals while it publishes, so a signal raised
+        # before the commit is delivered after it, like one raised after.
+        my $commits = $phase eq 'after' || $phase eq 'before';
         my ($boundary, $interrupt);
         {
             local $SIG{USR1} = sub { die $exception };
@@ -167,9 +170,9 @@ for my $phase (qw(before after cancel fetch_throw)) {
             };
             eval { XPerl::Task::_poll_io(1); 1 } or $interrupt = ${^ERROR_OBJ} // $@;
         }
-        is($boundary, $phase eq 'after' ? 'completed' : 'pending',
+        is($boundary, $commits ? 'completed' : 'pending',
             "$phase interruption observes the corresponding task state");
-        if ($phase eq 'after') {
+        if ($commits) {
             is(builtin::refaddr($interrupt), builtin::refaddr($exception),
                 'a caught signal after commit retains its exception');
             is(await $a, 'abc', 'committed input reaches the first suspended observer');
@@ -191,7 +194,7 @@ for my $phase (qw(before after cancel fetch_throw)) {
             "$phase publication retires the read deadline");
     };
     run($main->());
-    unless ($phase eq 'after') {
+    unless ($phase eq 'after' || $phase eq 'before') {
         is(run(XPerl::Task::Backend::Libuv::read_task($stream, 3)), 'abc',
             "$phase interruption leaves the prefix for a later run");
     }

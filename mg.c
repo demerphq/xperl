@@ -2815,6 +2815,12 @@ Perl_despatch_signals(pTHX)
     PERL_ARGS_ASSERT_DESPATCH_SIGNALS;
 
     int sig;
+
+    /* Code that must not be interrupted, such as the async scheduler while
+     * it updates its own state, holds signals. Leave them pending; the
+     * next check after the hold ends delivers them. */
+    if (UNLIKELY(PL_sig_hold))
+        return;
     PL_sig_pending = 0;
 
     for (sig = 1; sig < SIG_SIZE; sig++) {

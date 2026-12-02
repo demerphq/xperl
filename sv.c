@@ -17757,6 +17757,7 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
 
     PL_restartjmpenv	= proto_perl->Irestartjmpenv;
     PL_restartop	= proto_perl->Irestartop;
+    PL_sig_hold		= 0;	/* a new thread runs no critical section */
     PL_in_eval		= proto_perl->Iin_eval;
     PL_delaymagic	= proto_perl->Idelaymagic;
     PL_phase		= proto_perl->Iphase;

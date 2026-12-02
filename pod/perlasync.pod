@@ -355,6 +355,13 @@ canonical L<XPerl::Exception> in both cases. The example rethrows that
 exception to retain its diagnostics and original stack. See L<perlexcept>
 and L<XPerl::Task/EXECUTION> for exception delivery.
 
+A C<%SIG> handler interrupts a task body like any other code, so an
+exception it throws fails that task at the point it was interrupted. The
+scheduler's own work is never interrupted: a signal that arrives while
+it is updating tasks or waiting for events is held until that work is
+complete. A handler that runs while the driver is waiting, rather than
+inside a body, ends the run with its exception, which C<run> throws.
+
 =head1 OWNED TASK GROUPS
 
 A run may serve many requests. Each request may need its own tasks to

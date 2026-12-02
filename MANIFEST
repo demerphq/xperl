@@ -8285,6 +8285,7 @@ t/op/async_queues.t			Bounded task queues and ordered transport output
 t/op/async_races.t			Task race ownership and timeout cancellation policies
 t/op/async_references.t			Early async references and compiler callbacks
 t/op/async_rejection.t			Structured delivery of async task rejections
+t/op/async_signals.t			Async scheduler and Perl signal handlers
 t/op/async_task_race.t			Task race results, sharing and dependency cycles
 t/op/async_task_timeout.t		Task observer deadlines and borrowed input ownership
 t/op/async_threads.t			Async interpreter isolation
