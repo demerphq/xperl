@@ -20,6 +20,11 @@ F<lib/> and F<t/> directories.  Now thought to be largely superseded.
 
 Program to facilitate addition of new F<.pod> files to F<pod/>.
 
+=head2 F<async-database-probe.pl>
+
+Exercise local PostgreSQL and MySQL driver readiness with async tasks.
+Requires the optional database modules and explicit local credentials.
+
 =head2 F<async-dispatch-bench.pl>
 
 Use XBench to measure repeated pipe input alongside timers and runnable
