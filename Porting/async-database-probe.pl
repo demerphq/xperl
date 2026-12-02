@@ -1,12 +1,21 @@
 use v5.40;
 use async;
 no warnings 'experimental::builtin';
-use DBI;
-use DBD::Pg qw(PG_ASYNC);
-use DBD::mysql;
 use Time::HiRes qw(time);
 use Test::More;
 use JSON::PP;
+
+my @missing;
+for my $module (qw(DBI DBD::Pg DBD::mysql)) {
+    local $@;
+    local ${^ERROR_OBJ};
+    my $file = ($module =~ s{::}{/}gr) . '.pm';
+    push @missing, $module unless eval { require $file; 1 };
+}
+if (@missing) {
+    print STDERR "$0 requires unavailable modules: ", join(', ', @missing), "\n";
+    exit 2;
+}
 
 die "Set XPERL_PG_PASSWORD and XPERL_MYSQL_PASSWORD for local xperl_async databases\n"
     unless length($ENV{XPERL_PG_PASSWORD} // '')
@@ -49,7 +58,7 @@ for my $driver (qw(Pg mysql)) {
     my $fd = $driver eq 'Pg' ? $dbh->{pg_socket} : $dbh->mysql_fd;
     my $ready = $driver eq 'Pg' ? 'pg_ready' : 'mysql_async_ready';
     my $result = $driver eq 'Pg' ? 'pg_result' : 'mysql_async_result';
-    my $attrs = $driver eq 'Pg' ? {pg_async => PG_ASYNC} : {async => 1};
+    my $attrs = $driver eq 'Pg' ? {pg_async => DBD::Pg::PG_ASYNC()} : {async => 1};
     my $sql = $driver eq 'Pg'
         ? 'SELECT 7, pg_sleep(0.15)'
         : 'SELECT 7, SLEEP(0.15)';
