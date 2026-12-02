@@ -1,0 +1,295 @@
+# Nonblocking PerlIO
+
+Work branch: `xperl/nbio`, based on `xperl/main` at `154adb44de`.
+The separate worktree is `../nbio`; the main `../xperl` checkout is free
+for other work.
+
+## Closeout status
+
+The initial Unix byte/UTF-8 implementation is complete as an experimental
+interface. The runtime changes are separated into:
+
+- `fe1dbba9b6`: generic PerlIO retry safety and the native operation contract.
+  This commit is marked suitable for a separate Perl5 port; it has not been
+  validated on a Perl5 checkout.
+- `db558607da`: the XPerl task adapter, framing/queue integration and raw
+  transport takeover checks.
+
+Final review found no blocker within this supported scope. Header
+regeneration produces no changes, and the generated API assertion check
+passes. The debug, threaded, stress and sanitizer results below apply to
+the committed runtime code. The earlier complete-harness failures remain
+recorded; a complete core/Porting pass is not claimed.
+
+Character-oriented methods, resumable output finalization/close, additional
+layer and codec audits, and validation on other platforms are follow-up
+work. Unknown stacks remain explicitly unsupported rather than inheriting
+nonblocking eligibility.
+
+## Experimental native interface
+
+The scheduler stays outside PerlIO. Experimental C entry points now query
+stack capabilities and attempt bounded reads, writes, and flushes. Their
+results distinguish progress, waiting, EOF, completion, unsupported stacks,
+and permanent errors. A wait reports the descriptor and actual event mask;
+the adapter does not infer a direction from errno. Partial progress remains
+visible when an attempt also reports a permanent error.
+
+Layer classes opt in through an interpreter-owned registration keyed by
+their method-table address. The existing method-table layout is unchanged.
+Clones inherit independent registrations. Unknown layers remain unsupported,
+even if they copy a supported table or inherit its buffering helpers.
+
+The initial supported stacks use nonblocking Unix pipes or stream sockets,
+ordinary byte buffers, and qualified native UTF-8 codecs. Qualification
+checks the effective codec methods against references retained by that
+interpreter. Regular files, datagrams, blocking descriptors, unqualified
+codecs, and other layers are rejected before attempting IO.
+
+Run the prototype from the built worktree:
+
+```sh
+./perl -Ilib planning/probes/perlio-nbio.pl
+./perl -Ilib planning/probes/perlio-nbio.pl --async
+```
+
+It drives both ends of a nonblocking pipe through UTF-8 encoding layers.
+It attempts layered operations before waiting, tracks accepted input by
+byte offset, retries flushes, and closes the writer only after flushing.
+The returned input must match the original text's internal UTF-8 bytes.
+This is a restricted Unix pipe experiment, not a general async stream API.
+
+The `--async` mode connects thin XS bindings for this C API to XPerl's existing
+readiness tasks. A timer completes while an empty layered read is pending.
+The sender and receiver then suspend and resume independently under input
+and output backpressure. Their private readiness waits are cancelled if
+the owning operation unwinds. The default driver pumps both endpoints
+itself and uses `select` only when neither endpoint makes progress.
+
+## Audit findings
+
+The common Perl5 ancestor is `80a7e7220d9dcbd84cc4fe27a0a2868e6627f09c`.
+The buffering and encoding defects below are present there. Changes to
+those paths can be separated from future scheduler integration.
+
+| Area | Finding | First implementation |
+| --- | --- | --- |
+| `:unix` | Recognizes `EAGAIN`, but not a distinct `EWOULDBLOCK` | Treat both as temporary |
+| `PerlIOBuf_fill` | Sets a persistent error after would-block | Preserve retryability |
+| `PerlIOBuf_flush` | Discards unwritten bytes after a failed downstream write | Retain only the unaccepted suffix |
+| `PerlIOBuf_write` | Returns failure after accepting input into its buffer | Return the accepted input count |
+| `PerlIOBuf_flush` | Spins when a downstream write returns zero without an error | Report `EIO` and retain pending data |
+| Encoding input | Marks would-block as an error; line-based decoders can treat it as end of input | Return before decoding or finalizing on would-block |
+| Encoding output | Discards a short or failed write's encoded result | Own pending encoded bytes and their accepted offset |
+| Buffered input | Descriptor readiness does not include read-ahead | Attempt the operation before waiting |
+
+The encoder's pending output is distinct from its input buffer. Encoding
+may consume an input prefix while retaining an incomplete character.
+A downstream retry must send the saved encoded suffix, without encoding
+the consumed input again. Both queues remain bounded by the layer's
+existing buffer and the output of one encoding call, subject to the
+encoding implementation's own expansion and line-buffering behavior.
+
+The native operations deliberately use byte strings. With an encoding layer
+those are PerlIO's internal UTF-8 representation, not the descriptor's
+external encoding. A future character interface must settle character
+counts and offsets independently of these native byte counts.
+
+A UTF-16LE round trip preserves data but emits partial-character warnings
+when a decoder input buffer ends inside a UTF-16 character, including a
+split code unit or surrogate pair. Encode::Unicode's
+trailing-partial-unit path warns without checking `STOP_AT_PARTIAL`.
+That CPAN-owned decoder needs an upstream fix before advertising general
+nonblocking UTF-16 input support. The output regression independently
+checks UTF-8 input transcoded to UTF-16LE under backpressure.
+
+## Follow-up work
+
+The implementation does not establish that arbitrary layers support
+nonblocking operation. `XPerl::IO` uses the capability checks for layered
+reads, writes and flushes. Its raw operations and TLS takeover retain the
+byte-layer checks and reject pending PerlIO data rather than bypassing it.
+
+The native contract currently represents one descriptor with a read/write
+event mask. The shared duplex-stream regression demonstrates a read waiting
+for output progress. Multiple descriptors and external completion sources
+would require an extended contract. There is no Perl-level character
+interface yet. `XPerl::IO` exposes the native byte contract, including
+internal UTF-8 bytes for encoding stacks.
+
+Audit `:crlf`, `:stdio`, `:via`, scalar handles, pending layers, custom
+encoders, and stateful encodings before advertising support. Test decoder
+finalization at EOF, expansion limits, cancellation, failure after partial
+progress, and duplication before expanding support. Current regressions
+cover UTF-8 EOF fallback, interpreter cloning, recursive attempts, codec
+exceptions, warning handlers closing streams, and callbacks changing the
+descriptor to blocking mode. User callbacks still execute synchronously.
+The native ownership guard retains layer allocations through callback
+unwinding, and Unix IO rechecks nonblocking mode before each syscall.
+Duplication keeps the existing fresh-buffer behavior: pending encoded output
+and partial decoder input remain with the original stream. Drain output and
+avoid duplicating an incomplete input prefix; cloning registrations does not
+make an in-flight transform transferable.
+
+Close currently flushes and then closes even when flushing fails. It is
+not resumable. A future finish operation must distinguish finalizing a
+transform, draining its output, transport shutdown, and descriptor close.
+
+## Validation
+
+The new pipe regressions fail on the base interpreter, including persistent
+error flags, lost output, and unreported accepted input. The deterministic
+sink fixture exercises a successful prefix followed by would-block, a
+permanent error, or a zero-progress downstream write.
+
+Validation on 2026-12-01 uses base revision
+`154adb44de9908d84f9f888789dbe769e2a170cd` plus this patch series,
+on Linux x86_64 with GCC, `DEBUGGING`, and `-O2 -g`, without ithreads or
+multiplicity. The worktree was configured and built from clean products.
+`PerlIO::encoding` is now version 0.33.
+
+The focused command is:
+
+```sh
+TEST_JOBS=8 make -j8 test_harness TEST_FILES='io/*.t ../ext/PerlIO-encoding/t/*.t ../ext/PerlIO-via/t/*.t ../ext/XS-APItest/t/perlio_nbio.t ../ext/XS-APItest/t/perlio_nonblocking.t op/async_io*.t'
+```
+
+That I/O scope passes. The standalone driver and its `--async` mode each
+preserve 1,179,648 internal UTF-8 bytes. The async run suspends readers and
+writers independently and verifies that a timer runs while a layered read
+is pending. The native regression passes with `PERL_DESTRUCT_LEVEL=2` too.
+This is not a sanitizer or threaded validation result.
+
+The native API update passes the expanded IO scope above: 58 files and
+19,821 tests on the same nonthreaded DEBUGGING configuration. Both drivers
+use the explicit native wait results and preserve the same payload. The
+native API regression also passes with `PERL_DESTRUCT_LEVEL=2`.
+
+A separate clean build in `../tmp/nbio-threads-debug` uses the same base
+and patch with `DEBUGGING`, `-O2 -g`, and `-Dusethreads` (including
+multiplicity). On 2026-12-01 its focused encoding, via, native API,
+nonblocking, PerlIO, and signal IO scope passes: 10 files and 193 tests.
+That includes independent capability-registration replacement in a clone
+and native UTF-8 decoding using cloned qualification references. This is
+subsystem validation, not a complete threaded harness or sanitizer result.
+
+A complete harness run finished with failures in `porting/utils.t`,
+`porting/cmp_version.t`, `porting/readme.t`, and `op/defer.t`. The version
+check ran before the encoding version bump. The utility checks report a
+missing optional database driver and a missing index entry for the existing
+database probe. The defer test reports a context-stack assertion outside
+the paths changed here. Those failures do not establish an I/O failure,
+and the complete harness is not claimed to pass. Further utility checks
+were stopped to keep this work focused on PerlIO.
+
+Independent review covered partial-progress accounting, queue ownership,
+signal-driven close, recursive draining, and propagation of permanent
+downstream flush errors. The resulting regressions include stacked byte
+buffers, a controlled encoded prefix ending inside a UTF-16 code unit,
+recursive flush attempts, and encoded output closed by a signal handler.
+
+## Task adapter integration
+
+`XPerl::IO` 0.02 now uses private native bindings in `XPerl::IO::Worker`
+for supported Unix stream operations. No worker thread is started for these
+calls. Native results supply the actual readiness mask. Buffered input is
+attempted before waiting; successful writes drain pending output. The new
+`flush` task resumes output retained after timeout or cancellation. Error
+progress counts include accepted input retained in layer buffers. Reads
+deliver consumed data before surfacing a retained permanent stream error.
+
+The byte contract is unchanged: encoding stacks accept and return internal
+UTF-8 byte strings, not Perl character strings. BufferedReader and
+QueuedWriter use the same path. Their application buffers are separate from
+storage owned by the underlying PerlIO layers. Unknown stacks remain
+unsupported. Legacy builds without the native adapter keep the previous
+raw byte transport.
+
+Shared duplex buffers with unread input or an incomplete decoder prefix
+withhold write capability. Switching such a buffer to output previously
+overwrote input on unseekable transports. The native write helper rejects
+the switch defensively. Raw transport takeover rejects retained input or
+output, including a TLS task created before a later plaintext read. TLS
+rechecks at task execution and native adoption. Explicit close uses SIGPIPE
+protection; implicit destruction follows ordinary synchronous PerlIO rules.
+
+The generic retry and capability changes remain separable from the
+XPerl-specific task adapter and its diagnostics.
+
+Validation on 2026-12-01 uses the same base plus this patch series in
+both DEBUGGING configurations described above. The expanded scope is:
+
+```sh
+TEST_JOBS=8 make -j8 test_harness TEST_FILES='op/async*.t io/*.t ../ext/PerlIO-encoding/t/*.t ../ext/PerlIO-via/t/*.t ../ext/XS-APItest/t/perlio_nbio.t ../ext/XS-APItest/t/perlio_nonblocking.t'
+```
+
+This passes 106 files with 23,062 tests without threads and 23,083 tests
+with threads and multiplicity. Coverage includes UTF-8 backpressure,
+buffered read-ahead, retained output after timeout and cancellation,
+partial read errors, continuously writable stream fairness, duplex
+direction switches, TLS takeover timing, framing and queued adapters,
+and the existing TLS, UDP, disk, DNS and event-backend tests. No complete
+core/Porting or sanitizer pass is claimed for this integration step.
+
+## Lifecycle stress driver
+
+`planning/probes/perlio-nbio-stress.pl` selects randomized operations using
+a numeric seed. OS readiness and scheduling can still vary. It varies native
+byte chunks over pipes and socket pairs,
+with raw or UTF-8 layers. Each case probes read timeout and cancellation,
+then exercises output backpressure, write timeout, cancellation, short writes,
+flush recovery and EOF. Selected raw cases explicitly close a blocked writer
+and permit its buffered suffix to be discarded.
+
+The oracle observes native accepted-input counts through the private binding
+without changing its results. This lets the test resume the exact suffix
+after cancellation; the public cancellation API does not expose that offset.
+Completed streams must equal the entire accepted input, including a known
+prefill. Abandoned streams must retain that prefill and be exact prefixes
+of the accepted input. Closing the writer may discard its buffered suffix,
+but cannot discard bytes already accepted by the kernel.
+The driver checks readiness cleanup and prints its seed, case and recent
+operations on failure. Byte totals received include the prefill.
+
+Run it from a built tree:
+
+```sh
+./perl -Ilib planning/probes/perlio-nbio-stress.pl 1 2000
+./perl -Ilib planning/probes/perlio-nbio-stress.pl 3735928559 2000
+PERL_DESTRUCT_LEVEL=2 ./perl -Ilib planning/probes/perlio-nbio-stress.pl 42 3000
+```
+
+On 2026-12-01 the first two runs pass in the nonthreaded DEBUGGING build.
+The final run passes in the threaded DEBUGGING build with full destruction
+checks. These runs exercise stream integrity and lifecycle transitions;
+they do not establish application-protocol recovery after cancellation.
+
+The documentation audit updated `perlasync`, the module manuals and the
+native result contract. It distinguishes top-layer progress from lower-layer
+work, currently encodable output from unfinished character prefixes, timeout
+recovery from unknown cancellation offsets, and native SIGPIPE protection
+from the raw socket path. Targeted POD syntax checks pass.
+
+## Sanitizer checkpoint
+
+The isolated `../tmp/nbio-asan-debug` build uses the same base and patch,
+GCC AddressSanitizer, `DEBUGGING`, ithreads/multiplicity, system malloc and
+`-g -O1`. Configure and compilation used `ASAN_OPTIONS=detect_leaks=0`,
+`-Accflags=-fsanitize=address` and `-Aldflags=-fsanitize=address`.
+The build is retained for follow-up runs.
+
+On 2026-12-01, with `PERL_DESTRUCT_LEVEL=2` and
+`ASAN_OPTIONS=detect_leaks=0:abort_on_error=1`, the focused native API,
+nonblocking, encoding, PerlIO, signal IO, layered task IO, framed reader,
+queued writer and fairness scope passes: 13 files and 431 tests.
+The stress driver also passes seed `314159265` with 1,000 cases under
+the same settings. No AddressSanitizer report was emitted.
+
+Separate LeakSanitizer runs use
+`ASAN_OPTIONS=detect_leaks=1:abort_on_error=1` and
+`PERL_DESTRUCT_LEVEL=2` from an ordinary tmux shell. The instrumented
+interpreter reports `TracerPid: 0`. A minimal interpreter baseline,
+`ext/XS-APItest/t/perlio_nbio.t` (including callback close, exceptions and
+cloning), and stress seed `271828182` with 500 cases all exit successfully
+without sanitizer reports. These are focused results, not a complete
+sanitized harness or evidence of portability beyond this Linux build.
