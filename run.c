@@ -3840,6 +3840,35 @@ Perl_generator_is_running(pTHX_ SV *generator_sv)
             || generator->state == PERL_GENERATOR_YIELDED);
 }
 
+/* The initial arguments are read once, when the body starts, but they are
+ * kept so that @_ does not alias freed values: without PERL_RC_STACK the
+ * argument stack does not own them. Holding them for the life of a suspended
+ * execution would also keep every argument alive, including an object
+ * that owns the task, which then forms a cycle. At the first suspension, let
+ * each frame's @_ own its elements and release the arguments. */
+static void
+S_generator_release_initial_args(pTHX_ PERL_GENERATOR *generator)
+{
+    AV * const args = generator->initial_args;
+    I32 i;
+
+    for (i = 0; i <= cxstack_ix; i++) {
+        const PERL_CONTEXT * const cx = &cxstack[i];
+        PAD *pad;
+        AV *defav;
+
+        if (CxTYPE(cx) != CXt_SUB || !CxHASARGS(cx))
+            continue;
+        pad = PadlistARRAY(CvPADLIST(cx->blk_sub.cv))[cx->blk_sub.olddepth + 1];
+        defav = MUTABLE_AV(PadARRAY(pad)[0]);
+        if (defav && AvREIFY(defav))
+            av_reify(defav);
+    }
+
+    generator->initial_args = NULL;
+    SvREFCNT_dec((SV *)args);
+}
+
 static int
 S_generator_boundary(pTHX_ OP *nextop, void *data)
 {
@@ -3872,6 +3901,8 @@ S_generator_boundary(pTHX_ OP *nextop, void *data)
         SvREFCNT_dec((SV *)generator->result);
         generator->result = result;
     }
+    else if (generator->initial_args)
+        S_generator_release_initial_args(aTHX_ generator);
     S_generator_park_pads(aTHX_ generator);
     process_state_save(&generator->process);
     generator->captured = TRUE;
