@@ -32933,6 +32933,44 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator"
         },
+        "ERROR_JSON_BACKEND_OPTION" => {
+          "number" => 2849,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_JSON_BACKEND_OPTION",
+          "macro" => "PERL_APPEND_ERROR_JSON_BACKEND_OPTION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "XPerl::JSON: %{option} needs the %{backend} backend"
+            },
+            "args" => [
+              {
+                "name" => "option",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "backend",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Unsupported::Feature"
+        },
         "ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT" => {
           "number" => 1084,
           "severity" => "FATAL_ERROR",

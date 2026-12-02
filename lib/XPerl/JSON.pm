@@ -23,6 +23,25 @@ our @EXPORT_OK = qw(true false is_bool);
 
 my $backend_is_bool = $ISA[0]->can('is_bool');
 
+# The JSON::PP fallback covers the options the two backends share. Enabling
+# an option only Cpanel::JSON::XS has would silently change the output, so
+# it fails instead. Turning one off, and reading it, are harmless.
+if ($ISA[0] eq 'JSON::PP') {
+    for my $option (qw(allow_stringify binary dupkeys_as_arrayref
+                       require_types stringify_infnan type_all_string)) {
+        no strict 'refs';
+
+        *$option = sub ($self, $enable = 1) {
+            die XPerl::Exception->_from_code('ERROR_JSON_BACKEND_OPTION',
+                option => $option, backend => 'Cpanel::JSON::XS')
+                if $enable;
+            return $self;
+        };
+
+        *{"get_$option"} = sub ($self) { return $option eq 'stringify_infnan' ? 0 : '' };
+    }
+}
+
 sub encode_json ($value) {
     state $json = __PACKAGE__->new->utf8;
     return $json->encode($value);
@@ -74,10 +93,19 @@ as C<utf8>, C<canonical>, C<pretty>, C<allow_nonref>, C<max_depth> and
 C<max_size>. Use C<encode> and C<decode> to convert values. You can subclass
 XPerl::JSON.
 
-The backends share the usual JSON object interface, but their extensions,
-error messages and handling of some edge cases differ. Consult their
-documentation before using backend-specific methods. XPerl::JSON does not
-translate backend errors.
+The bundled copies of the two backends are patched to behave alike for
+the options they share. They give the same values and the same error
+messages and offsets, reject duplicate object keys unless
+C<allow_dupkeys> or C<relaxed> is set, and in relaxed mode accept C<#>,
+C<//> and C</* */> comments. Integral floating point values encode with a
+fraction, such as C<3.0>, and infinities and NaN encode as C<null>.
+
+The JSON::PP fallback supports only those shared options. Enabling one of
+the options only Cpanel::JSON::XS provides (C<allow_stringify>, C<binary>,
+C<dupkeys_as_arrayref>, C<require_types>, C<stringify_infnan> and
+C<type_all_string>) fails with an C<ERROR_JSON_BACKEND_OPTION> diagnostic.
+Decoding errors are the backends' own message strings. XPerl::JSON does
+not translate them.
 
 By default, object methods read and write character strings. Enable C<utf8>
 to read and write UTF-8 bytes. Both backends accept top-level scalar values

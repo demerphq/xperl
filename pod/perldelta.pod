@@ -616,6 +616,8 @@ release manager will have to investigate the situation carefully.)
 L<XPerl::JSON> provides JSON encoding and decoding with L<Cpanel::JSON::XS>
 when available and L<JSON::PP> as a fallback. It supports the common object
 interface and exports UTF-8 C<encode_json> and C<decode_json> functions.
+Both backends give the same results and errors for the shared options, and
+the JSON::PP fallback rejects options only Cpanel::JSON::XS provides.
 
 =item *
 
@@ -985,6 +987,14 @@ and L</New Warnings>
 =head3 New Errors
 
 =over 4
+
+=item *
+
+XPerl::JSON: %s needs the %s backend
+
+C<ERROR_JSON_BACKEND_OPTION> is raised when code enables an option only
+L<Cpanel::JSON::XS> provides while L<XPerl::JSON> is using its JSON::PP
+fallback.
 
 =item *
 
