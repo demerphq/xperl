@@ -37,7 +37,7 @@ sub endpoints ($kind) {
     };
     my $reader = run($root->());
     binmode($writer, ':raw:pop') or die $!;
-    XPerl::IO->close($listener);
+    XPerl::IO->close_now($listener);
     return ($reader, $writer);
 }
 
@@ -51,14 +51,14 @@ for my $kind (qw(pipe TCP)) {
     my $ok = eval { run(XPerl::IO->read($reader, 1, 0)); 1 };
     ok(!$ok && XPerl::IO::_diagnostic($@)->code eq 'ERROR_ASYNC_IO_TIMEOUT',
         "$kind empty zero-time read reports a timeout");
-    XPerl::IO->close($_) for ($reader, $writer);
+    XPerl::IO->close_now($_) for ($reader, $writer);
 
     ($reader, $writer) = endpoints($kind);
     my $payload = '01234567' x (512 * 1024);
     my $count = run(XPerl::IO->write($writer, $payload, 0));
     ok($count > 0 && $count < length($payload),
         "$kind write succeeds with a short count under backpressure");
-    XPerl::IO->close($writer);
+    XPerl::IO->close_now($writer);
     my $received = '';
     while (1) {
         my $part = run(XPerl::IO->read($reader, 65536, 2));
@@ -67,7 +67,7 @@ for my $kind (qw(pipe TCP)) {
     }
     is($received, substr($payload, 0, $count),
         "$kind short write delivers exactly its reported prefix");
-    XPerl::IO->close($reader);
+    XPerl::IO->close_now($reader);
 
     ($reader, $writer) = endpoints($kind);
     # Fill without a reader. TCP acknowledgments can briefly free more send
@@ -84,8 +84,8 @@ for my $kind (qw(pipe TCP)) {
         "$kind blocked zero-time write reports a timeout");
     is($timeout ? XPerl::IO::_diagnostic($timeout)->transferred : undef, 0,
         "$kind blocked write reports no progress in that call");
-    XPerl::IO->close($writer);
-    XPerl::IO->close($reader);
+    XPerl::IO->close_now($writer);
+    XPerl::IO->close_now($reader);
 }
 
 {
@@ -99,10 +99,10 @@ for my $kind (qw(pipe TCP)) {
         return await $read;
     };
     is(run($root->()), 'next', 'accepted socket can park and read in a later run');
-    XPerl::IO->close($server);
+    XPerl::IO->close_now($server);
     is(run(XPerl::IO->read($client, 1, 2)), '',
         'closing the accepted socket delivers EOF in another run');
-    XPerl::IO->close($client);
+    XPerl::IO->close_now($client);
 }
 
 alarm 0;
