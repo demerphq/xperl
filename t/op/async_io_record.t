@@ -12,6 +12,7 @@ use v5.40;
 use async;
 use XPerl::Async::IO;
 use IO::Handle ();
+use Errno qw(EAGAIN EWOULDBLOCK);
 no warnings 'experimental::builtin';
 skip_all('requires native PerlIO bindings') unless XPerl::Async::IO::_perlio_available();
 alarm 60;
@@ -196,15 +197,128 @@ SKIP: {
 
 SKIP: {
     skip('requires XS::APItest', 2) unless eval { require XS::APItest; 1 };
-    my ($reader, $writer) = endpoints(':raw');
-    XS::APItest::perlio_nbio_error_layer($reader);
     for my $operation ('readline', 'slurp') {
+        my ($reader, $writer) = endpoints(':raw');
+        XS::APItest::perlio_nbio_error_layer($reader);
         my $ok = eval { run(XPerl::Async::IO->$operation($reader, 0)); 1 };
         ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE',
                 operation => $operation, errno => Errno::EIO()),
             "$operation preserves downstream EIO instead of returning EOF");
+        XPerl::Async::IO->close_now($_) for ($reader, $writer);
     }
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    run(XPerl::Async::IO->say($writer, ["\x{20ac}"], 1));
+    is(XPerl::Async::IO->fileno($reader), CORE::fileno($reader), 'fileno is an immediate descriptor query');
+    is(run(XPerl::Async::IO->eof($reader, 1)), 0, 'eof sees buffered logical input');
+    is(run(XPerl::Async::IO->eof($reader, 1)), 0, 'repeated eof does not consume input');
+    is(IO::Handle::input_line_number($reader), 0, 'eof does not advance the line count');
+    is(run(XPerl::Async::IO->readline($reader, 1)), "\x{20ac}\n", 'record input sees the prefix inspected by eof');
+    my $ok = eval { run(XPerl::Async::IO->eof($reader, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT', operation => 'eof'),
+        'eof waits for logical data or EOF, not readiness alone');
+    run(XPerl::Async::IO->close($writer, 1));
+    is(run(XPerl::Async::IO->eof($reader, 1)), 1, 'eof reports the closed input stream');
+    run(XPerl::Async::IO->close($reader, 1));
+    is(XPerl::Async::IO->fileno($reader), undef, 'fileno returns undef on a closed handle');
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    run(XPerl::Async::IO->write_all($writer, "\xe2\x82\xac\n", 1));
+    is(run(XPerl::Async::IO->eof($reader, 1)), 0, 'a binary eof probe retains byte read-ahead');
+    is(run(XPerl::Async::IO->binmode($reader, ':encoding(UTF-8)', 1)), 1,
+        'binmode applies a text layer to an idle input handle');
+    is(run(XPerl::Async::IO->readline($reader, 1)), "\x{20ac}\n",
+        'binmode preserves retained byte input beneath the new decoder');
+    is(run(XPerl::Async::IO->binmode($writer, ':encoding(UTF-8)', 1)), 1,
+        'binmode applies a text layer to an idle output handle');
+    run(XPerl::Async::IO->say($writer, ["\x{10000}"], 1));
+    is(run(XPerl::Async::IO->readline($reader, 1)), "\x{10000}\n",
+        'output after binmode follows the new encoding');
     XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    my $root = async sub () {
+        my $request = XPerl::Async::IO->read($reader, 1, 5);
+        await XPerl::Task->delay(0);
+        my $ok = eval { await XPerl::Async::IO->binmode($reader, ':encoding(UTF-8)', 1); 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE', operation => 'binmode'),
+            'binmode rejects a handle with an active reader');
+        $request->cancel;
+        eval { await $request };
+        is(await XPerl::Async::IO->binmode($reader, ':encoding(UTF-8)', 1), 1,
+            'binmode succeeds after reader cancellation releases ownership');
+    };
+    run($root->());
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    IO::Handle::blocking($writer, 0);
+    1 while defined syswrite($writer, 'p' x 4096);
+    die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+    eval { run(XPerl::Async::IO->write_all($writer, 'x' x 100000, 0)) };
+    my $root = async sub () {
+        my $change = XPerl::Async::IO->binmode($writer, ':encoding(UTF-8)', 5);
+        await XPerl::Task->delay(0);
+        is($change->state, 'waiting', 'binmode waits while old output drains');
+        $change->cancel;
+        my $ok = eval { await $change; 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED'),
+            'a waiting binmode can be cancelled');
+        ok(!grep($_ eq 'encoding', PerlIO::get_layers($writer)),
+            'cancelling the drain leaves the old layer configuration');
+    };
+    run($root->());
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    run(XPerl::Async::IO->say($writer, ['x'], 1));
+    is(run(XPerl::Async::IO->readline($reader, 1)), "x\n", 'record buffering precedes ordinary EOF');
+    run(XPerl::Async::IO->close($writer, 1));
+    is(CORE::getc($reader), undef, 'ordinary getc observes EOF after the buffered record');
+    is(run(XPerl::Async::IO->slurp($reader, 1)), undef,
+        'slurp preserves an EOF already observed by ordinary input');
+    XPerl::Async::IO->close_now($reader);
+}
+
+for my $probe ('async', 'sync') {
+    my ($reader, $writer) = endpoints();
+    run(XPerl::Async::IO->close($writer, 1));
+    ok($probe eq 'async' ? run(XPerl::Async::IO->eof($reader, 1)) : CORE::eof($reader),
+        "$probe EOF sees an initially empty stream");
+    is(run(XPerl::Async::IO->slurp($reader, 1)), '',
+        "$probe EOF inspection preserves the first empty slurp");
+    is(run(XPerl::Async::IO->slurp($reader, 1)), undef,
+        "$probe EOF inspection does not repeat the empty slurp");
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    run(XPerl::Async::IO->say($writer, ['x'], 1));
+    run(XPerl::Async::IO->close($writer, 1));
+    is(CORE::readline($reader), "x\n", 'ordinary input completes a record first');
+    is(run(XPerl::Async::IO->slurp($reader, 1)), undef,
+        'async slurp preserves the ordinary handle record state');
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    run(XPerl::Async::IO->close($writer, 1));
+    is(run(XPerl::Async::IO->slurp($reader, 1)), '', 'async input completes the empty slurp first');
+    local $/ = undef;
+    is(CORE::readline($reader), undef, 'ordinary slurp sees the async handle record state');
+    XPerl::Async::IO->close_now($reader);
 }
 
 alarm 0;

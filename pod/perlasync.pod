@@ -569,7 +569,8 @@ task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
 =item Socket and pipe I/O
 
 L<XPerl::Async::IO> provides C<accept>, C<connect>, C<read>, C<write>,
-C<write_all>, C<flush>, C<finish> and C<close>. A read or write can be
+C<write_all>, C<getc>, C<readline>, C<slurp>, C<print>, C<say>, C<flush>,
+C<finish> and C<close>. A read or write can be
 short. For a positive read length,
 an empty string indicates end of input. C<write_all> writes an
 entire string. The application defines message boundaries.
@@ -591,8 +592,8 @@ C<flush> can drain that output without closing the stream. Timeout progress
 counts include buffered input accepted by the writer; cancellation does not
 report an accepted offset. Do not replay a possibly accepted prefix.
 The owner can close an abandoned handle with
-C<XPerl::Async::IO-E<gt>close_now($handle)>. Close is synchronous and is not resumable.
-Use C<close> for graceful output finalization and draining before
+C<XPerl::Async::IO-E<gt>close_now($handle)>. This immediate cleanup call is
+synchronous and is not resumable. Await C<close> for graceful output finalization and draining before
 the descriptor closes. It owns both directions and leaves the handle open
 if its output wait is cancelled or times out. Once finalization has started,
 new native writes are prohibited. Retry finish or graceful close instead.
