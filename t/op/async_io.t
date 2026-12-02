@@ -185,6 +185,7 @@ sub task_error ($task) {
     my $error = task_error(XPerl::IO->write_all($w, 'b' x (1024 * 1024), 0.002));
     like("$error", qr/timed out/, 'a blocked write times out');
     ok(XPerl::IO::_details($error)->{transferred} > 0 && XPerl::IO::_details($error)->{transferred} < 1024 * 1024, 'timeout retains partial-write progress');
+    XPerl::IO->close($w);
 }
 
 {
@@ -193,6 +194,7 @@ sub task_error ($task) {
     my $error = task_error(XPerl::IO->write($w, 'broken'));
     isa_ok($error, 'XPerl::Exception');
     ok(XPerl::IO::_details($error)->{errno}, 'a broken pipe fails the task without killing the process');
+    XPerl::IO->close($w);
 }
 
 {
@@ -242,7 +244,16 @@ sub task_error ($task) {
         is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0, 'cancelling a blocked writer removes its watch');
         my $prefix = await XPerl::IO->read($r, 1024 * 1024);
         ok(length($prefix) > 0, 'cancellation does not undo a written prefix');
+        my $drain = (async sub () {
+            my $suffix = '';
+            while (length(my $part = await XPerl::IO->read($r, 65536))) {
+                $suffix .= $part;
+            }
+            return $suffix;
+        })->();
         is(await XPerl::IO->write($w, 'next'), 4, 'cancelled writer releases its direction');
+        XPerl::IO->close($w);
+        like(await $drain, qr/next\z/, 'retained buffered output precedes the next write');
         return 1;
     };
     ok(run($root->()), 'write cancellation completes cleanly');
@@ -352,6 +363,7 @@ delete $SIG{PIPE};
 my $ok = eval { run(XPerl::IO->write($w, 'x')); 1 };
 print !$ok && ref($@) && XPerl::IO::_details($@)->{errno} ? 'failed:' : 'wrong:',
     exists $SIG{PIPE} ? 'present' : 'absent';
+XPerl::IO->close($w);
 CHILD
 
 {
@@ -442,6 +454,7 @@ no warnings 'redefine';
 $SIG{PIPE} = 'DEFAULT';
 POSIX::sigprocmask(SIG_UNBLOCK, POSIX::SigSet->new(SIGPIPE));
 my $failure = bless {}, 'WriteFailure';
+*XPerl::IO::_perlio_available = sub { 0 };
 *XPerl::IO::_errno = sub { die $failure };
 pipe(my $r, my $w) or die $!;
 close $r;
@@ -510,9 +523,12 @@ print threads->create(sub {
     my $cancelled = run(abandon($w));
     close $r;
     my $ok = eval { run(XPerl::IO->write($w, 'broken')); 1 };
+    my $failed = !$ok && XPerl::IO::_diagnostic($@)
+        && XPerl::IO::_details($@)->{errno} == EPIPE;
+    XPerl::IO->close($w);
     return ($copied ? 'copied' : 'wrong')
         . ($cancelled ? ':cancelled' : ':wrong')
-        . (!$ok && XPerl::IO::_diagnostic($@) && XPerl::IO::_details($@)->{errno} == EPIPE ? ':failed' : ':wrong');
+        . ($failed ? ':failed' : ':wrong');
 })->join;
 alarm 0;
 CHILD
@@ -528,6 +544,8 @@ use XPerl::IO;
 use threads;
 use Socket qw(AF_UNIX SOCK_STREAM);
 no warnings 'experimental::builtin';
+no warnings 'redefine';
+*XPerl::IO::_perlio_available = sub { 0 };
 print threads->create(sub {
     socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, 0) or die $!;
     run(XPerl::IO->write($a, 'x'));

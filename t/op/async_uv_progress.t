@@ -59,10 +59,11 @@ sub through_eof ($reader) {
     return $received;
 }
 
-# The old adapter is the compatibility oracle: its timeout count must match
+# The unbuffered adapter is the oracle: its timeout count must match
 # the complete kernel-delivered prefix, rather than a single available read.
 for my $kind (qw(pipe tcp local)) {
     my ($reader, $writer) = endpoints($kind);
+    binmode($writer, ':raw:pop') or die $!;
     my $ok = eval { run(XPerl::IO->write_all($writer, $payload, .002)); 1 };
     my $error = $@;
     ok(!$ok && XPerl::IO::_diagnostic($error), "$kind baseline write times out");

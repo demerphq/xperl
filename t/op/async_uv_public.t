@@ -123,6 +123,7 @@ PERL
     $reader->blocking(0);
     $writer->blocking(0);
     my $block = 'x' x 65536;
+    binmode($writer, ':raw:pop') or die $!;
     1 while defined CORE::syswrite($writer, $block);
     die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
     my $root = async sub () {
@@ -174,6 +175,7 @@ PERL
     is(XPerl::IO::_details($failure)->{errno}, EPIPE, 'a broken pipe retains the actual errno');
     ok(XPerl::IO::_details($failure)->{transferred} > 0,
         'a broken pipe retains progress from before the failure');
+    XPerl::IO->close($writer);
 }
 
 SKIP: {
@@ -396,6 +398,7 @@ for my $operation (qw(read readable)) {
 {
     pipe(my $reader, my $writer) or die $!;
     my $id;
+    binmode($writer, ':raw:pop') or die $!;
     my $watch = \&XPerl::Task::Backend::Libuv::_watch;
     local *XPerl::Task::Backend::Libuv::_watch = sub (@arguments) {
         $id = $arguments[0];

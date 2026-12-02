@@ -1,0 +1,300 @@
+#!./perl
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    require Config;
+    skip_all_without_dynamic_extension('IO');
+    skip_all_without_dynamic_extension('Time::HiRes');
+    skip_all_without_dynamic_extension('B');
+    skip_all('requires Unix nonblocking PerlIO')
+        if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
+}
+use v5.40;
+use async;
+use XPerl::IO;
+use Errno qw(EAGAIN EWOULDBLOCK);
+use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
+no warnings 'experimental::builtin';
+skip_all('requires native PerlIO bindings') unless XPerl::IO::_perlio_available();
+alarm 30;
+
+sub endpoints () {
+    pipe(my $reader, my $writer) or die $!;
+    return ($reader, $writer);
+}
+
+sub fill ($writer) {
+    IO::Handle::blocking($writer, 0);
+    my $length = 0;
+    while (defined(my $count = syswrite($writer, 'f' x 4096))) {
+        $length += $count;
+    }
+    die "fill: $!" unless $! == EAGAIN || $! == EWOULDBLOCK;
+    return $length;
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    syswrite($writer, 'abc') == 3 or die $!;
+    CORE::read($reader, my $first, 1) == 1 or die $!;
+    is($first, 'a', 'synchronous input primes PerlIO read-ahead');
+    is(run(XPerl::IO->read($reader, 2, 0)), 'bc',
+        'async read consumes buffered input before polling the descriptor');
+    is(run(XPerl::IO->write($writer, 'x', 0)), 1,
+        'a small buffered write completes without a newline');
+    is(run(XPerl::IO->read($reader, 1, 0)), 'x',
+        'write completion drains the output buffer');
+    XPerl::IO->close($_) for ($writer, $reader);
+}
+
+SKIP: {
+    skip('requires Unix socketpair and the APItest duplex fixture', 7)
+        unless $Config::Config{d_sockpair} && eval { require XS::APItest; 1 };
+    socketpair(my $local, my $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+    $local = XS::APItest::perlio_duplex($local);
+    syswrite($peer, 'abc') == 3 or die $!;
+    is(run(XPerl::IO->read($local, 1, 0)), 'a', 'a shared duplex stream retains read-ahead');
+    my $ok = eval { run(XPerl::IO->write($local, 'X', 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+        'a shared read buffer cannot be reused for output while input remains');
+    is(run(XPerl::IO->read($local, 2, 0)), 'bc', 'the rejected switch preserves unread input');
+    is(run(XPerl::IO->write($local, 'X', 0)), 1, 'output resumes after read-ahead is consumed');
+    sysread($peer, my $bytes, 16) == 1 or die $!;
+    is($bytes, 'X', 'consumed input is never echoed into output');
+    XPerl::IO->close($_) for ($local, $peer);
+
+    socketpair($local, $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+    IO::Handle::blocking($local, 0);
+    IO::Handle::blocking($peer, 0);
+    $local = XS::APItest::perlio_duplex($local);
+    while (defined(syswrite($local, 'f' x 16384))) { }
+    die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+    print {$local} 'pending' or die $!;
+    my @interests;
+    my $wait = \&XPerl::Task::_io_wait;
+    no warnings 'redefine';
+    local *XPerl::Task::_io_wait = sub ($handle, $mask, @rest) {
+        push @interests, $mask;
+        return $wait->($handle, $mask, @rest);
+    };
+    my $root = async sub () {
+        my $read = XPerl::IO->read($local, 1, 2);
+        await XPerl::Task->delay(0);
+        is($interests[0], 2, 'the read registers the actual output readiness dependency');
+        while (defined(sysread($peer, my $buffer, 16384))) { }
+        syswrite($peer, 'r') == 1 or die $!;
+        return await $read;
+    };
+    is(run($root->()), 'r', 'the read resumes after its pending output drains');
+    XPerl::IO->close($_) for ($local, $peer);
+}
+
+SKIP: {
+    skip('requires Unix socketpair', 3) unless $Config::Config{d_sockpair};
+    socketpair(my $local, my $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+    syswrite($peer, 'abc') == 3 or die $!;
+    is(run(XPerl::IO->read($local, 1, 0)), 'a', 'a plaintext read can prefetch later protocol bytes');
+    my $ok = eval { XPerl::IO::_state($local); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+        'raw transport takeover rejects retained PerlIO data');
+    is(run(XPerl::IO->read($local, 2, 0)), 'bc', 'a rejected takeover preserves the retained bytes');
+    XPerl::IO->close($_) for ($local, $peer);
+}
+
+SKIP: {
+    skip('requires native UTF-8 codec on ASCII', 3)
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = endpoints();
+    binmode($reader, ':encoding(UTF-8)') or die $!;
+    syswrite($writer, "\xff") == 1 or die $!;
+    my $bytes;
+    {
+        local $SIG{__WARN__} = sub { IO::Handle::blocking($reader, 1) };
+        $bytes = run(XPerl::IO->read($reader, 16, 0));
+    }
+    ok(length($bytes) > 0, 'a read delivers decoded bytes consumed before a permanent failure');
+    IO::Handle::blocking($reader, 0);
+    my $ok = eval { run(XPerl::IO->read($reader, 16, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE'),
+        'the retained error fails a later read');
+    is(XPerl::IO::_details(${^ERROR_OBJ})->{transferred}, 0,
+        'the later failure does not count bytes already returned');
+    XPerl::IO->close($_) for ($writer, $reader);
+}
+
+SKIP: {
+    skip('requires Unix socketpair and the TLS adapter', 4)
+        unless $Config::Config{d_sockpair} && eval { require XPerl::IO::TLS; 1 };
+    socketpair(my $local, my $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
+    my $upgrade = XPerl::IO::TLS->client($local, 'localhost', {}, 0);
+    syswrite($peer, 'abc') == 3 or die $!;
+    is(run(XPerl::IO->read($local, 1, 0)), 'a', 'input can arrive after a TLS task is created');
+    my $ok = eval { XPerl::IO::TLS->client($local, 'localhost', {}, 0); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+        'TLS task creation rejects existing read-ahead');
+    $ok = eval { run($upgrade); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+        'a deferred TLS upgrade rechecks read-ahead before taking ownership');
+    is(run(XPerl::IO->read($local, 2, 0)), 'bc', 'rejected TLS takeover leaves the stream usable');
+    XPerl::IO->close($_) for ($local, $peer);
+}
+
+SKIP: {
+    skip('requires native UTF-8 codec on ASCII', 3)
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    require XPerl::IO::BufferedReader;
+    require XPerl::IO::QueuedWriter;
+    my ($input, $output) = endpoints();
+    binmode($_, ':encoding(UTF-8)') or die $! for ($input, $output);
+    my $expected = Encode::encode('UTF-8', "\x{20ac}\x{10000}\n");
+    my $reader = XPerl::IO::BufferedReader->new($input);
+    my $root = async sub () {
+        my $writer = XPerl::IO::QueuedWriter->new($output);
+        my $read = $reader->read_until("\n", 2);
+        ok(await $writer->enqueue($expected), 'the queued writer admits internal UTF-8 bytes');
+        is(await $writer->finish, length($expected), 'queued completion counts the native input bytes');
+        return await $read;
+    };
+    is(run($root->()), $expected, 'the framing adapters honor their underlying encoding layers');
+    XPerl::IO->close($_) for ($output, $input);
+}
+
+SKIP: {
+    skip('requires native UTF-8 codec on ASCII', 5)
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = endpoints();
+    binmode($_, ':raw:perlio:encoding(UTF-8)') or die $! for ($reader, $writer);
+    my $payload = Encode::encode('UTF-8', "a\x{20ac}\x{10000}\n" x 131072);
+    my $root = async sub () {
+        my $receive = (async sub () {
+            my $bytes = '';
+            while (length(my $part = await XPerl::IO->read($reader, 4093, 5))) {
+                $bytes .= $part;
+            }
+            return $bytes;
+        })->();
+        await XPerl::Task->delay(0);
+        is($receive->state, 'waiting', 'an encoded read suspends while a timer runs');
+        is(await XPerl::IO->write_all($writer, $payload, 5), length($payload),
+            'encoded write_all counts accepted internal UTF-8 bytes');
+        XPerl::IO->close($writer);
+        return await $receive;
+    };
+    my $received = run($root->());
+    ok($received eq $payload, 'encoded backpressure preserves the full byte stream');
+    ok(!utf8::is_utf8($received), 'the public byte API returns internal UTF-8 as bytes');
+    is(run(XPerl::IO->read($reader, 1, 0)), '', 'encoded EOF remains EOF');
+    XPerl::IO->close($reader);
+}
+
+for my $ending ('timeout', 'cancel') {
+    my ($reader, $writer) = endpoints();
+    my $filled = fill($writer);
+    my $root = async sub () {
+        my $write = XPerl::IO->write_all($writer, 'tail', $ending eq 'timeout' ? 0 : undef);
+        if ($ending eq 'cancel') {
+            await XPerl::Task->delay(0);
+            is($write->state, 'waiting', 'buffered output waits for transport space');
+            $write->cancel;
+        }
+        my $ok = eval { await $write; 1 };
+        my $exception = ${^ERROR_OBJ};
+        ok(!$ok && $exception->has_diagnostic($ending eq 'timeout'
+            ? 'ERROR_ASYNC_IO_TIMEOUT' : 'ERROR_ASYNC_TASK_CANCELLED'),
+            "$ending ends the writer through the normal diagnostic framework");
+        is($exception->find_diagnostic('ERROR_ASYNC_IO_TIMEOUT')->transferred, 4,
+            'a drain timeout reports input accepted into the layer') if $ending eq 'timeout';
+        is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0,
+            "$ending removes the private readiness wait");
+        my $receive = (async sub () {
+            my $bytes = '';
+            while (length(my $part = await XPerl::IO->read($reader, 4096, 2))) {
+                $bytes .= $part;
+            }
+            return $bytes;
+        })->();
+        is(await XPerl::IO->flush($writer, 2), undef,
+            "$ending releases the writer claim for a resumable flush");
+        XPerl::IO->close($writer);
+        return await $receive;
+    };
+    is(run($root->()), ('f' x $filled) . 'tail',
+        "$ending retains accepted output without dropping or duplicating it");
+    XPerl::IO->close($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 1, 2);
+        await XPerl::Task->delay(0);
+        binmode($reader, ':utf8') or die $!;
+        syswrite($writer, 'x') == 1 or die $!;
+        my $ok = eval { await $read; 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+            'a pending read rejects a newly unsupported layer stack');
+        binmode($reader, ':raw') or die $!;
+        return await XPerl::IO->read($reader, 1, 0);
+    };
+    is(run($root->()), 'x', 'the rejected operation leaves input unconsumed');
+    XPerl::IO->close($_) for ($writer, $reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    close($reader);
+    my $ok = eval { run(XPerl::IO->write($writer, 'broken')); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE'),
+        'a native buffered flush reports a broken pipe without terminating the process');
+    is(XPerl::IO::_details(${^ERROR_OBJ})->{transferred}, 6,
+        'the flush failure retains the accepted input count');
+    ok(!XPerl::IO->close($writer), 'guarded close safely reports its retained flush failure');
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    IO::Handle::blocking($_, 0) for ($reader, $writer);
+    my $payload = 'abcd' x (512 * 1024);
+    my ($received, $observed) = ('', undef);
+    my $write = \&XPerl::IO::Worker::_perlio_write;
+    no warnings 'redefine';
+    # Drain each real native attempt here to keep the transport continuously
+    # writable. The public writer must yield without a readiness wait.
+    local *XPerl::IO::Worker::_perlio_write = sub ($stream, $bytes, $offset) {
+        my $result = $write->($stream, $bytes, $offset);
+        while (1) {
+            while (defined(my $count = sysread($reader, my $part, 65536))) {
+                die 'unexpected EOF' unless $count;
+                $received .= $part;
+            }
+            die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+            my $flush = XPerl::IO::Worker::_perlio_flush($stream);
+            die 'unexpected native flush failure' if $flush->{status} < 0;
+            if ($flush->{status} == 3) {
+                while (defined(my $count = sysread($reader, my $part, 65536))) {
+                    die 'unexpected EOF' unless $count;
+                    $received .= $part;
+                }
+                last;
+            }
+        }
+        return $result;
+    };
+    my $root = async sub () {
+        my $writing = XPerl::IO->write_all($writer, $payload);
+        my $observer = (async sub () { $observed = length($received) })->();
+        my $count = await $writing;
+        await $observer;
+        return $count;
+    };
+    is(run($root->()), length($payload), 'a continuously writable native stream completes');
+    ok($observed > 0 && $observed < length($payload),
+        'the native writer yields to other tasks before completing');
+    cmp_ok($observed, '<=', 8 * 65536, 'each native writer turn has bounded input progress');
+    ok($received eq $payload, 'native fairness checkpoints preserve every byte');
+    XPerl::IO->close($_) for ($writer, $reader);
+}
+
+alarm 0;
+done_testing();
