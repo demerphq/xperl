@@ -1182,6 +1182,11 @@ Jaguar (Darwin 6) once again.
 
 =head1 Internal Changes
 
+Signal localizations in async and generator scopes now retain direct CV
+hooks installed internally by the interpreter. First-use PerlIO layer
+autoloading inside these scopes no longer fails with C<Bizarre copy of CODE>.
+Scalar handler values retain their independent snapshot behavior.
+
 Experimental C<PerlIO_define_nbio_transport> registers an audited terminal
 transport whose readiness descriptor can differ from its public descriptor.
 Notification descriptors are checked before IO and again before publishing

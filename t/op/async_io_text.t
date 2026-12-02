@@ -308,5 +308,23 @@ for my $method ('print', 'say') {
     XPerl::Async::IO->close_now($_) for ($reader, $writer);
 }
 
+fresh_perl_is(<<'PERL', 'ok', {}, 'a cold async layer load preserves direct CV warning hooks');
+use xperl;
+pipe(my $reader, my $writer) or die $!;
+my @warnings;
+local $SIG{__WARN__} = sub { push @warnings, shift };
+my $root = async sub {
+    binmode($writer, ':encoding(UTF-8)') or die $!;
+    print {$writer} chr(0x20ac);
+    close $writer or die $!;
+};
+run($root->());
+read($reader, my $bytes, 3) == 3 or die $!;
+die 'wrong encoding' unless $bytes eq "\xe2\x82\xac";
+warn "outside\n";
+die 'warning hook not restored' unless @warnings == 1 && $warnings[0] eq "outside\n";
+print 'ok';
+PERL
+
 alarm 0;
 done_testing();
