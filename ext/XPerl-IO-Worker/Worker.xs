@@ -258,7 +258,7 @@ worker_perlio_raw_safe(PerlIO *stream)
     while (PerlIOValid(stream)) {
         PerlIOl *layer = PerlIOBase(stream);
         if (layer->flags & (PERLIO_F_RDBUF | PERLIO_F_WRBUF)) {
-            if (layer->tab == &PerlIO_perlio) {
+            if (layer->tab == &PerlIO_perlio || layer->tab == &PerlIO_crlf) {
                 PerlIOBuf *buffer = PerlIOSelf(stream, PerlIOBuf);
                 if (((layer->flags & PERLIO_F_RDBUF) && buffer->ptr < buffer->end)
                     || ((layer->flags & PERLIO_F_WRBUF) && buffer->ptr > buffer->buf))
