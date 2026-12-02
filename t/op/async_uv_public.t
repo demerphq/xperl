@@ -15,7 +15,17 @@ use IO::Handle;
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 use Errno qw(EAGAIN EWOULDBLOCK EPIPE EMFILE ENFILE ENOMEM);
 use POSIX ();
+
 no warnings qw(experimental::builtin redefine);
+
+# libuv retires closed watches over later loop turns, and a loaded machine
+# can need many. Wait for the count to drain rather than for a fixed time.
+sub drain_closed_watches () {
+    my $deadline = time + 20;
+    run(XPerl::Task->delay(.01))
+        while XPerl::Async::IO::UV::_stats()->[6] && time < $deadline;
+    return XPerl::Async::IO::UV::_stats()->[6];
+}
 
 alarm 60;
 
@@ -137,8 +147,7 @@ PERL
     my $count;
     do { $count = CORE::sysread($reader, my $bytes, 65536) } while defined $count && $count;
     is($count, 0, 'cancelling a watch permits peer EOF without another native pump');
-    run(XPerl::Task->delay(.001));
-    is(XPerl::Async::IO::UV::_stats()->[6], 0, 'a later run retires closed watch storage');
+    is(drain_closed_watches(), 0, 'a later run retires closed watch storage');
 }
 
 {
@@ -209,8 +218,7 @@ SKIP: {
         return 1;
     };
     ok(run($root->()), 'root completion cancels a large batch of public reads');
-    run(XPerl::Task->delay(.001));
-    is(XPerl::Async::IO::UV::_stats()->[6], 0, 'large watch batches retire completely');
+    is(drain_closed_watches(), 0, 'large watch batches retire completely');
 }
 
 fresh_perl_is(<<'PERL', 'child:parent', {}, 'fork between runs leaves the parent native service intact');
