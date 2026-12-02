@@ -1,6 +1,10 @@
 # Claude Instructions for Perl Core
 
 Use `AGENTS.md` as required context for all tasks in this repository.
+Claude Code reads `CLAUDE.md` rather than `AGENTS.md`, so this file imports
+it:
+
+@AGENTS.md
 
 Repository-specific skill files are located in `.agents/skills/`. Read the
 relevant `SKILL.md` file before working on the matching subsystem, and follow
