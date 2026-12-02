@@ -11,6 +11,18 @@ perlio_nbio_register(bool enabled)
         Perl_PerlIO_define_nbio_layer(aTHX_ &APItest_nbio_passthrough,
             enabled ? APItest_nbio_query : APItest_nbio_unsupported);
 
+void
+perlio_nbio_text_layer(InputStream stream, bool short_reads = FALSE)
+    CODE:
+    {
+        const PerlIO_funcs *table = short_reads ? &APItest_nbio_short_text
+                                                : &APItest_nbio_passthrough;
+        if (!PerlIO_push(aTHX_ stream, table, "r", NULL))
+            croak("Cannot push the text test layer");
+        PerlIOBase(stream)->flags |= PERLIO_F_UTF8;
+        Perl_PerlIO_define_nbio_layer(aTHX_ table, APItest_nbio_text_query);
+    }
+
 SV *
 perlio_duplex(InputStream source)
     CODE:
@@ -48,6 +60,18 @@ UV
 perlio_nbio_capabilities(InputStream stream)
     CODE:
         RETVAL = PerlIO_nbio_capabilities(stream);
+    OUTPUT:
+        RETVAL
+
+SV *
+perlio_nbio_read_sv(InputStream stream, UV limit, SV *target = NULL)
+    CODE:
+    {
+        PerlIO_nbio_result result;
+        SV *buffer = target ? target : sv_2mortal(newSV(0));
+        int status = PerlIO_nbio_read_sv(stream, buffer, limit, &result);
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, buffer);
+    }
     OUTPUT:
         RETVAL
 

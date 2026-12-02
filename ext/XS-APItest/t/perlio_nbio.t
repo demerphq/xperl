@@ -469,5 +469,59 @@ subtest 'stacked encoders finalize from the top down' => sub {
     sysread($reader, my $bytes, 8192) > 0 or die $!;
     is($bytes, $prefix . $fallback, 'lower encoders see complete input before finalization');
 };
+subtest 'scalar reads retain incomplete logical characters in the layer' => sub {
+    plan skip_all => 'requires ASCII UTF-8' unless ord('A') == 65;
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_nbio_text_layer($reader);
+    syswrite($writer, "\xe2\x82") == 2 or die "write: $!";
+    my $result = XS::APItest::perlio_nbio_read_sv($reader, 1);
+    is($result->{status}, WAIT, 'a decoded unit spanning attempts waits without spinning');
+    is($result->{transferred}, 0, 'an unfinished logical character reports no progress');
+    is($result->{events}, READ, 'logical wait preserves the transport dependency');
+    syswrite($writer, "\xacX") == 2 or die "write: $!";
+    $result = XS::APItest::perlio_nbio_read_sv($reader, 1);
+    is($result->{data}, "\x{20ac}", 'a retry completes the retained character');
+    is($result->{transferred}, 1, 'scalar progress counts characters');
+    is(XS::APItest::perlio_nbio_read_sv($reader, 1)->{data}, 'X',
+        'character completion leaves the following input available');
+    syswrite($writer, "\xe2\x82\xac") == 3 or die "write: $!";
+    is(XS::APItest::perlio_nbio_read($reader, 1)->{data}, "\xe2",
+        'explicit byte input can consume a character prefix');
+    $result = XS::APItest::perlio_nbio_read_sv($reader, 1);
+    is($result->{status}, ERROR, 'text input diagnoses a byte/text boundary mismatch');
+    is($result->{transferred}, 0, 'invalid internal UTF-8 is not exposed as characters');
+    is(XS::APItest::perlio_nbio_read($reader, 2)->{data}, "\x82\xac",
+        'byte recovery retains the invalid internal suffix');
+    XS::APItest::perlio_nbio_register(1);
+};
+
+subtest 'scalar reads tolerate repeated positive short native reads' => sub {
+    plan skip_all => 'requires ASCII UTF-8' unless ord('A') == 65;
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_nbio_text_layer($reader, 1);
+    syswrite($writer, "\xf0\x90\x80\x80X") == 5 or die "write: $!";
+    my $result = XS::APItest::perlio_nbio_read_sv($reader, 1);
+    is($result->{status}, PROGRESS, 'a one-byte native Read can complete a character');
+    is($result->{data}, "\x{10000}", 'positive short reads assemble the complete unit');
+    is($result->{transferred}, 1, 'completion counts the character once');
+    is(XS::APItest::perlio_nbio_read_sv($reader, 1)->{data}, 'X',
+        'completion consumes no following character');
+};
+
+subtest 'scalar byte reads reset a reused destination representation' => sub {
+    my ($reader, $writer) = pipes();
+    my $target = "\x{10000}";
+    syswrite($writer, "\xff") == 1 or die "write: $!";
+    my $result = XS::APItest::perlio_nbio_read_sv($reader, 1, $target);
+    is($result->{data}, "\xff", 'a binary stream returns its byte unchanged');
+    ok(!utf8::is_utf8($target), 'a byte read clears the previous character flag');
+    is($result->{transferred}, 1, 'byte progress counts bytes');
+    close($writer) or die "close writer: $!";
+    is(XS::APItest::perlio_nbio_read_sv($reader, 1)->{status}, EOF,
+        'a drained binary scalar read reports EOF');
+    is(XS::APItest::perlio_nbio_read_sv($reader, 0)->{status}, PROGRESS,
+        'a zero-length scalar read succeeds even after EOF');
+};
+
 alarm 0;
 done_testing();

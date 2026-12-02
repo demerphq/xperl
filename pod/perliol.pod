@@ -810,6 +810,10 @@ a native interface for event loops. Layers opt in with
 C<PerlIO_define_nbio_layer>, separately from their existing function tables.
 The C<PerlIO_funcs> layout and size
 are unchanged. See L<perlapi/PerlIO_nbio_read> for the result contract.
+For Perl character-string semantics, C<PerlIO_nbio_read_sv> fills an SV and
+counts characters on UTF-8 streams, or bytes on binary streams. It keeps
+an incomplete internal unit in the layer across waits. The native buffer
+interface below continues to use bytes.
 The caller supplies a C<PerlIO_nbio_result>:
 
     typedef struct {
@@ -870,6 +874,13 @@ successful flush separately establishes that the stack has drained its
 currently encodable output. A short encoded write can accept an incomplete
 character prefix, retaining it until later input completes the character.
 A permanent failure can accompany a nonzero accepted count.
+
+Native buffered output on UTF-8 streams keeps complete supplied characters
+together at buffer boundaries. A byte caller can explicitly supply an
+incomplete unit for incremental input, but a character-string adapter must
+bound each request at a complete character before calling the byte API.
+Its progress count can then be converted to characters without exposing a
+half-accepted unit to application code.
 
 A wait result supplies the actual descriptor and C<PERLIO_NBIO_READ> or
 C<PERLIO_NBIO_WRITE> interest. Attempt the operation before waiting, since
