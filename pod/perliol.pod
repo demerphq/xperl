@@ -805,9 +805,10 @@ The application (or layer above) must ensure they are consistent.
 =head2 Experimental nonblocking operations
 
 C<PerlIO_nbio_capabilities>, C<PerlIO_nbio_read>,
-C<PerlIO_nbio_write>, and C<PerlIO_nbio_flush> provide a native interface
-for event loops. Layers opt in with C<PerlIO_define_nbio_layer>, separately
-from their existing function tables. The C<PerlIO_funcs> layout and size
+C<PerlIO_nbio_write>, C<PerlIO_nbio_flush>, and C<PerlIO_nbio_finish> provide
+a native interface for event loops. Layers opt in with
+C<PerlIO_define_nbio_layer>, separately from their existing function tables.
+The C<PerlIO_funcs> layout and size
 are unchanged. See L<perlapi/PerlIO_nbio_read> for the result contract.
 The caller supplies a C<PerlIO_nbio_result>:
 
@@ -842,6 +843,8 @@ A read reached EOF without returning bytes in this attempt.
 Currently encodable output is drained, or an empty write completed without
 flushing. An incomplete internal UTF-8 prefix can remain in the encoding
 layer. A successful flush does not finalize that prefix.
+For finish, all participating output layers have completed their final-input
+policy and drained their output.
 
 =item C<PERLIO_NBIO_ERROR>
 
@@ -903,9 +906,25 @@ cleared layer structures alive until callback cleanup finishes. Encoding
 calls retain their argument SVs across callbacks, so a warning handler can
 close the stream without freeing arguments still in use by Encode.
 
-These operations do not provide resumable close or transform finalization
-on output. Flush pending output before closing. On input, EOF finalizes
-an incomplete UTF-8 prefix through the configured fallback.
+C<PerlIO_nbio_finish> finalizes output from the top layer down and drains
+it without closing the descriptor. Every layer must advertise
+C<PERLIO_NBIO_FINISH>; inheriting buffering callbacks does not imply support.
+Its C<Flush> callback tests C<PerlIONbioFinishing(f)> to apply its final-input
+policy. Lower layers are finalized only after upper layers have passed down
+all their output. Completed layers are skipped when finish is retried.
+
+Starting finish prevents further native writes to the stream. Timeout,
+cancellation and codec exceptions do not reverse finalization. Retry finish
+or close the stream. Finish accepts no input, so its transferred count is
+always zero. An incomplete UTF-8 prefix uses the configured fallback;
+a policy that rejects it or leaves input untranslated fails finish.
+Repeated finish on an open completed stream produces no additional output.
+Callers must not append through ordinary writes or descriptor aliases after
+starting finish. The logical output boundary is not a kernel shutdown.
+
+The final descriptor close is synchronous. Finish does not perform socket
+shutdown. On input, EOF finalizes an incomplete UTF-8 prefix through the
+configured fallback.
 
 Duplicating or cloning a handle does not copy pending encoded output or
 partial decoder input into the new stream. Drain output before duplicating
@@ -913,9 +932,9 @@ a handle, and avoid duplicating a stream with an incomplete input prefix.
 Capability registrations are inherited independently of stream buffers.
 
 A registered capability query has type C<PerlIO_nbio_query_t>. It returns
-C<PERLIO_NBIO_READ>, C<PERLIO_NBIO_WRITE>, their union, or zero for the
-given instance. It must not transfer data, change state, invoke Perl
-callbacks, or wait. The API intersects its result with every lower layer
+C<PERLIO_NBIO_READ>, C<PERLIO_NBIO_WRITE>, C<PERLIO_NBIO_FINISH>, any union,
+or zero for the given instance. It must not transfer data, change state,
+invoke Perl callbacks, or wait. The API intersects its result with every lower layer
 and validates the descriptor separately.
 
 Advertise support only when partial input and output survive retries,

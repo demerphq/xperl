@@ -101,6 +101,8 @@ struct _PerlIO {
 #define PERLIO_F_CLEARED        0x02000000 /* layer cleared but not freed */
 #define PERLIO_F_WANTREAD       0x04000000
 #define PERLIO_F_WANTWRITE      0x08000000
+#define PERLIO_F_NBIO_ENDING    0x10000000
+#define PERLIO_F_NBIO_FINISHED  0x20000000
 
 #define PerlIOBase(f)      (*(f))
 #define PerlIOSelf(f,type) ((type *)PerlIOBase(f))
@@ -109,6 +111,10 @@ struct _PerlIO {
 #define PERLIO_NBIO_ACTIVE 0x80000000u
 #define PerlIONbioActive(f) \
     (((PerlIOl *)(void *)(f))->head->flags & PERLIO_NBIO_ACTIVE)
+#define PerlIONbioFinishing(f) \
+    (PerlIONbioActive(f) \
+     && ((PerlIOBase(f)->flags & (PERLIO_F_NBIO_ENDING | PERLIO_F_NBIO_FINISHED)) \
+         == PERLIO_F_NBIO_ENDING))
 
 #ifdef PERL_CORE
 #  ifdef EWOULDBLOCK

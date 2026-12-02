@@ -1,7 +1,8 @@
 void
 perlio_nbio_passthrough(InputStream stream)
     CODE:
-        if (!PerlIO_push(aTHX_ stream, &APItest_nbio_passthrough, "r", NULL))
+        if (!PerlIO_push(aTHX_ stream, &APItest_nbio_passthrough,
+                (PerlIOBase(stream)->flags & PERLIO_F_CANWRITE) ? "w" : "r", NULL))
             croak("Cannot push the passthrough test layer");
 
 void
@@ -81,6 +82,17 @@ perlio_nbio_write(OutputStream stream, SV *buffer, UV offset = 0)
             croak("Offset exceeds buffer length");
         status = PerlIO_nbio_write(stream, bytes + offset, length - offset,
                                   &result);
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, NULL);
+    }
+    OUTPUT:
+        RETVAL
+
+SV *
+perlio_nbio_finish(OutputStream stream)
+    CODE:
+    {
+        PerlIO_nbio_result result;
+        int status = PerlIO_nbio_finish(stream, &result);
         RETVAL = APItest_nbio_result(aTHX_ status, &result, NULL);
     }
     OUTPUT:

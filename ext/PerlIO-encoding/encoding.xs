@@ -7,6 +7,7 @@
 #define OUR_DEFAULT_FB	"Encode::PERLQQ"
 #define OUR_STOP_AT_PARTIAL "Encode::STOP_AT_PARTIAL"
 #define OUR_LEAVE_SRC "Encode::LEAVE_SRC"
+#define OUR_FORCE_MODIFY "Encode::ONLY_PRAGMA_WARNINGS"
 #define OUR_NBIO_CODEC "PerlIO::encoding::NbioUTF8"
 #define OUR_NBIO_ENCODE "PerlIO::encoding::nbio_encode"
 #define OUR_NBIO_DECODE "PerlIO::encoding::nbio_decode"
@@ -14,6 +15,7 @@
 /* This will be set during BOOT */
 static unsigned int encode_stop_at_partial = 0;
 static unsigned int encode_leave_src = 0;
+static unsigned int encode_force_modify = 0;
 
 #if defined(USE_PERLIO)
 
@@ -130,11 +132,21 @@ PerlIOEncode_nbio(pTHX_ PerlIO *f)
     if (PerlIOBase(f)->flags & PERLIO_F_CANREAD)
         capabilities |= PERLIO_NBIO_READ;
     if (PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
-        capabilities |= PERLIO_NBIO_WRITE;
+        capabilities |= PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
     if (((PerlIOBase(f)->flags & PERLIO_F_RDBUF) && e->base.ptr < e->base.end)
         || (e->dataSV && SvCUR(e->dataSV)))
-        capabilities &= ~PERLIO_NBIO_WRITE;
+        capabilities &= ~(PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH);
     return capabilities;
+}
+
+static SV *
+PerlIOEncode_final_check(pTHX_ const PerlIOEncode *e)
+{
+    UV check = SvUV(e->chk) & ~encode_stop_at_partial;
+    /* A zero CHECK leaves the source unchanged. Keep modification enabled
+     * without changing its replacement policy.
+     */
+    return sv_2mortal(newSVuv(check ? check : encode_force_modify));
 }
 
 /* An empty hook structure just for the purpose of marking an SV */
@@ -462,7 +474,7 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	PUSHMARK(sp);
 	XPUSHs(decoder);
 	XPUSHs(e->dataSV);
-	XPUSHs(final ? sv_2mortal(newSVuv(SvUV(e->chk) & ~encode_stop_at_partial))
+	XPUSHs(final ? PerlIOEncode_final_check(aTHX_ e)
                     : e->chk);
 	PUTBACK;
 	if ((decode_method ? call_sv((SV *)decode_method, G_SCALAR)
@@ -673,7 +685,11 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 	    SvCUR_set(e->bufsv, e->base.ptr - e->base.buf);
 	    SvUTF8_on(e->bufsv);
 	    XPUSHs(e->bufsv);
-	    XPUSHs(e->chk);
+            if (PerlIONbioFinishing(f)) {
+                XPUSHs(PerlIOEncode_final_check(aTHX_ e));
+            }
+            else
+                XPUSHs(e->chk);
 	    PUTBACK;
         if (PerlIONbioActive(f))
             SAVEINT(e->inEncodeCall);
@@ -723,6 +739,16 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
             return -1;
 
 	    if (SvCUR(e->bufsv)) {
+                if (PerlIONbioFinishing(f)) {
+#ifdef EILSEQ
+                    SETERRNO(EILSEQ, 0);
+#else
+                    SETERRNO(EINVAL, 0);
+#endif
+                    PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                    Perl_PerlIO_save_errno(aTHX_ f);
+                    return -1;
+                }
 		/* Did not all translate */
 		return PerlIOEncode_flush_next(aTHX_ f);
 	    }
@@ -823,7 +849,18 @@ PerlIOEncode_close(pTHX_ PerlIO * f)
     if (e->bufsv) {
 	/* This should only fire for write case */
 	if (e->base.buf && e->base.ptr > e->base.buf) {
-	    Perl_croak(aTHX_ "Close with partial character");
+            if (PerlIOBase(f)->flags & PERLIO_F_NBIO_ENDING) {
+                /* Abandoning a failed finish still closes the handle. */
+                e->base.ptr = e->base.end = e->base.buf;
+#ifdef EILSEQ
+                SETERRNO(EILSEQ, 0);
+#else
+                SETERRNO(EINVAL, 0);
+#endif
+                code = -1;
+            }
+            else
+	        Perl_croak(aTHX_ "Close with partial character");
 	}
 	SvREFCNT_dec(e->bufsv);
 	e->bufsv = Nullsv;
@@ -983,6 +1020,13 @@ BOOT:
     }
     SPAGAIN;
     encode_leave_src = POPu;
+
+    PUSHMARK(sp);
+    PUTBACK;
+    if (call_pv(OUR_FORCE_MODIFY, G_SCALAR) != 1)
+        Perl_die(aTHX_ "%s did not return a value", OUR_FORCE_MODIFY);
+    SPAGAIN;
+    encode_force_modify = POPu;
 
     PUTBACK;
 #ifdef PERLIO_LAYERS

@@ -877,12 +877,15 @@ destructor is preserved.
 
 =item *
 
-L<PerlIO::encoding> has been upgraded from version 0.32 to 0.33.
+L<PerlIO::encoding> has been upgraded from version 0.32 to 0.34.
 
 At EOF, incomplete UTF-8 input is finalized through the configured fallback.
 
 Encoded output survives short downstream writes and retryable flushes.
 Temporary input shortages preserve partial characters and incomplete lines.
+Native output finish applies the final-input fallback and retains its output
+under backpressure. Zero fallback also consumes incomplete input finalized
+at EOF.
 
 =item *
 
@@ -1192,6 +1195,10 @@ PerlIO read-ahead and native UTF-8 codec state. Its byte counts use the top
 layer's native representation. Writes drain pending output before completing;
 the new C<flush> task can resume output retained after timeout or cancellation.
 Raw transport takeover rejects retained PerlIO data.
+
+C<PerlIO_nbio_finish> finalizes participating output layers in order and
+drains their output across retries. Layers opt in through
+C<PERLIO_NBIO_FINISH> without changing the function-table layout.
 
 The experimental C<Perl_parse_nv> API converts a bounded numeric string and
 returns classification and range flags without warning.  Typed companions

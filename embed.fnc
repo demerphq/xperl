@@ -7558,6 +7558,9 @@ Adhp	|STDCHAR *|PerlIO_get_ptr					\
 				|NULLOK PerlIO *f
 Adpx	|U32	|PerlIO_nbio_capabilities				\
 				|NULLOK PerlIO *f
+Adpx	|int	|PerlIO_nbio_finish					\
+				|NULLOK PerlIO *f			\
+				|NN PerlIO_nbio_result *result
 Adpx	|int	|PerlIO_nbio_flush					\
 				|NULLOK PerlIO *f			\
 				|NN PerlIO_nbio_result *result

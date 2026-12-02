@@ -2566,6 +2566,7 @@
 #   define PerlIO_get_cnt(a)                    Perl_PerlIO_get_cnt(aTHX_ a)
 #   define PerlIO_get_ptr(a)                    Perl_PerlIO_get_ptr(aTHX_ a)
 #   define PerlIO_nbio_capabilities(a)          Perl_PerlIO_nbio_capabilities(aTHX_ a)
+#   define PerlIO_nbio_finish(a,b)              Perl_PerlIO_nbio_finish(aTHX_ a,b)
 #   define PerlIO_nbio_flush(a,b)               Perl_PerlIO_nbio_flush(aTHX_ a,b)
 #   define PerlIO_nbio_read(a,b,c,d)            Perl_PerlIO_nbio_read(aTHX_ a,b,c,d)
 #   define PerlIO_nbio_write(a,b,c,d)           Perl_PerlIO_nbio_write(aTHX_ a,b,c,d)

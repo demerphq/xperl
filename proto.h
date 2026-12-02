@@ -21583,6 +21583,15 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
     } STMT_END
 
 PERL_CALLCONV int
+Perl_PerlIO_nbio_finish(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_FINISH    \
+     STMT_START { Perl_assert_aTHX; assert(result);     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
 Perl_PerlIO_nbio_flush(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2);
