@@ -166,14 +166,48 @@ is(run(recover()), 'recovered', 'a caught task failure permits further awaits');
 }
 
 {
-    my $task;
+    my ($task, $continued, $after_await) = (undef, 0, 0);
     async sub self_cancel () {
         my $ok = eval { $task->cancel; 1 };
-        ok(!$ok, 'a running task cannot be closed');
-        return await answer(8);
+        ok($ok, 'a running task accepts a cancellation request');
+        $continued = 1;
+        await answer(8);
+        $after_await = 1;
+        return 9;
     }
     $task = self_cancel();
-    is(run($task), 9, 'rejected reentrant close leaves the task usable');
+    my $ok = eval { run($task); 1 };
+    ok(!$ok && $task->failed, 'the request cancels the task when it suspends');
+    ok(${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED'),
+        'the deferred cancellation reports the default reason');
+    ok($continued && !$after_await,
+        'the body runs to its suspension point but does not resume');
+}
+
+{
+    my $task;
+    async sub finish_first () {
+        $task->cancel;
+        return 'done';
+    }
+    $task = finish_first();
+    is(run($task), 'done', 'a body that finishes before suspending keeps its result');
+}
+
+{
+    my ($task, $reason) = (undef, XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED'));
+    async sub interrupted () {
+        # Stands in for a signal handler or callback that runs inside the
+        # task's body and cancels it.
+        my $handler = sub { $task->cancel($reason) };
+        $handler->();
+        await XPerl::Task->delay(0);
+        return 'resumed';
+    }
+    $task = interrupted();
+    my $ok = eval { run($task); 1 };
+    ok(!$ok && builtin::refaddr(${^ERROR_OBJ}) == builtin::refaddr($reason),
+        'a cancellation made from inside the body keeps its reason');
 }
 
 {
