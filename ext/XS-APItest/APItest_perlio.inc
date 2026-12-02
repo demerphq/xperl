@@ -58,6 +58,7 @@ static const PerlIO_funcs APItest_nbio_passthrough = {
     .Fileno = PerlIOBase_fileno,
     .Dup = PerlIOBuf_dup,
     .Read = PerlIOBuf_read,
+    .Unread = PerlIOBuf_unread,
     .Write = PerlIOBuf_write,
     .Flush = PerlIOBuf_flush,
     .Fill = PerlIOBuf_fill,
@@ -83,12 +84,48 @@ APItest_nbio_query(pTHX_ PerlIO *f)
         | ((flags & PERLIO_F_CANWRITE) ? PERLIO_NBIO_WRITE : 0);
 }
 
+static SSize_t
+APItest_nbio_short_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
+{
+    return PerlIOBuf_read(aTHX_ f, buffer, count > 1 ? 1 : count);
+}
+
+static const PerlIO_funcs APItest_nbio_short_text = {
+    .fsize = sizeof(PerlIO_funcs),
+    .name = "APItest_short_text",
+    .size = sizeof(PerlIOBuf),
+    .kind = PERLIO_K_BUFFERED,
+    .Pushed = PerlIOBuf_pushed,
+    .Popped = PerlIOBuf_popped,
+    .Fileno = PerlIOBase_fileno,
+    .Read = APItest_nbio_short_read,
+    .Unread = PerlIOBuf_unread,
+    .Flush = PerlIOBuf_flush,
+    .Fill = PerlIOBuf_fill,
+    .Close = PerlIOBuf_close,
+    .Error = PerlIOBase_error,
+    .Eof = PerlIOBase_eof,
+    .Clearerr = PerlIOBase_clearerr,
+    .Get_base = PerlIOBuf_get_base,
+    .Get_bufsiz = PerlIOBuf_bufsiz,
+    .Get_ptr = PerlIOBuf_get_ptr,
+    .Get_cnt = PerlIOBuf_get_cnt,
+    .Set_ptrcnt = PerlIOBuf_set_ptrcnt,
+};
+
 static U32
 APItest_nbio_unsupported(pTHX_ PerlIO *f)
 {
     PERL_UNUSED_CONTEXT;
     PERL_UNUSED_ARG(f);
     return 0;
+}
+
+static U32
+APItest_nbio_text_query(pTHX_ PerlIO *f)
+{
+    PERL_UNUSED_CONTEXT;
+    return (PerlIOBase(f)->flags & PERLIO_F_CANREAD) ? PERLIO_NBIO_READ : 0;
 }
 
 typedef struct {
