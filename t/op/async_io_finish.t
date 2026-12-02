@@ -18,6 +18,8 @@ use XPerl::IO;
 use Encode ();
 use PerlIO::encoding ();
 use Errno qw(EAGAIN EWOULDBLOCK EBUSY);
+use IO::Socket::INET;
+use Socket qw(SOL_SOCKET SO_LINGER SO_SNDBUF SO_RCVBUF);
 no warnings 'experimental::builtin';
 skip_all('requires the native PerlIO adapter') unless XPerl::IO::_perlio_available();
 alarm 30;
@@ -33,6 +35,17 @@ sub fill ($writer) {
     while (defined(my $count = syswrite($writer, 'p' x 4096))) { $length += $count }
     die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
     return $length;
+}
+
+sub tcp_pair () {
+    my $listener = IO::Socket::INET->new(LocalAddr => '127.0.0.1',
+        LocalPort => 0, Listen => 1, ReuseAddr => 1) or die $!;
+    setsockopt($listener, SOL_SOCKET, SO_RCVBUF, pack('i', 4096)) or die $!;
+    my $writer = IO::Socket::INET->new(PeerAddr => '127.0.0.1',
+        PeerPort => $listener->sockport) or die $!;
+    my $reader = $listener->accept or die $!;
+    setsockopt($writer, SOL_SOCKET, SO_SNDBUF, pack('i', 4096)) or die $!;
+    return ($reader, $writer);
 }
 
 {
@@ -202,6 +215,92 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
     XPerl::IO->close_now($reader);
 }
 
+SKIP: {
+    skip('requires socket support and SO_LINGER', 22)
+        unless $Config::Config{d_socket} && eval { Socket::SO_LINGER(); 1 };
+    for my $deferred (0, 1) {
+        my ($reader, $writer) = tcp_pair();
+        my $close = XPerl::IO->close($writer, 0) if $deferred;
+        my $policy = pack('ii', 1, 1);
+        setsockopt($writer, SOL_SOCKET, SO_LINGER, $policy) or die $!;
+        $close //= XPerl::IO->close($writer, 0);
+        my $ok = eval { run($close); 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+            'positive linger is rejected before output finalization');
+        is(XPerl::IO::_details(${^ERROR_OBJ})->{operation}, 'close',
+            'unsupported close settings retain the public operation');
+        ok(defined fileno($writer), 'rejected linger leaves the handle open');
+        is(getsockopt($writer, SOL_SOCKET, SO_LINGER), $policy,
+            'graceful close does not rewrite socket linger policy');
+        is(run(XPerl::IO->write_all($writer, 'ok', 1)), 2,
+            'a preflight rejection leaves output writable');
+        is(run(XPerl::IO->read($reader, 2, 1)), 'ok', 'preflight rejection consumes no output');
+        setsockopt($writer, SOL_SOCKET, SO_LINGER, pack('ii', 0, 0)) or die $!;
+        is(run(XPerl::IO->close($writer, 1)), 1,
+            'close can be requested again after the caller disables linger');
+        XPerl::IO->close_now($reader);
+    }
+
+    {
+        my ($reader, $writer) = tcp_pair();
+        my $filled = fill($writer);
+        binmode($writer, ':encoding(UTF-8)') or die $!;
+        run(XPerl::IO->write_all($writer, "\xe2", 0));
+        my $oracle = "\xe2";
+        Encode::_utf8_on($oracle);
+        my $expected;
+        {
+            local $SIG{__WARN__} = sub { };
+            $expected = Encode::find_encoding('UTF-8')->encode($oracle,
+                $PerlIO::encoding::fallback & ~Encode::STOP_AT_PARTIAL());
+        }
+        my $warnings = 0;
+        my $root = async sub () {
+            my $close = XPerl::IO->close($writer, 5);
+            await XPerl::Task->delay(0);
+            my $receive = (async sub () {
+                my $bytes = '';
+                while (length(my $part = await XPerl::IO->read($reader, 4096, 5))) {
+                    $bytes .= $part;
+                }
+                return $bytes;
+            })->();
+            my $ok = eval { await $close; 1 };
+            ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+                'linger changed by a codec callback is rechecked before descriptor close');
+            ok(defined fileno($writer), 'a late linger rejection leaves the descriptor open');
+            $ok = eval { await XPerl::IO->write($writer, 'x', 0); 1 };
+            ok(!$ok && XPerl::IO::_details(${^ERROR_OBJ})->{errno} == EBUSY,
+                'a late rejection preserves irreversible finalization');
+            setsockopt($writer, SOL_SOCKET, SO_LINGER, pack('ii', 0, 0)) or die $!;
+            is(await XPerl::IO->close($writer, 5), 1,
+                'close resumes after the late policy change is corrected');
+            return await $receive;
+        };
+        my $received;
+        {
+            local $SIG{__WARN__} = sub {
+                ++$warnings;
+                setsockopt($writer, SOL_SOCKET, SO_LINGER, pack('ii', 1, 1)) or die $!;
+            };
+            $received = run($root->());
+        }
+        is($received, ('p' x $filled) . $expected, 'a retried close preserves the final output');
+        is($warnings, 1, 'a late close rejection does not repeat codec finalization');
+        XPerl::IO->close_now($reader);
+    }
+
+    {
+        my ($reader, $writer) = tcp_pair();
+        my $policy = pack('ii', 1, 0);
+        setsockopt($writer, SOL_SOCKET, SO_LINGER, $policy) or die $!;
+        open my $alias, '+<&', $writer or die $!;
+        is(run(XPerl::IO->close($writer)), 1, 'zero-time linger does not require waiting');
+        is(getsockopt($alias, SOL_SOCKET, SO_LINGER), $policy, 'zero-time linger policy is preserved');
+        XPerl::IO->close_now($_) for ($alias, $reader);
+    }
+
+}
 {
     my ($reader, $writer) = endpoints();
     my $close = XPerl::IO->close($writer, 1);

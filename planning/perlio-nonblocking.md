@@ -328,3 +328,34 @@ Seed `123456789` passes 2,000 cases in the normal debug build. Seed
 `987654321` passes 1,000 cases with AddressSanitizer, leak detection and
 `PERL_DESTRUCT_LEVEL=2`. Targeted POD and generated API assertion checks
 pass. No full sanitized harness or additional platform validation is claimed.
+
+## Final descriptor-close audit
+
+On 2026-12-02 a loopback TCP probe reproduced a blocking final close despite
+`O_NONBLOCK`: with small socket buffers and `SO_LINGER` enabled for one
+second, close took 1.050 seconds after accepting 12,288 bytes while the peer
+did not read. This agrees with the configured network wait described by
+the Linux [socket manual](https://man7.org/linux/man-pages/man7/socket.7.html).
+
+`XPerl::IO` and its private native binding are now 0.04. `close` checks
+native socket linger policy before starting finalization and again after
+finish, before closing. An enabled nonzero interval produces the existing
+unsupported-operation diagnostic and leaves the descriptor open. It does
+not rewrite socket options. Early rejection preserves writable output;
+late rejection preserves the irreversible finished state. The caller can
+disable linger and request close again. Zero-time linger retains its
+platform abort semantics. Descriptor aliases must not change policy while
+close is pending.
+
+The production query uses the native C `struct linger`, including its
+platform field layout, and reports inspection errors rather than assuming
+close is safe. Pipes need no socket-policy query. Ordinary synchronous
+close retains the caller's configured policy.
+
+The expanded async/IO scope passes on the nonthreaded debug build:
+107 files and 23,159 tests. Threaded IO/TLS coverage passes 14 files and
+840 tests. The focused AddressSanitizer scope passes the finish and layered
+IO tests. The finish tests and stress seed `246813579` with 500 cases pass
+with leak detection and `PERL_DESTRUCT_LEVEL=2`. Coverage includes deferred
+task execution, policy changed by a codec warning callback, late retry
+without repeated output, zero-time policy preservation and pipe close.
