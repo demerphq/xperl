@@ -377,8 +377,11 @@ our %Modules = (
         'DISTRIBUTION' => 'RURBAN/Cpanel-JSON-XS-4.43.tar.gz',
         'FILES'        => 'cpan/Cpanel-JSON-XS',
         'CUSTOMIZED'   => [qw(
+            XS.pm
             XS.xs
             t/00_load.t
+            t/02_error.t
+            t/17_relaxed.t
             t/compact-hash.t
             xt/manifest.t
             )],

@@ -3034,12 +3034,41 @@ typedef struct
   U32 maxdepth; /* recursion depth limit */
 } dec_t;
 
-INLINE void
+/* Skip a relaxed-mode comment starting at dec->cur: '#' or '//' to the end
+   of the line, or a '/' '*' block. Return true with dec->cur on the last
+   character consumed, which the caller steps over. Return false, leaving
+   dec->cur alone, for a lone '/' or an unterminated block comment, so the
+   caller reports an error at the '/'. */
+INLINE int
 decode_comment (dec_t *dec)
 {
-  /* only '#'-style comments allowed a.t.m. */
-  while (*dec->cur && *dec->cur != 0x0a && *dec->cur != 0x0d && dec->cur < dec->end)
+  char *p = dec->cur;
+
+  if (*p == '/')
+    {
+      if (p + 1 >= dec->end)
+        return 0;
+
+      if (p[1] == '*')
+        {
+          for (p += 2; p + 1 < dec->end; ++p)
+            if (p[0] == '*' && p[1] == '/')
+              {
+                dec->cur = p + 1;
+                return 1;
+              }
+
+          return 0;
+        }
+
+      if (p[1] != '/')
+        return 0;
+    }
+
+  while (dec->cur < dec->end && *dec->cur != 0x0a && *dec->cur != 0x0d)
     ++dec->cur;
+
+  return 1;
 }
 
 INLINE void
@@ -3053,11 +3082,10 @@ decode_ws (dec_t *dec)
 
       if (ch > 0x20)
         {
-          if (UNLIKELY(ch == '#'))
+          if (UNLIKELY(ch == '#' || ch == '/')
+              && dec->json.flags & F_RELAXED)
             {
-              if (dec->json.flags & F_RELAXED)
-                decode_comment (dec);
-              else
+              if (!decode_comment (dec))
                 break;
             }
           else
@@ -3842,7 +3870,12 @@ _decode_str (pTHX_ dec_t *dec, char endstr)
               if (!ch)
                 ERR ("unexpected end of string while parsing JSON string");
               else
-                ERR ("invalid character encountered while parsing JSON string");
+                /* Name the character, as JSON::PP does. The mortal copy
+                   lives until decode_json croaks with it. */
+                ERR (SvPVX (sv_2mortal (newSVpvf (
+                    "invalid character 0x%X encountered while parsing JSON string",
+                    (unsigned) ch))));
+
             }
         }
       while (cur < buf + SHORT_STRING_LEN);
