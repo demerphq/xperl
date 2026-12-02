@@ -571,15 +571,18 @@ task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
 L<XPerl::IO> provides C<accept>, C<connect>, C<read>, C<write>,
 C<write_all>, C<flush>, C<finish> and C<close>. A read or write can be
 short. For a positive read length,
-an empty byte string indicates end of input. C<write_all> writes an
-entire byte string. The application defines message boundaries.
+an empty string indicates end of input. C<write_all> writes an
+entire string. The application defines message boundaries.
 
 The caller owns the handle. The module sets it to nonblocking mode and
 uses audited PerlIO stacks on supported Unix builds. Reads consume buffered
 input before waiting. Writes drain pending output before completing.
-The interface counts bytes; UTF-8 encoding layers accept and return internal
-UTF-8 bytes, not character strings. See L<XPerl::IO> for supported layers
-and the raw descriptor fallback on other builds.
+Text handles accept and return Perl character strings and count characters,
+so encoding layers handle conversion without caller-side Encode calls.
+Binary handles use bytes. Explicit C<read_bytes>, C<write_bytes> and
+C<write_all_bytes> expose the native byte representation for protocol
+adapters. See L<XPerl::IO> for supported layers and the raw descriptor
+fallback on other builds.
 
 One read and one write can be outstanding at the same time. An operation
 requested in a busy direction fails. Cancellation releases the operation's

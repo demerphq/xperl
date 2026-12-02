@@ -1,0 +1,170 @@
+#!./perl
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    require Config;
+    skip_all_without_dynamic_extension($_) for qw(IO Time::HiRes B Encode PerlIO/encoding);
+    skip_all('requires native Unix layered IO on ASCII')
+        if $^O eq 'MSWin32' || !$Config::Config{d_pipe} || ord('A') != 65;
+}
+use v5.40;
+use async;
+use XPerl::IO;
+use Encode ();
+use IO::Handle ();
+use Errno qw(EAGAIN EWOULDBLOCK);
+no warnings 'experimental::builtin';
+skip_all('requires native PerlIO bindings') unless XPerl::IO::_perlio_available();
+alarm 30;
+
+sub endpoints ($layers = ':encoding(UTF-8)') {
+    pipe(my $reader, my $writer) or die $!;
+    binmode($_, ":raw$layers") or die $! for ($reader, $writer);
+    return ($reader, $writer);
+}
+
+for my $layers (':encoding(UTF-8)', ':crlf:encoding(UTF-8)') {
+    my ($reader, $writer) = endpoints($layers);
+    my $text = "a\x{e9}\x{20ac}\x{10000}\n" x 2000;
+    my $root = async sub () {
+        my $send = (async sub () {
+            my $count = await XPerl::IO->write_all($writer, $text, 5);
+            await XPerl::IO->close($writer, 5);
+            return $count;
+        })->();
+        my $received = '';
+        while (length(my $part = await XPerl::IO->read($reader, 7, 5))) {
+            ok(utf8::is_utf8($part), "$layers read returns a character string")
+                unless length($received);
+            die 'read exceeds its character limit' if length($part) > 7;
+            die 'read returns malformed internal UTF-8' unless utf8::valid($part);
+            $received .= $part;
+        }
+        is(await $send, length($text), "$layers write counts characters");
+        await XPerl::IO->close($reader, 5);
+        return $received;
+    };
+    is(run($root->()), $text, "$layers round trip needs no caller conversion");
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    binmode($writer, ':raw') or die $!;
+    syswrite($writer, "\xe2") == 1 or die $!;
+    my $ok = eval { run(XPerl::IO->read($reader, 1, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
+        'partial external input waits without returning a partial character');
+    syswrite($writer, "\x82\xacX") == 3 or die $!;
+    is(run(XPerl::IO->read($reader, 1, 0)), "\x{20ac}",
+        'one character read completes decoder state after timeout');
+    CORE::read($reader, my $sync, 1) == 1 or die $!;
+    is($sync, 'X', 'synchronous read consumes the same PerlIO read-ahead');
+    XPerl::IO->close_now($_) for ($writer, $reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    my $latin1 = "\xe9";
+    is(run(XPerl::IO->write_all($writer, $latin1, 0)), 1,
+        'an encoding handle interprets a byte scalar as Perl characters');
+    is(run(XPerl::IO->read($reader, 1, 0)), "\x{e9}",
+        'byte scalar output is upgraded before encoding, like synchronous print');
+    ok(!utf8::is_utf8($latin1), 'writing does not change the caller scalar flag');
+    XPerl::IO->close_now($_) for ($writer, $reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    my $bytes = Encode::encode('UTF-8', "\x{20ac}");
+    is(run(XPerl::IO->write_all_bytes($writer, $bytes, 0)), 3,
+        'explicit native byte output retains byte counts');
+    is(run(XPerl::IO->read_bytes($reader, 1, 0)), "\xe2",
+        'explicit byte input can split the internal representation');
+    is(run(XPerl::IO->read_bytes($reader, 2, 0)), "\x82\xac",
+        'explicit byte input returns the remaining native bytes');
+    XPerl::IO->close_now($_) for ($writer, $reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    run(XPerl::IO->write_all($writer, "\x{20ac}", 0));
+    is(run(XPerl::IO->read_bytes($reader, 1, 0)), "\xe2", 'consume a byte prefix explicitly');
+    my $ok = eval { run(XPerl::IO->read($reader, 1, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE'),
+        'text input diagnoses a byte/text boundary mismatch');
+    is(run(XPerl::IO->read_bytes($reader, 2, 0)), "\x82\xac",
+        'failed text input preserves bytes for explicit recovery');
+    XPerl::IO->close_now($_) for ($writer, $reader);
+}
+
+{
+    pipe(my $reader, my $writer) or die $!;
+    IO::Handle::blocking($writer, 0);
+    my $prefill = 0;
+    while (defined(my $n = syswrite($writer, 'p' x 4096))) { $prefill += $n }
+    die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
+    binmode($_, ':encoding(UTF-8)') or die $! for ($reader, $writer);
+    my $text = "\x{20ac}" x 20000;
+    my $ok = eval { run(XPerl::IO->write_all($writer, $text, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
+        'output backpressure reports a timeout');
+    my $accepted = XPerl::IO::_details(${^ERROR_OBJ})->{transferred};
+    ok($accepted > 0 && $accepted < length($text),
+        'timeout progress counts an accepted character prefix');
+    my $root = async sub () {
+        my $receive = (async sub () {
+            my $all = '';
+            while (length(my $part = await XPerl::IO->read($reader, 1024, 5))) {
+                $all .= $part;
+            }
+            return $all;
+        })->();
+        await XPerl::IO->flush($writer, 5);
+        is(await XPerl::IO->write_all($writer, substr($text, $accepted), 5),
+            length($text) - $accepted, 'the caller resumes using a character offset');
+        await XPerl::IO->close($writer, 5);
+        return await $receive;
+    };
+    is(run($root->()), ('p' x $prefill) . $text,
+        'resuming a timed-out text write loses or duplicates no character');
+    XPerl::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    binmode($writer, ':raw') or die $!;
+    syswrite($writer, "\xe2") == 1 or die $!;
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 1, 5);
+        await XPerl::Task->delay(0);
+        is($read->state, 'waiting', 'an incomplete character suspends a text read');
+        $read->cancel;
+        my $ok = eval { await $read; 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED'),
+            'a suspended text read can be cancelled');
+        syswrite($writer, "\x82\xac") == 2 or die $!;
+        CORE::read($reader, my $sync, 1) == 1 or die $!;
+        is($sync, "\x{20ac}", 'synchronous input resumes the decoder after cancellation');
+    };
+    run($root->());
+    XPerl::IO->close_now($_) for ($writer, $reader);
+}
+
+{
+    my ($reader, $writer) = endpoints();
+    binmode($writer, ':raw') or die $!;
+    syswrite($writer, "\xff") == 1 or die $!;
+    my $ok;
+    {
+        local $SIG{__WARN__} = sub { CORE::close($reader) };
+        $ok = eval { run(XPerl::IO->read($reader, 1, 0)); 1 };
+    }
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE'),
+        'a codec warning handler can close during a character read');
+    ok(!defined fileno($reader), 'the callback-closed handle stays closed');
+    XPerl::IO->close_now($writer);
+}
+
+alarm 0;
+done_testing();
