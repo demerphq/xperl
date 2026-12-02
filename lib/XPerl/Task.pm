@@ -18,6 +18,11 @@ sub _with_registration_owner ($owned, $factory) {
 }
 
 sub _register ($task) {
+    # Work started by a task bound to an owner belongs to that owner too:
+    # the methods it awaits and the I/O they start. Each is cancelled with it.
+    if ($SCHEDULER and my $current = $SCHEDULER->{current}) {
+        _bind_owner($task, $current->{owner}) if defined $current->{owner};
+    }
     # Record private factory results before enrollment can expose them to
     # the driver. The caller can unwind them even if the factory throws.
     push @$REGISTRATION_OWNER, $task if $REGISTRATION_OWNER;
@@ -25,6 +30,31 @@ sub _register ($task) {
         _enqueue($task);
     }
     return $task;
+}
+
+sub owned_by ($self, $owner) {
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_OWNER') unless ref $owner;
+    _bind_owner($self, $owner);
+    return $self;
+}
+
+sub _bind_owner ($task, $owner) {
+    return if $task->{state} >= 2 || defined $task->{owner};
+    weaken($task->{owner} = $owner);
+    _owner_track($owner, $task);
+    _fiber_owner($task->{fiber}, $owner) if $task->{fiber};
+}
+
+# Called by the owner's free magic with its pending tasks. The owner is
+# still being freed, so only mark the tasks and let the driver cancel them.
+sub _owner_freed (@tasks) {
+    for my $task (@tasks) {
+        next if $task->{state} >= 2;
+        $task->{owner_gone} = 1;
+        next unless $SCHEDULER && !$SCHEDULER->{closing};
+        push @{$SCHEDULER->{ready}}, [$task, 'orphan'];
+        ++$SCHEDULER->{epoch};
+    }
 }
 
 sub _new ($fiber, $args) {
@@ -968,6 +998,8 @@ sub _drive ($task) {
             _activate_collection($task->[0]);
         } elsif (($task->[1] // '') eq 'channel') {
             _drive_channel($task->[0]);
+        } elsif (($task->[1] // '') eq 'orphan') {
+            $task->[0]->cancel if $task->[0]{state} < 2;
         } else {
             _wake($task->[0]);
         }
@@ -975,6 +1007,12 @@ sub _drive ($task) {
     }
     return if $task->{state} >= 2;
     $task->{queued} = 0;
+    if ($task->{owner_gone}) {
+        # The body's references to its owner are undefined now. Cancel the
+        # task rather than resume it.
+        $task->cancel;
+        return;
+    }
     if ($task->{group}) {
         try { XPerl::Task::Group::_drive($task) }
         catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
@@ -985,6 +1023,7 @@ sub _drive ($task) {
     local ${^ERROR_OBJ};
     my $ok = do {
         local $task->{running} = 1;
+        local $SCHEDULER->{current} = $task;
         eval {
             my $args = delete $task->{args} // [delete $task->{resume_value}];
             $packet = _step($task->{fiber}, $args, delete $task->{resume_error}, undef);
@@ -1902,6 +1941,15 @@ error. Repeating it on a terminal task has no effect. Cancelling the
 running task, from its own body or from a signal handler or callback that
 interrupted it, records the request. The task is cancelled when it next
 suspends, or keeps its result if it returns first.
+
+C<< $task->owned_by($owner) >> binds a pending task to the object that
+owns it and returns the task. The owner must be a reference. While the
+task is suspended, its own references to the owner are weak, so a pending
+task does not keep its owner alive. When the owner is freed, the task is
+cancelled at the driver's next turn instead of resuming. Tasks that an
+owned task creates while it runs, such as the async methods it awaits and
+the I/O operations they start, belong to the same owner. A task keeps its
+first owner. See L<perlasync/Tasks owned by an object>.
 
 =head1 GENERATORS
 
