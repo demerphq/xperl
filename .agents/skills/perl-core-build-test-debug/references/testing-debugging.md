@@ -22,6 +22,15 @@ Do not use bare `./perl some_script.pl` for project scripts that need core modul
 
 Do not assume this is correct for every platform; check `README.*`, `hints/`, and `Cross/` for platform-specific work.
 
+Build output belongs to the revision that produced it. When an update moves
+or renames an extension or library directory, the new build never visits the
+old directory, so its output stays behind as untracked files. `make distclean`
+misses it too once the tree has moved on. Run `make distclean` before
+switching revisions, or `git clean -dfx` afterwards and then configure and
+build again. The workspace ccache keeps the rebuild cheap. `git clean -dfx`
+deletes every untracked file, so check `git status --ignored` first and stage
+new source files before cleaning.
+
 For the shared `perldev` workspace, keep disposable build and profiling data
 under `./tmp/`, and use the workspace ccache at
 `/home/demerphq/git_tree/perldev/.ccache` (or an equivalent absolute path when
