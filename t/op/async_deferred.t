@@ -496,7 +496,7 @@ local $SIG{USR1} = sub { $producer->resolve(42) };
     print run($main->());
 }
 PERL
-    fresh_perl_is(<<'PERL', 'ERROR_ASYNC_TASK_ABANDONED ERROR_ASYNC_TASK_CANCELLED', {}, 'cancellation and resolver destruction share the native commit');
+    fresh_perl_is(<<'PERL', 'ERROR_ASYNC_TASK_CANCELLED ERROR_ASYNC_TASK_CANCELLED', {}, 'a signal handler cannot interrupt cancellation before its commit');
 use XPerl::Task;
 our $resolver;
 local $SIG{USR1} = sub { undef $resolver; die "interrupted cancel\n" };

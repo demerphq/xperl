@@ -75,6 +75,9 @@ PERLVARCTX(I, curstash,	HV *)		/* current package symbol table */
 PERLVARCTX(I, multideref_pc, UNOP_AUX_item *)
 PERLVARCTX(I, restartop,	OP *)		/* propagating an error from croak? */
 PERLVARCTXI(I, curcopdb,	COP *,	NULL)
+/* While nonzero, Perl-level signal handlers stay pending. Each execution
+ * context has its own count, so a task body is not held by its driver. */
+PERLVARCTXI(I, sig_hold,	U32,	0)
 
 PERLVARI(I, sub_generation, U32, 1)	/* incr to invalidate method cache */
 

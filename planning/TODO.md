@@ -12,17 +12,13 @@ framework. Fix traps in the runtime rather than documenting them.
 1. Owned tasks: optionally report, in debugging builds, owners kept alive
    by references an owned task shares with other code
    ([limits](async-owned-tasks.md#open-limits)).
-2. Exceptions thrown by signal handlers can be swallowed by an `eval`
-   inside the scheduler or backend loading code that the handler happened
-   to interrupt. Seen while diagnosing the cancel hang. Decide how handler
-   failures should reach the run.
-3. Exact `tell`/`seek` cookies after a transformed prefix.
-4. Audit `:via`, `:stdio` and scalar handles with the async IO methods.
-5. Exit-status precedence. Reproduce on blead first.
-6. Fork wait hooks against libuv's child reaping.
-7. Directory-handle leak ownership: fix rather than document.
-8. Scaling: per-turn dispatch bounds and the `_poll_io` scan.
-9. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
+2. Exact `tell`/`seek` cookies after a transformed prefix.
+3. Audit `:via`, `:stdio` and scalar handles with the async IO methods.
+4. Exit-status precedence. Reproduce on blead first.
+5. Fork wait hooks against libuv's child reaping.
+6. Directory-handle leak ownership: fix rather than document.
+7. Scaling: per-turn dispatch bounds and the `_poll_io` scan.
+8. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
 ## Exceptions and diagnostics

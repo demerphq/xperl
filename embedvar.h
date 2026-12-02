@@ -296,6 +296,7 @@
 # define PL_sharehook                           (vTHX->Isharehook)
 # define PL_sig_bindings                        (vTHX->Isig_bindings)
 # define PL_sig_bindings_gv                     (vTHX->Isig_bindings_gv)
+# define PL_sig_hold                            (vTHX->Isig_hold)
 # define PL_sig_local_owner                     (vTHX->Isig_local_owner)
 # define PL_sig_pending                         (vTHX->Isig_pending)
 # define PL_sighandler1p                        (vTHX->Isighandler1p)

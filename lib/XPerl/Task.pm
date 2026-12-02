@@ -11,6 +11,7 @@ use XPerl::Exception ();
 our $VERSION = '0.01';
 our $SCHEDULER;
 our $REGISTRATION_OWNER;
+our $SIGNAL_HOLD;    # this execution's signal hold count, set up by the core
 
 sub _with_registration_owner ($owned, $factory) {
     local $REGISTRATION_OWNER = $owned;
@@ -18,6 +19,7 @@ sub _with_registration_owner ($owned, $factory) {
 }
 
 sub _register ($task) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     # Work started by a task bound to an owner belongs to that owner too:
     # the methods it awaits and the I/O they start. Each is cancelled with it.
     if ($SCHEDULER and my $current = $SCHEDULER->{current}) {
@@ -39,6 +41,7 @@ sub owned_by ($self, $owner) {
 }
 
 sub _bind_owner ($task, $owner) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if $task->{state} >= 2 || defined $task->{owner};
     weaken($task->{owner} = $owner);
     _owner_track($owner, $task);
@@ -48,6 +51,7 @@ sub _bind_owner ($task, $owner) {
 # Called by the owner's free magic with its pending tasks. The owner is
 # still being freed, so only mark the tasks and let the driver cancel them.
 sub _owner_freed (@tasks) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     for my $task (@tasks) {
         next if $task->{state} >= 2;
         $task->{owner_gone} = 1;
@@ -429,6 +433,7 @@ sub _backend_pending () {
 }
 
 sub _enqueue ($task) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if $SCHEDULER->{closing};
     return if $task->{state} >= 2 || $task->{queued};
     ++$SCHEDULER->{epoch};
@@ -508,6 +513,7 @@ sub _enqueue ($task) {
 }
 
 sub _queue_runnable ($task) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if $SCHEDULER->{closing} || $task->{state} >= 2 || $task->{queued}
         || defined $task->{dependency};
     $task->{queued} = 1;
@@ -581,6 +587,7 @@ sub _has_live_waiters ($task) {
 }
 
 sub _wake ($task) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     my $waiters = $task->{waiters};
     return unless $waiters && @$waiters;
     my ($ok, $failure, $handoff_failed, $done, $current, $current_live);
@@ -662,6 +669,7 @@ sub _wake ($task) {
 }
 
 sub _finish ($task, $state, $value, $release = 'cancelled') {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return 0 if $task->{state} >= 2 || $task->{settling};
     my $grouped = $task->{group_owner} || $task->{group};
     local $task->{settling} = $grouped ? 0 : 1;
@@ -767,6 +775,7 @@ sub _finish ($task, $state, $value, $release = 'cancelled') {
 }
 
 sub cancel ($self, $error = undef) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if $self->{state} >= 2 || $self->{settling};
     if ($self->{running}) {
         # The caller may be a signal handler or a callback that interrupted
@@ -964,6 +973,7 @@ sub _check_collection_cycle ($task, $dependency) {
 }
 
 sub _wait ($task, $dependency) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     my $cursor = $dependency;
     while (defined $cursor) {
         die 'Circular task dependency' if refaddr($cursor) == refaddr($task);
@@ -1360,6 +1370,7 @@ sub _deliver_io_slice ($batch, $frame) {
 }
 
 sub _poll_io ($timeout, $probe = 0, $validate = 1) {
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     local $SCHEDULER->{wait_epoch} = $SCHEDULER->{epoch} // 0;
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
     die 'Cannot poll I/O while the run is closing' if $SCHEDULER->{closing};
@@ -1447,6 +1458,10 @@ sub _run ($root) {
     die 'run requires an XPerl::Task' unless blessed($root) && $root->isa(__PACKAGE__);
     die 'run cannot be nested' if $SCHEDULER;
     return $root->result if $root->{state} >= 2;
+    # Hold signals for the whole run. Task bodies run in their own contexts
+    # and receive them normally; the driver delivers its own at the top of
+    # each turn.
+    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     local $@;
     local ${^ERROR_OBJ};
     local $SCHEDULER = {id => ++$next_scheduler_id, root => $root,
@@ -1456,6 +1471,7 @@ sub _run ($root) {
         _enqueue($root);
         my $io_scan_remaining = 0;
         while ($root->{state} < 2) {
+            _dispatch_signals();
             _poll_timers();
             last if $root->{state} >= 2;
             if (@{$SCHEDULER->{ready}}) {
@@ -1495,10 +1511,14 @@ sub _run ($root) {
                 my $delay = defined $next ? $next - _now() : undef;
                 $delay = 0 if defined $delay && $delay < 0;
                 if (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{io}} || _backend_pending()) {
+                    # A pending handler may publish a result: run it before deciding.
+                    _dispatch_signals();
                     next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
                     _poll_io($delay);
                 }
                 elsif (defined $delay && $delay > 0) {
+                    # A pending handler may publish a result: run it before deciding.
+                    _dispatch_signals();
                     next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
                     local $SCHEDULER->{wait_epoch} = $idle_epoch;
                     local $SCHEDULER->{wait_until} = $next;
@@ -1506,6 +1526,8 @@ sub _run ($root) {
                 }
             }
             elsif ($root->{state} < 2) {
+                # A pending handler may publish a result: run it before deciding.
+                _dispatch_signals();
                 next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
                 die 'No runnable task can complete this run';
             }
