@@ -2336,6 +2336,7 @@ cpan/JSON-PP/t/119_incr_parse_utf8.t			Test file related to JSON::PP
 cpan/JSON-PP/t/120_incr_parse_truncated.t		Test file related to JSON::PP
 cpan/JSON-PP/t/121_reentrant.t				JSON-PP
 cpan/JSON-PP/t/122_incr_max_size.t			JSON-PP
+cpan/JSON-PP/t/122_xs_compat.t				JSON::PP behaviour shared with Cpanel::JSON::XS
 cpan/JSON-PP/t/123_decode_scaling.t			JSON-PP
 cpan/JSON-PP/t/124_tag_depth.t				JSON-PP
 cpan/JSON-PP/t/125_bignum_output.t			JSON-PP

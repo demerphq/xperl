@@ -121,5 +121,5 @@
       }
    },
    "version" : "5.045006",
-   "x_serialization_backend" : "JSON::PP version 4.19"
+   "x_serialization_backend" : "JSON::PP version 4.19_01"
 }
