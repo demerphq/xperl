@@ -58,8 +58,9 @@ sub prefill ($writer) {
 
 sub exercise ($case) {
     my $encoded = $case % 2;
+    my $crlf = $case % 8 >= 4;
     my $socket = $Config{d_sockpair} && ($case % 4 >= 2);
-    my $abort = !$encoded && $case % 6 == 0;
+    my $abort = !$encoded && !$crlf && $case % 6 == 0;
     my ($reader, $writer) = endpoints($socket);
     defer {
         local $@;
@@ -68,10 +69,10 @@ sub exercise ($case) {
         eval { XPerl::IO->close_now($reader) if defined fileno($reader) };
     }
     my $prefix = '';
-    if ($encoded) {
-        binmode($reader, ':encoding(UTF-8)') or die "encoding: $!";
-    }
-    my $unit = $encoded ? encode('UTF-8', "a\x{20ac}\x{10000}\n") : "a\0\x80\xff\n";
+    my $layers = ($crlf ? ':crlf' : '') . ($encoded ? ':encoding(UTF-8)' : '');
+    binmode($reader, $layers) or die "reader layers: $!" if length($layers);
+    my $unit = $encoded ? encode('UTF-8', "a\x{20ac}\x{10000}\r\n\r")
+                        : "a\0\x80\xff\r\n\r";
     my $payload = $unit x (4096 + choose(8192));
     my ($accepted, $received) = ('', '');
     my ($paused, $current_read, $closed) = (1, undef, 0);
@@ -105,7 +106,7 @@ sub exercise ($case) {
         die 'cancelled read retained a readiness registration'
             if keys %{$XPerl::Task::SCHEDULER->{io}};
         $prefix = prefill($writer);
-        binmode($writer, ':encoding(UTF-8)') or die 'writer encoding failed' if $encoded;
+        binmode($writer, $layers) or die "writer layers: $!" if length($layers);
         my $receive = (async sub () {
             while (1) {
                 await XPerl::Task->delay(0) while $paused;
@@ -201,7 +202,7 @@ sub exercise ($case) {
     $stats{accepted} += length($accepted);
     $stats{received} += length($received);
     XPerl::IO->close_now($reader);
-    record("case=$case encoded=$encoded socket=$socket abort=$abort complete");
+    record("case=$case encoded=$encoded crlf=$crlf socket=$socket abort=$abort complete");
 }
 
 $SIG{ALRM} = sub { die "stress run timed out\n" };

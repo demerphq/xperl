@@ -296,5 +296,64 @@ for my $ending ('timeout', 'cancel') {
     XPerl::IO->close_now($_) for ($writer, $reader);
 }
 
+my $cr = chr utf8::unicode_to_native(0x0d);
+my $lf = chr utf8::unicode_to_native(0x0a);
+my $crlf = $cr . $lf;
+
+{
+    my ($reader, $writer) = endpoints();
+    binmode($reader, ':crlf') or die $!;
+    syswrite($writer, $cr) == 1 or die $!;
+    my $ok = eval { run(XPerl::IO->read($reader, 8, 0)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
+        'a trailing CR waits instead of completing a read');
+    my $root = async sub () {
+        my $read = XPerl::IO->read($reader, 8, 5);
+        await XPerl::Task->delay(0);
+        is($read->state, 'waiting', 'a retained CR waits again after timeout');
+        $read->cancel;
+        eval { await $read };
+        ok(${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED'),
+            'a read retaining CR can be cancelled');
+        syswrite($writer, "${lf}x$cr") == 3 or die $!;
+        is(await XPerl::IO->read($reader, 8, 5), "\nx",
+            'retry after cancellation resolves CRLF once');
+        await XPerl::IO->close($writer);
+        is(await XPerl::IO->read($reader, 8, 5), $cr, 'EOF resolves a final bare CR');
+        is(await XPerl::IO->read($reader, 8, 5), '', 'a final CR is not repeated');
+        await XPerl::IO->close($reader);
+    };
+    run($root->());
+}
+
+for my $layers (':crlf', ':crlf:encoding(UTF-8)') {
+    next if $layers =~ /encoding/
+        && (ord('A') != 65 || !eval { require PerlIO::encoding; 1 });
+    my ($reader, $writer) = endpoints();
+    my $filled = fill($writer);
+    binmode($writer, $layers) or die $!;
+    my $payload = "boundary\n\r\n\0" x 20000;
+    (my $expected = $payload) =~ s/\n/$crlf/g;
+    my $root = async sub () {
+        my $write = XPerl::IO->write_all($writer, $payload, 5);
+        await XPerl::Task->delay(0.01);
+        is($write->state, 'waiting', "$layers output suspends under backpressure");
+        my $receive = (async sub () {
+            my $bytes = '';
+            while (length(my $part = await XPerl::IO->read($reader, 4096, 5))) {
+                $bytes .= $part;
+            }
+            return $bytes;
+        })->();
+        is(await $write, length($payload), "$layers counts bytes before expansion");
+        is(await XPerl::IO->close($writer), 1, "$layers closes after draining");
+        my $received = await $receive;
+        is(length($received), $filled + length($expected), "$layers preserves expanded length");
+        ok($received eq ('f' x $filled) . $expected, "$layers preserves the exact wire bytes");
+        await XPerl::IO->close($reader);
+    };
+    run($root->());
+}
+
 alarm 0;
 done_testing();

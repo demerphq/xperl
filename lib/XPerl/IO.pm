@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.04';
+our $VERSION = '0.05';
 my %handles;
 my $signal_guard;
 my $native_perlio;
@@ -712,9 +712,9 @@ created. This is a prototype, not a stable public API.
 
 Pass a real stream-socket or pipe handle reference. On supported Unix
 builds, reads, writes and flushes use the native nonblocking PerlIO API.
-Audited C<:unix>, C<:perlio> and native UTF-8 encoding stacks are supported;
+Audited C<:unix>, C<:perlio>, C<:crlf> and native UTF-8 encoding stacks are supported;
 buffered input is consumed before waiting for descriptor readiness. Unknown
-layers, C<:stdio>, C<:crlf>, C<:utf8> alone and unaudited codecs are rejected.
+layers, C<:stdio>, C<:utf8> alone and unaudited codecs are rejected.
 The effective stack is checked again on every native attempt.
 
 Arguments, results, lengths and progress counts remain byte-oriented.
@@ -722,6 +722,11 @@ An encoding stack uses internal UTF-8 bytes, independently of its external
 encoding. Encode character strings with C<Encode::encode('UTF-8', $text)>
 before writing, and decode returned bytes after collecting a complete text
 unit. Reads may split internal UTF-8 sequences between results.
+
+C<:crlf> translates newlines while preserving a trailing CR across input
+waits. Write counts measure input bytes before newline expansion. To combine
+translation with an encoding, use C<:crlf:encoding(UTF-8)>. Placing C<:crlf>
+above a UTF-8 encoding layer is unsupported.
 
 Builds without the native adapter retain the raw descriptor path for
 byte-oriented C<:unix>, C<:perlio>, C<:stdio> and binary C<:crlf> handles.
