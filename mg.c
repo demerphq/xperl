@@ -722,8 +722,12 @@ Perl_sig_local_prepare(pTHX_ HV *hv, SV *keysv, bool absent)
     {
         SV * const handler = number > 0 ? PL_psig_ptr[number]
             : *S_sig_local_handler(aTHX_ number);
+        /* Internal hooks can hold a CV directly. Pin its identity instead
+         * of scalar-copying it. Scalar handler wrappers need snapshots.
+         */
         AvARRAY(record)[SIGLOCAL_HANDLER] = handler && handler != PERL_WARNHOOK_FATAL
-            ? newSVsv_nomg(handler) : handler;
+            ? (SvTYPE(handler) == SVt_PVCV ? SvREFCNT_inc(handler) : newSVsv_nomg(handler))
+            : handler;
     }
     if (number > 0)
         AvARRAY(record)[SIGLOCAL_NAME] = SvREFCNT_inc(PL_psig_name[number]);
@@ -764,7 +768,8 @@ Perl_sig_local_freeze(pTHX_ AV *record)
     /* Signal aliases can refresh another spelling's element in place.
      * Keep the effective callback separate from those public wrappers,
      * while preserving the binding SVs themselves in their cells. */
-    if (current && current != PERL_WARNHOOK_FATAL && SvMAGICAL(current)) {
+    if (current && current != PERL_WARNHOOK_FATAL && SvTYPE(current) != SVt_PVCV
+        && SvMAGICAL(current)) {
         SV * const frozen = newSVsv_nomg(current);
         if (number > 0)
             PL_psig_ptr[number] = frozen;
