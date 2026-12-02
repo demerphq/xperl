@@ -613,6 +613,12 @@ release manager will have to investigate the situation carefully.)
 
 =item *
 
+L<XPerl::JSON> provides JSON encoding and decoding with L<Cpanel::JSON::XS>
+when available and L<JSON::PP> as a fallback. It supports the common object
+interface and exports UTF-8 C<encode_json> and C<decode_json> functions.
+
+=item *
+
 L<async> enables experimental C<async sub> and C<await> syntax and imports
 the built-in C<run> driver. Async calls return L<XPerl::Task> objects.
 Their executions can wait inside ordinary nested Perl helpers while

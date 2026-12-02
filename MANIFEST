@@ -7434,6 +7434,7 @@ lib/XPerl/Diagnostic.pm			Structured diagnostic object
 lib/XPerl/Diagnostic/Catalog.pm		Experimental module diagnostic declarations
 lib/XPerl/DiagPack.pm			Loads optional diagnostic language packs
 lib/XPerl/Exception.pm			Structured exception object
+lib/XPerl/JSON.pm			JSON wrapper with XS and pure Perl backends
 lib/XPerl/REPL.pm			xperl interactive shell engine
 lib/XPerl/REPL/Commands.pm		repl :commands
 lib/XPerl/REPL/Complete.pm		repl tab-completion candidates
@@ -8159,6 +8160,7 @@ t/lib/warnings/toke			Tests for toke.c for warnings.t
 t/lib/warnings/universal		Tests for universal.c for warnings.t
 t/lib/warnings/utf8			Tests for utf8.c for warnings.t
 t/lib/warnings/util			Tests for util.c for warnings.t
+t/lib/xperl_json.t			Test the XPerl JSON wrapper and fallback
 t/loc_tools.pl				Common functions for finding platform's locales
 t/mro/basic.t				mro tests
 t/mro/basic_01_c3.t			mro tests
