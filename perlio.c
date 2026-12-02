@@ -3343,6 +3343,137 @@ Perl_PerlIO_nbio_read(pTHX_ PerlIO *f, void *buffer, Size_t count,
     return status;
 }
 
+/*
+=for apidoc PerlIO_nbio_read_sv
+
+Attempt a bounded layered read into a writable scalar. On a UTF-8 stream,
+C<count> and C<transferred> count characters and the result scalar has its
+UTF-8 flag set. Otherwise they count bytes. The result status and readiness
+dependency follow C<PerlIO_nbio_read>. Short reads are permitted. At most
+C<PERLIO_NBIO_MAX> initial bytes plus the remainder of one character are read.
+An incomplete internal character is returned to the layer before waiting,
+so cancellation does not transfer decoder state to the caller. Invalid
+internal UTF-8 fails with C<EILSEQ> where available and remains buffered
+for explicit byte recovery. Codec EOF and fallback policies remain layer-owned.
+UTF-8 layers must provide a retry-safe C<Unread> callback with space to
+retain the inspected suffix; a missing callback is unsupported before IO.
+Layer exceptions propagate as with synchronous IO. A throwing callback may
+already have consumed input; exception recovery is not a cancellation retry.
+
+=cut
+*/
+int
+Perl_PerlIO_nbio_read_sv(pTHX_ PerlIO *f, SV *buffer, Size_t count,
+                         PerlIO_nbio_result *result)
+{
+    int status;
+    int saved_errno;
+    bool text;
+    SV *scratch;
+    char *bytes;
+    Size_t used = 0;
+    Size_t complete = 0;
+    SSize_t got;
+    bool malformed = FALSE;
+    bool rollback_failed = FALSE;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_READ_SV;
+
+    sv_setpvs(buffer, "");
+    SvUTF8_off(buffer);
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_READ, result, &status))
+        return status;
+    text = PerlIO_isutf8(f);
+    if (!count) {
+        if (text)
+            SvUTF8_on(buffer);
+        return PERLIO_NBIO_PROGRESS;
+    }
+    if (text && !PerlIOBase(f)->tab->Unread) {
+        result->error = ENOSYS;
+        return PERLIO_NBIO_UNSUPPORTED;
+    }
+    if (count > PERLIO_NBIO_MAX)
+        count = PERLIO_NBIO_MAX;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    SAVEFREESV(SvREFCNT_inc_simple_NN(buffer));
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    scratch = newSV(count + UTF8_MAXBYTES + 1);
+    SAVEFREESV(scratch);
+    bytes = SvPVX(scratch);
+    SETERRNO(0, 0);
+    got = count ? PerlIO_read(f, bytes, count) : 0;
+    saved_errno = errno;
+    if (got > 0)
+        used = got;
+    if (text) {
+        while (complete < used) {
+            const Size_t unit = UTF8SKIP(bytes + complete);
+            while (unit > used - complete) {
+                const Size_t missing = unit - (used - complete);
+                if (!PerlIOValid(f)
+                    || !(PerlIOBase(f)->flags & PERLIO_F_CANREAD)) {
+                    saved_errno = EBADF;
+                    break;
+                }
+                got = PerlIO_read(f, bytes + used, missing);
+                saved_errno = errno;
+                if (got <= 0)
+                    break;
+                used += got;
+            }
+            if (unit > used - complete)
+                break;
+            if (!is_utf8_string((const U8 *)bytes + complete, unit)) {
+                malformed = TRUE;
+                break;
+            }
+            complete += unit;
+        }
+        /* Retain an unfinished unit in the stream before the native guard
+         * ends. Wait metadata then describes unconsumed logical input, not
+         * the bytes temporarily inspected while assembling it.
+         */
+        if (complete < used) {
+            const Size_t pending = used - complete;
+            const bool at_eof = PerlIOValid(f)
+                && (PerlIOBase(f)->flags & PERLIO_F_EOF);
+            if (!PerlIOValid(f)
+                || !(PerlIOBase(f)->flags & PERLIO_F_CANREAD)
+                || PerlIO_unread(f, bytes + complete, pending) != (SSize_t)pending)
+                rollback_failed = TRUE;
+            else if (at_eof)
+                malformed = TRUE;
+            used = complete;
+        }
+    }
+    sv_setpvn(buffer, bytes, used);
+    SvUTF8_off(buffer);
+    if (text)
+        SvUTF8_on(buffer);
+    status = S_perlio_nbio_result(aTHX_ f, result, used, TRUE, count == 0,
+                                saved_errno);
+    if (text)
+        result->transferred = utf8_length((const U8 *)bytes,
+                                         (const U8 *)bytes + used);
+    if (malformed || rollback_failed) {
+        status = PERLIO_NBIO_ERROR;
+        if (rollback_failed)
+            result->error = EBADF;
+        else {
+#ifdef EILSEQ
+            result->error = EILSEQ;
+#else
+            result->error = EINVAL;
+#endif
+        }
+        result->fd = -1;
+        result->events = 0;
+    }
+    LEAVE;
+    return status;
+}
+
 int
 Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count,
                        PerlIO_nbio_result *result)
@@ -4919,6 +5050,37 @@ PerlIOBuf_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
             avail = count;
         if (flushptr > buf && flushptr <= buf + avail)
             avail = flushptr - buf;
+        if (PerlIONbioActive(f) && (PerlIOBase(f)->flags & PERLIO_F_UTF8)) {
+            const STDCHAR *p = buf;
+            const STDCHAR *end = buf + avail;
+            /* Keep complete input characters together at buffer boundaries.
+             * A text caller can then resume from a character offset after a
+             * short write. Explicitly supplied incomplete prefixes retain
+             * the native byte interface's incremental-input behavior.
+             */
+            while (p < end) {
+                Size_t unit = UTF8SKIP(p);
+                if (unit > count - (Size_t)(p - buf))
+                    unit = count - (Size_t)(p - buf);
+                if (unit > (Size_t)(end - p))
+                    break;
+                p += unit;
+            }
+            avail = p - buf;
+            if (!avail) {
+                if (PerlIO_flush(f) != 0)
+                    return written ? (SSize_t)written : -1;
+                if (!(PerlIOBase(f)->flags & PERLIO_F_CANWRITE) || !b->buf) {
+                    SETERRNO(EBADF, 0);
+                    return written ? (SSize_t)written : -1;
+                }
+                if (b->bufsiz < UTF8SKIP(buf)) {
+                    SETERRNO(EINVAL, 0);
+                    return written ? (SSize_t)written : -1;
+                }
+                continue;
+            }
+        }
         PerlIOBase(f)->flags |= PERLIO_F_WRBUF;
         if (avail) {
             Copy(buf, b->ptr, avail, STDCHAR);

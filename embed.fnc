@@ -7569,6 +7569,11 @@ Adpx	|int	|PerlIO_nbio_read					\
 				|NN void *buffer			\
 				|Size_t count				\
 				|NN PerlIO_nbio_result *result
+Adpx	|int	|PerlIO_nbio_read_sv					\
+				|NULLOK PerlIO *f			\
+				|NN SV *buffer				\
+				|Size_t count				\
+				|NN PerlIO_nbio_result *result
 Adpx	|int	|PerlIO_nbio_write					\
 				|NULLOK PerlIO *f			\
 				|NN const void *buffer			\
