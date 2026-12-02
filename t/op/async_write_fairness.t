@@ -27,6 +27,8 @@ alarm 60;
 # the peer continuously writable without depending on process scheduling.
 # The write itself and the bytes checked below still go through a socket.
 sub exercise ($mode, $length = 2 * 1024 * 1024) {
+    # This fixture injects syscall results into the raw transport path.
+    local *XPerl::IO::_perlio_available = sub () { 0 };
     socketpair(my $reader, my $writer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
     defined IO::Handle::blocking($_, 0) or die $! for ($reader, $writer);
     my $payload = substr("a\0b\xff" x (($length + 3) / 4), 0, $length);

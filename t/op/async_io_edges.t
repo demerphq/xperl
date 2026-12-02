@@ -20,6 +20,7 @@ alarm 60;
 sub endpoints ($kind) {
     if ($kind eq 'pipe') {
         pipe(my $reader, my $writer) or die $!;
+        binmode($writer, ':raw:pop') or die $!;
         return ($reader, $writer);
     }
     my $listener = IO::Socket::INET->new(
@@ -35,6 +36,7 @@ sub endpoints ($kind) {
         return await $accept;
     };
     my $reader = run($root->());
+    binmode($writer, ':raw:pop') or die $!;
     XPerl::IO->close($listener);
     return ($reader, $writer);
 }
