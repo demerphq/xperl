@@ -21,8 +21,8 @@ passes. The debug, threaded, stress and sanitizer results below apply to
 the committed runtime code. The earlier complete-harness failures remain
 recorded; a complete core/Porting pass is not claimed.
 
-Character-oriented methods, resumable output finalization/close, additional
-layer and codec audits, and validation on other platforms are follow-up
+Character-oriented methods, additional layer and codec audits, and validation
+on other platforms are follow-up
 work. Unknown stacks remain explicitly unsupported rather than inheriting
 nonblocking eligibility.
 
@@ -131,9 +131,9 @@ and partial decoder input remain with the original stream. Drain output and
 avoid duplicating an incomplete input prefix; cloning registrations does not
 make an in-flight transform transferable.
 
-Close currently flushes and then closes even when flushing fails. It is
-not resumable. A future finish operation must distinguish finalizing a
-transform, draining its output, transport shutdown, and descriptor close.
+Ordinary close flushes and then closes even when flushing fails. The finish
+and graceful-close extension below separates resumable finalization and
+draining from the ordinary descriptor close. Socket shutdown is separate.
 
 ## Validation
 
@@ -293,3 +293,38 @@ interpreter reports `TracerPid: 0`. A minimal interpreter baseline,
 cloning), and stress seed `271828182` with 500 cases all exit successfully
 without sanitizer reports. These are focused results, not a complete
 sanitized harness or evidence of portability beyond this Linux build.
+
+## Resumable finish and graceful close
+
+`PerlIO_nbio_finish` adds explicit output finalization through the
+`PERLIO_NBIO_FINISH` capability. It finishes layers from the top down,
+preserves final output across waits, and skips completed layers on retry.
+The function table is unchanged. Once a layer starts finishing, native
+writes cannot append input, including after a cancelled or timed-out wait.
+
+UTF-8 encoders apply the configured final-input fallback instead of
+retaining incomplete internal input indefinitely. A rejecting policy fails
+finish and leaves the descriptor open. The same source-consumption fix
+handles zero fallback at input EOF. Explicit abandonment after failed
+finish closes the descriptor and reports discarded partial input as an
+error instead of raising the old partial-character close exception.
+
+`XPerl::IO` 0.03 adds `finish` (writer ownership, descriptor remains open)
+and `close` (both directions owned, finish then close). Cancellation
+or timeout while waiting leaves the descriptor open for another finish or
+graceful close. Finalization is irreversible. The final descriptor close is
+ordinary synchronous close, with its platform and socket-linger behavior.
+No kernel shutdown is performed by finish. `PerlIO::encoding` is 0.34.
+
+On 2026-12-01 the expanded async/IO scope passes with the new finish tests:
+107 files and 23,137 tests without threads, and 23,158 with threads and
+multiplicity. The focused AddressSanitizer scope passes 11 files and 364
+tests with full destruction checks. LeakSanitizer runs of the native API
+and task finish tests exit cleanly from an untraced tmux shell, including
+callback close, thrown references, retries and final-input policy failures.
+
+The stress driver now closes completed streams through `close`.
+Seed `123456789` passes 2,000 cases in the normal debug build. Seed
+`987654321` passes 1,000 cases with AddressSanitizer, leak detection and
+`PERL_DESTRUCT_LEVEL=2`. Targeted POD and generated API assertion checks
+pass. No full sanitized harness or additional platform validation is claimed.

@@ -175,7 +175,7 @@ PERL
     is(XPerl::IO::_details($failure)->{errno}, EPIPE, 'a broken pipe retains the actual errno');
     ok(XPerl::IO::_details($failure)->{transferred} > 0,
         'a broken pipe retains progress from before the failure');
-    XPerl::IO->close($writer);
+    XPerl::IO->close_now($writer);
 }
 
 SKIP: {
