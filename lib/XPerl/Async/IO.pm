@@ -945,7 +945,7 @@ sub DESTROY ($self) { XPerl::Async::IO::_forget($self) }
 
 =head1 NAME
 
-XPerl::Async::IO - experimental task-based layered I/O for stream sockets and pipes
+XPerl::Async::IO - experimental task-based layered I/O for sockets, pipes and files
 
 =head1 SYNOPSIS
 
@@ -990,7 +990,7 @@ a character. Do not mix byte and text access inside an unfinished unit;
 text input diagnoses invalid internal UTF-8 and retains it for byte recovery.
 
 C<:crlf> translates newlines while preserving a trailing CR across input
-waits. Write counts measure input bytes before newline expansion. To combine
+waits. Write counts measure logical input before newline expansion. To combine
 translation with an encoding, use C<:crlf:encoding(UTF-8)>. Placing C<:crlf>
 above a UTF-8 encoding layer is unsupported.
 
@@ -1019,7 +1019,7 @@ libuv event service, with L<IO::Poll> as a fallback. The event backend is
 an implementation choice, independent of
 task suspension and the public I/O operations.
 
-An operation retains its handle, and a write captures its byte string when
+An operation retains its handle, and a write captures its input string when
 requested. Reassigning either argument afterward does not redirect the
 operation. Nonblocking mode is enabled when requesting an operation and
 is left enabled. This affects aliases of the same underlying descriptor.
@@ -1370,10 +1370,11 @@ if an operation fails; the normal path awaits graceful close.
 I/O failures raise C<XPerl::Exception> objects containing diagnostics below
 C<XPerl::Diagnostic::Error::IO::Async>. The diagnostic's C<operation>,
 C<errno> and C<transferred> methods identify the operation, numeric system
-error if available, and input bytes accepted before write failure. These
-values are stored as typed diagnostic parameters, so ordinary exception
-hooks, rendering and serialization can inspect them. Timeouts have no
-system errno. Unknown progress is distinct from a known zero byte count.
+error if available, and input units accepted before write failure. Text
+operations count characters. Binary and explicit byte operations count
+bytes. These values are stored as typed diagnostic parameters, so ordinary
+exception hooks, rendering and serialization can inspect them. Timeouts have no
+system errno. Unknown progress is distinct from a known zero count.
 Invalid arguments fail when requesting the operation. Runtime failures
 belong to the returned task.
 
@@ -1413,17 +1414,19 @@ partial-write progress. Applications which cancel a write must assume a
 prefix may have reached the peer.
 
 With PerlIO buffering, a failed or cancelled write can leave accepted
-bytes in the layer stack. Timeout and system-failure progress counts include
-those bytes. After a timeout, C<flush> can drain accepted output before
-retrying the unaccepted suffix. Do not replay the accepted prefix.
+output in the layer stack. Timeout and system-failure progress counts include
+that accepted input in the operation's logical units. After a timeout,
+C<flush> can drain accepted output before retrying the unaccepted suffix.
+Do not replay the accepted prefix.
 Cancellation supplies no accepted offset: draining retained output does not
 tell the caller which suffix, if any, is safe to retry. Recovery then depends
 on the application's protocol.
 
 Permanent stream errors remain set. C<flush> does not clear them or promise
 recovery from a system failure. Subsequent writes preserve the order of
-retained output when the stream is usable. C<close> is not resumable and can
-discard pending output if flushing would block. Explicitly close abandoned
+retained output when the stream is usable. Await C<close> to finalize and
+drain pending output before closing. C<close_now> abandons pending operations
+and can discard output if flushing would block. Explicitly close abandoned
 handles through this API: implicit Perl handle destruction uses ordinary
 synchronous PerlIO signal behavior.
 

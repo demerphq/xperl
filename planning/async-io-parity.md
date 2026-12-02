@@ -30,18 +30,18 @@ operation owner.
 
 | Ordinary operation | Async counterpart and required work |
 | --- | --- |
-| `open`, `sysopen` | Preserve modes, layer specifications, permissions and error behavior. Move blocking open work behind the operation, then construct the PerlIO stack in its owning interpreter. Integrate regular files with the existing disk worker without sharing interpreter-owned objects across threads. |
+| `open`, `sysopen` | Implemented for regular files through a native worker transport. Modes, layer specifications, permissions and caller lexical defaults are captured before dispatch. PerlIO layers run on their owning interpreter. |
 | `binmode` | Implemented for qualified streams: own both directions, drain output, then apply ordinary layer changes. Retained input stays below newly pushed layers; cancellation during draining leaves the old configuration. |
 | `read` | Implemented for the audited stacks: logical characters on text handles, bytes otherwise, with retained decoder state and logical length bounds. |
 | `getc` | Implemented using the logical read task, with one character or byte and undef at EOF. |
 | `readline`, slurp | Implemented with stream-owned record buffering, captured separators, paragraph/fixed/slurp modes, scalar EOF behavior and synchronous handoff. Buffer growth is proportional to the record; bounded framing remains a separate explicit adapter. |
 | `print`, `say` | Implemented using core formatting and the logical writer. Values are an array reference followed by the optional timeout. Snapshots preserve values, overload results, separators and caller warning policy. |
-| Formatted output | Add a formatted-output counterpart after deciding its argument and timeout interface. |
+| Formatted output | `print` and `say` are implemented. A separate `printf` method is follow-up work; callers can pass an `sprintf` result to `write_all`. |
 | `write`, `write_all` | Implemented for the audited stacks: honor string representation, character counts and partial logical progress; retain transformed suffixes across waits. |
-| `flush` | Drain currently encodable output without pretending incomplete codec input is finalized. Existing operation needs text-progress integration checks. |
+| `flush` | Implemented with retry-safe draining of currently encodable output. Incomplete codec input stays with the layer until more input or explicit finalization. |
 | `close` | Implemented as the graceful awaited operation, with `close_now` for immediate cleanup. Existing callers have been migrated. |
 | `eof`, `fileno` | Implemented: awaited EOF probes retain logical input; fileno is an immediate ordinary descriptor query. |
-| `seek`, `tell` | Integrate logical layer positions with regular-file worker transport. Source descriptor offsets alone are insufficient. |
+| `seek`, `tell` | Implemented for worker-backed files using logical layer positions and worker-prepared metadata. Saved positions are opaque cookies. Partially consumed transformed record prefixes can temporarily prevent exact position queries. |
 | Socket operations | Preserve existing adapters and distinguish connect, accept, shutdown, TLS shutdown and descriptor close. |
 
 ## Implementation and evidence
@@ -264,10 +264,158 @@ The first four issues have local corrections pending validation. The defer
 failure remains outside this async IO work. All async tests in that
 checkpoint passed. Logs use the workspace tmp `nbio-checkpoint-` prefix.
 
-Regular-file adapter work continues separately in the nbio worktree.
-Initial tests cover raw/UTF-8/CRLF file round trips with graceful physical
+Regular-file adapter work continued separately in the nbio worktree.
+Initial tests covered raw/UTF-8/CRLF file round trips with graceful physical
 close, append, explicit open flags, missing files, relative-path directory
 snapshots across rename, and rejected output on a read-only handle.
-Position controls and cancellation/failure stress are unfinished. These
-local checks do not establish file-adapter stability or replace a new
-threaded/sanitizer/full-core checkpoint after integration.
+Position controls and cancellation/failure stress were unfinished at that
+point. Those local checks did not establish file-adapter stability or
+replace a new threaded/sanitizer/full-core checkpoint after integration.
+
+## Regular-file closeout, 2026-12-02
+
+The supported async scope is implemented and documented in XPerl::Async::IO.
+The facade is version 0.11, Worker is 0.09, and PerlIO::encoding is 0.35.
+The layered file adapter is committed as 7fe1042b0b. Generic position guards
+and clone-failure handling are separated into 0dd8b96ed3 and 5cd186916d.
+
+File controls cover raw, UTF-8 and CRLF IO, record boundaries, EOF probes,
+saved-position seeks, fresh end metadata, append after another handle's
+output, duplex position changes, retained prefixes, physical-close adoption
+after descriptor reuse, fork cleanup and rejected interpreter cloning.
+Native reads and records preserve input taint. The main and threaded debug
+file/native controls pass. ASan/LSan file controls pass with destruction
+level 2 in an untraced tmux shell. The earlier stale-test failures were
+corrected and rerun. They are not represented as passing runs.
+
+A fresh detached tree at 7fe1042b0b was configured with usethreads,
+DEBUGGING, GCC through the local ccache, and -O2 -g. Its complete core and
+Porting run finished: 3,751 files and 1,570,875 tests in 428 seconds. The
+only failure was the previously recorded op/defer.t context-stack assertion.
+All async and Porting tests passed. This is a complete-suite result with
+that explicit failure, not a clean complete-core pass. Logs and exit status
+are under workspace tmp with the nbio-file-checkpoint- prefix.
+
+The later portable integer-type change passes the focused file controls and
+a compile with native workers disabled. The documented Unicode copy example
+runs against the main worktree and passes its POD check. These later checks
+are separate from the immutable complete-suite revision.
+
+Installer migration guide revision 5, committed as d63e7c5, documents file
+feature checks, worker ownership, position qualification and close adoption.
+Its agent and repair tests pass using the installed XPerl v5.45.5. No
+installed interpreter was replaced and no third-party compatibility trial
+is claimed. Luna's source-based survey and proposed later matrix are in
+planning/cpan-perlio-layer-report.md.
+
+Remaining support boundaries are explicit: additional codecs, arbitrary
+custom/CPAN layers, broader platform validation, and exact external position
+cookies after partial consumption of an interrupted transformed prefix.
+The latter rejects tell/relative seek until the prefix is drained while
+allowing absolute seek to a saved cookie. These are follow-up scopes, not
+unimplemented work hidden behind the supported file API. The separate
+NetSSLeay/OpenSSL allocation report remains outside this closeout.
+
+## Archived integration validation, 2026-12-02
+
+This checkpoint describes the original series preserved at
+`archive/nbio-before-review-20261202`. Its commit IDs identify that tested
+history. The revised IO series excludes the independently maintained scope
+and database-probe corrections. New validation of the revised series must
+be recorded separately rather than inheriting this result.
+
+The supported experimental IO scope is complete on `xperl/nbio`. The
+list-loop boundary correction is integrated separately as `f37dbae042`,
+adapted from the reviewed Perl5 fix in `33d63d6100` and its regression
+coverage in `147b2475d6`. XPerl already refreshes context pointers in
+`CX_LEAVE_SCOPE`, so it needs no replacement cleanup macro. This resolves
+the `op/defer.t` failure recorded in the earlier full checkpoints.
+
+A fresh detached tree at `69fe20278d083a5ee1b767dfb06d25a09136a191` was
+configured with GCC through the workspace ccache, DEBUGGING, usethreads,
+multiplicity and `-O2 -g`, without `PERL_RC_STACK`. Build preparation used
+`test_prep`, followed by the complete core and Porting harness through
+`make_test`, both with the workspace aliases' 16 jobs. All 3,751 files and
+1,570,884 tests passed in 463 seconds, with exit status zero. This is a
+complete-suite result, including async IO, native extensions, `op/defer.t`
+and Porting checks.
+
+The clean build is retained under `tmp/nbio-closeout-checkpoint`. Its
+revision, Configure, build, harness and exit-status records are adjacent
+files with that same prefix. The primary `xperl/` checkout was not changed.
+
+The existing nonthreaded DEBUGGING build passes the focused async, native
+PerlIO and defer scope after the boundary correction: 60 files and 3,910
+tests. Later documentation-only corrections in `cdc3d63ef4` clarify logical
+progress and awaited close, and pass the POD Porting check. They are not
+part of the immutable complete-suite revision. No fresh sanitizer run is
+claimed here; the earlier sanitizer evidence remains recorded above.
+
+Installer migration guide revision 5 at `d63e7c5` passes the agent and
+repair protocol fixtures with installed XPerl v5.45.5. The installed
+interpreter was not replaced. This validates guidance delivery, not
+third-party layer compatibility.
+
+The [CPAN layer survey](cpan-perlio-layer-report.md) remains the follow-up
+audit plan. No CPAN layer distributions were installed or qualified during
+this closeout. Additional codecs, arbitrary custom layers, broader platform
+validation, a separate `printf` method, and exact position cookies for a
+partially consumed interrupted transformed prefix remain outside the
+supported scope. The known position limitation is documented in the public
+API. These follow-ups do not prevent integration of the supported scope.
+
+## Review preparation and validation, 2026-12-02
+
+The reviewed series separates the ordinary PerlIO retry correction from the
+experimental API. The retry-only branch, `xperl/perlio-nonblocking-retry`,
+ends at `9517fae596` and is the first commit of the reviewed IO series.
+It uses the existing layer interface and has no dependency on the new API.
+The API begins in `7c32f04b4f`. Portable interface proposals now carry
+`Blead-port: proposal` and need p5p design agreement before a port. Ordinary
+corrections and portable regression fixtures use `Blead-port: suitable`.
+The canonical agent guidance and its legacy mirror describe that distinction.
+
+Graceful `close` is presented from its introducing commit. The unreleased
+public `close_async` alias is removed, and callers use `close` or `close_now`
+according to their ownership and cleanup requirements. Build and documentation
+corrections are folded into their owning commits. The namespace rename keeps
+its original position in the series.
+
+`PerlIOWouldBlock` is restricted to `PERL_CORE`. Encoding and record layers
+use file-local predicates, so the retry correction adds no extension-facing
+errno helper API. The retry-only nonthreaded DEBUGGING build passes its
+ordinary PerlIO and EINTR regressions: 2 files and 57 tests. Compilation
+probes pass with the predicate present for core and absent for extensions.
+These records use the workspace tmp `nbio-retry-private` prefix.
+
+The IO-only checkpoint at `7db8b951f1`, before the predicate visibility
+refinement, completed 3,751 files and 1,570,726 tests in 475 seconds. It had
+only the independently identified baseline failures: `op/defer.t`,
+`porting/utils.t` requiring unavailable DBD::Pg during probe compilation,
+and the missing probe entry checked by `porting/readme.t`. All IO tests
+passed. The record prefix is `nbio-reviewed-checkpoint`.
+
+The probe index entry is now a separate main-branch commit, `aac0f28dda`.
+The remaining corrections are on `xperl/fix-list-loop-boundaries` at
+`df6caf5d02` and `xperl/async-database-drivers` at `22de6dff73`. The scope
+message cites Perl5 PR #25137 without treating its source fix as another
+upstream port. Neither correction belongs to the reviewed IO history.
+
+The final combined checkpoint is
+`8c03a7984c2f15e445c7e13f90e4188df9f4e34e`, retained on
+`validation/nbio-reviewed-integration-20261202`. Its parent is the final IO
+implementation at `c8c2035229`; it adds only those independent baseline
+corrections and the probe index entry. With GCC, DEBUGGING, usethreads,
+multiplicity and `-O2 -g`, without `PERL_RC_STACK`, the complete core and
+Porting harness passed: 3,751 files and 1,570,934 tests in 502 seconds,
+exit status zero. Core and extension header-visibility probes passed before
+the harness. Logs, revision and exit status use the workspace tmp
+`nbio-reviewed-integration` prefix. This is a combined integration result,
+not an unqualified complete-suite pass for the IO-only baseline.
+
+Installer migration guide revision 6 at `fbdebd2` uses graceful `close`
+without the prototype alias. Its agent and repair protocol fixtures pass
+with installed XPerl v5.45.5. No installed interpreter was replaced and no
+CPAN layer compatibility trial is claimed. The CPAN survey remains the
+separate plan for extending the audited layer set. The closing report edit
+does not change the implementation exercised by the final checkpoint.

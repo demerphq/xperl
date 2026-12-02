@@ -17,10 +17,11 @@ and bypasses PerlIO buffering.
 
 Worker-backed regular files are opened through this adapter. Their file
 transport runs filesystem calls on workers while buffering and encoding
-callbacks remain on the owning interpreter. The in-progress design and
-implementation must be checked together before treating any file-layer
-combination as released support. Neither path automatically accepts an
-arbitrary third-party layer.
+callbacks remain on the owning interpreter. The supported file scope and
+validation are recorded in [the parity report](async-io-parity.md) and
+[the file transport report](async-file-transport.md). This remains an
+experimental API. Neither path automatically accepts an arbitrary
+third-party layer.
 
 These distinctions matter because PerlIO is a stack of active operation
 implementations, not just a label on a handle. A layer can buffer, transform,
