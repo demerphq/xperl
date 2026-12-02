@@ -425,6 +425,50 @@ The block runs synchronously on return, exception or forced unwind.
 Automatic C<DESTROY> and C<TEARDOWN> hooks also require synchronous
 cleanup.
 
+=head2 Tasks owned by an object
+
+An object often runs one of its own async methods in the background and
+keeps the task so that it can stop it later:
+
+    class Connection {
+        field $socket :param;
+        field $reader;
+
+        method start () {
+            $reader = $self->read_loop->owned_by($self);
+        }
+
+        async method read_loop () {
+            my $io = q(XPerl::Async::IO);
+            while (defined(my $line = await $io->readline($socket))) {
+                $self->dispatch($line);
+            }
+        }
+    }
+
+Without C<owned_by>, the object would keep the task, and the suspended
+task would keep the object through C<$self>. Perl frees memory by
+reference counting, so neither would ever be freed. C<owned_by> breaks
+that cycle. While an owned task is suspended, the references to the owner
+that its execution alone holds are weak. These include the method's own
+C<$self>, copies of it in the method's variables and in C<@_>, and the
+invocant of a method call it is awaiting. They become strong again
+before the task resumes.
+
+When the last outside reference to the owner goes, the owner is freed
+normally, its C<DESTROY> runs, and its owned tasks are cancelled at the
+driver's next turn. They unwind at their suspension points without
+resuming, and C<$self> is undefined in their C<defer> blocks. Async
+methods that an owned task awaits, and the I/O operations they start,
+belong to the same owner and are cancelled with it.
+
+A reference held somewhere the execution shares with other code still
+keeps the owner alive. A closure created in the method that captures
+C<$self>, or a global or another object that stores it, is the usual
+case. The task cannot weaken such a reference without changing what the
+other holder sees. Capture a weak copy instead, or cancel the task from
+an explicit C<close> or C<stop> method.
+
 =head2 Requesting cancellation
 
 A worker may need time to finish a batch or await a final reply. Give
