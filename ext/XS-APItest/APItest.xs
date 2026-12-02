@@ -198,6 +198,8 @@ START_MY_CXT
 /* C Include Files Go Here - shared C support includes for split XS::APItest domains. */
 #include "APItest_magic_hash_support.inc"
 
+#include "APItest_perlio.inc"
+
 #include "APItest_magicv2.inc"
 
 #include "../../diag_template_match.h"
@@ -1184,6 +1186,8 @@ INCLUDE: APItest_optree_multicall.xs
 INCLUDE: APItest_runtime_helpers.xs
 
 INCLUDE: APItest_runtime_utils.xs
+
+INCLUDE: APItest_perlio.xs
 
 INCLUDE: APItest_diag_match.xs
 

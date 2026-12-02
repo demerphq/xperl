@@ -3012,7 +3012,7 @@ PerlIOUnix_read(pTHX_ PerlIO *f, void *vbuf, Size_t count)
         const SSize_t len = PerlLIO_read(fd, vbuf, count);
         if (len >= 0 || errno != EINTR) {
             if (len < 0) {
-                if (errno != EAGAIN) {
+                if (!PerlIOWouldBlock(errno)) {
                     PerlIOBase(f)->flags |= PERLIO_F_ERROR;
                     PerlIO_save_errno(f);
                 }
@@ -3041,7 +3041,7 @@ PerlIOUnix_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
         const SSize_t len = PerlLIO_write(fd, vbuf, count);
         if (len >= 0 || errno != EINTR) {
             if (len < 0) {
-                if (errno != EAGAIN) {
+                if (!PerlIOWouldBlock(errno)) {
                     PerlIOBase(f)->flags |= PERLIO_F_ERROR;
                     PerlIO_save_errno(f);
                 }
@@ -4197,14 +4197,33 @@ PerlIOBuf_flush(pTHX_ PerlIO *f)
         const STDCHAR *p = buf;
         while (p < b->ptr) {
             SSize_t count = PerlIO_write(n, p, b->ptr - p);
+            /* A signal handler can close or pop this layer during Write. */
+            if (b->buf != buf || !(PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
+                || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+                SETERRNO(EBADF, SS_IVCHAN);
+                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                PerlIO_save_errno(f);
+                return -1;
+            }
             if (count > 0) {
                 p += count;
             }
-            else if (count < 0 || PerlIO_error(n)) {
-                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
-                PerlIO_save_errno(f);
-                code = -1;
-                break;
+            else {
+                /* Retain only the suffix the next layer has not accepted.
+                 * A retry must neither lose that suffix nor resend its prefix.
+                 */
+                const Size_t pending = b->ptr - p;
+                if (count == 0 && !PerlIO_error(n))
+                    SETERRNO(EIO, 0);
+                if (!PerlIOWouldBlock(errno) || PerlIO_error(n)) {
+                    PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                    PerlIO_save_errno(f);
+                }
+                b->posn += p - buf;
+                Move(p, b->buf, pending, STDCHAR);
+                b->ptr = b->buf + pending;
+                b->end = b->buf;
+                return -1;
             }
         }
         b->posn += (p - buf);
@@ -4236,8 +4255,13 @@ PerlIOBuf_flush(pTHX_ PerlIO *f)
     b->ptr = b->end = b->buf;
     PerlIOBase(f)->flags &= ~(PERLIO_F_RDBUF | PERLIO_F_WRBUF);
     /* We check for Valid because of dubious decision to make PerlIO_flush(NULL) flush all */
-    if (PerlIOValid(n) && PerlIO_flush(n) != 0)
+    if (PerlIOValid(n) && PerlIO_flush(n) != 0) {
         code = -1;
+        if (!PerlIOWouldBlock(errno) || PerlIO_error(n)) {
+            PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+            PerlIO_save_errno(f);
+        }
+    }
     return code;
 }
 
@@ -4304,7 +4328,7 @@ PerlIOBuf_fill(pTHX_ PerlIO *f)
     if (avail <= 0) {
         if (avail == 0)
             PerlIOBase(f)->flags |= PERLIO_F_EOF;
-        else
+        else if (!PerlIOWouldBlock(errno) || PerlIO_error(n))
         {
             PerlIOBase(f)->flags |= PERLIO_F_ERROR;
             PerlIO_save_errno(f);
@@ -4401,7 +4425,7 @@ PerlIOBuf_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
         return 0;
     if (PerlIOBase(f)->flags & PERLIO_F_RDBUF) {
         if (PerlIO_flush(f) != 0) {
-            return 0;
+            return -1;
         }
     }
     if (PerlIOBase(f)->flags & PERLIO_F_LINEBUF) {
@@ -4422,15 +4446,21 @@ PerlIOBuf_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
             buf += avail;
             written += avail;
             b->ptr += avail;
-            if (buf == flushptr)
-                PerlIO_flush(f);
+            if (buf == flushptr && PerlIO_flush(f) != 0)
+                return (PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
+                    ? (SSize_t)written : -1;
         }
         if (b->ptr >= (b->buf + b->bufsiz))
-            if (PerlIO_flush(f) == -1)
-                return -1;
+            if (PerlIO_flush(f) == -1) {
+                if (!(PerlIOBase(f)->flags & PERLIO_F_CANWRITE))
+                    return -1;
+                return written ? (SSize_t)written : -1;
+            }
     }
     if (PerlIOBase(f)->flags & PERLIO_F_UNBUF)
         PerlIO_flush(f);
+    if (!(PerlIOBase(f)->flags & PERLIO_F_CANWRITE))
+        return -1;
     return written;
 }
 
