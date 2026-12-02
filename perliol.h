@@ -51,6 +51,14 @@ struct _PerlIO_funcs {
     void (*Set_ptrcnt) (pTHX_ PerlIO *f, STDCHAR * ptr, SSize_t cnt);
 };
 
+#ifdef PERL_CORE
+#  ifdef EWOULDBLOCK
+#    define PerlIOWouldBlock(err) ((err) == EAGAIN || (err) == EWOULDBLOCK)
+#  else
+#    define PerlIOWouldBlock(err) ((err) == EAGAIN)
+#  endif
+#endif
+
 /*--------------------------------------------------------------------------------------*/
 /* Kind values */
 #define PERLIO_K_RAW		0x00000001

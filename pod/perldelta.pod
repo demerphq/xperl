@@ -890,6 +890,15 @@ destructor is preserved.
 
 =item *
 
+L<PerlIO::encoding> has been upgraded from version 0.32 to 0.33.
+
+At EOF, incomplete UTF-8 input is finalized through the configured fallback.
+
+Encoded output survives short downstream writes and retryable flushes.
+Temporary input shortages preserve partial characters and incomplete lines.
+
+=item *
+
 L<XXX> has been upgraded from version A.xx to B.yy.
 
 XXX If there was something important to note about this change, include that here.
@@ -1498,6 +1507,14 @@ mismatched comparison of old and new flags.
 Exiting a list loop with C<last> could fail an assertion when a deferred
 block ran after the loop's stack items had been discarded. The loop's saved
 stack boundary is now adjusted before cleanup.
+
+=item *
+
+PerlIO buffering and encoding layers preserve pending output when a
+nonblocking write or flush encounters backpressure. Partial writes report
+the input already accepted, so retries do not duplicate it. Temporary
+C<EAGAIN> and C<EWOULDBLOCK> conditions no longer leave these layers with a
+persistent error flag.
 
 =item *
 
