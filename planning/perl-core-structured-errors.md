@@ -94,6 +94,32 @@ line/column alongside byte offset and caller source location.
 Review the provisional `diagpack` pragma name, parameter API names and the
 usefulness of exposed `type` metadata before treating them as stable.
 
+## Structured errors from extensions and libraries
+
+Requested 2026-12-02. Review how errors are raised across XPerl's own
+libraries and extensions, and make structured errors easy enough that
+nobody reaches for a plain string.
+
+- Inventory plain `die 'text'` and `croak("...")` sites in XPerl-owned code.
+  A first count found 18 in `lib/XPerl/Task.pm`, 2 in
+  `lib/XPerl/Async/IO.pm` and 17 `croak("...")` calls in `ext/XPerl-*` XS.
+  The scheduler's "Cannot cancel a running task" was one. That condition
+  is gone now, but others reach user code the same way.
+- Measure what adding one diagnostic costs today: a `diag_conf.pl` entry,
+  regeneration, an allow-list entry in `pp_ctl.c` before
+  `XPerl::Exception->_from_code` accepts the code, and the reserved
+  `XPerl::` namespace that keeps a library from defining its own module
+  catalog. Find which of those steps are essential.
+- Give XS extensions a supported construction path: a documented C helper
+  that builds and throws a catalog diagnostic with named parameters, without
+  the extension reaching into core tables or the private object layout.
+- Give Perl libraries an equally short path. Decide whether XPerl-owned
+  modules can declare their diagnostics with `XPerl::Diagnostic::Catalog`
+  in their own namespace, and whether `_from_code` needs an allow-list at
+  all once codes come from catalogs.
+- Convert the inventoried sites once the paths exist, with tests that
+  inspect the diagnostic rather than the message text.
+
 ## Validation coverage
 
 Repeat current-tip checks on available native 32-bit, EBCDIC, Windows,
