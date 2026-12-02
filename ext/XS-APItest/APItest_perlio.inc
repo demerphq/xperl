@@ -5,6 +5,28 @@ static Off_t APItest_position;
 static int APItest_position_mode;
 static PerlIO_funcs APItest_position_transport;
 
+static PerlIO *
+APItest_noclone_dup(pTHX_ PerlIO *f, PerlIO *source, CLONE_PARAMS *parameters, int flags)
+{
+    if (flags & PERLIO_DUP_CLONE) {
+        SETERRNO(ENOTSUP, 0);
+        return NULL;
+    }
+    return PerlIOBase_dup(aTHX_ f, source, parameters, flags);
+}
+
+static const PerlIO_funcs APItest_noclone = {
+    .fsize = sizeof(PerlIO_funcs),
+    .name = "APItest_noclone",
+    .size = sizeof(PerlIOl),
+    .kind = PERLIO_K_RAW,
+    .Pushed = PerlIOBase_pushed,
+    .Dup = APItest_noclone_dup,
+    .Fileno = PerlIOBase_fileno,
+    .Flush = PerlIOBase_noop_ok,
+    .Close = PerlIOBase_close,
+};
+
 static U32
 APItest_position_query(pTHX_ PerlIO *f)
 {
