@@ -6,8 +6,10 @@ for other work.
 
 ## Closeout status
 
-The initial Unix byte/UTF-8 implementation is complete as an experimental
-interface. The runtime changes are separated into:
+The initial Unix byte/UTF-8 substrate is available as an experimental
+interface. It does not by itself establish ordinary Perl IO parity. The
+user-facing target and remaining operations are tracked in
+`planning/async-io-parity.md`. The original runtime changes are separated into:
 
 - `fe1dbba9b6`: generic PerlIO retry safety and the native operation contract.
   This commit is marked suitable for a separate Perl5 port; it has not been

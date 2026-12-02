@@ -3,7 +3,6 @@ use v5.40;
 use async;
 use XPerl::IO ();
 use Config;
-use Encode qw(encode);
 use Errno qw(EAGAIN EWOULDBLOCK);
 use IO::Handle ();
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
@@ -71,8 +70,11 @@ sub exercise ($case) {
     my $prefix = '';
     my $layers = ($crlf ? ':crlf' : '') . ($encoded ? ':encoding(UTF-8)' : '');
     binmode($reader, $layers) or die "reader layers: $!" if length($layers);
-    my $unit = $encoded ? encode('UTF-8', "a\x{20ac}\x{10000}\r\n\r")
+    my $unit = $encoded ? "a\x{20ac}\x{10000}\r\n\r"
                         : "a\0\x80\xff\r\n\r";
+    my $read_operation = $encoded ? 'read' : 'read_bytes';
+    my $write_operation = $encoded ? 'write' : 'write_bytes';
+    my $write_all_operation = $encoded ? 'write_all' : 'write_all_bytes';
     my $payload = $unit x (4096 + choose(8192));
     my ($accepted, $received) = ('', '');
     my ($paused, $current_read, $closed) = (1, undef, 0);
@@ -80,20 +82,23 @@ sub exercise ($case) {
     no warnings 'redefine';
     # Cancellation deliberately hides progress from the public caller. The
     # oracle observes accepted input at the native boundary without changing it.
-    local *XPerl::IO::Worker::_perlio_write = sub ($stream, $bytes, $offset) {
-        my $result = $native_write->($stream, $bytes, $offset);
-        $accepted .= substr($bytes, $offset, $result->{transferred});
+    local *XPerl::IO::Worker::_perlio_write = sub ($stream, $bytes, $offset, @mode) {
+        my $result = $native_write->($stream, $bytes, $offset, @mode);
+        my $piece = substr($bytes, $offset, $result->{transferred});
+        die 'text write accepted an incomplete internal character'
+            if $encoded && !utf8::decode($piece);
+        $accepted .= $piece;
         return $result;
     };
 
     my $root = async sub () {
         my $failure;
-        try { await XPerl::IO->read($reader, 1 + choose(16384), 0) }
+        try { await XPerl::IO->$read_operation($reader, 1 + choose(16384), 0) }
         catch ($cause, $exception) { $failure = $exception }
         die 'empty read did not time out' unless $failure
             && $failure->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT');
         ++$stats{read_timeouts};
-        my $cancel_read = XPerl::IO->read($reader, 1 + choose(16384), 5);
+        my $cancel_read = XPerl::IO->$read_operation($reader, 1 + choose(16384), 5);
         await XPerl::Task->delay(0);
         die 'empty read did not suspend' unless $cancel_read->state eq 'waiting';
         $cancel_read->cancel;
@@ -110,7 +115,7 @@ sub exercise ($case) {
         my $receive = (async sub () {
             while (1) {
                 await XPerl::Task->delay(0) while $paused;
-                $current_read = XPerl::IO->read($reader, 1 + choose(16384), 5);
+                $current_read = XPerl::IO->$read_operation($reader, 1 + choose(16384), 5);
                 my ($bytes, $failure);
                 try { $bytes = await $current_read }
                 catch ($cause, $exception) { $failure = $exception }
@@ -136,8 +141,8 @@ sub exercise ($case) {
             my $mode = $round == 1 ? ($case % 3) : choose(4);
             $paused = 1;
             my $writing = $mode == 3
-                ? XPerl::IO->write($writer, $chunk, 5)
-                : XPerl::IO->write_all($writer, $chunk, $mode == 0 ? 0 : 5);
+                ? XPerl::IO->$write_operation($writer, $chunk, 5)
+                : XPerl::IO->$write_all_operation($writer, $chunk, $mode == 0 ? 0 : 5);
             await XPerl::Task->delay(0);
             my $aborting = $abort && $round == 1;
             if ($aborting) {
