@@ -147,10 +147,11 @@ own branches:
   compatibility requirements, and contributor workflow. Keep their patches,
   comments, tests, documentation, commit messages, and PR descriptions free
   of XPerl references and dependencies. Do not apply XPerl-specific skills or
-  conventions to Perl5 work.
+  conventions to Perl5 work. Perl5's `AI_POLICY.md` applies to these branches.
 - XPerl branches target XPerl upstream and use XPerl's interpreter, features,
   APIs, and applicable skills. Keep changes suitable for Perl5 separable
-  from changes to fork-specific behavior, as described above.
+  from changes to fork-specific behavior, as described above. XPerl permits
+  AI-assisted contributions. Perl5's AI policy does not apply to XPerl.
 
 When moving a change between projects, review and adapt it for the receiving
 project. Recheck its wording, dependencies, tests, and upstream destination.
