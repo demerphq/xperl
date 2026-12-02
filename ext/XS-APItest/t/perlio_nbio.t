@@ -533,5 +533,88 @@ subtest 'scalar byte reads reset a reused destination representation' => sub {
     close $writer;
 }
 
+{
+    my ($reader, $writer) = pipes();
+    my $descriptor = fileno($reader);
+    XS::APItest::perlio_nbio_transport($reader, 0);
+    is(XS::APItest::perlio_nbio_capabilities($reader), 0,
+        'a custom terminal layer requires transport registration');
+    XS::APItest::perlio_nbio_transport($reader, 1);
+    ok(XS::APItest::perlio_nbio_capabilities($reader) & READ,
+        'an audited terminal transport can support native reads');
+    is(fileno($reader), -1, 'the public descriptor is independent of readiness');
+    my $result = XS::APItest::perlio_nbio_read($reader, 1);
+    is($result->{status}, WAIT, 'a registered transport reports a native wait');
+    is($result->{fd}, $descriptor, 'wait metadata uses the registered readiness descriptor');
+    is($result->{events}, READ, 'wait metadata preserves transport read readiness');
+    syswrite($writer, 'x') == 1 or die "write: $!";
+    $result = XS::APItest::perlio_nbio_read($reader, 1);
+    is($result->{data}, 'x', 'registered transport input passes through normal buffering');
+    is($result->{fd}, -1, 'a progress result does not expose a readiness descriptor');
+    is($result->{events}, 0, 'a progress result has no readiness events');
+    XS::APItest::perlio_nbio_transport($writer, 1);
+    ok(XS::APItest::perlio_nbio_capabilities($writer) & WRITE,
+        'the terminal transport advertises output independently');
+    is(XS::APItest::perlio_nbio_write($writer, 'y', 0)->{transferred}, 1,
+        'a registered transport accepts output');
+    is(XS::APItest::perlio_nbio_flush($writer)->{status}, DONE,
+        'a registered transport drains buffered output');
+    is(XS::APItest::perlio_nbio_read($reader, 1)->{data}, 'y',
+        'transport output reaches its peer');
+    XS::APItest::perlio_nbio_transport($reader, 0);
+    is(XS::APItest::perlio_nbio_capabilities($reader), 0,
+        'ordinary layer registration removes terminal-transport qualification');
+    XS::APItest::perlio_nbio_transport($reader, 1);
+    close $reader;
+    close $writer;
+}
+
+SKIP: {
+    skip 'requires ithreads', 1 unless $Config{useithreads};
+    require threads;
+    my $thread = threads->create(sub {
+        my ($reader, $writer) = pipes();
+        XS::APItest::perlio_nbio_transport($reader, -1);
+        my $result = XS::APItest::perlio_nbio_read($reader, 1);
+        my $valid = $result->{status} == WAIT && $result->{fd} >= 0;
+        close $reader;
+        close $writer;
+        return $valid;
+    });
+    ok($thread->join, 'cloned registries preserve terminal readiness callbacks');
+}
+
+{
+    my ($reader, $writer) = pipes();
+    pipe(my $blocking, my $blocking_writer) or die "pipe: $!";
+    XS::APItest::perlio_nbio_transport($reader);
+    XS::APItest::perlio_nbio_transport_targets(-1, fileno($blocking));
+    my $result = XS::APItest::perlio_nbio_read($reader, 1);
+    is($result->{status}, ERROR, 'a transport cannot emit a newly selected blocking wait fd');
+    is($result->{fd}, -1, 'a rejected wait descriptor is not published');
+    is($result->{events}, 0, 'a rejected wait has no readiness events');
+    XS::APItest::perlio_nbio_transport_targets();
+    syswrite($writer, 'z') == 1 or die "write: $!";
+    XS::APItest::perlio_nbio_transport_targets(-1, fileno($blocking));
+    $result = XS::APItest::perlio_nbio_read($reader, 1);
+    is($result->{status}, PROGRESS, 'completed input does not resolve an unused wait descriptor');
+    is($result->{data}, 'z', 'completed input survives a change in unused readiness state');
+    XS::APItest::perlio_nbio_transport_targets();
+    close $_ for ($reader, $writer, $blocking, $blocking_writer);
+}
+
+{
+    my ($notification, $writer) = pipes();
+    open my $regular, '<', $0 or die "open: $!";
+    binmode($regular, ':raw') or die "binmode: $!";
+    defined IO::Handle::blocking($regular, 0) or die "nonblocking: $!";
+    XS::APItest::perlio_nbio_transport_targets(fileno($notification));
+    XS::APItest::perlio_nbio_builtin_transport();
+    is(XS::APItest::perlio_nbio_capabilities($regular), 0,
+        'transport registration cannot bypass builtin unix file-type checks');
+    XS::APItest::perlio_nbio_transport_targets();
+    close $_ for ($regular, $notification, $writer);
+}
+
 alarm 0;
 done_testing();

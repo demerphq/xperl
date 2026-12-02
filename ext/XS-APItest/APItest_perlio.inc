@@ -84,6 +84,38 @@ APItest_nbio_query(pTHX_ PerlIO *f)
         | ((flags & PERLIO_F_CANWRITE) ? PERLIO_NBIO_WRITE : 0);
 }
 
+static IV
+APItest_transport_fileno(pTHX_ PerlIO *f)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(f);
+    return -1;
+}
+
+static int APItest_transport_target = -1;
+static int APItest_transport_after_read = -1;
+
+static int
+APItest_transport_wait(pTHX_ PerlIO *f)
+{
+    PERL_UNUSED_CONTEXT;
+    return APItest_transport_target >= 0
+        ? APItest_transport_target : PerlIOUnix_fileno(aTHX_ f);
+}
+
+static SSize_t
+APItest_transport_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
+{
+    SSize_t result = PerlIOUnix_read(aTHX_ f, buffer, count);
+    if (APItest_transport_after_read >= 0) {
+        APItest_transport_target = APItest_transport_after_read;
+        APItest_transport_after_read = -1;
+    }
+    return result;
+}
+
+static PerlIO_funcs APItest_nbio_transport;
+
 static SSize_t
 APItest_nbio_error_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
 {
