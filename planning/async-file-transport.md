@@ -6,9 +6,10 @@ ordinary buffering/encoding layers, so synchronous and task IO share the
 same logical buffers. Native workers receive C-owned paths, bytes,
 descriptors and offsets only.
 
-The implementation is in the nbio worktree. Focused debug, threaded and
-sanitizer checks pass. A clean integration checkpoint is still required
-before closeout. This document records the design and its constraints.
+The implementation is committed in the nbio worktree. Focused debug,
+threaded and sanitizer checks pass. The fresh complete checkpoint finished
+with only the previously recorded op/defer.t assertion. Async and Porting
+tests passed. This document records the design and its constraints.
 
 ## Transport and readiness
 
@@ -151,4 +152,13 @@ added. The updated file and native API controls pass in both debug builds.
 ASan/LSan file controls pass with PERL_DESTRUCT_LEVEL=2 in an untraced tmux
 shell. The complete Porting suite passes. Installer guide revision 5 passes
 its agent/repair protocol tests with the installed XPerl. This does not
-replace a complete core checkpoint for the final integrated revision.
+replace the complete checkpoint recorded below.
+
+A clean threaded GCC debug build at 7fe1042b0b completed the full
+core/Porting run: 3,751 files and 1,570,875 tests in 428 seconds. Only the
+previously recorded op/defer.t context-stack assertion failed. Logs are
+under workspace tmp with the nbio-file-checkpoint- prefix. Subsequent
+changes add the Unicode file-copy example and use PERL_UINTMAX_T in the
+XS position-range check. The example runs successfully, its POD check
+passes, and the XS binding compiles with native workers disabled. The
+updated binding also passes the focused file controls in the main build.
