@@ -8,5 +8,6 @@
 ^planning/
 ^AGENTS\.md$
 ^CLAUDE\.md$
+^\.claude/
 ^\.done_test_prep$
 ^Porting/check-ws-only-change

@@ -10,9 +10,9 @@ Repository-specific skill files are located in `.agents/skills/`. Read the
 relevant `SKILL.md` file before working on the matching subsystem, and follow
 its referenced files as needed.
 
-The `.agents/skills` tree is canonical. Its legacy mirror is in
-`../perl_core_skillz/perl_agents/skills`; there is no separate
-`.claude/skills` mirror in this repository.
+The `.agents/skills` tree is canonical. `.claude/skills` is a link to it,
+so Claude Code finds the same skills. The legacy mirror is in
+`../perl_core_skillz/perl_agents/skills`.
 
 ## Companion instructions
 
