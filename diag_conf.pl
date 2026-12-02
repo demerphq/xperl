@@ -21295,6 +21295,33 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
+        "ERROR_ASYNC_TASK_OWNER" => {
+          "number" => 2850,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_OWNER",
+          "macro" => "PERL_APPEND_ERROR_ASYNC_TASK_OWNER",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A task owner must be a reference"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_TASK_REQUIRED" => {
           "number" => 2810,
           "severity" => "FATAL_ERROR",

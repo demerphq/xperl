@@ -14986,6 +14986,7 @@ XS(Perl_XPerl_Exception_from_code)
         perl_diag_error_async_io_limit_idx,
         perl_diag_error_async_task_timeout_idx,
         perl_diag_error_async_timeout_duration_idx,
+        perl_diag_error_async_task_owner_idx,
         perl_diag_error_async_io_failure_idx,
         perl_diag_error_async_io_timeout_idx,
         perl_diag_error_async_io_system_failure_idx,

@@ -8278,6 +8278,7 @@ t/op/async_lexical.t			Lexical async closures and lifetime
 t/op/async_mixed.t			Concurrent TCP, TLS, disk, DNS and task activity
 t/op/async_multi.t			Async multisub dispatch and suspension
 t/op/async_notification_failures.t	Task driver failures during waiter notification
+t/op/async_owned.t			Async tasks bound to an owning object
 t/op/async_process.t			Async child lifetime and concurrent output capture
 t/op/async_queued_writer.t		Bounded ordered stream output
 t/op/async_queues.t			Bounded task queues and ordered transport output

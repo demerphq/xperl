@@ -1,0 +1,158 @@
+#!./perl
+
+# Tasks bound to an owning object with owned_by. A pending task must not
+# keep its owner alive, and freeing the owner cancels the task.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    require Config;
+    skip_all_without_dynamic_extension('Time::HiRes');
+}
+
+use v5.40;
+use async;
+use feature qw(class defer);
+no warnings qw(experimental::class experimental::builtin experimental::defer);
+use XPerl::Async::IO;
+
+our (@log, $destroyed);
+
+class Conn {
+    field $fh :param;
+    field $reader;
+
+    method start () {
+        $reader = $self->read_loop->owned_by($self);
+        return $reader;
+    }
+
+    async method read_loop () {
+        defer { push @main::log, 'loop cleanup' }
+        while (defined(my $line = await XPerl::Async::IO->readline($fh, 5))) {
+            chomp $line;
+            push @main::log, "line $line";
+        }
+        push @main::log, 'loop finished';
+    }
+
+    method DESTROY { ++$main::destroyed }
+}
+
+sub reset_log () { @log = (); $destroyed = 0 }
+
+{
+    reset_log();
+    pipe(my $r, my $w) or die $!;
+    my $reader;
+    my $root = async sub () {
+        {
+            my $conn = Conn->new(fh => $r);
+            $reader = $conn->start;
+            await XPerl::Task->delay(0.01);
+        }
+        is($destroyed, 1, 'dropping the last outside reference frees the owner');
+        await XPerl::Task->delay(0);
+        ok($reader->failed, 'freeing the owner cancels its pending task');
+        return 1;
+    };
+    ok(run($root->()), 'the run completes without waiting for the orphaned read');
+    is("@log", 'loop cleanup', 'the cancelled task unwinds without resuming');
+}
+
+{
+    reset_log();
+    pipe(my $r, my $w) or die $!;
+    $w->autoflush(1);
+    my $root = async sub () {
+        my $conn = Conn->new(fh => $r);
+        my $reader = $conn->start;
+        print {$w} "first\n";
+        await XPerl::Task->delay(0.02);
+        print {$w} "second\n";
+        await XPerl::Task->delay(0.02);
+        close $w;
+        await $reader;
+        is($destroyed, 0, 'a live owner is not freed early');
+        return 1;
+    };
+    ok(run($root->()), 'an owned task with a live owner runs normally');
+    is("@log", 'line first line second loop finished loop cleanup',
+        'the owner is usable each time the task resumes');
+}
+
+class Nested {
+    field $fh :param;
+    field $loop;
+
+    method start () { $loop = $self->outer->owned_by($self) }
+
+    async method outer () {
+        my $copy = $self;
+        while (1) {
+            my $line = await $self->inner;
+            last unless defined $line;
+        }
+    }
+
+    async method inner () {
+        return await XPerl::Async::IO->readline($fh, 5);
+    }
+
+    method DESTROY { ++$main::destroyed }
+}
+
+{
+    reset_log();
+    pipe(my $r, my $w) or die $!;
+    my $root = async sub () {
+        my $pending_io;
+        {
+            my $nested = Nested->new(fh => $r);
+            $nested->start;
+            await XPerl::Task->delay(0.01);
+            $pending_io = keys %{$XPerl::Task::SCHEDULER->{io}};
+        }
+        is($destroyed, 1, 'copies of $self and awaited method calls do not keep the owner');
+        await XPerl::Task->delay(0);
+        is(scalar(keys %{$XPerl::Task::SCHEDULER->{io}}), $pending_io - 1,
+            'I/O started on behalf of the owner is cancelled with it');
+        return 1;
+    };
+    ok(run($root->()), 'a nested owned task is cancelled');
+}
+
+package HashOwner {
+    sub new ($class) { return bless {}, $class }
+    sub DESTROY { ++$main::destroyed }
+}
+
+{
+    reset_log();
+    my ($task, $resumed) = (undef, 0);
+    async sub hash_wait ($owner) {
+        await XPerl::Task->delay(10);
+        $resumed = 1;
+    }
+    my $root = async sub () {
+        {
+            my $owner = HashOwner->new;
+            $task = hash_wait($owner)->owned_by($owner);
+            await XPerl::Task->delay(0.01);
+        }
+        is($destroyed, 1, 'a blessed hash can own a task');
+        await XPerl::Task->delay(0);
+        ok($task->failed && !$resumed, 'its timer wait is cancelled, not resumed');
+        return 1;
+    };
+    ok(run($root->()), 'the run does not wait for the cancelled timer');
+}
+
+{
+    my $ok = eval { XPerl::Task->delay(0)->owned_by('not a reference'); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_OWNER'),
+        'an owner must be a reference');
+}
+
+done_testing();

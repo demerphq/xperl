@@ -68,6 +68,7 @@ enum perl_diag_index {
     perl_diag_error_async_task_abandoned_idx,
     perl_diag_error_async_task_cancelled_idx,
     perl_diag_error_async_task_exception_required_idx,
+    perl_diag_error_async_task_owner_idx,
     perl_diag_error_async_task_required_idx,
     perl_diag_error_async_task_timeout_idx,
     perl_diag_error_async_timeout_duration_idx,
@@ -1718,6 +1719,7 @@ enum perl_diag_number {
     perl_diag_error_async_task_abandoned_number                                                = 2819,
     perl_diag_error_async_task_cancelled_number                                                = 2817,
     perl_diag_error_async_task_exception_required_number                                       = 2820,
+    perl_diag_error_async_task_owner_number                                                    = 2850,
     perl_diag_error_async_task_required_number                                                 = 2810,
     perl_diag_error_async_task_timeout_number                                                  = 2828,
     perl_diag_error_async_timeout_duration_number                                              = 2829,
@@ -5156,7 +5158,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1646
+#define PERL_DIAG_METADATA_COUNT 1647
 
 #endif
 
@@ -21030,6 +21032,14 @@ enum perl_diag_selector_domain_id {
         (const char *)(ma_backend) \
     )
 
+#define PERL_APPEND_ERROR_ASYNC_TASK_OWNER(exception_slot) \
+    Perl_throw_append_exception_0_1438( \
+        aTHX_ perl_diag_error_async_task_owner_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -21557,6 +21567,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_APPEND_ERROR_ASYNC_TASK_ABANDONED => ERROR_ASYNC_TASK_ABANDONED */
 /* PERL_APPEND_ERROR_ASYNC_TASK_CANCELLED => ERROR_ASYNC_TASK_CANCELLED */
 /* PERL_APPEND_ERROR_ASYNC_TASK_EXCEPTION_REQUIRED => ERROR_ASYNC_TASK_EXCEPTION_REQUIRED */
+/* PERL_APPEND_ERROR_ASYNC_TASK_OWNER => ERROR_ASYNC_TASK_OWNER */
 /* PERL_APPEND_ERROR_ASYNC_TASK_TIMEOUT => ERROR_ASYNC_TASK_TIMEOUT */
 /* PERL_APPEND_ERROR_ASYNC_TIMEOUT_DURATION => ERROR_ASYNC_TIMEOUT_DURATION */
 /* PERL_APPEND_ERROR_ASYNC_WRITER_CONTEXT => ERROR_ASYNC_WRITER_CONTEXT */
@@ -23359,7 +23370,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 220645f6dd12245b6631dae8ac2704f71a2471dfe3d3364988d4816472614f09 diag_conf.pl
+ * f5842024334879d558f78a25274a6eb483c9fe75a9d069411a93b3a8e70845a4 diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */
