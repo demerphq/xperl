@@ -66,6 +66,8 @@ static XS(S_task_channel_close);
 static XS(S_task_channel_pump_one);
 static XS(S_task_channel_pump_finish);
 static XS(S_task_channel_cancel);
+static XS(S_task_fiber_owner);
+static XS(S_task_owner_track);
 
 static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
@@ -1380,7 +1382,14 @@ static XS(S_async_factory)
     AV *args;
     I32 i;
     AV * const callsite = CvMULTISUB(body) ? S_async_callsite(aTHX) : NULL;
+    SV *task;
     PUTBACK;
+    /* Free this call's temporaries before returning. A caller that awaits
+     * the task suspends in the middle of its statement, and its pending
+     * temporaries would otherwise keep a copy of every argument, including
+     * the invocant, alive for as long as it waits. */
+    ENTER;
+    SAVETMPS;
     /* Snapshotting the creator's environment can run magic. Keep the
      * selected receiver before that code can reassign the caller's scalar. */
     SV * const invocant = items && CvIsMETHOD(body)
@@ -1405,7 +1414,12 @@ static XS(S_async_factory)
     PUTBACK;
     call_pv("XPerl::Task::_new", G_SCALAR);
     SPAGAIN;
-    ST(0) = POPs;
+    task = POPs;
+    SvREFCNT_inc_simple_void_NN(task);
+    PUTBACK;
+    FREETMPS;
+    LEAVE;
+    ST(0) = sv_2mortal(task);
     XSRETURN(1);
 }
 
@@ -3099,6 +3113,106 @@ static XS(S_task_resolver_destroy)
     XSRETURN_EMPTY;
 }
 
+/* Binds a task's execution to its owner. Only the first binding counts. */
+static XS(S_task_fiber_owner)
+{
+    dXSARGS;
+    PERL_GENERATOR *generator;
+    if (items != 2)
+        croak_xs_usage(cv, "fiber, owner");
+    if (!S_iterator_is_generator(aTHX_ ST(0)))
+        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
+    if (!SvROK(ST(1)))
+        croak_xs_usage(cv, "fiber, owner");
+    generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(ST(0)))).any_ptr;
+    if (generator && !generator->owner) {
+        generator->owner = newSVsv(ST(1));
+        sv_rvweaken(generator->owner);
+    }
+    XSRETURN_EMPTY;
+}
+
+/* The owner carries weak references to its tasks. When it is freed, the
+ * scheduler cancels the ones still pending. Cancelling here would unwind
+ * their bodies while the owner's references were still being cleared, so
+ * the tasks are only handed over. */
+static int
+S_task_owner_free(pTHX_ SV *sv, MAGIC *mg)
+{
+    AV * const tasks = MUTABLE_AV(mg->mg_obj);
+    SSize_t i;
+    bool live = FALSE;
+    PERL_UNUSED_ARG(sv);
+
+    if (!tasks || PL_phase == PERL_PHASE_DESTRUCT)
+        return 0;
+    for (i = 0; i <= AvFILLp(tasks); i++)
+        if (AvARRAY(tasks)[i] && SvROK(AvARRAY(tasks)[i]))
+            live = TRUE;
+    if (!live || !get_cv("XPerl::Task::_owner_freed", 0))
+        return 0;
+    {
+        dSP;
+        ENTER;
+        SAVETMPS;
+        /* Freeing happens inside ordinary code. Leave its error state alone. */
+        save_scalar(PL_errgv);
+        save_scalar(PL_errorobjgv);
+        PUSHMARK(SP);
+        for (i = 0; i <= AvFILLp(tasks); i++) {
+            SV * const entry = AvARRAY(tasks)[i];
+            if (entry && SvROK(entry))
+                XPUSHs(sv_2mortal(newRV_inc(SvRV(entry))));
+        }
+        PUTBACK;
+        call_pv("XPerl::Task::_owner_freed", G_DISCARD | G_EVAL);
+        FREETMPS;
+        LEAVE;
+    }
+    return 0;
+}
+
+static MGVTBL S_task_owner_magic = { 0, 0, 0, 0, S_task_owner_free, 0, 0, 0 };
+
+static XS(S_task_owner_track)
+{
+    dXSARGS;
+    SV *owner, *entry;
+    MAGIC *mg;
+    AV *tasks;
+    SSize_t i, kept;
+    if (items != 2)
+        croak_xs_usage(cv, "owner, task");
+    if (!SvROK(ST(0)) || !SvROK(ST(1)))
+        croak_xs_usage(cv, "owner, task");
+    owner = SvRV(ST(0));
+    mg = mg_findext(owner, PERL_MAGIC_ext, &S_task_owner_magic);
+    if (!mg) {
+        tasks = newAV();
+        mg = sv_magicext(owner, MUTABLE_SV(tasks), PERL_MAGIC_ext,
+                         &S_task_owner_magic, NULL, 0);
+        SvREFCNT_dec_NN(tasks);
+    }
+    tasks = MUTABLE_AV(mg->mg_obj);
+
+    /* Finished tasks leave cleared entries. Compact when the list doubles,
+     * so a long-lived owner that starts many tasks stays bounded. */
+    if (AvFILLp(tasks) >= 15 && ((AvFILLp(tasks) + 1) & AvFILLp(tasks)) == 0) {
+        for (i = kept = 0; i <= AvFILLp(tasks); i++) {
+            SV * const old = AvARRAY(tasks)[i];
+            if (old && SvROK(old))
+                AvARRAY(tasks)[kept++] = old;
+            else
+                SvREFCNT_dec(old);
+        }
+        AvFILLp(tasks) = kept - 1;
+    }
+    entry = newSVsv(ST(1));
+    sv_rvweaken(entry);
+    av_push(tasks, entry);
+    XSRETURN_EMPTY;
+}
+
 static XS(S_task_cancel_deferred)
 {
     dXSARGS;
@@ -3129,6 +3243,8 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("XPerl::Task::_step", S_async_step, __FILE__, "$$$$;$$", 0);
     newXS_flags("XPerl::Task::_claim", S_async_claim, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_close", S_async_close, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_fiber_owner", S_task_fiber_owner, __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_owner_track", S_task_owner_track, __FILE__, "$$", 0);
     newXS_flags("XPerl::Task::Resolver::_publish", S_task_resolver_publish,
                 __FILE__, "$$$", 0);
     newXS_flags("XPerl::Task::Resolver::DESTROY", S_task_resolver_destroy,
@@ -3437,6 +3553,8 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
     SvREFCNT_dec(generator->error);
     SvREFCNT_dec((SV *)generator->initial_args);
     SvREFCNT_dec(generator->resume_exception);
+    SvREFCNT_dec(generator->owner);
+    SvREFCNT_dec((SV *)generator->owner_refs);
     SvREFCNT_dec((SV *)generator->resume_args);
     SvREFCNT_dec((SV *)generator->result);
     SvREFCNT_dec(generator->match_state);
@@ -3869,6 +3987,101 @@ S_generator_release_initial_args(pTHX_ PERL_GENERATOR *generator)
     SvREFCNT_dec((SV *)args);
 }
 
+/* A task bound to an owning object must not keep that object alive while
+ * it waits, or the object and its background work would form a cycle that
+ * reference counting never frees. At each suspension, weaken the references
+ * to the owner that this execution alone holds: its pad entries, the
+ * elements of its @_ and its temporaries. A value with another holder, such
+ * as a variable captured by a closure, is left alone, because the other
+ * holder would see the change. */
+static void
+S_generator_owner_weaken_sv(pTHX_ PERL_GENERATOR *generator, SV *target, SV *sv)
+{
+    if (!sv || SvREFCNT(sv) != 1 || !SvROK(sv) || SvRV(sv) != target
+        || SvWEAKREF(sv) || SvMAGICAL(sv) || SvREADONLY(sv))
+        return;
+    if (!generator->owner_refs)
+        generator->owner_refs = newAV();
+    av_push(generator->owner_refs, SvREFCNT_inc_simple_NN(sv));
+    sv_rvweaken(sv);
+}
+
+static void
+S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
+{
+    SV *target;
+    I32 i;
+
+    if (!generator->owner || !SvROK(generator->owner))
+        return;
+    target = SvRV(generator->owner);
+
+    for (i = 0; i <= cxstack_ix; i++) {
+        const PERL_CONTEXT * const cx = &cxstack[i];
+        CV *cv;
+        PAD *pad;
+        SSize_t ix;
+
+        if (CxTYPE(cx) != CXt_SUB)
+            continue;
+        cv = cx->blk_sub.cv;
+        if (CvISXSUB(cv) || !CvPADLIST(cv))
+            continue;
+        pad = PadlistARRAY(CvPADLIST(cv))[cx->blk_sub.olddepth + 1];
+        if (!pad)
+            continue;
+        for (ix = 1; ix <= AvFILLp(pad); ix++)
+            S_generator_owner_weaken_sv(aTHX_ generator, target, PadARRAY(pad)[ix]);
+
+        /* An element of @_ can alias the caller's variable. Once the caller
+         * has moved on, @_ may be the only thing keeping that variable, and
+         * so the owner, alive. Give the frame its own copy of a reference to
+         * the owner, so that it can be weakened. An @_ that has not been
+         * reified owns none of its elements. */
+        if (CxHASARGS(cx)) {
+            AV * const defav = MUTABLE_AV(PadARRAY(pad)[0]);
+            if (defav && AvREAL(defav) && !SvMAGICAL(defav)) {
+                for (ix = 0; ix <= AvFILLp(defav); ix++) {
+                    SV * const element = AvARRAY(defav)[ix];
+                    if (element && SvREFCNT(element) > 1 && SvROK(element)
+                        && SvRV(element) == target && !SvWEAKREF(element)) {
+                        AvARRAY(defav)[ix] = newSVsv(element);
+                        SvREFCNT_dec_NN(element);
+                    }
+                    S_generator_owner_weaken_sv(aTHX_ generator, target, AvARRAY(defav)[ix]);
+                }
+            }
+        }
+    }
+
+    /* A suspended statement keeps its temporaries, such as the copy of the
+     * invocant made for a method call that the body is awaiting. */
+    for (i = 0; i <= PL_tmps_ix; i++)
+        S_generator_owner_weaken_sv(aTHX_ generator, target, PL_tmps_stack[i]);
+}
+
+/* Before the body runs again, make the weakened references strong. If the
+ * owner has gone, its weak references are already undefined, and the
+ * scheduler cancels the task instead of resuming it. Unwinding a cancelled
+ * execution leaves them weak: a strong reference made while the owner's
+ * destructor runs would resurrect it. */
+static void
+S_generator_owner_hold(pTHX_ PERL_GENERATOR *generator)
+{
+    AV * const refs = generator->owner_refs;
+    SSize_t i;
+
+    if (!refs)
+        return;
+    generator->owner_refs = NULL;
+    for (i = 0; i <= AvFILLp(refs); i++) {
+        SV * const sv = AvARRAY(refs)[i];
+        if (SvROK(sv) && SvWEAKREF(sv))
+            sv_rvunweaken(sv);
+    }
+    SvREFCNT_dec_NN(refs);
+}
+
 static int
 S_generator_boundary(pTHX_ OP *nextop, void *data)
 {
@@ -3901,8 +4114,11 @@ S_generator_boundary(pTHX_ OP *nextop, void *data)
         SvREFCNT_dec((SV *)generator->result);
         generator->result = result;
     }
-    else if (generator->initial_args)
-        S_generator_release_initial_args(aTHX_ generator);
+    else {
+        if (generator->initial_args)
+            S_generator_release_initial_args(aTHX_ generator);
+        S_generator_owner_release(aTHX_ generator);
+    }
     S_generator_park_pads(aTHX_ generator);
     process_state_save(&generator->process);
     generator->captured = TRUE;
@@ -4100,6 +4316,7 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
                 if (CxTYPE(&cxstack[i]) == CXt_EVAL)
                     cxstack[i].blk_eval.cur_top_env = &cur_env;
             }
+            S_generator_owner_hold(aTHX_ generator);
         }
         if (new_generator
             && generator->state == PERL_GENERATOR_RUNNING
