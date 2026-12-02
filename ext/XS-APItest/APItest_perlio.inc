@@ -85,6 +85,32 @@ APItest_nbio_query(pTHX_ PerlIO *f)
 }
 
 static SSize_t
+APItest_nbio_error_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(buffer);
+    PERL_UNUSED_ARG(count);
+    PerlIOBase(f)->flags |= PERLIO_F_ERROR | PERLIO_F_EOF;
+    PerlIOBase(f)->err = EIO;
+    SETERRNO(EIO, 0);
+    return -1;
+}
+
+static const PerlIO_funcs APItest_nbio_error = {
+    .fsize = sizeof(PerlIO_funcs),
+    .name = "APItest_nbio_error",
+    .size = sizeof(PerlIOl),
+    .Pushed = PerlIOBase_pushed,
+    .Fileno = PerlIOBase_fileno,
+    .Read = APItest_nbio_error_read,
+    .Close = PerlIOBase_close,
+    .Flush = PerlIOBase_noop_ok,
+    .Eof = PerlIOBase_eof,
+    .Error = PerlIOBase_error,
+    .Clearerr = PerlIOBase_clearerr,
+};
+
+static SSize_t
 APItest_nbio_short_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
 {
     return PerlIOBuf_read(aTHX_ f, buffer, count > 1 ? 1 : count);
