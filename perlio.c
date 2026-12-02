@@ -830,7 +830,9 @@ PerlIO_define_layer(pTHX_ PerlIO_funcs *tab)
 Register an experimental nonblocking capability query for C<tab> in this
 interpreter. The callback type is C<PerlIO_nbio_query_t>, taking interpreter
 context and a C<PerlIO *> and returning C<PERLIO_NBIO_READ>,
-C<PERLIO_NBIO_WRITE>, C<PERLIO_NBIO_FINISH>, any union, or zero. The query
+C<PERLIO_NBIO_WRITE>, C<PERLIO_NBIO_FINISH>, C<PERLIO_NBIO_POSITION>, any
+union, or zero. Position support certifies nonblocking Seek, Tell and
+input-buffer Flush callbacks as well as output draining. The query
 must be pure: no transfer, state changes, Perl callbacks, or waits. It
 describes only the given layer instance, not the lower stack or descriptor.
 
@@ -3144,6 +3146,8 @@ S_perlio_nbio_layer(pTHX_ PerlIO *f)
         capabilities |= PERLIO_NBIO_READ;
     if (flags & PERLIO_F_CANWRITE)
         capabilities |= PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
+    if (PerlIOBase(f)->tab == &PerlIO_perlio || PerlIOBase(f)->tab == &PerlIO_crlf)
+        capabilities |= PERLIO_NBIO_POSITION;
     if ((PerlIOBase(f)->tab == &PerlIO_perlio
          || PerlIOBase(f)->tab == &PerlIO_crlf) && (flags & PERLIO_F_RDBUF)) {
         PerlIOBuf *buffer = PerlIOSelf(f, PerlIOBuf);
@@ -3195,7 +3199,8 @@ S_perlio_nbio_wait_valid(pTHX_ int fd)
 =for apidoc PerlIO_nbio_capabilities
 
 Return the supported operations, C<PERLIO_NBIO_READ>, C<PERLIO_NBIO_WRITE>
-and/or C<PERLIO_NBIO_FINISH>, for a nonblocking layered stream. Every layer
+and/or C<PERLIO_NBIO_FINISH> and C<PERLIO_NBIO_POSITION>, for a nonblocking
+layered stream. Every layer
 must provide a registered capability query. A builtin unix bottom must wrap
 a nonblocking pipe or stream socket. An explicitly registered terminal
 transport supplies its own nonblocking readiness descriptor. Unknown layers,
@@ -3211,7 +3216,8 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
 {
     PerlIO *layer = f;
     PerlIO *bottom = NULL;
-    U32 capabilities = PERLIO_NBIO_READ | PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
+    U32 capabilities = PERLIO_NBIO_READ | PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH
+        | PERLIO_NBIO_POSITION;
     int fd;
 
     PERL_ARGS_ASSERT_PERLIO_NBIO_CAPABILITIES;
@@ -3600,6 +3606,70 @@ Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count,
     saved_errno = errno;
     status = S_perlio_nbio_result(aTHX_ f, result, transferred, FALSE, FALSE,
                                 saved_errno);
+    LEAVE;
+    return status;
+}
+
+/*
+=for apidoc PerlIO_nbio_seek
+
+Attempt a layered seek with the lifetime and wait-result guarantees of
+C<PerlIO_nbio_read>. Every layer must advertise C<PERLIO_NBIO_POSITION>,
+certifying that its Seek, Tell and input-buffer Flush callbacks never block.
+Ordinary unix file stacks and unseekable streams do not qualify. Success
+returns C<PERLIO_NBIO_DONE>. No input or output bytes are transferred.
+
+A failed or interrupted seek may have flushed buffers. Transports requiring
+blocking metadata work must prepare that work separately before calling this
+function if cancellation must leave the logical position unchanged.
+
+=for apidoc PerlIO_nbio_tell
+
+Query the logical layered position under the same capability and lifetime
+guard as C<PerlIO_nbio_seek>. Success returns C<PERLIO_NBIO_DONE> and sets
+C<*position>. Other outcomes leave C<*position> unchanged. Treat a returned
+position as an opaque seek cookie when encoding or translation layers apply.
+Tell callbacks may flush output or reconcile buffered input and may report
+a readiness dependency.
+
+=cut
+*/
+int
+Perl_PerlIO_nbio_seek(pTHX_ PerlIO *f, Off_t offset, int whence,
+                      PerlIO_nbio_result *result)
+{
+    int status, code, saved_errno;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_SEEK;
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_POSITION, result, &status))
+        return status;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    SETERRNO(0, 0);
+    code = PerlIO_seek(f, offset, whence);
+    saved_errno = errno;
+    status = S_perlio_nbio_result(aTHX_ f, result, 0, FALSE, code == 0, saved_errno);
+    LEAVE;
+    return status;
+}
+
+int
+Perl_PerlIO_nbio_tell(pTHX_ PerlIO *f, Off_t *position, PerlIO_nbio_result *result)
+{
+    int status, saved_errno;
+    Off_t value;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_TELL;
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_POSITION, result, &status))
+        return status;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    SETERRNO(0, 0);
+    value = PerlIO_tell(f);
+    saved_errno = errno;
+    status = S_perlio_nbio_result(aTHX_ f, result, 0, FALSE, value >= 0, saved_errno);
+    if (status == PERLIO_NBIO_DONE)
+        *position = value;
     LEAVE;
     return status;
 }
@@ -5223,17 +5293,20 @@ PerlIOBuf_tell(pTHX_ PerlIO *f)
      */
     Off_t posn = b->posn;
     if ((PerlIOBase(f)->flags & PERLIO_F_APPEND) &&
-        (PerlIOBase(f)->flags & PERLIO_F_WRBUF)) {
+        !(PerlIOBase(f)->flags & PERLIO_F_RDBUF)) {
 #if 1
         /* As O_APPEND files are normally shared in some sense it is better
            to flush :
          */
-        PerlIO_flush(f);
+        if (PerlIO_flush(f) != 0 && PerlIONbioActive(f))
+            return -1;
 #else
         /* when file is NOT shared then this is sufficient */
         PerlIO_seek(PerlIONext(f),0, SEEK_END);
 #endif
         posn = b->posn = PerlIO_tell(PerlIONext(f));
+        if (posn < 0)
+            return posn;
     }
     if (b->buf) {
         /*
