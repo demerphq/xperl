@@ -649,6 +649,12 @@ C<$task-E<gt>with_timeout($seconds)> observes a source with a private
 deadline, preserving the source when that observer expires or is cancelled.
 See L<XPerl::Task/Observer timeouts>.
 
+C<%SIG> handlers no longer run in the middle of the scheduler's
+bookkeeping. An exception thrown by a handler that interrupts a task
+fails that task, and one thrown while the driver waits ends the run.
+Previously it could be caught by an internal C<eval> and reported as an
+unrelated I/O registration failure.
+
 L<XPerl::Task::CancellationSource> and L<XPerl::Task::CancellationToken>
 provide cooperative requests. Workers choose checkpoints and can await
 cleanup before acknowledging a request. C<$task-E<gt>cancel> retains its
