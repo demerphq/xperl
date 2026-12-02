@@ -19,7 +19,7 @@ Perl_regnext(pTHX_ const regnode *p)
         PERL_THROW_ERROR_INTERNAL_REGEXP_DATA_NEXT_NODE_OPCODE_OUT_OF_RANGE((int)OP(p), (int)REGNODE_MAX);
     }
 
-    offset = (REGNODE_OFF_BY_ARG(OP(p)) ? ARG1u(p) : NEXT_OFF(p));
+    offset = REGNODE_NEXT_OFFSET(p);
     if (offset == 0)
         return NULL;
 
