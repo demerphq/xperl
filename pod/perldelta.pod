@@ -866,6 +866,12 @@ XXX Remove this section if F<Porting/corelist-perldelta.pl> did not add any cont
 
 =item *
 
+The bundled L<Cpanel::JSON::XS> now accepts C<//> and C</* */> comments in
+relaxed mode, names the offending character in its control-character error,
+and no longer reads past a short subclass name in its constructor.
+
+=item *
+
 L<Data::Dumper> has been upgraded from version 2.192 to 2.193. Regexp dumps
 now escape sigils and following opening brackets together, so the dumped
 C<qr//> expression can be evaluated without unintended dereferences. For
