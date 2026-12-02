@@ -21632,6 +21632,25 @@ Perl_PerlIO_nbio_read_sv(pTHX_ PerlIO *f, SV *buffer, Size_t count, PerlIO_nbio_
     } STMT_END
 
 PERL_CALLCONV int
+Perl_PerlIO_nbio_seek(pTHX_ PerlIO *f, Off_t offset, int whence, PerlIO_nbio_result *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_SEEK      \
+     STMT_START { Perl_assert_aTHX; assert(result);     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_PerlIO_nbio_tell(pTHX_ PerlIO *f, Off_t *position, PerlIO_nbio_result *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+# define PERL_ARGS_ASSERT_PERLIO_NBIO_TELL      \
+     STMT_START { Perl_assert_aTHX; assert(position); assert(result);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
+PERL_CALLCONV int
 Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count, PerlIO_nbio_result *result)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2)

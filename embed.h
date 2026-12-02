@@ -2571,6 +2571,8 @@
 #   define PerlIO_nbio_flush(a,b)               Perl_PerlIO_nbio_flush(aTHX_ a,b)
 #   define PerlIO_nbio_read(a,b,c,d)            Perl_PerlIO_nbio_read(aTHX_ a,b,c,d)
 #   define PerlIO_nbio_read_sv(a,b,c,d)         Perl_PerlIO_nbio_read_sv(aTHX_ a,b,c,d)
+#   define PerlIO_nbio_seek(a,b,c,d)            Perl_PerlIO_nbio_seek(aTHX_ a,b,c,d)
+#   define PerlIO_nbio_tell(a,b,c)              Perl_PerlIO_nbio_tell(aTHX_ a,b,c)
 #   define PerlIO_nbio_write(a,b,c,d)           Perl_PerlIO_nbio_write(aTHX_ a,b,c,d)
 #   define PerlIO_read(a,b,c)                   Perl_PerlIO_read(aTHX_ a,b,c)
 #   define PerlIO_seek(a,b,c)                   Perl_PerlIO_seek(aTHX_ a,b,c)

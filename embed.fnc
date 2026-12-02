@@ -7578,6 +7578,15 @@ Adpx	|int	|PerlIO_nbio_read_sv					\
 				|NN SV *buffer				\
 				|Size_t count				\
 				|NN PerlIO_nbio_result *result
+Adpx	|int	|PerlIO_nbio_seek					\
+				|NULLOK PerlIO *f			\
+				|Off_t offset				\
+				|int whence				\
+				|NN PerlIO_nbio_result *result
+Adpx	|int	|PerlIO_nbio_tell					\
+				|NULLOK PerlIO *f			\
+				|NN Off_t *position			\
+				|NN PerlIO_nbio_result *result
 Adpx	|int	|PerlIO_nbio_write					\
 				|NULLOK PerlIO *f			\
 				|NN const void *buffer			\
