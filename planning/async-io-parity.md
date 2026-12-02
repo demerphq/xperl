@@ -33,8 +33,10 @@ operation owner.
 | `open`, `sysopen` | Preserve modes, layer specifications, permissions and error behavior. Move blocking open work behind the operation, then construct the PerlIO stack in its owning interpreter. Integrate regular files with the existing disk worker without sharing interpreter-owned objects across threads. |
 | `binmode` | Apply the same layer changes while idle. Reject changes during a pending operation. Do not lose read-ahead or pending output. |
 | `read` | Implemented for the audited stacks: logical characters on text handles, bytes otherwise, with retained decoder state and logical length bounds. |
-| `readline`, `getc`, slurp | Preserve record/character semantics, separators, EOF and ownership. Keep resumable state in the IO implementation. Document necessary accumulation and explicit resource limits. |
-| `print`, `say`, formatted output | Accept ordinary Perl values, honor layers and output conventions, then report async failures using the canonical exception framework. Preserve scalar snapshots while pending. |
+| `getc` | Implemented using the logical read task, with one character or byte and undef at EOF. |
+| `readline`, slurp | Preserve record semantics, separators, EOF and ownership. Keep resumable state in the IO implementation. Document necessary accumulation and explicit resource limits. |
+| `print`, `say` | Implemented using core formatting and the logical writer. Values are an array reference followed by the optional timeout. Snapshots preserve values, overload results, separators and caller warning policy. |
+| Formatted output | Add a formatted-output counterpart after deciding its argument and timeout interface. |
 | `write`, `write_all` | Implemented for the audited stacks: honor string representation, character counts and partial logical progress; retain transformed suffixes across waits. |
 | `flush` | Drain currently encodable output without pretending incomplete codec input is finalized. Existing operation needs text-progress integration checks. |
 | `close` | Make graceful awaited finalization the ordinary async path. Provide a clearly named abortive/synchronous cleanup escape hatch and migrate existing callers deliberately; do not silently change current synchronous close calls. |
@@ -124,3 +126,35 @@ Manifest and ownership checks pass, as do the module/tutorial POD checks.
 Installer migration guide revision 3 and the repair prompt use the new
 namespace; its snapshot/protocol checks pass with the installed XPerl.
 These are subsystem results rather than a complete-core validation claim.
+
+## Character and Perl-style output methods, 2026-12-02
+
+Based on `3fb8f8968c`, the facade now supplies `getc`, `print` and `say`.
+They use the existing reader/writer tasks directly, retaining their ownership,
+cancellation and timeout cleanup. `getc` distinguishes the input string
+`"0"` from undef at EOF and shares read-ahead with ordinary synchronous IO.
+
+Output formatting runs against a scalar handle before the task starts.
+Core output supplies stringification, separators, newlines and warnings.
+Cached fixed-source formatters retain the caller's warning bitmap, including
+disabled and fatal uninitialized-value warnings. Formatted output passes
+through the destination's normal layer stack. Output diagnostics identify
+the public operation and count its accepted formatted prefix in logical
+units. A timed-out output operation leaves that prefix available to flush.
+
+Both existing GCC debug configurations pass the async scope: 56 files and
+3,616 tests without threads, and 56 files and 3,631 tests with threads.
+The focused text suite passes 60 assertions, including output snapshot
+mutation, overload invocation, separators, CRLF/encoding, backpressure,
+logical prefix retention, warning policy, EOF and cancelled reader handoff.
+The facade POD check passes. These are subsystem checks, not a new complete
+core validation run.
+
+Record reads are the next implementation step. Their unreturned prefix must
+belong to PerlIO, with an incremental scan cursor. A task-local prefix would
+lose data after cancellation; replaying the whole prefix after each wait
+would repeatedly decode and scan it. Ordinary synchronous reads must see
+the retained prefix and invalidate cached record-scanning state when they
+consume it. Controls need literal, paragraph, fixed-length and slurp modes,
+separator changes, read-ahead, EOF, cancellation, timeout, close callbacks,
+duplex direction changes and interpreter cloning.
