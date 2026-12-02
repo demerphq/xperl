@@ -13,6 +13,7 @@ typedef PerlIO *OutputStream;
 typedef struct {
     void *owner;
     bool closed;
+    UV file_sequence;
 #ifdef XPERL_WORKER_SUPPORTED
     struct xw_pool *pools[2];
 #else
@@ -194,6 +195,7 @@ worker_prepare(pTHX_ struct xw_pool *pool, int operation, IV offset,
         return NULL;
     }
     job->fd = -1;
+    job->directory = -1;
     job->result = -1;
     job->operation = operation;
     job->offset = (off_t)offset;
@@ -285,6 +287,9 @@ worker_perlio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *dat
         (void)hv_stores(record, "data", SvREFCNT_inc_simple_NN(data));
     return newRV_noinc((SV *)record);
 }
+#ifdef XPERL_WORKER_SUPPORTED
+#include "file_layer.h"
+#endif
 #include "record_layer.h"
 #endif
 
@@ -332,7 +337,13 @@ _perlio_read(InputStream stream, UV limit, bool characters = FALSE)
     if (limit > PERLIO_NBIO_MAX)
         limit = PERLIO_NBIO_MAX;
     buffer = sv_2mortal(newSV(limit + 1));
-    if (characters)
+    if (!PerlIOValid(stream)) {
+        Zero(&result, 1, PerlIO_nbio_result);
+        result.fd = -1;
+        result.error = EBADF;
+        status = PERLIO_NBIO_ERROR;
+    }
+    else if (characters)
         status = PerlIO_nbio_read_sv(stream, buffer, limit, &result);
     else {
         SvPOK_on(buffer);
@@ -340,6 +351,9 @@ _perlio_read(InputStream stream, UV limit, bool characters = FALSE)
         SvCUR_set(buffer, result.transferred);
         *SvEND(buffer) = '\0';
     }
+    IO *io = sv_2io(ST(0));
+    if (io && !(IoFLAGS(io) & IOf_UNTAINT))
+        SvTAINTED_on(buffer);
     RETVAL = worker_perlio_result(aTHX_ status, &result, buffer);
 #else
     PERL_UNUSED_ARG(stream);
@@ -358,6 +372,9 @@ _perlio_record(SV *handle, int mode, SV *separator, UV fixed = 0)
     RETVAL = worker_record_step(aTHX_ io ? IoIFP(io) : NULL, mode, separator, fixed,
         TRUE, io && mode == 3 && !(IoFLAGS(io) & IOf_NOLINE));
     if (io && RETVAL && hv_exists((HV *)SvRV(RETVAL), "data", 4)) {
+        SV **data = hv_fetchs((HV *)SvRV(RETVAL), "data", 0);
+        if (data && !(IoFLAGS(io) & IOf_UNTAINT))
+            SvTAINTED_on(*data);
         ++IoLINES(io);
         IoFLAGS(io) |= IOf_NOLINE;
         if (SvROK(handle) && SvTYPE(SvRV(handle)) == SVt_PVGV)
@@ -420,7 +437,14 @@ _perlio_write(OutputStream stream, SV *payload, UV offset, bool characters = FAL
             p += UTF8SKIP(p);
         count = p - (bytes + offset);
     }
-    status = PerlIO_nbio_write(stream, bytes + offset, count, &result);
+    if (!PerlIOValid(stream)) {
+        Zero(&result, 1, PerlIO_nbio_result);
+        result.fd = -1;
+        result.error = EBADF;
+        status = PERLIO_NBIO_ERROR;
+    }
+    else
+        status = PerlIO_nbio_write(stream, bytes + offset, count, &result);
     RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
     if (characters)
         (void)hv_stores((HV *)SvRV(RETVAL), "characters",
@@ -431,6 +455,46 @@ _perlio_write(OutputStream stream, SV *payload, UV offset, bool characters = FAL
     PERL_UNUSED_ARG(payload);
     PERL_UNUSED_ARG(offset);
     PERL_UNUSED_ARG(characters);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_seek(SV *handle, IV offset, int whence)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    PerlIO_nbio_result result;
+    int status = PerlIO_nbio_seek(io ? IoIFP(io) : NULL, (Off_t)offset, whence, &result);
+    RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+#else
+    PERL_UNUSED_ARG(handle);
+    PERL_UNUSED_ARG(offset);
+    PERL_UNUSED_ARG(whence);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_tell(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    PerlIO_nbio_result result;
+    Off_t position = -1;
+    int status = PerlIO_nbio_tell(io ? IoIFP(io) : NULL, &position, &result);
+    if (status == PERLIO_NBIO_DONE
+        && (PERL_UINTMAX_T)position > (PERL_UINTMAX_T)IV_MAX) {
+        status = PERLIO_NBIO_ERROR;
+        result.error = EOVERFLOW;
+    }
+    RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+    if (status == PERLIO_NBIO_DONE)
+        (void)hv_stores((HV *)SvRV(RETVAL), "position", newSViv((IV)position));
+#else
+    PERL_UNUSED_ARG(handle);
     XSRETURN_UNDEF;
 #endif
   OUTPUT:
@@ -498,8 +562,14 @@ _perlio_finish(SV *handle)
         result.fd = -1;
         status = PERLIO_NBIO_DONE;
     }
-    else
-        status = PerlIO_nbio_finish(io ? IoOFP(io) : NULL, &result);
+    else if (io && PerlIOValid(IoOFP(io)))
+        status = PerlIO_nbio_finish(IoOFP(io), &result);
+    else {
+        Zero(&result, 1, PerlIO_nbio_result);
+        result.fd = -1;
+        result.error = EBADF;
+        status = PERLIO_NBIO_ERROR;
+    }
     RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
 #else
     PERL_UNUSED_ARG(handle);
@@ -513,7 +583,15 @@ _perlio_flush(OutputStream stream)
   CODE:
 #ifdef USE_PERLIO
     PerlIO_nbio_result result;
-    int status = PerlIO_nbio_flush(stream, &result);
+    int status;
+    if (PerlIOValid(stream))
+        status = PerlIO_nbio_flush(stream, &result);
+    else {
+        Zero(&result, 1, PerlIO_nbio_result);
+        result.fd = -1;
+        result.error = EBADF;
+        status = PERLIO_NBIO_ERROR;
+    }
     RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
 #else
     PERL_UNUSED_ARG(stream);
@@ -581,6 +659,9 @@ BOOT:
 #ifdef USE_PERLIO
     PerlIO_define_layer(aTHX_ (PerlIO_funcs *)&worker_record_funcs);
     PerlIO_define_nbio_layer(&worker_record_funcs, worker_record_query);
+#ifdef XPERL_WORKER_SUPPORTED
+    PerlIO_define_nbio_transport(worker_file_table(), worker_file_query, worker_file_wait_fd);
+#endif
 #endif
     /* Without MULTIPLICITY this context is static. A later interpreter in
      * the same embedding process must reopen it after the previous shutdown. */
@@ -702,6 +783,133 @@ _submit_fd(operation, descriptor, offset, length, payload = &PL_sv_undef, timeou
 #endif
   OUTPUT:
     RETVAL
+
+UV
+_submit_file_open(SV *snapshot, int flags, int mode, NV timeout = -1)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    MAGIC *magic = SvROK(snapshot)
+        ? mg_findext(SvRV(snapshot), PERL_MAGIC_ext, &worker_file_path_magic) : NULL;
+    worker_file_path *path = magic ? (worker_file_path *)magic->mg_ptr : NULL;
+    double deadline;
+    TAINT_IF(SvTAINTED(ST(1)) || SvTAINTED(ST(2)));
+    TAINT_PROPER("open");
+    if (!path || path->owner != getpid()) { SETERRNO(ECHILD, 0); XSRETURN_UNDEF; }
+    if (!xw_make_deadline((double)timeout, &deadline)) XSRETURN_UNDEF;
+    struct xw_pool *pool = worker_pool(aTHX_ TRUE, 0);
+    if (!pool) XSRETURN_UNDEF;
+    SV *name = sv_2mortal(newSVpv(path->path, 0));
+    struct xw_job *job = worker_prepare(aTHX_ pool, XW_OPEN, 0, 0, &PL_sv_undef, name);
+    if (!job) XSRETURN_UNDEF;
+    job->flags = flags;
+    job->mode = mode;
+    job->deadline = deadline;
+    if (path->directory >= 0) {
+#ifdef F_DUPFD_CLOEXEC
+        job->directory = fcntl(path->directory, F_DUPFD_CLOEXEC, 0);
+#else
+        job->directory = dup(path->directory);
+        if (job->directory >= 0 && fcntl(job->directory, F_SETFD, FD_CLOEXEC) < 0) {
+            int error = errno;
+            close(job->directory);
+            job->directory = -1;
+            errno = error;
+        }
+#endif
+        if (job->directory < 0) {
+            int error = errno;
+            xw_release(pool, job->reserved);
+            xw_job_free(job);
+            SETERRNO(error, 0);
+            XSRETURN_UNDEF;
+        }
+    }
+    RETVAL = (UV)xw_submit(pool, job);
+#else
+    PERL_UNUSED_ARG(snapshot);
+    PERL_UNUSED_ARG(flags);
+    PERL_UNUSED_ARG(mode);
+    PERL_UNUSED_ARG(timeout);
+    SETERRNO(ENOSYS, 0);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_file_path_snapshot(SV *path)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    TAINT_IF(SvTAINTED(path));
+    TAINT_PROPER("open");
+    RETVAL = worker_file_path_snapshot(aTHX_ path);
+    if (!RETVAL) XSRETURN_UNDEF;
+#else
+    PERL_UNUSED_ARG(path);
+    SETERRNO(ENOSYS, 0);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_file_info(SV *handle)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    PerlIO *stream = worker_file_find(aTHX_ handle);
+    if (!stream) XSRETURN_UNDEF;
+    worker_file_state *state = PerlIOSelf(stream, worker_file_layer)->state;
+    HV *info = newHV();
+    (void)hv_stores(info, "generation", newSVuv(state->generation));
+    (void)hv_stores(info, "fd", newSViv(state->descriptor));
+    (void)hv_stores(info, "phase", newSViv(state->phase));
+    (void)hv_stores(info, "teardown", newSVbool(state->teardown));
+    (void)hv_stores(info, "owned", newSVbool(worker_file_owned(aTHX_ state)));
+    (void)hv_stores(info, "notification", newSViv(state->pool ? state->pool->notify[0] : -1));
+    RETVAL = newRV_noinc((SV *)info);
+#else
+    PERL_UNUSED_ARG(handle);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_file_end(SV *handle, IV offset, UV request = 0)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    RETVAL = worker_file_end_step(aTHX_ handle, (Off_t)offset, request);
+#else
+    PERL_UNUSED_ARG(handle);
+    PERL_UNUSED_ARG(offset);
+    PERL_UNUSED_ARG(request);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_file_close(SV *handle)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    RETVAL = worker_file_close_step(aTHX_ handle);
+#else
+    PERL_UNUSED_ARG(handle);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+void
+_file_teardown(SV *handle)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    PerlIO *stream = worker_file_find(aTHX_ handle);
+    if (stream)
+        PerlIOSelf(stream, worker_file_layer)->state->teardown = TRUE;
+#else
+    PERL_UNUSED_ARG(handle);
+#endif
 
 UV
 _submit_path(operation, path, offset, length, payload = &PL_sv_undef, mode = 0666, timeout = -1)
@@ -828,7 +1036,17 @@ _take(service = 0)
         av_push(row, newSViv((IV)job->result));
         av_push(row, newSViv(job->error));
         av_push(row, newSViv(job->cancelled));
-        if ((job->operation == XW_READ || job->operation == XW_READ_FILE
+        if (job->operation == XW_OPEN && job->result >= 0 && !job->cancelled) {
+#ifdef USE_PERLIO
+            SV *handle = worker_file_handle(aTHX_ job);
+            if (!handle)
+                XSRETURN_UNDEF;
+            av_push(row, handle);
+#else
+            av_push(row, newSV(0));
+#endif
+        }
+        else if ((job->operation == XW_READ || job->operation == XW_READ_FILE
                 || job->operation == XW_READ_PATH) && job->result >= 0 && !job->cancelled)
             av_push(row, newSVpvn(job->bytes, (STRLEN)job->result));
         else if (job->operation == XW_READ_DIR && job->result >= 0 && !job->cancelled) {

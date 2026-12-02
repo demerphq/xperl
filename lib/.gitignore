@@ -206,9 +206,9 @@
 /XBench/
 /XGraph.pm
 /XGraph/
-/XPerl/DiagPack/
 /XPerl/Async/IO/UV.pm
 /XPerl/Async/IO/Worker.pm
+/XPerl/DiagPack/
 /XS/
 /XSLoader.pm
 /XStats.pm
