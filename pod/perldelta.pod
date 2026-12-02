@@ -1252,12 +1252,13 @@ interface used by protocol adapters. C<PerlIO_nbio_read_sv> provides the
 native scalar-read counterpart with character boundaries and resumable
 decoder input.
 
-C<XPerl::Async::IO> now provides C<getc>, C<print> and C<say> tasks.
-C<getc> returns one logical character and undef at EOF. Output methods
+C<XPerl::Async::IO> now provides C<getc>, C<print>, C<printf> and C<say>
+tasks. C<getc> returns one logical character and undef at EOF. Output methods
 capture Perl-formatted values and separators at request time, then write
 through the handle's layers. Pass the output values as an array reference
 before the optional timeout. Progress diagnostics count the formatted
-output in the handle's logical units.
+output in the handle's logical units. Formatting follows the caller's
+warnings and C<use locale> scope.
 
 C<XPerl::Async::IO> adds scalar-record C<readline> and C<slurp> tasks.
 Record reads capture C<$/> and support literal separators, paragraphs,
