@@ -1,4 +1,48 @@
 void
+perlio_nbio_position_transport(InputStream stream)
+    CODE:
+        while (PerlIOValid(PerlIONext(stream)))
+            PerlIO_pop(aTHX_ stream);
+        APItest_position_transport = PerlIO_unix;
+        APItest_position_transport.name = "APItest_position_transport";
+        APItest_position_transport.Seek = APItest_position_seek;
+        APItest_position_transport.Tell = APItest_position_tell;
+        PerlIOBase(stream)->tab = &APItest_position_transport;
+        APItest_position = 0;
+        APItest_position_mode = 0;
+        PerlIO_define_nbio_transport(&APItest_position_transport,
+            APItest_position_query, APItest_transport_wait);
+
+void
+perlio_nbio_position_mode(int mode)
+    CODE:
+        APItest_position_mode = mode;
+
+SV *
+perlio_nbio_seek(InputStream stream, IV offset, int whence)
+    CODE:
+    {
+        PerlIO_nbio_result result;
+        int status = PerlIO_nbio_seek(stream, (Off_t)offset, whence, &result);
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, NULL);
+    }
+    OUTPUT:
+        RETVAL
+
+SV *
+perlio_nbio_tell(InputStream stream)
+    CODE:
+    {
+        PerlIO_nbio_result result;
+        Off_t position = -123;
+        int status = PerlIO_nbio_tell(stream, &position, &result);
+        RETVAL = APItest_nbio_result(aTHX_ status, &result, NULL);
+        (void)hv_stores((HV *)SvRV(RETVAL), "position", newSViv((IV)position));
+    }
+    OUTPUT:
+        RETVAL
+
+void
 perlio_nbio_passthrough(InputStream stream)
     CODE:
         if (!PerlIO_push(aTHX_ stream, &APItest_nbio_passthrough,

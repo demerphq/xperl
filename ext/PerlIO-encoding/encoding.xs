@@ -133,6 +133,7 @@ PerlIOEncode_nbio(pTHX_ PerlIO *f)
         capabilities |= PERLIO_NBIO_READ;
     if (PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
         capabilities |= PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
+    capabilities |= PERLIO_NBIO_POSITION;
     if (((PerlIOBase(f)->flags & PERLIO_F_RDBUF) && e->base.ptr < e->base.end)
         || (e->dataSV && SvCUR(e->dataSV)))
         capabilities &= ~(PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH);
@@ -768,6 +769,15 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 	    /* See if there is anything left in the buffer */
 	    if (e->base.ptr < e->base.end) {
 		if (e->inEncodeCall) return 0;
+                if (PerlIONbioActive(f)) {
+                    GV *method;
+                    if (!(PerlIOEncode_nbio(aTHX_ f) & PERLIO_NBIO_POSITION)) {
+                        SETERRNO(ENOSYS, 0);
+                        return -1;
+                    }
+                    method = gv_fetchmethod_autoload(SvSTASH(SvRV(e->enc)), "encode", FALSE);
+                    encode_method = GvCV(method);
+                }
 		/* Bother - have unread data.
 		   re-encode and unread() to layer below
 		 */
@@ -777,6 +787,8 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
             SAVEFREESV(SvREFCNT_inc_simple_NN(e->enc));
             SAVEFREESV(SvREFCNT_inc_simple_NN(e->bufsv));
             SAVEFREESV(SvREFCNT_inc_simple_NN(e->chk));
+            if (encode_method)
+                SAVEFREESV(SvREFCNT_inc_simple_NN((SV *)encode_method));
 		str = newSV_type_mortal(SVt_PV);
 		SvPV_set(str, (char*)e->base.ptr);
 		SvLEN_set(str, 0);
@@ -788,8 +800,11 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 		XPUSHs(str);
 		XPUSHs(e->chk);
 		PUTBACK;
+                if (PerlIONbioActive(f))
+                    SAVEINT(e->inEncodeCall);
 		e->inEncodeCall = 1;
-		if (call_method("encode", G_SCALAR) != 1) {
+		if ((encode_method ? call_sv((SV *)encode_method, G_SCALAR)
+                                  : call_method("encode", G_SCALAR)) != 1) {
 		    e->inEncodeCall = 0;
 		    Perl_die(aTHX_ "panic: encode did not return a value");
 		}
@@ -879,7 +894,8 @@ PerlIOEncode_tell(pTHX_ PerlIO * f)
     /* Unfortunately the only way to get a position is to (re-)translate,
        the UTF8 we have in buffer and then ask layer below
      */
-    PerlIO_flush(f);
+    if (PerlIO_flush(f) != 0 && PerlIONbioActive(f))
+        return -1;
     if (b->buf && b->ptr > b->buf) {
 	Perl_croak(aTHX_ "Cannot tell at partial character");
     }

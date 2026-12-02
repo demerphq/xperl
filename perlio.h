@@ -76,6 +76,7 @@ typedef struct {
 #define PERLIO_NBIO_READ        1u
 #define PERLIO_NBIO_WRITE       2u
 #define PERLIO_NBIO_FINISH      4u
+#define PERLIO_NBIO_POSITION    8u
 #define PERLIO_NBIO_ERROR      -1
 #define PERLIO_NBIO_UNSUPPORTED -2
 #define PERLIO_NBIO_WAIT        0

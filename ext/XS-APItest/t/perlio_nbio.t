@@ -616,5 +616,45 @@ SKIP: {
     close $_ for ($regular, $notification, $writer);
 }
 
+subtest 'append tell observes the descriptor after a completed flush' => sub {
+    require File::Temp;
+    my ($seed, $path) = File::Temp::tempfile(UNLINK => 1);
+    print {$seed} 'abc' or die $!;
+    close($seed) or die $!;
+    open my $append, '>>:raw:perlio', $path or die $!;
+    open my $other, '>>:raw', $path or die $!;
+    print {$other} 'external' or die $!;
+    close($other) or die $!;
+    print {$append} 'Z' or die $!;
+    $append->flush or die $!;
+    is(tell($append), 12, 'tell includes external append output after flush cleared WRBUF');
+    close($append) or die $!;
+};
+
+subtest 'position callbacks require an explicit capability and preserve lifetime' => sub {
+    my ($reader, $writer) = pipes();
+    is(XS::APItest::perlio_nbio_tell($reader)->{status}, UNSUPPORTED,
+        'ordinary nonblocking pipes do not advertise positioning');
+    XS::APItest::perlio_nbio_position_transport($reader);
+    is(XS::APItest::perlio_nbio_seek($reader, 17, 0)->{status}, DONE,
+        'an audited transport accepts a seek');
+    is(XS::APItest::perlio_nbio_tell($reader)->{position}, 17,
+        'tell returns the transport cookie');
+    XS::APItest::perlio_nbio_position_mode(1);
+    my $result = XS::APItest::perlio_nbio_tell($reader);
+    is($result->{status}, WAIT, 'tell can wait for transport completion');
+    is($result->{position}, -123, 'a pending tell leaves its output unchanged');
+    is($result->{fd}, fileno($reader), 'position wait identifies the notification descriptor');
+    is(XS::APItest::perlio_nbio_seek($reader, 42, 0)->{status}, WAIT,
+        'seek preserves a readiness dependency');
+    XS::APItest::perlio_nbio_position_mode(0);
+    is(XS::APItest::perlio_nbio_tell($reader)->{position}, 17,
+        'a waiting seek has not changed the position');
+    XS::APItest::perlio_nbio_position_mode(2);
+    is(XS::APItest::perlio_nbio_tell($reader)->{status}, ERROR,
+        'a tell callback can close its stream without invalid memory access');
+    close($writer) or die $!;
+};
+
 alarm 0;
 done_testing();

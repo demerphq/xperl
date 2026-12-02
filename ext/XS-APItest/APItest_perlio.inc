@@ -1,6 +1,47 @@
 #ifdef USE_PERLIO
 #include "perliol.h"
 
+static Off_t APItest_position;
+static int APItest_position_mode;
+static PerlIO_funcs APItest_position_transport;
+
+static U32
+APItest_position_query(pTHX_ PerlIO *f)
+{
+    PERL_UNUSED_CONTEXT;
+    return (PerlIOBase(f)->flags & PERLIO_F_CANREAD)
+        ? PERLIO_NBIO_READ | PERLIO_NBIO_POSITION : 0;
+}
+
+static Off_t
+APItest_position_tell(pTHX_ PerlIO *f)
+{
+    if (APItest_position_mode == 1) {
+        PerlIOBase(f)->flags |= PERLIO_F_WANTREAD;
+        SETERRNO(EAGAIN, 0);
+        return -1;
+    }
+    if (APItest_position_mode == 2) {
+        PerlIO_close(f);
+        SETERRNO(EBADF, 0);
+        return -1;
+    }
+    return APItest_position;
+}
+
+static IV
+APItest_position_seek(pTHX_ PerlIO *f, Off_t offset, int whence)
+{
+    if (APItest_position_tell(aTHX_ f) < 0)
+        return -1;
+    if (whence == SEEK_SET && offset >= 0) {
+        APItest_position = offset;
+        return 0;
+    }
+    SETERRNO(EINVAL, 0);
+    return -1;
+}
+
 static SV *
 APItest_nbio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *data)
 {
