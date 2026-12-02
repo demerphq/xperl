@@ -883,6 +883,16 @@ and no longer reads past a short subclass name in its constructor.
 
 =item *
 
+L<JSON::PP> is now modified for XPerl, based on CPAN release 4.18. It now
+behaves like Cpanel::JSON::XS for the options they share. It reports the
+same errors at the same offsets, rejects duplicate object keys unless the new
+C<allow_dupkeys> option or C<relaxed> is set, skips a leading byte order
+mark, decodes numbers with an exponent as floating point values, writes
+integral floating point values as C<3.0>, and writes infinities and NaN as
+C<null>.
+
+=item *
+
 L<DBI> now clears exception objects held in its error state without
 assertions or leaked references. An error installed by an old value's
 destructor is preserved.

@@ -848,6 +848,12 @@ our %Modules = (
         'DISTRIBUTION' => 'ISHIGAKI/JSON-PP-4.18.tar.gz',
         'SYNCINFO'     => 'jkeenan on Wed Jul 15 19:11:13 2026',
         'FILES'        => q[cpan/JSON-PP],
+        'CUSTOMIZED'   => [
+            qw( lib/JSON/PP.pm
+                t/011_pc_expo.t
+                t/122_xs_compat.t
+                )
+        ],
     },
 
     'lib' => {
