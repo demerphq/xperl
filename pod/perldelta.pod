@@ -654,7 +654,7 @@ Optional buffer-byte, pending-byte and pending-send limits bound retained
 payloads, including undriven sends. Byte budgets accept byte-string messages;
 exceeding a pending budget throws before retaining another payload.
 
-L<XPerl::IO::QueuedWriter> serializes raw or TLS byte output with bounded
+L<XPerl::Async::IO::QueuedWriter> serializes raw or TLS byte output with bounded
 queue admission. C<enqueue> reports admission; C<finish> drains accepted
 data and reports transport completion or failure. Each finish observer is
 independent, while explicit writer cancellation owns the active I/O task.
@@ -679,22 +679,22 @@ Task-owned C<for> loops over C<iter($generator)> now relay pending awaits
 and C<cede>. Multi-variable loops preserve binding order and incomplete-row
 padding, while cancellation releases the pending pull and generator claim.
 
-L<XPerl::IO::UDP> provides asynchronous byte datagram sends and receives on
+L<XPerl::Async::IO::UDP> provides asynchronous byte datagram sends and receives on
 borrowed sockets. Operations preserve packet boundaries and empty messages,
 bound receive buffers, and release readiness interest on cancellation or
 deadline expiry without closing the socket.
 
-L<XPerl::IO::Disk> adds C<read_dir> for bounded asynchronous directory
+L<XPerl::Async::IO::Disk> adds C<read_dir> for bounded asynchronous directory
 enumeration on supported native-worker builds. It returns byte filenames,
 excludes dot entries and closes the directory before publishing a result.
 Entry and byte limits reject oversized listings without partial results.
 
-L<XPerl::IO::Process> adds bounded subprocess capture on Linux native-backend
+L<XPerl::Async::IO::Process> adds bounded subprocess capture on Linux native-backend
 builds. It feeds input while draining stdout and stderr, returns exit status,
 and retains native responsibility for termination and reaping after task
 cancellation or timeout.
 
-L<XPerl::IO::BufferedReader> provides exact-length, delimiter and four-byte
+L<XPerl::Async::IO::BufferedReader> provides exact-length, delimiter and four-byte
 length-prefixed reads over raw or TLS streams. It retains surplus input,
 bounds buffer and frame sizes, and preserves an unfinished frame across
 raw-read timeout or cancellation. Framing errors retain typed progress.
@@ -711,7 +711,7 @@ can run between them. Cancellation and deadlines remain active while an
 observation is queued. Explicit zero-time probes collect their results
 synchronously. See L<XPerl::Task/DEFAULT DRIVER> for the scheduling limits.
 
-L<XPerl::IO::TLS> uses native stream input and output on supported libuv
+L<XPerl::Async::IO::TLS> uses native stream input and output on supported libuv
 runs when capacity is available. Other connections use readiness for their
 lifetime. Both transports support concurrent reading and writing,
 deadlines and cancellation through the same task API.
@@ -1190,13 +1190,18 @@ changing the layer function-table layout. Registrations belong to each
 interpreter and are inherited by cloned interpreters. See
 L<perliol/Experimental nonblocking operations>.
 
-C<XPerl::IO> uses these operations for supported Unix streams, preserving
+The experimental C<XPerl::IO> interface and its adapters have moved to
+C<XPerl::Async::IO>. Update module imports and qualified calls to the new
+namespace, including adapters such as C<XPerl::Async::IO::TLS> and
+C<XPerl::Async::IO::DNS>.
+
+C<XPerl::Async::IO> uses these operations for supported Unix streams, preserving
 PerlIO read-ahead and native UTF-8 codec state. Its byte counts use the top
 layer's native representation. Writes drain pending output before completing;
 the new C<flush> task can resume output retained after timeout or cancellation.
 Raw transport takeover rejects retained PerlIO data.
 
-C<XPerl::IO> reads and writes now follow the handle's text flag: encoding
+C<XPerl::Async::IO> reads and writes now follow the handle's text flag: encoding
 handles accept and return character strings and count characters. Explicit
 C<read_bytes>, C<write_bytes> and C<write_all_bytes> retain the native byte
 interface used by protocol adapters. C<PerlIO_nbio_read_sv> provides the
@@ -1207,12 +1212,12 @@ C<PerlIO_nbio_finish> finalizes participating output layers in order and
 drains their output across retries. Layers opt in through
 C<PERLIO_NBIO_FINISH> without changing the function-table layout.
 
-C<XPerl::IO> adds C<finish> and C<close> tasks. A timed-out or
+C<XPerl::Async::IO> adds C<finish> and C<close> tasks. A timed-out or
 cancelled output wait leaves the descriptor open for resumption.
 Starting finalization prevents new native
 writes; the final descriptor close remains synchronous.
 
-C<XPerl::IO-E<gt>close> rejects an enabled nonzero C<SO_LINGER>
+C<XPerl::Async::IO-E<gt>close> rejects an enabled nonzero C<SO_LINGER>
 interval before finalization and rechecks it before closing. Rejection
 leaves the descriptor open and preserves its socket options, avoiding a
 configured network wait inside the final synchronous close.
@@ -1516,7 +1521,7 @@ UTF-8 encoding layer.
 
 =item *
 
-C<XPerl::IO> rejects custom PerlIO layers such as C<:via>, whose transforms
+C<XPerl::Async::IO> rejects custom PerlIO layers such as C<:via>, whose transforms
 would be bypassed by descriptor I/O. Ordinary binary buffering layers remain
 accepted, including Windows CRLF layers with translation disabled.
 

@@ -424,7 +424,7 @@ Related file: F<perldelta_template.pod>
 =head2 F<import-libuv>
 
 Import the pinned libuv sources and license notices from a local Git
-checkout into F<ext/XPerl-IO-UV/libuv/>. Reads upstream Git objects and
+checkout into F<ext/XPerl-Async-IO-UV/libuv/>. Reads upstream Git objects and
 writes the source list and SHA256 digests. See the extension's
 F<README.vendor> for the release update procedure.
 

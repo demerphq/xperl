@@ -55,15 +55,15 @@ jobs:
         run: make -j2 test_prep
       - name: Require native services and TLS
         run: |
-          ./perl -Ilib -MIO::Socket::SSL -MXPerl::IO::UV -MXPerl::IO::Worker -e '
-            die "Missing native services\n" unless XPerl::IO::UV::_available()
-              && XPerl::IO::Worker::_available(0) && XPerl::IO::Worker::_available(1)
-              && XPerl::IO::Worker::_sigpipe_available();'
+          ./perl -Ilib -MIO::Socket::SSL -MXPerl::Async::IO::UV -MXPerl::Async::IO::Worker -e '
+            die "Missing native services\n" unless XPerl::Async::IO::UV::_available()
+              && XPerl::Async::IO::Worker::_available(0) && XPerl::Async::IO::Worker::_available(1)
+              && XPerl::Async::IO::Worker::_sigpipe_available();'
       - name: Async and generator regressions
         if: ${{ !matrix.asan }}
         run: |
           ./perl -Ilib t/harness 'op/async*.t' 'op/generator*.t' \
-            '../ext/XPerl-IO-UV/t/*.t' '../ext/XPerl-IO-Worker/t/*.t'
+            '../ext/XPerl-Async-IO-UV/t/*.t' '../ext/XPerl-Async-IO-Worker/t/*.t'
       - name: Unsuppressed sanitizer regressions
         if: ${{ matrix.asan }}
         env:
@@ -72,7 +72,7 @@ jobs:
         run: |
           ./perl -Ilib t/harness '-nre=async_tls|async_mixed' \
             'op/async*.t' 'op/generator*.t' \
-            '../ext/XPerl-IO-UV/t/*.t' '../ext/XPerl-IO-Worker/t/*.t'
+            '../ext/XPerl-Async-IO-UV/t/*.t' '../ext/XPerl-Async-IO-Worker/t/*.t'
       - name: TLS sanitizer regressions
         if: ${{ matrix.asan }}
         env:
@@ -108,7 +108,7 @@ jobs:
           sh ./Configure -des -Dusedevel -Dusethreads
           make -j2 test_prep
       - name: Require unavailable native backend
-        run: ./perl -Ilib -MXPerl::IO::UV -e 'die "Unexpected native backend\n" if XPerl::IO::UV::_available()'
+        run: ./perl -Ilib -MXPerl::Async::IO::UV -e 'die "Unexpected native backend\n" if XPerl::Async::IO::UV::_available()'
       - name: Async and generator regressions
         run: ./perl -Ilib t/harness 'op/async*.t' 'op/generator*.t'
 
@@ -132,7 +132,7 @@ jobs:
           nmake CCTYPE=MSVC143 CFG=Debug test-prep
       - name: Require unavailable native backend
         shell: cmd
-        run: .\perl.exe -Ilib -MXPerl::IO::UV -e "die qq{Unexpected native backend\n} if XPerl::IO::UV::_available()"
+        run: .\perl.exe -Ilib -MXPerl::Async::IO::UV -e "die qq{Unexpected native backend\n} if XPerl::Async::IO::UV::_available()"
       - name: Async and generator regressions
         shell: cmd
         run: .\perl.exe -Ilib t\harness "op/async*.t" "op/generator*.t"

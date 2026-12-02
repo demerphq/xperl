@@ -211,7 +211,7 @@ process-wide worker pool and XPerl currently keeps separate workers.
 
 ## Bundled library and production adoption
 
-We bundle libuv 1.53.0 under `ext/XPerl-IO-UV/libuv` and compile it through
+We bundle libuv 1.53.0 under `ext/XPerl-Async-IO-UV/libuv` and compile it through
 the normal extension build. Its import manifest, digests and license notices
 ship with the source. Linux dynamic builds supply the native service.
 Other configurations build an unavailable stub. Windows and cross-build

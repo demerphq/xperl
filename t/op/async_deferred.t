@@ -529,9 +529,9 @@ SKIP: {
     fresh_perl_is(<<'PERL', 'idle 42 idle', {}, 'native timer wait rechecks publication after sleep entry without creating a service');
 use async;
 no warnings 'experimental::builtin';
-require XPerl::IO::UV;
+require XPerl::Async::IO::UV;
 run(XPerl::Task->delay(.001));
-print XPerl::IO::UV::_has_service() ? 'service ' : 'idle ';
+print XPerl::Async::IO::UV::_has_service() ? 'service ' : 'idle ';
 my ($source, $producer) = XPerl::Task->deferred;
 local $SIG{USR1} = sub { $producer->resolve(42) };
 local $SIG{ALRM} = sub { die 'timer wait did not observe publication' };
@@ -550,12 +550,12 @@ my $sleep = \&XPerl::Task::_sleep;
     };
     print run($main->());
 }
-print XPerl::IO::UV::_has_service() ? ' service' : ' idle';
+print XPerl::Async::IO::UV::_has_service() ? ' service' : ' idle';
 PERL
     {
         require Errno;
         no warnings 'redefine';
-        local *XPerl::IO::UV::_wait_events = sub { return -Errno::ENOMEM() };
+        local *XPerl::Async::IO::UV::_wait_events = sub { return -Errno::ENOMEM() };
         eval { run(XPerl::Task->delay(100)) };
         is($@->contents->[0]->code, 'ERROR_ASYNC_IO_SYSTEM_FAILURE',
             'native timer wait failures use the exception framework');

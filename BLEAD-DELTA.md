@@ -116,21 +116,21 @@ factory for named async functions and methods.
 group must be async. Dispatch runs when the task starts, and clause guards
 and bodies can await. No-match errors report the original call location.
 
-The experimental `XPerl::IO` library adds task-based byte reads, writes and
+The experimental `XPerl::Async::IO` library adds task-based byte reads, writes and
 connection setup for sockets and pipes. The scheduler accepts both readiness
 notifications and completed operations through a private event backend.
 Native signal protection permits pipe writes in ithreads too. Ordinary
 blocking I/O is unchanged.
 
-`XPerl::IO::Disk` adds regular-file reads, writes, metadata and sync through
+`XPerl::Async::IO::Disk` adds regular-file reads, writes, metadata and sync through
 an interpreter-owned native worker. Tasks remain responsive while a disk
 syscall blocks. Queued jobs which expire do not start, while an operation
 already in progress may outlive its cancelled task.
 
-`XPerl::IO::DNS` resolves hostnames through the system resolver without
+`XPerl::Async::IO::DNS` resolves hostnames through the system resolver without
 blocking Perl tasks. DNS and disk work have independent native queues.
 
-`XPerl::IO::TLS` adds TLS handshakes, encrypted byte I/O and graceful shutdown
+`XPerl::Async::IO::TLS` adds TLS handshakes, encrypted byte I/O and graceful shutdown
 on connected sockets. Clients verify the server's certificate and hostname.
 Each connection permits a reader and a writer to run concurrently.
 Certificate configuration is synchronous, while network waits cooperate

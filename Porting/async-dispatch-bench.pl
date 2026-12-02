@@ -22,7 +22,7 @@ die "Use positive counts, waves, interval and sample limits\n"
 unshift @INC, $probe_lib if defined $probe_lib;
 require XBench;
 require XStats::Full;
-require XPerl::IO;
+require XPerl::Async::IO;
 require Time::HiRes;
 require JSON::PP;
 require Digest::SHA;
@@ -41,7 +41,7 @@ if (defined $probe_lib) {
 my $native_library;
 {
     no warnings 'once';
-    ($native_library) = grep { m{/auto/XPerl/IO/UV/UV\.[^/]+\z} }
+    ($native_library) = grep { m{/auto/XPerl/Async/IO/UV/UV\.[^/]+\z} }
         @DynaLoader::dl_shared_objects;
 }
 die "Cannot identify the loaded native library\n" unless defined $native_library;
@@ -187,14 +187,14 @@ sub profile ($count) {
 
     my $body = async sub () {
         my $done = 0;
-        my @first = map { XPerl::IO->read($_, 1) } @readers;
+        my @first = map { XPerl::Async::IO->read($_, 1) } @readers;
         my $index = 0;
         my @reads = map {
             my $handle = $_;
             my $first = $first[$index++];
             (async sub () {
                 for my $wave (1..$waves) {
-                    my $value = await ($wave == 1 ? $first : XPerl::IO->read($handle, 1));
+                    my $value = await ($wave == 1 ? $first : XPerl::Async::IO->read($handle, 1));
                     die "Unexpected byte in wave $wave\n" unless $value eq chr(65 + $wave % 26);
                     ++progress_window($row, now())->{read_completions} if $fairness && $active;
                 }
@@ -317,7 +317,7 @@ sub profile ($count) {
             map { $_->{max_contender_gap_seconds} } @{$row->{progress_windows}}
         ])->max;
     }
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
     if ($instrument) {
         $row->{backend_other_seconds} = $row->{backend_seconds} - $row->{rows_seconds}
             - ($row->{native_seconds} // 0);
@@ -361,7 +361,7 @@ say JSON::PP->new->canonical->pretty->encode({
     benchmark_sha256 => digest(__FILE__), task_sha256 => digest($INC{'XPerl/Task.pm'}),
     backend_sha256 => digest($INC{'XPerl/Task/Backend/Libuv.pm'}),
     native_library => $native_library, native_library_sha256 => digest($native_library),
-    libuv_version => XPerl::IO::UV::_libuv_version(),
+    libuv_version => XPerl::Async::IO::UV::_libuv_version(),
     config => {map { $_ => $Config{$_} }
         qw(cc gccversion optimize ccflags archname osvers useithreads usemultiplicity)},
     uname => [POSIX::uname()],

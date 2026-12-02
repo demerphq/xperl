@@ -1,6 +1,6 @@
 # Exact write progress at timeout
 
-The current `XPerl::IO` timeout error reports how many bytes were
+The current `XPerl::Async::IO` timeout error reports how many bytes were
 successfully written. Code can use that count to identify the remaining
 suffix. Explicit task cancellation has a different contract: it says only
 that a prefix may have reached the peer. Replacing the transport must

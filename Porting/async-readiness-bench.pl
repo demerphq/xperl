@@ -1,6 +1,6 @@
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use XPerl::Task::Backend::Poll;
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
@@ -100,7 +100,7 @@ sub public_driver ($class, $readers, $peers, $order) {
     my $body = async sub () {
         my (@reads, %phases);
         $phases{register} = measured(sub {
-            @reads = map { XPerl::IO->read($_, 1) } @$readers;
+            @reads = map { XPerl::Async::IO->read($_, 1) } @$readers;
             await XPerl::Task->delay(0);
         });
         $phases{sparse} = measured(sub {
@@ -109,7 +109,7 @@ sub public_driver ($class, $readers, $peers, $order) {
                 CORE::syswrite($peers->[$index], 'x') == 1 or die $!;
                 my $bytes = await $reads[$index];
                 die 'Wrong public read result' unless $bytes eq 'x';
-                $reads[$index] = XPerl::IO->read($readers->[$index], 1);
+                $reads[$index] = XPerl::Async::IO->read($readers->[$index], 1);
                 await XPerl::Task->delay(0);
             }
         });
@@ -138,7 +138,7 @@ for my $count (split ',', $sizes) {
                     : public_driver($class, $readers, $peers, $order);
                 push @results, {count => 0 + $count, sample => $sample,
                     level => $level, backend => $backend, phases => $phases};
-                XPerl::IO::UV::_reset() if XPerl::IO::UV::_has_service();
+                XPerl::Async::IO::UV::_reset() if XPerl::Async::IO::UV::_has_service();
             }
         }
     }

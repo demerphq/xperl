@@ -9,7 +9,7 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use IO::Socket::INET;
 use Config ();
 use builtin 'refaddr';
@@ -26,8 +26,8 @@ my $listener = IO::Socket::INET->new(
 socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
 
 my $main = async sub () {
-    my $accept = XPerl::IO->accept($listener, 2);
-    await XPerl::IO->connect($client,
+    my $accept = XPerl::Async::IO->accept($listener, 2);
+    await XPerl::Async::IO->connect($client,
         pack_sockaddr_in($listener->sockport, inet_aton('127.0.0.1')), 2);
     my $server = await $accept;
 
@@ -39,8 +39,8 @@ my $main = async sub () {
     my @cleanup;
     my $original_failure;
     my $pump = (async sub () {
-        $publish_first->resolve(await XPerl::IO->read($server, 1, 2));
-        $publish_second->resolve(await XPerl::IO->read($server, 1, 2));
+        $publish_first->resolve(await XPerl::Async::IO->read($server, 1, 2));
+        $publish_second->resolve(await XPerl::Async::IO->read($server, 1, 2));
     })->();
     my $request_a = (async sub () {
         my ($cleanup_ready, $allow_cleanup) = XPerl::Task->deferred;
@@ -69,29 +69,29 @@ my $main = async sub () {
     my $observer_a = (async sub () { await $ended; return join(',', @cleanup) })->();
     my $observer_b = (async sub () { await $ended; return join(',', @cleanup) })->();
 
-    is(await XPerl::IO->write_all($client, 'A', 2), 1, 'the connection sends the first request input');
+    is(await XPerl::Async::IO->write_all($client, 'A', 2), 1, 'the connection sends the first request input');
     my $ok = eval { await $request_a; 1 };
     my $caught = ${^ERROR_OBJ} // $@;
     ok(!$ok, 'the first request fails independently');
     like("$caught", qr/request failed/, 'the request keeps its original failure');
     is(refaddr($caught), refaddr($original_failure), 'asynchronous child cleanup preserves the exception envelope');
     is($request_b->state, 'waiting', 'the sibling is still waiting when the first request fails');
-    is(await XPerl::IO->write_all($client, 'B', 2), 1, 'the connection accepts the second request input');
+    is(await XPerl::Async::IO->write_all($client, 'B', 2), 1, 'the connection accepts the second request input');
     is(await $request_b, 'B', 'a sibling request survives on the same connection');
     is(await $observer_a, 'child,request', 'an end observer sees completed asynchronous cleanup');
     is(await $observer_b, 'child,request', 'end observers have independent waiting relationships');
     await $pump;
 
-    await XPerl::IO->write_all($client, 'C', 2);
-    is(await XPerl::IO->read($server, 1, 2), 'C', 'request failure leaves the transport usable');
+    await XPerl::Async::IO->write_all($client, 'C', 2);
+    is(await XPerl::Async::IO->read($server, 1, 2), 'C', 'request failure leaves the transport usable');
     ok(shutdown($client, SHUT_WR), 'the caller can half-close its sending direction');
-    is(await XPerl::IO->read($server, 1, 2), '', 'the peer observes EOF after the half-close');
-    is(await XPerl::IO->write_all($server, 'reply', 2), 5, 'the reverse direction remains writable');
-    is(await XPerl::IO->read($client, 5, 2), 'reply', 'the half-closed endpoint receives a response');
-    XPerl::IO->close_now($server);
-    is(await XPerl::IO->read($client, 1, 2), '', 'final peer close ends the reverse direction');
-    XPerl::IO->close_now($client);
-    XPerl::IO->close_now($listener);
+    is(await XPerl::Async::IO->read($server, 1, 2), '', 'the peer observes EOF after the half-close');
+    is(await XPerl::Async::IO->write_all($server, 'reply', 2), 5, 'the reverse direction remains writable');
+    is(await XPerl::Async::IO->read($client, 5, 2), 'reply', 'the half-closed endpoint receives a response');
+    XPerl::Async::IO->close_now($server);
+    is(await XPerl::Async::IO->read($client, 1, 2), '', 'final peer close ends the reverse direction');
+    XPerl::Async::IO->close_now($client);
+    XPerl::Async::IO->close_now($listener);
     return 'finished';
 };
 
@@ -116,7 +116,7 @@ SKIP: {
             })->();
             await $started;
             my $ok = eval {
-                my $read = XPerl::IO->read($reader, 1, 2);
+                my $read = XPerl::Async::IO->read($reader, 1, 2);
                 $publish_reading->resolve;
                 my $bytes = await $read;
                 die "peer disconnected\n" unless length $bytes;
@@ -131,14 +131,14 @@ SKIP: {
         })->();
         my $observer = (async sub () { return await $ended })->();
         await $reading;
-        XPerl::IO->close_now($writer);
+        XPerl::Async::IO->close_now($writer);
         my $ok = eval { await $request; 1 };
         my $caught = ${^ERROR_OBJ} // $@;
         ok(!$ok, 'peer disconnect fails its request');
         like("$caught", qr/peer disconnected/, 'asynchronous cleanup preserves the disconnect failure');
         is(refaddr($caught), refaddr($original_failure), 'disconnect cleanup preserves its canonical exception');
         is(await $observer, 1, 'end notification follows asynchronous child cleanup after disconnect');
-        XPerl::IO->close_now($reader);
+        XPerl::Async::IO->close_now($reader);
         return $cleaned;
     };
     ok(run($main->()), 'peer disconnect does not force premature run termination');

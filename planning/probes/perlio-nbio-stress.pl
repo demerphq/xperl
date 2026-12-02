@@ -1,7 +1,7 @@
 #!./perl
 use v5.40;
 use async;
-use XPerl::IO ();
+use XPerl::Async::IO ();
 use Config;
 use Errno qw(EAGAIN EWOULDBLOCK);
 use IO::Handle ();
@@ -15,7 +15,7 @@ die "Usage: $0 [seed [cases]]\n"
     unless @ARGV <= 2 && $seed =~ /\A[0-9]+\z/ && $seed <= 0xffffffff
         && $cases =~ /\A[0-9]+\z/ && $cases > 0;
 die "Requires the native Unix PerlIO adapter and ASCII\n"
-    unless $^O ne 'MSWin32' && ord('A') == 65 && XPerl::IO::_perlio_available();
+    unless $^O ne 'MSWin32' && ord('A') == 65 && XPerl::Async::IO::_perlio_available();
 
 my $random = 0 + $seed;
 sub choose ($limit) {
@@ -64,8 +64,8 @@ sub exercise ($case) {
     defer {
         local $@;
         local ${^ERROR_OBJ};
-        eval { XPerl::IO->close_now($writer) if defined fileno($writer) };
-        eval { XPerl::IO->close_now($reader) if defined fileno($reader) };
+        eval { XPerl::Async::IO->close_now($writer) if defined fileno($writer) };
+        eval { XPerl::Async::IO->close_now($reader) if defined fileno($reader) };
     }
     my $prefix = '';
     my $layers = ($crlf ? ':crlf' : '') . ($encoded ? ':encoding(UTF-8)' : '');
@@ -78,11 +78,11 @@ sub exercise ($case) {
     my $payload = $unit x (4096 + choose(8192));
     my ($accepted, $received) = ('', '');
     my ($paused, $current_read, $closed) = (1, undef, 0);
-    my $native_write = \&XPerl::IO::Worker::_perlio_write;
+    my $native_write = \&XPerl::Async::IO::Worker::_perlio_write;
     no warnings 'redefine';
     # Cancellation deliberately hides progress from the public caller. The
     # oracle observes accepted input at the native boundary without changing it.
-    local *XPerl::IO::Worker::_perlio_write = sub ($stream, $bytes, $offset, @mode) {
+    local *XPerl::Async::IO::Worker::_perlio_write = sub ($stream, $bytes, $offset, @mode) {
         my $result = $native_write->($stream, $bytes, $offset, @mode);
         my $piece = substr($bytes, $offset, $result->{transferred});
         die 'text write accepted an incomplete internal character'
@@ -93,12 +93,12 @@ sub exercise ($case) {
 
     my $root = async sub () {
         my $failure;
-        try { await XPerl::IO->$read_operation($reader, 1 + choose(16384), 0) }
+        try { await XPerl::Async::IO->$read_operation($reader, 1 + choose(16384), 0) }
         catch ($cause, $exception) { $failure = $exception }
         die 'empty read did not time out' unless $failure
             && $failure->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT');
         ++$stats{read_timeouts};
-        my $cancel_read = XPerl::IO->$read_operation($reader, 1 + choose(16384), 5);
+        my $cancel_read = XPerl::Async::IO->$read_operation($reader, 1 + choose(16384), 5);
         await XPerl::Task->delay(0);
         die 'empty read did not suspend' unless $cancel_read->state eq 'waiting';
         $cancel_read->cancel;
@@ -115,7 +115,7 @@ sub exercise ($case) {
         my $receive = (async sub () {
             while (1) {
                 await XPerl::Task->delay(0) while $paused;
-                $current_read = XPerl::IO->$read_operation($reader, 1 + choose(16384), 5);
+                $current_read = XPerl::Async::IO->$read_operation($reader, 1 + choose(16384), 5);
                 my ($bytes, $failure);
                 try { $bytes = await $current_read }
                 catch ($cause, $exception) { $failure = $exception }
@@ -141,12 +141,12 @@ sub exercise ($case) {
             my $mode = $round == 1 ? ($case % 3) : choose(4);
             $paused = 1;
             my $writing = $mode == 3
-                ? XPerl::IO->$write_operation($writer, $chunk, 5)
-                : XPerl::IO->$write_all_operation($writer, $chunk, $mode == 0 ? 0 : 5);
+                ? XPerl::Async::IO->$write_operation($writer, $chunk, 5)
+                : XPerl::Async::IO->$write_all_operation($writer, $chunk, $mode == 0 ? 0 : 5);
             await XPerl::Task->delay(0);
             my $aborting = $abort && $round == 1;
             if ($aborting) {
-                XPerl::IO->close_now($writer);
+                XPerl::Async::IO->close_now($writer);
                 $closed = 1;
                 ++$stats{aborts};
             }
@@ -183,7 +183,7 @@ sub exercise ($case) {
             await XPerl::Task->delay(0);
         }
         unless ($closed) {
-            await XPerl::IO->close($writer, 5);
+            await XPerl::Async::IO->close($writer, 5);
             $closed = 1;
         }
         $paused = 0;
@@ -206,7 +206,7 @@ sub exercise ($case) {
     }
     $stats{accepted} += length($accepted);
     $stats{received} += length($received);
-    XPerl::IO->close_now($reader);
+    XPerl::Async::IO->close_now($reader);
     record("case=$case encoded=$encoded crlf=$crlf socket=$socket abort=$abort complete");
 }
 

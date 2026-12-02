@@ -44,7 +44,7 @@ if (defined $peer_port) {
 die "This benchmark requires Linux smaps_rollup\n" unless $^O eq 'linux' && -r '/proc/self/smaps_rollup';
 require Time::HiRes;
 require JSON::PP;
-require XPerl::IO;
+require XPerl::Async::IO;
 require Digest::SHA;
 require IPC::Open2;
 require IO::Select;
@@ -65,17 +65,17 @@ sub identity () {
     my $native_library;
     {
         no warnings 'once';
-        ($native_library) = grep { m{/auto/XPerl/IO/UV/UV\.[^/]+\z} } @DynaLoader::dl_shared_objects;
+        ($native_library) = grep { m{/auto/XPerl/Async/IO/UV/UV\.[^/]+\z} } @DynaLoader::dl_shared_objects;
     }
     die "Cannot identify the native library\n" unless defined $native_library;
     return {interpreter => $^X, interpreter_sha256 => digest($^X),
         benchmark_sha256 => digest(__FILE__), task_module => $INC{'XPerl/Task.pm'},
-        task_sha256 => digest($INC{'XPerl/Task.pm'}), io_module => $INC{'XPerl/IO.pm'},
-        io_sha256 => digest($INC{'XPerl/IO.pm'}),
+        task_sha256 => digest($INC{'XPerl/Task.pm'}), io_module => $INC{'XPerl/Async/IO.pm'},
+        io_sha256 => digest($INC{'XPerl/Async/IO.pm'}),
         backend_module => $INC{'XPerl/Task/Backend/Libuv.pm'},
         backend_sha256 => digest($INC{'XPerl/Task/Backend/Libuv.pm'}),
         native_library => $native_library, native_library_sha256 => digest($native_library),
-        libuv_version => XPerl::IO::UV::_libuv_version(),
+        libuv_version => XPerl::Async::IO::UV::_libuv_version(),
         config => {map { $_ => $Config{$_} } qw(cc gccversion optimize ccflags archname osvers useithreads usemultiplicity)}};
 }
 
@@ -117,7 +117,7 @@ sub observation ($count, $reset_service) {
     my $incoming = IO::Select->new($listener);
     # Warm the same service and driver before every baseline. The peer has
     # exec'd and loaded its modules, so it no longer shares our heap pages.
-    XPerl::IO::UV::_stats();
+    XPerl::Async::IO::UV::_stats();
     run((async sub () { await XPerl::Task->delay(0.001) })->());
     memory();
     my $row = {count => $count};
@@ -148,11 +148,11 @@ sub observation ($count, $reset_service) {
             unless $row->{connected}{descriptors} == $row->{baseline}{descriptors} + $count;
 
         $start = now();
-        my @reads = map { XPerl::IO->read($_, 1) } @connections;
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @connections;
         await XPerl::Task->delay(0);
         $row->{admission_seconds} = now() - $start;
         die "Reads did not park\n" if grep { $_->state ne 'waiting' } @reads;
-        my $native = XPerl::IO::UV::_stats();
+        my $native = XPerl::Async::IO::UV::_stats();
         die "Native watches do not match connections\n" unless $native->[6] == $count && $native->[7] == $count;
         $row->{native_record_bytes} = $native->[9];
         $row->{parked} = memory();
@@ -175,7 +175,7 @@ sub observation ($count, $reset_service) {
         die "Native retirement is incomplete\n" if XPerl::Task::_backend_pending();
         close $_ or die "close connection: $!" for @connections;
         @connections = ();
-        $native = XPerl::IO::UV::_stats();
+        $native = XPerl::Async::IO::UV::_stats();
         die "Retired connections retain native watches\n" if $native->[6] || $native->[7];
     };
     run($body->());
@@ -192,7 +192,7 @@ sub observation ($count, $reset_service) {
     close $to_peer or die $!;
     $reaped = waitpid($pid, 0) == $pid;
     $reaped && !$? or die "Peer failed: $?\n";
-    XPerl::IO::UV::_reset() if $reset_service;
+    XPerl::Async::IO::UV::_reset() if $reset_service;
     return $row;
 }
 
@@ -201,13 +201,13 @@ if (defined $worker) {
     my $identity = identity();
     my $outside_fds;
     if ($cycles > 1) {
-        XPerl::IO::UV::_stats();
+        XPerl::Async::IO::UV::_stats();
         $outside_fds = memory()->{descriptors};
     }
     $| = 1;
     for my $cycle (1 .. $cycles) {
         die "Native service did not survive a cycle\n"
-            if $cycle > 1 && !XPerl::IO::UV::_has_service();
+            if $cycle > 1 && !XPerl::Async::IO::UV::_has_service();
         my $row = observation($worker, $cycles == 1);
         if ($cycles > 1) {
             $row->{between_cycles} = memory();
@@ -219,7 +219,7 @@ if (defined $worker) {
         say JSON::PP->new->canonical->encode({%$row, cycle => $cycle,
             worker_pid => $$, identity => $identity});
     }
-    XPerl::IO::UV::_reset() if $cycles > 1;
+    XPerl::Async::IO::UV::_reset() if $cycles > 1;
     exit 0;
 }
 

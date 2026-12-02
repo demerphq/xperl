@@ -1,6 +1,6 @@
 # Native libuv backend
 
-The native extension lives in `ext/XPerl-IO-UV`, its scheduler adapter in
+The native extension lives in `ext/XPerl-Async-IO-UV`, its scheduler adapter in
 `lib/XPerl/Task/Backend/Libuv.pm`, and its stream regressions in `t/op/async_uv*.t`.
 The normal core build compiles the bundled library directly. Planning
 contains reports rather than an alternative build or implementation.
@@ -381,7 +381,7 @@ cd ..
 
 No CMake or installed libuv is required. Fresh Configure runs discover the
 extension normally. A reused configuration with a fixed `dynamic_ext` list
-must include `XPerl/IO/UV` and `XPerl/IO/Worker`.
+must include `XPerl/Async/IO/UV` and `XPerl/Async/IO/Worker`.
 
 For sanitizer checks, configure a separate core build with ASan. The vendor
 rules preserve the core's sanitizer flags. Run with `PERL_DESTRUCT_LEVEL=2` and

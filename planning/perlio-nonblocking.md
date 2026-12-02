@@ -108,7 +108,7 @@ checks UTF-8 input transcoded to UTF-16LE under backpressure.
 ## Follow-up work
 
 The implementation does not establish that arbitrary layers support
-nonblocking operation. `XPerl::IO` uses the capability checks for layered
+nonblocking operation. `XPerl::Async::IO` uses the capability checks for layered
 reads, writes and flushes. Its raw operations and TLS takeover retain the
 byte-layer checks and reject pending PerlIO data rather than bypassing it.
 
@@ -116,7 +116,7 @@ The native contract currently represents one descriptor with a read/write
 event mask. The shared duplex-stream regression demonstrates a read waiting
 for output progress. Multiple descriptors and external completion sources
 would require an extended contract. There is no Perl-level character
-interface yet. `XPerl::IO` exposes the native byte contract, including
+interface yet. `XPerl::Async::IO` exposes the native byte contract, including
 internal UTF-8 bytes for encoding stacks.
 
 Audit `:stdio`, `:via`, scalar handles, pending layers, custom
@@ -192,7 +192,7 @@ recursive flush attempts, and encoded output closed by a signal handler.
 
 ## Task adapter integration
 
-`XPerl::IO` 0.02 now uses private native bindings in `XPerl::IO::Worker`
+`XPerl::Async::IO` 0.02 now uses private native bindings in `XPerl::Async::IO::Worker`
 for supported Unix stream operations. No worker thread is started for these
 calls. Native results supply the actual readiness mask. Buffered input is
 attempted before waiting; successful writes drain pending output. The new
@@ -311,7 +311,7 @@ handles zero fallback at input EOF. Explicit abandonment after failed
 finish closes the descriptor and reports discarded partial input as an
 error instead of raising the old partial-character close exception.
 
-`XPerl::IO` 0.03 adds `finish` (writer ownership, descriptor remains open)
+`XPerl::Async::IO` 0.03 adds `finish` (writer ownership, descriptor remains open)
 and `close` (both directions owned, finish then close). Cancellation
 or timeout while waiting leaves the descriptor open for another finish or
 graceful close. Finalization is irreversible. The final descriptor close is
@@ -339,7 +339,7 @@ second, close took 1.050 seconds after accepting 12,288 bytes while the peer
 did not read. This agrees with the configured network wait described by
 the Linux [socket manual](https://man7.org/linux/man-pages/man7/socket.7.html).
 
-`XPerl::IO` and its private native binding are now 0.04. `close` checks
+`XPerl::Async::IO` and its private native binding are now 0.04. `close` checks
 native socket linger policy before starting finalization and again after
 finish, before closing. An enabled nonzero interval produces the existing
 unsupported-operation diagnostic and leaves the descriptor open. It does

@@ -7,7 +7,7 @@ use IO::Handle ();
 use Time::HiRes qw(time);
 use XS::APItest ();
 use async;
-use XPerl::IO ();
+use XPerl::Async::IO ();
 no warnings qw(experimental::builtin experimental::defer);
 use constant { WAIT => 0, PROGRESS => 1, EOF => 2, DONE => 3 };
 
@@ -25,8 +25,8 @@ sub wait_ready ($handle, $result, $deadline) {
         unless $result->{status} == WAIT && $result->{fd} == fileno($handle)
             && $result->{events} && !($result->{events} & ~3);
     my $wait = XPerl::Task::_io_wait($handle, $result->{events}, $deadline,
-        XPerl::IO::_error('prototype', 'The handle was closed or replaced'),
-        XPerl::IO::_timeout_error('prototype'));
+        XPerl::Async::IO::_error('prototype', 'The handle was closed or replaced'),
+        XPerl::Async::IO::_timeout_error('prototype'));
     defer { $wait->cancel unless $wait->completed || $wait->failed }
     await $wait;
 }

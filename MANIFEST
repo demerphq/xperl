@@ -6553,6 +6553,169 @@ ext/Win32CORE/Makefile.PL		Win32CORE extension
 ext/Win32CORE/t/win32core.t		Win32CORE extension
 ext/Win32CORE/Win32CORE.c		Win32CORE extension
 ext/Win32CORE/Win32CORE.pm		Win32CORE extension (stubs for Win32 CORE subs)
+ext/XPerl-Async-IO-UV/lib/XPerl/Async/IO/UV.pm			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/AUTHORS				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/ChangeLog				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/CMakeLists.txt			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/configure.ac			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/FILES				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/aix.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/bsd.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/darwin.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/errno.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/linux.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/os390.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/posix.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/sunos.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/threadpool.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/tree.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/unix.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/version.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/include/uv/win.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/LICENSE				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/LICENSE-extra			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/Makefile.am				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/README.md				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/SECURITY.md				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/SHA256SUMS				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/fs-poll.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/heap-inl.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/idna.c				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/idna.h				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/inet.c				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/queue.h				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/random.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/strscpy.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/strscpy.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/strtok.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/strtok.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/thread-common.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/threadpool.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/timer.c				Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/aix.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/aix-common.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/async.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/bsd-ifaddrs.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/bsd-proctitle.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/core.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/cygwin.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/darwin.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/darwin-proctitle.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/darwin-stub.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/darwin-syscalls.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/dl.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/freebsd.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/fs.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/fsevents.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/getaddrinfo.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/getnameinfo.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/haiku.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/hurd.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/ibmi.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/internal.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/kqueue.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/linux.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/loop.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/loop-watcher.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/netbsd.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/no-fsevents.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/no-proctitle.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/openbsd.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/os390.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/os390-proctitle.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/os390-syscalls.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/os390-syscalls.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/pipe.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/poll.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/posix-hrtime.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/posix-poll.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/process.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/procfs-exepath.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/proctitle.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/qnx.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/random-devurandom.c	Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/random-getentropy.c	Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/random-getrandom.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/random-sysctl-linux.c	Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/signal.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/stream.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/sunos.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/sysinfo-loadavg.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/sysinfo-memory.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/tcp.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/thread.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/tty.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/unix/udp.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/uv-common.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/uv-common.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/uv-data-getter-setters.c	Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/version.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/async.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/core.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/detect-wakeup.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/dl.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/error.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/fs.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/fs-event.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/fs-fd-hash-inl.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/getaddrinfo.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/getnameinfo.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/handle.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/handle-inl.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/internal.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/loop-watcher.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/pipe.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/poll.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/process.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/process-stdio.c		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/req-inl.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/signal.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/snprintf.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/stream.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/stream-inl.h		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/tcp.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/thread.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/tty.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/udp.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/util.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/winapi.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/winapi.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/winsock.c			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/src/win/winsock.h			Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/SUPPORTED_PLATFORMS.md		Native libuv event backend
+ext/XPerl-Async-IO-UV/libuv/UPSTREAM_SHA256SUMS			Original imported libuv digests
+ext/XPerl-Async-IO-UV/Makefile.PL				Native libuv event backend
+ext/XPerl-Async-IO-UV/patches/01-poll-oom.patch			Preserve poll watches on allocation failure
+ext/XPerl-Async-IO-UV/patches/02-signal-init.patch		Descriptor-free Linux signal lock
+ext/XPerl-Async-IO-UV/process_native.h				Owned native subprocess capture
+ext/XPerl-Async-IO-UV/README.vendor				Native libuv event backend
+ext/XPerl-Async-IO-UV/t/adopt_fault.c				Native stream adoption fault injection
+ext/XPerl-Async-IO-UV/t/adopt_fault.t				Stream adoption cleanup and diagnostic regressions
+ext/XPerl-Async-IO-UV/t/basic.t					Native libuv event backend
+ext/XPerl-Async-IO-UV/t/loop_init.c				Native loop initialization failure probe
+ext/XPerl-Async-IO-UV/t/loop_init.t				Native loop initialization failure regression
+ext/XPerl-Async-IO-UV/t/poll_oom.c				Native poll allocation failure probe
+ext/XPerl-Async-IO-UV/t/poll_oom.t				Native poll allocation failure regression
+ext/XPerl-Async-IO-UV/t/reinit.c				Native libuv event backend
+ext/XPerl-Async-IO-UV/t/reinit.t				Native libuv event backend
+ext/XPerl-Async-IO-UV/t/signal_lock.c				Concurrent signal locking and fork probe
+ext/XPerl-Async-IO-UV/t/valid_handle.t				Handle identity and stat-cache compatibility
+ext/XPerl-Async-IO-UV/t/vendor.t				Bundled libuv source integrity
+ext/XPerl-Async-IO-UV/t/watch_groups.c				Native readiness fault injection
+ext/XPerl-Async-IO-UV/t/watch_groups.t				Readiness group failure and recovery
+ext/XPerl-Async-IO-UV/UV.xs					Native libuv event backend
+ext/XPerl-Async-IO-UV/UV_unavailable.xs				Native libuv event backend
+ext/XPerl-Async-IO-Worker/lib/XPerl/Async/IO/Worker.pm	Native I/O service loader
+ext/XPerl-Async-IO-Worker/Makefile.PL			Native I/O worker build configuration
+ext/XPerl-Async-IO-Worker/t/delayed_resolver.c		Controlled native resolver completion shim
+ext/XPerl-Async-IO-Worker/t/reinit.c			Embedded interpreter reinitialization helper
+ext/XPerl-Async-IO-Worker/t/reinit.t			Native service reinitialization tests
+ext/XPerl-Async-IO-Worker/t/worker_teardown.c		Late worker retirement embedding helper
+ext/XPerl-Async-IO-Worker/t/worker_teardown.t		Worker retirement across interpreter lifetimes
+ext/XPerl-Async-IO-Worker/Worker.xs			Interpreter-owned native I/O service
+ext/XPerl-Async-IO-Worker/worker_native.h		Native queue, worker and ownership machinery
+ext/XPerl-Async-IO-Worker/worker_probe.c		Native worker platform capability probe
 ext/XPerl-DiagPack-AR/AR.pm		Arabic diagnostic language pack
 ext/XPerl-DiagPack-AR/AR.xs		Arabic diagnostic language-pack XS interface
 ext/XPerl-DiagPack-AR/AR_data.inc	Arabic diagnostic language-pack catalog
@@ -6638,169 +6801,6 @@ ext/XPerl-DiagPack-ZH/Makefile.PL	MakeMaker driver for XPerl::DiagPack::ZH
 ext/XPerl-DiagPack-ZH/ZH.pm		Simplified Chinese diagnostic language pack
 ext/XPerl-DiagPack-ZH/ZH.xs		Simplified Chinese diagnostic language-pack XS interface
 ext/XPerl-DiagPack-ZH/ZH_data.inc	Simplified Chinese diagnostic language-pack catalog
-ext/XPerl-IO-UV/lib/XPerl/IO/UV.pm			Native libuv event backend
-ext/XPerl-IO-UV/libuv/AUTHORS				Native libuv event backend
-ext/XPerl-IO-UV/libuv/ChangeLog				Native libuv event backend
-ext/XPerl-IO-UV/libuv/CMakeLists.txt			Native libuv event backend
-ext/XPerl-IO-UV/libuv/configure.ac			Native libuv event backend
-ext/XPerl-IO-UV/libuv/FILES				Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/aix.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/bsd.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/darwin.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/errno.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/linux.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/os390.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/posix.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/sunos.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/threadpool.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/tree.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/unix.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/version.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/include/uv/win.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/LICENSE				Native libuv event backend
-ext/XPerl-IO-UV/libuv/LICENSE-extra			Native libuv event backend
-ext/XPerl-IO-UV/libuv/Makefile.am			Native libuv event backend
-ext/XPerl-IO-UV/libuv/README.md				Native libuv event backend
-ext/XPerl-IO-UV/libuv/SECURITY.md			Native libuv event backend
-ext/XPerl-IO-UV/libuv/SHA256SUMS			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/fs-poll.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/heap-inl.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/idna.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/idna.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/inet.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/queue.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/random.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/strscpy.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/strscpy.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/strtok.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/strtok.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/thread-common.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/threadpool.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/timer.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/aix.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/aix-common.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/async.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/bsd-ifaddrs.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/bsd-proctitle.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/core.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/cygwin.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/darwin.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/darwin-proctitle.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/darwin-stub.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/darwin-syscalls.h	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/dl.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/freebsd.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/fs.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/fsevents.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/getaddrinfo.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/getnameinfo.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/haiku.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/hurd.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/ibmi.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/internal.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/kqueue.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/linux.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/loop.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/loop-watcher.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/netbsd.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/no-fsevents.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/no-proctitle.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/openbsd.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/os390.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/os390-proctitle.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/os390-syscalls.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/os390-syscalls.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/pipe.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/poll.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/posix-hrtime.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/posix-poll.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/process.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/procfs-exepath.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/proctitle.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/qnx.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/random-devurandom.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/random-getentropy.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/random-getrandom.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/random-sysctl-linux.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/signal.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/stream.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/sunos.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/sysinfo-loadavg.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/sysinfo-memory.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/tcp.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/thread.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/tty.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/unix/udp.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/uv-common.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/uv-common.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/uv-data-getter-setters.c	Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/version.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/async.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/core.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/detect-wakeup.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/dl.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/error.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/fs.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/fs-event.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/fs-fd-hash-inl.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/getaddrinfo.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/getnameinfo.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/handle.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/handle-inl.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/internal.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/loop-watcher.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/pipe.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/poll.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/process.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/process-stdio.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/req-inl.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/signal.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/snprintf.c		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/stream.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/stream-inl.h		Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/tcp.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/thread.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/tty.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/udp.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/util.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/winapi.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/winapi.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/winsock.c			Native libuv event backend
-ext/XPerl-IO-UV/libuv/src/win/winsock.h			Native libuv event backend
-ext/XPerl-IO-UV/libuv/SUPPORTED_PLATFORMS.md		Native libuv event backend
-ext/XPerl-IO-UV/libuv/UPSTREAM_SHA256SUMS		Original imported libuv digests
-ext/XPerl-IO-UV/Makefile.PL				Native libuv event backend
-ext/XPerl-IO-UV/patches/01-poll-oom.patch		Preserve poll watches on allocation failure
-ext/XPerl-IO-UV/patches/02-signal-init.patch		Descriptor-free Linux signal lock
-ext/XPerl-IO-UV/process_native.h			Owned native subprocess capture
-ext/XPerl-IO-UV/README.vendor				Native libuv event backend
-ext/XPerl-IO-UV/t/adopt_fault.c				Native stream adoption fault injection
-ext/XPerl-IO-UV/t/adopt_fault.t				Stream adoption cleanup and diagnostic regressions
-ext/XPerl-IO-UV/t/basic.t				Native libuv event backend
-ext/XPerl-IO-UV/t/loop_init.c				Native loop initialization failure probe
-ext/XPerl-IO-UV/t/loop_init.t				Native loop initialization failure regression
-ext/XPerl-IO-UV/t/poll_oom.c				Native poll allocation failure probe
-ext/XPerl-IO-UV/t/poll_oom.t				Native poll allocation failure regression
-ext/XPerl-IO-UV/t/reinit.c				Native libuv event backend
-ext/XPerl-IO-UV/t/reinit.t				Native libuv event backend
-ext/XPerl-IO-UV/t/signal_lock.c				Concurrent signal locking and fork probe
-ext/XPerl-IO-UV/t/valid_handle.t			Handle identity and stat-cache compatibility
-ext/XPerl-IO-UV/t/vendor.t				Bundled libuv source integrity
-ext/XPerl-IO-UV/t/watch_groups.c			Native readiness fault injection
-ext/XPerl-IO-UV/t/watch_groups.t			Readiness group failure and recovery
-ext/XPerl-IO-UV/UV.xs					Native libuv event backend
-ext/XPerl-IO-UV/UV_unavailable.xs			Native libuv event backend
-ext/XPerl-IO-Worker/lib/XPerl/IO/Worker.pm	Native I/O service loader
-ext/XPerl-IO-Worker/Makefile.PL			Native I/O worker build configuration
-ext/XPerl-IO-Worker/t/delayed_resolver.c	Controlled native resolver completion shim
-ext/XPerl-IO-Worker/t/reinit.c			Embedded interpreter reinitialization helper
-ext/XPerl-IO-Worker/t/reinit.t			Native service reinitialization tests
-ext/XPerl-IO-Worker/t/worker_teardown.c		Late worker retirement embedding helper
-ext/XPerl-IO-Worker/t/worker_teardown.t		Worker retirement across interpreter lifetimes
-ext/XPerl-IO-Worker/Worker.xs			Interpreter-owned native I/O service
-ext/XPerl-IO-Worker/worker_native.h		Native queue, worker and ownership machinery
-ext/XPerl-IO-Worker/worker_probe.c		Native worker platform capability probe
 ext/XS-APItest/APItest.pm			XS::APItest extension
 ext/XS-APItest/APItest.xs			XS::APItest extension
 ext/XS-APItest/APItest_autoload.xs		XS::APItest AUTOLOAD-related XS split
@@ -7417,20 +7417,20 @@ lib/warnings.t				See if warning controls work
 lib/warnings/register.pm		For "use warnings::register"
 lib/xperl.pm				Enable the XPerl language and supporting functions
 lib/xperl.t				Tests for the xperl pragma
+lib/XPerl/Async/IO.pm			Experimental task-based socket and pipe I/O
+lib/XPerl/Async/IO/BufferedReader.pm	Bounded buffered byte-stream framing
+lib/XPerl/Async/IO/Disk.pm		Task-based regular-file I/O
+lib/XPerl/Async/IO/DNS.pm		Task-based system name resolution
+lib/XPerl/Async/IO/Process.pm		Bounded asynchronous subprocess capture
+lib/XPerl/Async/IO/QueuedWriter.pm	Bounded ordered stream output
+lib/XPerl/Async/IO/TLS.pm		Task-based verified TLS connections
+lib/XPerl/Async/IO/UDP.pm		Async byte datagrams on borrowed sockets
+lib/XPerl/Async/IO/WorkerService.pm	Private native completion adapter
 lib/XPerl/DiagGroup.pm			Common diagnostic collector operations
 lib/XPerl/Diagnostic.pm			Structured diagnostic object
 lib/XPerl/Diagnostic/Catalog.pm		Experimental module diagnostic declarations
 lib/XPerl/DiagPack.pm			Loads optional diagnostic language packs
 lib/XPerl/Exception.pm			Structured exception object
-lib/XPerl/IO.pm				Experimental task-based socket and pipe I/O
-lib/XPerl/IO/BufferedReader.pm		Bounded buffered byte-stream framing
-lib/XPerl/IO/Disk.pm			Task-based regular-file I/O
-lib/XPerl/IO/DNS.pm			Task-based system name resolution
-lib/XPerl/IO/Process.pm			Bounded asynchronous subprocess capture
-lib/XPerl/IO/QueuedWriter.pm		Bounded ordered stream output
-lib/XPerl/IO/TLS.pm			Task-based verified TLS connections
-lib/XPerl/IO/UDP.pm			Async byte datagrams on borrowed sockets
-lib/XPerl/IO/WorkerService.pm		Private native completion adapter
 lib/XPerl/REPL.pm			xperl interactive shell engine
 lib/XPerl/REPL/Commands.pm		repl :commands
 lib/XPerl/REPL/Complete.pm		repl tab-completion candidates

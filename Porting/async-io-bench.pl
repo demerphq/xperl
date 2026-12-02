@@ -1,7 +1,7 @@
 use v5.40;
 use async;
 use XPerl::Task::Backend::Poll;
-use XPerl::IO;
+use XPerl::Async::IO;
 use IO::Socket::IP;
 use Socket qw(SOCK_STREAM);
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
@@ -36,8 +36,8 @@ for my $sample (0..$samples) {
             $read = sub { XPerl::Task::Backend::Libuv::read_task($reader, length($chunk)) };
         }
         else {
-            $write = sub { XPerl::IO->write_all($client, $chunk) };
-            $read = sub { XPerl::IO->read($server, length($chunk)) };
+            $write = sub { XPerl::Async::IO->write_all($client, $chunk) };
+            $read = sub { XPerl::Async::IO->read($server, length($chunk)) };
         }
         my $sender = async sub () {
             for (1..$total / length($chunk)) { await $write->() }

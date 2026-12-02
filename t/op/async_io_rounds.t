@@ -3,12 +3,12 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_dynamic_extension('XPerl/IO/UV');
-    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
 }
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use POSIX ();
 no warnings qw(experimental::builtin redefine);
 
@@ -19,13 +19,13 @@ alarm 60;
 for my $timeout (undef, 1) {
     pipe(my $reader, my $writer) or die $!;
     my $built = 0;
-    my $make_timeout = \&XPerl::IO::_timeout_error;
-    local *XPerl::IO::_timeout_error = sub (@args) {
+    my $make_timeout = \&XPerl::Async::IO::_timeout_error;
+    local *XPerl::Async::IO::_timeout_error = sub (@args) {
         ++$built;
         return $make_timeout->(@args);
     };
     my $root = async sub () {
-        my $read = XPerl::IO->read($reader, 1, $timeout);
+        my $read = XPerl::Async::IO->read($reader, 1, $timeout);
         await XPerl::Task->delay(0);
         CORE::syswrite($writer, 'x') == 1 or die $!;
         return await $read;
@@ -51,7 +51,7 @@ for my $timeout (undef, 1) {
         return $validate->($io);
     };
     my $root = async sub () {
-        my @reads = map { XPerl::IO->read($_, 1) } @aliases;
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @aliases;
         await XPerl::Task->delay(0);
         is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@reads),
             'each public read has registered its own wait');
@@ -81,7 +81,7 @@ for my $timeout (undef, 1) {
         return $wait->(@args);
     };
     my $root = async sub () {
-        my @reads = map { XPerl::IO->read($_, 1) } @readers;
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
         await XPerl::Task->delay(0);
         is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@reads),
             'quiet reads are parked before the sole runnable task yields');
@@ -100,7 +100,7 @@ for my $timeout (undef, 1) {
     pipe(my $replacement, my $replacement_writer) or die $!;
     CORE::syswrite($replacement_writer, 'n') == 1 or die $!;
     my $root = async sub () {
-        my $read = XPerl::IO->read($reader, 1, 2);
+        my $read = XPerl::Async::IO->read($reader, 1, 2);
         await XPerl::Task->delay(0);
         is($read->state, 'waiting', 'the sole-yielder read is parked before dup2');
         my $watch = $read->{dependency};
@@ -115,7 +115,7 @@ for my $timeout (undef, 1) {
         eval { await $read };
         return $@;
     };
-    my $diagnostic = XPerl::IO::_diagnostic(run($root->()));
+    my $diagnostic = XPerl::Async::IO::_diagnostic(run($root->()));
     is($diagnostic && $diagnostic->code, 'ERROR_ASYNC_IO_FAILURE',
         'the sole-yielder read reports the replaced handle');
     CORE::sysread($reader, my $byte, 1) // die $!;
@@ -132,7 +132,7 @@ for my $expected ('x', 'ab') {
     my $now = 100;
     local *XPerl::Task::_now = sub () { $now };
     my $root = async sub () {
-        my @reads = map { XPerl::IO->read($_, 1, 1) } @readers;
+        my @reads = map { XPerl::Async::IO->read($_, 1, 1) } @readers;
         await XPerl::Task->delay(0);
         is(scalar(grep { $_->state eq 'waiting' } @reads), scalar(@reads),
             "all reads for '$expected' are parked before the writer runs");
@@ -169,7 +169,7 @@ for my $case ('old endpoint ready', 'old endpoint silent', 'idle driver') {
     };
 
     my $root = async sub () {
-        my $read = XPerl::IO->read($reader, 1, 2);
+        my $read = XPerl::Async::IO->read($reader, 1, 2);
         await XPerl::Task->delay(0);
         is($read->state, 'waiting', "$case: the public read is parked before dup2");
         if ($case eq 'idle driver') {
@@ -195,7 +195,7 @@ for my $case ('old endpoint ready', 'old endpoint silent', 'idle driver') {
     };
 
     my $error = run($root->());
-    my $diagnostic = XPerl::IO::_diagnostic($error);
+    my $diagnostic = XPerl::Async::IO::_diagnostic($error);
     is($diagnostic && $diagnostic->code, 'ERROR_ASYNC_IO_FAILURE',
         "$case: the public read reports the replaced handle");
     CORE::sysread($reader, my $new_byte, 1) // die $!;

@@ -11,8 +11,8 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO ();
-use XPerl::IO::BufferedReader;
+use XPerl::Async::IO ();
+use XPerl::Async::IO::BufferedReader;
 use XPerl::Exception ();
 no warnings qw(experimental::builtin experimental::defer);
 
@@ -32,7 +32,7 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     syswrite($output, "head\r\nbodytail") == 14 or die $!;
     close $output;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 64);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 64);
 
     my $root = async sub () {
         my $header = await $reader->read_until("\r\n");
@@ -50,9 +50,9 @@ sub caught ($code) {
 
 {
     my ($input, $output) = pipe_pair();
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 32);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 32);
     my $conflict = caught(sub {
-        XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 32);
+        XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 32);
     });
     ok($conflict->has_diagnostic('ERROR_ASYNC_READER_OWNER'),
         'a stream has one buffered reader owner');
@@ -83,7 +83,7 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     syswrite($output, 'xy') == 2 or die $!;
     close $output;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 16);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 16);
     my $failure = caught(sub { run($reader->read_exactly(3)) });
     ok($failure->has_diagnostic('ERROR_ASYNC_READER_EOF'),
         'exact reads fail when EOF arrives before the requested length');
@@ -97,7 +97,7 @@ sub caught ($code) {
 {
     my ($input, $output) = pipe_pair();
     syswrite($output, 'ab') == 2 or die $!;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 8);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 8);
     my $failure = caught(sub { run($reader->read_until("\n", 0.02)) });
     ok($failure && $failure->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
         'delimiter reads use one operation deadline');
@@ -117,7 +117,7 @@ sub caught ($code) {
 {
     my ($input, $output) = pipe_pair();
     syswrite($output, 'a') == 1 or die $!;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 8);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 8);
 
     my $root = async sub () {
         my $pending = $reader->read_exactly(2);
@@ -142,7 +142,7 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     syswrite($output, 'abcde') == 5 or die $!;
     close $output;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 4);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 4);
     my $failure = caught(sub { run($reader->read_until("\n")) });
     ok($failure->has_diagnostic('ERROR_ASYNC_IO_LIMIT'),
         'delimiter searches stop at their configured byte limit');
@@ -156,7 +156,7 @@ sub caught ($code) {
 
 {
     my ($input, $output) = pipe_pair();
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 8);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 8);
     my $failure = caught(sub { $reader->read_exactly(9) });
     ok($failure->has_diagnostic('ERROR_ASYNC_IO_LIMIT'),
         'an exact request larger than the buffer limit is rejected');
@@ -179,7 +179,7 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     syswrite($output, pack('N', 5) . 'hello' . pack('N', 0)) == 13 or die $!;
     close $output;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 16);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 16);
     is(run($reader->read_frame), 'hello', 'length-prefixed reads remove the network-order header');
     is(run($reader->read_frame), '', 'a zero-length frame is a real empty payload');
     is(run($reader->read_frame), undef, 'EOF between frames is distinct from an empty frame');
@@ -190,7 +190,7 @@ sub caught ($code) {
 {
     my ($input, $output) = pipe_pair();
     syswrite($output, pack('N', 5) . 'ab') == 6 or die $!;
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 8);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 8);
     my $failure = caught(sub { run($reader->read_frame(0.02)) });
     ok($failure->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT'),
         'one frame deadline covers its header and incomplete body');
@@ -206,15 +206,15 @@ sub caught ($code) {
 
 {
     my ($input, $output) = pipe_pair();
-    my $reader = XPerl::IO::BufferedReader->new($input, max_buffer_bytes => 8);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input, max_buffer_bytes => 8);
     my $main = async sub () {
         my $producer = async sub () {
             my $header = pack('N', 5);
-            await XPerl::IO->write_all($output, substr($header, 0, 2));
+            await XPerl::Async::IO->write_all($output, substr($header, 0, 2));
             cede;
-            await XPerl::IO->write_all($output, substr($header, 2) . 'ab');
+            await XPerl::Async::IO->write_all($output, substr($header, 2) . 'ab');
             cede;
-            await XPerl::IO->write_all($output, 'cde');
+            await XPerl::Async::IO->write_all($output, 'cde');
         };
         my $writing = $producer->();
         is(await $reader->read_frame, 'abcde', 'frame reads join split headers and bodies');
@@ -228,7 +228,7 @@ sub caught ($code) {
 {
     my ($input, $output) = pipe_pair();
     syswrite($output, pack('N', 9)) == 4 or die $!;
-    my $reader = XPerl::IO::BufferedReader->new($input,
+    my $reader = XPerl::Async::IO::BufferedReader->new($input,
         max_buffer_bytes => 8, max_frame_bytes => 4);
     my $failure = caught(sub { run($reader->read_frame) });
     ok($failure->has_diagnostic('ERROR_ASYNC_IO_LIMIT',
@@ -242,7 +242,7 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     syswrite($output, "\0\0") == 2 or die $!;
     close $output;
-    my $reader = XPerl::IO::BufferedReader->new($input);
+    my $reader = XPerl::Async::IO::BufferedReader->new($input);
     my $failure = caught(sub { run($reader->read_frame) });
     ok($failure->has_diagnostic('ERROR_ASYNC_READER_EOF',
         expected => 4, transferred => 2), 'a truncated frame header retains typed EOF progress');
@@ -253,11 +253,11 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     syswrite($output, 'ab') == 2 or die $!;
     close $output;
-    my $reader = XPerl::IO::BufferedReader->new($input);
-    my $original = \&XPerl::IO::BufferedReader::_append_input;
+    my $reader = XPerl::Async::IO::BufferedReader->new($input);
+    my $original = \&XPerl::Async::IO::BufferedReader::_append_input;
     my $injected;
     no warnings 'redefine';
-    local *XPerl::IO::BufferedReader::_append_input = sub (@args) {
+    local *XPerl::Async::IO::BufferedReader::_append_input = sub (@args) {
         $original->(@args);
         die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED') unless $injected++;
         return;
@@ -273,11 +273,11 @@ sub caught ($code) {
 {
     my ($input, $output) = pipe_pair();
     syswrite($output, 'abc') == 3 or die $!;
-    my $reader = XPerl::IO::BufferedReader->new($input);
-    my $original = \&XPerl::IO::_read;
+    my $reader = XPerl::Async::IO::BufferedReader->new($input);
+    my $original = \&XPerl::Async::IO::_read;
     my ($injected, $owned_read);
     no warnings 'redefine';
-    local *XPerl::IO::_read = sub (@args) {
+    local *XPerl::Async::IO::_read = sub (@args) {
         my $task = $original->(@args);
         unless ($injected++) {
             $owned_read = $task;
@@ -305,7 +305,7 @@ sub caught ($code) {
     my ($input, $output) = pipe_pair();
     for my $options ([unknown => 1], [max_buffer_bytes => 0],
             [max_buffer_bytes => 4, max_frame_bytes => 8], ['max_frame_bytes']) {
-        my $failure = caught(sub { XPerl::IO::BufferedReader->new($input, @$options) });
+        my $failure = caught(sub { XPerl::Async::IO::BufferedReader->new($input, @$options) });
         ok($failure->has_diagnostic('ERROR_ASYNC_READER_OPTION'),
             'invalid reader options have canonical typed diagnostics');
     }

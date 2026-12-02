@@ -22,7 +22,7 @@ require Time::HiRes;
 require Digest::SHA;
 require JSON::PP;
 require POSIX;
-require XPerl::IO;
+require XPerl::Async::IO;
 die "This benchmark requires the native libuv backend\n"
     unless XPerl::Task::_native_backend();
 
@@ -37,7 +37,7 @@ sub measure ($count, $phase) {
     }
     my $body = async sub () {
         my $start = now();
-        my @reads = map { XPerl::IO->read($_, 1, 300) } @readers;
+        my @reads = map { XPerl::Async::IO->read($_, 1, 300) } @readers;
         await XPerl::Task->delay(0);
         my $admission = now() - $start;
         die "Read admission did not park every operation\n"
@@ -52,7 +52,7 @@ sub measure ($count, $phase) {
         return $elapsed;
     };
     my $elapsed = run($body->());
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
     return $elapsed;
 }
 

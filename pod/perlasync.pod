@@ -148,7 +148,7 @@ When the operations are independent, request both first.
 
 The order of the awaits determines when this caller uses each result.
 It does not require operation A to finish first. For example, a call to
-L<XPerl::IO::Disk> can start a file read while a call to L<XPerl::IO::DNS>
+L<XPerl::Async::IO::Disk> can start a file read while a call to L<XPerl::Async::IO::DNS>
 looks up a hostname. If operation B needs information produced by A,
 the sequential form expresses that dependency.
 
@@ -385,7 +385,7 @@ synchronously.
 
     my $group = XPerl::Task::Group->start(sub ($group) {
         my $read = $group->spawn_task(sub {
-            return XPerl::IO->read($socket, 8192);
+            return XPerl::Async::IO->read($socket, 8192);
         });
         return await $read;
     });
@@ -568,7 +568,7 @@ task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
 
 =item Socket and pipe I/O
 
-L<XPerl::IO> provides C<accept>, C<connect>, C<read>, C<write>,
+L<XPerl::Async::IO> provides C<accept>, C<connect>, C<read>, C<write>,
 C<write_all>, C<flush>, C<finish> and C<close>. A read or write can be
 short. For a positive read length,
 an empty string indicates end of input. C<write_all> writes an
@@ -581,7 +581,7 @@ Text handles accept and return Perl character strings and count characters,
 so encoding layers handle conversion without caller-side Encode calls.
 Binary handles use bytes. Explicit C<read_bytes>, C<write_bytes> and
 C<write_all_bytes> expose the native byte representation for protocol
-adapters. See L<XPerl::IO> for supported layers and the raw descriptor
+adapters. See L<XPerl::Async::IO> for supported layers and the raw descriptor
 fallback on other builds.
 
 One read and one write can be outstanding at the same time. An operation
@@ -591,7 +591,7 @@ C<flush> can drain that output without closing the stream. Timeout progress
 counts include buffered input accepted by the writer; cancellation does not
 report an accepted offset. Do not replay a possibly accepted prefix.
 The owner can close an abandoned handle with
-C<XPerl::IO-E<gt>close_now($handle)>. Close is synchronous and is not resumable.
+C<XPerl::Async::IO-E<gt>close_now($handle)>. Close is synchronous and is not resumable.
 Use C<close> for graceful output finalization and draining before
 the descriptor closes. It owns both directions and leaves the handle open
 if its output wait is cancelled or times out. Once finalization has started,
@@ -600,7 +600,7 @@ The final descriptor close remains synchronous.
 
 =item Datagram I/O
 
-L<XPerl::IO::UDP> sends and receives individual byte datagrams. A
+L<XPerl::Async::IO::UDP> sends and receives individual byte datagrams. A
 successful receive returns one complete message and its sender address.
 An empty message is valid. The caller owns the socket. A successful
 send means the local system accepted the datagram. UDP does not
@@ -610,7 +610,7 @@ guarantee delivery or ordering.
 
 When a protocol needs a whole message, one socket read may supply only
 part of it or include the start of the next message.
-L<XPerl::IO::BufferedReader> assembles bytes across reads and saves any
+L<XPerl::Async::IO::BufferedReader> assembles bytes across reads and saves any
 extra bytes for the next request. It supports fixed lengths, delimiters
 and length-prefixed frames over supported PerlIO streams and TLS connections.
 Encoding stacks supply internal UTF-8 bytes. Framing limits exclude the
@@ -618,7 +618,7 @@ underlying PerlIO buffers.
 
 =item Queued output
 
-L<XPerl::IO::QueuedWriter> serializes byte-string output over a supported stream
+L<XPerl::Async::IO::QueuedWriter> serializes byte-string output over a supported stream
 or TLS connection. Create it inside the run, await C<enqueue> to apply
 backpressure, then await C<finish> to wait for actual output.
 The first await tells you the queue accepted the bytes. The second
@@ -628,17 +628,17 @@ cancellation terminates the worker and its owned I/O operation.
 
 =item Disk and name resolution
 
-L<XPerl::IO::Disk> reads or writes whole files and byte ranges, provides
+L<XPerl::Async::IO::Disk> reads or writes whole files and byte ranges, provides
 C<stat> and C<sync>, and enumerates directories with C<read_dir>. The
 worker closes the directory before returning the entry names. Exceeding
 the entry or byte limit fails the task. These operations take absolute paths.
-L<XPerl::IO::DNS> runs the system resolver and returns an array
+L<XPerl::Async::IO::DNS> runs the system resolver and returns an array
 reference of address records. A record's packed address can be used
-with C<XPerl::IO-E<gt>connect>. See L<Socket/getaddrinfo>.
+with C<XPerl::Async::IO-E<gt>connect>. See L<Socket/getaddrinfo>.
 
 =item Subprocesses
 
-L<XPerl::IO::Process> owns a direct child and captures its standard output
+L<XPerl::Async::IO::Process> owns a direct child and captures its standard output
 and error while feeding optional input. Await C<capture> for the
 captured bytes and the child's exit status or terminating signal.
 A nonzero exit status is a result. Output limits bound the captured
@@ -648,7 +648,7 @@ for reaping it. Descendants have their own lifetimes.
 
 =item TLS
 
-L<XPerl::IO::TLS> upgrades a connected socket. Await C<client> or
+L<XPerl::Async::IO::TLS> upgrades a connected socket. Await C<client> or
 C<server> for the TLS connection. The client verifies the certificate
 and hostname. Once the upgrade claims the socket, the TLS connection
 owns it. Use the connection's methods for subsequent I/O. C<shutdown>
@@ -667,7 +667,7 @@ the task's wait. Bytes already written stay written, and a worker may
 finish an outstanding system call later. A cancelled disk write can
 leave a truncated or partly written file. Some request errors arise
 before a task is returned. I/O diagnostics can identify the operation,
-the system error and known write progress. See L<XPerl::IO/ERRORS AND
+the system error and known write progress. See L<XPerl::Async::IO/ERRORS AND
 CANCELLATION>.
 
 =head1 GENERATORS
@@ -821,9 +821,9 @@ currently requires the Linux native libuv backend.
 L<perlasynctut>, L<async>, L<xperl>, L<XPerl::Task>,
 L<XPerl::Task::Group>, L<XPerl::Task::CancellationSource>,
 L<XPerl::Task::CancellationToken>, L<XPerl::Task::CleanupScope>,
-L<XPerl::Task::Channel>, L<XPerl::Task::Resolver>, L<XPerl::IO>, L<XPerl::IO::UDP>,
-L<XPerl::IO::BufferedReader>, L<XPerl::IO::QueuedWriter>,
-L<XPerl::IO::Disk>, L<XPerl::IO::DNS>, L<XPerl::IO::Process>, L<XPerl::IO::TLS>,
+L<XPerl::Task::Channel>, L<XPerl::Task::Resolver>, L<XPerl::Async::IO>, L<XPerl::Async::IO::UDP>,
+L<XPerl::Async::IO::BufferedReader>, L<XPerl::Async::IO::QueuedWriter>,
+L<XPerl::Async::IO::Disk>, L<XPerl::Async::IO::DNS>, L<XPerl::Async::IO::Process>, L<XPerl::Async::IO::TLS>,
 L<perlgenerator>, L<perlexcept>.
 
 =cut

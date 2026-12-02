@@ -29,18 +29,18 @@ behavior has not been implemented. Platform limits are discussed separately.
 | Give one observer a timeout | Ships | `with_timeout` owns a private deadline and leaves the source available to other observers | Production qualification |
 | Own a group of child tasks | Public API | `XPerl::Task::Group` owns nested work, seals admission, joins members and retains primary and cleanup failures; shutdown requests allow a grace period before forced termination | Production qualification |
 | Bounded message passing | Ships | `XPerl::Task::Channel` provides FIFO messages, item/byte limits, pending-send budgets, close/drain and independent cancellation | Production qualification |
-| Queued stream writers | Ships | `XPerl::IO::QueuedWriter` supplies bounded queue admission, ordered raw/TLS output, finish observers and explicit cancellation | Production qualification |
-| Read a complete application message | Ships | `XPerl::IO::BufferedReader` supplies exact-length, delimiter and four-byte length-prefixed reads with retained surplus and size limits | Other protocol formats are applications of these byte-oriented helpers |
+| Queued stream writers | Ships | `XPerl::Async::IO::QueuedWriter` supplies bounded queue admission, ordered raw/TLS output, finish observers and explicit cancellation | Production qualification |
+| Read a complete application message | Ships | `XPerl::Async::IO::BufferedReader` supplies exact-length, delimiter and four-byte length-prefixed reads with retained surplus and size limits | Other protocol formats are applications of these byte-oriented helpers |
 | Request cooperative cancellation | Ships | Sources publish a reason; tokens support checkpoints and independently cancellable wait views; groups propagate requests and join acknowledgement with optional grace periods | Production qualification |
 | Await cleanup automatically | Public API | `XPerl::Task::CleanupScope` joins body work and runs awaited handlers with optional per-handler deadlines, preserving body and cleanup exceptions | Production qualification; forced termination cannot await cleanup |
 | Call a generator naturally from a task when it needs to wait | Public API | Ordinary calls and task-owned `for` loops over `iter` relay waits and `cede`, preserve arguments and loop bindings, and hold exclusive claims through suspension | Production validation; `map`/`grep` producer pulls remain synchronous |
-| Run a child process and await its exit/output | Public API on Linux native builds | `XPerl::IO::Process->capture` feeds input, drains bounded stdout/stderr, observes exit and owns termination/reaping | Broader platform coverage and production qualification; native spawn handshake runs on the driver thread; no interactive or descendant-group interface |
-| Send and receive UDP datagrams asynchronously | Public API | `XPerl::IO::UDP` preserves datagrams and empty messages on borrowed sockets, with receive limits, deadlines and cancellation | Production validation and supported-platform coverage |
-| Read directory entries asynchronously | Public API | `XPerl::IO::Disk->read_dir` bounds entries and filename bytes, closes worker-owned directories and returns complete listings | Production validation and supported-platform coverage; persistent batched cursors are not provided |
+| Run a child process and await its exit/output | Public API on Linux native builds | `XPerl::Async::IO::Process->capture` feeds input, drains bounded stdout/stderr, observes exit and owns termination/reaping | Broader platform coverage and production qualification; native spawn handshake runs on the driver thread; no interactive or descendant-group interface |
+| Send and receive UDP datagrams asynchronously | Public API | `XPerl::Async::IO::UDP` preserves datagrams and empty messages on borrowed sockets, with receive limits, deadlines and cancellation | Production validation and supported-platform coverage |
+| Read directory entries asynchronously | Public API | `XPerl::Async::IO::Disk->read_dir` bounds entries and filename bytes, closes worker-owned directories and returns complete listings | Production validation and supported-platform coverage; persistent batched cursors are not provided |
 
-Sources: [Task](../lib/XPerl/Task.pm), [raw I/O](../lib/XPerl/IO.pm),
-[Disk](../lib/XPerl/IO/Disk.pm), [DNS](../lib/XPerl/IO/DNS.pm),
-[TLS](../lib/XPerl/IO/TLS.pm), [race example](../t/op/async_races.t),
+Sources: [Task](../lib/XPerl/Task.pm), [raw I/O](../lib/XPerl/Async/IO.pm),
+[Disk](../lib/XPerl/Async/IO/Disk.pm), [DNS](../lib/XPerl/Async/IO/DNS.pm),
+[TLS](../lib/XPerl/Async/IO/TLS.pm), [race example](../t/op/async_races.t),
 [coordination example](../t/op/async_coordination.t),
 [queue and writer examples](../t/op/async_queues.t).
 

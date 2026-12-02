@@ -142,7 +142,7 @@ throughput benchmark. PostgreSQL's corresponding small probe did not show
 that delay; it does not establish a general nonblocking guarantee.
 
 The probe intentionally uses private task readiness registration on a
-duplicated driver descriptor. `XPerl::IO` byte operations change the socket's
+duplicated driver descriptor. `XPerl::Async::IO` byte operations change the socket's
 nonblocking flags, including aliases, so they are not an appropriate generic
 watcher for an independently managed database client. No public external
 descriptor-watching contract is established by this probe.
