@@ -46,6 +46,40 @@ shell aliases: `make test_harness` for the broad test suite and
 use the documented form `TEST_JOBS=N make -jN test_harness`; for porting checks,
 use `TEST_JOBS=N make -jN test_porting`.
 
+## Installing a Checkout with perlbrew
+
+Use perlbrew to keep installed builds of a branch, for example one per
+Configure variant, so tools and module installs can be tested against an
+installed interpreter. `perlbrew help install` documents the options. The
+useful ones here are `--as NAME`, `-j N`, `-n` to skip the test suite, and
+`-D`, `-U` and `-A`, which pass through to Configure.
+
+perlbrew builds a git checkout in place, and it only recognizes a checkout
+whose `.git` is a directory. A `git worktree` has a `.git` file, so perlbrew
+rejects it as an unknown installation target. Give each variant its own
+shared clone at the wanted commit instead:
+
+```sh
+git clone -q --shared /path/to/perl /path/to/tmp/src-NAME
+git -C /path/to/tmp/src-NAME checkout -q --detach COMMIT
+CCACHE_DIR=/path/to/perldev/.ccache \
+perlbrew install -j 8 -n -Dcc='ccache gcc' -Dusedevel -DDEBUGGING \
+    --as NAME /path/to/tmp/src-NAME
+```
+
+perlbrew writes its build output to `~/perl5/perlbrew/build.log` and refuses
+to install over an existing name. To rebuild an installed variant with the
+same options, read them from the old install first. `$Config{config_args}`
+holds the Configure arguments and `$Config{git_describe}` the revision:
+
+```sh
+~/perl5/perlbrew/perls/NAME/bin/perl -MConfig \
+    -e 'print "$Config{config_args}\n$Config{git_describe}\n"'
+```
+
+Then remove or move the old install and build it again. Drop the
+`-Dprefix` and `-Aeval:scriptdir` arguments, which perlbrew supplies.
+
 ## Running the Built Perl
 
 Use `pod/perlrun.pod` for command-line switches and environment variables. In the core tree, pick the invocation that matches the target:
