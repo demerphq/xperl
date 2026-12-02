@@ -308,6 +308,86 @@ for my $method ('print', 'say') {
     XPerl::Async::IO->close_now($_) for ($reader, $writer);
 }
 
+{
+    my ($reader, $writer) = endpoints(':crlf:encoding(UTF-8)');
+    my $value = bless { value => "\x{20ac}", calls => 0 }, 'AsyncPrintValue';
+    my @values = ("\xe9", $value, 42);
+    my ($task, $expected);
+    {
+        # Like core printf, the method ignores $, and $\.
+        local $, = '|';
+        local $\ = '!';
+        open(my $capture, '>:utf8', \$expected) or die $!;
+        CORE::printf {$capture} "%s-%s-%03d\n", @values;
+        CORE::close($capture) or die $!;
+        utf8::decode($expected);
+        $value->{calls} = 0;
+        $task = XPerl::Async::IO->printf($writer, "%s-%s-%03d\n", \@values, 1);
+    }
+    $value->{value} = 'changed';
+    @values = ('replaced');
+    is(run($task), 1, 'printf returns true after writing its snapshot');
+    is($value->{calls}, 1, 'printf stringifies an object once at request time');
+    run(XPerl::Async::IO->close($writer, 1));
+    my $received = '';
+    while (length(my $part = run(XPerl::Async::IO->read($reader, 100, 1)))) {
+        $received .= $part;
+    }
+    is($received, $expected, 'printf matches core output with text layers');
+    is($received, "\x{e9}-\x{20ac}-042\n", 'printf ignores the output separators');
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    my ($reader, $writer) = endpoints(':raw');
+    my @warnings;
+    {
+        local $SIG{__WARN__} = sub { push @warnings, shift };
+        no warnings 'missing';
+        run(XPerl::Async::IO->printf($writer, '%s%s', ['a'], 1));
+    }
+    is(scalar @warnings, 0, 'printf honors disabled caller warnings');
+    {
+        local $SIG{__WARN__} = sub { push @warnings, shift };
+        use warnings 'missing';
+        run(XPerl::Async::IO->printf($writer, '%s%s', ['b'], 1));
+    }
+    like($warnings[0] // '', qr/Missing argument in printf/,
+        'printf reports core formatting warnings');
+    is(run(XPerl::Async::IO->read($reader, 10, 1)), 'ab', 'printf writes its formatted text');
+
+    for my $case ([undef, [], 'an undefined format'], ['%s', 'x', 'a values scalar']) {
+        my ($format, $values, $name) = @$case;
+        my $ok = eval { XPerl::Async::IO->printf($writer, $format, $values, 1); 1 };
+        ok(!$ok, "printf rejects $name");
+    }
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
+SKIP: {
+    require './loc_tools.pl';
+    skip('no LC_NUMERIC locale support', 1) unless locales_enabled('LC_NUMERIC');
+    require POSIX;
+    my $original = POSIX::setlocale(POSIX::LC_NUMERIC());
+    my ($comma) = grep {
+        POSIX::setlocale(POSIX::LC_NUMERIC(), $_)
+            && POSIX::localeconv()->{decimal_point} eq ','
+    } find_locales('LC_NUMERIC');
+    skip('no locale with a comma decimal point', 1) unless defined $comma;
+    POSIX::setlocale(POSIX::LC_NUMERIC(), $comma);
+    my ($reader, $writer) = endpoints(':raw');
+    {
+        use locale;
+        run(XPerl::Async::IO->printf($writer, '%.1f ', [1.5], 1));
+        run(XPerl::Async::IO->print($writer, [2.5, ' '], 1));
+    }
+    run(XPerl::Async::IO->printf($writer, '%.1f', [3.5], 1));
+    POSIX::setlocale(POSIX::LC_NUMERIC(), $original);
+    is(run(XPerl::Async::IO->read($reader, 20, 1)), '1,5 2,5 3.5',
+        'formatted output follows the caller\'s locale scope');
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
+}
+
 fresh_perl_is(<<'PERL', 'ok', {}, 'a cold async layer load preserves direct CV warning hooks');
 use xperl;
 pipe(my $reader, my $writer) or die $!;
