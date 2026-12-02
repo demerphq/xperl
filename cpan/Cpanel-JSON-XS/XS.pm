@@ -1,6 +1,9 @@
 package Cpanel::JSON::XS;
 our $VERSION = '4.43';
 our $XS_VERSION = $VERSION;
+
+# XPerl revision of this module. See MODIFIED FOR XPERL in the documentation.
+our $XPERL_VERSION = 1;
 # $VERSION = eval $VERSION;
 
 =pod
@@ -2462,6 +2465,22 @@ sub is_bool($) {
 XSLoader::load 'Cpanel::JSON::XS', $XS_VERSION;
 
 1;
+
+=head1 MODIFIED FOR XPERL
+
+This copy of Cpanel::JSON::XS is modified for XPerl, based on CPAN release
+4.43. C<$Cpanel::JSON::XS::XPERL_VERSION> gives its XPerl revision.
+
+The encoder takes a snapshot of hash entries before calling code that can
+change the hash, because XPerl's compact hash entries can move. The
+constructor no longer reads past the end of a short subclass name.
+
+Relaxed mode accepts C<//> and C</* */> comments, and the control-character
+error names the character. These keep it in step with L<JSON::PP>, so that
+L<XPerl::JSON> can use either as its backend.
+
+The changes are registered in the xperl-cpan-ports registry as the
+C<compact-hash-and-json-parity> patch set for Cpanel-JSON-XS 4.43.
 
 =head1 SEE ALSO
 

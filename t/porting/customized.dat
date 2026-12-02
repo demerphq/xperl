@@ -5,7 +5,7 @@ Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/00_load.t 518d6977eda68260e835b0d0371c7c0
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/02_error.t 62dcd1fb33d1f15041a8b75b151816c6003fd2d9
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/17_relaxed.t e7de917752735f720ca41ecc0990631dd2b7cabb
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/compact-hash.t 675a1e7b03ed54df7a94d75380e28014c96bfafa
-Cpanel::JSON::XS cpan/Cpanel-JSON-XS/XS.pm 2defd34173de09390b97e9196331e590b911bc1d
+Cpanel::JSON::XS cpan/Cpanel-JSON-XS/XS.pm a6c5aca8cb42d421f51452080f6fa6d0dc65560a
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/XS.xs f7e34887b75c00ac4ac883ecc7049e30041b3ad7
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/xt/manifest.t 40578a73ca80c67a613c00d6722aa04a8f6433e9
 DBD::SQLite cpan/DBD-SQLite/dbdimp.c 6844dbc5478d2fe674fd2df147a36df652f4c04f
