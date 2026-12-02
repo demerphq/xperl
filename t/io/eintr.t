@@ -63,7 +63,7 @@ if ($^O eq 'VMS' || $^O eq 'MSWin32' || $^O eq 'cygwin' || $^O =~ /freebsd/ || $
 
 my ($in, $out, $st, $sigst, $buf, $pipe_buf_size, $pipe_buf_err);
 
-plan(tests => 10);
+plan(tests => 13);
 
 
 # make two handles that will always block
@@ -176,6 +176,24 @@ SKIP: {
     alarm(1);
     eval { close $in };
     alarm(0);
+}
+
+SKIP: {
+    skip 'requires PerlIO::encoding', 3
+        unless eval { require PerlIO::encoding; 1 };
+    skip 'Tests hang on older versions of Darwin', 3
+        if $^O eq 'darwin' && $osmajmin < 16;
+
+    fresh_io;
+    binmode($out, ':encoding(UTF-8)') or die "binmode: $!";
+    $SIG{ALRM} = sub { $sigst = close($out) ? 'ok' : 'nok' };
+    $buf = 'a' x ($pipe_buf_size + 8192);
+    alarm(1);
+    $st = print $out $buf;
+    alarm(0);
+    is($sigst, 'nok', 'encoded print/close: sig handler close status');
+    ok(!$st, 'encoded print/close: print status');
+    ok(!close($out), 'encoded print/close: close status');
 }
 
 # vim: ts=4 sts=4 sw=4:
