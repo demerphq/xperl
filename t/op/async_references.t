@@ -348,4 +348,22 @@ print $child_result, ':', run(main->can('answer')->());
 PERL
 }
 
+{
+    package ArgProbe {
+        sub new { return bless {}, shift }
+        sub DESTROY { ++$main::arg_probe_freed }
+    }
+    our $arg_probe_freed = 0;
+    async sub drop_argument {
+        my $object = shift;
+        undef $object;
+        await XPerl::Task->delay(0);
+        return $arg_probe_freed;
+    }
+    # Create the task in its own statement, so the caller's temporary is
+    # gone and only the task can still hold the argument.
+    my $task = drop_argument(ArgProbe->new);
+    is(run($task), 1, 'a suspended task does not keep its call arguments alive');
+}
+
 done_testing();
