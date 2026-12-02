@@ -43,12 +43,25 @@ static unsigned int encode_leave_src = 0;
 
 #include "perliol.h"
 
+static bool
+S_encoding_would_block(int error)
+{
+#ifdef EWOULDBLOCK
+    return error == EAGAIN || error == EWOULDBLOCK;
+#else
+    return error == EAGAIN;
+#endif
+}
+
 typedef struct {
     PerlIOBuf base;		/* PerlIOBuf stuff */
     SV *bufsv;			/* buffer seen by layers above */
     SV *dataSV;			/* data we have read from layer below */
     SV *enc;			/* the encoding object */
     SV *chk;                    /* CHECK in Encode methods */
+    SV *output;                 /* encoded bytes not accepted downstream */
+    STRLEN output_offset;
+    int draining;
     int flags;			/* Flags currently just needs lines */
     int inEncodeCall;		/* trap recursive encode calls */
 } PerlIOEncode;
@@ -206,6 +219,8 @@ PerlIOEncode_popped(pTHX_ PerlIO * f)
 	SvREFCNT_dec(e->chk);
 	e->chk = Nullsv;
     }
+    SvREFCNT_dec(e->output);
+    e->output = NULL;
     return 0;
 }
 
@@ -254,6 +269,7 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
     IV code = 0;
     PerlIO *n;
     SSize_t avail;
+    bool final = FALSE;
 
     if (PerlIO_flush(f) != 0)
 	return -1;
@@ -282,16 +298,22 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 		avail = 0;
 	}
     }
-    if (avail > 0 || (e->flags & NEEDS_LINES)) {
+    if (avail < 0 && S_encoding_would_block(errno) && !PerlIO_error(n)) {
+        code = -1;
+        goto done;
+    }
+    final = avail == 0 && e->dataSV && SvCUR(e->dataSV);
+    if (avail > 0 || (e->flags & NEEDS_LINES) || final) {
 	STDCHAR *ptr = PerlIO_get_ptr(n);
 	SSize_t use  = (avail >= 0) ? avail : 0;
 	SV *uni;
+	SV *decoder = e->enc;
 	char *s = NULL;
 	STRLEN len = 0;
 	e->base.ptr = e->base.end = (STDCHAR *) NULL;
 	(void) PerlIOEncode_get_base(aTHX_ f);
 	if (!e->dataSV)
-	    e->dataSV = newSV_type(SVt_PV);
+	    e->dataSV = newSVpvs("");
 	else if (SvTYPE(e->dataSV) < SVt_PV) {
 	    sv_upgrade(e->dataSV,SVt_PV);
 	}
@@ -335,10 +357,26 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	}
 	sv_catpvn(e->dataSV,(char*)ptr,use);
 	SvUTF8_off(e->dataSV);
+        if (final && SvROK(decoder) && SvTYPE(SvRV(decoder)) == SVt_PVHV
+            && SvSTASH(SvRV(decoder)) == gv_stashpvs("Encode::utf8", 0)) {
+            /* A renewed UTF-8 codec always stops at a partial character.
+             * Finalize a copy so EOF can apply the configured fallback.
+             */
+            HV *state = newHVhv((HV *)SvRV(decoder));
+            (void)hv_stores(state, "renewed", newSViv(0));
+            decoder = sv_2mortal(newRV_noinc((SV *)state));
+            sv_bless(decoder, SvSTASH(SvRV(e->enc)));
+        }
+
+        /* Warning handlers can close the stream before the decoder returns. */
+        SAVEFREESV(SvREFCNT_inc_simple_NN(decoder));
+        SAVEFREESV(SvREFCNT_inc_simple_NN(e->dataSV));
+        SAVEFREESV(SvREFCNT_inc_simple_NN(e->chk));
 	PUSHMARK(sp);
-	XPUSHs(e->enc);
+	XPUSHs(decoder);
 	XPUSHs(e->dataSV);
-	XPUSHs(e->chk);
+	XPUSHs(final ? sv_2mortal(newSVuv(SvUV(e->chk) & ~encode_stop_at_partial))
+                    : e->chk);
 	PUTBACK;
 	if (call_method("decode", G_SCALAR) != 1) {
 	    Perl_die(aTHX_ "panic: decode did not return a value");
@@ -346,6 +384,28 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	SPAGAIN;
 	uni = POPs;
 	PUTBACK;
+        if (!PerlIOValid(f) || PerlIOBase(f) != (PerlIOl *)e
+            || !(PerlIOBase(f)->flags & PERLIO_F_CANREAD)
+            || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+            SETERRNO(EBADF, SS_IVCHAN);
+            if (PerlIOValid(f)) {
+                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                Perl_PerlIO_save_errno(aTHX_ f);
+            }
+            code = -1;
+            goto done;
+        }
+        if (final && SvCUR(e->dataSV)) {
+#ifdef EILSEQ
+            SETERRNO(EILSEQ, 0);
+#else
+            SETERRNO(EINVAL, 0);
+#endif
+            PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+            Perl_PerlIO_save_errno(aTHX_ f);
+            code = -1;
+            goto done;
+        }
 	/* No cows allowed. */
 	if (SvTHINKFIRST(e->dataSV)) SvPV_force_nolen(e->dataSV);
 	/* Now get translated string (forced to UTF-8) and use as buffer */
@@ -399,9 +459,86 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	    Perl_PerlIO_save_errno(aTHX_ f);
 	}
     }
+  done:
     FREETMPS;
     LEAVE;
     POPSTACK;
+    return code;
+}
+
+static IV
+PerlIOEncode_drain(pTHX_ PerlIO *f)
+{
+    PerlIOEncode *e = PerlIOSelf(f, PerlIOEncode);
+    PerlIO *n = PerlIONext(f);
+
+    if (e->output) {
+        SV *pending = e->output;
+        STRLEN length;
+        const char *bytes;
+
+        if (e->draining) {
+            SETERRNO(EBUSY, 0);
+            return -1;
+        }
+        ENTER;
+        SAVEINT(e->draining);
+        e->draining = 1;
+        /* A signal handler can close this stream during a downstream write.
+         * Keep the bytes alive. Reject recursive flushes from downstream
+         * callbacks so they cannot send the pending prefix again.
+         */
+        SAVEFREESV(SvREFCNT_inc_simple_NN(pending));
+        bytes = SvPV(pending, length);
+        while (e->output_offset < length) {
+            SSize_t count = PerlIO_write(n, bytes + e->output_offset,
+                                        length - e->output_offset);
+            if (e->output != pending
+                || !(PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
+                || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+                SETERRNO(EBADF, SS_IVCHAN);
+                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                Perl_PerlIO_save_errno(aTHX_ f);
+                LEAVE;
+                return -1;
+            }
+            if (count > 0) {
+                e->output_offset += count;
+            }
+            else {
+                if (count == 0 && !PerlIO_error(n))
+                    SETERRNO(EIO, 0);
+                if (!S_encoding_would_block(errno) || PerlIO_error(n)) {
+                    PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                    Perl_PerlIO_save_errno(aTHX_ f);
+                }
+                LEAVE;
+                return -1;
+            }
+        }
+        SvREFCNT_dec(e->output);
+        e->output = NULL;
+        e->output_offset = 0;
+        LEAVE;
+    }
+    return 0;
+}
+
+static IV
+PerlIOEncode_flush_next(pTHX_ PerlIO *f)
+{
+    PerlIO *n = PerlIONext(f);
+    IV code = PerlIO_flush(n);
+
+    if (!(PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
+        || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+        SETERRNO(EBADF, SS_IVCHAN);
+        code = -1;
+    }
+    if (code != 0 && (!S_encoding_would_block(errno) || PerlIO_error(n))) {
+        PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+        Perl_PerlIO_save_errno(aTHX_ f);
+    }
     return code;
 }
 
@@ -410,6 +547,9 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 {
     PerlIOEncode *e = PerlIOSelf(f, PerlIOEncode);
     IV code = 0;
+
+    if (PerlIOEncode_drain(aTHX_ f) != 0)
+        return -1;
 
     if (e->bufsv) {
 	dSP;
@@ -423,6 +563,9 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 	    PUSHSTACKi(PERLSI_MAGIC);
 	    ENTER;
 	    SAVETMPS;
+        SAVEFREESV(SvREFCNT_inc_simple_NN(e->enc));
+        SAVEFREESV(SvREFCNT_inc_simple_NN(e->bufsv));
+        SAVEFREESV(SvREFCNT_inc_simple_NN(e->chk));
 	    PUSHMARK(sp);
 	    XPUSHs(e->enc);
 	    SvCUR_set(e->bufsv, e->base.ptr - e->base.buf);
@@ -435,21 +578,31 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 		e->inEncodeCall = 0;
 		Perl_die(aTHX_ "panic: encode did not return a value");
 	    }
-	    e->inEncodeCall = 0;
 	    SPAGAIN;
 	    str = POPs;
 	    PUTBACK;
-	    s = SvPV(str, len);
-	    count = PerlIO_write(PerlIONext(f),s,len);
-	    if ((STRLEN)count != len) {
-		code = -1;
-	    }
+        if (!PerlIOValid(f) || PerlIOBase(f) != (PerlIOl *)e
+            || !(PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
+            || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+            SETERRNO(EBADF, SS_IVCHAN);
+            if (PerlIOValid(f)) {
+                PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                Perl_PerlIO_save_errno(aTHX_ f);
+            }
+            FREETMPS;
+            LEAVE;
+            POPSTACK;
+            return -1;
+        }
+	    e->inEncodeCall = 0;
+        /* Encode each input prefix once. Retain the encoded bytes until
+         * the next layer accepts them, independently of any input suffix
+         * left by STOP_AT_PARTIAL.
+         */
+        e->output = newSVsv(str);
 	    FREETMPS;
 	    LEAVE;
 	    POPSTACK;
-	    if (PerlIO_flush(PerlIONext(f)) != 0) {
-		code = -1;
-	    }
 	    if (!SvPOKp(e->bufsv) || SvTHINKFIRST(e->bufsv))
 		(void)SvPV_force_nolen(e->bufsv);
 	    if ((STDCHAR *)SvPVX(e->bufsv) != e->base.buf) {
@@ -458,10 +611,15 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 		e->base.buf = (STDCHAR *)SvPVX(e->bufsv);
 	    }
 	    (void)PerlIOEncode_get_base(aTHX_ f);
+
+        e->base.ptr = e->base.buf + SvCUR(e->bufsv);
+        e->base.end = e->base.buf;
+        if (PerlIOEncode_drain(aTHX_ f) != 0)
+            return -1;
+
 	    if (SvCUR(e->bufsv)) {
 		/* Did not all translate */
-		e->base.ptr = e->base.buf+SvCUR(e->bufsv);
-		return code;
+		return PerlIOEncode_flush_next(aTHX_ f);
 	    }
 	}
 	else if ((PerlIOBase(f)->flags & PERLIO_F_RDBUF)) {
@@ -485,6 +643,9 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 		PUSHSTACKi(PERLSI_MAGIC);
 		ENTER;
 		SAVETMPS;
+            SAVEFREESV(SvREFCNT_inc_simple_NN(e->enc));
+            SAVEFREESV(SvREFCNT_inc_simple_NN(e->bufsv));
+            SAVEFREESV(SvREFCNT_inc_simple_NN(e->chk));
 		str = newSV_type_mortal(SVt_PV);
 		SvPV_set(str, (char*)e->base.ptr);
 		SvLEN_set(str, 0);
@@ -505,6 +666,19 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 		SPAGAIN;
 		str = POPs;
 		PUTBACK;
+            if (!PerlIOValid(f) || PerlIOBase(f) != (PerlIOl *)e
+                || !(PerlIOBase(f)->flags & PERLIO_F_CANREAD)
+                || (PerlIOBase(f)->flags & PERLIO_F_CLEARED)) {
+                SETERRNO(EBADF, SS_IVCHAN);
+                if (PerlIOValid(f)) {
+                    PerlIOBase(f)->flags |= PERLIO_F_ERROR;
+                    Perl_PerlIO_save_errno(aTHX_ f);
+                }
+                FREETMPS;
+                LEAVE;
+                POPSTACK;
+                return -1;
+            }
 		s = SvPV(str, len);
 		count = PerlIO_unread(PerlIONext(f),s,len);
 		if ((STRLEN)count != len) {
@@ -515,6 +689,10 @@ PerlIOEncode_flush(pTHX_ PerlIO * f)
 		POPSTACK;
 	    }
 	}
+        if ((PerlIOBase(f)->flags & PERLIO_F_WRBUF)
+            && PerlIOEncode_flush_next(aTHX_ f) != 0)
+            return -1;
+
 	e->base.ptr = e->base.end = e->base.buf;
 	PerlIOBase(f)->flags &= ~(PERLIO_F_RDBUF | PERLIO_F_WRBUF);
     }
