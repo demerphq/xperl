@@ -877,6 +877,12 @@ XXX Remove this section if F<Porting/corelist-perldelta.pl> did not add any cont
 
 =item *
 
+The bundled L<Cpanel::JSON::XS> now accepts C<//> and C</* */> comments in
+relaxed mode, names the offending character in its control-character error,
+and no longer reads past a short subclass name in its constructor.
+
+=item *
+
 L<DBI> now clears exception objects held in its error state without
 assertions or leaked references. An error installed by an old value's
 destructor is preserved.
