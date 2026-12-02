@@ -17,6 +17,7 @@
 #include <time.h>
 #include <math.h>
 #include <dirent.h>
+#include <limits.h>
 #ifdef XPERL_HAVE_NATIVE_RESOLVER
 #include <sys/socket.h>
 #include <netdb.h>
@@ -44,17 +45,28 @@ struct xw_address {
 #define XW_TEST_WAIT 10
 #define XW_SYNC_PATH 11
 #define XW_READ_DIR 13
+#define XW_OPEN 14
+#define XW_FILE_READ 15
+#define XW_FILE_WRITE 16
+#define XW_FILE_APPEND 17
+#define XW_FILE_END 18
+#define XW_FILE_CLOSE 19
+#define XW_OFF_MAX ((off_t)(((uintmax_t)1 << (sizeof(off_t) * CHAR_BIT - 1)) - 1))
+
+struct xw_pool;
 
 struct xw_job {
     struct xw_job *next;
     uint64_t id;
-    int operation, fd, flags, mode, error, cancelled;
+    uint64_t generation;
+    int operation, fd, flags, mode, error, cancelled, directory;
     off_t offset;
     size_t length, reserved, transferred;
     ssize_t result;
     char *bytes, *path;
     struct stat info;
     double deadline;
+    struct xw_pool *opened_file;
 #ifdef XPERL_HAVE_NATIVE_RESOLVER
     int family, socktype, protocol, resolver_flags, resolver_error;
     char *service;
@@ -73,11 +85,20 @@ struct xw_pool {
     size_t retained_bytes;
     int notify[2], stopping;
     pid_t owner;
+    int file_fd;
+    struct stat file_info;
 };
+
+static void xw_stop(struct xw_pool *pool);
+static struct xw_pool *xw_create_file(int fd, const struct stat *info, int *error);
 
 static void
 xw_job_free(struct xw_job *job)
 {
+    if (job->opened_file)
+        xw_stop(job->opened_file);
+    if (job->operation == XW_OPEN && job->directory >= 0)
+        close(job->directory);
     if (job->fd >= 0)
         close(job->fd);
     free(job->bytes);
@@ -113,12 +134,88 @@ xw_before_deadline(struct xw_job *job)
 }
 
 static void
-xw_execute(struct xw_job *job)
+xw_execute(struct xw_job *job, struct xw_pool *pool)
 {
     int saved;
     job->result = -1;
     errno = 0;
     if (!xw_before_deadline(job)) goto done;
+    if (job->operation == XW_OPEN) {
+        int flags = job->flags | O_NONBLOCK;
+        int error = 0;
+#ifdef O_CLOEXEC
+        flags |= O_CLOEXEC;
+#endif
+#ifdef AT_FDCWD
+        job->fd = job->directory >= 0
+            ? openat(job->directory, job->path, flags, (mode_t)job->mode)
+            : open(job->path, flags, (mode_t)job->mode);
+#else
+        if (job->directory >= 0) { errno = ENOSYS; goto done; }
+        job->fd = open(job->path, flags, (mode_t)job->mode);
+#endif
+        if (job->fd < 0 || fstat(job->fd, &job->info) < 0)
+            goto done;
+        if (!S_ISREG(job->info.st_mode)) { errno = ENOTSUP; goto done; }
+        if (fcntl(job->fd, F_SETFD, FD_CLOEXEC) < 0)
+            goto done;
+        job->opened_file = xw_create_file(job->fd, &job->info, &error);
+        if (!job->opened_file) { errno = error; goto done; }
+        job->fd = -1;
+        job->result = 0;
+        goto done;
+    }
+    if (job->operation >= XW_FILE_READ && job->operation <= XW_FILE_CLOSE) {
+        int fd = pool->file_fd;
+        if (fd < 0) { errno = EBADF; goto done; }
+        if (fstat(fd, &job->info) < 0)
+            goto done;
+        if (job->info.st_dev != pool->file_info.st_dev
+            || job->info.st_ino != pool->file_info.st_ino) {
+            errno = EBADF;
+            goto done;
+        }
+        if (job->operation == XW_FILE_READ) {
+            do { job->result = pread(fd, job->bytes, job->length, job->offset); }
+            while (job->result < 0 && errno == EINTR);
+        }
+        else if (job->operation == XW_FILE_WRITE || job->operation == XW_FILE_APPEND) {
+            while (job->transferred < job->length) {
+                ssize_t count = job->operation == XW_FILE_APPEND
+                    ? write(fd, job->bytes + job->transferred, job->length - job->transferred)
+                    : pwrite(fd, job->bytes + job->transferred, job->length - job->transferred,
+                        job->offset + (off_t)job->transferred);
+                if (count < 0 && errno == EINTR)
+                    continue;
+                if (count <= 0) {
+                    if (!count) errno = EIO;
+                    goto done;
+                }
+                job->transferred += (size_t)count;
+            }
+            job->result = (ssize_t)job->transferred;
+            if (job->operation == XW_FILE_APPEND) {
+                off_t position = lseek(fd, 0, SEEK_CUR);
+                if (position >= 0)
+                    job->offset = position;
+            }
+        }
+        else if (job->operation == XW_FILE_END) {
+            if (job->info.st_size < 0
+                || (job->offset > 0 && job->info.st_size > XW_OFF_MAX - job->offset)
+                || (job->offset < 0 && job->offset < -job->info.st_size)) {
+                errno = EINVAL;
+                goto done;
+            }
+            job->offset += job->info.st_size;
+            job->result = 0;
+        }
+        else {
+            pool->file_fd = -1;
+            job->result = close(fd);
+        }
+        goto done;
+    }
     if (job->operation == XW_READ_FILE || job->operation == XW_WRITE_FILE
         || job->operation == XW_READ_PATH || job->operation == XW_WRITE_PATH
         || job->operation == XW_SYNC_PATH) {
@@ -309,6 +406,10 @@ xw_execute(struct xw_job *job)
     }
 done:
     saved = job->result < 0 ? errno : 0;
+    if (job->operation == XW_OPEN && job->directory >= 0) {
+        close(job->directory);
+        job->directory = -1;
+    }
     if (job->fd >= 0) {
         if (close(job->fd) < 0 && job->result >= 0) {
             job->result = -1;
@@ -344,10 +445,14 @@ xw_run(void *argument)
         pthread_mutex_unlock(&pool->mutex);
 
         if (!cancelled)
-            xw_execute(job);
+            xw_execute(job, pool);
         else {
             job->result = -1;
             job->error = ECANCELED;
+            if (job->operation == XW_OPEN && job->directory >= 0) {
+                close(job->directory);
+                job->directory = -1;
+            }
             if (job->fd >= 0) {
                 close(job->fd);
                 job->fd = -1;
@@ -371,6 +476,7 @@ xw_run(void *argument)
             while (written < 0 && errno == EINTR);
         }
         pool->done_tail = job;
+        pthread_cond_broadcast(&pool->condition);
         pthread_mutex_unlock(&pool->mutex);
     }
     /* Shutdown never waits in Perl for a filesystem syscall. The last
@@ -387,6 +493,12 @@ xw_run(void *argument)
     }
     close(pool->notify[1]);
     close(pool->notify[0]);
+    if (pool->file_fd >= 0) {
+        struct stat info;
+        if (fstat(pool->file_fd, &info) == 0
+            && info.st_dev == pool->file_info.st_dev && info.st_ino == pool->file_info.st_ino)
+            close(pool->file_fd);
+    }
     pthread_cond_destroy(&pool->condition);
     pthread_mutex_destroy(&pool->mutex);
     free(pool);
@@ -394,7 +506,7 @@ xw_run(void *argument)
 }
 
 static struct xw_pool *
-xw_create(int *error, uint64_t maximum_id)
+xw_create_owned(int *error, uint64_t maximum_id, int file_fd, const struct stat *info)
 {
     struct xw_pool *pool = (struct xw_pool *)calloc(1, sizeof(*pool));
     int result;
@@ -404,6 +516,8 @@ xw_create(int *error, uint64_t maximum_id)
     pool->notify[0] = pool->notify[1] = -1;
     pool->owner = getpid();
     pool->maximum_id = maximum_id;
+    pool->file_fd = file_fd;
+    if (info) pool->file_info = *info;
     result = pthread_mutex_init(&pool->mutex, NULL);
     if (result) { free(pool); *error = result; return NULL; }
     result = pthread_cond_init(&pool->condition, NULL);
@@ -451,6 +565,18 @@ failed:
     return NULL;
 }
 
+static struct xw_pool *
+xw_create(int *error, uint64_t maximum_id)
+{
+    return xw_create_owned(error, maximum_id, -1, NULL);
+}
+
+static struct xw_pool *
+xw_create_file(int fd, const struct stat *info, int *error)
+{
+    return xw_create_owned(error, UINT64_MAX, fd, info);
+}
+
 /* Credits cover queued, executing and undelivered requests. Reserve before
  * allocating a buffer, so a producer cannot outrun result collection. */
 static int
@@ -494,7 +620,7 @@ xw_submit(struct xw_pool *pool, struct xw_job *job)
     else pool->head = job;
     pool->tail = job;
     ++pool->queued;
-    pthread_cond_signal(&pool->condition);
+    pthread_cond_broadcast(&pool->condition);
     pthread_mutex_unlock(&pool->mutex);
     return id;
 }
@@ -533,7 +659,7 @@ xw_stop(struct xw_pool *pool)
     if (!pool || pool->owner != getpid()) return;
     pthread_mutex_lock(&pool->mutex);
     pool->stopping = 1;
-    pthread_cond_signal(&pool->condition);
+    pthread_cond_broadcast(&pool->condition);
     pthread_mutex_unlock(&pool->mutex);
 }
 #endif

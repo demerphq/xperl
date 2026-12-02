@@ -1,6 +1,6 @@
 package XPerl::Async::IO::Worker;
 use v5.40;
-our $VERSION = '0.08';
+our $VERSION = '0.09';
 require XSLoader;
 XSLoader::load(__PACKAGE__, $VERSION);
 1;

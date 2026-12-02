@@ -326,5 +326,22 @@ die 'warning hook not restored' unless @warnings == 1 && $warnings[0] eq "outsid
 print 'ok';
 PERL
 
+fresh_perl_is(<<'PERL', 'ok', { switches => ['-T'] }, 'native layered reads preserve input taint');
+use xperl;
+use XPerl::Async::IO;
+use Scalar::Util qw(tainted);
+for my $record (0, 1) {
+    pipe(my $reader, my $writer) or die $!;
+    print {$writer} "input\n" or die $!;
+    close($writer) or die $!;
+    my $value = run($record
+        ? XPerl::Async::IO->readline($reader, 5)
+        : XPerl::Async::IO->read($reader, 6, 5));
+    die 'input lost its taint' unless tainted($value);
+    XPerl::Async::IO->close_now($reader);
+}
+print 'ok';
+PERL
+
 alarm 0;
 done_testing();
