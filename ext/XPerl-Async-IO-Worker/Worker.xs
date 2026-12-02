@@ -355,9 +355,11 @@ _perlio_record(SV *handle, int mode, SV *separator, UV fixed = 0)
   CODE:
 #ifdef USE_PERLIO
     IO *io = sv_2io(handle);
-    RETVAL = worker_record_step(aTHX_ io ? IoIFP(io) : NULL, mode, separator, fixed);
+    RETVAL = worker_record_step(aTHX_ io ? IoIFP(io) : NULL, mode, separator, fixed,
+        TRUE, io && mode == 3 && !(IoFLAGS(io) & IOf_NOLINE));
     if (io && RETVAL && hv_exists((HV *)SvRV(RETVAL), "data", 4)) {
         ++IoLINES(io);
+        IoFLAGS(io) |= IOf_NOLINE;
         if (SvROK(handle) && SvTYPE(SvRV(handle)) == SVt_PVGV)
             PL_last_in_gv = (GV *)SvRV(handle);
     }
@@ -366,6 +368,34 @@ _perlio_record(SV *handle, int mode, SV *separator, UV fixed = 0)
     PERL_UNUSED_ARG(mode);
     PERL_UNUSED_ARG(separator);
     PERL_UNUSED_ARG(fixed);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+bool
+_perlio_canwrite(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    PerlIO *output = io ? IoOFP(io) : NULL;
+    RETVAL = PerlIOValid(output) && (PerlIOBase(output)->flags & PERLIO_F_CANWRITE);
+#else
+    PERL_UNUSED_ARG(handle);
+    RETVAL = FALSE;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_peek(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    SV *separator = sv_2mortal(newSVpvs(""));
+    RETVAL = worker_record_step(aTHX_ io ? IoIFP(io) : NULL, 2, separator, 1, FALSE, FALSE);
+#else
+    PERL_UNUSED_ARG(handle);
     XSRETURN_UNDEF;
 #endif
   OUTPUT:
