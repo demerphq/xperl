@@ -410,3 +410,34 @@ Net::SSLeay/OpenSSL DH-parameter allocations. The unchanged test from
 signal-handler close and the stress probe pass their leak checks. The TLS
 fixture report is recorded separately rather than treated as a CRLF leak
 or repaired as part of this layer audit.
+
+## Migration guidance and ecosystem follow-up
+
+`pod/perliol.pod` now contains a migration sequence and an instance-query
+example for an audited byte-buffer subclass. It covers feature guards,
+registration, callback lifetime, retry/final-input behavior and required
+behavioral evidence. The example query compiles against nonthreaded and
+threaded headers from this series.
+
+The sibling installer ships `XPerl::Installer::Migration`, including an
+async pipe example using `:crlf:encoding(UTF-8)`. The example runs against
+this worktree and compares the complete Unicode round trip after output
+backpressure. The guide defines staged audits for independent XS layers,
+compression trailers, the Perl-level via bridge, event-loop consumers,
+TLS/native-library lifetime, codecs and additional platforms.
+
+Every installer repair request retains the guide outside the CPAN source
+with a SHA-256 digest. Built-in and custom agents receive it without needing
+a distribution-specific registry recipe. Agents must check the actual
+installed interpreter's APIs and preserve existing synchronous interfaces.
+Installing successfully does not establish native async eligibility, and
+optional async feature adoption is a separate task from repairing a build.
+
+Initial external candidates are `PerlIO::utf8_strict`, `PerlIO::gzip` and
+`PerlIO::via::gzip`; consumer controls are `IO::Async` and `AnyEvent`, with
+`IO::Socket::SSL` and `Net::SSLeay` for TLS boundaries. These are an audit
+queue, not an allowlist. No third-party module trials are claimed by the
+installer's synthetic `E/EX/EXAMPLE` protocol tests. Use an installed XPerl
+containing the intended core changes and an isolated module prefix for
+those trials, then record exact archives, build identities, changes and
+behavioral coverage before expanding native support.
