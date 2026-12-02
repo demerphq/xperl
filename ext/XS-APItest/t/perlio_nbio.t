@@ -16,7 +16,7 @@ alarm 30;
 
 use constant {
     ERROR => -1, UNSUPPORTED => -2, WAIT => 0, PROGRESS => 1, EOF => 2,
-    DONE => 3, READ => 1, WRITE => 2,
+    DONE => 3, READ => 1, WRITE => 2, FINISH => 4,
 };
 
 sub would_block {
@@ -41,7 +41,7 @@ sub no_wait {
 subtest 'eligibility and explicit read outcomes' => sub {
     my ($reader, $writer) = pipes();
     is(XS::APItest::perlio_nbio_capabilities($reader), READ, 'read end supports layered reads');
-    is(XS::APItest::perlio_nbio_capabilities($writer), WRITE, 'write end supports layered writes');
+    is(XS::APItest::perlio_nbio_capabilities($writer), WRITE | FINISH, 'write end supports layered writes and finish');
     IO::Handle::blocking($reader, 1);
     my $result = XS::APItest::perlio_nbio_read($reader, 8);
     is($result->{status}, UNSUPPORTED, 'blocking descriptor is rejected before reading');
@@ -163,7 +163,7 @@ subtest 'a layered read can require write readiness' => sub {
         IO::Handle::blocking($handle, 0);
     }
     $local = XS::APItest::perlio_duplex($local);
-    is(XS::APItest::perlio_nbio_capabilities($local), READ | WRITE,
+    is(XS::APItest::perlio_nbio_capabilities($local), READ | WRITE | FINISH,
         'a stream socket supports both directions');
     while (defined(syswrite($local, 'x' x 16384))) { }
     would_block(0 + $!) or die "fill socket: $!";
@@ -346,6 +346,58 @@ subtest 'cloned interpreters retain qualified UTF-8 codecs' => sub {
         'the clone qualifies and invokes its retained native decoder');
     is(XS::APItest::perlio_nbio_capabilities($reader), READ,
         'the parent codec remains qualified');
+};
+subtest 'finish is explicit, idempotent and ends native writes' => sub {
+    my ($reader, $writer) = pipes();
+    my $result = XS::APItest::perlio_nbio_write($writer, 'done');
+    is($result->{status}, PROGRESS, 'the native stream accepts output');
+    $result = XS::APItest::perlio_nbio_finish($writer);
+    is($result->{status}, DONE, 'native finish completes');
+    is($result->{transferred}, 0, 'finish accepts no new input');
+    no_wait($result, 'completed finish');
+    is(XS::APItest::perlio_nbio_finish($writer)->{status}, DONE,
+        'completed finish can be repeated');
+    $result = XS::APItest::perlio_nbio_write($writer, 'x');
+    is($result->{status}, ERROR, 'finished output rejects new input');
+    is($result->{transferred}, 0, 'the rejected input was not accepted');
+    no_wait($result, 'a write after finish');
+    sysread($reader, my $bytes, 16) == 4 or die $!;
+    is($bytes, 'done', 'finish emits the accepted output exactly once');
+    ok(defined fileno($writer), 'native finish leaves descriptor ownership to the caller');
+
+    ($reader, $writer) = pipes();
+    XS::APItest::perlio_nbio_passthrough($writer);
+    XS::APItest::perlio_nbio_register(1);
+    is(XS::APItest::perlio_nbio_capabilities($writer), WRITE,
+        'a custom byte layer opts into writes without finish');
+    is(XS::APItest::perlio_nbio_finish($writer)->{status}, UNSUPPORTED,
+        'buffering helper inheritance does not imply finish support');
+};
+subtest 'stacked encoders finalize from the top down' => sub {
+    plan skip_all => 'requires Encode on ASCII'
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my ($reader, $writer) = pipes();
+    binmode($writer, ':encoding(UTF-8):encoding(UTF-8)') or die $!;
+    my $payload = Encode::encode('UTF-8', "aa" . ("\x{20ac}" x 600)) . "\xe2";
+    my $prefix = substr($payload, 0, -1);
+    my $last = "\xe2";
+    Encode::_utf8_on($last);
+    my $fallback;
+    {
+        no warnings 'once';
+        local $SIG{__WARN__} = sub { };
+        $fallback = Encode::find_encoding('UTF-8')->encode($last,
+            $PerlIO::encoding::fallback & ~Encode::STOP_AT_PARTIAL());
+    }
+    my $result = XS::APItest::perlio_nbio_write($writer, $payload);
+    is($result->{transferred}, length($payload), 'the stack accepts input across buffer boundaries');
+    {
+        local $SIG{__WARN__} = sub { };
+        $result = XS::APItest::perlio_nbio_finish($writer);
+    }
+    is($result->{status}, DONE, 'all encoder layers finish');
+    sysread($reader, my $bytes, 8192) > 0 or die $!;
+    is($bytes, $prefix . $fallback, 'lower encoders see complete input before finalization');
 };
 alarm 0;
 done_testing();

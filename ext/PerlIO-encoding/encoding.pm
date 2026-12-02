@@ -1,7 +1,7 @@
 package PerlIO::encoding;
 
 use strict;
-our $VERSION = '0.33';
+our $VERSION = '0.34';
 our $DEBUG = 0;
 $DEBUG and warn __PACKAGE__, " called by ", join(", ", caller), "\n";
 
@@ -50,6 +50,11 @@ encode() and decode().
 The experimental C<PerlIO_nbio_*> interface supports the built-in UTF-8
 codecs. Other encodings and replaced encode/decode methods are rejected
 before nonblocking transfer. See L<perliol/Experimental nonblocking operations>.
+
+Native finish applies the configured fallback to any incomplete internal
+UTF-8 input and retains the resulting output across retries. A rejecting
+fallback fails finish. Ordinary flush continues to retain incomplete input
+for a later write. Once finish starts, native writes cannot append input.
 
 C<PerlIO::encoding::NbioUTF8> is an implementation class used for temporary
 codec state during native reads. Its C<renewed> method is a native shim, so

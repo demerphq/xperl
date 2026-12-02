@@ -824,9 +824,9 @@ PerlIO_define_layer(pTHX_ PerlIO_funcs *tab)
 Register an experimental nonblocking capability query for C<tab> in this
 interpreter. The callback type is C<PerlIO_nbio_query_t>, taking interpreter
 context and a C<PerlIO *> and returning C<PERLIO_NBIO_READ>,
-C<PERLIO_NBIO_WRITE>, their union, or zero. The query must be pure: no
-transfer, state changes, Perl callbacks, or waits. It describes only the
-given layer instance, not the lower stack or descriptor.
+C<PERLIO_NBIO_WRITE>, C<PERLIO_NBIO_FINISH>, any union, or zero. The query
+must be pure: no transfer, state changes, Perl callbacks, or waits. It
+describes only the given layer instance, not the lower stack or descriptor.
 
 The table and callback must remain valid for this interpreter and all
 clones that inherit the registration.
@@ -3084,11 +3084,11 @@ S_perlio_nbio_layer(pTHX_ PerlIO *f)
     if (flags & PERLIO_F_CANREAD)
         capabilities |= PERLIO_NBIO_READ;
     if (flags & PERLIO_F_CANWRITE)
-        capabilities |= PERLIO_NBIO_WRITE;
+        capabilities |= PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
     if (PerlIOBase(f)->tab == &PerlIO_perlio && (flags & PERLIO_F_RDBUF)) {
         PerlIOBuf *buffer = PerlIOSelf(f, PerlIOBuf);
         if (buffer->ptr < buffer->end)
-            capabilities &= ~PERLIO_NBIO_WRITE;
+            capabilities &= ~(PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH);
     }
     return capabilities;
 }
@@ -3096,10 +3096,10 @@ S_perlio_nbio_layer(pTHX_ PerlIO *f)
 /*
 =for apidoc PerlIO_nbio_capabilities
 
-Return the supported directions, C<PERLIO_NBIO_READ> and/or
-C<PERLIO_NBIO_WRITE>, for a nonblocking layered stream. Every layer must
-provide a registered capability query. Unknown layers, blocking descriptors,
-regular files, terminals, and datagram sockets are rejected with zero and
+Return the supported operations, C<PERLIO_NBIO_READ>, C<PERLIO_NBIO_WRITE>
+and/or C<PERLIO_NBIO_FINISH>, for a nonblocking layered stream. Every layer
+must provide a registered capability query. Unknown layers, blocking
+descriptors, regular files, terminals, and datagram sockets are rejected with zero and
 C<errno> set. This query does not change descriptor flags or consume data.
 It is a capability check, not a readiness test.
 
@@ -3110,7 +3110,7 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
 {
     PerlIO *layer = f;
     PerlIO *bottom = NULL;
-    U32 capabilities = PERLIO_NBIO_READ | PERLIO_NBIO_WRITE;
+    U32 capabilities = PERLIO_NBIO_READ | PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
     Stat_t identity;
     int fd;
 
@@ -3352,6 +3352,16 @@ Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count,
 
     if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_WRITE, result, &status))
         return status;
+    {
+        PerlIO *layer;
+        for (layer = f; PerlIOValid(layer); layer = PerlIONext(layer)) {
+            if (PerlIOBase(layer)->flags & PERLIO_F_NBIO_ENDING) {
+                result->error = EBUSY;
+                SETERRNO(EBUSY, 0);
+                return PERLIO_NBIO_ERROR;
+            }
+        }
+    }
     if (!count)
         return PERLIO_NBIO_DONE;
     if (count > PERLIO_NBIO_MAX)
@@ -3386,6 +3396,60 @@ Perl_PerlIO_nbio_flush(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
     saved_errno = errno;
     status = S_perlio_nbio_result(aTHX_ f, result, 0, FALSE, code == 0,
                                 saved_errno);
+    LEAVE;
+    return status;
+}
+
+/*
+=for apidoc PerlIO_nbio_finish
+
+Finalize and drain output without closing the descriptor. Every layer must
+advertise C<PERLIO_NBIO_FINISH>. The status and wait result follow
+C<PerlIO_nbio_flush>. No new input is accepted, so C<transferred> is zero.
+Retry after a wait; completed layers are not finalized again. Starting
+finish prevents further native writes, including after timeout or
+cancellation in a scheduler. Retry finish or close the stream instead.
+
+Layers are finalized from the top down. A participating C<Flush> callback
+can test C<PerlIONbioFinishing(f)> to apply its final-input policy rather
+than retaining an incomplete prefix. It must preserve output across waits
+and consume all final input before reporting success. This operation does
+not perform socket shutdown or make the final descriptor close asynchronous.
+
+=cut
+*/
+int
+Perl_PerlIO_nbio_finish(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
+{
+    PerlIO *layer;
+    IV code = 0;
+    int status;
+    int saved_errno;
+    PERL_ARGS_ASSERT_PERLIO_NBIO_FINISH;
+
+    if (!S_perlio_nbio_start(aTHX_ f, PERLIO_NBIO_FINISH, result, &status))
+        return status;
+    ENTER;
+    SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    SETERRNO(0, 0);
+    for (layer = f; PerlIOValid(layer); layer = PerlIONext(layer)) {
+        if (PerlIOBase(layer)->flags & PERLIO_F_NBIO_FINISHED)
+            continue;
+        PerlIOBase(layer)->flags |= PERLIO_F_NBIO_ENDING;
+        code = PerlIO_flush(layer);
+        if (!PerlIOValid(layer)
+            || !(PerlIOBase(layer)->flags & PERLIO_F_CANWRITE)
+            || (PerlIOBase(layer)->flags & PERLIO_F_CLEARED)) {
+            SETERRNO(EBADF, SS_IVCHAN);
+            code = -1;
+        }
+        if (code != 0)
+            break;
+        PerlIOBase(layer)->flags |= PERLIO_F_NBIO_FINISHED;
+    }
+    saved_errno = errno;
+    status = S_perlio_nbio_result(aTHX_ f, result, 0, FALSE, code == 0, saved_errno);
     LEAVE;
     return status;
 }
