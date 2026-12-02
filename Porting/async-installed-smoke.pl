@@ -13,13 +13,13 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO;
-use XPerl::IO::Disk;
-use XPerl::IO::DNS;
-use XPerl::IO::UDP;
-use XPerl::IO::Process;
-use XPerl::IO::BufferedReader;
-use XPerl::IO::QueuedWriter;
+use XPerl::Async::IO;
+use XPerl::Async::IO::Disk;
+use XPerl::Async::IO::DNS;
+use XPerl::Async::IO::UDP;
+use XPerl::Async::IO::Process;
+use XPerl::Async::IO::BufferedReader;
+use XPerl::Async::IO::QueuedWriter;
 use XPerl::Task::Channel;
 use XPerl::Task::Group;
 use XPerl::Task::CleanupScope;
@@ -29,7 +29,7 @@ use Cwd qw(abs_path);
 use IO::Socket::INET;
 use Socket qw(AF_INET SOCK_STREAM);
 no warnings 'experimental::builtin';
-require XPerl::IO::TLS;
+require XPerl::Async::IO::TLS;
 my ($certificate_dir, $scratch) = @ARGV;
 $certificate_dir = abs_path($certificate_dir) // die "Missing certificate directory\n";
 $scratch = abs_path($scratch) // die "Missing scratch directory\n";
@@ -65,11 +65,11 @@ my $main = async sub () {
     $channel->close;
 
     pipe(my $reader, my $writer) or die $!;
-    my $read = XPerl::IO->read($reader, 3, 2);
-    is(await XPerl::IO->write_all($writer, 'abc', 2), 3, 'installed pipe write completes');
+    my $read = XPerl::Async::IO->read($reader, 3, 2);
+    is(await XPerl::Async::IO->write_all($writer, 'abc', 2), 3, 'installed pipe write completes');
     is(await $read, 'abc', 'installed pipe read completes');
-    my $queued = XPerl::IO::QueuedWriter->new($writer, max_buffer_bytes => 128);
-    my $buffered = XPerl::IO::BufferedReader->new($reader, max_buffer_bytes => 128);
+    my $queued = XPerl::Async::IO::QueuedWriter->new($writer, max_buffer_bytes => 128);
+    my $buffered = XPerl::Async::IO::BufferedReader->new($reader, max_buffer_bytes => 128);
     my $scope = XPerl::Task::CleanupScope->start(sub ($scope) {
         $scope->defer_async(sub ($cleanup, $outcome) {
             my $flush = $cleanup->spawn_task(sub { return $queued->finish });
@@ -83,29 +83,29 @@ my $main = async sub () {
     my $line = $buffered->read_until("\n", 2);
     is(await $scope->join, 'body', 'installed cleanup scope joins its flush');
     is(await $line, "queued\n", 'installed buffered input reads queued output');
-    XPerl::IO->close_now($reader);
-    XPerl::IO->close_now($writer);
+    XPerl::Async::IO->close_now($reader);
+    XPerl::Async::IO->close_now($writer);
 
     my ($file, $path) = tempfile(DIR => $scratch, UNLINK => 1);
     close $file or die $!;
-    is(await XPerl::IO::Disk->write_file($path, 'disk', 2), 4, 'installed disk worker writes');
-    is(await XPerl::IO::Disk->read_file($path, 100, 2), 'disk', 'installed disk worker reads');
-    my $names = await XPerl::IO::Disk->read_dir($scratch);
+    is(await XPerl::Async::IO::Disk->write_file($path, 'disk', 2), 4, 'installed disk worker writes');
+    is(await XPerl::Async::IO::Disk->read_file($path, 100, 2), 'disk', 'installed disk worker reads');
+    my $names = await XPerl::Async::IO::Disk->read_dir($scratch);
     my ($basename) = $path =~ m{/([^/]+)\z};
     ok(grep($_ eq $basename, @$names), 'installed disk worker enumerates directories');
-    my $child = await XPerl::IO::Process->capture([$^X, '-e', 'print "child"'], timeout => 2);
+    my $child = await XPerl::Async::IO::Process->capture([$^X, '-e', 'print "child"'], timeout => 2);
     is($child->{stdout}, 'child', 'installed process provider captures output');
     is($child->{exit_status}, 0, 'installed process provider observes exit');
 
     my $udp = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => 0,
         Proto => 'udp') or die $!;
     binmode $udp;
-    my $packet = XPerl::IO::UDP->receive($udp, 32, 2);
-    is(await XPerl::IO::UDP->send($udp, 'datagram', getsockname($udp), 2), 8,
+    my $packet = XPerl::Async::IO::UDP->receive($udp, 32, 2);
+    is(await XPerl::Async::IO::UDP->send($udp, 'datagram', getsockname($udp), 2), 8,
         'installed UDP provider sends');
     is((await $packet)->{bytes}, 'datagram', 'installed UDP provider receives');
-    XPerl::IO::UDP->close($udp);
-    my $addresses = await XPerl::IO::DNS->resolve('localhost', '80',
+    XPerl::Async::IO::UDP->close($udp);
+    my $addresses = await XPerl::Async::IO::DNS->resolve('localhost', '80',
         {family => AF_INET, socktype => SOCK_STREAM}, 2);
     ok(@$addresses, 'installed resolver worker resolves localhost');
 
@@ -114,9 +114,9 @@ my $main = async sub () {
     my $client = IO::Socket::INET->new(PeerAddr => '127.0.0.1',
         PeerPort => $listener->sockport, Proto => 'tcp') or die $!;
     my $server = $listener->accept or die $!;
-    my $client_task = XPerl::IO::TLS->client($client, 'server.local',
+    my $client_task = XPerl::Async::IO::TLS->client($client, 'server.local',
         {SSL_ca_file => "$certificate_dir/test-ca.pem"}, 2);
-    my $server_task = XPerl::IO::TLS->server($server,
+    my $server_task = XPerl::Async::IO::TLS->server($server,
         {SSL_cert_file => "$certificate_dir/server-cert.pem",
          SSL_key_file => "$certificate_dir/server-key.pem"}, 2);
     my ($tls_client, $tls_server) = (await $client_task, await $server_task);

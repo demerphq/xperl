@@ -45,9 +45,9 @@ Disk and DNS use bounded native workers with separate queues. TLS supports
 client and server connections and simultaneous reading and writing.
 Ordinary blocking Perl I/O keeps its existing behavior.
 
-`XPerl::IO::UDP` preserves datagrams and empty messages on borrowed sockets.
-`XPerl::IO::Disk->read_dir` returns bounded complete directory listings and
-closes the native directory before publication. `XPerl::IO::Process->capture`
+`XPerl::Async::IO::UDP` preserves datagrams and empty messages on borrowed sockets.
+`XPerl::Async::IO::Disk->read_dir` returns bounded complete directory listings and
+closes the native directory before publication. `XPerl::Async::IO::Process->capture`
 feeds input while draining bounded stdout and stderr, observes child exit,
 and retains native responsibility for termination and reaping after task
 cancellation. Subprocess capture currently requires the Linux native backend.
@@ -70,9 +70,9 @@ its shared source and siblings alone.
 `XPerl::Task::Channel` supplies FIFO communication with item and byte limits,
 backpressure, close/drain and independent operation cancellation. Optional
 pending-byte and pending-send budgets cover undriven sends too.
-`XPerl::IO::QueuedWriter` serializes bounded raw/TLS output and separates
+`XPerl::Async::IO::QueuedWriter` serializes bounded raw/TLS output and separates
 queue admission from completed writes through `enqueue` and `finish`.
-`XPerl::IO::BufferedReader` adds exact, delimiter and length-prefixed byte
+`XPerl::Async::IO::BufferedReader` adds exact, delimiter and length-prefixed byte
 reads over raw or TLS streams, with bounded retention and frame retries.
 
 Public-API fixtures demonstrate ordered stream sends, explicit
@@ -152,7 +152,7 @@ establish a dispatch bound.
 The report separates native readiness from read continuations and includes
 instrumented and control runs. See [progress during repeated input](libuv-backend.md#progress-during-repeated-input).
 
-Libuv 1.53.0 is bundled under `ext/XPerl-IO-UV/libuv/`. Its extension builds
+Libuv 1.53.0 is bundled under `ext/XPerl-Async-IO-UV/libuv/`. Its extension builds
 through the normal core build without requiring CMake or an installed
 libuv. The implementation and tests live in the normal source directories.
 Planning contains the reports.

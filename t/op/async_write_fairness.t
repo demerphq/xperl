@@ -11,7 +11,7 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 use Errno qw(EINTR EAGAIN EWOULDBLOCK);
 no warnings qw(experimental::builtin redefine);
@@ -28,21 +28,21 @@ alarm 60;
 # The write itself and the bytes checked below still go through a socket.
 sub exercise ($mode, $length = 2 * 1024 * 1024) {
     # This fixture injects syscall results into the raw transport path.
-    local *XPerl::IO::_perlio_available = sub () { 0 };
+    local *XPerl::Async::IO::_perlio_available = sub () { 0 };
     socketpair(my $reader, my $writer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
     defined IO::Handle::blocking($_, 0) or die $! for ($reader, $writer);
     my $payload = substr("a\0b\xff" x (($length + 3) / 4), 0, $length);
     my ($received, $observed, $calls, $interrupts, $now) = ('', undef, 0, 0, 100);
     my ($write_task, $claimed, $contender_error, $observer_saw_complete);
     my @delays;
-    my $raw_write = \&XPerl::IO::_write_once;
+    my $raw_write = \&XPerl::Async::IO::_write_once;
     my $delay = \&XPerl::Task::delay;
     local *XPerl::Task::_now = sub () { $now };
     local *XPerl::Task::delay = sub ($class, $seconds) {
         push @delays, $seconds;
         return $delay->($class, $seconds);
     };
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         ++$calls;
         if ($mode eq 'interrupted' && $interrupts++ < 16) {
             return (undef, EINTR);
@@ -73,8 +73,8 @@ sub exercise ($mode, $length = 2 * 1024 * 1024) {
             : $mode eq 'maximum finite timeout' ? 1.7976931348623157e308
             : $mode =~ /^deadline/ ? 1 : undef;
         $write_task = $mode eq 'interrupted'
-            ? XPerl::IO->write($writer, $payload, $timeout)
-            : XPerl::IO->write_all($writer, $payload, $timeout);
+            ? XPerl::Async::IO->write($writer, $payload, $timeout)
+            : XPerl::Async::IO->write_all($writer, $payload, $timeout);
         my $observer = (async sub () {
             $observed = length($received);
             $observer_saw_complete = $write_task->completed
@@ -86,8 +86,8 @@ sub exercise ($mode, $length = 2 * 1024 * 1024) {
                 $write_task->cancel;
             }
             elsif ($mode eq 'claim') {
-                $claimed = XPerl::IO::_state($writer)->{writer};
-                my $ok = eval { await XPerl::IO->write($writer, 'other'); 1 };
+                $claimed = XPerl::Async::IO::_state($writer)->{writer};
+                my $ok = eval { await XPerl::Async::IO->write($writer, 'other'); 1 };
                 $contender_error = ${^ERROR_OBJ} unless $ok;
             }
         })->();
@@ -99,8 +99,8 @@ sub exercise ($mode, $length = 2 * 1024 * 1024) {
     my ($value, $exception) = @{run($root->())};
     ok($received eq substr($payload, 0, length($received)), "$mode: exact bytes reach the peer");
     is(scalar @delays, 0, "$mode: no scheduling timer is created");
-    ok(!XPerl::IO::_state($writer)->{writer}, "$mode: the writer claim is released");
-    XPerl::IO->close_now($_) for ($reader, $writer);
+    ok(!XPerl::Async::IO::_state($writer)->{writer}, "$mode: the writer claim is released");
+    XPerl::Async::IO->close_now($_) for ($reader, $writer);
     return {value => $value, exception => $exception, observed => $observed,
         transferred => length($received), calls => $calls,
         claimed => $claimed, contender_error => $contender_error,

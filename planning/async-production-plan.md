@@ -794,7 +794,7 @@ fairness and sustained-load gates below.
   Byte-budget channels snapshot byte strings and reject over-budget sends
   before retaining them. Admission, cancellation and abandonment release
   pending reservations.
-- [x] Queued stream writers: `XPerl::IO::QueuedWriter` serializes raw or TLS
+- [x] Queued stream writers: `XPerl::Async::IO::QueuedWriter` serializes raw or TLS
   writes with byte and pending-producer limits. `enqueue` acknowledges
   admission; `finish` closes admission and observes actual transport
   completion. Cancellation owns the current I/O task and finish observers
@@ -816,7 +816,7 @@ fairness and sustained-load gates below.
   deadlines terminate and join unfinished cleanup groups before proceeding.
   Body failures stay primary, secondary cleanup failures remain inspectable,
   and forced scope termination releases pending handlers and active ownership.
-- [x] Framed stream helpers: `XPerl::IO::BufferedReader` supplies exact-length,
+- [x] Framed stream helpers: `XPerl::Async::IO::BufferedReader` supplies exact-length,
   delimiter and four-byte network-order length-prefixed reads, retaining
   surplus input with buffer/frame limits. Operations are byte-oriented and
   preserve unfinished frame state across pending raw-read cancellation or
@@ -831,17 +831,17 @@ fairness and sustained-load gates below.
   multi-variable binding order, partial-row padding, early loop control,
   cancellation and saved-adapter resumption. `map` and `grep` producer pulls
   keep their existing synchronous boundary.
-- [x] Async subprocesses: `XPerl::IO::Process->capture` owns lazy native
+- [x] Async subprocesses: `XPerl::Async::IO::Process->capture` owns lazy native
   spawn, concurrent input/output, bounded capture and exit observation on
   Linux native-backend builds. Cancellation closes streams and kills the
   direct child; the native service retains reaping and callback ownership.
   The libuv spawn handshake runs on the driver thread. Descendant process
   groups and interactive streams are outside this capture interface.
-- [x] Async UDP: `XPerl::IO::UDP` preserves datagram boundaries, including
+- [x] Async UDP: `XPerl::Async::IO::UDP` preserves datagram boundaries, including
   empty messages, with bounded receives and whole-message sends. Operations
   borrow byte-oriented sockets, use absolute deadlines and release readiness
   claims on cancellation; oversized receives consume and reject the message.
-- [x] Async directory enumeration: `XPerl::IO::Disk->read_dir` uses the
+- [x] Async directory enumeration: `XPerl::Async::IO::Disk->read_dir` uses the
   native worker, limits entries and filename bytes, and closes its directory
   before publication. Oversized listings fail without partial results.
   Deadlines, cancellation and abandoned completions share disk ownership.
@@ -919,7 +919,7 @@ The backend separation and deterministic tests are committed in
 `7cbd64b546`. The [native backend](libuv-backend.md) exercises
 libuv 1.53.0 against real TCP, pipes and the existing worker service. It has
 Linux runtime and sanitizer results. Libuv is bundled and built as the
-normal `XPerl::IO::UV` extension on supported Linux configurations. The
+normal `XPerl::Async::IO::UV` extension on supported Linux configurations. The
 public I/O adapter uses its readiness service on supported Linux builds,
 including disk/DNS notifications. Raw byte consumption stays in Perl tasks;
 TLS can use native stream input and output. Windows integration remains
@@ -1075,12 +1075,12 @@ operation with `uv_poll_t`.
 - [x] Destroy an interpreter with a DNS call still holding a real resolver
   answer. Create and use its replacement before releasing the old call,
   then verify native retirement and another replacement-interpreter lookup
-  (`ext/XPerl-IO-Worker/t/worker_teardown.t`).
+  (`ext/XPerl-Async-IO-Worker/t/worker_teardown.t`).
 - [x] Avoid the Linux first-loop abort under descriptor exhaustion. A local
   vendor patch replaces the process-wide signal lock pipe with a
   descriptor-free lock. Per-loop allocation can return `UV_EMFILE` and unwind
   its partial setup. Exercise retry, contended signal registration and fork
-  lock ordering (`ext/XPerl-IO-UV/t/loop_init.t`).
+  lock ordering (`ext/XPerl-Async-IO-UV/t/loop_init.t`).
 - [x] Keep blocked work in its native-only ownership domain. Interpreter
   destruction detaches the pools without joining a filesystem/resolver call.
   Workers retire their resources after the active syscall returns.
@@ -1092,7 +1092,7 @@ operation with `uv_poll_t`.
   exclusive final teardown, not migration of a live loop to a reaper thread.
 
 Linux evidence is in `t/op/async_uv.t`, `t/op/async_disk.t` and
-`ext/XPerl-IO-UV/t/reinit.t`. The worker teardown test passes on the Linux
+`ext/XPerl-Async-IO-UV/t/reinit.t`. The worker teardown test passes on the Linux
 unthreaded ordinary-stack, threaded/unthreaded RC/debug and
 threaded/unthreaded ASan builds against `313c7210b3`, with unsuppressed leak
 checking. It controls when

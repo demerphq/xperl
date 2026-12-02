@@ -18,7 +18,7 @@ my @paths = grep {
 } map { chomp; $_ } <$git>;
 close $git or die 'Cannot list libuv sources';
 
-my $destination = 'ext/XPerl-IO-UV/libuv';
+my $destination = 'ext/XPerl-Async-IO-UV/libuv';
 my @digests;
 for my $path (sort @paths) {
     make_path(dirname("$destination/$path"));
@@ -39,7 +39,7 @@ close $files or die $!;
 open my $sums, '>', "$destination/UPSTREAM_SHA256SUMS" or die $!;
 print {$sums} @digests;
 close $sums or die $!;
-for my $patch (sort glob 'ext/XPerl-IO-UV/patches/*.patch') {
+for my $patch (sort glob 'ext/XPerl-Async-IO-UV/patches/*.patch') {
     system 'git', 'apply', "--directory=$destination", '--check', $patch;
     die "Cannot apply $patch" if $?;
     system 'git', 'apply', "--directory=$destination", $patch;

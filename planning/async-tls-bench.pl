@@ -1,7 +1,7 @@
 use v5.40;
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO::TLS;
+use XPerl::Async::IO::TLS;
 use IO::Socket::INET ();
 use File::Spec ();
 use FindBin ();
@@ -31,9 +31,9 @@ my $a = IO::Socket::INET->new(PeerAddr => '127.0.0.1',
 my $b = $listener->accept or die $!;
 
 my $connect = async sub () {
-    my $client = XPerl::IO::TLS->client($a, 'server.local',
+    my $client = XPerl::Async::IO::TLS->client($a, 'server.local',
         {SSL_ca_file => "$certs/test-ca.pem"}, 20);
-    my $server = XPerl::IO::TLS->server($b,
+    my $server = XPerl::Async::IO::TLS->server($b,
         {SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 20);
     return [await $client, await $server];
 };

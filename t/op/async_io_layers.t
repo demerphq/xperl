@@ -7,26 +7,26 @@ BEGIN {
     skip_all_without_dynamic_extension('Socket');
 }
 use v5.40;
-use XPerl::IO;
+use XPerl::Async::IO;
 use Socket qw(AF_INET SOCK_STREAM SOCK_DGRAM);
 
 {
     socket(my $socket, AF_INET, SOCK_STREAM, 0) or die $!;
     binmode($socket, ':raw') or die $!;
     my $state;
-    ok(eval { $state = XPerl::IO::_state($socket); 1 },
+    ok(eval { $state = XPerl::Async::IO::_state($socket); 1 },
         'a raw socket is usable with the platform default buffering layers');
     ok($state->{socket}, 'raw stream sockets are classified as sockets on every platform');
-    my $ok = eval { XPerl::IO::_state($socket, SOCK_DGRAM); 1 };
+    my $ok = eval { XPerl::Async::IO::_state($socket, SOCK_DGRAM); 1 };
     ok(!$ok, 'a stream socket cannot enter the datagram API');
 }
 
 {
     socket(my $socket, AF_INET, SOCK_DGRAM, 0) or die $!;
     binmode($socket, ':raw') or die $!;
-    my $state = XPerl::IO::_state($socket, SOCK_DGRAM);
+    my $state = XPerl::Async::IO::_state($socket, SOCK_DGRAM);
     ok($state->{socket}, 'raw datagram sockets are classified without relying on stat socket bits');
-    my $ok = eval { XPerl::IO::_state($socket); 1 };
+    my $ok = eval { XPerl::Async::IO::_state($socket); 1 };
     ok(!$ok, 'a cached datagram state cannot enter the stream API');
 }
 
@@ -51,7 +51,7 @@ for my $output (0, 1) {
                 return ('unix', undef, 0) if $options{output} != $output;
                 return ($name, undef, $flags);
             };
-            $ok = eval { XPerl::IO::_state($socket); 1 };
+            $ok = eval { XPerl::Async::IO::_state($socket); 1 };
             $exception = ${^ERROR_OBJ};
         }
         my $direction = $output ? 'output' : 'input';

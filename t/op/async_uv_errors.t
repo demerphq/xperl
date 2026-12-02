@@ -3,12 +3,12 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_dynamic_extension('XPerl/IO/UV');
-    skip_all_without_dynamic_extension('XPerl/IO/Worker');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/UV');
+    skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
 }
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use POSIX ();
 use Errno qw(EBADF EPERM ENOTCONN);
 use Socket qw(AF_INET SOCK_STREAM pack_sockaddr_in inet_aton);
@@ -28,16 +28,16 @@ alarm 60;
         'adopting a closed handle returns an I/O diagnostic');
     is($diagnostic ? $diagnostic->transferred : undef, 0,
         'closed-handle adoption has not transferred bytes');
-    ok(!XPerl::IO::UV::_has_service(), 'rejecting a closed handle does not create a native loop');
+    ok(!XPerl::Async::IO::UV::_has_service(), 'rejecting a closed handle does not create a native loop');
 }
 
 {
-    my $id = XPerl::IO::UV::_next_id();
+    my $id = XPerl::Async::IO::UV::_next_id();
     pipe(my $reader, my $writer) or die $!;
     my $closed = POSIX::dup(fileno($reader));
     die $! unless defined $closed && $closed >= 0;
     POSIX::close($closed) == 0 or die $!;
-    eval { XPerl::IO::UV::_adopt($id, $closed, 1) };
+    eval { XPerl::Async::IO::UV::_adopt($id, $closed, 1) };
     my $diagnostic = ${^ERROR_OBJ}->find_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE');
     is($diagnostic ? $diagnostic->errno : undef, EBADF,
         'native adoption preserves descriptor identification errno');
@@ -84,7 +84,7 @@ SKIP: {
         our $calls = 0;
         sub PUSHED { bless {}, shift }
         sub FILENO {
-            XPerl::IO::UV::_reset() if ++$calls == 2;
+            XPerl::Async::IO::UV::_reset() if ++$calls == 2;
             return fileno($_[-1]);
         }
     }
@@ -171,13 +171,13 @@ for my $phase (qw(next_id conversion)) {
 }
 
 {
-    my $id = XPerl::IO::UV::_next_id();
+    my $id = XPerl::Async::IO::UV::_next_id();
     pipe(my $reader, my $writer) or die $!;
     my $closed = POSIX::dup(fileno($reader));
     die $! unless defined $closed && $closed >= 0;
     POSIX::close($closed) == 0 or die $!;
-    eval { XPerl::IO::UV::_watch($id, $closed, 1) };
-    my $diagnostic = XPerl::IO::_diagnostic($@);
+    eval { XPerl::Async::IO::UV::_watch($id, $closed, 1) };
+    my $diagnostic = XPerl::Async::IO::_diagnostic($@);
     ok($diagnostic && $diagnostic->code eq 'ERROR_ASYNC_IO_SYSTEM_FAILURE',
         'watch identification returns a structured system failure');
     is($diagnostic ? $diagnostic->errno : undef, EBADF,
@@ -191,18 +191,18 @@ for my $phase (qw(next_id conversion)) {
     my $spare = fcntl($file, Fcntl::F_DUPFD(), 3);
     die $! unless defined $spare;
     POSIX::close($spare) == 0 or die $!;
-    eval { XPerl::IO::UV::_watch(XPerl::IO::UV::_next_id(), fileno($file), 1) };
-    my $diagnostic = XPerl::IO::_diagnostic($@);
+    eval { XPerl::Async::IO::UV::_watch(XPerl::Async::IO::UV::_next_id(), fileno($file), 1) };
+    my $diagnostic = XPerl::Async::IO::_diagnostic($@);
     is($diagnostic ? $diagnostic->errno : undef, EPERM,
         'poll initialization retains the regular-file rejection errno');
-    is(join(',', @{XPerl::IO::UV::_stats()}[6, 7]), '0,0',
+    is(join(',', @{XPerl::Async::IO::UV::_stats()}[6, 7]), '0,0',
         'failed registration leaves no native watch or subscription');
     my $after = fcntl($file, Fcntl::F_DUPFD(), 3);
     die $! unless defined $after;
     is(0 + $after, 0 + $spare, 'poll initialization failure closes its duplicate');
     POSIX::close($after) == 0 or die $!;
 }
-XPerl::IO::UV::_reset();
+XPerl::Async::IO::UV::_reset();
 
 SKIP: {
     skip 'descriptor exhaustion requires a modest inherited limit', 1
@@ -211,7 +211,7 @@ SKIP: {
     fresh_perl_is(<<'PERL', 'adopt:typed:zero:reuse:retry', {}, $description);
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use XPerl::Task::Backend::Libuv;
 use POSIX ();
 use Errno qw(EMFILE);
@@ -245,7 +245,7 @@ my $retry = XPerl::Task::Backend::Libuv::adopt_duplicate($writer, 1);
 XPerl::Task::Backend::Libuv::close_stream($retry);
 XPerl::Task::Backend::Libuv::_pump_ready();
 POSIX::close($_) for @duplicates;
-XPerl::IO::UV::_reset();
+XPerl::Async::IO::UV::_reset();
 print 'adopt:typed:zero:reuse:retry';
 PERL
 }
@@ -259,7 +259,7 @@ for my $mode (qw(cold warm)) {
         fresh_perl_is(<<'PERL', "$mode:typed:progress:continued:retry", {}, $description);
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use XPerl::Task::Backend::Libuv;
 use POSIX ();
 use Errno qw(EMFILE);
@@ -270,11 +270,11 @@ my $warm = $ENV{XPERL_UV_ERROR_CASE} eq 'warm';
 my $captured;
 local $SIG{__EXCEPT__} = sub {
     my ($exception) = @_;
-    $captured //= $exception if XPerl::IO::_diagnostic($exception);
+    $captured //= $exception if XPerl::Async::IO::_diagnostic($exception);
 };
 XPerl::Task::_native_backend();
 XPerl::Task::_now();
-XPerl::IO::UV::_stats() if $warm;
+XPerl::Async::IO::UV::_stats() if $warm;
 pipe(my $reader, my $writer) or die $!;
 binmode($writer, ':raw:pop') or die $!;
 my @duplicates;
@@ -286,13 +286,13 @@ while (1) {
 die "expected descriptor exhaustion: $!" unless $! == EMFILE;
 my $payload = 'x' x (4 * 1024 * 1024);
 my $root = async sub () {
-    my $write = XPerl::IO->write_all($writer, $payload);
+    my $write = XPerl::Async::IO->write_all($writer, $payload);
     eval { await $write };
     return $@;
 };
 my $error = run($root->());
 POSIX::close($_) for @duplicates;
-my $diagnostic = XPerl::IO::_diagnostic($error);
+my $diagnostic = XPerl::Async::IO::_diagnostic($error);
 die 'missing typed errno' unless $diagnostic
     && $diagnostic->code eq 'ERROR_ASYNC_IO_SYSTEM_FAILURE'
     && $diagnostic->errno == EMFILE;
@@ -302,7 +302,7 @@ die 'canonical hook lost the native cause' unless $captured
 die 'native failure has no captured stack' unless @{$error->stack_trace};
 my $expected = $warm ? 'libuv watch duplication' : 'libuv loop initialization';
 die 'wrong failure stage' unless $diagnostic->operation eq $expected;
-my $details = XPerl::IO::_details($error);
+my $details = XPerl::Async::IO::_details($error);
 die 'missing public operation' unless $details->{operation} eq 'write';
 close $writer or die $!;
 my $received = '';
@@ -317,7 +317,7 @@ die 'wrong write progress' unless length($received)
     && $received eq substr($payload, 0, length($received));
 pipe(my $retry_reader, my $retry_writer) or die $!;
 my $retry = async sub () {
-    my $read = XPerl::IO->read($retry_reader, 1);
+    my $read = XPerl::Async::IO->read($retry_reader, 1);
     await XPerl::Task->delay(0);
     syswrite($retry_writer, 'r') == 1 or die $!;
     return await $read;

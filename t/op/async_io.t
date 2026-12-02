@@ -12,7 +12,7 @@ BEGIN {
 use strict;
 use warnings;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use IO::Socket::INET;
 use Socket qw(AF_INET SOCK_STREAM sockaddr_in inet_aton);
 no warnings 'experimental::builtin';
@@ -33,39 +33,39 @@ sub task_error ($task) {
     my ($r, $w) = pipe_pair();
     my @events;
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 16);
+        my $reader = XPerl::Async::IO->read($r, 16);
         await XPerl::Task->delay(0.002);
         push @events, 'timer';
         is($reader->state, 'waiting', 'the reader suspended instead of blocking the timer');
-        is(await XPerl::IO->write_all($w, 'hello'), 5, 'write_all returns the byte count');
+        is(await XPerl::Async::IO->write_all($w, 'hello'), 5, 'write_all returns the byte count');
         push @events, await $reader;
         return 1;
     };
     ok(run($root->()), 'pipe I/O completes');
     is("@events", 'timer hello', 'I/O and timers cooperate');
-    is(run(XPerl::IO->read($r, 0)), '', 'a zero-length read is immediate');
-    is(run(XPerl::IO->write($w, '')), 0, 'an empty write is immediate');
-    XPerl::IO->close_now($w);
-    is(run(XPerl::IO->read($r, 16)), '', 'EOF returns an empty byte string');
+    is(run(XPerl::Async::IO->read($r, 0)), '', 'a zero-length read is immediate');
+    is(run(XPerl::Async::IO->write($w, '')), 0, 'an empty write is immediate');
+    XPerl::Async::IO->close_now($w);
+    is(run(XPerl::Async::IO->read($r, 16)), '', 'EOF returns an empty byte string');
 }
 
 {
     my ($r, $w) = pipe_pair();
     syswrite($w, 'tail');
     close $w;
-    is(run(XPerl::IO->read($r, 16)), 'tail', 'hangup preserves unread data');
-    is(run(XPerl::IO->read($r, 16)), '', 'EOF follows the final bytes');
+    is(run(XPerl::Async::IO->read($r, 16)), 'tail', 'hangup preserves unread data');
+    is(run(XPerl::Async::IO->read($r, 16)), '', 'EOF follows the final bytes');
 }
 
 {
     my ($r, $w) = pipe_pair();
-    my $error = task_error(XPerl::IO->read($r, 1, 0.002));
+    my $error = task_error(XPerl::Async::IO->read($r, 1, 0.002));
     isa_ok($error, 'XPerl::Exception');
     like("$error", qr/timed out/, 'a read deadline fails the operation');
-    is(XPerl::IO::_details($error)->{transferred}, 0, 'read timeout reports no transferred bytes');
+    is(XPerl::Async::IO::_details($error)->{transferred}, 0, 'read timeout reports no transferred bytes');
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1);
-        await XPerl::IO->write($w, 'x');
+        my $reader = XPerl::Async::IO->read($r, 1);
+        await XPerl::Async::IO->write($w, 'x');
         return await $reader;
     };
     is(run($root->()), 'x', 'timeout releases the reader claim');
@@ -74,12 +74,12 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1);
+        my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
         $reader->cancel;
         is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0, 'cancelling a read removes its private readiness wait');
-        my $again = XPerl::IO->read($r, 1);
-        await XPerl::IO->write($w, 'y');
+        my $again = XPerl::Async::IO->read($r, 1);
+        await XPerl::Async::IO->write($w, 'y');
         return await $again;
     };
     is(run($root->()), 'y', 'cancellation releases the reader claim');
@@ -88,14 +88,14 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my $root = async sub () {
-        my $a = XPerl::IO->_readable($r);
-        my $b = XPerl::IO->_readable($r);
+        my $a = XPerl::Async::IO->_readable($r);
+        my $b = XPerl::Async::IO->_readable($r);
         await XPerl::Task->delay(0);
         $a->cancel;
         is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 1, 'cancelling one watch preserves the other');
-        await XPerl::IO->write($w, 'z');
+        await XPerl::Async::IO->write($w, 'z');
         await $b;
-        return await XPerl::IO->read($r, 1);
+        return await XPerl::Async::IO->read($r, 1);
     };
     is(run($root->()), 'z', 'readiness does not consume input');
 }
@@ -103,9 +103,9 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1);
+        my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
-        my $ok = eval { await XPerl::IO->read($r, 1); 1 };
+        my $ok = eval { await XPerl::Async::IO->read($r, 1); 1 };
         ok(!$ok, 'concurrent readers are rejected');
         like("$@", qr/Another reader/, 'the conflict identifies the active direction');
         $reader->cancel;
@@ -117,9 +117,9 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1);
+        my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
-        XPerl::IO->close_now($r);
+        XPerl::Async::IO->close_now($r);
         my $ok = eval { await $reader; 1 };
         ok(!$ok, 'closing a watched handle fails the pending read');
         like("$@", qr/closed/, 'close reaches the waiter as an exception');
@@ -132,7 +132,7 @@ sub task_error ($task) {
     my ($r, $w) = pipe_pair();
     my ($replacement, $replacement_writer) = pipe_pair();
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1);
+        my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
         syswrite($w, 'old');
         # The zero-delay task lets readiness wake the reader, but is already
@@ -152,13 +152,13 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my ($other_r, $other_w) = pipe_pair();
-    my $read = XPerl::IO->read($r, 3);
+    my $read = XPerl::Async::IO->read($r, 3);
     $r = $other_r;
     syswrite($w, 'old');
     syswrite($other_w, 'new');
     is(run($read), 'old', 'an unstarted read captures the original handle');
     my $payload = 'snapshot';
-    my $write = XPerl::IO->write_all($other_w, $payload);
+    my $write = XPerl::Async::IO->write_all($other_w, $payload);
     $payload = 'changed';
     is(run($write), 8, 'an unstarted write captures its bytes');
     sysread($other_r, my $bytes, 11);
@@ -169,10 +169,10 @@ sub task_error ($task) {
     my ($r, $w) = pipe_pair();
     my $payload = 'a' x (1024 * 1024);
     my $root = async sub () {
-        my $writer = XPerl::IO->write_all($w, $payload);
+        my $writer = XPerl::Async::IO->write_all($w, $payload);
         my $bytes = '';
         while (length($bytes) < length($payload)) {
-            $bytes .= await XPerl::IO->read($r, 8192);
+            $bytes .= await XPerl::Async::IO->read($r, 8192);
         }
         is(await $writer, length($payload), 'write_all survives partial nonblocking writes');
         return $bytes;
@@ -182,19 +182,19 @@ sub task_error ($task) {
 
 {
     my ($r, $w) = pipe_pair();
-    my $error = task_error(XPerl::IO->write_all($w, 'b' x (1024 * 1024), 0.002));
+    my $error = task_error(XPerl::Async::IO->write_all($w, 'b' x (1024 * 1024), 0.002));
     like("$error", qr/timed out/, 'a blocked write times out');
-    ok(XPerl::IO::_details($error)->{transferred} > 0 && XPerl::IO::_details($error)->{transferred} < 1024 * 1024, 'timeout retains partial-write progress');
-    XPerl::IO->close_now($w);
+    ok(XPerl::Async::IO::_details($error)->{transferred} > 0 && XPerl::Async::IO::_details($error)->{transferred} < 1024 * 1024, 'timeout retains partial-write progress');
+    XPerl::Async::IO->close_now($w);
 }
 
 {
     my ($r, $w) = pipe_pair();
     close $r;
-    my $error = task_error(XPerl::IO->write($w, 'broken'));
+    my $error = task_error(XPerl::Async::IO->write($w, 'broken'));
     isa_ok($error, 'XPerl::Exception');
-    ok(XPerl::IO::_details($error)->{errno}, 'a broken pipe fails the task without killing the process');
-    XPerl::IO->close_now($w);
+    ok(XPerl::Async::IO::_details($error)->{errno}, 'a broken pipe fails the task without killing the process');
+    XPerl::Async::IO->close_now($w);
 }
 
 {
@@ -203,24 +203,24 @@ sub task_error ($task) {
     socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
     my $address = sockaddr_in($listener->sockport, inet_aton('127.0.0.1'));
     my $root = async sub () {
-        my $accept = XPerl::IO->accept($listener, 1);
-        ok(await XPerl::IO->connect($client, $address, 1), 'connect completes after checking SO_ERROR');
+        my $accept = XPerl::Async::IO->accept($listener, 1);
+        ok(await XPerl::Async::IO->connect($client, $address, 1), 'connect completes after checking SO_ERROR');
         my $server = await $accept;
         ok(defined fileno($server), 'accept returns an open socket');
-        my $read = XPerl::IO->read($server, 4, 1);
-        await XPerl::IO->write_all($client, 'ping', 1);
+        my $read = XPerl::Async::IO->read($server, 4, 1);
+        await XPerl::Async::IO->write_all($client, 'ping', 1);
         is(await $read, 'ping', 'accepted socket participates in asynchronous I/O');
-        XPerl::IO->close_now($server);
-        XPerl::IO->close_now($client);
+        XPerl::Async::IO->close_now($server);
+        XPerl::Async::IO->close_now($client);
         return 1;
     };
     ok(run($root->()), 'socket exchange completes');
-    XPerl::IO->close_now($listener);
+    XPerl::Async::IO->close_now($listener);
 }
 
 {
     my ($r, $w) = pipe_pair();
-    my $wait = XPerl::IO->_readable($r, 60);
+    my $wait = XPerl::Async::IO->_readable($r, 60);
     my $root = async sub () {
         await XPerl::Task->delay(0);
         return 'finished';
@@ -234,25 +234,25 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1, 30);
+        my $reader = XPerl::Async::IO->read($r, 1, 30);
         await XPerl::Task->delay(0);
         $reader->cancel;
         is(scalar keys %{$XPerl::Task::SCHEDULER->{timers}}, 0, 'cancellation removes the I/O deadline too');
-        my $writer = XPerl::IO->write_all($w, 'c' x (1024 * 1024));
+        my $writer = XPerl::Async::IO->write_all($w, 'c' x (1024 * 1024));
         await XPerl::Task->delay(0);
         $writer->cancel;
         is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0, 'cancelling a blocked writer removes its watch');
-        my $prefix = await XPerl::IO->read($r, 1024 * 1024);
+        my $prefix = await XPerl::Async::IO->read($r, 1024 * 1024);
         ok(length($prefix) > 0, 'cancellation does not undo a written prefix');
         my $drain = (async sub () {
             my $suffix = '';
-            while (length(my $part = await XPerl::IO->read($r, 65536))) {
+            while (length(my $part = await XPerl::Async::IO->read($r, 65536))) {
                 $suffix .= $part;
             }
             return $suffix;
         })->();
-        is(await XPerl::IO->write($w, 'next'), 4, 'cancelled writer releases its direction');
-        XPerl::IO->close_now($w);
+        is(await XPerl::Async::IO->write($w, 'next'), 4, 'cancelled writer releases its direction');
+        XPerl::Async::IO->close_now($w);
         like(await $drain, qr/next\z/, 'retained buffered output precedes the next write');
         return 1;
     };
@@ -263,7 +263,7 @@ sub task_error ($task) {
     my ($r, $w) = pipe_pair();
     my $reader;
     my $root = async sub () {
-        $reader = XPerl::IO->read($r, 1, 30);
+        $reader = XPerl::Async::IO->read($r, 1, 30);
         await XPerl::Task->delay(0);
         return 'done';
     };
@@ -271,16 +271,16 @@ sub task_error ($task) {
     ok($reader->failed, 'root completion cancels its unfinished I/O');
     ok(defined fileno($r), 'root cleanup leaves the caller handle open');
     syswrite($w, 'a');
-    is(run(XPerl::IO->read($r, 1)), 'a', 'another run can reuse the abandoned reader handle');
+    is(run(XPerl::Async::IO->read($r, 1)), 'a', 'another run can reuse the abandoned reader handle');
 }
 
 {
     my @pairs = map { [pipe_pair()] } 1..12;
     my $root = async sub () {
-        my @readers = map { XPerl::IO->read($_->[0], 2) } @pairs;
+        my @readers = map { XPerl::Async::IO->read($_->[0], 2) } @pairs;
         await XPerl::Task->delay(0);
         for my $index (reverse 0..$#pairs) {
-            await XPerl::IO->write_all($pairs[$index][1], sprintf '%02d', $index);
+            await XPerl::Async::IO->write_all($pairs[$index][1], sprintf '%02d', $index);
         }
         my @values;
         for my $reader (@readers) { push @values, await $reader }
@@ -292,7 +292,7 @@ sub task_error ($task) {
 {
     my ($r, $w) = pipe_pair();
     my $root = async sub () {
-        my $reader = XPerl::IO->read($r, 1);
+        my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
         syswrite($w, 'f');
         my $turns = 0;
@@ -307,16 +307,16 @@ sub task_error ($task) {
 
 {
     my ($r, $w) = pipe_pair();
-    my $error = task_error(XPerl::IO->read($r, 1, 1e-6));
+    my $error = task_error(XPerl::Async::IO->read($r, 1, 1e-6));
     like("$error", qr/timed out/, 'a sub-millisecond deadline accepts scientific notation');
     for my $timeout (-1, 'NaN', 'Inf', 'bad') {
-        my $ok = eval { XPerl::IO->read($r, 1, $timeout); 1 };
+        my $ok = eval { XPerl::Async::IO->read($r, 1, $timeout); 1 };
         ok(!$ok, "invalid timeout $timeout is rejected");
     }
-    my $ok = eval { XPerl::IO->write($w, "\x{100}"); 1 };
+    my $ok = eval { XPerl::Async::IO->write($w, "\x{100}"); 1 };
     ok(!$ok, 'wide-character output requires explicit encoding');
     binmode($r, ':utf8');
-    $ok = eval { XPerl::IO->read($r, 1); 1 };
+    $ok = eval { XPerl::Async::IO->read($r, 1); 1 };
     ok(!$ok, 'character decoding layers are rejected');
 }
 
@@ -326,26 +326,26 @@ sub task_error ($task) {
     my $address = sockaddr_in($listener->sockport, inet_aton('127.0.0.1'));
     close $listener;
     socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
-    my $error = task_error(XPerl::IO->connect($client, $address, 1));
+    my $error = task_error(XPerl::Async::IO->connect($client, $address, 1));
     isa_ok($error->contents->[0], 'XPerl::Diagnostic::Error::IO::Async::SystemFailure');
-    is(XPerl::IO::_details($error)->{operation}, 'connect', 'refused connection belongs to the connect task');
-    ok(XPerl::IO::_details($error)->{errno}, 'write readiness alone is not reported as connection success');
+    is(XPerl::Async::IO::_details($error)->{operation}, 'connect', 'refused connection belongs to the connect task');
+    ok(XPerl::Async::IO::_details($error)->{errno}, 'write readiness alone is not reported as connection success');
 }
 
 {
     my ($r, $w) = pipe_pair();
     syswrite($w, 'q');
-    is(run(XPerl::IO->_readable($r, 0)), undef, 'zero-time readable probes existing input');
-    is(run(XPerl::IO->_writable($w, 0)), undef, 'zero-time writable probes available space');
+    is(run(XPerl::Async::IO->_readable($r, 0)), undef, 'zero-time readable probes existing input');
+    is(run(XPerl::Async::IO->_writable($w, 0)), undef, 'zero-time writable probes available space');
     my $root = async sub () {
-        await XPerl::IO->read($r, 1);
-        my $reader = XPerl::IO->read($r, 1);
+        await XPerl::Async::IO->read($r, 1);
+        my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
         my $io = *{$r}{IO};
-        my $ok = eval { await XPerl::IO->read($io, 1, 0.002); 1 };
+        my $ok = eval { await XPerl::Async::IO->read($io, 1, 0.002); 1 };
         ok(!$ok, 'an IO-slot alias shares the reader claim');
         like("$@", qr/Another reader/, 'the alias fails for a conflict, rather than timing out');
-        XPerl::IO->close_now($io);
+        XPerl::Async::IO->close_now($io);
         $ok = eval { await $reader; 1 };
         ok(!$ok, 'close through the IO slot wakes a watcher registered through the glob');
         return 1;
@@ -355,15 +355,15 @@ sub task_error ($task) {
 
 fresh_perl_is(<<'CHILD', 'failed:absent', {}, 'a deleted SIGPIPE key does not restore process termination');
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 no warnings 'experimental::builtin';
 pipe(my $r, my $w) or die $!;
 close $r;
 delete $SIG{PIPE};
-my $ok = eval { run(XPerl::IO->write($w, 'x')); 1 };
-print !$ok && ref($@) && XPerl::IO::_details($@)->{errno} ? 'failed:' : 'wrong:',
+my $ok = eval { run(XPerl::Async::IO->write($w, 'x')); 1 };
+print !$ok && ref($@) && XPerl::Async::IO::_details($@)->{errno} ? 'failed:' : 'wrong:',
     exists $SIG{PIPE} ? 'present' : 'absent';
-XPerl::IO->close_now($w);
+XPerl::Async::IO->close_now($w);
 CHILD
 
 {
@@ -372,28 +372,28 @@ CHILD
     socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
     my $address_a = sockaddr_in($a->sockport, inet_aton('127.0.0.1'));
     my $address_b = sockaddr_in($b->sockport, inet_aton('127.0.0.1'));
-    ok(run(XPerl::IO->connect($client, $address_a, 1)), 'first connection succeeds');
-    my $error = task_error(XPerl::IO->connect($client, $address_b, 1));
-    ok(XPerl::IO::_details($error)->{errno}, 'an existing connection is not reported as a new connection to another peer');
+    ok(run(XPerl::Async::IO->connect($client, $address_a, 1)), 'first connection succeeds');
+    my $error = task_error(XPerl::Async::IO->connect($client, $address_b, 1));
+    ok(XPerl::Async::IO::_details($error)->{errno}, 'an existing connection is not reported as a new connection to another peer');
 }
 
 {
     socket(my $datagram, AF_INET, Socket::SOCK_DGRAM(), 0) or die $!;
-    my $ok = eval { XPerl::IO->read($datagram, 1); 1 };
+    my $ok = eval { XPerl::Async::IO->read($datagram, 1); 1 };
     ok(!$ok, 'datagram sockets are outside the stream API');
     open my $file, '<', 'op/async_io.t' or die $!;
-    $ok = eval { XPerl::IO->close_now($file); 1 };
+    $ok = eval { XPerl::Async::IO->close_now($file); 1 };
     ok(!$ok && defined fileno($file), 'close validates the same handle contract as other operations');
 }
 
 {
     my ($r, $w) = pipe_pair();
-    my $old = XPerl::IO->read($r, 1);
-    XPerl::IO->close_now($r);
+    my $old = XPerl::Async::IO->read($r, 1);
+    XPerl::Async::IO->close_now($r);
     my ($new_r, $new_w) = pipe_pair();
     open($r, '<&', $new_r) or die $!;
     syswrite($new_w, 'n');
-    is(run(XPerl::IO->read($r, 1)), 'n', 'explicit close releases the cache entry for a new handle generation');
+    is(run(XPerl::Async::IO->read($r, 1)), 'n', 'explicit close releases the cache entry for a new handle generation');
     like('' . task_error($old), qr/closed/, 'an old unstarted operation keeps its closed state');
 }
 
@@ -403,28 +403,28 @@ SKIP: {
     skip 'requires threads extension', 1 unless eval { require threads; 1 };
     fresh_perl_is(<<'CHILD', 'rejected', {}, 'worker pipe writes are rejected when the native guard is unavailable');
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use threads;
 no warnings 'experimental::builtin';
 no warnings 'redefine';
-*XPerl::IO::_signal_guard_available = sub { 0 };
+*XPerl::Async::IO::_signal_guard_available = sub { 0 };
 print threads->create(sub {
     pipe(my $r, my $w) or die $!;
     close $r;
-    my $ok = eval { run(XPerl::IO->write($w, 'x')); 1 };
-    return !$ok && XPerl::IO::_diagnostic($@) && !XPerl::IO::_details($@)->{errno} ? 'rejected' : 'wrong';
+    my $ok = eval { run(XPerl::Async::IO->write($w, 'x')); 1 };
+    return !$ok && XPerl::Async::IO::_diagnostic($@) && !XPerl::Async::IO::_details($@)->{errno} ? 'rejected' : 'wrong';
 })->join;
 CHILD
 }
 
 SKIP: {
     skip 'requires native SIGPIPE protection', 2 unless eval {
-        require XPerl::IO::Worker;
-        XPerl::IO::Worker::_sigpipe_available();
+        require XPerl::Async::IO::Worker;
+        XPerl::Async::IO::Worker::_sigpipe_available();
     };
     fresh_perl_is(<<'CHILD', 'failed:pending:blocked', {}, 'a pipe write preserves an already pending SIGPIPE');
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
 no warnings 'experimental::builtin';
 $SIG{PIPE} = 'DEFAULT';
@@ -433,8 +433,8 @@ POSIX::sigprocmask(SIG_BLOCK, $set);
 kill SIGPIPE, $$;
 pipe(my $r, my $w) or die $!;
 close $r;
-my $ok = eval { run(XPerl::IO->write($w, 'x')); 1 };
-print !$ok && ref($@) && XPerl::IO::_details($@)->{errno} ? 'failed' : 'wrong';
+my $ok = eval { run(XPerl::Async::IO->write($w, 'x')); 1 };
+print !$ok && ref($@) && XPerl::Async::IO::_details($@)->{errno} ? 'failed' : 'wrong';
 my $pending = POSIX::SigSet->new;
 POSIX::sigpending($pending);
 my $mask = POSIX::SigSet->new;
@@ -447,18 +447,18 @@ CHILD
 
     fresh_perl_is(<<'CHILD', 'same:unblocked:clear', {}, 'an exception during write cleanup does not leak the signal mask');
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
 no warnings 'experimental::builtin';
 no warnings 'redefine';
 $SIG{PIPE} = 'DEFAULT';
 POSIX::sigprocmask(SIG_UNBLOCK, POSIX::SigSet->new(SIGPIPE));
 my $failure = bless {}, 'WriteFailure';
-*XPerl::IO::_perlio_available = sub { 0 };
-*XPerl::IO::_errno = sub { die $failure };
+*XPerl::Async::IO::_perlio_available = sub { 0 };
+*XPerl::Async::IO::_errno = sub { die $failure };
 pipe(my $r, my $w) or die $!;
 close $r;
-my $ok = eval { run(XPerl::IO->write($w, 'x')); 1 };
+my $ok = eval { run(XPerl::Async::IO->write($w, 'x')); 1 };
 print !$ok && $@ == $failure ? 'same' : 'wrong';
 my $mask = POSIX::SigSet->new;
 POSIX::sigprocmask(SIG_BLOCK, POSIX::SigSet->new, $mask);
@@ -473,12 +473,12 @@ SKIP: {
     skip 'requires ithreads and native SIGPIPE protection', 1
         unless $Config::Config{useithreads} && eval {
             require threads;
-            require XPerl::IO::Worker;
-            XPerl::IO::Worker::_sigpipe_available();
+            require XPerl::Async::IO::Worker;
+            XPerl::Async::IO::Worker::_sigpipe_available();
         };
     fresh_perl_is(<<'CHILD', 'copied:cancelled:failed', {}, 'worker pipe writes handle backpressure, cancellation and broken peers');
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use threads ();
 use Errno qw(EPIPE EAGAIN EWOULDBLOCK);
 use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
@@ -487,14 +487,14 @@ $SIG{PIPE} = 'DEFAULT';
 POSIX::sigprocmask(SIG_UNBLOCK, POSIX::SigSet->new(SIGPIPE));
 alarm 20;
 async sub exchange ($r, $w, $payload) {
-    my $writer = XPerl::IO->write_all($w, $payload);
+    my $writer = XPerl::Async::IO->write_all($w, $payload);
     my $reader = (async sub () {
         my $received = '';
         while (length($received) < length($payload)) {
             my $mask = POSIX::SigSet->new;
             POSIX::sigprocmask(SIG_BLOCK, POSIX::SigSet->new, $mask);
             die 'write left SIGPIPE blocked across await' if $mask->ismember(SIGPIPE);
-            my $bytes = await XPerl::IO->read($r, 4096);
+            my $bytes = await XPerl::Async::IO->read($r, 4096);
             die 'early EOF' unless length($bytes);
             $received .= $bytes;
         }
@@ -504,7 +504,7 @@ async sub exchange ($r, $w, $payload) {
     return $count == length($payload) && (await $reader) eq $payload;
 }
 async sub abandon ($w) {
-    my $writer = XPerl::IO->write($w, 'x');
+    my $writer = XPerl::Async::IO->write($w, 'x');
     await XPerl::Task->delay(.001);
     my $waiting = $writer->state eq 'waiting';
     my $mask = POSIX::SigSet->new;
@@ -522,10 +522,10 @@ print threads->create(sub {
     die "pipe fill failed: $!" unless $! == EAGAIN || $! == EWOULDBLOCK;
     my $cancelled = run(abandon($w));
     close $r;
-    my $ok = eval { run(XPerl::IO->write($w, 'broken')); 1 };
-    my $failed = !$ok && XPerl::IO::_diagnostic($@)
-        && XPerl::IO::_details($@)->{errno} == EPIPE;
-    XPerl::IO->close_now($w);
+    my $ok = eval { run(XPerl::Async::IO->write($w, 'broken')); 1 };
+    my $failed = !$ok && XPerl::Async::IO::_diagnostic($@)
+        && XPerl::Async::IO::_details($@)->{errno} == EPIPE;
+    XPerl::Async::IO->close_now($w);
     return ($copied ? 'copied' : 'wrong')
         . ($cancelled ? ':cancelled' : ':wrong')
         . ($failed ? ':failed' : ':wrong');
@@ -540,19 +540,19 @@ SKIP: {
         && eval { my $flag = Socket::MSG_NOSIGNAL(); require threads; defined $flag };
     fresh_perl_is(<<'CHILD', 'x:failed', {}, 'worker socket writes use per-send SIGPIPE suppression');
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use threads;
 use Socket qw(AF_UNIX SOCK_STREAM);
 no warnings 'experimental::builtin';
 no warnings 'redefine';
-*XPerl::IO::_perlio_available = sub { 0 };
+*XPerl::Async::IO::_perlio_available = sub { 0 };
 print threads->create(sub {
     socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, 0) or die $!;
-    run(XPerl::IO->write($a, 'x'));
+    run(XPerl::Async::IO->write($a, 'x'));
     sysread($b, my $byte, 1);
     close $b;
-    my $ok = eval { run(XPerl::IO->write($a, 'broken')); 1 };
-    return $byte . (!$ok && XPerl::IO::_diagnostic($@) ? ':failed' : ':wrong');
+    my $ok = eval { run(XPerl::Async::IO->write($a, 'broken')); 1 };
+    return $byte . (!$ok && XPerl::Async::IO::_diagnostic($@) ? ':failed' : ':wrong');
 })->join;
 CHILD
 }
@@ -560,11 +560,11 @@ CHILD
 fresh_perl_is(<<'CHILD', 'translated', {}, 'output CRLF layers are checked independently of input');
 use async;
 no warnings 'experimental::builtin';
-use XPerl::IO;
+use XPerl::Async::IO;
 use Socket qw(AF_UNIX SOCK_STREAM);
 use open IN => ':raw', OUT => ':crlf';
 socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, 0) or die $!;
-run(XPerl::IO->write($a, "x\n"));
+run(XPerl::Async::IO->write($a, "x\n"));
 sysread($b, my $wire, 8) == 3 or die $!;
 my $crlf = join '', map { chr utf8::unicode_to_native($_) } 13, 10;
 print $wire eq "x$crlf" ? 'translated' : 'wrong';
