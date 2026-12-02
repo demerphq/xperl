@@ -157,6 +157,20 @@ project. Recheck its wording, dependencies, tests, and upstream destination.
 Do not treat a backport or forward port as a change of project identity for
 the original branch.
 
+### Landing work on `xperl/main`
+
+`xperl/main` keeps a linear history because it is regularly rebased onto
+`blead`. Land a feature branch by rebasing it onto the current `xperl/main`
+and fast-forwarding. Do not create a merge commit. Land independent fixes
+first, so the feature series sits on top of them. Before rewriting a branch
+that someone has reviewed or validated, keep its tip on a `backup/` ref.
+
+A rebase gives every commit a new ID, so an earlier checkpoint no longer
+names the revision being landed. Compare the trees of the validated and the
+landed revisions. When they differ only in documentation, report that
+explicitly. Validate the landed revision again when code differs, and
+before declaring a large integration finished.
+
 ## Commit messages
 
 The reviewer has the diff. Supply the context and reasoning it cannot show.
