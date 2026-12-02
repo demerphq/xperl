@@ -9,10 +9,9 @@ records completed work.
 Goal: async support better in every way than Perl 5 plus any event
 framework. Fix traps in the runtime rather than documenting them.
 
-1. Tasks owned by an object ([design](async-owned-tasks.md)). Suspended
-   tasks no longer pin their call arguments. Next: weaken the frame's
-   references to its owner while it is suspended, and stop owned tasks when
-   the owner is destroyed.
+1. Owned tasks: optionally report, in debugging builds, owners kept alive
+   by references an owned task shares with other code
+   ([limits](async-owned-tasks.md#open-limits)).
 2. Exceptions thrown by signal handlers can be swallowed by an `eval`
    inside the scheduler or backend loading code that the handler happened
    to interrupt. Seen while diagnosing the cancel hang. Decide how handler
