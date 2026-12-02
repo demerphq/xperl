@@ -63,7 +63,7 @@ if ($^O eq 'VMS' || $^O eq 'MSWin32' || $^O eq 'cygwin' || $^O =~ /freebsd/ || $
 
 my ($in, $out, $st, $sigst, $buf, $pipe_buf_size, $pipe_buf_err);
 
-plan(tests => 13);
+plan(tests => 16);
 
 
 # make two handles that will always block
@@ -112,6 +112,18 @@ my $result = is($sigst, 'ok', 'read/close: sig handler close status');
 $result &= ok(!$st, 'read/close: read status');
 $result &= ok(!close($in), 'read/close: close status');
 diag($pipe_buf_err) if (not $result and $pipe_buf_err);
+
+# close while CRLF input awaits the byte after a trailing CR
+fresh_io;
+binmode($in, ':crlf') or die "binmode: $!";
+syswrite($out, chr utf8::unicode_to_native(0x0d)) == 1 or die "write: $!";
+$SIG{ALRM} = sub { $sigst = close($in) ? 'ok' : 'nok' };
+alarm(1);
+$st = read($in, $buf, 1);
+alarm(0);
+is($sigst, 'ok', 'CRLF read/close: a handler closes while CR awaits its successor');
+ok(!$st, 'CRLF read/close: the interrupted read returns no data');
+ok(!close($in), 'CRLF read/close: the handle is closed');
 
 # die during read
 

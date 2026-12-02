@@ -3085,7 +3085,8 @@ S_perlio_nbio_layer(pTHX_ PerlIO *f)
         capabilities |= PERLIO_NBIO_READ;
     if (flags & PERLIO_F_CANWRITE)
         capabilities |= PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
-    if (PerlIOBase(f)->tab == &PerlIO_perlio && (flags & PERLIO_F_RDBUF)) {
+    if ((PerlIOBase(f)->tab == &PerlIO_perlio
+         || PerlIOBase(f)->tab == &PerlIO_crlf) && (flags & PERLIO_F_RDBUF)) {
         PerlIOBuf *buffer = PerlIOSelf(f, PerlIOBuf);
         if (buffer->ptr < buffer->end)
             capabilities &= ~(PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH);
@@ -3138,7 +3139,8 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
                 }
             }
         }
-        if (!query && (tab == &PerlIO_unix || tab == &PerlIO_perlio))
+        if (!query && (tab == &PerlIO_unix || tab == &PerlIO_perlio
+                       || tab == &PerlIO_crlf))
             query = S_perlio_nbio_layer;
         if (!query) {
             SETERRNO(ENOSYS, 0);
@@ -5360,7 +5362,92 @@ PerlIOCrlf_unread(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
     }
 }
 
-/* XXXX This code assumes that buffer size >=2, but does not check it... */
+/* Preserve a trailing CR until its successor or EOF is available. Keep the
+ * allocation pointer fixed across downstream calls, which can run handlers.
+ */
+static IV
+S_perlio_crlf_fill(pTHX_ PerlIO *f)
+{
+    PerlIOBuf * const b = PerlIOSelf(f, PerlIOBuf);
+    PerlIOCrlf * const c = PerlIOSelf(f, PerlIOCrlf);
+    PerlIOl * const layer = PerlIOBase(f);
+    PerlIO *n = PerlIONext(f);
+    SSize_t avail;
+
+    if (!(layer->flags & PERLIO_F_CRLF)
+        || !(layer->flags & PERLIO_F_RDBUF)
+        || b->ptr + 1 != b->end || *b->ptr != NATIVE_0xd) {
+        IV code = PerlIOBuf_fill(aTHX_ f);
+        if (code != 0)
+            return code;
+        if (!PerlIOValid(f) || PerlIOBase(f) != layer
+            || !(layer->flags & PERLIO_F_CANREAD) || !b->buf) {
+            SETERRNO(EBADF, 0);
+            return -1;
+        }
+        /* A successful fill must expose data to an upper buffering layer.
+         * A CR by itself requires another downstream attempt first.
+         */
+        if (!(layer->flags & PERLIO_F_CRLF)
+            || b->ptr + 1 != b->end || *b->ptr != NATIVE_0xd)
+            return 0;
+    }
+    if (b->bufsiz < 2) {
+        SETERRNO(EINVAL, 0);
+        return -1;
+    }
+    b->posn += b->ptr - b->buf;
+    b->ptr = b->buf;
+    b->end = b->buf + 1;
+    *b->ptr = NATIVE_0xd;
+    c->nl = NULL;
+
+    if (!PerlIOValid(n))
+        avail = 0;
+    else if (PerlIO_fast_gets(n)) {
+        avail = PerlIO_get_cnt(n);
+        if (avail <= 0) {
+            avail = PerlIO_fill(n);
+            if (!PerlIOValid(f) || PerlIOBase(f) != layer
+                || !(layer->flags & PERLIO_F_CANREAD) || !b->buf) {
+                SETERRNO(EBADF, 0);
+                return -1;
+            }
+            if (avail == 0)
+                avail = PerlIO_get_cnt(n);
+            else if (!PerlIO_error(n) && PerlIO_eof(n))
+                avail = 0;
+        }
+        if (avail > 0) {
+            STDCHAR *ptr = PerlIO_get_ptr(n);
+            const SSize_t cnt = avail;
+            if (avail > (SSize_t)b->bufsiz - 1)
+                avail = b->bufsiz - 1;
+            Copy(ptr, b->buf + 1, avail, STDCHAR);
+            PerlIO_set_ptrcnt(n, ptr + avail, cnt - avail);
+        }
+    }
+    else {
+        avail = PerlIO_read(n, b->buf + 1, b->bufsiz - 1);
+        if (!PerlIOValid(f) || PerlIOBase(f) != layer
+            || !(layer->flags & PERLIO_F_CANREAD) || !b->buf) {
+            SETERRNO(EBADF, 0);
+            return -1;
+        }
+    }
+    if (avail < 0) {
+        if (!PerlIOWouldBlock(errno) || PerlIO_error(n)) {
+            layer->flags |= PERLIO_F_ERROR;
+            PerlIO_save_errno(f);
+        }
+        return -1;
+    }
+    if (avail == 0)
+        layer->flags |= PERLIO_F_EOF;
+    b->end += avail;
+    return 0;
+}
+
 SSize_t
 PerlIOCrlf_get_cnt(pTHX_ PerlIO *f)
 {
@@ -5375,7 +5462,6 @@ PerlIOCrlf_get_cnt(pTHX_ PerlIO *f)
             while (nl < b->end && *nl != NATIVE_0xd)
                 nl++;
             if (nl < b->end && *nl == NATIVE_0xd) {
-              test:
                 if (nl + 1 < b->end) {
                     if (nl[1] == NATIVE_0xa) {
                         *nl = '\n';
@@ -5403,27 +5489,11 @@ PerlIOCrlf_get_cnt(pTHX_ PerlIO *f)
                         return (nl - b->ptr);
                     }
                     else {
-                        int code;
-                        b->ptr++;       /* say we have read it as far as
-                                         * flush() is concerned */
-                        b->buf++;       /* Leave space in front of buffer */
-                        /* Note as we have moved buf up flush's
-                           posn += ptr-buf
-                           will naturally make posn point at CR
-                         */
-                        b->bufsiz--;    /* Buffer is thus smaller */
-                        code = PerlIO_fill(f);  /* Fetch some more */
-                        b->bufsiz++;    /* Restore size for next time */
-                        b->buf--;       /* Point at space */
-                        b->ptr = nl = b->buf;   /* Which is what we hand
-                                                 * off */
-                        *nl = NATIVE_0xd;      /* Fill in the CR */
-                        if (code == 0)
-                            goto test;  /* fill() call worked */
-                        /*
-                         * CR at EOF - just fall through
-                         */
-                        /* Should we clear EOF though ??? */
+                        if (!(PerlIOBase(f)->flags & PERLIO_F_EOF)) {
+                            c->nl = nl;
+                            return 0;
+                        }
+                        c->nl = NULL;
                     }
                 }
             }
@@ -5470,51 +5540,78 @@ PerlIOCrlf_set_ptrcnt(pTHX_ PerlIO *f, STDCHAR * ptr, SSize_t cnt)
 SSize_t
 PerlIOCrlf_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
 {
+    PerlIOBuf * const b = PerlIOSelf(f, PerlIOBuf);
+    PerlIOl * const layer = PerlIOBase(f);
+    const STDCHAR *buf = (const STDCHAR *)vbuf;
+    Size_t written = 0;
+
     if (!(PerlIOBase(f)->flags & PERLIO_F_CRLF))
         return PerlIOBuf_write(aTHX_ f, vbuf, count);
-    else {
-        PerlIOBuf * const b = PerlIOSelf(f, PerlIOBuf);
-        const STDCHAR *buf = (const STDCHAR *) vbuf;
-        const STDCHAR * const ebuf = buf + count;
-        if (!b->buf)
-            PerlIO_get_base(f);
-        if (!(PerlIOBase(f)->flags & PERLIO_F_CANWRITE))
-            return 0;
-        while (buf < ebuf) {
-            const STDCHAR * const eptr = b->buf + b->bufsiz;
-            PerlIOBase(f)->flags |= PERLIO_F_WRBUF;
-            while (buf < ebuf && b->ptr < eptr) {
-                if (*buf == '\n') {
-                    if ((b->ptr + 2) > eptr) {
-                        /*
-                         * Not room for both
-                         */
-                        PerlIO_flush(f);
-                        break;
-                    }
-                    else {
-                        *(b->ptr)++ = NATIVE_0xd;      /* CR */
-                        *(b->ptr)++ = NATIVE_0xa;      /* LF */
-                        buf++;
-                        if (PerlIOBase(f)->flags & PERLIO_F_LINEBUF) {
-                            PerlIO_flush(f);
-                            break;
-                        }
-                    }
-                }
-                else {
-                    *(b->ptr)++ = *buf++;
-                }
-                if (b->ptr >= eptr) {
-                    PerlIO_flush(f);
-                    break;
-                }
+    if (!b->buf)
+        PerlIO_get_base(f);
+    if (!(layer->flags & PERLIO_F_CANWRITE))
+        return 0;
+    if (b->bufsiz < 2) {
+        SETERRNO(EINVAL, 0);
+        return -1;
+    }
+    if (layer->flags & PERLIO_F_RDBUF) {
+        if (PerlIO_flush(f) != 0)
+            return -1;
+        if (!PerlIOValid(f) || PerlIOBase(f) != layer
+            || !(layer->flags & PERLIO_F_CANWRITE) || !b->buf) {
+            SETERRNO(EBADF, 0);
+            return -1;
+        }
+        if (PerlIONbioActive(f) && (layer->flags & PERLIO_F_RDBUF)) {
+            SETERRNO(EBUSY, 0);
+            return -1;
+        }
+    }
+    while (written < count) {
+        const bool newline = buf[written] == '\n';
+        const Size_t needed = newline ? 2 : 1;
+        if ((Size_t)(b->buf + b->bufsiz - b->ptr) < needed) {
+            if (PerlIO_flush(f) != 0)
+                goto failed;
+            goto flushed;
+        }
+        /* Accept the input newline only after buffering both output bytes.
+         * A short downstream write can then retain the LF for a flush retry.
+         */
+        layer->flags |= PERLIO_F_WRBUF;
+        if (newline) {
+            *b->ptr++ = NATIVE_0xd;
+            *b->ptr++ = NATIVE_0xa;
+        }
+        else
+            *b->ptr++ = buf[written];
+        written++;
+        if (b->ptr == b->buf + b->bufsiz
+            || (newline && (layer->flags & PERLIO_F_LINEBUF))) {
+            if (PerlIO_flush(f) != 0)
+                goto failed;
+          flushed:
+            if (!PerlIOValid(f) || PerlIOBase(f) != layer
+                || !(layer->flags & PERLIO_F_CANWRITE) || !b->buf) {
+                SETERRNO(EBADF, 0);
+                goto failed;
             }
         }
-        if (PerlIOBase(f)->flags & PERLIO_F_UNBUF)
-            PerlIO_flush(f);
-        return (buf - (STDCHAR *) vbuf);
     }
+    if (layer->flags & PERLIO_F_UNBUF) {
+        if (PerlIO_flush(f) != 0)
+            goto failed;
+        if (!PerlIOValid(f) || PerlIOBase(f) != layer
+            || !(layer->flags & PERLIO_F_CANWRITE) || !b->buf) {
+            SETERRNO(EBADF, 0);
+            goto failed;
+        }
+    }
+    return written;
+
+  failed:
+    return written ? (SSize_t)written : -1;
 }
 
 IV
@@ -5560,7 +5657,7 @@ PERLIO_FUNCS_DECL(PerlIO_crlf) = {
     .Tell = PerlIOBuf_tell,
     .Close = PerlIOBuf_close,
     .Flush = PerlIOCrlf_flush,
-    .Fill = PerlIOBuf_fill,
+    .Fill = S_perlio_crlf_fill,
     .Eof = PerlIOBase_eof,
     .Error = PerlIOBase_error,
     .Clearerr = PerlIOBase_clearerr,

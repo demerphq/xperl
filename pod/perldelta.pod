@@ -1547,6 +1547,11 @@ the input already accepted, so retries do not duplicate it. Temporary
 C<EAGAIN> and C<EWOULDBLOCK> conditions no longer leave these layers with a
 persistent error flag.
 
+C<:crlf> preserves expanded output across short writes and retains a
+trailing input CR until the next byte or EOF resolves it. The experimental
+native nonblocking interface supports this layer, including below a native
+UTF-8 encoding layer.
+
 =item *
 
 Recursive calls from C<defer> or C<finally> blocks could relocate the context
