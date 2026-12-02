@@ -12,6 +12,13 @@ perlio_nbio_register(bool enabled)
             enabled ? APItest_nbio_query : APItest_nbio_unsupported);
 
 void
+perlio_nbio_error_layer(InputStream stream)
+    CODE:
+        Perl_PerlIO_define_nbio_layer(aTHX_ &APItest_nbio_error, APItest_nbio_query);
+        if (!PerlIO_push(aTHX_ stream, &APItest_nbio_error, "r", NULL))
+            croak("Cannot push the error test layer");
+
+void
 perlio_nbio_text_layer(InputStream stream, bool short_reads = FALSE)
     CODE:
     {

@@ -4,7 +4,7 @@ use warnings;
 use Config;
 use Test::More;
 use XS::APItest ();
-use Errno qw(EAGAIN EWOULDBLOCK);
+use Errno qw(EAGAIN EWOULDBLOCK EIO);
 
 plan skip_all => 'requires nonblocking Unix pipes and PerlIO'
     unless $Config{useperlio} && $Config{d_fcntl} && $Config{d_pipe}
@@ -522,6 +522,16 @@ subtest 'scalar byte reads reset a reused destination representation' => sub {
     is(XS::APItest::perlio_nbio_read_sv($reader, 0)->{status}, PROGRESS,
         'a zero-length scalar read succeeds even after EOF');
 };
+
+{
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_nbio_error_layer($reader);
+    my $result = XS::APItest::perlio_nbio_read($reader, 1);
+    is($result->{status}, ERROR, 'a stream error takes precedence over simultaneous EOF');
+    is($result->{error}, EIO, 'the native result preserves the stream errno');
+    close $reader;
+    close $writer;
+}
 
 alarm 0;
 done_testing();
