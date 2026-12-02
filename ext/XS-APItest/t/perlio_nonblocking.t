@@ -16,6 +16,10 @@ sub would_block {
     return $_[0] == EAGAIN || $_[0] == EWOULDBLOCK;
 }
 
+my $cr = chr utf8::unicode_to_native(0x0d);
+my $lf = chr utf8::unicode_to_native(0x0a);
+my $crlf = $cr . $lf;
+
 sub pipes {
     pipe(my $reader, my $writer) or die "pipe: $!";
     binmode($reader, ':raw:perlio') or die "binmode reader: $!";
@@ -123,6 +127,45 @@ sub output_roundtrip {
 subtest 'byte buffering' => sub {
     my $input = join '', map { pack 'N', $_ } 0 .. 131071;
     output_roundtrip(':raw', $input, $input);
+};
+
+subtest 'CRLF output preserves expanded bytes' => sub {
+    for my $errno (EAGAIN, EWOULDBLOCK, EIO, 0) {
+        my $result = XS::APItest::perlio_flush_test($errno, 0, 0, 0, 1);
+        is($result->[0], 7, 'a failed flush reports accepted input bytes');
+        is($result->[1], $errno || EIO, 'a failed CRLF flush preserves errno');
+        is(!!$result->[2], !would_block($errno),
+            'only a permanent CRLF failure sets an error');
+        is($result->[3], "ab$cr", 'a short write splits an expanded newline');
+        is($result->[4], 0, 'a CRLF flush retry succeeds');
+        is($result->[5], "ab${crlf}cdef", 'a retry retains the LF without repeating CR');
+    }
+    my $input = "abc\n\r\ndef\r\0\xff" x 40000;
+    (my $expected = $input) =~ s/\n/$crlf/g;
+    output_roundtrip(':raw:crlf', $input, $expected);
+};
+
+subtest 'CRLF input waits for the byte after CR' => sub {
+    for my $tail ($lf, 'x', '') {
+        my ($reader, $writer) = pipes();
+        binmode($reader, ':crlf') or die "crlf reader: $!";
+        is(syswrite($writer, "prefix$cr"), 7, 'supply a trailing CR');
+        my ($count, $data, $errno, $error, $eof)
+            = XS::APItest::perlio_read($reader, 32);
+        is($data, 'prefix', 'return the available prefix before waiting');
+        ($count, $data, $errno, $error, $eof)
+            = XS::APItest::perlio_read($reader, 32);
+        ok($count <= 0 && would_block($errno), 'a trailing CR waits for input');
+        ok(!$error && !$eof, 'a pending CR sets neither error nor EOF');
+        syswrite($writer, $tail) == length($tail) or die "write tail: $!";
+        close($writer) or die "close writer: $!";
+        ($count, $data) = XS::APItest::perlio_read($reader, 32);
+        is($data, $tail eq $lf ? "\n" : "$cr$tail",
+            'resolve the CR using the next byte or EOF');
+        ($count, $data, $errno, $error, $eof)
+            = XS::APItest::perlio_read($reader, 32);
+        ok($count == 0 && $eof && !$error, 'EOF does not repeat the CR');
+    }
 };
 
 SKIP: {

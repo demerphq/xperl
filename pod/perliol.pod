@@ -722,8 +722,8 @@ PerlIOBuf's buffer.
 Returns 0 on success, -1 on failure.
 
 For a nonblocking descriptor, C<EAGAIN> and C<EWOULDBLOCK> indicate a
-temporary shortage of input or output capacity. The C<:unix>, C<:perlio>
-and C<:encoding> layers do not set a persistent error for that condition.
+temporary shortage of input or output capacity. The C<:unix>, C<:perlio>,
+C<:crlf> and C<:encoding> layers do not set a persistent error for that condition.
 A failed output C<Flush> retains the bytes not yet accepted downstream.
 Retry the flush after capacity becomes available, without resubmitting
 input the layer already accepted.
@@ -878,12 +878,19 @@ operation after the event. A layered read that must first flush output can
 request write readiness.
 
 The initial implementation supports nonblocking Unix pipes and stream
-sockets with audited C<:unix>, C<:perlio>, and native UTF-8 encoding layers.
+sockets with audited C<:unix>, C<:perlio>, C<:crlf>, and native UTF-8 encoding layers.
 It rejects terminals, regular files, datagrams, line buffering, unknown
 layers, and unaudited codecs. C<:utf8> alone is a flag, not an audited
 decoder. Both strict C<UTF-8> and permissive C<utf8> codecs retain their
 own decoding rules. The encoding layer rechecks the effective native
 encode/decode methods before using them.
+
+C<:crlf> retains a trailing CR across input waits and resolves it when the
+next byte or EOF arrives. Output counts refer to input bytes before newline
+expansion. An accepted newline owns both output bytes, even when downstream
+IO stops between CR and LF. With an encoding layer, place C<:crlf> below it,
+as in C<:crlf:encoding(UTF-8)>. A C<:crlf> layer carrying the UTF-8 flag is
+not supported by the native nonblocking API.
 
 A shared duplex buffer cannot switch to output while retaining unread
 input. Its write capability is withheld until the input buffer and any
