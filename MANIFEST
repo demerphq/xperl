@@ -2335,6 +2335,7 @@ cpan/JSON-PP/t/118_boolean_values.t			Test file related to JSON::PP
 cpan/JSON-PP/t/119_incr_parse_utf8.t			Test file related to JSON::PP
 cpan/JSON-PP/t/120_incr_parse_truncated.t		Test file related to JSON::PP
 cpan/JSON-PP/t/121_reentrant.t				JSON-PP
+cpan/JSON-PP/t/122_xs_compat.t				JSON::PP behaviour shared with Cpanel::JSON::XS
 cpan/JSON-PP/t/core_bools.t				Test file related to JSON::PP
 cpan/JSON-PP/t/gh_28_json_test_suite.t			Test file related to JSON::PP
 cpan/JSON-PP/t/gh_29_trailing_false_value.t		Test file related to JSON::PP

@@ -36,6 +36,9 @@ IO::Socket::SSL cpan/IO-Socket-SSL/t/plain_upgrade_downgrade.t 99a7cc12d72645b32
 IO::Socket::SSL cpan/IO-Socket-SSL/t/protocol_version.t 1ff126d51c4e45a96edefd342d0cca18fe16cb59
 IO::Socket::SSL cpan/IO-Socket-SSL/t/psk.t 72a459bb0b24f49bfa8581da1150175e3aa13c62
 IO::Socket::SSL cpan/IO-Socket-SSL/t/session_ticket.t ba4ed5900b80bad72d683581fbf074aecf8dc2d1
+JSON::PP cpan/JSON-PP/lib/JSON/PP.pm 0320f507505bfe298f93339970cb8688174ba48d
+JSON::PP cpan/JSON-PP/t/011_pc_expo.t 779af22be24de5f1a131d968e5b16516f50ed02f
+JSON::PP cpan/JSON-PP/t/122_xs_compat.t 4561635d6a8947355e6d3b4dc0f365c63b906fc2
 Locale::Maketext::Simple cpan/Locale-Maketext-Simple/lib/Locale/Maketext/Simple.pm 57ed38905791a17c150210cd6f42ead22a7707b6
 MIME::Base64 cpan/MIME-Base64/Base64.xs ad617fe2d01932c35b92defa26d40aba601a95a8
 MIME::Base64 cpan/MIME-Base64/lib/MIME/Base64.pm 18e38d197c7c83f96b24f48bef514e93908e6a82
