@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.05';
+our $VERSION = '0.06';
 my %handles;
 my $signal_guard;
 my $native_perlio;
@@ -321,14 +321,28 @@ async sub _ready ($state, $mask, $deadline, $operation) {
 }
 
 sub read ($class, $handle, $length, $timeout = undef) {
+    return _read_request($handle, $length, $timeout, 1);
+}
+
+sub read_bytes ($class, $handle, $length, $timeout = undef) {
+    return _read_request($handle, $length, $timeout, 0);
+}
+
+sub _text_mode ($handle, $output) {
+    my @layers = PerlIO::get_layers($handle, details => 1, output => $output);
+    return @layers && ($layers[-1] & PerlIO::F_UTF8()) ? 1 : 0;
+}
+
+sub _read_request ($handle, $length, $timeout, $characters) {
     die _error('read', 'The length must be a nonnegative integer')
         unless defined $length && $length =~ /\A[0-9]+\z/ && $length <= 0x7fffffff;
     my $perlio = _perlio_available();
-    return _read(_state($handle, SOCK_STREAM, $perlio),
-        0 + $length, _deadline($timeout), $perlio);
+    my $state = _state($handle, SOCK_STREAM, $perlio);
+    return _read($state, 0 + $length, _deadline($timeout), $perlio,
+        $characters && $perlio && _text_mode($handle, 0));
 }
 
-async sub _read ($state, $length, $deadline, $perlio = 0) {
+async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0) {
     _claim($state, 'reader', 'read');
     defer { delete $state->{reader} }
     return '' unless $length;
@@ -339,7 +353,9 @@ async sub _read ($state, $length, $deadline, $perlio = 0) {
         _check($state, 'read');
         if ($perlio) {
             my $result = _perlio_call('read', 0, sub {
-                return XPerl::IO::Worker::_perlio_read($state->{handle}, $size);
+                return $characters
+                    ? XPerl::IO::Worker::_perlio_read($state->{handle}, $size, 1)
+                    : XPerl::IO::Worker::_perlio_read($state->{handle}, $size);
             });
             # Deliver consumed input before surfacing a retained stream error
             # on the next read. The byte-string result cannot carry both.
@@ -359,17 +375,37 @@ async sub _read ($state, $length, $deadline, $perlio = 0) {
 }
 
 sub write ($class, $handle, $bytes, $timeout = undef) {
-    my $probe = 0;
-    my $perlio = _perlio_available();
-    return _write(_state($handle, SOCK_STREAM, $perlio), _bytes($bytes),
-        _deadline($timeout, \$probe), 0, $probe, $perlio);
+    return _write_request($handle, $bytes, $timeout, 0, 1);
 }
 
 sub write_all ($class, $handle, $bytes, $timeout = undef) {
+    return _write_request($handle, $bytes, $timeout, 1, 1);
+}
+
+sub write_bytes ($class, $handle, $bytes, $timeout = undef) {
+    return _write_request($handle, $bytes, $timeout, 0, 0);
+}
+
+sub write_all_bytes ($class, $handle, $bytes, $timeout = undef) {
+    return _write_request($handle, $bytes, $timeout, 1, 0);
+}
+
+sub _write_request ($handle, $bytes, $timeout, $all, $characters) {
     my $probe = 0;
     my $perlio = _perlio_available();
-    return _write(_state($handle, SOCK_STREAM, $perlio), _bytes($bytes),
-        _deadline($timeout, \$probe), 1, $probe, $perlio);
+    my $state = _state($handle, SOCK_STREAM, $perlio);
+    my $text = $characters && $perlio && _text_mode($handle, 1);
+    if ($text) {
+        die _error('write', 'The payload must be a defined string')
+            unless defined $bytes && !ref($bytes);
+        utf8::upgrade($bytes);
+        utf8::encode($bytes);
+    }
+    else {
+        $bytes = _bytes($bytes);
+    }
+    return _write($state, $bytes, _deadline($timeout, \$probe),
+        $all, $probe, $perlio, $text);
 }
 
 sub _perlio_call ($operation, $progress, $attempt) {
@@ -565,10 +601,11 @@ sub _write_once ($state, $bytes, $offset) {
     return ($count, defined $count ? 0 : _errno());
 }
 
-async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0) {
+async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0) {
     _claim($state, 'writer', 'write');
     defer { delete $state->{writer} }
     my $offset = 0;
+    my $progress = 0;
     my $length = length($bytes);
     my $remaining = _WRITE_BURST;
     while ($offset < $length) {
@@ -578,26 +615,29 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0) {
         # outside the low-level write helper used by TLS. Zero-time calls
         # keep their immediate probe semantics.
         if (!$remaining && !$probe) {
-            die _timeout_error('write', $offset)
+            die _timeout_error('write', $progress)
                 if defined $deadline && XPerl::Task::_now() >= $deadline;
             cede;
-            die _timeout_error('write', $offset)
+            die _timeout_error('write', $progress)
                 if defined $deadline && XPerl::Task::_now() >= $deadline;
             $remaining = _WRITE_BURST;
         }
-        _check($state, 'write', $offset);
+        _check($state, 'write', $progress);
         --$remaining;
         if ($perlio) {
-            my $result = _perlio_call('write', $offset, sub {
-                return XPerl::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset);
+            my $result = _perlio_call('write', $progress, sub {
+                return $characters
+                    ? XPerl::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset, 1)
+                    : XPerl::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset);
             });
             $offset += $result->{transferred};
-            _perlio_failure($result, 'write', $offset);
+            $progress += $characters ? $result->{characters} : $result->{transferred};
+            _perlio_failure($result, 'write', $progress);
             if ($result->{transferred}) {
                 last unless $all;
                 next;
             }
-            _perlio_wait($state, $result, $deadline, 'write', $offset);
+            _perlio_wait($state, $result, $deadline, 'write', $progress);
             $remaining = _WRITE_BURST;
             next;
         }
@@ -605,6 +645,7 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0) {
         if (defined $count) {
             die _error('write', 'Write made no progress', 0, $offset) unless $count;
             $offset += $count;
+            $progress = $offset;
             return $offset unless $all;
             next;
         }
@@ -614,8 +655,8 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0) {
         _wait($state, XPerl::Task::_WRITE(), $deadline, 'write', $offset);
         $remaining = _WRITE_BURST;
     }
-    _drain_perlio($state, $deadline, 'write', $offset) if $perlio && $offset;
-    return $offset;
+    _drain_perlio($state, $deadline, 'write', $progress) if $perlio && $offset;
+    return $progress;
 }
 
 sub accept ($class, $handle, $timeout = undef) {
@@ -717,11 +758,17 @@ buffered input is consumed before waiting for descriptor readiness. Unknown
 layers, C<:stdio>, C<:utf8> alone and unaudited codecs are rejected.
 The effective stack is checked again on every native attempt.
 
-Arguments, results, lengths and progress counts remain byte-oriented.
-An encoding stack uses internal UTF-8 bytes, independently of its external
-encoding. Encode character strings with C<Encode::encode('UTF-8', $text)>
-before writing, and decode returned bytes after collecting a complete text
-unit. Reads may split internal UTF-8 sequences between results.
+The default operations follow the handle's string semantics. An encoding
+handle accepts and returns Perl character strings; lengths and progress
+counts measure characters. Pass text directly to C<write> or C<write_all>
+and use returned text directly, without caller-side encoding or decoding.
+Binary handles accept and return byte strings and count bytes.
+
+C<read_bytes>, C<write_bytes> and C<write_all_bytes> expose the native byte
+representation for protocol adapters. With an encoding layer those bytes
+are PerlIO's internal UTF-8 representation. Explicit byte reads can split
+a character. Do not mix byte and text access inside an unfinished unit;
+text input diagnoses invalid internal UTF-8 and retains it for byte recovery.
 
 C<:crlf> translates newlines while preserving a trailing CR across input
 waits. Write counts measure input bytes before newline expansion. To combine
@@ -778,26 +825,28 @@ immediate progress without waiting.
 
 =item read($handle, $length, $timeout = undef)
 
-Read at most C<$length> bytes. Return a byte string, or an empty string at
-EOF. A zero length returns an empty string without consuming input.
+Read at most C<$length> characters from a text handle, or bytes from a
+binary handle. Return a Perl string, or an empty string at EOF. Text reads
+retain incomplete input in the layer and never return half a character.
+A zero length returns an empty string without consuming input.
 The length must be an integer from zero through 2147483647.
 Reads use bounded buffers. A result can be shorter than requested even
 when more input is available. Keep reading to collect a larger message.
 
 =item write($handle, $bytes, $timeout = undef)
 
-Accept one input prefix and return its byte count after draining pending
-output. With buffering, accepted input may exceed the bytes already sent
+Accept one input prefix and return its character or byte count after
+draining pending output. With buffering, accepted input may exceed the bytes already sent
 when a timeout or permanent error occurs.
-The result may be less than the payload length. A short encoded write can
-end inside an internal UTF-8 character, retaining that prefix until later
-input completes it. An empty payload returns zero without flushing.
-Characters outside the byte range are rejected.
+The result may be less than the payload length. Text input is accepted at
+character boundaries so a caller can resume using C<substr($text, $count)>.
+An empty payload returns zero without flushing. Binary handles reject
+characters outside the byte range.
 
 =item write_all($handle, $bytes, $timeout = undef)
 
-Write the entire payload and return its byte length. Partial writes retain
-the remaining suffix and wait for space as necessary. Only one writer may
+Write the entire payload and return its character or byte length. Partial
+writes retain the remaining suffix and wait for space as necessary. Only one writer may
 be active per handle, so another task cannot interleave its output through
 this API. Awaiting writes provides backpressure without an internal queue
 of arbitrarily buffered output.
@@ -809,6 +858,20 @@ Long writes periodically let other tasks run even when the peer keeps
 accepting data. Repeated interrupted writes also let other tasks run.
 The original deadline applies across these suspensions. A zero timeout
 requests immediate progress and skips these voluntary suspensions.
+
+=item read_bytes($handle, $length, $timeout = undef)
+
+=item write_bytes($handle, $bytes, $timeout = undef)
+
+=item write_all_bytes($handle, $bytes, $timeout = undef)
+
+Use the corresponding operation with native byte strings, byte lengths and
+byte progress counts even on encoding handles. These methods preserve the
+low-level representation used by framing adapters. An explicit byte write
+may supply an incomplete UTF-8 prefix, retained by the encoding layer until
+later byte input completes it or finish applies its final-input policy.
+These operations preserve the layer stack; they do not bypass it with
+descriptor IO.
 
 =item flush($handle, $timeout = undef)
 

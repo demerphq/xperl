@@ -50,16 +50,16 @@ sub tcp_pair () {
 
 {
     my ($reader, $writer) = endpoints();
-    is(run(XPerl::IO->write_all($writer, 'abc')), 3, 'a byte stream accepts output');
+    is(run(XPerl::IO->write_all_bytes($writer, 'abc')), 3, 'a byte stream accepts output');
     is(run(XPerl::IO->finish($writer)), undef, 'finish drains output without closing');
     is(run(XPerl::IO->finish($writer)), undef, 'finish is idempotent');
     ok(defined fileno($writer), 'a finished descriptor remains open');
-    my $ok = eval { run(XPerl::IO->write($writer, 'x')); 1 };
+    my $ok = eval { run(XPerl::IO->write_bytes($writer, 'x')); 1 };
     ok(!$ok && XPerl::IO::_details(${^ERROR_OBJ})->{errno} == EBUSY,
         'finished output rejects new input');
-    is(run(XPerl::IO->read($reader, 3, 0)), 'abc', 'finish preserves the accepted bytes');
+    is(run(XPerl::IO->read_bytes($reader, 3, 0)), 'abc', 'finish preserves the accepted bytes');
     is(run(XPerl::IO->close($writer)), 1, 'graceful close completes after finish');
-    is(run(XPerl::IO->read($reader, 1, 0)), '', 'graceful close delivers EOF');
+    is(run(XPerl::IO->read_bytes($reader, 1, 0)), '', 'graceful close delivers EOF');
     is(run(XPerl::IO->close($reader)), 1, 'a read-only handle needs no output finalization');
 }
 
@@ -68,7 +68,7 @@ for my $operation ('finish', 'close') {
         my ($reader, $writer) = endpoints();
         my $filled = fill($writer);
         binmode($writer, ':encoding(UTF-8)') or die $!;
-        is(run(XPerl::IO->write_all($writer, "\xe2", 0)), 1,
+        is(run(XPerl::IO->write_all_bytes($writer, "\xe2", 0)), 1,
             "$operation/$ending: flush retains an incomplete internal UTF-8 prefix");
         my $oracle = "\xe2";
         Encode::_utf8_on($oracle);
@@ -94,18 +94,18 @@ for my $operation ('finish', 'close') {
             ok(defined fileno($writer), "$operation/$ending: the handle remains open");
             is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0,
                 "$operation/$ending: readiness registration is released");
-            $ok = eval { await XPerl::IO->write($writer, 'x', 0); 1 };
+            $ok = eval { await XPerl::IO->write_bytes($writer, 'x', 0); 1 };
             ok(!$ok && XPerl::IO::_details(${^ERROR_OBJ})->{errno} == EBUSY,
                 "$operation/$ending: finalization cannot be undone by another write");
             my $close = XPerl::IO->close($writer, 5);
             await XPerl::Task->delay(0);
             is($close->state, 'waiting', 'a resumed close waits before closing the descriptor');
-            $ok = eval { await XPerl::IO->read($writer, 1, 0); 1 };
+            $ok = eval { await XPerl::IO->read_bytes($writer, 1, 0); 1 };
             ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
                 'a pending close owns both directions');
             my $receive = (async sub () {
                 my $bytes = '';
-                while (length(my $part = await XPerl::IO->read($reader, 4096, 5))) {
+                while (length(my $part = await XPerl::IO->read_bytes($reader, 4096, 5))) {
                     $bytes .= $part;
                 }
                 return $bytes;
@@ -129,9 +129,9 @@ for my $operation ('finish', 'close') {
     my ($reader, $writer) = endpoints();
     local $PerlIO::encoding::fallback = 0;
     binmode($writer, ':encoding(UTF-8)') or die $!;
-    is(run(XPerl::IO->write_all($writer, "\xe2")), 1, 'zero fallback captures partial input');
+    is(run(XPerl::IO->write_all_bytes($writer, "\xe2")), 1, 'zero fallback captures partial input');
     is(run(XPerl::IO->close($writer)), 1, 'zero CHECK still consumes finalized input');
-    is(run(XPerl::IO->read($reader, 16, 0)), "\xef\xbf\xbd",
+    is(run(XPerl::IO->read_bytes($reader, 16, 0)), "\xef\xbf\xbd",
         'zero fallback emits the replacement character');
     XPerl::IO->close_now($reader);
 }
@@ -140,7 +140,7 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
     my ($reader, $writer) = endpoints();
     local $PerlIO::encoding::fallback = $fallback;
     binmode($writer, ':encoding(UTF-8)') or die $!;
-    run(XPerl::IO->write_all($writer, "\xe2"));
+    run(XPerl::IO->write_all_bytes($writer, "\xe2"));
     my $ok = eval { run(XPerl::IO->close($writer)); 1 };
     ok(!$ok, 'a rejecting final-input policy fails graceful close');
     ok(defined fileno($writer), 'a final-input error leaves the descriptor open');
@@ -155,16 +155,16 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
     binmode($reader, ':encoding(UTF-8)') or die $!;
     syswrite($writer, "\xe2") == 1 or die $!;
     close($writer);
-    is(run(XPerl::IO->read($reader, 16)), "\xef\xbf\xbd",
+    is(run(XPerl::IO->read_bytes($reader, 16)), "\xef\xbf\xbd",
         'zero CHECK also consumes incomplete input finalized at EOF');
-    is(run(XPerl::IO->read($reader, 16)), '', 'EOF follows zero-CHECK input finalization');
+    is(run(XPerl::IO->read_bytes($reader, 16)), '', 'EOF follows zero-CHECK input finalization');
     XPerl::IO->close_now($reader);
 }
 
 {
     my ($reader, $writer) = endpoints();
     my $root = async sub () {
-        my $read = XPerl::IO->read($reader, 1);
+        my $read = XPerl::IO->read_bytes($reader, 1);
         await XPerl::Task->delay(0);
         my $ok = eval { await XPerl::IO->close($reader, 0); 1 };
         ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
@@ -179,7 +179,7 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
 {
     my ($reader, $writer) = endpoints();
     binmode($writer, ':encoding(UTF-8)') or die $!;
-    run(XPerl::IO->write_all($writer, "\xe2"));
+    run(XPerl::IO->write_all_bytes($writer, "\xe2"));
     my $ok;
     {
         local $SIG{__WARN__} = sub { XPerl::IO->close_now($writer) };
@@ -194,7 +194,7 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
 {
     my ($reader, $writer) = endpoints();
     binmode($writer, ':encoding(UTF-8)') or die $!;
-    run(XPerl::IO->write_all($writer, "\xe2"));
+    run(XPerl::IO->write_all_bytes($writer, "\xe2"));
     my $reason = bless {}, 'FinishWarningFailure';
     my ($ok, $failure);
     {
@@ -209,9 +209,9 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
             'a codec exception releases ownership so finish can resume');
     }
     is(run(XPerl::IO->close($writer)), 1, 'a retried finalization can be closed');
-    my $bytes = run(XPerl::IO->read($reader, 64, 0));
+    my $bytes = run(XPerl::IO->read_bytes($reader, 64, 0));
     ok(length($bytes) > 0, 'the retried finalization emits its fallback');
-    is(run(XPerl::IO->read($reader, 64, 0)), '', 'the fallback is not repeated');
+    is(run(XPerl::IO->read_bytes($reader, 64, 0)), '', 'the fallback is not repeated');
     XPerl::IO->close_now($reader);
 }
 
@@ -232,9 +232,9 @@ SKIP: {
         ok(defined fileno($writer), 'rejected linger leaves the handle open');
         is(getsockopt($writer, SOL_SOCKET, SO_LINGER), $policy,
             'graceful close does not rewrite socket linger policy');
-        is(run(XPerl::IO->write_all($writer, 'ok', 1)), 2,
+        is(run(XPerl::IO->write_all_bytes($writer, 'ok', 1)), 2,
             'a preflight rejection leaves output writable');
-        is(run(XPerl::IO->read($reader, 2, 1)), 'ok', 'preflight rejection consumes no output');
+        is(run(XPerl::IO->read_bytes($reader, 2, 1)), 'ok', 'preflight rejection consumes no output');
         setsockopt($writer, SOL_SOCKET, SO_LINGER, pack('ii', 0, 0)) or die $!;
         is(run(XPerl::IO->close($writer, 1)), 1,
             'close can be requested again after the caller disables linger');
@@ -245,7 +245,7 @@ SKIP: {
         my ($reader, $writer) = tcp_pair();
         my $filled = fill($writer);
         binmode($writer, ':encoding(UTF-8)') or die $!;
-        run(XPerl::IO->write_all($writer, "\xe2", 0));
+        run(XPerl::IO->write_all_bytes($writer, "\xe2", 0));
         my $oracle = "\xe2";
         Encode::_utf8_on($oracle);
         my $expected;
@@ -260,7 +260,7 @@ SKIP: {
             await XPerl::Task->delay(0);
             my $receive = (async sub () {
                 my $bytes = '';
-                while (length(my $part = await XPerl::IO->read($reader, 4096, 5))) {
+                while (length(my $part = await XPerl::IO->read_bytes($reader, 4096, 5))) {
                     $bytes .= $part;
                 }
                 return $bytes;
@@ -269,7 +269,7 @@ SKIP: {
             ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
                 'linger changed by a codec callback is rechecked before descriptor close');
             ok(defined fileno($writer), 'a late linger rejection leaves the descriptor open');
-            $ok = eval { await XPerl::IO->write($writer, 'x', 0); 1 };
+            $ok = eval { await XPerl::IO->write_bytes($writer, 'x', 0); 1 };
             ok(!$ok && XPerl::IO::_details(${^ERROR_OBJ})->{errno} == EBUSY,
                 'a late rejection preserves irreversible finalization');
             setsockopt($writer, SOL_SOCKET, SO_LINGER, pack('ii', 0, 0)) or die $!;

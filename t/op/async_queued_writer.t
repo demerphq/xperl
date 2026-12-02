@@ -153,10 +153,10 @@ sub pipe_pair () {
 
 {
     my ($input, $output) = pipe_pair();
-    my $original = \&XPerl::IO::write_all;
+    my $original = \&XPerl::IO::write_all_bytes;
     my ($owned_write, $injected);
     no warnings 'redefine';
-    local *XPerl::IO::write_all = sub (@args) {
+    local *XPerl::IO::write_all_bytes = sub (@args) {
         my $task = $original->(@args);
         unless ($injected++) {
             $owned_write = $task;

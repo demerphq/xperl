@@ -322,7 +322,7 @@ _perlio_supported(SV *handle)
     RETVAL
 
 SV *
-_perlio_read(InputStream stream, UV limit)
+_perlio_read(InputStream stream, UV limit, bool characters = FALSE)
   CODE:
 #ifdef USE_PERLIO
     PerlIO_nbio_result result;
@@ -331,21 +331,26 @@ _perlio_read(InputStream stream, UV limit)
     if (limit > PERLIO_NBIO_MAX)
         limit = PERLIO_NBIO_MAX;
     buffer = sv_2mortal(newSV(limit + 1));
-    SvPOK_on(buffer);
-    status = PerlIO_nbio_read(stream, SvPVX(buffer), limit, &result);
-    SvCUR_set(buffer, result.transferred);
-    *SvEND(buffer) = '\0';
+    if (characters)
+        status = PerlIO_nbio_read_sv(stream, buffer, limit, &result);
+    else {
+        SvPOK_on(buffer);
+        status = PerlIO_nbio_read(stream, SvPVX(buffer), limit, &result);
+        SvCUR_set(buffer, result.transferred);
+        *SvEND(buffer) = '\0';
+    }
     RETVAL = worker_perlio_result(aTHX_ status, &result, buffer);
 #else
     PERL_UNUSED_ARG(stream);
     PERL_UNUSED_ARG(limit);
+    PERL_UNUSED_ARG(characters);
     XSRETURN_UNDEF;
 #endif
   OUTPUT:
     RETVAL
 
 SV *
-_perlio_write(OutputStream stream, SV *payload, UV offset)
+_perlio_write(OutputStream stream, SV *payload, UV offset, bool characters = FALSE)
   CODE:
 #ifdef USE_PERLIO
     STRLEN length;
@@ -355,12 +360,25 @@ _perlio_write(OutputStream stream, SV *payload, UV offset)
     int status;
     if (offset > length)
         XSRETURN_UNDEF;
-    status = PerlIO_nbio_write(stream, bytes + offset, length - offset, &result);
+    Size_t count = length - offset;
+    if (characters) {
+        const char *p = bytes + offset;
+        const char *end = p + (count > PERLIO_NBIO_MAX ? PERLIO_NBIO_MAX : count);
+        while (p < end && UTF8SKIP(p) <= (Size_t)(end - p))
+            p += UTF8SKIP(p);
+        count = p - (bytes + offset);
+    }
+    status = PerlIO_nbio_write(stream, bytes + offset, count, &result);
     RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+    if (characters)
+        (void)hv_stores((HV *)SvRV(RETVAL), "characters",
+            newSVuv(utf8_length((const U8 *)bytes + offset,
+                               (const U8 *)bytes + offset + result.transferred)));
 #else
     PERL_UNUSED_ARG(stream);
     PERL_UNUSED_ARG(payload);
     PERL_UNUSED_ARG(offset);
+    PERL_UNUSED_ARG(characters);
     XSRETURN_UNDEF;
 #endif
   OUTPUT:
