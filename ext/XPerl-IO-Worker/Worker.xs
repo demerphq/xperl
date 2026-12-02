@@ -367,6 +367,54 @@ _perlio_write(OutputStream stream, SV *payload, UV offset)
     RETVAL
 
 SV *
+_perlio_close_check(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    PerlIO_nbio_result result;
+    int status = PERLIO_NBIO_UNSUPPORTED;
+    Zero(&result, 1, PerlIO_nbio_result);
+    result.fd = -1;
+    result.error = ENOSYS;
+#if defined(HAS_SOCKET) && defined(SO_LINGER)
+    PerlIO *stream = io ? IoIFP(io) : NULL;
+    int fd = PerlIO_fileno(stream);
+    struct linger option;
+    Sock_size_t length = sizeof(option);
+    if (fd < 0) {
+        status = PERLIO_NBIO_ERROR;
+        result.error = EBADF;
+    }
+    else if (PerlSock_getsockopt(fd, SOL_SOCKET, SO_LINGER,
+                                (char *)&option, &length) < 0) {
+        status = PERLIO_NBIO_ERROR;
+        result.error = errno;
+    }
+    else if ((Size_t)length != sizeof(option)) {
+        status = PERLIO_NBIO_ERROR;
+        result.error = EIO;
+    }
+    else if (option.l_onoff && option.l_linger != 0) {
+#ifdef EOPNOTSUPP
+        result.error = EOPNOTSUPP;
+#endif
+    }
+    else {
+        status = PERLIO_NBIO_DONE;
+        result.error = 0;
+    }
+#else
+    PERL_UNUSED_VAR(io);
+#endif
+    RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+#else
+    PERL_UNUSED_ARG(handle);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
 _perlio_finish(SV *handle)
   CODE:
 #ifdef USE_PERLIO

@@ -1205,6 +1205,11 @@ cancelled output wait leaves the descriptor open for resumption.
 Starting finalization prevents new native
 writes; the final descriptor close remains synchronous.
 
+C<XPerl::IO-E<gt>close> rejects an enabled nonzero C<SO_LINGER>
+interval before finalization and rechecks it before closing. Rejection
+leaves the descriptor open and preserves its socket options, avoiding a
+configured network wait inside the final synchronous close.
+
 The experimental C<Perl_parse_nv> API converts a bounded numeric string and
 returns classification and range flags without warning.  Typed companions
 convert directly to C<float>, C<double>, C<long double>, or binary128 where

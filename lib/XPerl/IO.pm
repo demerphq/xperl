@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.03';
+our $VERSION = '0.04';
 my %handles;
 my $signal_guard;
 my $native_perlio;
@@ -441,10 +441,17 @@ sub close ($class, $handle, $timeout = undef) {
     return _close_async(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
 }
 
+sub _check_close ($state) {
+    return unless $state->{socket};
+    my $result = XPerl::IO::Worker::_perlio_close_check($state->{handle});
+    _perlio_failure($result, 'close', 0);
+}
+
 async sub _close_async ($state, $deadline) {
     _check($state, 'close');
     die _error('close', 'An I/O operation is active')
         if $state->{reader} || $state->{writer} || $state->{closing};
+    _check_close($state);
     $state->{closing} = $state->{reader} = $state->{writer} = 1;
     defer {
         delete $state->{closing};
@@ -452,6 +459,7 @@ async sub _close_async ($state, $deadline) {
         delete $state->{writer};
     }
     _finish_perlio($state, $deadline, 'close');
+    _check_close($state);
     my $closed = _close_state($state);
     die _os_error('close', _errno()) unless $closed;
     return 1;
@@ -841,7 +849,14 @@ finalization and report failure while closing the descriptor.
 Only finalization and output draining are resumable. The final descriptor
 close is an ordinary synchronous system operation. Its errors propagate,
 and timeout or cancellation cannot undo a descriptor close already begun.
-Socket linger settings and platform close behavior still apply.
+An enabled nonzero C<SO_LINGER> interval is rejected through the unsupported
+operation diagnostic before finalization and checked again before close.
+It could make the descriptor close wait for network progress. The setting
+is left unchanged. The caller can disable linger and request close again.
+A late rejection can follow completed finalization, so output may already
+be finished even though the descriptor remains open. Zero-time linger is
+preserved, including its platform-specific abort behavior. Aliases must not
+change socket options while close is pending.
 
 =item accept($listener, $timeout = undef)
 
