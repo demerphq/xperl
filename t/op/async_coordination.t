@@ -88,10 +88,10 @@ my $main = async sub () {
     is(await XPerl::IO->read($server, 1, 2), '', 'the peer observes EOF after the half-close');
     is(await XPerl::IO->write_all($server, 'reply', 2), 5, 'the reverse direction remains writable');
     is(await XPerl::IO->read($client, 5, 2), 'reply', 'the half-closed endpoint receives a response');
-    XPerl::IO->close($server);
+    XPerl::IO->close_now($server);
     is(await XPerl::IO->read($client, 1, 2), '', 'final peer close ends the reverse direction');
-    XPerl::IO->close($client);
-    XPerl::IO->close($listener);
+    XPerl::IO->close_now($client);
+    XPerl::IO->close_now($listener);
     return 'finished';
 };
 
@@ -131,14 +131,14 @@ SKIP: {
         })->();
         my $observer = (async sub () { return await $ended })->();
         await $reading;
-        XPerl::IO->close($writer);
+        XPerl::IO->close_now($writer);
         my $ok = eval { await $request; 1 };
         my $caught = ${^ERROR_OBJ} // $@;
         ok(!$ok, 'peer disconnect fails its request');
         like("$caught", qr/peer disconnected/, 'asynchronous cleanup preserves the disconnect failure');
         is(refaddr($caught), refaddr($original_failure), 'disconnect cleanup preserves its canonical exception');
         is(await $observer, 1, 'end notification follows asynchronous child cleanup after disconnect');
-        XPerl::IO->close($reader);
+        XPerl::IO->close_now($reader);
         return $cleaned;
     };
     ok(run($main->()), 'peer disconnect does not force premature run termination');

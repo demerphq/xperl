@@ -100,7 +100,7 @@ sub exercise ($mode, $length = 2 * 1024 * 1024) {
     ok($received eq substr($payload, 0, length($received)), "$mode: exact bytes reach the peer");
     is(scalar @delays, 0, "$mode: no scheduling timer is created");
     ok(!XPerl::IO::_state($writer)->{writer}, "$mode: the writer claim is released");
-    XPerl::IO->close($_) for ($reader, $writer);
+    XPerl::IO->close_now($_) for ($reader, $writer);
     return {value => $value, exception => $exception, observed => $observed,
         transferred => length($received), calls => $calls,
         claimed => $claimed, contender_error => $contender_error,

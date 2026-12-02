@@ -16,7 +16,7 @@ use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.02';
+our $VERSION = '0.03';
 my %handles;
 my $signal_guard;
 my $native_perlio;
@@ -240,6 +240,8 @@ sub _forget ($state) {
 }
 
 sub _check ($state, $operation, $transferred = 0, $tls = 0) {
+    die _error($operation, 'The handle is closing', 0, $transferred)
+        if $state->{closing} && $operation ne 'close';
     die _error($operation, 'The socket belongs to its TLS connection', 0, $transferred)
         if $state->{tls} && !$tls;
     my $fd = fileno($state->{handle});
@@ -406,6 +408,53 @@ async sub _flush ($state, $deadline) {
     defer { delete $state->{writer} }
     _drain_perlio($state, $deadline, 'flush', 0);
     return undef;
+}
+
+sub finish ($class, $handle, $timeout = undef) {
+    die _error('finish', 'Nonblocking PerlIO support is unavailable')
+        unless _perlio_available();
+    return _finish(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
+}
+
+async sub _finish ($state, $deadline) {
+    _claim($state, 'writer', 'finish');
+    defer { delete $state->{writer} }
+    _finish_perlio($state, $deadline, 'finish');
+    return undef;
+}
+
+sub _finish_perlio ($state, $deadline, $operation) {
+    while (1) {
+        _check($state, $operation);
+        my $result = _perlio_call($operation, 0, sub {
+            return XPerl::IO::Worker::_perlio_finish($state->{handle});
+        });
+        return if $result->{status} == _NBIO_DONE;
+        _perlio_failure($result, $operation, 0);
+        _perlio_wait($state, $result, $deadline, $operation);
+    }
+}
+
+sub close ($class, $handle, $timeout = undef) {
+    die _error('close', 'Nonblocking PerlIO support is unavailable')
+        unless _perlio_available();
+    return _close_async(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
+}
+
+async sub _close_async ($state, $deadline) {
+    _check($state, 'close');
+    die _error('close', 'An I/O operation is active')
+        if $state->{reader} || $state->{writer} || $state->{closing};
+    $state->{closing} = $state->{reader} = $state->{writer} = 1;
+    defer {
+        delete $state->{closing};
+        delete $state->{reader};
+        delete $state->{writer};
+    }
+    _finish_perlio($state, $deadline, 'close');
+    my $closed = _close_state($state);
+    die _os_error('close', _errno()) unless $closed;
+    return 1;
 }
 
 sub _drain_perlio ($state, $deadline, $operation, $progress) {
@@ -611,7 +660,7 @@ async sub _connect ($state, $address, $deadline) {
     return 1;
 }
 
-sub close ($class, $handle) {
+sub close_now ($class, $handle) {
     # A rejected layer change must not prevent closing the original handle.
     return _close_state(_state($handle, SOCK_STREAM, undef));
 }
@@ -641,7 +690,7 @@ XPerl::IO - experimental task-based byte I/O for stream sockets and pipes
         while (length(my $bytes = await XPerl::IO->read($socket, 8192))) {
             await XPerl::IO->write_all($socket, $bytes);
         }
-        XPerl::IO->close($socket);
+        await XPerl::IO->close($socket);
     }
 
     run(echo($connected_socket));
@@ -694,7 +743,7 @@ operation. Nonblocking mode is enabled when requesting an operation and
 is left enabled. This affects aliases of the same underlying descriptor.
 The caller remains responsible for closing the handle.
 
-Use C<XPerl::IO-E<gt>close> while operations are pending. Do not close,
+Use C<XPerl::IO-E<gt>close_now> while operations are pending. Do not close,
 reopen, reconfigure or replace the handle through an alias during an
 operation. Descriptor and file-identity checks detect many such changes,
 but are not a portable handle-generation mechanism. The native backend
@@ -706,7 +755,7 @@ can finish the operation first.
 
 =head1 OPERATIONS
 
-These class methods return tasks except for C<close>. An optional timeout
+These class methods return tasks except for C<close_now>. An optional timeout
 is expressed in seconds and may be fractional. Omit it, or pass undef, to
 wait indefinitely. A timeout uses one deadline established when the
 operation is requested, throughout the operation. A zero timeout permits
@@ -758,6 +807,42 @@ without the native adapter reject this operation.
 An incomplete internal UTF-8 prefix can remain after a successful flush.
 Supply the rest of that character before closing the stream.
 
+=item finish($handle, $timeout = undef)
+
+Finalize and drain output, then return undef while leaving the descriptor
+open. Every output layer must explicitly support finish. Native UTF-8
+encoding layers apply their configured fallback to incomplete internal
+input. A rejecting policy fails rather than silently dropping the prefix.
+Read-only handles have no output to finalize.
+
+Finish owns the writer direction. Once native finalization begins, further
+nonempty native writes fail even if finish times out or is cancelled. Retry
+C<finish> or C<close>, or abandon the stream with C<close_now>. Completed
+layers and their final output are not repeated. Finishing an already finished
+open stream succeeds without producing more output. Finish does not perform
+socket shutdown or end the reader direction.
+Do not append output through synchronous routines or descriptor aliases
+after starting finish. The descriptor remains physically open.
+
+=item close($handle, $timeout = undef)
+
+Finalize and drain output with C<finish>, then close the handle and return
+true. The task requires both reader and writer directions to be idle and
+owns both until it ends. Other consuming operations cannot start while it
+is waiting. The native adapter is required.
+
+Timeout or cancellation while waiting for output releases both claims and
+leaves the handle open. Finalization cannot be undone, so resume with another
+C<close> or C<finish>; new nonempty writes remain prohibited. A codec
+failure also leaves the handle open unless a user callback closed it.
+Synchronous C<close_now> can explicitly abandon retained input after failed
+finalization and report failure while closing the descriptor.
+
+Only finalization and output draining are resumable. The final descriptor
+close is an ordinary synchronous system operation. Its errors propagate,
+and timeout or cancellation cannot undo a descriptor close already begun.
+Socket linger settings and platform close behavior still apply.
+
 =item accept($listener, $timeout = undef)
 
 Accept a connection and return its nonblocking socket handle. This occupies
@@ -770,10 +855,10 @@ The socket error status is checked after readiness. Hostname resolution
 is deliberately separate. This occupies the socket's writer direction
 until completion. Await connection completion before using that socket.
 
-=item close($handle)
+=item close_now($handle)
 
 Fail pending readiness waits, then close the handle synchronously with
-SIGPIPE protection. Return the result of Perl's C<close>.
+SIGPIPE protection. Return the result of Perl's C<close_now>.
 Operations which have already been woken
 check their saved handle identity before making another syscall.
 
@@ -841,7 +926,7 @@ on the application's protocol.
 
 Permanent stream errors remain set. C<flush> does not clear them or promise
 recovery from a system failure. Subsequent writes preserve the order of
-retained output when the stream is usable. C<close> is not resumable and can
+retained output when the stream is usable. C<close_now> is not resumable and can
 discard pending output if flushing would block. Explicitly close abandoned
 handles through this API: implicit Perl handle destruction uses ordinary
 synchronous PerlIO signal behavior.

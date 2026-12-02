@@ -200,7 +200,7 @@ sub round ($path) {
     };
     $result = run($main->());
     $_->close for ($client, $server);
-    XPerl::IO->close($_) for ($a, $b, $reader, $writer);
+    XPerl::IO->close_now($_) for ($a, $b, $reader, $writer);
     XPerl::IO::UDP->close($udp);
     undef $main;
     undef $client;

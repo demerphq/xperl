@@ -563,11 +563,11 @@ and server fit together.
             $publisher->reject($exception);
             die $exception;
         }
-        defer { XPerl::IO->close($listener) }
+        defer { XPerl::IO->close_now($listener) }
         $publisher->resolve(getsockname($listener));
 
         my $peer = await XPerl::IO->accept($listener, 5);
-        defer { XPerl::IO->close($peer) }
+        defer { XPerl::IO->close_now($peer) }
         my $request = read_exact($peer, 4);
         await XPerl::IO->write_all($peer, uc($request), 5);
     }
@@ -580,7 +580,7 @@ and server fit together.
 
     sub ask ($address) {
         socket(my $client, AF_INET, SOCK_STREAM, 0) or die $!;
-        defer { XPerl::IO->close($client) }
+        defer { XPerl::IO->close_now($client) }
         await XPerl::IO->connect($client, $address, 5);
         await XPerl::IO->write_all($client, 'ping', 5);
         return read_exact($client, 4);
