@@ -100,20 +100,50 @@ my @cases = (
               XPerl::JSON::encode_json([1]);},
         '0 [1]',
     ],
+    [
+        'both backends decode and encode alike',
+        q{use XPerl::JSON;
+          my $json = XPerl::JSON->new->allow_nonref;
+          my @out = (
+              $json->encode($json->decode('1e2')),
+              $json->encode(-(0.0)),
+              $json->encode(9**9**9),
+              $json->decode("\x{feff}[4]")->[0],
+              join(',', @{ XPerl::JSON->new->relaxed->decode(
+                  "[1,/* two */2 // three\n,# four\n3,]") }),
+          );
+          print join '|', @out;},
+        '100.0|-0.0|null|4|1,2,3',
+    ],
+    [
+        'both backends report errors alike',
+        q{use XPerl::JSON;
+          my $json = XPerl::JSON->new;
+          for my $text ('{"a":1,"a":2}', '[1 2]', "[\"\x01\"]") {
+              eval { $json->decode($text) };
+              print $@ =~ s/ at \S+ line \d+\.\n\z//r, "\n";
+          }},
+        join("\n",
+            'Duplicate keys not allowed, at character offset 8 (before "a":2}")',
+            ', or ] expected while parsing array, at character offset 3 (before "2]")',
+            'invalid character 0x1 encountered while parsing JSON string, at character offset 2 (before "\x{1}"]")'),
+    ],
 );
+
+my $missing_xs = q{BEGIN {
+    unshift @INC, sub {
+        die "Can't locate Cpanel/JSON/XS.pm\n"
+            if $_[1] eq 'Cpanel/JSON/XS.pm';
+        return;
+    };
+}};
 
 for my $mode ('auto', 'missing XS', 'unloadable XS', 'PP already loaded') {
     my $setup = '';
     my $expected_backend = $backend;
     if ($mode eq 'missing XS') {
         $expected_backend = 'JSON::PP';
-        $setup = q{BEGIN {
-            unshift @INC, sub {
-                die "Can't locate Cpanel/JSON/XS.pm\n"
-                    if $_[1] eq 'Cpanel/JSON/XS.pm';
-                return;
-            };
-        }};
+        $setup = $missing_xs;
     }
     elsif ($mode eq 'unloadable XS') {
         $expected_backend = 'JSON::PP';
@@ -141,5 +171,19 @@ for my $mode ('auto', 'missing XS', 'unloadable XS', 'PP already loaded') {
         fresh_perl_is($setup . $program, $expected, {}, "$mode: $name");
     }
 }
+
+# Under the JSON::PP fallback, enabling an option only the XS backend has
+# fails with a catalog diagnostic. Turning it off and reading it still work.
+fresh_perl_is($missing_xs . q{use XPerl::JSON;
+    my $json = XPerl::JSON->new;
+    print $json->get_binary ? 1 : 0, ' ', ref $json->binary(0), ' ';
+    eval { $json->binary };
+    my $diagnostic = ${^ERROR_OBJ}->find_diagnostic(
+        'ERROR_JSON_BACKEND_OPTION', option => 'binary');
+    print $diagnostic
+        && $diagnostic->isa('XPerl::Diagnostic::Error::Unsupported::Feature')
+        ? 1 : 0, ' ',
+        $@ =~ /\AXPerl::JSON: binary needs the Cpanel::JSON::XS backend/ ? 1 : 0;},
+    '0 XPerl::JSON 1 1', {}, 'XS-only options fail under JSON::PP');
 
 done_testing();

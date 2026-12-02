@@ -536,6 +536,7 @@ enum perl_diag_index {
     perl_diag_error_iterator_invalid_state_idx,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_idx,
     perl_diag_error_iterator_stop_required_idx,
+    perl_diag_error_json_backend_option_idx,
     perl_diag_error_lexical_export_odd_argument_count_idx,
     perl_diag_error_lexical_export_outside_compilation_idx,
     perl_diag_error_lexical_export_reference_required_idx,
@@ -2185,6 +2186,7 @@ enum perl_diag_number {
     perl_diag_error_iterator_invalid_state_number                                              = 1130,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_number                       = 1013,
     perl_diag_error_iterator_stop_required_number                                              = 2797,
+    perl_diag_error_json_backend_option_number                                                 = 2849,
     perl_diag_error_lexical_export_odd_argument_count_number                                   = 1084,
     perl_diag_error_lexical_export_outside_compilation_number                                  = 1355,
     perl_diag_error_lexical_export_reference_required_number                                   = 1266,
@@ -5154,7 +5156,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1645
+#define PERL_DIAG_METADATA_COUNT 1646
 
 #endif
 
@@ -21013,6 +21015,18 @@ enum perl_diag_selector_domain_id {
         (SV **)(exception_slot) \
     )
 
+#define PERL_APPEND_ERROR_JSON_BACKEND_OPTION(exception_slot, ma_option, ma_backend) \
+    Perl_throw_append_exception_2_2654( \
+        aTHX_ perl_diag_error_json_backend_option_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        "%s", \
+        (const char *)(ma_option), \
+        "%s", \
+        (const char *)(ma_backend) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -21572,6 +21586,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED => ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_SWITCH_SAVED_NAME_RESTORE_FAILED => ERROR_INTERNAL_LOCALE_SWITCH_SAVED_NAME_RESTORE_FAILED */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_SWITCH_THREAD_CONFIGURATION_FAILED => ERROR_INTERNAL_LOCALE_SWITCH_THREAD_CONFIGURATION_FAILED */
+/* PERL_APPEND_ERROR_JSON_BACKEND_OPTION => ERROR_JSON_BACKEND_OPTION */
 /* PERL_APPEND_ERROR_LOAD_CONTEXT_H2PH_HINT => ERROR_LOAD_CONTEXT_H2PH_HINT */
 /* PERL_APPEND_ERROR_LOAD_CONTEXT_HEADER_SUFFIX_HINT => ERROR_LOAD_CONTEXT_HEADER_SUFFIX_HINT */
 /* PERL_APPEND_ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED => ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED */
@@ -23341,7 +23356,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * f3dc01a731d609fb8e4050235f745ee8e364a8fe67d2b1d794ecfd6846c77a41 diag_conf.pl
+ * deed3e1e631b3aa39099d56f8335194ec8d6a44026242b80bd19d95a0213db3e diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */
