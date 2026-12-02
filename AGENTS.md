@@ -137,6 +137,18 @@ A file changed by XPerl does not by itself establish that XPerl caused a
 bug. Check the relevant code and, where practical, reproduce on Perl5
 `blead` before classifying a failure as inherited or fork-specific.
 
+### Branch names and push destinations
+
+XPerl branches are named `xperl/<topic>` and are pushed only to the `xperl`
+remote. Never push `xperl/main` or any other XPerl branch to the `perl5`
+remote. Perl5 branches may be mirrored to the `xperl` repository, but XPerl
+branches are never mirrored to Perl5.
+
+Port an XPerl fix to Perl5 in a separate worktree started from the commit
+`perl5/blead` names, on a branch named after its contributor, such as
+`yves/<topic>`. Adapt the change there as described below, and push it only
+to the Perl5 destination intended for review.
+
 ### Rules for each project
 
 Shared rules, including Perl tooling, readable code, and explanatory commit
