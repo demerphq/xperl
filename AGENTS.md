@@ -11,6 +11,10 @@ asks for a different approach.
   generated-file updates required by the change.
 - Keep test counts and routine validation results out of commit messages, as
   described under Commit messages.
+- Stage a new file with `git add` as soon as you know it belongs in the
+  change, and update `MANIFEST` or `MANIFEST.SKIP` at the same time. Checkouts
+  are routinely cleaned with `git clean -dfx`, which deletes every untracked
+  file, including files hidden by ignore and exclude rules.
 - Make changes to modules maintained on CPAN in their upstream module
   repository. Do not patch the bundled copies under `cpan/` as part of a
   Perl-core change.
