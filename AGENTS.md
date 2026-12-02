@@ -15,6 +15,11 @@ asks for a different approach.
   change, and update `MANIFEST` or `MANIFEST.SKIP` at the same time. Checkouts
   are routinely cleaned with `git clean -dfx`, which deletes every untracked
   file, including files hidden by ignore and exclude rules.
+- `planning/` holds working notes and is not shipped. Nothing outside it may
+  read from it or point readers at it, and the build, regeneration, tests and
+  tools must work without the directory. Tools may write reports into it when
+  it exists. Keep tool inputs, shipped documentation and skill material in
+  their own homes. `t/porting/planning.t` enforces this.
 - Make changes to modules maintained on CPAN in their upstream module
   repository. Do not patch the bundled copies under `cpan/` as part of a
   Perl-core change.

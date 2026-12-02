@@ -1,7 +1,6 @@
 # Version-control and developer-only files.
 ^\.git/
 ^\.gitignore$
-^planning/
 ^tmp/
 ^bench/__pycache__/
 

@@ -3,7 +3,7 @@
 use strict;
 use warnings;
 use FindBin;
-use lib "$FindBin::Bin/../../Porting", $FindBin::Bin;
+use lib "$FindBin::Bin/..", $FindBin::Bin;
 use BenchUtils qw(absolute write_text write_json);
 use SourceReference;
 use Encode qw(encode);
@@ -16,10 +16,10 @@ if ($help) {
     exit;
 }
 die "Unexpected arguments: @ARGV\n" if @ARGV;
-my $planning = absolute("$FindBin::Bin/..");
-$notes //= "$planning/diagnostic-source-notes.json";
-$output //= "$planning/diagnostic-source-context.json";
-my $index = SourceReference::build_index($planning, $notes);
+my $dir = absolute($FindBin::Bin);
+$notes //= "$dir/diagnostic-source-notes.json";
+$output //= "$dir/diagnostic-source-context.json";
+my $index = SourceReference::build_index($dir, $notes);
 write_json($output, $index);
 (my $overview = $output) =~ s/(?:\.[^\/.]+)?\z/.txt/;
 write_text($overview, encode('UTF-8', SourceReference::render_overview($index)));

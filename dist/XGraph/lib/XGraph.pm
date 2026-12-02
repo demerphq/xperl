@@ -1148,32 +1148,6 @@ cloned into child interpreters, and frozen native stores are not shared
 between ithreads.  The Perl closure around C<XGraph::Cursor> is the current
 lazy interface; no new Perl-core generator or iterator C API is required.
 
-=head1 DOCUMENTATION
-
-The repository's C<planning/> directory contains the design record.  The
-most useful files are:
-
-=over 4
-
-=item F<planning/xgraph.md>
-
-The normative data model, API contract, representation, ownership rules,
-algorithms, and deferred work.
-
-=item F<planning/xgraph-implementation-packets.md>
-
-The bounded implementation and validation packets.
-
-=item F<planning/xperl-graph-module-recommendations.md>
-
-The rationale for the XGraph API and its comparison with the OTP graph model.
-
-=item F<planning/xgraph-discussion-summary.md>
-
-A concise summary of the design discussion.
-
-=back
-
 =head1 SEE ALSO
 
 C<Graph> is the established CPAN graph distribution.  XGraph has a different

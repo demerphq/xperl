@@ -37,7 +37,7 @@ and `--codex=PROGRAM` select the model and Codex executable; otherwise the curre
 Codex configuration is used.
 
 The command requires Python 3 and the development viewer sources in
-`planning/exception-system-guide/`. Those share source collection with the HTML
+`Porting/diag-review/`. Those share source collection with the HTML
 viewer. Normal regeneration does not load the review driver or invoke Python.
 Codex runs with the read-only sandbox, without a persistent session, in the review
 artifact directory. Progress and a log path are printed while it works.
@@ -130,7 +130,7 @@ forwarder, framework check, or test fixture.
 Rebuild the development reference explicitly:
 
 ```sh
-./perl -Ilib planning/exception-system-guide/source_reference.pl
+./perl -Ilib Porting/diag-review/source_reference.pl
 ```
 
 [Focused notes](diagnostic-source-notes.json) are maintained separately from the

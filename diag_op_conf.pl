@@ -49,9 +49,7 @@ whose text belongs to an extension, such as C<custom>. They retain their
 supplied text rather than a fixed core translation.
 
 All ten non-English dictionaries cover the descriptive domain in draft
-form. Coverage is not linguistic review. See
-F<planning/diagnostic-operation-vocabulary-audit.md> for provenance, forms,
-phrase roles and outstanding review questions.
+form. Coverage is not linguistic review.
 
 =head2 Word rules
 

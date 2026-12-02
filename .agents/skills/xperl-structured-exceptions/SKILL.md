@@ -12,8 +12,6 @@ Use this guidance when changing exception construction, propagation, warning
 handling, or converting a core error or warning call site. For catalog entries,
 generated macros, and regeneration, also follow
 [`xperl-structured-diagnostics`](../xperl-structured-diagnostics/SKILL.md).
-For the current implementation status and remaining work, consult
-`planning/perl-core-structured-errors.md` in the Perl checkout.
 
 ## The basic model
 
