@@ -9,7 +9,7 @@ use XPerl::Task ();
 use XPerl::Task::Channel ();
 use XPerl::Exception ();
 
-our $VERSION = '0.02';
+our $VERSION = '0.03';
 my %writers;
 
 sub new ($class, $stream, @options) {
@@ -84,7 +84,7 @@ async sub _drain ($self, $queue) {
             $operation = XPerl::Task::_with_registration_owner($owned, sub {
                 return $self->{tls}
                     ? $self->{stream}->write_all($item->[1], $self->{write_timeout})
-                    : XPerl::IO->write_all($self->{stream}, $item->[1], $self->{write_timeout});
+                    : XPerl::IO->write_all_bytes($self->{stream}, $item->[1], $self->{write_timeout});
             });
             $self->{transferred} += await $operation;
         }

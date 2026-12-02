@@ -8249,6 +8249,7 @@ t/op/async_io_finish.t			Resumable PerlIO finalization and graceful close
 t/op/async_io_layers.t			Byte handle checks with binary CRLF buffering
 t/op/async_io_perlio.t			Layered async I/O and resumable output draining
 t/op/async_io_rounds.t			Native ready-queue scans and descriptor replacement
+t/op/async_io_text.t			Layer-aware async character input and output
 t/op/async_iteration.t			Async generator and callable iteration
 t/op/async_lexical.t			Lexical async closures and lifetime
 t/op/async_mixed.t			Concurrent TCP, TLS, disk, DNS and task activity

@@ -1,0 +1,103 @@
+# Async IO with ordinary Perl handle semantics
+
+The user-facing target is a counterpart to ordinary Perl IO whose main
+difference is awaiting completion. Retry-safe native byte operations are
+the substrate, not the completed interface. Application code should not
+encode/decode manually to compensate for an encoding layer's async adapter.
+
+## Interface contract
+
+`read`, `write`, and `write_all` honor the effective handle text flag. Text
+handles consume/produce Perl character strings and count characters; binary
+handles consume/produce bytes and count bytes. Layers own incremental codec
+state and expansion buffers. Reads do not return half an internal character.
+Short writes expose resumable logical offsets rather than half a code point.
+Progress diagnostics use the same units as their operation.
+
+Explicit byte operations serve protocol framing and internal transport
+adapters. They must be named and documented as such, rather than define the
+default API's semantics. The native C operation contract retains its byte
+representation. Mixing byte access into an incomplete text unit requires
+an explicit contract, not silently flagging malformed UTF-8 as characters.
+
+Cancellation or timeout releases operation ownership and readiness waits.
+Unconsumed decoder input and accepted output stay with the handle's layers.
+Synchronous and async operations must see the same retained PerlIO data when
+ownership changes. Callers must not use a handle concurrently outside its
+operation owner.
+
+## Parity work
+
+| Ordinary operation | Async counterpart and required work |
+| --- | --- |
+| `open`, `sysopen` | Preserve modes, layer specifications, permissions and error behavior. Move blocking open work behind the operation, then construct the PerlIO stack in its owning interpreter. Integrate regular files with the existing disk worker without sharing interpreter-owned objects across threads. |
+| `binmode` | Apply the same layer changes while idle. Reject changes during a pending operation. Do not lose read-ahead or pending output. |
+| `read` | Implemented for the audited stacks: logical characters on text handles, bytes otherwise, with retained decoder state and logical length bounds. |
+| `readline`, `getc`, slurp | Preserve record/character semantics, separators, EOF and ownership. Keep resumable state in the IO implementation. Document necessary accumulation and explicit resource limits. |
+| `print`, `say`, formatted output | Accept ordinary Perl values, honor layers and output conventions, then report async failures using the canonical exception framework. Preserve scalar snapshots while pending. |
+| `write`, `write_all` | Implemented for the audited stacks: honor string representation, character counts and partial logical progress; retain transformed suffixes across waits. |
+| `flush` | Drain currently encodable output without pretending incomplete codec input is finalized. Existing operation needs text-progress integration checks. |
+| `close` | Make graceful awaited finalization the ordinary async path. Provide a clearly named abortive/synchronous cleanup escape hatch and migrate existing callers deliberately; do not silently change current synchronous close calls. |
+| `seek`, `tell`, `eof`, `fileno` | Match layer logical position and buffered EOF, not raw descriptor offsets or readiness. Specify which are immediate queries and which return tasks. |
+| Socket operations | Preserve existing adapters and distinguish connect, accept, shutdown, TLS shutdown and descriptor close. |
+
+## Implementation and evidence
+
+1. Establish character IO parity with synchronous controls using native
+   UTF-8 and CRLF, including Latin-1 byte scalars written to encoding handles,
+   every read boundary, output backpressure, callback close, cancellation,
+   timeout/resumption, and synchronous handoff through retained buffers.
+2. Update framing/queue consumers to select explicit byte semantics. Replace
+   the misleading caller-side Encode example and byte-only public docs.
+3. Implement record-oriented input and Perl-style output against those
+   semantics, then unify open/regular-file work and graceful close naming.
+4. Audit additional codecs and custom layers using the migration guide and
+   installer workflow. A codec that needs a whole record may accumulate it
+   internally and suspend until enough input arrives. Buffering and latency
+   are performance properties, not reasons to expose codec internals in
+   every application. Explicit resource limits and unsupported execution
+   contexts need useful structured diagnostics.
+5. Validate platforms independently. Keep unsupported readiness mechanisms
+   explicit until implemented, without silently bypassing layers.
+
+Installer migration guide revision 2 describes this corrected public API
+and includes a working character-string example without caller-side Encode
+calls. Do not claim ordinary-IO parity from native byte tests or successful
+third-party installation alone.
+
+## Character implementation validation, 2026-12-02
+
+Validation uses the existing GCC debug configurations based on `cfc6699136`
+with this change applied. The native scalar-read bridge owns partial-unit
+assembly and rollback under the native lifetime guard. Controls cover
+decoded characters spanning waits, repeated positive short native reads,
+invalid byte/text boundaries with explicit byte recovery, reused scalar
+flags, EOF and zero-length reads. Text operation controls cover direct
+Unicode/CRLF round trips, Latin-1 scalar upgrading, character bounds and
+counts, timeout progress and exact suffix resumption, cancellation and
+synchronous handoff through retained decoder input.
+
+Generic PerlIO support is committed separately as `300159029a` and marked
+suitable for a separate Perl5 port. It has not been validated on blead.
+
+The nonthreaded async/IO/PerlIO run passes 135 files and 39,897 tests. The
+threaded IO/TLS/queue/native scope passes 19 files and 979 tests. Focused
+ASan tests pass; native scalar and text tests pass leak checks with
+`PERL_DESTRUCT_LEVEL=2` outside tracing. The final zero-length/EOF addition
+passes focused normal, threaded and leak checks. A codec warning handler
+closing the handle during a character read passes these checks too.
+The generated argument
+assertion audit and POD checks pass. These are subsystem results; the
+earlier complete-core failures remain recorded in the nbio work report.
+
+The stress probe now uses normal character operations for UTF-8 streams,
+including CRLF, and explicit byte operations for binary streams. Its private
+oracle converts accepted native chunks to logical progress before comparing
+timeout counts and resumption. Normal seed `161803398` and ASan/LSan seed
+`141421356` each pass 1,000 cases. Summed progress uses each stream's logical
+units and is not an external-byte throughput measurement.
+
+The guide's full example runs against this worktree and preserves its entire
+Unicode round trip. Installer guide snapshot/protocol checks pass with the
+installed XPerl; they are synthetic installer tests, not external module
+compatibility trials. The installed interpreter was not replaced.
