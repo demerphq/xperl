@@ -15689,7 +15689,8 @@ Perl_fp_dup(pTHX_ PerlIO *const fp, const char type, CLONE_PARAMS *const param)
 #else
     ret = PerlIO_fdupopen(aTHX_ fp, param, PERLIO_DUP_CLONE);
 #endif
-    ptr_table_store(PL_ptr_table, fp, ret);
+    if (ret)
+        ptr_table_store(PL_ptr_table, fp, ret);
     return ret;
 }
 

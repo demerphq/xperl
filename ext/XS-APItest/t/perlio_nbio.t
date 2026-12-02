@@ -656,5 +656,16 @@ subtest 'position callbacks require an explicit capability and preserve lifetime
     close($writer) or die $!;
 };
 
+subtest 'a layer can decline cloning without a pointer-table assertion' => sub {
+    plan skip_all => 'requires ithreads' unless $Config{useithreads};
+    require threads;
+    my ($reader, $writer) = pipes();
+    XS::APItest::perlio_noclone($reader);
+    my $child = threads->create(sub { return defined fileno($reader) });
+    ok(!$child->join, 'the child receives no stream when its layer declines duplication');
+    ok(defined fileno($reader), 'the parent retains its original stream');
+    close $_ for ($reader, $writer);
+};
+
 alarm 0;
 done_testing();
