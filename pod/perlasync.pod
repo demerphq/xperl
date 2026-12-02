@@ -409,8 +409,14 @@ suspended body unwinds its scopes. Its normal execution ends at the
 suspension point. Code awaiting the cancelled task receives a failure,
 normally C<ERROR_ASYNC_TASK_CANCELLED>. Supply a reason with
 C<< $task->cancel($exception) >>. Cancelling a finished task has no
-effect. Attempting to cancel the currently executing task raises an
-exception.
+effect.
+
+The currently executing task cannot unwind while its code is still on the
+stack. Cancelling it, from its own body or from a signal handler or
+callback that interrupted it, records the request and returns. The task
+is cancelled when it next suspends, as if it had been suspended at that
+point. If it returns first, the request has no effect and it keeps its
+result.
 
 Cancelling a waiter removes its interest in the awaited task. The
 operation can continue to serve its other waiters. An owner can use

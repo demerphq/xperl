@@ -738,7 +738,14 @@ sub _finish ($task, $state, $value, $release = 'cancelled') {
 
 sub cancel ($self, $error = undef) {
     return if $self->{state} >= 2 || $self->{settling};
-    die 'Cannot cancel a running task' if $self->{running};
+    if ($self->{running}) {
+        # The caller may be a signal handler or a callback that interrupted
+        # this task's body, or the body itself. None of them can unwind a
+        # frame that is still executing, so cancel at the next suspension.
+        $self->{cancel_request} //= $error
+            // XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
+        return;
+    }
     return if $self->{closing};
     local $self->{closing} = 1;
     local $@;
@@ -976,27 +983,36 @@ sub _drive ($task) {
     my $packet;
     local $@;
     local ${^ERROR_OBJ};
-    local $task->{running} = 1;
-    my $ok = eval {
-        my $args = delete $task->{args} // [delete $task->{resume_value}];
-        $packet = _step($task->{fiber}, $args, delete $task->{resume_error}, undef);
-        die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-        if ($packet->[0] == 0) {
-            _finish($task, 2, $packet->[1]);
-        }
-        elsif ($packet->[0] == 2) {
-            _wait($task, $packet->[1]);
-        }
-        elsif ($packet->[0] == 3) {
-            $task->{args} = [];
-            _queue_runnable($task);
-        }
-        else {
-            die 'An async task cannot yield generator values';
-        }
-        1;
+    my $ok = do {
+        local $task->{running} = 1;
+        eval {
+            my $args = delete $task->{args} // [delete $task->{resume_value}];
+            $packet = _step($task->{fiber}, $args, delete $task->{resume_error}, undef);
+            die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+            if ($packet->[0] == 0) {
+                _finish($task, 2, $packet->[1]);
+            }
+            elsif ($packet->[0] == 2) {
+                _wait($task, $packet->[1]);
+            }
+            elsif ($packet->[0] == 3) {
+                $task->{args} = [];
+                _queue_runnable($task);
+            }
+            else {
+                die 'An async task cannot yield generator values';
+            }
+            1;
+        };
     };
     _finish($task, 3, ${^ERROR_OBJ} // $@) unless $ok;
+
+    # A cancellation requested while the body ran applies now that it has
+    # suspended. A body that finished first has already settled the task.
+    if (exists $task->{cancel_request}) {
+        my $error = delete $task->{cancel_request};
+        $task->cancel($error) if $task->{state} < 2;
+    }
 }
 
 sub _drive_channel ($channel) {
@@ -1882,8 +1898,10 @@ Scope cleanup runs with that execution's bindings installed. Its waiters
 receive an C<XPerl::Exception> containing an
 C<XPerl::Diagnostic::Error::Async::Cancelled> diagnostic, or an optional exception
 passed to C<cancel>. Cancellation is terminal, even if cleanup reports an
-error. Repeating it on a terminal task has no effect. A running task cannot
-be cancelled by this operation.
+error. Repeating it on a terminal task has no effect. Cancelling the
+running task, from its own body or from a signal handler or callback that
+interrupted it, records the request. The task is cancelled when it next
+suspends, or keeps its result if it returns first.
 
 =head1 GENERATORS
 
