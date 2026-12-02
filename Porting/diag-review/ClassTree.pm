@@ -9,6 +9,8 @@ use Cwd qw(getcwd);
 use Encode qw(decode encode);
 use File::Basename qw(dirname);
 use File::Spec;
+# Find this directory's modules and Porting/BenchUtils.pm however we are loaded.
+use lib dirname(__FILE__), dirname(__FILE__) . '/..';
 use JSON::PP ();
 use POSIX qw(strftime);
 use BenchUtils qw(absolute read_text write_text read_json write_json run source_info);
@@ -48,8 +50,8 @@ sub read_rows {
 }
 
 sub english_templates {
-    my ($planning) = @_;
-    my $root = absolute("$planning/..");
+    my ($dir) = @_;
+    my $root = absolute("$dir/../..");
     my $cwd = getcwd();
     chdir $root or die "Cannot chdir $root: $!\n";
     my $result = eval { load_templates("$root/diag_conf.pl") };
@@ -67,12 +69,26 @@ sub load_templates {
     die $@ if $@;
     die "Cannot load $path: $!\n" unless defined $loaded;
     require './regen/diag_lib.pm';
+    require './regen/diag_classes.pm';
+    require './regen/warnings_data.pm';
     my $diagnostics = Diag::Migration::diagnostics($CONF);
     my $references = Diag::Migration::diagnostic_source_references($diagnostics);
+    # Many catalog entries take their class from a default rule rather than
+    # an explicit "class" key, so ask the class model, as regen/diag_mapping.pl
+    # does, which class each one gets at runtime.
+    my $model = Diag::Classes::build_model($diagnostics, $CONF->{diagnostic_classes},
+        Perl::Regen::Warnings::tree(), Diag::Migration::read_source('warnings.h'));
+    my %column;
+    @column{@{$model->{columns}}} = 0 .. $#{$model->{columns}};
+    my %runtime_class = map {
+        $_->[$column{code}] => $_->[$column{proposed_class}]
+    } @{$model->{rows}};
     my %templates;
     for my $diag (@$diagnostics) {
         my $files = $references->{$diag->{code}} || {};
         $templates{$diag->{code}} = {
+            number => $diag->{number},
+            class => $runtime_class{$diag->{code}},
             templates => $diag->{message_template}{en},
             selectors => $diag->{message_selectors} || [],
             selector_details => [map {
@@ -136,13 +152,13 @@ sub template_cases {
 }
 
 sub source_contexts {
-    my ($planning, $entries, $radius) = @_;
+    my ($dir, $entries, $radius) = @_;
     $radius //= 3;
     my %files;
     $files{$_} = 1 for map { @{$_->{source_files}} } values %$entries;
     my (%lines, %definitions);
     for my $name (keys %files) {
-        my $text = decode('UTF-8', read_text("$planning/../$name"));
+        my $text = decode('UTF-8', read_text("$dir/../../$name"));
         $lines{$name} = [map { s/\r\z//r } split /\n/, $text, -1];
         $definitions{$name} = definition_index($text, $name);
     }
@@ -177,18 +193,35 @@ sub source_contexts {
 }
 
 sub tree_data {
-    my ($planning) = @_;
-    my $registry = read_rows("$planning/diagnostic-class-registry.tsv");
-    my $assignments = read_rows("$planning/diagnostic-error-family-proposal.tsv");
-    my $templates = english_templates($planning);
-    source_contexts($planning, $templates);
+    my ($dir) = @_;
+    my $registry = read_rows("$dir/diagnostic-class-registry.tsv");
+    my $assignments = read_rows("$dir/diagnostic-error-family-proposal.tsv");
+    my $templates = english_templates($dir);
+    source_contexts($dir, $templates);
     my (%classes, %codes);
     for my $row (@$registry) {
         $classes{$row->{class}} = {%$row, registered => JSON::PP::true};
     }
+    # A review row can outlive its diagnostic when the catalog retires a code,
+    # and new codes start without a row. Skip the first and show the second
+    # under their runtime class, so the browser always covers the catalog.
+    my @retired = grep { !$templates->{$_->{code}} } @$assignments;
+    warn "Skipping review rows for retired diagnostics: @{[map { $_->{code} } @retired]}\n"
+        if @retired;
+    my %reviewed = map { $_->{code} => 1 } @$assignments;
+    $assignments = [
+        (grep { $templates->{$_->{code}} } @$assignments),
+        map {
+            my $entry = $templates->{$_};
+            +{number => $entry->{number}, code => $_, recommendation => $entry->{class},
+              current_default_class => $entry->{class}, review_status => 'unreviewed',
+              rationale => 'No review recorded for this diagnostic.'}
+        } grep { !$reviewed{$_} } sort keys %$templates
+    ];
+    @$assignments = sort { $a->{number} <=> $b->{number} } @$assignments;
     for my $row (@$assignments) {
         die "Duplicate diagnostic code $row->{code}\n" if $codes{$row->{code}}++;
-        my $entry = $templates->{$row->{code}} or die "Missing template $row->{code}\n";
+        my $entry = $templates->{$row->{code}};
         $row->{english_templates} = template_cases($entry->{templates}, $entry->{selectors});
         $row->{selectors} = $entry->{selector_details};
         $row->{$_} = $entry->{$_} for qw(word_bindings source_files source_locations source_contexts);
@@ -208,7 +241,7 @@ sub tree_data {
             $current = $classes{$current}{parent};
         }
     }
-    my $root = absolute("$planning/..");
+    my $root = absolute("$dir/../..");
     $root = encode('UTF-8', $root) if utf8::is_utf8($root);
     $root =~ s{\\}{/}g if $^O =~ /\A(?:MSWin32|dos|os2)\z/;
     $root =~ s{([^A-Za-z0-9._~/:-])}{sprintf '%%%02X', ord($1)}ge;
@@ -218,16 +251,16 @@ sub tree_data {
 }
 
 sub review_evidence {
-    my ($planning, $source, $destination) = @_;
+    my ($dir, $source, $destination) = @_;
     my $packet = read_json($source);
     my %entries = map { $_->{code} => $_ } @{$packet->{diagnostics}};
-    source_contexts($planning, \%entries);
+    source_contexts($dir, \%entries);
     require SourceReference;
-    SourceReference::add_reference_context($packet, $planning);
+    SourceReference::add_reference_context($packet, $dir);
     my %assignments = map { $_->{code} => $_ }
-        @{read_rows("$planning/diagnostic-error-family-proposal.tsv")};
+        @{read_rows("$dir/diagnostic-error-family-proposal.tsv")};
     $_->{previous_review} = $assignments{$_->{code}} || {} for values %entries;
-    $packet->{class_registry} = read_rows("$planning/diagnostic-class-registry.tsv");
+    $packet->{class_registry} = read_rows("$dir/diagnostic-class-registry.tsv");
     write_json($destination, $packet);
 }
 
@@ -242,10 +275,10 @@ sub escape_html {
 }
 
 sub render_class_tree {
-    my ($planning, $destination, $assets) = @_;
-    my $data = tree_data($planning);
-    my $root = absolute("$planning/..");
-    my %inputs = map { $_ => 1 } ('diag_conf.pl', 'planning', 'regen/diag.pl', 'regen/diag_lib.pm');
+    my ($dir, $destination, $assets) = @_;
+    my $data = tree_data($dir);
+    my $root = absolute("$dir/../..");
+    my %inputs = map { $_ => 1 } ('diag_conf.pl', 'Porting/diag-review', 'regen/diag.pl', 'regen/diag_lib.pm');
     $inputs{$_} = 1 for map { @{$_->{source_files}} } @{$data->{diagnostics}};
     my $source = source_info($root);
     my $modified;

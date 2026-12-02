@@ -129,11 +129,13 @@ perl regen/diag.pl --review-diagnostics=Error::Call::Binding --dry-run
 perl regen/diag.pl --review-diagnostics=Error::Call::Binding --resume
 ```
 
-`planning/diagnostic-classification-review.md` describes options and JSON outputs.
-`planning/diagnostic-source-context.txt` gives file → function → code relationships;
-its JSON counterpart contains spans and hashes. Focused descriptions live in
-`planning/diagnostic-source-notes.json`. Relevant context is selected per batch;
-do not submit the complete source index for every review.
+The review tools and their data are in `Porting/diag-review/`.
+`classification-review.md` there describes options and JSON outputs.
+`diagnostic-source-context.txt` gives file → function → code
+relationships, and its JSON counterpart contains spans and hashes. Focused
+descriptions live in `diagnostic-source-notes.json`. Relevant context is
+selected per batch; do not submit the complete source index for every
+review.
 
 The model recommends code, class and tags. The script derives keep/change and
 field differences, comparing tags as sets. Diagnostic numbers stay fixed. New
