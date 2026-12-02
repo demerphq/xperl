@@ -96,7 +96,7 @@
 
 #define CHECK_AND_WARN_NON_UTF8_CTYPE_LOCALE_IN_SETS(n)                     \
     STMT_START {                                                            \
-        if (! IN_UTF8_CTYPE_LOCALE && (FLAGS(n) & ANYOFL_UTF8_LOCALE_REQD)){\
+        if (! IN_UTF8_CTYPE_LOCALE && (ANYOF_FLAGS(n) & ANYOFL_UTF8_LOCALE_REQD)){\
           PERL_WARN_WARNING_LOCALE_REGEXP_SET_ASSUMES_UTF8();      \
         }                                                                   \
     } STMT_END
