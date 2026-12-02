@@ -67,6 +67,7 @@ static XS(S_task_channel_pump_one);
 static XS(S_task_channel_pump_finish);
 static XS(S_task_channel_cancel);
 static XS(S_task_fiber_owner);
+static XS(S_task_dispatch_signals);
 static XS(S_task_owner_track);
 
 static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -3113,6 +3114,58 @@ static XS(S_task_resolver_destroy)
     XSRETURN_EMPTY;
 }
 
+/* Signal handlers can run at any op boundary, including in the middle of
+ * the scheduler's own bookkeeping. A handler that dies there has its
+ * exception caught by whichever internal eval it lands in, and one that
+ * calls back into the scheduler sees half-updated state. The scheduler
+ * holds signals in its critical sections with
+ *
+ *     local $XPerl::Task::SIGNAL_HOLD = $XPerl::Task::SIGNAL_HOLD + 1;
+ *
+ * The variable reads and writes the current execution's count, and local
+ * restores it when the scope ends, including by an exception. An XSUB
+ * could not do this itself: its save entries end with the call. */
+static int
+S_task_signal_hold_get(pTHX_ SV *sv, MAGIC *mg)
+{
+    PERL_UNUSED_ARG(mg);
+    sv_setuv(sv, PL_sig_hold);
+    return 0;
+}
+
+static int
+S_task_signal_hold_set(pTHX_ SV *sv, MAGIC *mg)
+{
+    PERL_UNUSED_ARG(mg);
+    /* local sets the new, undefined value before its assignment. Ignore
+     * that step, so an outer hold does not lapse in between. */
+    if (PL_localizing == 1)
+        return 0;
+    PL_sig_hold = SvOK(sv) ? (U32)SvUV_nomg(sv) : 0;
+    return 0;
+}
+
+static MGVTBL S_task_signal_hold_magic = {
+    S_task_signal_hold_get, S_task_signal_hold_set, 0, 0, 0, 0, 0, 0
+};
+
+/* The driver's delivery point: run pending handlers now, outside any of its
+ * evals, so that an exception from one ends the run. */
+static XS(S_task_dispatch_signals)
+{
+    dXSARGS;
+    if (items)
+        croak_xs_usage(cv, "");
+    if (PL_sig_pending) {
+        ENTER;
+        SAVEI32(PL_sig_hold);
+        PL_sig_hold = 0;
+        PL_signalhook(aTHX);
+        LEAVE;
+    }
+    XSRETURN_EMPTY;
+}
+
 /* Binds a task's execution to its owner. Only the first binding counts. */
 static XS(S_task_fiber_owner)
 {
@@ -3244,6 +3297,9 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("XPerl::Task::_claim", S_async_claim, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_close", S_async_close, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_fiber_owner", S_task_fiber_owner, __FILE__, "$$", 0);
+    sv_magicext(get_sv("XPerl::Task::SIGNAL_HOLD", GV_ADD | GV_ADDMULTI), NULL,
+                PERL_MAGIC_ext, &S_task_signal_hold_magic, NULL, 0);
+    newXS_flags("XPerl::Task::_dispatch_signals", S_task_dispatch_signals, __FILE__, "", 0);
     newXS_flags("XPerl::Task::_owner_track", S_task_owner_track, __FILE__, "$$", 0);
     newXS_flags("XPerl::Task::Resolver::_publish", S_task_resolver_publish,
                 __FILE__, "$$$", 0);
@@ -4338,6 +4394,9 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
              * while this execution is suspended. */
             PL_curpm = NULL;
             PL_curpm_under = NULL;
+            /* The creator may be the scheduler, which holds signals while
+             * it works. The new body receives them normally. */
+            PL_sig_hold = 0;
             S_generator_swap_environment(aTHX_ generator, TRUE);
             default_variables_swapped = TRUE;
             PL_in_eval = 0;
