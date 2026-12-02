@@ -1,10 +1,10 @@
 use v5.40;
 use async;
-use XPerl::IO;
-use XPerl::IO::Disk;
-use XPerl::IO::DNS;
-use XPerl::IO::UDP;
-use XPerl::IO::Process;
+use XPerl::Async::IO;
+use XPerl::Async::IO::Disk;
+use XPerl::Async::IO::DNS;
+use XPerl::Async::IO::UDP;
+use XPerl::Async::IO::Process;
 use IO::Socket::INET;
 use Socket qw(SOCK_STREAM AI_NUMERICHOST AI_NUMERICSERV);
 use File::Temp ();
@@ -18,7 +18,7 @@ use POSIX ();
 use Getopt::Long qw(GetOptions);
 no warnings 'experimental::builtin';
 
-require XPerl::IO::TLS;
+require XPerl::Async::IO::TLS;
 
 my ($seconds, $rounds, $series, $worker) = (3, 5, 3, 0);
 GetOptions('seconds=f' => \$seconds, 'rounds=i' => \$rounds,
@@ -27,7 +27,7 @@ die "Use positive seconds, rounds and series\n"
     unless $seconds > 0 && $rounds > 0 && $series > 0 && !@ARGV;
 die "This resource probe requires Linux native services and SSL\n"
     unless $^O eq 'linux' && XPerl::Task::_native_backend()
-        && XPerl::IO::Worker::_available(0) && XPerl::IO::Worker::_available(1);
+        && XPerl::Async::IO::Worker::_available(0) && XPerl::Async::IO::Worker::_available(1);
 
 sub now () { clock_gettime(CLOCK_MONOTONIC) }
 
@@ -54,11 +54,11 @@ sub memory () {
 }
 
 sub resources () {
-    my $native = XPerl::IO::UV::_stats();
+    my $native = XPerl::Async::IO::UV::_stats();
     return {memory => memory(), native => $native,
-        processes => XPerl::IO::UV::_process_count(),
-        disk => XPerl::IO::Worker::_debug_state(0),
-        dns => XPerl::IO::Worker::_debug_state(1)};
+        processes => XPerl::Async::IO::UV::_process_count(),
+        disk => XPerl::Async::IO::Worker::_debug_state(0),
+        dns => XPerl::Async::IO::Worker::_debug_state(1)};
 }
 
 sub sockets () {
@@ -100,9 +100,9 @@ sub round ($path) {
     my ($directory) = $path =~ m{\A(.*)/[^/]+\z};
     my ($client, $server, $result);
     my $main = async sub () {
-        my $opening_client = XPerl::IO::TLS->client($tls_a, 'server.local',
+        my $opening_client = XPerl::Async::IO::TLS->client($tls_a, 'server.local',
             {SSL_ca_file => "$certs/test-ca.pem"}, 10);
-        my $opening_server = XPerl::IO::TLS->server($tls_b,
+        my $opening_server = XPerl::Async::IO::TLS->server($tls_b,
             {SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 10);
         ($client, $server) = (await $opening_client, await $opening_server);
         my $row = {map { $_ => {operations => 0, bytes => 0} }
@@ -112,10 +112,10 @@ sub round ($path) {
         my $start = now();
         my $end = $start + $seconds;
         my @tasks = (
-            transfer(sub ($n) { XPerl::IO->read($b, $n, 10) },
-                sub ($bytes) { XPerl::IO->write_all($a, $bytes, 10) }, $end, $row->{tcp_forward}),
-            transfer(sub ($n) { XPerl::IO->read($a, $n, 10) },
-                sub ($bytes) { XPerl::IO->write_all($b, $bytes, 10) }, $end, $row->{tcp_reverse}),
+            transfer(sub ($n) { XPerl::Async::IO->read($b, $n, 10) },
+                sub ($bytes) { XPerl::Async::IO->write_all($a, $bytes, 10) }, $end, $row->{tcp_forward}),
+            transfer(sub ($n) { XPerl::Async::IO->read($a, $n, 10) },
+                sub ($bytes) { XPerl::Async::IO->write_all($b, $bytes, 10) }, $end, $row->{tcp_reverse}),
             transfer(sub ($n) { $server->read($n, 10) },
                 sub ($bytes) { $client->write_all($bytes, 10) }, $end, $row->{tls_forward}),
             transfer(sub ($n) { $client->read($n, 10) },
@@ -123,16 +123,16 @@ sub round ($path) {
             (async sub () {
                 do {
                     die "Incomplete disk write\n"
-                        unless await XPerl::IO::Disk->write_file($path, $payload, 10) == length $payload;
+                        unless await XPerl::Async::IO::Disk->write_file($path, $payload, 10) == length $payload;
                     die "Changed disk data\n"
-                        unless await XPerl::IO::Disk->read_file($path, length($payload), 10) eq $payload;
+                        unless await XPerl::Async::IO::Disk->read_file($path, length($payload), 10) eq $payload;
                     ++$row->{disk}{operations};
                     $row->{disk}{bytes} += 2 * length $payload;
                 } while (now() < $end);
             })->(),
             (async sub () {
                 do {
-                    my $addresses = await XPerl::IO::DNS->resolve('127.0.0.1', '443',
+                    my $addresses = await XPerl::Async::IO::DNS->resolve('127.0.0.1', '443',
                         {socktype => SOCK_STREAM, flags => AI_NUMERICHOST | AI_NUMERICSERV}, 10);
                     die "Missing numeric address\n" unless @$addresses;
                     ++$row->{dns}{operations};
@@ -140,7 +140,7 @@ sub round ($path) {
             })->(),
             (async sub () {
                 do {
-                    my $pending = XPerl::IO->read($reader, 1, 10);
+                    my $pending = XPerl::Async::IO->read($reader, 1, 10);
                     await XPerl::Task->delay(0);
                     die "Read did not park\n" unless $pending->state eq 'waiting';
                     $pending->cancel;
@@ -148,21 +148,21 @@ sub round ($path) {
                     my $error = ${^ERROR_OBJ};
                     die "Wrong cancellation outcome\n" unless !$ok && builtin::blessed($error)
                         && $error->has_diagnostic('ERROR_ASYNC_TASK_CANCELLED');
-                    die "Read claim retained\n" unless await XPerl::IO->read($reader, 0, 0) eq '';
+                    die "Read claim retained\n" unless await XPerl::Async::IO->read($reader, 0, 0) eq '';
                     ++$row->{cancellation}{operations};
                 } while (now() < $end);
             })->(),
             (async sub () {
                 do {
-                    my $names = await XPerl::IO::Disk->read_dir($directory, 4096, 1024 * 1024, 10);
+                    my $names = await XPerl::Async::IO::Disk->read_dir($directory, 4096, 1024 * 1024, 10);
                     die "Directory returned dot entries\n" if grep { $_ eq '.' || $_ eq '..' } @$names;
                     ++$row->{directory}{operations};
                 } while (now() < $end);
             })->(),
             (async sub () {
                 do {
-                    my $incoming = XPerl::IO::UDP->receive($udp, length($payload), 10);
-                    await XPerl::IO::UDP->send($udp, $payload, getsockname($udp), 10);
+                    my $incoming = XPerl::Async::IO::UDP->receive($udp, length($payload), 10);
+                    await XPerl::Async::IO::UDP->send($udp, $payload, getsockname($udp), 10);
                     die "Changed datagram\n" unless (await $incoming)->{bytes} eq $payload;
                     ++$row->{udp}{operations};
                     $row->{udp}{bytes} += 2 * length $payload;
@@ -170,7 +170,7 @@ sub round ($path) {
             })->(),
             (async sub () {
                 do {
-                    my $capture = await XPerl::IO::Process->capture([
+                    my $capture = await XPerl::Async::IO::Process->capture([
                         $^X, '-e', 'binmode STDIN; binmode STDOUT; local $/; print scalar reverse <STDIN>',
                     ], input => $payload, max_stdout => length($payload), max_stderr => 0, timeout => 10);
                     die "Changed process output\n" unless $capture->{stdout} eq scalar reverse $payload;
@@ -200,8 +200,8 @@ sub round ($path) {
     };
     $result = run($main->());
     $_->close for ($client, $server);
-    XPerl::IO->close_now($_) for ($a, $b, $reader, $writer);
-    XPerl::IO::UDP->close($udp);
+    XPerl::Async::IO->close_now($_) for ($a, $b, $reader, $writer);
+    XPerl::Async::IO::UDP->close($udp);
     undef $main;
     undef $client;
     undef $server;
@@ -247,20 +247,20 @@ else {
             unless exists($data->{baseline}) && @{$data->{rounds}} == $rounds;
         push @rows, $data;
     }
-    my ($native_library) = grep { m{/auto/XPerl/IO/UV/UV\.[^/]+\z} }
+    my ($native_library) = grep { m{/auto/XPerl/Async/IO/UV/UV\.[^/]+\z} }
         @DynaLoader::dl_shared_objects;
-    my ($worker_library) = grep { m{/auto/XPerl/IO/Worker/Worker\.[^/]+\z} }
+    my ($worker_library) = grep { m{/auto/XPerl/Async/IO/Worker/Worker\.[^/]+\z} }
         @DynaLoader::dl_shared_objects;
     say $json->pretty->encode({seconds_per_round => $seconds, rounds => $rounds,
-        series => \@rows, perl => "$^V", libuv => XPerl::IO::UV::_libuv_version(),
+        series => \@rows, perl => "$^V", libuv => XPerl::Async::IO::UV::_libuv_version(),
         interpreter_sha256 => digest($^X), script_sha256 => digest(__FILE__),
         task_sha256 => digest($INC{'XPerl/Task.pm'}),
-        io_sha256 => digest($INC{'XPerl/IO.pm'}),
-        worker_service_sha256 => digest($INC{'XPerl/IO/WorkerService.pm'}),
-        tls_sha256 => digest($INC{'XPerl/IO/TLS.pm'}),
-        process_sha256 => digest($INC{'XPerl/IO/Process.pm'}),
-        udp_sha256 => digest($INC{'XPerl/IO/UDP.pm'}),
-        disk_sha256 => digest($INC{'XPerl/IO/Disk.pm'}),
+        io_sha256 => digest($INC{'XPerl/Async/IO.pm'}),
+        worker_service_sha256 => digest($INC{'XPerl/Async/IO/WorkerService.pm'}),
+        tls_sha256 => digest($INC{'XPerl/Async/IO/TLS.pm'}),
+        process_sha256 => digest($INC{'XPerl/Async/IO/Process.pm'}),
+        udp_sha256 => digest($INC{'XPerl/Async/IO/UDP.pm'}),
+        disk_sha256 => digest($INC{'XPerl/Async/IO/Disk.pm'}),
         native_library_sha256 => digest($native_library), uname => [POSIX::uname()],
         worker_library_sha256 => digest($worker_library),
         descriptor_limit => POSIX::sysconf(POSIX::_SC_OPEN_MAX()),

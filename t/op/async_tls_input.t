@@ -10,7 +10,7 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO::TLS;
+use XPerl::Async::IO::TLS;
 use XPerl::Task::Backend::Libuv;
 use IO::Socket::INET;
 use Socket qw(SOL_SOCKET SO_SNDBUF SO_RCVBUF IPPROTO_TCP TCP_NODELAY AF_UNIX SOCK_STREAM PF_UNSPEC);
@@ -19,8 +19,8 @@ use Errno qw(EAGAIN);
 no warnings qw(redefine experimental::builtin);
 alarm 60;
 local *XPerl::Task::_new_backend = sub { XPerl::Task::Backend::Libuv->new };
-local *XPerl::IO::TLS::_completion_reads = sub ($state) { 1 };
-local *XPerl::IO::TLS::_completion_stream = sub ($state) {
+local *XPerl::Async::IO::TLS::_completion_reads = sub ($state) { 1 };
+local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) {
     die 'submission inside the SSL engine' if $state->{engine_depth};
     return XPerl::Task::Backend::Libuv::adopt_duplicate($state->{handle});
 };
@@ -41,8 +41,8 @@ sub connection_pair ($small = 0, $local = 0) {
         setsockopt($b, SOL_SOCKET, SO_RCVBUF, pack('i', 16384)) or die $!;
     }
     my $connect = async sub () {
-        my $client = XPerl::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 5);
-        my $server = XPerl::IO::TLS->server($b,
+        my $client = XPerl::Async::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 5);
+        my $server = XPerl::Async::IO::TLS->server($b,
             {SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 5);
         return [await $client, await $server];
     };
@@ -51,16 +51,16 @@ sub connection_pair ($small = 0, $local = 0) {
 
 sub retired ($label) {
     XPerl::Task::Backend::Libuv::_pump(0);
-    is(XPerl::IO::UV::_stats()->[0], 0, "$label retires native requests before reset");
-    XPerl::IO::UV::_reset();
+    is(XPerl::Async::IO::UV::_stats()->[0], 0, "$label retires native requests before reset");
+    XPerl::Async::IO::UV::_reset();
 }
 
 sub idle_race ($kind, $boundary) {
     my $label = "$kind $boundary cancellation";
     my ($client, $server, $a, $b) = connection_pair();
     my ($ciphertext, $blocked, $injected, $retained) = ('', 0, 0, 0);
-    my $raw_write = \&XPerl::IO::_write_once;
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    my $raw_write = \&XPerl::Async::IO::_write_once;
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         if ($state == $server->{state}) {
             $ciphertext .= substr($bytes, $offset);
             return (length($bytes) - $offset, 0);
@@ -78,8 +78,8 @@ sub idle_race ($kind, $boundary) {
         XPerl::Task::_poll_io(0, 1);
         $retained = $read->completed || $read->failed;
     };
-    my $idle = \&XPerl::IO::TLS::_idle_input;
-    local *XPerl::IO::TLS::_idle_input = sub ($state) {
+    my $idle = \&XPerl::Async::IO::TLS::_idle_input;
+    local *XPerl::Async::IO::TLS::_idle_input = sub ($state) {
         my $read = $state->{completion_read};
         $inject->($read) if $boundary eq 'before' && $state == $client->{state}
             && $read && !$read->completed && !$read->failed && length($ciphertext);
@@ -103,8 +103,8 @@ sub idle_race ($kind, $boundary) {
     ok($injected && $retained && $held && ($held->completed || $held->failed),
         "$label retains its terminal source across idle cleanup and run teardown");
     {
-        local *XPerl::IO::_write_once = $raw_write;
-        local *XPerl::IO::TLS::_completion_reads = sub ($state) { 0 };
+        local *XPerl::Async::IO::_write_once = $raw_write;
+        local *XPerl::Async::IO::TLS::_completion_reads = sub ($state) { 0 };
         if ($kind eq 'bytes') {
             is(run($client->read(100, 0)), 'saved first record',
                 "$label recovers the retained record once without waiting");
@@ -139,13 +139,13 @@ for my $kind (qw(bytes eof error)) {
 
 {
     my ($client, $server) = connection_pair();
-    my $write = \&XPerl::IO::_write_once;
+    my $write = \&XPerl::Async::IO::_write_once;
     my $blocked;
-    local *XPerl::IO::_write_once = sub ($state, @args) {
+    local *XPerl::Async::IO::_write_once = sub ($state, @args) {
         return (undef, EAGAIN) if $state == $client->{state} && !$blocked++;
         return $write->($state, @args);
     };
-    my $exception = XPerl::IO::_error('TLS idle', 'Injected idle cleanup failure');
+    my $exception = XPerl::Async::IO::_error('TLS idle', 'Injected idle cleanup failure');
     my $cancel = \&XPerl::Task::cancel;
     my $injected;
     local *XPerl::Task::cancel = sub ($task, @args) {
@@ -168,26 +168,26 @@ for my $kind (qw(bytes eof error)) {
 sub pending_probe ($phase) {
     my ($client, $server, $a, $b) = connection_pair(1);
     my $ciphertext = '';
-    my $raw_write = \&XPerl::IO::_write_once;
-    local *XPerl::IO::_write_once = sub ($state, $bytes, $offset) {
+    my $raw_write = \&XPerl::Async::IO::_write_once;
+    local *XPerl::Async::IO::_write_once = sub ($state, $bytes, $offset) {
         if ($state == $server->{state}) {
             $ciphertext .= substr($bytes, $offset);
             return (length($bytes) - $offset, 0);
         }
         return $raw_write->($state, $bytes, $offset);
     };
-    my $wire = \&XPerl::IO::TLS::_wire_read;
+    my $wire = \&XPerl::Async::IO::TLS::_wire_read;
     my $injected = 0;
-    local *XPerl::IO::TLS::_wire_read = sub ($state, $length) {
+    local *XPerl::Async::IO::TLS::_wire_read = sub ($state, $length) {
         if ($state == $client->{state} && exists($state->{clocks}{'TLS read'})
             && $state->{clocks}{'TLS read'}{probe} && !$injected++) {
             syswrite($b, $ciphertext) == length($ciphertext) or die $!;
         }
         return $wire->($state, $length);
     };
-    my $engine = \&XPerl::IO::TLS::_engine;
+    my $engine = \&XPerl::Async::IO::TLS::_engine;
     my $published;
-    local *XPerl::IO::TLS::_engine = sub ($state, $action, @args) {
+    local *XPerl::Async::IO::TLS::_engine = sub ($state, $action, @args) {
         my $result = $engine->($state, $action, @args);
         if ($phase eq 'published' && $state == $client->{state} && $injected && !$published++) {
             die 'probe entered inside the SSL engine' if $state->{engine_depth};
@@ -222,9 +222,9 @@ pending_probe($_) for qw(pending published);
 for my $bad (undef, [], "\x{100}", 'x' x 65537) {
     my ($client, $server) = connection_pair();
     run($server->write_all('input', 5));
-    my $wire = \&XPerl::IO::TLS::_wire_read;
+    my $wire = \&XPerl::Async::IO::TLS::_wire_read;
     my $injected;
-    local *XPerl::IO::TLS::_wire_read = sub ($state, $length) {
+    local *XPerl::Async::IO::TLS::_wire_read = sub ($state, $length) {
         my $read = $state->{completion_read};
         $read->{value} = $bad if $state == $client->{state} && $read && $read->completed && !$injected++;
         return $wire->($state, $length);
@@ -244,7 +244,7 @@ for my $bad (undef, [], "\x{100}", 'x' x 65537) {
     run($server->write_all('handoff record', 5));
     my $feed = \&Net::SSLeay::BIO_write;
     my ($injected, $owned);
-    my $exception = XPerl::IO::_error('TLS transport', 'Injected input handoff failure');
+    my $exception = XPerl::Async::IO::_error('TLS transport', 'Injected input handoff failure');
     local *Net::SSLeay::BIO_write = sub ($bio, $bytes) {
         if (defined($client->{state}{rbio}) && $bio == $client->{state}{rbio} && !$injected++) {
             $owned = $client->{state}{completion_read} && $client->{state}{completion_read}->completed;

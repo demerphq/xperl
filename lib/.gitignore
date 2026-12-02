@@ -207,8 +207,8 @@
 /XGraph.pm
 /XGraph/
 /XPerl/DiagPack/
-/XPerl/IO/UV.pm
-/XPerl/IO/Worker.pm
+/XPerl/Async/IO/UV.pm
+/XPerl/Async/IO/Worker.pm
 /XS/
 /XSLoader.pm
 /XStats.pm

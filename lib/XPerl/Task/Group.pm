@@ -302,7 +302,7 @@ borrows it, preserving shared results. To own a newly created I/O operation
 or asynchronous call as well, use C<spawn_task($factory, @args)>:
 
     my $read = $group->spawn_task(sub {
-        return XPerl::IO->read($socket, 8192);
+        return XPerl::Async::IO->read($socket, 8192);
     });
 
 The factory must synchronously return its new task. Its registrations are

@@ -1,6 +1,6 @@
 use v5.40;
 use async;
-use XPerl::IO;
+use XPerl::Async::IO;
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 use Config;
 use POSIX ();
@@ -34,7 +34,7 @@ sub quiet_sample ($count) {
         return $validate->($io);
     };
     my $body = async sub () {
-        my @reads = map { XPerl::IO->read($_, 1) } @readers;
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
         await XPerl::Task->delay(0);
         die 'Read admission did not park every operation'
             if grep { $_->state ne 'waiting' } @reads;
@@ -49,7 +49,7 @@ sub quiet_sample ($count) {
         }
     };
     run($body->());
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
     return \@measurements;
 }
 
@@ -96,7 +96,7 @@ sub sample ($count) {
     };
     my $body = async sub () {
         for my $round (1..$rounds) {
-            my @reads = map { XPerl::IO->read($_, 1) } @readers;
+            my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
             my ($reads_done, $timer_done, $turns_before_drain) = (0, 0, 0);
             my $row = {round => $round,
                 pumps => 0, pump_events => 0, max_pump_seconds => 0,
@@ -140,7 +140,7 @@ sub sample ($count) {
         }
     };
     run($body->());
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
     return \@measurements;
 }
 

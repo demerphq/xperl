@@ -3,16 +3,16 @@ use v5.40;
 use feature 'defer';
 no warnings qw(experimental::defer experimental::builtin);
 use XPerl::Task ();
-use XPerl::IO::Worker ();
-use XPerl::IO::UV ();
+use XPerl::Async::IO::Worker ();
+use XPerl::Async::IO::UV ();
 use Config ();
 our $VERSION = '0.01';
 BEGIN {
     die 'The native libuv backend is unavailable in this build'
-        unless XPerl::IO::UV::_available();
+        unless XPerl::Async::IO::UV::_available();
     die 'The libuv backend requires native SIGPIPE protection'
-        unless XPerl::IO::Worker::_sigpipe_available();
-    XPerl::IO::UV->import(qw(
+        unless XPerl::Async::IO::Worker::_sigpipe_available();
+    XPerl::Async::IO::UV->import(qw(
         _next_id _publish_read _adopt _submit _release _withdraw _watch _has_service _usable
         _pump_unless_writing _wait_events
         _observe_write _pending _pump _ready _events _stats _close _reset
@@ -21,9 +21,9 @@ BEGIN {
 }
 
 sub _guard ($code) {
-    my $guard = XPerl::IO::Worker::_sigpipe_guard()
+    my $guard = XPerl::Async::IO::Worker::_sigpipe_guard()
         // die 'The POSIX proof requires the native SIGPIPE guard';
-    defer { XPerl::IO::Worker::_sigpipe_release($guard) }
+    defer { XPerl::Async::IO::Worker::_sigpipe_release($guard) }
     return $code->();
 }
 
@@ -46,20 +46,20 @@ sub _identity_integer ($value, $maximum) {
 }
 
 sub _adopt_duplicate ($handle, $pipe, $capacity_optional, $identity) {
-    require XPerl::IO;
+    require XPerl::Async::IO;
     my $int_max = ((1 << (8 * $Config::Config{intsize} - 2)) - 1) * 2 + 1;
-    die XPerl::IO::_error('adopt', 'Invalid saved handle identity')
+    die XPerl::Async::IO::_error('adopt', 'Invalid saved handle identity')
         if defined($identity) && (ref($identity) ne 'ARRAY' || @$identity != 3
             || !_identity_integer($identity->[0], "$int_max")
             || !_identity_integer($identity->[1], '' . ~0)
             || !_identity_integer($identity->[2], '' . ~0));
     my $type = builtin::reftype($handle) // '';
-    die XPerl::IO::_error('adopt', 'A real filehandle reference is required', 0, 0)
+    die XPerl::Async::IO::_error('adopt', 'A real filehandle reference is required', 0, 0)
         unless $type eq 'GLOB' || $type eq 'IO';
-    die XPerl::IO::_error('adopt', 'Tied handles are not supported', 0, 0)
+    die XPerl::Async::IO::_error('adopt', 'Tied handles are not supported', 0, 0)
         if defined tied(*$handle);
     unless (defined fileno($handle)) {
-        die XPerl::IO::_error('adopt', 'Closed filehandle', 0, 0);
+        die XPerl::Async::IO::_error('adopt', 'Closed filehandle', 0, 0);
     }
     my $id = _next_id();
     # Own the duplicate before adoption can return through a signal handler.
@@ -70,8 +70,8 @@ sub _adopt_duplicate ($handle, $pipe, $capacity_optional, $identity) {
 }
 
 sub _stream_id ($stream, $operation) {
-    require XPerl::IO;
-    die XPerl::IO::_error($operation, 'Invalid or cloned libuv backend stream')
+    require XPerl::Async::IO;
+    die XPerl::Async::IO::_error($operation, 'Invalid or cloned libuv backend stream')
         unless builtin::blessed($stream) && $stream->isa('XPerl::Task::Backend::Libuv::Stream');
     return $stream->{id};
 }
@@ -81,37 +81,37 @@ sub close_stream ($stream) { _close(_stream_id($stream, 'close')) }
 # The operation retains its owner even before the first run. Settlement
 # drops that reference after releasing logical interest in the request.
 sub read_task ($stream, $length, $timeout = undef) {
-    require XPerl::IO;
+    require XPerl::Async::IO;
     my $plain = defined $length ? "$length" : '';
-    die XPerl::IO::_error('read', 'The length must be a nonnegative integer')
+    die XPerl::Async::IO::_error('read', 'The length must be a nonnegative integer')
         unless $plain =~ /\A[0-9]+\z/ && $plain <= 0x7fffffff;
     my $size = $plain > 65536 ? 65536 : 0 + $plain;
-    my $deadline = XPerl::IO::_deadline($timeout);
+    my $deadline = XPerl::Async::IO::_deadline($timeout);
     return XPerl::Task::_io_submit([_stream_id($stream, 'read'), 1, $size, $deadline, undef, $stream],
-        $deadline, defined $deadline ? XPerl::IO::_timeout_error('read', 0, 'libuv backend timeout') : undef);
+        $deadline, defined $deadline ? XPerl::Async::IO::_timeout_error('read', 0, 'libuv backend timeout') : undef);
 }
 
 sub write_task ($stream, $bytes, $timeout = undef) {
-    require XPerl::IO;
-    $bytes = XPerl::IO::_bytes($bytes);
-    my $deadline = XPerl::IO::_deadline($timeout);
+    require XPerl::Async::IO;
+    $bytes = XPerl::Async::IO::_bytes($bytes);
+    my $deadline = XPerl::Async::IO::_deadline($timeout);
     return XPerl::Task::_io_submit([_stream_id($stream, 'write'), 2, "$bytes", $deadline, undef, $stream],
-        $deadline, defined $deadline ? XPerl::IO::_timeout_error('write', undef, 'libuv backend timeout') : undef);
+        $deadline, defined $deadline ? XPerl::Async::IO::_timeout_error('write', undef, 'libuv backend timeout') : undef);
 }
 
 sub shutdown_task ($stream, $timeout = undef) {
-    require XPerl::IO;
-    my $deadline = XPerl::IO::_deadline($timeout);
+    require XPerl::Async::IO;
+    my $deadline = XPerl::Async::IO::_deadline($timeout);
     return XPerl::Task::_io_submit([_stream_id($stream, 'shutdown'), 3, undef, $deadline, undef, $stream],
-        $deadline, defined $deadline ? XPerl::IO::_timeout_error('shutdown', 0, 'libuv backend timeout') : undef);
+        $deadline, defined $deadline ? XPerl::Async::IO::_timeout_error('shutdown', 0, 'libuv backend timeout') : undef);
 }
 
 sub timeout_write_task ($stream, $bytes, $timeout) {
-    require XPerl::IO;
-    die XPerl::IO::_error('timeout', 'Exact progress requires a timeout') unless defined $timeout;
-    $bytes = XPerl::IO::_bytes($bytes);
-    my $deadline = XPerl::IO::_deadline($timeout);
-    my $error = XPerl::IO::_timeout_error('write', 0, 'libuv backend timeout');
+    require XPerl::Async::IO;
+    die XPerl::Async::IO::_error('timeout', 'Exact progress requires a timeout') unless defined $timeout;
+    $bytes = XPerl::Async::IO::_bytes($bytes);
+    my $deadline = XPerl::Async::IO::_deadline($timeout);
+    my $error = XPerl::Async::IO::_timeout_error('write', 0, 'libuv backend timeout');
     return XPerl::Task::_io_submit([_stream_id($stream, 'write'), 2, "$bytes", $deadline, $error, $stream],
         $deadline, $error);
 }
@@ -178,7 +178,7 @@ sub prepare_expiry ($self, $tokens) {
         next unless $live->($entry);
         my $row = _observe_write($entry->[0]);
         next unless $live->($entry);
-        die XPerl::IO::_error('write', 'Exact write progress is unavailable after withdrawal', 0, undef)
+        die XPerl::Async::IO::_error('write', 'Exact write progress is unavailable after withdrawal', 0, undef)
             unless $row && $row->[0];
         push @final, [$entry, $row->[1]];
     }
@@ -186,7 +186,7 @@ sub prepare_expiry ($self, $tokens) {
     for my $final (@final) {
         my ($entry, $count) = @$final;
         next unless $live->($entry);
-        $replacement{$entry->[1]} = XPerl::IO::_with_progress($entry->[2], $count);
+        $replacement{$entry->[1]} = XPerl::Async::IO::_with_progress($entry->[2], $count);
     }
     return \%replacement;
 }
@@ -213,14 +213,14 @@ sub wait ($self, $seconds) {
             next;
         }
         if (defined $kind && $kind eq 'watch_error') {
-            require XPerl::IO;
-            push @events, [$token, 'error', XPerl::IO::_os_error('poll', -$status, undef)];
+            require XPerl::Async::IO;
+            push @events, [$token, 'error', XPerl::Async::IO::_os_error('poll', -$status, undef)];
             next;
         }
         if (defined $kind && ($kind eq 'read_error' || $kind eq 'write_error' || $kind eq 'shutdown_error')) {
-            require XPerl::IO;
+            require XPerl::Async::IO;
             my $operation = $kind eq 'read_error' ? 'read' : $kind eq 'write_error' ? 'write' : 'shutdown';
-            my $error = XPerl::IO::_make_error('LIBUV', $operation, $row->[5], 0, $value,
+            my $error = XPerl::Async::IO::_make_error('LIBUV', $operation, $row->[5], 0, $value,
                 uv_status => $status, uv_name => $row->[4]);
             push @events, [$token, 'error', $error];
             next;
@@ -270,7 +270,7 @@ XPerl::Task::Backend::Libuv - libuv event backend for XPerl tasks
 
 =head1 DESCRIPTION
 
-This internal backend uses the bundled native service in L<XPerl::IO::UV>.
+This internal backend uses the bundled native service in L<XPerl::Async::IO::UV>.
 The built-in driver selects it on supported Linux builds. It translates
 native events into the task driver's readiness and completion records.
 
@@ -346,7 +346,7 @@ surviving aliases of the original descriptor.
 
 Streams and backend instances cannot be transferred to another interpreter.
 Live native loop operations remain on the owning OS thread. See
-L<XPerl::IO::UV> for the native service and debugging probes.
+L<XPerl::Async::IO::UV> for the native service and debugging probes.
 
 =head1 OUTGOING SHUTDOWN
 

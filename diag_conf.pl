@@ -20328,6 +20328,7 @@ $CONF = {
           "code" => "ERROR_ASYNC_IO_FAILURE",
           "macro" => "PERL_APPEND_ERROR_ASYNC_IO_FAILURE",
           "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs",
             "pp_ctl.c"
           ],
           "message" => {
@@ -20384,6 +20385,7 @@ $CONF = {
           "code" => "ERROR_ASYNC_IO_LIBUV",
           "macro" => "PERL_APPEND_ERROR_ASYNC_IO_LIBUV",
           "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs",
             "pp_ctl.c"
           ],
           "message" => {
@@ -20454,7 +20456,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Native completion %{uv_status} has no libuv error details (rebuild XPerl::IO::UV)"
+              "en" => "Native completion %{uv_status} has no libuv error details (rebuild XPerl::Async::IO::UV)"
             },
             "args" => [
               {
@@ -20483,6 +20485,7 @@ $CONF = {
           "code" => "ERROR_ASYNC_IO_LIMIT",
           "macro" => "PERL_APPEND_ERROR_ASYNC_IO_LIMIT",
           "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs",
             "pp_ctl.c"
           ],
           "message" => {
@@ -20616,6 +20619,7 @@ $CONF = {
           "code" => "ERROR_ASYNC_IO_SYSTEM_FAILURE",
           "macro" => "PERL_APPEND_ERROR_ASYNC_IO_SYSTEM_FAILURE",
           "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs",
             "pp_ctl.c"
           ],
           "message" => {

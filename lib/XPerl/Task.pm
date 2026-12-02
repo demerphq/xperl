@@ -329,7 +329,7 @@ sub _now () {
 
 sub _sleep ($seconds) {
     if (_native_backend()) {
-        my $status = XPerl::IO::UV::_wait_events($seconds,
+        my $status = XPerl::Async::IO::UV::_wait_events($seconds,
             $SCHEDULER->{wait_epoch}, $SCHEDULER->{wait_until}, 1);
         return if $status >= 0;
         require Errno;
@@ -365,17 +365,17 @@ sub _native_backend () {
     state $native = do {
         my %built = map { $_ => 1 } split ' ', $Config::Config{extensions};
         my $class;
-        if ($built{'XPerl/IO/UV'} && $built{'XPerl/IO/Worker'}) {
-            require XPerl::IO::UV;
-            require XPerl::IO::Worker;
-            if (XPerl::IO::UV::_available() && XPerl::IO::Worker::_sigpipe_available()) {
+        if ($built{'XPerl/Async/IO/UV'} && $built{'XPerl/Async/IO/Worker'}) {
+            require XPerl::Async::IO::UV;
+            require XPerl::Async::IO::Worker;
+            if (XPerl::Async::IO::UV::_available() && XPerl::Async::IO::Worker::_sigpipe_available()) {
                 require XPerl::Task::Backend::Libuv;
                 $class = 'XPerl::Task::Backend::Libuv';
             }
         }
         $class;
     };
-    return $native && XPerl::IO::UV::_usable() ? $native : undef;
+    return $native && XPerl::Async::IO::UV::_usable() ? $native : undef;
 }
 
 sub _new_backend () {
@@ -389,7 +389,7 @@ sub _new_backend () {
 # Reuse its facade without creating a service for ordinary timer-only runs.
 sub _existing_backend () {
     return undef unless $INC{'XPerl/Task/Backend/Libuv.pm'}
-        && XPerl::IO::UV::_has_service() && XPerl::IO::UV::_pending();
+        && XPerl::Async::IO::UV::_has_service() && XPerl::Async::IO::UV::_pending();
     return XPerl::Task::Backend::Libuv->new;
 }
 
@@ -1188,8 +1188,8 @@ sub _io_closed ($handle) {
 }
 
 sub _io_valid ($io) {
-    if (defined &XPerl::IO::UV::_handle_valid) {
-        my $valid = XPerl::IO::UV::_handle_valid($io);
+    if (defined &XPerl::Async::IO::UV::_handle_valid) {
+        my $valid = XPerl::Async::IO::UV::_handle_valid($io);
         return $valid if defined $valid;
     }
     my $fd = fileno($io->{handle});
@@ -1726,7 +1726,7 @@ with a fresh driver. Tasks and their saved executions cannot be transferred
 between interpreters.
 
 The driver supports task dependencies, timers and the socket and pipe
-operations in L<XPerl::IO>. Supported Linux builds use the bundled libuv
+operations in L<XPerl::Async::IO>. Supported Linux builds use the bundled libuv
 event backend, described in L<XPerl::Task::Backend::Libuv>. Other builds use
 L<IO::Poll> through L<XPerl::Task::Backend::Poll>. A child process with inherited
 native state uses the fallback, as does C<PERL_SIGNALS=unsafe> mode.

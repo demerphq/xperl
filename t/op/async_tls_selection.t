@@ -10,7 +10,7 @@ BEGIN {
 }
 use v5.40;
 use async;
-use XPerl::IO::TLS;
+use XPerl::Async::IO::TLS;
 use XPerl::Task::Backend::Libuv;
 use XPerl::Task::Backend::Poll;
 use IO::Socket::INET;
@@ -30,8 +30,8 @@ sub sockets () {
 }
 
 async sub connect_pair ($a, $b) {
-    my $client = XPerl::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 5);
-    my $server = XPerl::IO::TLS->server($b,
+    my $client = XPerl::Async::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 5);
+    my $server = XPerl::Async::IO::TLS->server($b,
         {SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 5);
     return [await $client, await $server];
 }
@@ -41,7 +41,7 @@ sub pipe_owner () {
     return XPerl::Task::Backend::Libuv::adopt_duplicate($reader, 1);
 }
 
-unless (XPerl::IO::UV::_identity_supported()) {
+unless (XPerl::Async::IO::UV::_identity_supported()) {
     my ($a, $b) = sockets();
     my ($client, $server) = @{run(connect_pair($a, $b))};
     ok(!$client->{state}{completion_input_selected}
@@ -65,7 +65,7 @@ my ($client, $server) = @{run(connect_pair($a, $b))};
 ok($client->{state}{completion_input_selected}, 'the first endpoint takes the final native slot');
 ok(!$server->{state}{completion_input_selected}, 'capacity selects readiness for the other endpoint');
 is($limits, 0, 'normal capacity selection emits no exception');
-is(XPerl::IO::UV::_stats()->[10], 16, 'selection retains the bounded native stream count');
+is(XPerl::Async::IO::UV::_stats()->[10], 16, 'selection retains the bounded native stream count');
 is(run($client->write_all('native to readiness', 5)), 19, 'the native endpoint writes through mixed selection');
 is(run($server->read(100, 5)), 'native to readiness', 'the readiness endpoint receives the native record');
 is(run($server->write_all('readiness to native', 5)), 19, 'the readiness endpoint writes through mixed selection');
@@ -77,12 +77,12 @@ ok(!defined XPerl::Task::Backend::Libuv::try_adopt_duplicate($probe_reader, 1),
     'logical close does not release a native slot before physical retirement');
 XPerl::Task::Backend::Libuv::_pump_ready();
 {
-    my $adopt = \&XPerl::IO::TLS::_completion_stream;
+    my $adopt = \&XPerl::Async::IO::TLS::_completion_stream;
     my $attempts = 0;
-    local *XPerl::IO::TLS::_completion_stream = sub ($state) { ++$attempts; $adopt->($state) };
-    my $write = \&XPerl::IO::_write_once;
+    local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) { ++$attempts; $adopt->($state) };
+    my $write = \&XPerl::Async::IO::_write_once;
     my $blocked;
-    local *XPerl::IO::_write_once = sub ($state, @args) {
+    local *XPerl::Async::IO::_write_once = sub ($state, @args) {
         return (undef, EAGAIN) if $state == $server->{state} && !$blocked++;
         return $write->($state, @args);
     };
@@ -99,8 +99,8 @@ $_->close for ($client, $server, $later_client, $later_server);
 XPerl::Task::Backend::Libuv::close_stream($_) for @held;
 @held = ();
 XPerl::Task::Backend::Libuv::_pump_ready();
-is(XPerl::IO::UV::_stats()->[10], 0, 'all stream owners physically retire before reset');
-XPerl::IO::UV::_reset();
+is(XPerl::Async::IO::UV::_stats()->[10], 0, 'all stream owners physically retire before reset');
+XPerl::Async::IO::UV::_reset();
 
 SKIP: {
     skip('requires PerlIO::via', 5) unless eval { require PerlIO::via; 1 };
@@ -127,11 +127,11 @@ SKIP: {
     syswrite($writer, 'x') == 1 or die $!;
     sysread($reader, my $byte, 1) == 1 or die $!;
     is($byte, 'x', 'refused adoption leaves the original endpoint usable');
-    is(XPerl::IO::UV::_stats()->[10], 16, 'refused adoption neither adds nor releases a native owner');
+    is(XPerl::Async::IO::UV::_stats()->[10], 16, 'refused adoption neither adds nor releases a native owner');
     XPerl::Task::Backend::Libuv::close_stream($_) for @owners;
     @owners = ();
     XPerl::Task::Backend::Libuv::_pump_ready();
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 {
@@ -140,42 +140,42 @@ SKIP: {
     my ($client, $server) = @{run(connect_pair($a, $b))};
     ok(!$client->{state}{completion_input_selected} && !$server->{state}{completion_input_selected},
         'the actual Poll backend selects readiness despite native availability');
-    ok(!XPerl::IO::UV::_has_service(), 'Poll handshakes create no native stream service');
+    ok(!XPerl::Async::IO::UV::_has_service(), 'Poll handshakes create no native stream service');
     $_->close for ($client, $server);
 }
 
 {
     my ($a, $b) = sockets();
-    local *XPerl::IO::TLS::_completion_family = sub ($state) { -1 };
+    local *XPerl::Async::IO::TLS::_completion_family = sub ($state) { -1 };
     my ($client, $server) = @{run(connect_pair($a, $b))};
     ok(!$client->{state}{completion_input_selected} && !$server->{state}{completion_input_selected},
         'an ineligible socket family selects readiness');
-    is(XPerl::IO::UV::_stats()->[10], 0, 'ineligible families create no native stream owners');
+    is(XPerl::Async::IO::UV::_stats()->[10], 0, 'ineligible families create no native stream owners');
     $_->close for ($client, $server);
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 {
     my ($a, $b) = sockets();
-    local *XPerl::IO::UV::_identity_supported = sub () { 0 };
+    local *XPerl::Async::IO::UV::_identity_supported = sub () { 0 };
     my ($client, $server) = @{run(connect_pair($a, $b))};
     ok(!$client->{state}{completion_input_selected} && !$server->{state}{completion_input_selected},
         'unrepresentable native identity widths select readiness');
-    is(XPerl::IO::UV::_stats()->[10], 0, 'identity fallback creates no native stream owners');
+    is(XPerl::Async::IO::UV::_stats()->[10], 0, 'identity fallback creates no native stream owners');
     $_->close for ($client, $server);
-    XPerl::IO::UV::_reset();
+    XPerl::Async::IO::UV::_reset();
 }
 
 {
     my ($a, $b) = sockets();
-    local *XPerl::IO::TLS::_completion_stream = sub ($state) {
-        die XPerl::IO::_os_error('adopt', ENOMEM, 0);
+    local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) {
+        die XPerl::Async::IO::_os_error('adopt', ENOMEM, 0);
     };
     my $ok = eval { run(connect_pair($a, $b)); 1 };
     my $error = ${^ERROR_OBJ};
     ok(!$ok && $error->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE', operation => 'adopt', errno => ENOMEM),
         'real adoption failures remain visible rather than selecting readiness');
-    my $details = XPerl::IO::_details($error);
+    my $details = XPerl::Async::IO::_details($error);
     ok($details->{operation} eq 'TLS handshake' && $details->{transferred} == 0,
         'adoption failure preserves handshake context and zero plaintext progress');
     ok(!defined fileno($a) && !defined fileno($b), 'failed upgrade closes the owned transports');
@@ -183,11 +183,11 @@ SKIP: {
 
 {
     my ($a, $b) = sockets();
-    my $task = XPerl::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 1);
+    my $task = XPerl::Async::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 1);
     my $clock = \&XPerl::Task::_now;
     local *XPerl::Task::_now = sub () { $clock->() + 2 };
     my $attempted = 0;
-    local *XPerl::IO::TLS::_completion_stream = sub ($state) { ++$attempted; die 'late adoption' };
+    local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) { ++$attempted; die 'late adoption' };
     my $ok = eval { run($task); 1 };
     my $error = ${^ERROR_OBJ};
     ok(!$ok && $error->has_diagnostic('ERROR_ASYNC_IO_TIMEOUT', operation => 'TLS handshake'),
@@ -230,13 +230,13 @@ SKIP: {
             local $PerlIO::via::AlternateTLSSocket::other = fileno($other);
             local $PerlIO::via::AlternateTLSSocket::backup = $backup;
             binmode($a, ':via(AlternateTLSSocket)') or die $!;
-            my $allowed = eval { XPerl::IO::_state($a); 1 };
+            my $allowed = eval { XPerl::Async::IO::_state($a); 1 };
             my $layer_error = ${^ERROR_OBJ};
             ok(!$allowed && $layer_error->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
                 'the public stream API rejects the custom descriptor layer');
             # Bypass public layer validation to exercise the native
             # descriptor-race guard independently of that earlier rejection.
-            local *XPerl::IO::_byte_layers = sub { 1 };
+            local *XPerl::Async::IO::_byte_layers = sub { 1 };
             syswrite($peer, 'other socket data') == 17 or die $!;
             my $adopt = \&XPerl::Task::Backend::Libuv::try_adopt_duplicate;
             local *XPerl::Task::Backend::Libuv::try_adopt_duplicate = sub (@args) {
@@ -244,14 +244,14 @@ SKIP: {
                 return $adopt->(@args);
             };
             my $ok = eval {
-                run(XPerl::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 2));
+                run(XPerl::Async::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 2));
                 1;
             };
             my $error = ${^ERROR_OBJ};
             ok(!$ok && $error->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE',
                 operation => 'adopt', errno => EBADF),
                 "$mode descriptor mismatch fails adoption even with capacity full=$full");
-            my $details = XPerl::IO::_details($error);
+            my $details = XPerl::Async::IO::_details($error);
             ok($details->{operation} eq 'TLS handshake' && $details->{transferred} == 0,
                 "$mode mismatch preserves handshake context and zero progress");
             my @ready = IO::Select->new($other)->can_read(1);
@@ -261,14 +261,14 @@ SKIP: {
             my @sent = IO::Select->new($peer)->can_read(0);
             is(scalar(@sent), 0,
                 "$mode adoption sends no TLS traffic to the other socket");
-            is(XPerl::IO::UV::_stats()->[10], $full ? 16 : 0,
+            is(XPerl::Async::IO::UV::_stats()->[10], $full ? 16 : 0,
                 "$mode refused adoption does not retain a foreign owner");
             POSIX::close($backup) == 0 or die $!;
             close $b;
             XPerl::Task::Backend::Libuv::close_stream($_) for @owners;
             @owners = ();
             XPerl::Task::Backend::Libuv::_pump_ready();
-            XPerl::IO::UV::_reset();
+            XPerl::Async::IO::UV::_reset();
         }
     }
 }
