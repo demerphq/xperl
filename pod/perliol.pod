@@ -849,6 +849,7 @@ flushing. An incomplete internal UTF-8 prefix can remain in the encoding
 layer. A successful flush does not finalize that prefix.
 For finish, all participating output layers have completed their final-input
 policy and drained their output.
+Seek and tell report DONE when the requested position operation completes.
 
 =item C<PERLIO_NBIO_ERROR>
 
@@ -866,6 +867,20 @@ transferred. C<error> records the reason as errno.
 Only wait results populate C<fd> and C<events>; other results leave them at
 C<-1> and zero. C<error> is zero on nonfailure results. Flush always reports
 zero C<transferred>, since draining output accepts no new top-layer input.
+Seek and tell also transfer no data.
+
+C<PerlIO_nbio_seek> and C<PerlIO_nbio_tell> require
+C<PERLIO_NBIO_POSITION> from every layer. This certifies nonblocking Seek,
+Tell and input-buffer Flush callbacks, including callbacks they invoke on
+lower layers. They run under the same lifetime guard as data operations.
+A tell result is published only on DONE. Preserve encoder seek cookies as
+opaque offsets rather than doing character arithmetic on them.
+
+A relative seek that returns WAIT must retain its pending request or defer
+applying the offset until completion. Retrying must not apply the offset
+again. Prepare potentially blocking metadata work before changing buffers
+when cancellation must preserve the old logical position. Ordinary unix
+regular-file stacks remain excluded from this interface.
 
 Read and write counts use the top layer's native bytes. For an encoding
 layer these are internal UTF-8 bytes, not character counts or external
