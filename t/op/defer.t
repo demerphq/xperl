@@ -6,32 +6,52 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan 44;
+plan 57;
 
 use feature 'defer';
 no warnings 'experimental::defer';
 
-for my $case (
-    ['return', 'sub f { defer { grow(200) } return 42 } print f()', '42'],
-    ['die', 'sub f { defer { grow(200) } die "expected\\n" }'
-          . ' eval { f() }; print $@', "expected\n"],
-    ['block exit', '{ defer { grow(200) } } print "done"', 'done'],
-    ['last', 'for (1) { defer { grow(200) } last } print "done"', 'done'],
-    ['next', 'for (1) { defer { grow(200) } next } print "done"', 'done'],
-    ['redo', 'my $n = 0; { defer { grow(200) } redo if !$n++ } print $n', '2'],
-    ['tail call', 'sub g { 42 } sub f { defer { grow(200) } goto &g }'
-                . ' print f()', '42'],
-    ['eval exit', 'print eval { defer { grow(200) } 42 }', '42'],
-) {
-    my ($exit, $source, $expected) = @$case;
-
-    fresh_perl_is(qq{
-        use feature 'defer';
-        no warnings qw(experimental::defer recursion);
-        sub grow { my \$n = shift; grow(\$n - 1) if \$n }
-        $source
-    }, $expected, {}, "cleanup may grow the context stack during $exit");
+fresh_perl_is(<<'PERL', '1:outer', {}, 'last preserves the loop variable during deferred cleanup');
+use feature 'defer';
+no warnings 'experimental::defer';
+local $_ = 'outer';
+for (1) {
+    defer { print $_ }
+    last;
 }
+print ":$_";
+PERL
+
+for my $depth (0, 200) {
+    for my $case (
+        ['return', 'sub f { defer { grow(DEPTH) } return 42 } print f()', '42'],
+        ['die', 'sub f { defer { grow(DEPTH) } die "expected\\n" }'
+              . ' eval { f() }; print $@', "expected\n"],
+        ['block exit', '{ defer { grow(DEPTH) } } print "done"', 'done'],
+        ['last', 'for (1) { defer { grow(DEPTH) } last } print "done"', 'done'],
+        ['next', 'for (1) { defer { grow(DEPTH) } next } print "done"', 'done'],
+        ['redo', 'my $n = 0; { defer { grow(DEPTH) } redo if !$n++ } print $n', '2'],
+        ['tail call', 'sub g { 42 } sub f { defer { grow(DEPTH) } goto &g }'
+                    . ' print f()', '42'],
+        ['eval exit', 'print eval { defer { grow(DEPTH) } 42 }', '42'],
+        ['finally return', 'sub f { try { return 42 } catch ($e) { die $e }'
+                         . ' finally { grow(DEPTH) } }'
+                         . ' print f()', '42'],
+        ['finally last', 'for (1) { try { last } catch ($e) { die $e }'
+                       . ' finally { grow(DEPTH) } }'
+                       . ' print "done"', 'done'],
+    ) {
+        my ($exit, $source, $expected) = @$case;
+        $source =~ s/DEPTH/$depth/g;
+        fresh_perl_is(qq{
+            use feature qw(defer try);
+            no warnings qw(experimental recursion);
+            sub grow { my \$n = shift; grow(\$n - 1) if \$n }
+            $source
+        }, $expected, {}, "cleanup during $exit with recursion depth $depth");
+    }
+}
+
 
 {
     my $x = "";
