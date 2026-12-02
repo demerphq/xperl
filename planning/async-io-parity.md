@@ -238,3 +238,36 @@ close naming transition, checking `close_now` availability rather than
 assuming a version. Its agent/repair protocol tests pass with the installed
 XPerl v5.45.5. These are synthetic installer fixtures, not third-party module
 compatibility trials; the installed interpreter has not been replaced.
+
+## Terminal readiness registration, 2026-12-02
+
+Generic transport support is committed separately as `0bf9b0a3f9`, marked
+suitable for a separate Perl5 port but not tested on blead. The exact
+registered terminal table supplies a pure readiness-descriptor callback,
+independent of public Fileno. Capability checks validate the descriptor, and
+WAIT publication validates the actual post-operation target again. Builtin
+unix qualification still checks its real descriptor; re-registration cannot
+substitute a notification pipe to qualify ordinary blocking regular-file IO.
+
+The nonthreaded async/native/API argument/export/header scope passes 61 files
+and 3,832 tests. The threaded async/native scope passes 58 files and 3,777
+tests, including callback inheritance. The native API suite passes ASan/LSan
+with destruction level 2. Generated headers and API documentation have been
+regenerated. These are subsystem results.
+
+A fresh threaded GCC debug checkpoint at `0bf9b0a3f9` completed the full
+core/Porting run under `tmp/nbio-checkpoint`. It ran 3,750 files and
+1,570,562 tests. It failed on long POD lines, optional database-driver
+loading, regenerated library cleanup metadata, a missing Porting README
+entry, and the previously recorded op/defer.t context-stack assertion.
+The first four issues have local corrections pending validation. The defer
+failure remains outside this async IO work. All async tests in that
+checkpoint passed. Logs use the workspace tmp `nbio-checkpoint-` prefix.
+
+Regular-file adapter work continues separately in the nbio worktree.
+Initial tests cover raw/UTF-8/CRLF file round trips with graceful physical
+close, append, explicit open flags, missing files, relative-path directory
+snapshots across rename, and rejected output on a read-only handle.
+Position controls and cancellation/failure stress are unfinished. These
+local checks do not establish file-adapter stability or replace a new
+threaded/sanitizer/full-core checkpoint after integration.
