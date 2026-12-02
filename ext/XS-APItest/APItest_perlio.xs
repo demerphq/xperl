@@ -12,6 +12,39 @@ perlio_nbio_register(bool enabled)
             enabled ? APItest_nbio_query : APItest_nbio_unsupported);
 
 void
+perlio_nbio_transport(InputStream stream, int registration = 1)
+    CODE:
+        if (!APItest_nbio_transport.fsize) {
+            APItest_nbio_transport = PerlIO_unix;
+            APItest_nbio_transport.name = "APItest_nbio_transport";
+            APItest_nbio_transport.Fileno = APItest_transport_fileno;
+            APItest_nbio_transport.Read = APItest_transport_read;
+        }
+        while (PerlIOValid(PerlIONext(stream)))
+            stream = PerlIONext(stream);
+        if (PerlIOBase(stream)->tab != &PerlIO_unix
+            && PerlIOBase(stream)->tab != &APItest_nbio_transport)
+            croak("Expected a unix test transport");
+        PerlIOBase(stream)->tab = (PerlIO_funcs *)&APItest_nbio_transport;
+        if (registration > 0)
+            Perl_PerlIO_define_nbio_transport(aTHX_ &APItest_nbio_transport,
+                APItest_nbio_query, APItest_transport_wait);
+        else if (registration == 0)
+            Perl_PerlIO_define_nbio_layer(aTHX_ &APItest_nbio_transport, APItest_nbio_query);
+
+void
+perlio_nbio_transport_targets(int current = -1, int after_read = -1)
+    CODE:
+        APItest_transport_target = current;
+        APItest_transport_after_read = after_read;
+
+void
+perlio_nbio_builtin_transport()
+    CODE:
+        Perl_PerlIO_define_nbio_transport(aTHX_ &PerlIO_unix,
+            APItest_nbio_query, APItest_transport_wait);
+
+void
 perlio_nbio_error_layer(InputStream stream)
     CODE:
         Perl_PerlIO_define_nbio_layer(aTHX_ &APItest_nbio_error, APItest_nbio_query);
