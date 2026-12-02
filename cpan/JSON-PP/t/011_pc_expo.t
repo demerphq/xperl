@@ -22,10 +22,10 @@ is($js,'[-12.34]', 'digit -12.34');
 $js  = q|[-1.234e5]|;
 $obj = $pc->decode($js);
 is($obj->[0], -123400, 'digit -1.234e5');
-{ #SKIP_IF_CPANEL
+# An exponent makes a float, which encodes with a fraction as in
+# Cpanel::JSON::XS.
 $js = $pc->encode($obj);
-is($js,'[-123400]', 'digit -1.234e5');
-}
+is($js,'[-123400.0]', 'digit -1.234e5');
 
 $js  = q|[1.23E-4]|;
 $obj = $pc->decode($js);
