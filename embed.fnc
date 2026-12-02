@@ -7544,6 +7544,10 @@ Adhp	|int	|PerlIO_close	|NULLOK PerlIO *f
 Adpx	|void	|PerlIO_define_nbio_layer				\
 				|NN const PerlIO_funcs *tab		\
 				|NN PerlIO_nbio_query_t query
+Adpx	|void	|PerlIO_define_nbio_transport				\
+				|NN const PerlIO_funcs *tab		\
+				|NN PerlIO_nbio_query_t query		\
+				|NN PerlIO_nbio_wait_t wait_fd
 Adhp	|int	|PerlIO_eof	|NULLOK PerlIO *f
 Adhp	|int	|PerlIO_error	|NULLOK PerlIO *f
 Adhp	|int	|PerlIO_fileno	|NULLOK PerlIO *f

@@ -64,6 +64,7 @@ typedef PerlIOl *PerlIO;
 #define PERLIO_LAYERS 1
 struct PerlIO_nbio_registration;
 typedef U32 (*PerlIO_nbio_query_t)(pTHX_ PerlIO *f);
+typedef int (*PerlIO_nbio_wait_t)(pTHX_ PerlIO *f);
 
 typedef struct {
     Size_t transferred;

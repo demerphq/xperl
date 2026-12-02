@@ -335,6 +335,7 @@ Perl_boot_core_PerlIO(pTHX)
 struct PerlIO_nbio_registration {
     const PerlIO_funcs *layer;
     PerlIO_nbio_query_t query;
+    PerlIO_nbio_wait_t wait_fd;
     struct PerlIO_nbio_registration *next;
 };
 
@@ -601,8 +602,13 @@ PerlIO_clone(pTHX_ PerlInterpreter *proto, CLONE_PARAMS *param)
     {
         const struct PerlIO_nbio_registration *registration;
         for (registration = proto->Iperlio_nbio; registration;
-             registration = registration->next)
-            Perl_PerlIO_define_nbio_layer(aTHX_ registration->layer, registration->query);
+             registration = registration->next) {
+            if (registration->wait_fd)
+                Perl_PerlIO_define_nbio_transport(aTHX_ registration->layer,
+                    registration->query, registration->wait_fd);
+            else
+                Perl_PerlIO_define_nbio_layer(aTHX_ registration->layer, registration->query);
+        }
     }
     PL_known_layers = PerlIO_clone_list(aTHX_ proto->Iknown_layers, param);
     PL_def_layerlist = PerlIO_clone_list(aTHX_ proto->Idef_layerlist, param);
@@ -830,7 +836,8 @@ describes only the given layer instance, not the lower stack or descriptor.
 
 The table and callback must remain valid for this interpreter and all
 clones that inherit the registration.
-Registering the same table again replaces its query. Registrations are
+Registering the same table again replaces its query and removes any
+terminal-transport registration for that table. Registrations are
 copied into cloned interpreters. Copying a function table does not copy its
 registration. This interface does not change the C<PerlIO_funcs> layout.
 
@@ -846,14 +853,66 @@ Perl_PerlIO_define_nbio_layer(pTHX_ const PerlIO_funcs *tab,
     for (registration = PL_perlio_nbio; registration; registration = registration->next) {
         if (registration->layer == tab) {
             registration->query = query;
+            registration->wait_fd = NULL;
             return;
         }
     }
     Newx(registration, 1, struct PerlIO_nbio_registration);
     registration->layer = tab;
     registration->query = query;
+    registration->wait_fd = NULL;
     registration->next = PL_perlio_nbio;
     PL_perlio_nbio = registration;
+}
+
+/*
+=for apidoc PerlIO_define_nbio_transport
+
+Register an experimental terminal nonblocking transport. C<query> follows
+C<PerlIO_define_nbio_layer>. The registered layer must be the bottom of its
+stack and must implement nonblocking operations in the advertised directions.
+It can use a worker or another transport without exposing that implementation
+to layers above it. Unknown terminal layers remain unsupported.
+
+C<wait_fd> has type C<PerlIO_nbio_wait_t>: it takes interpreter context and
+a C<PerlIO *> and returns the descriptor to watch for the layer's
+C<PERLIO_F_WANTREAD> and/or C<PERLIO_F_WANTWRITE> flags. It returns -1 with
+C<errno> set when the instance is unavailable. The descriptor must be an
+O_NONBLOCK pipe or stream socket. A worker transport can report WANTREAD
+for output completion when its notification reader becomes ready.
+
+Both callbacks must be pure and nonblocking: no transfer, allocation,
+state changes, Perl callbacks, or waits. The instance owns descriptor
+lifetimes and must keep the readiness descriptor valid during an operation.
+The readiness descriptor may differ from the public C<Fileno> result.
+Only WAIT results expose it; other results retain fd=-1 and events=0.
+
+The table and callbacks must remain valid in every interpreter inheriting
+the registration. Registering the same table replaces all its callbacks.
+The registration is cloned and freed with its interpreter, without changing
+the C<PerlIO_funcs> layout. Builtin unix transports retain their existing
+descriptor and stream-type checks; this interface cannot replace the unix
+layer's readiness descriptor.
+
+=cut
+*/
+void
+Perl_PerlIO_define_nbio_transport(pTHX_ const PerlIO_funcs *tab,
+                                PerlIO_nbio_query_t query,
+                                PerlIO_nbio_wait_t wait_fd)
+{
+    struct PerlIO_nbio_registration *registration;
+    PERL_ARGS_ASSERT_PERLIO_DEFINE_NBIO_TRANSPORT;
+
+    Perl_PerlIO_define_nbio_layer(aTHX_ tab, query);
+    if (tab == &PerlIO_unix)
+        return;
+    for (registration = PL_perlio_nbio; registration; registration = registration->next) {
+        if (registration->layer == tab) {
+            registration->wait_fd = wait_fd;
+            return;
+        }
+    }
 }
 
 int
@@ -3094,14 +3153,55 @@ S_perlio_nbio_layer(pTHX_ PerlIO *f)
     return capabilities;
 }
 
+static int
+S_perlio_nbio_wait_fd(pTHX_ PerlIO *f)
+{
+    const struct PerlIO_nbio_registration *registration;
+    if (PerlIOBase(f)->tab == &PerlIO_unix)
+        return PerlIOSelf(f, PerlIOUnix)->fd;
+    for (registration = PL_perlio_nbio; registration; registration = registration->next) {
+        if (registration->layer == PerlIOBase(f)->tab && registration->wait_fd)
+            return registration->wait_fd(aTHX_ f);
+    }
+    SETERRNO(ENOSYS, 0);
+    return -1;
+}
+
+
+static bool
+S_perlio_nbio_wait_valid(pTHX_ int fd)
+{
+    Stat_t identity;
+    PERL_UNUSED_CONTEXT;
+    if (fd < 0 || !S_perlio_nbio_nonblocking(fd) || PerlLIO_fstat(fd, &identity) < 0)
+        return 0;
+    if (S_ISSOCK(identity.st_mode)) {
+#ifdef HAS_SOCKET
+        int type;
+        Sock_size_t length = sizeof(type);
+        if (PerlSock_getsockopt(fd, SOL_SOCKET, SO_TYPE, (char *)&type, &length) < 0)
+            return 0;
+        if (type == SOCK_STREAM)
+            return TRUE;
+#endif
+    }
+    else if (S_ISFIFO(identity.st_mode))
+        return TRUE;
+    SETERRNO(ENOSYS, 0);
+    return 0;
+}
+
 /*
 =for apidoc PerlIO_nbio_capabilities
 
 Return the supported operations, C<PERLIO_NBIO_READ>, C<PERLIO_NBIO_WRITE>
 and/or C<PERLIO_NBIO_FINISH>, for a nonblocking layered stream. Every layer
-must provide a registered capability query. Unknown layers, blocking
-descriptors, regular files, terminals, and datagram sockets are rejected with zero and
-C<errno> set. This query does not change descriptor flags or consume data.
+must provide a registered capability query. A builtin unix bottom must wrap
+a nonblocking pipe or stream socket. An explicitly registered terminal
+transport supplies its own nonblocking readiness descriptor. Unknown layers,
+blocking readiness descriptors, ordinary regular-file unix stacks, terminals,
+and datagram sockets are rejected with zero and C<errno> set.
+This query does not change descriptor flags or consume data.
 It is a capability check, not a readiness test.
 
 =cut
@@ -3112,7 +3212,6 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
     PerlIO *layer = f;
     PerlIO *bottom = NULL;
     U32 capabilities = PERLIO_NBIO_READ | PERLIO_NBIO_WRITE | PERLIO_NBIO_FINISH;
-    Stat_t identity;
     int fd;
 
     PERL_ARGS_ASSERT_PERLIO_NBIO_CAPABILITIES;
@@ -3134,6 +3233,10 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
             for (registration = PL_perlio_nbio; registration;
                  registration = registration->next) {
                 if (registration->layer == tab) {
+                    if (registration->wait_fd && PerlIOValid(PerlIONext(layer))) {
+                        SETERRNO(ENOSYS, 0);
+                        return 0;
+                    }
                     query = registration->query;
                     break;
                 }
@@ -3154,27 +3257,12 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
         bottom = layer;
         layer = PerlIONext(layer);
     }
-    if (!bottom || PerlIOBase(bottom)->tab != &PerlIO_unix) {
+    if (!bottom) {
         SETERRNO(ENOSYS, 0);
         return 0;
     }
-    fd = PerlIOSelf(bottom, PerlIOUnix)->fd;
-    if (!S_perlio_nbio_nonblocking(fd) || PerlLIO_fstat(fd, &identity) < 0)
-        return 0;
-    if (S_ISSOCK(identity.st_mode)) {
-#ifdef HAS_SOCKET
-        int type;
-        Sock_size_t length = sizeof(type);
-        if (PerlSock_getsockopt(fd, SOL_SOCKET, SO_TYPE, (char *)&type, &length) < 0)
-            return 0;
-        if (type == SOCK_STREAM)
-            return capabilities;
-#endif
-    }
-    else if (S_ISFIFO(identity.st_mode))
-        return capabilities;
-    SETERRNO(ENOSYS, 0);
-    return 0;
+    fd = S_perlio_nbio_wait_fd(aTHX_ bottom);
+    return S_perlio_nbio_wait_valid(aTHX_ fd) ? capabilities : 0;
 }
 
 static void
@@ -3234,6 +3322,7 @@ S_perlio_nbio_result(pTHX_ PerlIO *f, PerlIO_nbio_result *result,
                     int saved_errno)
 {
     PerlIO *layer;
+    PerlIO *bottom = NULL;
     U32 events = 0;
     int fd = -1;
     PERL_UNUSED_CONTEXT;
@@ -3258,8 +3347,7 @@ S_perlio_nbio_result(pTHX_ PerlIO *f, PerlIO_nbio_result *result,
             events |= PERLIO_NBIO_READ;
         if (flags & PERLIO_F_WANTWRITE)
             events |= PERLIO_NBIO_WRITE;
-        if (PerlIOBase(layer)->tab == &PerlIO_unix)
-            fd = PerlIOSelf(layer, PerlIOUnix)->fd;
+        bottom = layer;
     }
     if (result->transferred)
         return PERLIO_NBIO_PROGRESS;
@@ -3267,7 +3355,12 @@ S_perlio_nbio_result(pTHX_ PerlIO *f, PerlIO_nbio_result *result,
         return PERLIO_NBIO_EOF;
     if (completed)
         return reading ? PERLIO_NBIO_PROGRESS : PERLIO_NBIO_DONE;
-    if (events && fd >= 0) {
+    if (events && bottom) {
+        fd = S_perlio_nbio_wait_fd(aTHX_ bottom);
+        if (!S_perlio_nbio_wait_valid(aTHX_ fd)) {
+            result->error = errno ? errno : EBADF;
+            return PERLIO_NBIO_ERROR;
+        }
         result->fd = fd;
         result->events = events;
         return PERLIO_NBIO_WAIT;

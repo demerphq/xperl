@@ -2556,6 +2556,7 @@
 #   define PerlIO_clearerr(a)                   Perl_PerlIO_clearerr(aTHX_ a)
 #   define PerlIO_close(a)                      Perl_PerlIO_close(aTHX_ a)
 #   define PerlIO_define_nbio_layer(a,b)        Perl_PerlIO_define_nbio_layer(aTHX_ a,b)
+#   define PerlIO_define_nbio_transport(a,b,c)  Perl_PerlIO_define_nbio_transport(aTHX_ a,b,c)
 #   define PerlIO_eof(a)                        Perl_PerlIO_eof(aTHX_ a)
 #   define PerlIO_error(a)                      Perl_PerlIO_error(aTHX_ a)
 #   define PerlIO_fileno(a)                     Perl_PerlIO_fileno(aTHX_ a)

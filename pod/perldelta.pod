@@ -1182,6 +1182,13 @@ Jaguar (Darwin 6) once again.
 
 =head1 Internal Changes
 
+Experimental C<PerlIO_define_nbio_transport> registers an audited terminal
+transport whose readiness descriptor can differ from its public descriptor.
+Notification descriptors are checked before IO and again before publishing
+a wait. Registrations are interpreter-owned and copied into cloned
+interpreters; the existing C<PerlIO_funcs> layout is unchanged. Builtin unix
+stacks retain their actual descriptor and stream-type checks.
+
 Experimental C<PerlIO_nbio_read>, C<PerlIO_nbio_write>, and
 C<PerlIO_nbio_flush> APIs report progress, EOF, failures, and explicit
 descriptor wait dependencies for audited nonblocking layer stacks.

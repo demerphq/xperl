@@ -888,9 +888,28 @@ buffered input may exist without descriptor readability. Retry the same
 operation after the event. A layered read that must first flush output can
 request write readiness.
 
+A terminal transport can register an exact function table with
+C<PerlIO_define_nbio_transport>, supplying a capability query and a pure
+C<PerlIO_nbio_wait_t> callback. That callback returns the descriptor used
+for the transport's WANTREAD/WANTWRITE flags; it can differ from the public
+C<Fileno> result. A worker-backed transport can request read readiness on
+a notification pipe even while completing output. The descriptor must be
+an O_NONBLOCK pipe or stream socket. It is checked before an attempt and
+checked again when publishing a wait, since the operation can change its
+instance's readiness target. Progress, EOF and completion do not look up
+an unused post-operation wait descriptor.
+
+Terminal registrations apply only at the bottom of a stack. They do not
+qualify copies of their function table or override the builtin unix layer's
+actual descriptor checks. Ordinary layer re-registration removes terminal
+qualification for that table. The callbacks and table must remain valid in
+all inheriting interpreters; registry cloning retains all callbacks, while
+teardown frees the interpreter-owned registrations. The transport owns its
+source resources, completion buffers and readiness-descriptor lifetime.
+
 The initial implementation supports nonblocking Unix pipes and stream
 sockets with audited C<:unix>, C<:perlio>, C<:crlf>, and native UTF-8 encoding layers.
-It rejects terminals, regular files, datagrams, line buffering, unknown
+Ordinary unix stacks still reject terminals, regular files, datagrams, line buffering, unknown
 layers, and unaudited codecs. C<:utf8> alone is a flag, not an audited
 decoder. Both strict C<UTF-8> and permissive C<utf8> codecs retain their
 own decoding rules. The encoding layer rechecks the effective native
@@ -1037,8 +1056,9 @@ available. A synchronous test-suite pass alone does not establish eligibility.
 
 C<:via> classes cannot opt in individually by registering the common bridge
 table. Their callback contract and per-instance qualification need a bridge
-audit first. Layers without a descriptor or with another completion source
-need a transport design beyond the current descriptor/event-mask contract.
+audit first. Layers with another completion source need an audited terminal
+transport that supplies a nonblocking pipe or stream-socket readiness
+descriptor, or a scheduler interface beyond this descriptor/event-mask contract.
 Keep unsupported cases explicit instead of removing transforms or routing
 their IO through raw descriptor calls.
 

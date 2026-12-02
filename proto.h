@@ -21510,6 +21510,17 @@ Perl_PerlIO_define_nbio_layer(pTHX_ const PerlIO_funcs *tab, PerlIO_nbio_query_t
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
+PERL_CALLCONV void
+Perl_PerlIO_define_nbio_transport(pTHX_ const PerlIO_funcs *tab, PerlIO_nbio_query_t query, PerlIO_nbio_wait_t wait_fd)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+# define PERL_ARGS_ASSERT_PERLIO_DEFINE_NBIO_TRANSPORT \
+     STMT_START { Perl_assert_aTHX; assert(tab); assert(query);          \
+                  assert(wait_fd); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV int
 Perl_PerlIO_eof(pTHX_ PerlIO *f)
         Perl_attribute_nonnull_aTHX;
