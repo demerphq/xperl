@@ -2,6 +2,12 @@
 #include "EXTERN.h"
 #include "perl.h"
 #include "XSUB.h"
+#ifdef USE_PERLIO
+#  include "perliol.h"
+#endif
+
+typedef PerlIO *InputStream;
+typedef PerlIO *OutputStream;
 
 #define MY_CXT_KEY "XPerl::IO::Worker::_context" XS_VERSION
 typedef struct {
@@ -245,8 +251,134 @@ worker_pool(pTHX_ bool create, int service)
 }
 #endif
 
+#ifdef USE_PERLIO
+static bool
+worker_perlio_raw_safe(PerlIO *stream)
+{
+    while (PerlIOValid(stream)) {
+        PerlIOl *layer = PerlIOBase(stream);
+        if (layer->flags & (PERLIO_F_RDBUF | PERLIO_F_WRBUF)) {
+            if (layer->tab == &PerlIO_perlio) {
+                PerlIOBuf *buffer = PerlIOSelf(stream, PerlIOBuf);
+                if (((layer->flags & PERLIO_F_RDBUF) && buffer->ptr < buffer->end)
+                    || ((layer->flags & PERLIO_F_WRBUF) && buffer->ptr > buffer->buf))
+                    return FALSE;
+            }
+            else
+                return FALSE;
+        }
+        stream = PerlIONext(stream);
+    }
+    return TRUE;
+}
+
+static SV *
+worker_perlio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *data)
+{
+    HV *record = newHV();
+    (void)hv_stores(record, "status", newSViv(status));
+    (void)hv_stores(record, "transferred", newSVuv(result->transferred));
+    (void)hv_stores(record, "error", newSViv(result->error));
+    (void)hv_stores(record, "fd", newSViv(result->fd));
+    (void)hv_stores(record, "events", newSVuv(result->events));
+    if (data)
+        (void)hv_stores(record, "data", SvREFCNT_inc_simple_NN(data));
+    return newRV_noinc((SV *)record);
+}
+#endif
+
 MODULE = XPerl::IO::Worker    PACKAGE = XPerl::IO::Worker
 PROTOTYPES: DISABLE
+
+bool
+_perlio_raw_safe(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    RETVAL = io && worker_perlio_raw_safe(IoIFP(io))
+        && worker_perlio_raw_safe(IoOFP(io));
+#else
+    PERL_UNUSED_ARG(handle);
+    RETVAL = TRUE;
+#endif
+  OUTPUT:
+    RETVAL
+
+bool
+_perlio_supported(SV *handle)
+  CODE:
+#ifdef USE_PERLIO
+    IO *io = sv_2io(handle);
+    PerlIO *input = io ? IoIFP(io) : NULL;
+    PerlIO *output = io ? IoOFP(io) : NULL;
+    RETVAL = (input || output)
+        && (!input || PerlIO_nbio_capabilities(input))
+        && (!output || output == input || PerlIO_nbio_capabilities(output));
+#else
+    PERL_UNUSED_ARG(handle);
+    RETVAL = FALSE;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_read(InputStream stream, UV limit)
+  CODE:
+#ifdef USE_PERLIO
+    PerlIO_nbio_result result;
+    int status;
+    SV *buffer;
+    if (limit > PERLIO_NBIO_MAX)
+        limit = PERLIO_NBIO_MAX;
+    buffer = sv_2mortal(newSV(limit + 1));
+    SvPOK_on(buffer);
+    status = PerlIO_nbio_read(stream, SvPVX(buffer), limit, &result);
+    SvCUR_set(buffer, result.transferred);
+    *SvEND(buffer) = '\0';
+    RETVAL = worker_perlio_result(aTHX_ status, &result, buffer);
+#else
+    PERL_UNUSED_ARG(stream);
+    PERL_UNUSED_ARG(limit);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_write(OutputStream stream, SV *payload, UV offset)
+  CODE:
+#ifdef USE_PERLIO
+    STRLEN length;
+    SV *snapshot = sv_2mortal(newSVsv(payload));
+    const char *bytes = SvPVbyte(snapshot, length);
+    PerlIO_nbio_result result;
+    int status;
+    if (offset > length)
+        XSRETURN_UNDEF;
+    status = PerlIO_nbio_write(stream, bytes + offset, length - offset, &result);
+    RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+#else
+    PERL_UNUSED_ARG(stream);
+    PERL_UNUSED_ARG(payload);
+    PERL_UNUSED_ARG(offset);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_perlio_flush(OutputStream stream)
+  CODE:
+#ifdef USE_PERLIO
+    PerlIO_nbio_result result;
+    int status = PerlIO_nbio_flush(stream, &result);
+    RETVAL = worker_perlio_result(aTHX_ status, &result, NULL);
+#else
+    PERL_UNUSED_ARG(stream);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
 
 bool
 _sigpipe_available()

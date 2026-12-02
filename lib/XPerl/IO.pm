@@ -14,10 +14,12 @@ use XPerl::Exception ();
 use constant _IO_CHUNK => 65536;
 use constant _WRITE_BURST => 8;
 use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
+use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 my %handles;
 my $signal_guard;
+my $native_perlio;
 my $has_sigpipe = $Config::Config{sig_name} =~ /(?:\A| )PIPE(?: |\z)/;
 my $no_signal = do {
     local $@;
@@ -150,7 +152,30 @@ sub _byte_layers ($handle, $output) {
     return 1;
 }
 
-sub _state ($handle, $socket_type = SOCK_STREAM) {
+sub _perlio_available () {
+    return $native_perlio if defined $native_perlio;
+    return $native_perlio = 0
+        if $^O eq 'MSWin32' || !$Config::Config{useperlio} || !$Config::Config{d_fcntl};
+    local $@;
+    local ${^ERROR_OBJ};
+    return $native_perlio = eval { require XPerl::IO::Worker; 1 } ? 1 : 0;
+}
+
+sub _check_layers ($handle, $perlio) {
+    return unless defined $perlio;
+    if ($perlio) {
+        die _error('handle', 'The PerlIO stack does not support nonblocking operations')
+            unless XPerl::IO::Worker::_perlio_supported($handle);
+    }
+    else {
+        die _error('handle', 'Use a byte-oriented handle without text or custom layers')
+            unless _byte_layers($handle, 0) && _byte_layers($handle, 1);
+        die _error('handle', 'Raw descriptor operations cannot bypass pending PerlIO data')
+            if _perlio_available() && !XPerl::IO::Worker::_perlio_raw_safe($handle);
+    }
+}
+
+sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
     die _error('handle', 'Use XPerl::IO::TLS for an SSL socket')
         if blessed($handle) && $handle->isa('IO::Socket::SSL');
     my $type = reftype($handle) // '';
@@ -190,14 +215,15 @@ sub _state ($handle, $socket_type = SOCK_STREAM) {
         die _error('handle', 'The handle was closed or replaced')
             if $state->{closed} || $state->{fd} != $fd
             || $state->{device} != $identity[0] || $state->{inode} != $identity[1];
+        _check_layers($handle, $perlio);
         return $state;
     }
-    die _error('handle', 'Use a byte-oriented handle without text or custom layers')
-        unless _byte_layers($handle, 0) && _byte_layers($handle, 1);
+    _check_layers($handle, 0) if defined $perlio && !$perlio;
     # The nonblocking mode belongs to the connection, including aliases of
     # its descriptor. Restoring it after one operation could block another.
     die _os_error('handle', _errno(), 0, 'Cannot enable nonblocking I/O')
         unless defined IO::Handle::blocking($handle, 0);
+    _check_layers($handle, 1) if $perlio;
     my $state = bless {
         key => $key, handle => $handle, fd => $fd,
         device => $identity[0], inode => $identity[1], socket => $socket,
@@ -295,10 +321,12 @@ async sub _ready ($state, $mask, $deadline, $operation) {
 sub read ($class, $handle, $length, $timeout = undef) {
     die _error('read', 'The length must be a nonnegative integer')
         unless defined $length && $length =~ /\A[0-9]+\z/ && $length <= 0x7fffffff;
-    return _read(_state($handle), 0 + $length, _deadline($timeout));
+    my $perlio = _perlio_available();
+    return _read(_state($handle, SOCK_STREAM, $perlio),
+        0 + $length, _deadline($timeout), $perlio);
 }
 
-async sub _read ($state, $length, $deadline) {
+async sub _read ($state, $length, $deadline, $perlio = 0) {
     _claim($state, 'reader', 'read');
     defer { delete $state->{reader} }
     return '' unless $length;
@@ -307,6 +335,18 @@ async sub _read ($state, $length, $deadline) {
     my $size = $length > _IO_CHUNK ? _IO_CHUNK : $length;
     while (1) {
         _check($state, 'read');
+        if ($perlio) {
+            my $result = _perlio_call('read', 0, sub {
+                return XPerl::IO::Worker::_perlio_read($state->{handle}, $size);
+            });
+            # Deliver consumed input before surfacing a retained stream error
+            # on the next read. The byte-string result cannot carry both.
+            return $result->{data} if $result->{transferred};
+            return '' if $result->{status} == _NBIO_EOF;
+            _perlio_failure($result, 'read', 0);
+            _perlio_wait($state, $result, $deadline, 'read');
+            next;
+        }
         my $count = CORE::sysread($state->{handle}, my $bytes, $size);
         return $bytes if defined $count;
         my $errno = _errno();
@@ -318,12 +358,66 @@ async sub _read ($state, $length, $deadline) {
 
 sub write ($class, $handle, $bytes, $timeout = undef) {
     my $probe = 0;
-    return _write(_state($handle), _bytes($bytes), _deadline($timeout, \$probe), 0, $probe);
+    my $perlio = _perlio_available();
+    return _write(_state($handle, SOCK_STREAM, $perlio), _bytes($bytes),
+        _deadline($timeout, \$probe), 0, $probe, $perlio);
 }
 
 sub write_all ($class, $handle, $bytes, $timeout = undef) {
     my $probe = 0;
-    return _write(_state($handle), _bytes($bytes), _deadline($timeout, \$probe), 1, $probe);
+    my $perlio = _perlio_available();
+    return _write(_state($handle, SOCK_STREAM, $perlio), _bytes($bytes),
+        _deadline($timeout, \$probe), 1, $probe, $perlio);
+}
+
+sub _perlio_call ($operation, $progress, $attempt) {
+    if ($has_sigpipe && _signal_guard_available()) {
+        my ($result) = _guarded_syscall($operation, $progress, $attempt);
+        return $result;
+    }
+    die _error($operation, 'Layered I/O in child threads requires native SIGPIPE protection',
+        0, $progress) if $has_sigpipe && $INC{'threads.pm'} && threads->tid;
+    local $SIG{PIPE} = 'IGNORE' if $has_sigpipe;
+    return $attempt->();
+}
+
+sub _perlio_failure ($result, $operation, $progress) {
+    return if $result->{status} >= 0;
+    die _error($operation, 'The PerlIO stack does not support this nonblocking operation',
+        $result->{error}, $progress) if $result->{status} == _NBIO_UNSUPPORTED;
+    die _os_error($operation, $result->{error}, $progress);
+}
+
+sub _perlio_wait ($state, $result, $deadline, $operation, $progress = 0) {
+    die _error($operation, 'Invalid PerlIO wait dependency', 0, $progress)
+        unless $result->{status} == _NBIO_WAIT && $result->{fd} == $state->{fd}
+            && $result->{events} && !($result->{events} & ~3);
+    _wait($state, $result->{events}, $deadline, $operation, $progress);
+}
+
+sub flush ($class, $handle, $timeout = undef) {
+    die _error('flush', 'Nonblocking PerlIO support is unavailable')
+        unless _perlio_available();
+    return _flush(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
+}
+
+async sub _flush ($state, $deadline) {
+    _claim($state, 'writer', 'flush');
+    defer { delete $state->{writer} }
+    _drain_perlio($state, $deadline, 'flush', 0);
+    return undef;
+}
+
+sub _drain_perlio ($state, $deadline, $operation, $progress) {
+    while (1) {
+        _check($state, $operation, $progress);
+        my $result = _perlio_call($operation, $progress, sub {
+            return XPerl::IO::Worker::_perlio_flush($state->{handle});
+        });
+        return if $result->{status} == _NBIO_DONE;
+        _perlio_failure($result, $operation, $progress);
+        _perlio_wait($state, $result, $deadline, $operation, $progress);
+    }
 }
 
 sub _bytes ($bytes, $operation = 'write') {
@@ -414,7 +508,7 @@ sub _write_once ($state, $bytes, $offset) {
     return ($count, defined $count ? 0 : _errno());
 }
 
-async sub _write ($state, $bytes, $deadline, $all, $probe = 0) {
+async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0) {
     _claim($state, 'writer', 'write');
     defer { delete $state->{writer} }
     my $offset = 0;
@@ -436,6 +530,20 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0) {
         }
         _check($state, 'write', $offset);
         --$remaining;
+        if ($perlio) {
+            my $result = _perlio_call('write', $offset, sub {
+                return XPerl::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset);
+            });
+            $offset += $result->{transferred};
+            _perlio_failure($result, 'write', $offset);
+            if ($result->{transferred}) {
+                last unless $all;
+                next;
+            }
+            _perlio_wait($state, $result, $deadline, 'write', $offset);
+            $remaining = _WRITE_BURST;
+            next;
+        }
         my ($count, $errno) = _write_once($state, $bytes, $offset);
         if (defined $count) {
             die _error('write', 'Write made no progress', 0, $offset) unless $count;
@@ -449,6 +557,7 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0) {
         _wait($state, XPerl::Task::_WRITE(), $deadline, 'write', $offset);
         $remaining = _WRITE_BURST;
     }
+    _drain_perlio($state, $deadline, 'write', $offset) if $perlio && $offset;
     return $offset;
 }
 
@@ -503,14 +612,15 @@ async sub _connect ($state, $address, $deadline) {
 }
 
 sub close ($class, $handle) {
-    return _close_state(_state($handle));
+    # A rejected layer change must not prevent closing the original handle.
+    return _close_state(_state($handle, SOCK_STREAM, undef));
 }
 
 sub _close_state ($state) {
     $state->{closed} = 1;
     _forget($state);
     XPerl::Task::_io_closed($state->{handle});
-    return CORE::close($state->{handle});
+    return _perlio_call('close', 0, sub { return CORE::close($state->{handle}) });
 }
 
 package XPerl::IO::HandleState;
@@ -543,14 +653,31 @@ waits for readiness and retries while other tasks run. The default task
 driver waits for sockets, pipes and timers together. No worker threads are
 created. This is a prototype, not a stable public API.
 
-Pass a real stream-socket or pipe handle reference. Handles must carry
-bytes, without UTF-8, encoding, CRLF translation or custom layers such as
-C<:via>. Platform buffering layers C<:unix>, C<:perlio> and C<:stdio> are
-accepted, as is a C<:crlf> layer with translation disabled. These operations
-use the descriptor's bytes rather than running PerlIO transformations.
-Do not mix these
-operations with buffered C<read>, C<print> or C<readline> on the same handle. Tied handles,
-regular files, DNS resolution and TLS are not supported by this layer.
+Pass a real stream-socket or pipe handle reference. On supported Unix
+builds, reads, writes and flushes use the native nonblocking PerlIO API.
+Audited C<:unix>, C<:perlio> and native UTF-8 encoding stacks are supported;
+buffered input is consumed before waiting for descriptor readiness. Unknown
+layers, C<:stdio>, C<:crlf>, C<:utf8> alone and unaudited codecs are rejected.
+The effective stack is checked again on every native attempt.
+
+Arguments, results, lengths and progress counts remain byte-oriented.
+An encoding stack uses internal UTF-8 bytes, independently of its external
+encoding. Encode character strings with C<Encode::encode('UTF-8', $text)>
+before writing, and decode returned bytes after collecting a complete text
+unit. Reads may split internal UTF-8 sequences between results.
+
+Builds without the native adapter retain the raw descriptor path for
+byte-oriented C<:unix>, C<:perlio>, C<:stdio> and binary C<:crlf> handles.
+That path bypasses buffering; do not mix it with buffered synchronous IO.
+The readiness-only, accept and connect methods retain their raw-handle
+contract. Raw transport takeover, including a TLS upgrade, rejects retained
+PerlIO input or output instead of bypassing it. Consume buffered input and
+drain output before switching transports. On a shared duplex PerlIO stack,
+writes are rejected while unread input or a partial decoder prefix remains;
+consume that input before switching direction. Ordinary Perl socket handles
+normally use separate input and output stacks.
+Tied handles, regular files, DNS resolution and TLS are not
+supported by this layer.
 L<XPerl::IO::DNS> provides system name resolution as a separate adapter.
 L<XPerl::IO::TLS> upgrades connected sockets for verified encrypted I/O.
 Use L<XPerl::IO::Disk> for regular files. It runs filesystem calls on a
@@ -597,9 +724,13 @@ when more input is available. Keep reading to collect a larger message.
 
 =item write($handle, $bytes, $timeout = undef)
 
-Perform one successful write and return the number of bytes written.
-The result may be less than the payload length. An empty payload returns
-zero. Characters outside the byte range are rejected.
+Accept one input prefix and return its byte count after draining pending
+output. With buffering, accepted input may exceed the bytes already sent
+when a timeout or permanent error occurs.
+The result may be less than the payload length. A short encoded write can
+end inside an internal UTF-8 character, retaining that prefix until later
+input completes it. An empty payload returns zero without flushing.
+Characters outside the byte range are rejected.
 
 =item write_all($handle, $bytes, $timeout = undef)
 
@@ -609,10 +740,23 @@ be active per handle, so another task cannot interleave its output through
 this API. Awaiting writes provides backpressure without an internal queue
 of arbitrarily buffered output.
 
+Successful writes drain the stack's currently encodable output before returning.
+This does not finalize an incomplete character or a stateful transform.
+
 Long writes periodically let other tasks run even when the peer keeps
 accepting data. Repeated interrupted writes also let other tasks run.
 The original deadline applies across these suspensions. A zero timeout
 requests immediate progress and skips these voluntary suspensions.
+
+=item flush($handle, $timeout = undef)
+
+Drain retained output through the native nonblocking PerlIO API. Return
+undef when drained, waiting as necessary. This operation owns the writer
+direction and can resume output retained after a cancelled or timed-out
+write. It does not finalize a transform or close the descriptor. Builds
+without the native adapter reject this operation.
+An incomplete internal UTF-8 prefix can remain after a successful flush.
+Supply the rest of that character before closing the stream.
 
 =item accept($listener, $timeout = undef)
 
@@ -628,8 +772,9 @@ until completion. Await connection completion before using that socket.
 
 =item close($handle)
 
-Fail pending readiness waits, then close the handle synchronously. Return
-the result of Perl's C<close>. Operations which have already been woken
+Fail pending readiness waits, then close the handle synchronously with
+SIGPIPE protection. Return the result of Perl's C<close>.
+Operations which have already been woken
 check their saved handle identity before making another syscall.
 
 =back
@@ -644,7 +789,7 @@ operations stay unstarted until run or awaited, following normal task rules.
 I/O failures raise C<XPerl::Exception> objects containing diagnostics below
 C<XPerl::Diagnostic::Error::IO::Async>. The diagnostic's C<operation>,
 C<errno> and C<transferred> methods identify the operation, numeric system
-error if available, and bytes successfully written before failure. These
+error if available, and input bytes accepted before write failure. These
 values are stored as typed diagnostic parameters, so ordinary exception
 hooks, rendering and serialization can inspect them. Timeouts have no
 system errno. Unknown progress is distinct from a known zero byte count.
@@ -661,9 +806,12 @@ its progress. Read its C<operation>, C<transferred> and C<progress_known>
 parameters through C<params>. Without a context note, those parameters
 belong to the async I/O error diagnostic itself.
 
-A broken pipe fails the task instead of terminating the process. Socket
-writes use C<MSG_NOSIGNAL> where available. Other writes use the native
-extension's thread-local SIGPIPE guard when supported, including in ithreads.
+A broken pipe fails the task instead of terminating the process. Native
+PerlIO attempts and explicit close use the extension's thread-local SIGPIPE
+guard when supported, including in ithreads. A layered read can flush
+pending output, so its native attempt is protected too. Raw descriptor
+socket writes use C<MSG_NOSIGNAL> where available. Other raw writes use
+the guard.
 It restores the signal mask before any wait and preserves a signal already
 pending on entry. If SIGPIPE was already pending, a failed write may leave
 an additional signal pending. An explicit SIGPIPE sent during the guarded
@@ -671,8 +819,9 @@ syscall can be consumed too. This does not start a native worker thread.
 
 Without that guard, the parent interpreter temporarily ignores SIGPIPE
 around the syscall. Child ithreads cannot change its native handler, so
-their nonempty writes require either the guard or C<MSG_NOSIGNAL> support.
-Other writes in those child interpreters fail before the syscall.
+their native PerlIO operations require the guard. Raw socket writes can
+instead use C<MSG_NOSIGNAL>. Unsupported operations in those child
+interpreters fail before the syscall.
 
 Cancellation unregisters the operation's readiness wait and releases its
 reader or writer claim. It does not close the caller's handle or undo bytes
@@ -681,6 +830,25 @@ running in the kernel. Close the socket if abandoning that connection.
 The standard task-cancellation exception reports cancellation, rather than
 partial-write progress. Applications which cancel a write must assume a
 prefix may have reached the peer.
+
+With PerlIO buffering, a failed or cancelled write can leave accepted
+bytes in the layer stack. Timeout and system-failure progress counts include
+those bytes. After a timeout, C<flush> can drain accepted output before
+retrying the unaccepted suffix. Do not replay the accepted prefix.
+Cancellation supplies no accepted offset: draining retained output does not
+tell the caller which suffix, if any, is safe to retry. Recovery then depends
+on the application's protocol.
+
+Permanent stream errors remain set. C<flush> does not clear them or promise
+recovery from a system failure. Subsequent writes preserve the order of
+retained output when the stream is usable. C<close> is not resumable and can
+discard pending output if flushing would block. Explicitly close abandoned
+handles through this API: implicit Perl handle destruction uses ordinary
+synchronous PerlIO signal behavior.
+
+If a native read consumes bytes before detecting a permanent stream error,
+it returns those bytes first. The retained error fails a later read. Codec
+exceptions propagate without being converted to an errno failure.
 
 When the root task finishes, the driver cancels its unfinished I/O work
 before returning. Handles remain open until the caller closes them.

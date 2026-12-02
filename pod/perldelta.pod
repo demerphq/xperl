@@ -1187,6 +1187,12 @@ changing the layer function-table layout. Registrations belong to each
 interpreter and are inherited by cloned interpreters. See
 L<perliol/Experimental nonblocking operations>.
 
+C<XPerl::IO> uses these operations for supported Unix streams, preserving
+PerlIO read-ahead and native UTF-8 codec state. Its byte counts use the top
+layer's native representation. Writes drain pending output before completing;
+the new C<flush> task can resume output retained after timeout or cancellation.
+Raw transport takeover rejects retained PerlIO data.
+
 The experimental C<Perl_parse_nv> API converts a bounded numeric string and
 returns classification and range flags without warning.  Typed companions
 convert directly to C<float>, C<double>, C<long double>, or binary128 where

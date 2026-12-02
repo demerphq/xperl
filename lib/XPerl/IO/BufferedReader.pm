@@ -8,7 +8,7 @@ use XPerl::IO ();
 use XPerl::Task ();
 use XPerl::Exception ();
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 
 use constant _READ_CHUNK => 16 * 1024;
 
@@ -45,7 +45,8 @@ sub new ($class, $source, @options) {
             && $frame_limit > 0 && $frame_limit <= $limit;
 
     my $tls = blessed($source) && $source->isa('XPerl::IO::TLS');
-    my $state = $tls ? undef : XPerl::IO::_state($source);
+    my $state = $tls ? undef : XPerl::IO::_state($source,
+        Socket::SOCK_STREAM(), XPerl::IO::_perlio_available());
     my $identity = $tls ? 'tls:' . refaddr($source) : 'handle:' . refaddr($state);
     die _error('OWNER', 'buffered reader')
         if $readers{$identity};
@@ -236,7 +237,8 @@ sub _fill ($self, $wanted, $clock, $operation) {
             # Keep the original absolute deadline across every short read.
             return $self->{tls}
                 ? XPerl::IO::TLS::_read($self->{stream}, $wanted, $clock)
-                : XPerl::IO::_read($self->{raw_state}, $wanted, $clock->{deadline});
+                : XPerl::IO::_read($self->{raw_state}, $wanted, $clock->{deadline},
+                    XPerl::IO::_perlio_available());
         });
         $bytes = await $read;
     }
@@ -326,10 +328,12 @@ XPerl::IO::BufferedReader - read framed byte streams with retained input
 =head1 DESCRIPTION
 
 This experimental reader adds exact-length, delimiter and length-prefixed
-reads over the existing task-based byte I/O APIs. Pass a raw socket or pipe
+reads over the existing task-based byte I/O APIs. Pass a supported socket or pipe
 handle, or a connection returned by L<XPerl::IO::TLS>. All values are
-byte strings. The reader does not decode text or honor PerlIO encoding layers.
-Decode only after the protocol has supplied a complete byte sequence.
+byte strings. Supported PerlIO stacks follow L<XPerl::IO>; encoding layers
+produce internal UTF-8 bytes. The reader adds no character decoding of its
+own. Decode only after the protocol has supplied a complete byte sequence.
+Its buffer limits exclude storage retained by the underlying PerlIO layers.
 
 C<new($stream, max_buffer_bytes =E<gt> $limit)> owns the stream's buffered
 read position. Keep one reader for a stream and do not mix it with direct
