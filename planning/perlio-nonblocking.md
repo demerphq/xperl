@@ -6,10 +6,12 @@ for other work.
 
 ## Closeout status
 
-The initial Unix byte/UTF-8 substrate is available as an experimental
-interface. It does not by itself establish ordinary Perl IO parity. The
-user-facing target and remaining operations are tracked in
-`planning/async-io-parity.md`. The original runtime changes are separated into:
+The experimental interface now includes character and record IO, formatted
+output, EOF probes, layer changes and graceful close through
+`XPerl::Async::IO`. Worker-backed regular files add open/sysopen and guarded
+seek/tell while retaining the ordinary buffering and encoding layers.
+`planning/async-io-parity.md` and `planning/async-file-transport.md` record the
+integration checks and limits. The original runtime changes are separated into:
 
 - `fe1dbba9b6`: generic PerlIO retry safety and the native operation contract.
   This commit is marked suitable for a separate Perl5 port; it has not been
@@ -17,18 +19,24 @@ user-facing target and remaining operations are tracked in
 - `db558607da`: the XPerl task adapter, framing/queue integration and raw
   transport takeover checks.
 
-Final review found no blocker within this supported scope. Header
-regeneration produces no changes, and the generated API assertion check
-passes. The debug, threaded, stress and sanitizer results below apply to
-the committed runtime code. The earlier complete-harness failures remain
-recorded; a complete core/Porting pass is not claimed.
+The generic guarded position API is `0dd8b96ed3`, clone-failure handling is
+`5cd186916d`, and the layered file adapter is `7fe1042b0b`. These extend the
+earlier results recorded below. A fresh complete checkpoint of the file
+integration is recorded in the parity plan. Earlier complete-harness
+failures remain recorded and are not represented as passing runs.
 
-Character-oriented methods, additional layer and codec audits, and validation
-on other platforms are follow-up
-work. Unknown stacks remain explicitly unsupported rather than inheriting
-nonblocking eligibility.
+Additional layer and codec audits and validation on other platforms remain
+follow-up work. Unknown stacks do not inherit nonblocking eligibility.
+`planning/cpan-perlio-layer-report.md` records representative CPAN layers
+and a proposed compatibility matrix. It does not claim module installation
+or third-party compatibility testing.
 
 ## Experimental native interface
+
+The sections below record the implementation and validation stages. Later
+sections extend the initial byte-only task adapter with character IO,
+records and worker-backed files. The current public contract is documented
+in `XPerl::Async::IO` and summarized in `planning/async-io-parity.md`.
 
 The scheduler stays outside PerlIO. Experimental C entry points now query
 stack capabilities and attempt bounded reads, writes, and flushes. Their
@@ -45,8 +53,9 @@ even if they copy a supported table or inherit its buffering helpers.
 The initial supported stacks use nonblocking Unix pipes or stream sockets,
 ordinary byte buffers, CRLF translation, and qualified native UTF-8 codecs.
 Qualification checks the effective codec methods against references retained
-by that interpreter. Regular files, datagrams, blocking descriptors, unqualified
-codecs, and other layers are rejected before attempting IO.
+by that interpreter. Ordinary unix regular-file stacks, datagrams, blocking
+descriptors, unqualified codecs, and other layers are rejected before
+attempting IO. Worker-backed files use a separately registered transport.
 
 Run the prototype from the built worktree:
 
@@ -115,9 +124,9 @@ byte-layer checks and reject pending PerlIO data rather than bypassing it.
 The native contract currently represents one descriptor with a read/write
 event mask. The shared duplex-stream regression demonstrates a read waiting
 for output progress. Multiple descriptors and external completion sources
-would require an extended contract. There is no Perl-level character
-interface yet. `XPerl::Async::IO` exposes the native byte contract, including
-internal UTF-8 bytes for encoding stacks.
+would require an extended contract. `XPerl::Async::IO` provides character
+operations on text handles. Its explicit byte operations expose the native
+byte contract, including internal UTF-8 bytes for encoding stacks.
 
 Audit `:stdio`, `:via`, scalar handles, pending layers, custom
 encoders, and stateful encodings before advertising support. Test decoder
