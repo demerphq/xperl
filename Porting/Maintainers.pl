@@ -378,6 +378,7 @@ our %Modules = (
         'FILES'        => 'cpan/Cpanel-JSON-XS',
         'CUSTOMIZED'   => [qw(
             XS.xs
+            t/00_load.t
             t/compact-hash.t
             xt/manifest.t
             )],
