@@ -21,8 +21,35 @@ typedef struct {
     int mode;
     bool collecting, ready, progress, eof, empty_record, called;
     bool file, positionable, simple_position, has_origin, origin_invalid, consume, borrowed;
+    /* Set when input arrived by a path whose external length is unknown. */
+    bool untracked;
+    /* A layer below the one we take from translates newlines, so only that
+     * layer can map a partial prefix back to an external position. */
+    bool translated_below;
     Off_t origin;
+    /* Positions below are measured from the start of the prefix, so they
+     * survive consumed input being chopped from the buffer: mark_base is the
+     * amount chopped. Marks are the positions of newlines that a CRLF layer
+     * translated from two external bytes. When :crlf is the layer we take
+     * from, each take ends with at most one, so marks are recorded as input
+     * arrives. When translation happens further down, chunks record exact
+     * cookies at each refill of the layer we take from. */
+    SV *marks;
+    SV *chunks;
+    STRLEN mark_base;
+    /* The chunk still being taken from the lower layer's current buffer. */
+    STRLEN open_start;
+    Off_t open_cookie;
+    /* Where input from the lower layer's current buffer begins. A remainder
+     * at or after it can be handed back. */
+    STRLEN tail_start;
 } worker_record_state;
+
+typedef struct {
+    STRLEN start, end;
+    Off_t cookie;
+    bool ambiguous;
+} worker_record_chunk;
 
 typedef struct {
     PerlIOl base;
@@ -38,6 +65,8 @@ worker_record_release(pTHX_ void *pointer)
     if (!--state->references) {
         SvREFCNT_dec(state->buffer);
         SvREFCNT_dec(state->separator);
+        SvREFCNT_dec(state->marks);
+        SvREFCNT_dec(state->chunks);
         Safefree(state->failure);
         Safefree(state);
     }
@@ -69,6 +98,12 @@ worker_record_consumed(pTHX_ PerlIO *f)
         state->buffer = empty;
         state->offset = 0;
         state->has_origin = state->origin_invalid = FALSE;
+        state->untracked = FALSE;
+        state->mark_base = state->tail_start = state->open_start = 0;
+        if (state->marks)
+            SvCUR_set(state->marks, 0);
+        if (state->chunks)
+            SvCUR_set(state->chunks, 0);
         PerlIOBase(f)->flags &= ~PERLIO_F_RDBUF;
         if (state->eof)
             PerlIOBase(f)->flags |= PERLIO_F_EOF;
@@ -103,17 +138,192 @@ worker_record_pushed(pTHX_ PerlIO *f, const char *mode, SV *arg, PerlIO_funcs *t
 }
 
 static void
-worker_record_advance_origin(worker_record_state *state, Size_t count)
+worker_record_mark(worker_record_state *state, STRLEN position)
 {
-    if (state->has_origin && state->offset < SvCUR(state->buffer)) {
-        /* Decoding and CRLF translation can change byte counts. A decoded
-         * prefix length cannot supply an exact external seek cookie.
-         */
-        if (!state->simple_position)
-            state->origin_invalid = TRUE;
-        else
-            state->origin += (Off_t)count;
+    STRLEN mark = state->mark_base + position;
+    if (!state->marks)
+        state->marks = newSVpvs("");
+    sv_catpvn(state->marks, (const char *)&mark, sizeof(mark));
+}
+
+/* Count the translated newlines at positions from..to-1. */
+static Off_t
+worker_record_marks_between(const worker_record_state *state, STRLEN from, STRLEN to)
+{
+    const STRLEN *marks;
+    STRLEN total, low, high, below_from;
+    if (!state->marks || from >= to)
+        return 0;
+    marks = (const STRLEN *)SvPVX(state->marks);
+    total = SvCUR(state->marks) / sizeof(STRLEN);
+    for (low = 0, high = total; low < high; ) {
+        STRLEN middle = low + (high - low) / 2;
+        if (marks[middle] < from) low = middle + 1; else high = middle;
     }
+    below_from = low;
+    for (high = total; low < high; ) {
+        STRLEN middle = low + (high - low) / 2;
+        if (marks[middle] < to) low = middle + 1; else high = middle;
+    }
+    return (Off_t)(low - below_from);
+}
+
+/* Mixed line endings within a chunk. The lower layer's tell has just put
+ * back any undecoded bytes, so if the buffer of the layer beneath it still
+ * holds the chunk's external bytes, they end at its pointer. Translating
+ * them must reproduce the chunk exactly; that also shows which newlines
+ * came from CRLF pairs. */
+static bool
+worker_record_match_raw(pTHX_ PerlIO *f, const worker_record_chunk *chunk, Off_t cookie)
+{
+    worker_record_state *state = PerlIOSelf(f, worker_record_layer)->state;
+    PerlIO *lower = PerlIONext(PerlIONext(f));
+    const char *decoded = SvPVX(state->buffer);
+    const STDCHAR *raw, *base;
+    STRLEN length = (STRLEN)(cookie - chunk->cookie), in = 0;
+    STRLEN out = chunk->start, marks = state->marks ? SvCUR(state->marks) : 0;
+    if (!PerlIOValid(lower) || !PerlIO_fast_gets(lower))
+        return FALSE;
+    base = PerlIO_get_base(lower);
+    raw = PerlIO_get_ptr(lower);
+    if (!base || raw < base || (STRLEN)(raw - base) < length)
+        return FALSE;
+    raw -= length;
+    while (in < length && out < chunk->end) {
+        if (raw[in] == '\r' && in + 1 < length && raw[in + 1] == '\n'
+            && decoded[out - state->mark_base] == '\n') {
+            worker_record_mark(state, out - state->mark_base);
+            in += 2;
+        }
+        else if (raw[in] == decoded[out - state->mark_base])
+            ++in;
+        else
+            break;
+        ++out;
+    }
+    if (in == length && out == chunk->end)
+        return TRUE;
+    if (state->marks)
+        SvCUR_set(state->marks, marks);
+    return FALSE;
+}
+
+/* Before the lower layer refills, ask it where its now-empty buffer ends.
+ * That closes a chunk with exact cookies at both ends. Inside the chunk a
+ * newline maps to one external byte or two: if the cookies show that all
+ * newlines or none were translated, every position is exact, otherwise
+ * only the chunk's ends are. */
+static void
+worker_record_checkpoint(pTHX_ PerlIO *f)
+{
+    worker_record_state *state = PerlIOSelf(f, worker_record_layer)->state;
+    worker_record_chunk chunk;
+    const char *bytes;
+    STRLEN index, newlines = 0;
+    Off_t cookie;
+    if (!state->translated_below || !state->has_origin || state->origin_invalid
+        || state->untracked || state->open_start < state->mark_base)
+        return;
+    chunk.start = state->open_start;
+    chunk.end = state->mark_base + SvCUR(state->buffer);
+    if (chunk.end == chunk.start)
+        return;
+    cookie = PerlIO_tell(PerlIONext(f));
+    if (cookie < 0) {
+        state->untracked = TRUE;
+        return;
+    }
+    chunk.cookie = state->open_cookie;
+    bytes = SvPVX(state->buffer);
+    for (index = chunk.start; index < chunk.end; ++index)
+        newlines += bytes[index - state->mark_base] == '\n';
+    chunk.ambiguous = FALSE;
+    if (cookie - chunk.cookie == (Off_t)(chunk.end - chunk.start + newlines)) {
+        for (index = chunk.start; index < chunk.end; ++index)
+            if (bytes[index - state->mark_base] == '\n')
+                worker_record_mark(state, index - state->mark_base);
+    }
+    else if (cookie - chunk.cookie != (Off_t)(chunk.end - chunk.start)
+             && !worker_record_match_raw(aTHX_ f, &chunk, cookie))
+        chunk.ambiguous = TRUE;
+    if (!state->chunks)
+        state->chunks = newSVpvs("");
+    sv_catpvn(state->chunks, (const char *)&chunk, sizeof(chunk));
+    state->open_start = chunk.end;
+    state->open_cookie = cookie;
+}
+
+/* The external cookie of a buffer position, measured like the marks. */
+static bool
+worker_record_position(const worker_record_state *state, STRLEN position, Off_t *cookie)
+{
+    const worker_record_chunk *chunks;
+    STRLEN index, total;
+    if (!state->has_origin || state->origin_invalid || state->untracked)
+        return FALSE;
+    if (position >= state->open_start) {
+        /* Translation below hides how the open chunk maps until it closes. */
+        if (state->translated_below && position != state->open_start)
+            return FALSE;
+        *cookie = state->open_cookie + (Off_t)(position - state->open_start)
+            + worker_record_marks_between(state, state->open_start, position);
+        return TRUE;
+    }
+    if (!state->chunks)
+        return FALSE;
+    chunks = (const worker_record_chunk *)SvPVX(state->chunks);
+    total = SvCUR(state->chunks) / sizeof(worker_record_chunk);
+    for (index = 0; index < total; ++index) {
+        const worker_record_chunk *chunk = chunks + index;
+        if (position < chunk->start || position >= chunk->end)
+            continue;
+        if (chunk->ambiguous && position != chunk->start)
+            return FALSE;
+        *cookie = chunk->cookie + (Off_t)(position - chunk->start)
+            + worker_record_marks_between(state, chunk->start, position);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* Return an unconsumed remainder to the lower layer's buffer, which still
+ * holds those bytes after our takes, so its own position logic applies. */
+static bool
+worker_record_untake(pTHX_ PerlIO *f)
+{
+    worker_record_state *state = PerlIOSelf(f, worker_record_layer)->state;
+    PerlIO *next = PerlIONext(f);
+    const STRLEN rest = SvCUR(state->buffer) - state->offset;
+    STDCHAR *base, *pointer;
+    if (state->untracked || state->mark_base + state->offset < state->tail_start
+        || !PerlIOValid(next) || !PerlIO_fast_gets(next))
+        return FALSE;
+    base = PerlIO_get_base(next);
+    pointer = PerlIO_get_ptr(next);
+    if (!base || pointer < base || (STRLEN)(pointer - base) < rest
+        || memNE(pointer - rest, SvPVX(state->buffer) + state->offset, rest))
+        return FALSE;
+    PerlIO_set_ptrcnt(next, pointer - rest, PerlIO_get_cnt(next) + rest);
+    state->offset = SvCUR(state->buffer);
+    worker_record_consumed(aTHX_ f);
+    return TRUE;
+}
+
+/* Recompute the cookie after consuming up to offset. */
+static void
+worker_record_advance_origin(pTHX_ PerlIO *f)
+{
+    worker_record_state *state = PerlIOSelf(f, worker_record_layer)->state;
+    const STRLEN position = state->mark_base + state->offset;
+    Off_t cookie;
+    if (!state->has_origin || state->origin_invalid
+        || state->offset >= SvCUR(state->buffer))
+        return;
+    if (worker_record_position(state, position, &cookie))
+        state->origin = cookie;
+    else if (!(state->translated_below && position > state->open_start
+               && worker_record_untake(aTHX_ f)))
+        state->origin_invalid = TRUE;
 }
 
 static IV
@@ -212,7 +422,7 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
             Size_t take = count < available ? count : available;
             Copy(SvPVX(state->buffer) + state->offset, target, take, char);
             state->offset += take;
-            worker_record_advance_origin(state, take);
+            worker_record_advance_origin(aTHX_ f);
             worker_record_consumed(aTHX_ f);
             return take;
         }
@@ -255,6 +465,8 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
             if (state->origin < 0)
                 return -1;
             state->has_origin = TRUE;
+            state->open_start = state->mark_base + SvCUR(state->buffer);
+            state->open_cookie = state->origin;
         }
         if (PerlIO_fast_gets(next)) {
             /* Leave a record's suffix in the decoder's own buffer so its
@@ -263,7 +475,9 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
              */
             SSize_t available = PerlIO_get_cnt(next);
             if (available <= 0) {
+                worker_record_checkpoint(aTHX_ f);
                 (void)PerlIO_fill(next);
+                state->tail_start = state->mark_base + SvCUR(state->buffer);
                 if (!PerlIOValid(f) || PerlIOBase(f)->tab != worker_record_table()
                     || !(PerlIOBase(f)->flags & PERLIO_F_CANREAD)) {
                     SETERRNO(EBADF, 0);
@@ -287,8 +501,18 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
                     *SvEND(state->buffer) = 0;
                 }
                 state->borrowed = !state->consume && !previous && state->ready;
-                if (!state->borrowed)
+                if (!state->borrowed) {
+                    STDCHAR *after;
                     PerlIO_set_ptrcnt(next, pointer + take, available - take);
+                    /* A CRLF layer steps over the LF of a translated pair,
+                     * so its pointer moves one byte further than we took. */
+                    after = PerlIO_get_ptr(next);
+                    if (after == pointer + take + 1 && take
+                        && SvPVX(state->buffer)[previous + take - 1] == '\n')
+                        worker_record_mark(state, previous + take - 1);
+                    else if (after != pointer + take)
+                        state->untracked = TRUE;
+                }
                 state->progress = TRUE;
                 PerlIOBase(f)->flags |= PERLIO_F_RDBUF;
             }
@@ -307,6 +531,8 @@ worker_record_read(pTHX_ PerlIO *f, void *target, Size_t count)
         }
         if (got > 0) {
             sv_catpvn(state->buffer, SvPVX(scratch), got);
+            if (!state->simple_position)
+                state->untracked = TRUE;
             state->progress = TRUE;
             PerlIOBase(f)->flags |= PERLIO_F_RDBUF;
         }
@@ -325,6 +551,7 @@ worker_record_unread(pTHX_ PerlIO *f, const void *bytes, Size_t count)
     sv_insert(state->buffer, 0, state->offset, (const char *)bytes, count);
     state->offset = 0;
     state->origin_invalid = TRUE;
+    state->tail_start = state->mark_base + SvCUR(state->buffer);
     worker_record_reset(state);
     PerlIOBase(f)->flags |= PERLIO_F_RDBUF;
     PerlIOBase(f)->flags &= ~PERLIO_F_EOF;
@@ -340,8 +567,8 @@ worker_record_seek(pTHX_ PerlIO *f, Off_t offset, int whence)
             SETERRNO(ENOTSUP, 0);
             return -1;
         }
-        if (offset != 0) { SETERRNO(ENOTSUP, 0); return -1; }
-        offset = state->origin;
+        /* The prefix is discarded, so seek from its exact cookie. */
+        offset += state->origin;
         whence = SEEK_SET;
     }
     IV result = PerlIO_seek(PerlIONext(f), offset, whence);
@@ -486,8 +713,15 @@ worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed,
     }
     state = PerlIOSelf(stream, worker_record_layer)->state;
     state->positionable = (PerlIO_nbio_capabilities(stream) & PERLIO_NBIO_POSITION) != 0;
+    state->translated_below = FALSE;
+    for (PerlIO *layer = PerlIONext(PerlIONext(stream)); PerlIOValid(layer);
+         layer = PerlIONext(layer)) {
+        if (PerlIOBase(layer)->flags & PERLIO_F_CRLF)
+            state->translated_below = TRUE;
+    }
     if (state->offset) {
         sv_chop(state->buffer, SvPVX(state->buffer) + state->offset);
+        state->mark_base += state->offset;
         state->scan -= state->offset;
         state->start -= state->offset;
         state->offset = 0;
@@ -551,9 +785,8 @@ worker_record_step(pTHX_ PerlIO *stream, int mode, SV *separator, UV fixed,
                 ? utf8_length((const U8 *)SvPVX(data), (const U8 *)SvPVX(data) + length) : length;
             status = PERLIO_NBIO_PROGRESS;
             if (consume) {
-                Size_t count = state->end - state->offset;
                 state->offset = state->end;
-                worker_record_advance_origin(state, count);
+                worker_record_advance_origin(aTHX_ stream);
                 worker_record_consumed(aTHX_ stream);
             }
         }

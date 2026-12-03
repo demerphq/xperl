@@ -41,7 +41,7 @@ operation owner.
 | `flush` | Implemented with retry-safe draining of currently encodable output. Incomplete codec input stays with the layer until more input or explicit finalization. |
 | `close` | Implemented as the graceful awaited operation, with `close_now` for immediate cleanup. Existing callers have been migrated. |
 | `eof`, `fileno` | Implemented: awaited EOF probes retain logical input; fileno is an immediate ordinary descriptor query. |
-| `seek`, `tell` | Implemented for worker-backed files using logical layer positions and worker-prepared metadata. Saved positions are opaque cookies. Partially consumed transformed record prefixes can temporarily prevent exact position queries. |
+| `seek`, `tell` | Implemented for worker-backed files using logical layer positions and worker-prepared metadata. Saved positions are opaque cookies. Partially consumed transformed record prefixes keep exact cookies, except inside a mixed-ending buffer of `:crlf:encoding(UTF-8)` whose raw bytes are no longer buffered. |
 | Socket operations | Preserve existing adapters and distinguish connect, accept, shutdown, TLS shutdown and descriptor close. |
 
 ## Implementation and evidence
