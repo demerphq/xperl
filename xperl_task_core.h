@@ -433,10 +433,10 @@ S_tc_wait(pTHX_ SV *task_ref, SV *dependency_ref)
     SV **slot;
     SV *weak;
     if (!dependency)
-        Perl_croak(aTHX_ "Not a HASH reference");
+        PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
     for (cursor = dependency; cursor; cursor = S_tc_task(aTHX_ TC_GET(cursor, "dependency"))) {
         if (cursor == task)
-            Perl_croak(aTHX_ "Circular task dependency");
+            PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY();
         /* Collections and groups need the full cycle analysis. */
         if (TC_TRUE(cursor, "collection") || TC_TRUE(cursor, "group")) {
             (void)S_tc_call_perl(aTHX_ "XPerl::Task::_wait_pp", task_ref,
@@ -539,11 +539,11 @@ static XS(S_tc_drive_body)
     packet = count ? POPs : &PL_sv_undef;
     PUTBACK;
     if (!SvROK(packet) || SvTYPE(SvRV(packet)) != SVt_PVAV)
-        Perl_croak(aTHX_ "An async task step returned no packet");
+        PERL_THROW_ERROR_ASYNC_TASK_STEP_RESULT();
     fields = MUTABLE_AV(SvRV(packet));
     scheduler = S_tc_scheduler(aTHX);
     if (scheduler && TC_EXISTS(scheduler, "backend_error"))
-        croak_sv(sv_mortalcopy(TC_GET(scheduler, "backend_error")));
+        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(TC_GET(scheduler, "backend_error")));
     {
         SV ** const slot = av_fetch(fields, 0, 0);
         kind = slot ? SvIV(*slot) : -1;
@@ -561,7 +561,7 @@ static XS(S_tc_drive_body)
         S_tc_queue_runnable(aTHX_ scheduler, task);
     }
     else {
-        Perl_croak(aTHX_ "An async task cannot yield generator values");
+        PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD();
     }
     XSRETURN_YES;
 }
@@ -622,7 +622,7 @@ S_tc_drive(pTHX_ SV *task_ref)
     tc_local running, current;
     SV *failure = NULL;
     if (scheduler && TC_EXISTS(scheduler, "backend_error"))
-        croak_sv(sv_mortalcopy(TC_GET(scheduler, "backend_error")));
+        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(TC_GET(scheduler, "backend_error")));
     /* Notifications queued alongside ordinary tasks, and groups. */
     if (!SvROK(task_ref) || SvTYPE(SvRV(task_ref)) != SVt_PVHV
         || TC_TRUE(MUTABLE_HV(SvRV(task_ref)), "group")) {
@@ -868,7 +868,7 @@ S_tc_replaced(pTHX_ const char *name, XSUBADDR_t native)
     GV * const gv = gv_fetchpv(name, 0, SVt_PVCV);
     CV * const callee = gv ? GvCV(gv) : NULL;
     if (!callee)
-        Perl_croak(aTHX_ "Undefined subroutine &%s called", name);
+        PERL_THROW_ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SUBROUTINE(sv_2mortal(newSVpv(name, 0)));
     return CvISXSUB(callee) && CvXSUB(callee) == native ? NULL : callee;
 }
 
@@ -880,7 +880,7 @@ S_tc_clock(pTHX)
 {
     struct timespec now;
     if (clock_gettime(CLOCK_MONOTONIC, &now))
-        Perl_croak(aTHX_ "The monotonic clock is unavailable");
+        PERL_THROW_ERROR_ASYNC_CLOCK_UNAVAILABLE();
     return (NV)now.tv_sec + (NV)now.tv_nsec / 1e9;
 }
 
@@ -934,7 +934,7 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
     NV now;
     Size_t index;
     if (TC_EXISTS(scheduler, "backend_error"))
-        croak_sv(sv_mortalcopy(TC_GET(scheduler, "backend_error")));
+        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(TC_GET(scheduler, "backend_error")));
     timers = TC_MAP(scheduler, "timers");
     if (!timers || !HvUSEDKEYS(timers))
         return;
@@ -1178,7 +1178,7 @@ static XS(S_tc_xs_run_ready)
     root = S_tc_task_arg(aTHX_ ST(0));
     scheduler = S_tc_scheduler(aTHX);
     if (!scheduler)
-        Perl_croak(aTHX_ "The task driver is not running");
+        PERL_THROW_ERROR_ASYNC_DRIVER_NOT_RUNNING();
     ST(0) = boolSV(S_tc_run_ready(aTHX_ scheduler, root));
     XSRETURN(1);
 }
