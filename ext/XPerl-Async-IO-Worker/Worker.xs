@@ -489,6 +489,165 @@ worker_known_state(pTHX_ SV *handle)
 #endif
 }
 
+/* Turns a plain numeric timeout into a deadline, as _deadline does. Values
+ * _deadline would format, reject or treat specially return FALSE, so the
+ * Perl path handles them. */
+static bool
+worker_request_deadline(pTHX_ SV *timeout, SV **deadline, bool *zero)
+{
+    NV seconds, end;
+    *zero = FALSE;
+    if (!timeout || (!SvGMAGICAL(timeout) && !SvOK(timeout))) {
+        *deadline = sv_2mortal(newSV(0));
+        return TRUE;
+    }
+    if (SvGMAGICAL(timeout) || SvROK(timeout) || SvPOK(timeout)
+        || !(SvIOK(timeout) || SvNOK(timeout)))
+        return FALSE;
+    seconds = SvNV(timeout);
+    if (!(seconds >= 0) || Perl_signbit(seconds))
+        return FALSE;
+    end = SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL)) + seconds;
+    if (end - end != 0)
+        return FALSE;
+    *zero = seconds == 0;
+    *deadline = sv_2mortal(newSVnv(end));
+    return TRUE;
+}
+
+/* Registers a step task running the named step on the operation. */
+static SV *
+worker_step_task(pTHX_ const char *step, HV *op)
+{
+    CV * const step_cv = get_cv(step, 0);
+    HV *task;
+    SV *ref;
+    if (!step_cv) {
+        SvREFCNT_dec(op);
+        return NULL;
+    }
+    task = newHV();
+    WS_STORE(task, "state", newSViv(0));
+    WS_STORE(task, "waiters", newRV_noinc(MUTABLE_SV(newAV())));
+    WS_STORE(task, "step", newRV_inc(MUTABLE_SV(step_cv)));
+    WS_STORE(task, "op", newRV_noinc(MUTABLE_SV(op)));
+    ref = sv_2mortal(newRV_noinc(MUTABLE_SV(task)));
+    sv_bless(ref, gv_stashpvs("XPerl::Task", GV_ADD));
+    return worker_call(aTHX_ "XPerl::Task::_register", ref, NULL, NULL, NULL);
+}
+
+/* Readiness waits need the signal guard where SIGPIPE exists, as
+ * _steppable decides. */
+#if defined(SIGPIPE) && !(defined(XPERL_WORKER_SUPPORTED) && defined(XPERL_HAVE_SIGPIPE_GUARD))
+#  define WORKER_STEPPABLE 0
+#else
+#  define WORKER_STEPPABLE 1
+#endif
+
+/* Starts a read as _read_request and _read_task do, for a plain length and
+ * timeout on a stream handle whose identity check still holds. Returns NULL
+ * for anything else, and the Perl path then validates and reports. */
+static SV *
+worker_read_request(pTHX_ SV *handle, SV *length, SV *timeout, bool characters)
+{
+    SV *state, *deadline;
+    CV *wait_error;
+    HV *op;
+    bool zero;
+    IV bytes;
+
+    if (!WORKER_STEPPABLE || SvGMAGICAL(length) || SvROK(length) || SvPOK(length)
+        || !SvIOK(length) || SvIsUV(length))
+        return NULL;
+    bytes = SvIVX(length);
+    if (bytes < 0 || bytes > 0x7fffffff)
+        return NULL;
+    wait_error = get_cv("XPerl::Async::IO::_step_wait_error", 0);
+    if (!wait_error || !(state = worker_known_state(aTHX_ handle))
+        || !worker_request_deadline(aTHX_ timeout, &deadline, &zero))
+        return NULL;
+
+    op = newHV();
+    WS_STORE(op, "state", newSVsv(state));
+    WS_STORE(op, "length", newSViv(bytes));
+    WS_STORE(op, "deadline", newSVsv(deadline));
+    WS_STORE(op, "characters", newSViv(characters ? 1 : 0));
+    WS_STORE(op, "operation", newSVpvs("read"));
+    WS_STORE(op, "progress", newSViv(0));
+    WS_STORE(op, "wait_error", newRV_inc(MUTABLE_SV(wait_error)));
+    return worker_step_task(aTHX_ "XPerl::Async::IO::Worker::_read_step", op);
+}
+
+/* Starts a write as _write_request and _write_task do, under the same
+ * conditions as worker_read_request. */
+static SV *
+worker_write_request(pTHX_ SV *handle, SV *payload, SV *timeout, bool all, bool characters)
+{
+    SV *state, *deadline, *bytes, *burst;
+    CV *wait_error, *burst_cv;
+    IO *io;
+    HV *op;
+    bool zero, text = FALSE;
+
+    if (!WORKER_STEPPABLE || SvGMAGICAL(payload) || SvROK(payload) || !SvOK(payload))
+        return NULL;
+    wait_error = get_cv("XPerl::Async::IO::_step_wait_error", 0);
+    burst_cv = get_cv("XPerl::Async::IO::_WRITE_BURST", 0);
+    burst = burst_cv ? cv_const_sv(burst_cv) : NULL;
+    if (!wait_error || !burst || !(state = worker_known_state(aTHX_ handle)))
+        return NULL;
+
+    /* A character write to a handle whose output layer decodes UTF-8 sends
+     * the string's UTF-8 form, as _text_mode decides. */
+#ifdef USE_PERLIO
+    io = worker_handle_io(aTHX_ handle);
+    if (characters) {
+        PerlIO * const output = io ? IoOFP(io) : NULL;
+        if (!output)
+            return NULL;
+        text = (PerlIOBase(output)->flags & PERLIO_F_UTF8) != 0;
+    }
+#else
+    PERL_UNUSED_VAR(io);
+    return NULL;
+#endif
+    bytes = sv_mortalcopy(payload);
+    if (text) {
+        sv_utf8_upgrade(bytes);
+        sv_utf8_encode(bytes);
+    }
+    else if (!sv_utf8_downgrade(bytes, TRUE))
+        return NULL;
+    if (!worker_request_deadline(aTHX_ timeout, &deadline, &zero))
+        return NULL;
+
+    op = newHV();
+    WS_STORE(op, "state", newSVsv(state));
+    WS_STORE(op, "bytes", newSVsv(bytes));
+    WS_STORE(op, "deadline", newSVsv(deadline));
+    WS_STORE(op, "all", newSViv(all ? 1 : 0));
+    WS_STORE(op, "probe", newSViv(zero ? 1 : 0));
+    WS_STORE(op, "text", newSViv(text ? 1 : 0));
+    WS_STORE(op, "operation", newSVpvs("write"));
+    WS_STORE(op, "offset", newSViv(0));
+    WS_STORE(op, "progress", newSViv(0));
+    WS_STORE(op, "remaining", newSVsv(burst));
+    WS_STORE(op, "burst", newSVsv(burst));
+    WS_STORE(op, "print_result", newSV(0));
+    WS_STORE(op, "wait_error", newRV_inc(MUTABLE_SV(wait_error)));
+    return worker_step_task(aTHX_ "XPerl::Async::IO::Worker::_write_step", op);
+}
+
+/* Passes a request on to the Perl implementation the XSUB replaced, with
+ * its original arguments and context. */
+static I32
+worker_request_pp(pTHX_ const char *name, SV **mark, SV **last)
+{
+    PUSHMARK(mark);
+    PL_stack_sp = last;
+    return call_pv(name, GIMME_V);
+}
+
 static void
 worker_step_check(pTHX_ SV *state_ref, SV *operation, UV progress)
 {
@@ -707,6 +866,66 @@ _known_state(SV *handle)
     SvREFCNT_inc_simple_void_NN(RETVAL);
   OUTPUT:
     RETVAL
+
+void
+_forget_state(SV *self)
+  CODE:
+    /* Removes a state from the registry as it is destroyed, as _forget
+     * does, unless another state for the handle has replaced it. */
+    if (SvROK(self) && SvTYPE(SvRV(self)) == SVt_PVHV) {
+        HV * const state = MUTABLE_HV(SvRV(self));
+        HV * const handles = get_hv("XPerl::Async::IO::handles", 0);
+        SV * const key = WS_FETCH(state, "key");
+        if (handles && SvOK(key)) {
+            HE * const entry = hv_fetch_ent(handles, key, 0, 0);
+            if (entry && (!SvROK(HeVAL(entry)) || SvRV(HeVAL(entry)) == MUTABLE_SV(state)))
+                (void)hv_delete_ent(handles, key, G_DISCARD, 0);
+        }
+    }
+
+void
+_request_read(...)
+  ALIAS:
+    _request_read_bytes = 1
+  PPCODE:
+    {
+        SV *task = NULL;
+        I32 count;
+        if (items == 3 || items == 4)
+            task = worker_read_request(aTHX_ ST(1), ST(2), items == 4 ? ST(3) : NULL, ix == 0);
+        if (task) {
+            ST(0) = task;
+            XSRETURN(1);
+        }
+        count = worker_request_pp(aTHX_ ix == 0 ? "XPerl::Async::IO::_pp_read"
+            : "XPerl::Async::IO::_pp_read_bytes", &ST(0) - 1, &ST(items - 1));
+        XSRETURN(count);
+    }
+
+void
+_request_write(...)
+  ALIAS:
+    _request_write_all = 1
+    _request_write_bytes = 2
+    _request_write_all_bytes = 3
+  PPCODE:
+    {
+        static const char * const fallback[] = {
+            "XPerl::Async::IO::_pp_write", "XPerl::Async::IO::_pp_write_all",
+            "XPerl::Async::IO::_pp_write_bytes", "XPerl::Async::IO::_pp_write_all_bytes",
+        };
+        SV *task = NULL;
+        I32 count;
+        if (items == 3 || items == 4)
+            task = worker_write_request(aTHX_ ST(1), ST(2), items == 4 ? ST(3) : NULL,
+                ix & 1, ix < 2);
+        if (task) {
+            ST(0) = task;
+            XSRETURN(1);
+        }
+        count = worker_request_pp(aTHX_ fallback[ix], &ST(0) - 1, &ST(items - 1));
+        XSRETURN(count);
+    }
 
 SV *
 _perlio_read(InputStream stream, UV limit, bool characters = FALSE)

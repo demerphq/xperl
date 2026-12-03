@@ -1173,6 +1173,19 @@ sub _close_state ($state) {
     return _perlio_call('close', 0, sub { return CORE::close($state->{handle}) });
 }
 
+# The worker extension starts the usual read or write without Perl: plain
+# arguments on a socket or pipe whose identity check still holds. It passes
+# anything else to these subs, which validate it and report errors.
+if (_perlio_available()) {
+    no strict 'refs';
+    no warnings 'redefine';
+    for my $name (qw(read read_bytes write write_all write_bytes write_all_bytes)) {
+        *{"_pp_$name"} = \&$name;
+        *$name = \&{"XPerl::Async::IO::Worker::_request_$name"};
+    }
+    *XPerl::Async::IO::HandleState::DESTROY = \&XPerl::Async::IO::Worker::_forget_state;
+}
+
 package XPerl::Async::IO::HandleState;
 sub DESTROY ($self) { XPerl::Async::IO::_forget($self) }
 
