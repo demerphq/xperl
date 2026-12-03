@@ -48,7 +48,7 @@ for my $output (0, 1) {
         {
             no warnings 'redefine';
             local *PerlIO::get_layers = sub ($handle, %options) {
-                return ('unix', undef, 0) if $options{output} != $output;
+                return ('unix', undef, 0) if ($options{output} // 0) != $output;
                 return ($name, undef, $flags);
             };
             $ok = eval { XPerl::Async::IO::_state($socket); 1 };
