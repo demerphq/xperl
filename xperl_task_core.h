@@ -566,6 +566,177 @@ static XS(S_tc_drive_body)
     XSRETURN_YES;
 }
 
+static bool S_tc_backend_is_libuv(pTHX_ SV *backend);
+
+/* Calls a sub and catches its exception. Returns the result, or NULL with
+ * the exception in *failure. */
+static SV *
+S_tc_call_eval(pTHX_ const char *name, SV *first, SV *second, SV *third,
+               SV **failure)
+{
+    dSP;
+    SV *result = NULL;
+    I32 count;
+    ENTER;
+    SAVETMPS;
+    save_scalar(PL_errgv);
+    save_scalar(PL_errorobjgv);
+    PUSHMARK(SP);
+    EXTEND(SP, 3);
+    if (first)
+        PUSHs(first);
+    if (second)
+        PUSHs(second);
+    if (third)
+        PUSHs(third);
+    PUTBACK;
+    count = call_pv(name, G_SCALAR | G_EVAL);
+    SPAGAIN;
+    if (count)
+        result = newSVsv(POPs);
+    PUTBACK;
+    /* G_EVAL leaves an empty or undefined result when the call died. An
+     * exception object can be false, so check the error variables. */
+    if (SvOK(PERL_ERROR_OBJ) || SvTRUE(ERRSV)) {
+        *failure = sv_mortalcopy(SvOK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
+        SvREFCNT_inc_simple_void_NN(*failure);
+        SvREFCNT_dec(result);
+        result = NULL;
+    }
+    FREETMPS;
+    LEAVE;
+    if (*failure)
+        sv_2mortal(*failure);
+    return result ? sv_2mortal(result) : NULL;
+}
+
+/* True when the libuv extension can confirm a parked handle's identity
+ * without Perl. An undefined answer leaves the decision to _io_valid. */
+static bool
+S_tc_handle_valid(pTHX_ SV *io_ref)
+{
+    SV * const valid = S_tc_call_perl(aTHX_ "XPerl::Async::IO::UV::_handle_valid",
+                                      io_ref, NULL, NULL, NULL);
+    return SvOK(valid) && SvTRUE(valid);
+}
+
+/* Parks a step task on the readiness it requested, as _enqueue_pp and the
+ * libuv facade's watch do, for the usual case of a plain task on the
+ * native backend. Returns FALSE without changing anything when the task
+ * needs the Perl path, which also reports any problem with the handle. */
+static bool
+S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
+{
+    SV * const backend = TC_GET(scheduler, "backend");
+    SV *io_ref, *token, *id, *failure = NULL;
+    HV *facade, *tokens, *requests, *io_map, *registry, *timers;
+    tc_id key;
+    UV next;
+
+    if (!S_tc_backend_is_libuv(aTHX_ backend) || TC_TRUE(scheduler, "closing")
+        || TC_EXISTS(scheduler, "backend_error") || TC_TRUE(scheduler, "preparing_expiry"))
+        return FALSE;
+    if (TC_IV(task, "state") >= 2 || TC_TRUE(task, "queued") || TC_EXISTS(task, "token")
+        || TC_EXISTS(task, "request") || TC_TRUE(task, "collection")
+        || TC_TRUE(task, "channel_op") || TC_TRUE(task, "group") || TC_TRUE(task, "external"))
+        return FALSE;
+    io_ref = TC_GET(task, "io");
+    if (!io_ref || !SvROK(io_ref) || SvTYPE(SvRV(io_ref)) != SVt_PVHV)
+        return FALSE;
+    facade = MUTABLE_HV(SvRV(backend));
+    tokens = TC_MAP(facade, "tokens");
+    requests = TC_MAP(facade, "requests");
+    io_map = TC_MAP(scheduler, "io");
+    registry = TC_MAP(scheduler, "tasks");
+    timers = TC_MAP(scheduler, "timers");
+    if (!tokens || !requests || !io_map || !registry || !timers
+        || !S_tc_handle_valid(aTHX_ io_ref))
+        return FALSE;
+
+    /* Register the task as _enqueue_pp does. */
+    S_tc_bump_epoch(aTHX_ scheduler);
+    S_tc_id(task, &key);
+    (void)hv_store(registry, key.bytes, key.length, newRV_inc(MUTABLE_SV(task)), 0);
+    next = TC_DEFINED(scheduler, "next_token") ? SvUV(TC_GET(scheduler, "next_token")) + 1 : 1;
+    token = sv_2mortal(newSVuv(next));
+    (void)hv_stores(scheduler, "next_token", newSVuv(next));
+    (void)hv_stores(task, "token", newSVuv(next));
+    (void)hv_store_ent(io_map, token, newRV_inc(MUTABLE_SV(task)), 0);
+    if (TC_EXISTS(task, "deadline"))
+        (void)hv_store(timers, key.bytes, key.length, newRV_inc(MUTABLE_SV(task)), 0);
+
+    /* Watch the descriptor as the facade does, mapping its native ID to
+     * the token both ways before the watch can report anything. */
+    id = S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_next_id", NULL, NULL, NULL, &failure);
+    if (id) {
+        (void)hv_store_ent(tokens, token, newSVsv(id), 0);
+        (void)hv_store_ent(requests, id, newSVsv(token), 0);
+        (void)S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_watch", id,
+            TC_GET(MUTABLE_HV(SvRV(io_ref)), "fd"), TC_GET(MUTABLE_HV(SvRV(io_ref)), "interest"),
+            &failure);
+        if (!failure && !hv_exists_ent(requests, id, 0))
+            (void)S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_release", id,
+                sv_2mortal(newSViv(0)), NULL, &failure);
+    }
+    if (failure) {
+        SV * const error = S_tc_call_perl(aTHX_ "XPerl::Task::_io_error", task_ref,
+                                          failure, NULL, NULL);
+        (void)S_tc_finish(aTHX_ task_ref, 3, error, sv_2mortal(newSVpvs("rejected")));
+    }
+    return TRUE;
+}
+
+/* Returns a parked step task to the ready queue after readiness, as
+ * _io_rearm and the facade's release do. */
+static void
+S_tc_rearm_native(pTHX_ HV *scheduler, HV *facade, HV *task, SV *token, SV *id)
+{
+    SV * const task_ref = sv_2mortal(newRV_inc(MUTABLE_SV(task)));
+    HV * const io_map = TC_MAP(scheduler, "io");
+    HV * const timers = TC_MAP(scheduler, "timers");
+    SV *failure = NULL;
+    tc_id key;
+
+    token = sv_mortalcopy(token);
+    id = sv_mortalcopy(id);
+    TC_DELETE(task, "token");
+    if (io_map)
+        (void)hv_delete_ent(io_map, token, G_DISCARD, 0);
+    TC_DELETE(task, "io");
+
+    /* The deadline bounds the wait, and readiness ended it. Parking again
+     * restores the deadline. */
+    S_tc_id(task, &key);
+    if (timers)
+        (void)hv_delete(timers, key.bytes, key.length, G_DISCARD);
+    TC_DELETE(task, "deadline");
+    TC_DELETE(task, "timeout_error");
+
+    /* Keep the IDs until native retirement succeeds, so run cleanup can
+     * retry it. */
+    (void)S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_release", id,
+                         sv_2mortal(newSViv(1)), NULL, &failure);
+    if (failure) {
+        HV * const interrupted = TC_MAP(scheduler, "interrupted_io");
+        if (interrupted)
+            (void)hv_store_ent(interrupted, token, newRV_inc(MUTABLE_SV(task)), 0);
+        (void)S_tc_finish(aTHX_ task_ref, 3, failure, NULL);
+        return;
+    }
+    {
+        HV * const requests = TC_MAP(facade, "requests");
+        HV * const timeout_errors = TC_MAP(facade, "timeout_errors");
+        HV * const tokens = TC_MAP(facade, "tokens");
+        if (requests)
+            (void)hv_delete_ent(requests, id, G_DISCARD, 0);
+        if (timeout_errors)
+            (void)hv_delete_ent(timeout_errors, id, G_DISCARD, 0);
+        if (tokens)
+            (void)hv_delete_ent(tokens, token, G_DISCARD, 0);
+    }
+    S_tc_queue_runnable(aTHX_ scheduler, task);
+}
+
 /* Runs one step of a step task (see _step_task in XPerl/Task.pm). The
  * step has no fiber, so it cannot suspend. It reports what the task does
  * next: finish with a value, park on the readiness it set in its io
@@ -606,8 +777,16 @@ S_tc_step(pTHX_ HV *scheduler, SV *task_ref, HV *task)
         (void)S_tc_finish(aTHX_ task_ref, 3, failure, NULL);
     else if (next == 0)
         (void)S_tc_finish(aTHX_ task_ref, 2, value, NULL);
-    else if (next == 1)
-        S_tc_enqueue(aTHX_ scheduler, task_ref, task);
+    else if (next == 1) {
+        bool parked;
+        ENTER;
+        SAVEI32(PL_sig_hold);
+        ++PL_sig_hold;
+        parked = S_tc_park_native(aTHX_ scheduler, task_ref, task);
+        LEAVE;
+        if (!parked)
+            S_tc_enqueue(aTHX_ scheduler, task_ref, task);
+    }
     else if (next == 2)
         S_tc_queue_runnable(aTHX_ scheduler, task);
     else
@@ -1038,6 +1217,12 @@ S_tc_backend_pending_native(pTHX_ HV *scheduler)
     if (!backend || !SvTRUE(backend) || !SvROK(backend) || !SvOBJECT(SvRV(backend))
         || !gv_fetchmeth_pvn(SvSTASH(SvRV(backend)), "needs_pump", 10, -1, 0))
         return FALSE;
+    /* The libuv facade's needs_pump asks its extension both questions. */
+    if (S_tc_backend_is_libuv(aTHX_ backend))
+        return SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_has_service",
+                                     NULL, NULL, NULL, NULL))
+            && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_pending",
+                                     NULL, NULL, NULL, NULL));
     {
         dSP;
         I32 count;
@@ -1097,6 +1282,81 @@ S_tc_backend_is_libuv(pTHX_ SV *backend)
     return name && strEQ(name, "XPerl::Task::Backend::Libuv");
 }
 
+/* Delivers readiness to parked step tasks without entering Perl, in the
+ * order libuv reports it and at most as many rows as a Perl delivery slice.
+ * Native rows stay listed until they are released, so at the first row
+ * this cannot handle it returns FALSE, and _poll_io collects that row and
+ * the ones after it. */
+static bool
+S_tc_deliver_native(pTHX_ HV *scheduler)
+{
+    SV * const backend = TC_GET(scheduler, "backend");
+    SV * const root_ref = TC_GET(scheduler, "root");
+    HV *facade, *requests, *io_map, *root;
+    SV *rows_ref;
+    AV *rows;
+    SSize_t index, count;
+    IV delivered = 0;
+
+    if (!root_ref || !SvROK(root_ref))
+        return FALSE;
+    root = MUTABLE_HV(SvRV(root_ref));
+    facade = MUTABLE_HV(SvRV(backend));
+    requests = TC_MAP(facade, "requests");
+    io_map = TC_MAP(scheduler, "io");
+    if (!requests || !io_map)
+        return FALSE;
+
+    /* A Perl delivery slice finishes due timers first. */
+    S_tc_poll_timers(aTHX_ scheduler);
+    if (TC_EXISTS(scheduler, "backend_error"))
+        return FALSE;
+
+    rows_ref = S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_events",
+                              NULL, NULL, NULL, NULL);
+    if (!SvROK(rows_ref) || SvTYPE(SvRV(rows_ref)) != SVt_PVAV)
+        return FALSE;
+    rows = MUTABLE_AV(SvRV(rows_ref));
+    count = av_count(rows);
+    for (index = 0; index < count; ++index) {
+        SV ** const row_slot = av_fetch(rows, index, 0);
+        AV *row;
+        SV **id, **kind, *io_ref;
+        HE *entry;
+        SV *token;
+        HV *task;
+
+        if (TC_IV(root, "state") >= 2 || delivered >= 64)
+            return TRUE;
+        if (!row_slot || !SvROK(*row_slot) || SvTYPE(SvRV(*row_slot)) != SVt_PVAV)
+            return FALSE;
+        row = MUTABLE_AV(SvRV(*row_slot));
+        id = av_fetch(row, 0, 0);
+        kind = av_fetch(row, 3, 0);
+        if (!id || !kind || !SvOK(*kind) || !strEQ(SvPV_nolen(*kind), "ready"))
+            return FALSE;
+
+        /* The facade skips a row whose watch it has already forgotten. */
+        entry = hv_fetch_ent(requests, *id, 0, 0);
+        if (!entry)
+            continue;
+        token = HeVAL(entry);
+        entry = hv_fetch_ent(io_map, token, 0, 0);
+        if (!entry || !SvROK(HeVAL(entry)))
+            return FALSE;
+        task = MUTABLE_HV(SvRV(HeVAL(entry)));
+        io_ref = TC_GET(task, "io");
+        if (!TC_EXISTS(task, "step") || TC_IV(task, "state") >= 2
+            || !io_ref || !SvROK(io_ref) || !S_tc_handle_valid(aTHX_ io_ref))
+            return FALSE;
+        S_tc_rearm_native(aTHX_ scheduler, facade, task, token, *id);
+        ++delivered;
+        if (TC_EXISTS(scheduler, "backend_error"))
+            return FALSE;
+    }
+    return TRUE;
+}
+
 /* Pumps I/O events before a ready task runs, so readiness is seen before
  * the next task can change the clock. Native watches own duplicates, so
  * they keep watching the original endpoint if a caller replaces its
@@ -1126,9 +1386,10 @@ S_tc_pump_io(pTHX_ HV *scheduler)
         return;
     /* Most turns find nothing ready. With no sweep due and no batch
      * queued, pump the loop and check for events without entering Perl.
-     * As in _poll_io, an empty poll still finishes due timers. A pending
-     * libuv write needs the facade's guarded pump, so it takes the Perl
-     * path, as does any turn with events to deliver. */
+     * As in _poll_io, an empty poll still finishes due timers. Readiness
+     * for parked step tasks is delivered here too. A pending libuv write
+     * needs the facade's guarded pump, so it takes the Perl path, as does
+     * any other event. */
     if (!validate && !TC_EXISTS(scheduler, "backend_error")
         && !TC_TRUE(scheduler, "closing") && !TC_TRUE(scheduler, "preparing_expiry")) {
         HV * const batches = TC_MAP(scheduler, "io_batches");
@@ -1136,11 +1397,20 @@ S_tc_pump_io(pTHX_ HV *scheduler)
             && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_has_service",
                                      NULL, NULL, NULL, NULL))
             && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_pump_unless_writing",
-                                     NULL, NULL, NULL, NULL))
-            && !SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_ready",
-                                      NULL, NULL, NULL, NULL))) {
-            S_tc_poll_timers(aTHX_ scheduler);
-            return;
+                                     NULL, NULL, NULL, NULL))) {
+            bool done;
+            if (!SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_ready",
+                                       NULL, NULL, NULL, NULL))) {
+                S_tc_poll_timers(aTHX_ scheduler);
+                return;
+            }
+            ENTER;
+            SAVEI32(PL_sig_hold);
+            ++PL_sig_hold;
+            done = S_tc_deliver_native(aTHX_ scheduler);
+            LEAVE;
+            if (done)
+                return;
         }
     }
     (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_io", sv_2mortal(newSViv(0)),
