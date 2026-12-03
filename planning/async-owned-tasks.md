@@ -54,10 +54,17 @@ XPerl fixes it in the runtime instead.
 - A reference the execution shares with other code still keeps the owner
   alive: a closure capturing `$self` that other code holds, or a global
   or another object storing it. Documented, with weak captures or an
-  explicit stop as the remedy. Option 3 could report these in debugging
-  builds. Closures held only by the suspended frames are not a limit:
-  since 2026-12-03 their captures are weakened with the frame's own
-  (one level; a closure held by another private closure still counts as
-  shared).
+  explicit stop as the remedy. Since 2026-12-03 this applies only while
+  the other code still holds it:
+  - Closures held only by the suspended frames have their captures
+    weakened with the frame's own at suspension (one level: a closure held
+    through another closure still counts as shared).
+  - The generator remembers the references it had to leave strong, and
+    the frames' closures. When the driver is idle, at most once a second,
+    `_owner_settle` weakens any that have since become private. A driver
+    that never idles never checks.
+  - The debug-build report (option 3) was dropped: what remains is a
+    reference that other live code can still use, which is usually
+    intended, so a report would mostly be noise.
 - Group members inherit an owner like any other task, but a group handle
   itself is not owner-aware.
