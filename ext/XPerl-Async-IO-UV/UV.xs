@@ -17,6 +17,32 @@
 #include <errno.h>
 #include <signal.h>
 
+/* glibc no longer caches getpid, and the fork checks below run on every
+ * call. Keep the process ID here and refresh it in the child of a fork.
+ * If the fork handler cannot be installed, ask the kernel each time. */
+static volatile pid_t proof_cached_pid;
+static bool proof_pid_cached;
+static pthread_once_t proof_pid_once = PTHREAD_ONCE_INIT;
+
+static void
+proof_pid_refresh(void)
+{
+    proof_cached_pid = getpid();
+}
+
+static void
+proof_pid_init(void)
+{
+    proof_cached_pid = getpid();
+    proof_pid_cached = pthread_atfork(NULL, NULL, proof_pid_refresh) == 0;
+}
+
+static pid_t
+proof_getpid(void)
+{
+    return proof_pid_cached ? proof_cached_pid : getpid();
+}
+
 /* Readiness watches serve caller-owned handles without consuming bytes.
  * The separate completion-based stream experiment owns its descriptors
  * and buffers, with the bounded limits below. */
@@ -219,7 +245,7 @@ proof_thread_exit(void *pointer)
 {
     proof_owner *owner = (proof_owner *)pointer;
     proof_service *service;
-    if (owner->pid != getpid()) return;
+    if (owner->pid != proof_getpid()) return;
     while ((service = proof_take_service(owner, NULL))) {
         if (service->pause_exit) {
             pthread_mutex_lock(&proof_exit_lock);
@@ -252,7 +278,7 @@ static int
 proof_thread_contains(proof_service *service)
 {
     proof_owner *owner = (proof_owner *)pthread_getspecific(proof_thread_key);
-    return owner && owner->pid == getpid() && service->owner == owner;
+    return owner && owner->pid == proof_getpid() && service->owner == owner;
 }
 
 static void
@@ -349,7 +375,7 @@ proof_get_owner(pTHX)
     proof_owner *owner = (proof_owner *)pthread_getspecific(proof_thread_key);
     int error;
     /* Never lock the parent's inherited owner record after fork. */
-    if (owner && owner->pid == getpid()) return owner;
+    if (owner && owner->pid == proof_getpid()) return owner;
     owner = (proof_owner *)calloc(1, sizeof(*owner));
     if (!owner) proof_system_error(aTHX_ "libuv owner allocation", ENOMEM);
     error = pthread_mutex_init(&owner->lock, NULL);
@@ -358,7 +384,7 @@ proof_get_owner(pTHX)
         proof_system_error(aTHX_ "libuv owner initialization", error);
     }
     owner->references = 1;
-    owner->pid = getpid();
+    owner->pid = proof_getpid();
     error = pthread_setspecific(proof_thread_key, owner);
     if (error) {
         pthread_mutex_destroy(&owner->lock);
@@ -390,7 +416,7 @@ proof_get(pTHX)
     if (MY_CXT.closed) croak("libuv backend interpreter is shutting down");
     service = MY_CXT.service;
     if (service) {
-        if (service->pid != getpid()) croak("libuv backend cannot be used after fork");
+        if (service->pid != proof_getpid()) croak("libuv backend cannot be used after fork");
         if (!proof_thread_contains(service))
             croak("libuv backend belongs to another OS thread");
         if (service->closing) croak("libuv backend service is shutting down");
@@ -415,7 +441,7 @@ proof_get(pTHX)
         proof_system_error(aTHX_ "libuv timer initialization", -error);
     }
     service->references = 2;
-    service->pid = getpid();
+    service->pid = proof_getpid();
     service->owner = owner;
     if (pthread_mutex_lock(&owner->lock)) abort();
     ++owner->references;
@@ -533,7 +559,7 @@ proof_validate_read(pTHX_ void *data, SV *payload, bool success)
         return FALSE;
     if (!proof_owned(aTHX) || MY_CXT.closed || !service
         || (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
-        || service->pid != getpid() || !proof_thread_contains(service)
+        || service->pid != proof_getpid() || !proof_thread_contains(service)
         || service->closing)
         return FALSE;
     request = proof_find_request(service, id);
@@ -728,7 +754,7 @@ proof_drop_stream_owner(pTHX_ SV *object)
 
     if (PL_dirty || MY_CXT.closed || !proof_owned(aTHX)) return;
     service = MY_CXT.service;
-    if (!service || service->pid != getpid()
+    if (!service || service->pid != proof_getpid()
         || !proof_thread_contains(service) || service->closing) return;
     if (!SvROK(object) || SvTYPE(SvRV(object)) != SVt_PVHV) return;
     fields = MUTABLE_HV(SvRV(object));
@@ -1106,7 +1132,7 @@ proof_shutdown(pTHX_ void *unused)
     MY_CXT.closed = 1;
     service = MY_CXT.service;
     MY_CXT.service = NULL;
-    if (!service || service->pid != getpid()) return;
+    if (!service || service->pid != proof_getpid()) return;
     if (proof_take_service(service->owner, service)) {
         if (proof_quiesce(service)) abort();
         proof_release_reference(service);
@@ -1219,6 +1245,7 @@ _libuv_version()
   OUTPUT: RETVAL
 
 BOOT:
+    pthread_once(&proof_pid_once, proof_pid_init);
     if (UV_VERSION_HEX != 0x013500 || uv_version() != UV_VERSION_HEX)
         croak("libuv backend requires the pinned libuv 1.53.0 at build and runtime");
     MY_CXT_INIT;
@@ -1633,7 +1660,7 @@ _usable()
     dMY_CXT;
     RETVAL = proof_owned(aTHX) && !MY_CXT.closed
         && !(PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
-        && (!MY_CXT.service || (MY_CXT.service->pid == getpid()
+        && (!MY_CXT.service || (MY_CXT.service->pid == proof_getpid()
             && proof_thread_contains(MY_CXT.service) && !MY_CXT.service->closing));
   OUTPUT: RETVAL
 
@@ -1643,7 +1670,7 @@ _has_service()
     dMY_CXT;
     RETVAL = proof_owned(aTHX) && !MY_CXT.closed && MY_CXT.service
         && !(PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
-        && MY_CXT.service->pid == getpid() && proof_thread_contains(MY_CXT.service);
+        && MY_CXT.service->pid == proof_getpid() && proof_thread_contains(MY_CXT.service);
   OUTPUT: RETVAL
 
 SV *
