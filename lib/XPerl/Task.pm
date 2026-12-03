@@ -351,8 +351,9 @@ sub delay ($class, $seconds) {
     }, $class);
 }
 
-sub _now () {
-    state $clock = do {
+# The core provides _now on its monotonic clock where the platform has one.
+unless (defined &_now) {
+    my $clock = do {
         local $@;
         local ${^ERROR_OBJ};
         require Time::HiRes;
@@ -361,7 +362,7 @@ sub _now () {
             ? sub { Time::HiRes::clock_gettime($id) }
             : \&Time::HiRes::time;
     };
-    return $clock->();
+    *_now = sub () { return $clock->() };
 }
 
 sub _sleep ($seconds) {
@@ -428,11 +429,6 @@ sub _existing_backend () {
     return undef unless $INC{'XPerl/Task/Backend/Libuv.pm'}
         && XPerl::Async::IO::UV::_has_service() && XPerl::Async::IO::UV::_pending();
     return XPerl::Task::Backend::Libuv->new;
-}
-
-sub _backend_pending () {
-    my $backend = $SCHEDULER->{backend} or return 0;
-    return $backend->can('needs_pump') && $backend->needs_pump;
 }
 
 # The core implements the hot path in C (xperl_task_core.h): _register,
@@ -1083,7 +1079,7 @@ sub _timer_candidates ($now, $due) {
     return $hint;
 }
 
-sub _poll_timers () {
+sub _poll_timers_pp () {
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
     my $count = keys %{$SCHEDULER->{timers}};
     return unless $count;
@@ -1450,43 +1446,12 @@ sub _run ($root) {
     my $ok = eval {
         $SCHEDULER->{backend} = _existing_backend();
         _enqueue($root);
-        my $io_scan_remaining = 0;
         while ($root->{state} < 2) {
-            _dispatch_signals();
-            _poll_timers();
-            last if $root->{state} >= 2;
-            if (@{$SCHEDULER->{ready}}) {
-                my $validate = 1;
-                # Native watches own duplicates, so they keep watching the
-                # original endpoint if a caller replaces its descriptor.
-                # Batch the defensive sweeps so quiet handles do not make
-                # every turn expensive when only one task keeps yielding.
-                # Admission and delivery check identity separately. Pump
-                # events every turn unless an existing snapshot is being
-                # delivered. Recheck deadlines before its next slice.
-                if (ref($SCHEDULER->{backend}) eq 'XPerl::Task::Backend::Libuv') {
-                    $validate = 0;
-                    unless ($io_scan_remaining) {
-                        $validate = _io_sweep_due();
-                        $io_scan_remaining = 64;
-                    }
-                    --$io_scan_remaining;
-                }
-                else {
-                    $io_scan_remaining = 0;
-                }
-                _poll_io(0, 0, $validate)
-                    if keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{io}} || _backend_pending();
-            }
-            else {
-                $io_scan_remaining = 0;
-            }
-            last if $root->{state} >= 2;
+            # The core runs turns while a task is ready. Each delivers
+            # signals, finishes due timers, pumps I/O and runs one task.
+            last unless _run_ready($root);
             my $idle_epoch = $SCHEDULER->{epoch};
-            if (my $task = shift @{$SCHEDULER->{ready}}) {
-                _drive($task);
-            }
-            elsif (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{timers}} || keys %{$SCHEDULER->{io}} || _backend_pending()) {
+            if (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{timers}} || keys %{$SCHEDULER->{io}} || _backend_pending()) {
                 my $next;
                 for my $task (values %{$SCHEDULER->{timers}}) {
                     $next = $task->{deadline}
@@ -1809,9 +1774,10 @@ a wall-clock bound on native polling, timer handling, callbacks or an
 explicit synchronous probe. Perl code still needs to return, await or
 otherwise yield control for other tasks to run.
 
-Ordinary blocking Perl I/O is unchanged. C<delay> uses Time::HiRes, so it
-requires that extension. Timers use a monotonic clock when available, with
-a wall-clock fallback. Native timer-only waits observe signal-driven task
+Ordinary blocking Perl I/O is unchanged. Timers use the system's monotonic
+clock. On platforms without one, C<delay> uses Time::HiRes, with a
+wall-clock fallback, so it requires that extension, as do timer-only waits
+on builds without the libuv backend. Native timer-only waits observe signal-driven task
 publication without creating a libuv loop. On fallback builds, a result
 published by a signal handler just before a timer-only sleep may wait until
 that sleep ends. Other drivers can use the same private execution

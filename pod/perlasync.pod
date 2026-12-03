@@ -871,7 +871,8 @@ and L<await expressions|https://doc.rust-lang.org/reference/expressions/await-ex
 
 =head1 PLATFORM SUPPORT
 
-Timers use L<Time::HiRes>. Supported Linux builds use bundled libuv for
+Timers use the system's monotonic clock, or L<Time::HiRes> on platforms
+without one. Supported Linux builds use bundled libuv for
 event notification. Other builds use a polling fallback. Asynchronous
 disk I/O and DNS require native worker support. TLS requires its SSL
 dependencies. Programs that fork should start disk or DNS workers after

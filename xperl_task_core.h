@@ -641,7 +641,7 @@ S_tc_drive(pTHX_ SV *task_ref)
 /* The XSUBs replace Perl subs of the same names. Each holds signals for
  * its whole run. */
 #define TC_HOLD_SIGNALS \
-    ENTER; SAVEI32(*(I32 *)&PL_sig_hold); ++PL_sig_hold
+    ENTER; SAVEI32(PL_sig_hold); ++PL_sig_hold
 
 static HV *
 S_tc_task_arg(pTHX_ SV *argument)
@@ -779,9 +779,367 @@ static XS(S_tc_xs_drive)
     XSRETURN_EMPTY;
 }
 
+/* Driver turns. */
+
+static SV *
+S_tc_call_cv(pTHX_ CV *callee, SV *first, SV *second, SV *third)
+{
+    dSP;
+    SV *result;
+    I32 count;
+    ENTER;
+    SAVETMPS;
+    PUSHMARK(SP);
+    EXTEND(SP, 3);
+    if (first)
+        PUSHs(first);
+    if (second)
+        PUSHs(second);
+    if (third)
+        PUSHs(third);
+    PUTBACK;
+    count = call_sv(MUTABLE_SV(callee), G_SCALAR);
+    SPAGAIN;
+    result = count ? newSVsv(POPs) : newSV(0);
+    PUTBACK;
+    FREETMPS;
+    LEAVE;
+    return sv_2mortal(result);
+}
+
+/* A sub's current definition when something has replaced the native one,
+ * otherwise NULL. Tests replace the clock and some driver steps, and the
+ * driver must call a replacement through its name. */
+static CV *
+S_tc_replaced(pTHX_ const char *name, XSUBADDR_t native)
+{
+    GV * const gv = gv_fetchpv(name, 0, SVt_PVCV);
+    CV * const callee = gv ? GvCV(gv) : NULL;
+    if (!callee)
+        Perl_croak(aTHX_ "Undefined subroutine &%s called", name);
+    return CvISXSUB(callee) && CvXSUB(callee) == native ? NULL : callee;
+}
+
+#if defined(CLOCK_MONOTONIC) && defined(_POSIX_TIMERS) && _POSIX_TIMERS > 0
+#  define TC_NATIVE_CLOCK
+
+static NV
+S_tc_clock(pTHX)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now))
+        Perl_croak(aTHX_ "The monotonic clock is unavailable");
+    return (NV)now.tv_sec + (NV)now.tv_nsec / 1e9;
+}
+
+/* The scheduler's clock. Timers, I/O deadlines and the libuv backend all
+ * measure seconds on this same monotonic clock. */
+static XS(S_tc_xs_now)
+{
+    dXSARGS;
+    if (items)
+        croak_xs_usage(cv, "");
+    XSRETURN_NV(S_tc_clock(aTHX));
+}
+#endif
+
+static NV
+S_tc_now(pTHX)
+{
+#ifdef TC_NATIVE_CLOCK
+    CV * const replaced = S_tc_replaced(aTHX_ "XPerl::Task::_now", S_tc_xs_now);
+    if (!replaced)
+        return S_tc_clock(aTHX);
+#else
+    CV * const replaced = get_cvs("XPerl::Task::_now", 0);
+#endif
+    return SvNV(S_tc_call_cv(aTHX_ replaced, NULL, NULL, NULL));
+}
+
+/* The driver's delivery point: run pending handlers now, outside any of
+ * its evals, so that an exception from one ends the run. */
+static void
+S_tc_dispatch_signals(pTHX)
+{
+    if (PL_sig_pending) {
+        ENTER;
+        SAVEI32(PL_sig_hold);
+        PL_sig_hold = 0;
+        PL_signalhook(aTHX);
+        LEAVE;
+    }
+}
+
+/* Finishes the timers that are due. Registries of 64 or more use the Perl
+ * implementation's scan boundary, as do deadlines on native requests,
+ * whose backend must withdraw the whole due batch first. */
+static void
+S_tc_poll_timers_native(pTHX_ HV *scheduler)
+{
+    HV *timers;
+    AV *due, *stale;
+    HE *entry;
+    NV now;
+    Size_t index;
+    if (TC_EXISTS(scheduler, "backend_error"))
+        croak_sv(sv_mortalcopy(TC_GET(scheduler, "backend_error")));
+    timers = TC_MAP(scheduler, "timers");
+    if (!timers || !HvUSEDKEYS(timers))
+        return;
+    if (HvUSEDKEYS(timers) >= 64) {
+        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+        return;
+    }
+    now = S_tc_now(aTHX);
+    due = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    stale = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    (void)hv_iterinit(timers);
+    while ((entry = hv_iternext(timers))) {
+        SV * const value = HeVAL(entry);
+        HV * const task = S_tc_task(aTHX_ value);
+        SV *deadline;
+        if (!SvTRUE(value))
+            continue;
+        if (!task) {
+            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+            return;
+        }
+        if (TC_IV(task, "state") >= 2) {
+            av_push(stale, newSVhek(HeKEY_hek(entry)));
+            continue;
+        }
+        /* An object deadline compares through its overloading. */
+        deadline = TC_GET(task, "deadline");
+        if (!deadline || SvROK(deadline) || SvGMAGICAL(deadline)) {
+            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+            return;
+        }
+        if (SvNV(deadline) <= now)
+            av_push(due, newRV_inc(MUTABLE_SV(task)));
+    }
+    for (index = 0; index < av_count(stale); ++index)
+        (void)hv_delete_ent(timers, AvARRAY(stale)[index], 0, 0);
+    if (!av_count(due))
+        return;
+    for (index = 0; index < av_count(due); ++index) {
+        if (TC_EXISTS(MUTABLE_HV(SvRV(AvARRAY(due)[index])), "token")) {
+            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+            return;
+        }
+    }
+    for (index = 0; index < av_count(due); ++index) {
+        SV * const task_ref = AvARRAY(due)[index];
+        HV * const task = MUTABLE_HV(SvRV(task_ref));
+        HV *io;
+        tc_id id;
+        if (TC_IV(task, "state") >= 2)
+            continue;
+        S_tc_id(task, &id);
+        (void)hv_delete(timers, id.bytes, id.length, 0);
+        if ((io = TC_MAP(task, "io"))) {
+            SV * const error = TC_GET(io, "timeout_error");
+            (void)S_tc_finish(aTHX_ task_ref, 3, error ? error : &PL_sv_undef, NULL);
+        }
+        else if (TC_EXISTS(task, "timeout_error")) {
+            (void)S_tc_finish(aTHX_ task_ref, 3, TC_GET(task, "timeout_error"), NULL);
+        }
+        else {
+            (void)S_tc_finish(aTHX_ task_ref, 2, &PL_sv_undef, NULL);
+        }
+    }
+}
+
+static XS(S_tc_xs_poll_timers);
+
+static void
+S_tc_poll_timers(pTHX_ HV *scheduler)
+{
+    CV * const replaced = S_tc_replaced(aTHX_ "XPerl::Task::_poll_timers", S_tc_xs_poll_timers);
+    if (replaced)
+        (void)S_tc_call_cv(aTHX_ replaced, NULL, NULL, NULL);
+    else
+        S_tc_poll_timers_native(aTHX_ scheduler);
+}
+
+static XS(S_tc_xs_poll_timers)
+{
+    dXSARGS;
+    HV *scheduler;
+    if (items)
+        croak_xs_usage(cv, "");
+    scheduler = S_tc_scheduler(aTHX);
+    if (scheduler) {
+        TC_HOLD_SIGNALS;
+        S_tc_poll_timers_native(aTHX_ scheduler);
+        LEAVE;
+    }
+    XSRETURN_EMPTY;
+}
+
+/* Whether the backend has native work outstanding that needs pumping even
+ * though no task watches a handle. */
+static bool
+S_tc_backend_pending_native(pTHX_ HV *scheduler)
+{
+    SV * const backend = scheduler ? TC_GET(scheduler, "backend") : NULL;
+    bool pending;
+    if (!backend || !SvTRUE(backend) || !SvROK(backend) || !SvOBJECT(SvRV(backend))
+        || !gv_fetchmeth_pvn(SvSTASH(SvRV(backend)), "needs_pump", 10, -1, 0))
+        return FALSE;
+    {
+        dSP;
+        I32 count;
+        ENTER;
+        SAVETMPS;
+        PUSHMARK(SP);
+        XPUSHs(backend);
+        PUTBACK;
+        count = call_method("needs_pump", G_SCALAR);
+        SPAGAIN;
+        pending = count && SvTRUE(POPs);
+        PUTBACK;
+        FREETMPS;
+        LEAVE;
+    }
+    return pending;
+}
+
+static XS(S_tc_xs_backend_pending)
+{
+    dXSARGS;
+    if (items)
+        croak_xs_usage(cv, "");
+    ST(0) = boolSV(S_tc_backend_pending_native(aTHX_ S_tc_scheduler(aTHX)));
+    XSRETURN(1);
+}
+
+static bool
+S_tc_backend_pending(pTHX_ HV *scheduler)
+{
+    CV * const replaced = S_tc_replaced(aTHX_ "XPerl::Task::_backend_pending",
+                                        S_tc_xs_backend_pending);
+    if (replaced)
+        return SvTRUE(S_tc_call_cv(aTHX_ replaced, NULL, NULL, NULL));
+    return S_tc_backend_pending_native(aTHX_ scheduler);
+}
+
+static bool
+S_tc_io_waiting(pTHX_ HV *scheduler)
+{
+    HV *map = TC_MAP(scheduler, "io_batches");
+    if (map && HvUSEDKEYS(map))
+        return TRUE;
+    map = TC_MAP(scheduler, "io");
+    if (map && HvUSEDKEYS(map))
+        return TRUE;
+    return S_tc_backend_pending(aTHX_ scheduler);
+}
+
+static bool
+S_tc_backend_is_libuv(pTHX_ SV *backend)
+{
+    const char *name;
+    if (!backend || !SvROK(backend) || !SvOBJECT(SvRV(backend)))
+        return FALSE;
+    name = HvNAME(SvSTASH(SvRV(backend)));
+    return name && strEQ(name, "XPerl::Task::Backend::Libuv");
+}
+
+/* Pumps I/O events before a ready task runs, so readiness is seen before
+ * the next task can change the clock. Native watches own duplicates, so
+ * they keep watching the original endpoint if a caller replaces its
+ * descriptor. The defensive sweep of parked handles runs at most once in
+ * 64 turns, and only when the descriptor count has moved, so quiet handles
+ * do not make every turn expensive. Admission and delivery check identity
+ * separately. */
+static void
+S_tc_pump_io(pTHX_ HV *scheduler)
+{
+    SV * const backend = TC_GET(scheduler, "backend");
+    bool validate = TRUE;
+    if (S_tc_backend_is_libuv(aTHX_ backend)) {
+        IV remaining = TC_IV(scheduler, "io_scan_remaining");
+        validate = FALSE;
+        if (!remaining) {
+            validate = SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::_io_sweep_due",
+                                             NULL, NULL, NULL, NULL));
+            remaining = 64;
+        }
+        TC_SET_IV(scheduler, "io_scan_remaining", remaining - 1);
+    }
+    else {
+        TC_SET_IV(scheduler, "io_scan_remaining", 0);
+    }
+    if (S_tc_io_waiting(aTHX_ scheduler))
+        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_io", sv_2mortal(newSViv(0)),
+                             sv_2mortal(newSViv(0)), boolSV(validate), NULL);
+}
+
+/* Runs driver turns while a task is ready. Each turn delivers signals,
+ * finishes due timers, pumps I/O and runs one ready task. Returns TRUE
+ * when nothing is ready and the root is unfinished, leaving the idle
+ * decision to the caller, or FALSE once the root has finished. */
+static bool
+S_tc_run_ready(pTHX_ HV *scheduler, HV *root)
+{
+    bool idle = FALSE;
+    ENTER;
+    SAVETMPS;
+    for (;;) {
+        AV *ready;
+        SV *task;
+        if (TC_IV(root, "state") >= 2)
+            break;
+        S_tc_dispatch_signals(aTHX);
+        S_tc_poll_timers(aTHX_ scheduler);
+        if (TC_IV(root, "state") >= 2)
+            break;
+        ready = TC_ARRAY(scheduler, "ready");
+        if (!ready || !av_count(ready)) {
+            TC_SET_IV(scheduler, "io_scan_remaining", 0);
+            idle = TRUE;
+            break;
+        }
+        S_tc_pump_io(aTHX_ scheduler);
+        if (TC_IV(root, "state") >= 2)
+            break;
+        ready = TC_ARRAY(scheduler, "ready");
+        if (!ready || !av_count(ready)) {
+            idle = TRUE;
+            break;
+        }
+        task = sv_2mortal(av_shift(ready));
+        S_tc_drive(aTHX_ task);
+        FREETMPS;
+    }
+    FREETMPS;
+    LEAVE;
+    return idle;
+}
+
+static XS(S_tc_xs_run_ready)
+{
+    dXSARGS;
+    HV *scheduler, *root;
+    if (items != 1)
+        croak_xs_usage(cv, "root");
+    root = S_tc_task_arg(aTHX_ ST(0));
+    scheduler = S_tc_scheduler(aTHX);
+    if (!scheduler)
+        Perl_croak(aTHX_ "The task driver is not running");
+    ST(0) = boolSV(S_tc_run_ready(aTHX_ scheduler, root));
+    XSRETURN(1);
+}
+
 static void
 S_tc_boot(pTHX)
 {
+#ifdef TC_NATIVE_CLOCK
+    newXS_flags("XPerl::Task::_now", S_tc_xs_now, __FILE__, "", 0);
+#endif
+    newXS_flags("XPerl::Task::_poll_timers", S_tc_xs_poll_timers, __FILE__, "", 0);
+    newXS_flags("XPerl::Task::_backend_pending", S_tc_xs_backend_pending, __FILE__, "", 0);
+    newXS_flags("XPerl::Task::_run_ready", S_tc_xs_run_ready, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_queue_runnable", S_tc_xs_queue_runnable, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_compact_waiters", S_tc_xs_compact_waiters, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_resume_waiter", S_tc_xs_resume_waiter, __FILE__, "$$", 0);
