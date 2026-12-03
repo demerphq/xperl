@@ -422,5 +422,11 @@ PERLVARI(G, strategy_accept,     int, 0)	/* doio.c */
 PERLVARI(G, strategy_pipe,       int, 0)	/* doio.c */
 PERLVARI(G, strategy_socketpair, int, 0)	/* doio.c */
 
+/* Counts descriptor closes and replacements made through the core, so code
+ * that watches descriptors, such as the async scheduler, can skip checking
+ * them again while nothing has changed. Concurrent increments may be lost,
+ * but any increment still changes the value an earlier reader saw. */
+PERLVARI(G, fd_generation, U32, 0)
+
 PERLVARI(G, my_environ, char **, NULL)
 PERLVARI(G, origenviron, char **, NULL)

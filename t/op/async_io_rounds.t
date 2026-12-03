@@ -13,7 +13,7 @@ use POSIX ();
 no warnings qw(experimental::builtin redefine);
 
 skip_all('native readiness backend unavailable') unless XPerl::Task::_native_backend();
-plan(tests => 30);
+plan(tests => 38);
 alarm 60;
 
 for my $timeout (undef, 1) {
@@ -93,6 +93,59 @@ for my $timeout (undef, 1) {
         cmp_ok($pumps, '>=', 256, 'the sole yielding task continues polling events every turn');
     };
     run($root->());
+}
+
+# The core counts descriptor closes and replacements, so the driver can skip
+# its sweep of idle handles while nothing has changed.
+SKIP: {
+    my $start = XPerl::Task::_fd_generation();
+    skip('the core does not count descriptor changes here', 8) unless defined $start;
+    my $moved = sub ($label, $code) {
+        my $before = XPerl::Task::_fd_generation();
+        $code->();
+        isnt(XPerl::Task::_fd_generation(), $before, "$label changes the descriptor count");
+    };
+    pipe(my $a, my $b) or die $!;
+    $moved->('CORE::close', sub { close $a or die $! });
+    pipe(my $c, my $d) or die $!;
+    $moved->('POSIX::close', sub { POSIX::close(fileno($c)) // die $! });
+    $moved->('POSIX::dup2', sub { POSIX::dup2(fileno($d), fileno($b)) // die $! });
+    open my $saved, '>&', \*STDERR or die $!;
+    $moved->('reopening a standard handle',
+        sub { open STDERR, '>&', $b or die $!; open STDERR, '>&', $saved or die $! });
+
+    my (@readers, @writers);
+    for (1..8) {
+        pipe(my $reader, my $writer) or die $!;
+        push @readers, $reader;
+        push @writers, $writer;
+    }
+    my ($active, $checks) = (0, 0);
+    my $validate = \&XPerl::Task::_io_valid;
+    local *XPerl::Task::_io_valid = sub ($io) {
+        ++$checks if $active;
+        return $validate->($io);
+    };
+    # Freeze the clock so the once-a-second fallback sweep cannot run.
+    my $now = XPerl::Task::_now();
+    local *XPerl::Task::_now = sub () { $now };
+    my $root = async sub () {
+        my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
+        await XPerl::Task->delay(0);
+        $active = 1;
+        for (1..256) { await XPerl::Task->delay(0) }
+        is($checks, 0, 'idle handles are not rechecked while no descriptor changes');
+        pipe(my $other, my $other_writer) or die $!;
+        close $other or die $!;
+        for (1..65) { await XPerl::Task->delay(0) }
+        $active = 0;
+        cmp_ok($checks, '>=', scalar(@reads),
+            'closing any descriptor brings the next sweep within the dispatch bound');
+        CORE::syswrite($_, 'x') for @writers;
+        return join '', map { await $_ } @reads;
+    };
+    is(run($root->()), 'x' x 8, 'the parked reads still complete');
+    cmp_ok(XPerl::Task::_fd_generation(), '!=', $start, 'the count moved during the test');
 }
 
 {

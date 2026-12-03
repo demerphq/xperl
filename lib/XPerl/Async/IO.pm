@@ -1148,11 +1148,16 @@ Use C<XPerl::Async::IO-E<gt>close_now> to abandon pending operations. Do not clo
 reopen, reconfigure or replace the handle through an alias during an
 operation. Descriptor and file-identity checks detect many such changes,
 but are not a portable handle-generation mechanism. The native backend
-checks each delivered event and each I/O syscall. While tasks are runnable,
-the driver scans handles at most 64 task dispatches apart. Explicit probes
-and blocking waits scan again. A quiet handle changed outside this API may
-therefore take that many dispatches to be detected. Timeout or cancellation
-can finish the operation first.
+checks each delivered event and each I/O syscall. Quiet handles are
+checked by a scan, which runs only after the interpreter has closed or
+replaced some descriptor, so a program with many idle operations does not
+pay for it on every turn. While tasks are runnable, scans are at least 64
+task dispatches apart; blocking waits and explicit probes can scan sooner.
+A handle closed or replaced through Perl, including C<POSIX::close> and
+C<POSIX::dup2>, can therefore take that many dispatches to be detected.
+C code that closes descriptors without going through the interpreter is
+noticed only by a fallback scan, made at most once a second while the
+driver is busy. Timeout or cancellation can finish the operation first.
 
 =head1 OPERATIONS
 
