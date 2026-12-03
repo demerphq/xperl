@@ -1605,6 +1605,13 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+A C<DESTROY> method that calls C<exit> is no longer called a second time
+during global destruction. The reference passed to it kept the object
+alive, so global destruction destroyed it again after the C<END> blocks
+had run, and a second C<exit> replaced the exit status they had set.
+
+=item *
+
 Unreading a newline into a C<:crlf> layer, as C<ungetc> and an
 C<:encoding> layer above it do, now restores the bytes it was read from.
 It previously always wrote back a CRLF pair, so after a lone LF C<tell>

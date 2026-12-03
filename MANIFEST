@@ -8347,6 +8347,7 @@ t/op/defer.t				See if defer blocks work
 t/op/defined.t				See if defined() edge cases work
 t/op/defins.t				See if auto-insert of defined() works
 t/op/delete.t				See if delete works
+t/op/destroy_exit.t			See if exit() from a destructor runs it once
 t/op/die.t				See if die works
 t/op/die_except.t			See if die/eval avoids $@ clobberage
 t/op/die_exit.t				See if die and exit status interaction works
