@@ -562,6 +562,12 @@ counts descriptor closes and replacements, including C<POSIX::close> and
 C<POSIX::dup2>, and the driver rechecks parked handles only after that
 count changes, or once a second to catch C code that bypasses it.
 
+=item *
+
+Awaiting an async task costs about half as much. The scheduler's
+bookkeeping for registering, waiting on, finishing and waking tasks is now
+done in C rather than Perl.
+
 =back
 
 =head1 Modules and Pragmata

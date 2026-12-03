@@ -128,6 +128,16 @@
 #   undef SvVMAGICAL
 #   undef SvVMAGICAL_off
 #   undef SvVMAGICAL_on
+#   undef TC_ARRAY
+#   undef TC_DEFINED
+#   undef TC_DELETE
+#   undef TC_EXISTS
+#   undef TC_GET
+#   undef TC_HOLD_SIGNALS
+#   undef TC_IV
+#   undef TC_MAP
+#   undef TC_SET_IV
+#   undef TC_TRUE
 #   undef UNI_DISPLAY_TR_
 #   undef XPERL
 #   if !defined(PERL_EXT)
