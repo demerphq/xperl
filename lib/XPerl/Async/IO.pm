@@ -247,6 +247,10 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
     my $type = reftype($handle) // '';
     die _error('handle', 'A real filehandle reference is required')
         unless $type eq 'GLOB' || $type eq 'IO';
+    if ($socket_type == SOCK_STREAM && (my $state = _verified_state($handle, $type))) {
+        _check_layers($handle, $perlio);
+        return $state;
+    }
     die _error('handle', 'This operation does not support in-memory handles')
         if _memory_handle($handle);
     die _error('handle', 'Tied handles are not supported')
@@ -298,6 +302,7 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
                 : $state->{fd} != $fd || $state->{device} != $identity[0]
                     || $state->{inode} != $identity[1]);
         _check_layers($handle, $perlio);
+        _verified($state) if $socket_type == SOCK_STREAM;
         return $state;
     }
     _check_layers($handle, 0) if defined $perlio && !$perlio;
@@ -314,7 +319,37 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
     }, 'XPerl::Async::IO::HandleState';
     $handles{$key} = $state;
     weaken($handles{$key});
+    _verified($state) if $socket_type == SOCK_STREAM;
     return $state;
+}
+
+# Checking a handle's identity costs several syscalls. Perl code closes
+# and replaces descriptors through the core, which counts each change, so a
+# handle checked since the last change is still the one we checked. C code
+# that bypasses the core can replace a descriptor unseen, so check again at
+# least once a second. Platforms whose core cannot count changes always
+# check. Only stream checks are recorded, so a datagram socket never
+# passes for a stream.
+sub _verified ($state) {
+    my $generation = XPerl::Task::_fd_generation();
+    return unless defined $generation;
+    $state->{verified} = $generation;
+    $state->{verified_until} = XPerl::Task::_now() + 1;
+}
+
+sub _verified_state ($handle, $type) {
+    my $io = $type eq 'GLOB' ? *{$handle}{IO} : $handle;
+    my $state = defined $io ? $handles{refaddr($io)} : undef;
+    return undef unless $state && !$state->{closed} && !$state->{tls} && !$state->{file}
+        && !($type eq 'GLOB' && tied(*$handle));
+    return _still_verified($state) ? $state : undef;
+}
+
+sub _still_verified ($state) {
+    return 0 unless defined $state->{verified};
+    my $generation = XPerl::Task::_fd_generation();
+    return defined $generation && $generation == $state->{verified}
+        && XPerl::Task::_now() < $state->{verified_until};
 }
 
 sub _forget ($state) {
@@ -337,6 +372,7 @@ sub _check ($state, $operation, $transferred = 0, $tls = 0) {
             if $file->{phase} && $operation ne 'close';
         return;
     }
+    return if !$state->{closed} && _still_verified($state);
     my $fd = CORE::fileno($state->{handle});
     my @identity = defined $fd ? stat($state->{handle}) : ();
     die _error($operation, 'The handle was closed or replaced', 0, $transferred)
