@@ -191,7 +191,14 @@ for my $case ('private', 'shared') {
         else {
             is($destroyed, 0, 'a closure held by other code keeps the owner alive');
             undef $callback;
-            $task->cancel;
+            # The idle driver checks owned tasks at most once a second.
+            for (1..30) {
+                last if $destroyed;
+                await XPerl::Task->delay(0.1);
+            }
+            is($destroyed, 1, 'the owner is freed once the other code drops the closure');
+            await XPerl::Task->delay(0);
+            ok($task->failed, 'and its waiting task is cancelled');
         }
         return 1;
     };
@@ -209,6 +216,25 @@ for my $case ('private', 'shared') {
     };
     cmp_ok(run($root->()), ">=", 3, "a private closure still reaches a live owner after each resume");
     is($destroyed, 0, "the owner held by the caller survives");
+}
+
+{
+    reset_log();
+    my $callback;
+    my $ticker = Ticker->new(interval => 0.02, shared => \$callback);
+    my $root = async sub () {
+        my $task = $ticker->start;
+        await XPerl::Task->delay(0.01);
+        undef $callback;
+        # Outlast the once-a-second idle check, which weakens the shared
+        # variable between ticks.
+        my $until = $ticker->ticks + 60;
+        await XPerl::Task->delay(0.02) until $ticker->ticks >= $until;
+        $task->cancel;
+        return 1;
+    };
+    ok(run($root->()), "a live owner keeps ticking after its shared variable becomes private");
+    is($destroyed, 0, "the idle check does not free an owner the caller holds");
 }
 
 {

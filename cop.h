@@ -1544,6 +1544,8 @@ typedef struct perl_generator {
     SV *                    relay_token; /* borrowed until token magic clears it */
     SV *                    owner;       /* weak reference to the owning object */
     AV *                    owner_refs;  /* references weakened while suspended */
+    AV *                    owner_shared; /* references to it that others held then */
+    AV *                    owner_closures; /* closures its frames held then */
     bool                    await_allowed;
     bool                    awaiting;
     bool                    ceding;

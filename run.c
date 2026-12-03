@@ -68,6 +68,9 @@ static XS(S_task_channel_pump_finish);
 static XS(S_task_channel_cancel);
 static XS(S_task_fiber_owner);
 static XS(S_task_fd_generation);
+static XS(S_task_owner_settle);
+static CV *S_generator_private_closure(pTHX_ SV *sv, U32 holders);
+static SSize_t S_generator_closure_captures(pTHX_ AV *closures, SV *sv);
 static XS(S_task_dispatch_signals);
 static XS(S_task_owner_track);
 
@@ -3165,6 +3168,65 @@ static XS(S_task_fd_generation)
 #endif
 }
 
+/* At suspension, an execution leaves strong any reference to its owner that
+ * other code also holds, such as a variable captured by a closure that was
+ * handed to a caller. If the other code lets go while the task waits, the
+ * reference becomes the execution's alone, and should be weak like the
+ * rest. The driver calls this for owned tasks while it is idle. Returns the
+ * number of references that other code still shares. */
+static XS(S_task_owner_settle)
+{
+    dXSARGS;
+    PERL_GENERATOR *generator;
+    AV *shared;
+    SV *target;
+    AV *alone;
+    SSize_t i, kept = 0;
+
+    if (items != 1)
+        croak_xs_usage(cv, "fiber");
+    if (!S_iterator_is_generator(aTHX_ ST(0)))
+        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
+    generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(ST(0)))).any_ptr;
+    if (!generator || !generator->owner_shared || !generator->owner
+        || !SvROK(generator->owner) || generator->state == PERL_GENERATOR_RUNNING
+        || generator->pads_switching)
+        XSRETURN_IV(0);
+
+    /* Weakening the last reference frees the owner, and its destructor can
+     * drop the task. Keep the execution and the list until we are done. */
+    sv_2mortal(SvREFCNT_inc_simple_NN(SvRV(ST(0))));
+    shared = MUTABLE_AV(sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(generator->owner_shared))));
+    target = SvRV(generator->owner);
+
+    /* Closures the frames now hold alone. Our lists hold one count of
+     * each reference, as the frame does. */
+    alone = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    AvREAL_off(alone);
+    if (generator->owner_closures) {
+        AV * const held = generator->owner_closures;
+        for (i = 0; i <= AvFILLp(held); i++) {
+            CV * const closure = S_generator_private_closure(aTHX_ AvARRAY(held)[i], 2);
+            if (closure)
+                av_push(alone, MUTABLE_SV(closure));
+        }
+    }
+    for (i = 0; i <= AvFILLp(shared); i++) {
+        SV * const sv = AvARRAY(shared)[i];
+        if (!SvROK(sv) || SvRV(sv) != target || SvWEAKREF(sv))
+            continue;
+        if (SvREFCNT(sv) != 2 + S_generator_closure_captures(aTHX_ alone, sv)) {
+            ++kept;
+            continue;
+        }
+        if (!generator->owner_refs)
+            generator->owner_refs = newAV();
+        av_push(generator->owner_refs, SvREFCNT_inc_simple_NN(sv));
+        sv_rvweaken(sv);
+    }
+    XSRETURN_IV(kept);
+}
+
 /* The driver's delivery point: run pending handlers now, outside any of its
  * evals, so that an exception from one ends the run. */
 static XS(S_task_dispatch_signals)
@@ -3318,6 +3380,7 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("XPerl::Task::_dispatch_signals", S_task_dispatch_signals, __FILE__, "", 0);
     newXS_flags("XPerl::Task::_fd_generation", S_task_fd_generation, __FILE__, "", 0);
     newXS_flags("XPerl::Task::_owner_track", S_task_owner_track, __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_owner_settle", S_task_owner_settle, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::Resolver::_publish", S_task_resolver_publish,
                 __FILE__, "$$$", 0);
     newXS_flags("XPerl::Task::Resolver::DESTROY", S_task_resolver_destroy,
@@ -3628,6 +3691,8 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
     SvREFCNT_dec(generator->resume_exception);
     SvREFCNT_dec(generator->owner);
     SvREFCNT_dec((SV *)generator->owner_refs);
+    SvREFCNT_dec((SV *)generator->owner_shared);
+    SvREFCNT_dec((SV *)generator->owner_closures);
     SvREFCNT_dec((SV *)generator->resume_args);
     SvREFCNT_dec((SV *)generator->result);
     SvREFCNT_dec(generator->match_state);
@@ -4069,16 +4134,28 @@ S_generator_release_initial_args(pTHX_ PERL_GENERATOR *generator)
  *
  * A closure with any other holder, or one that is running, is left out. */
 static CV *
-S_generator_private_closure(pTHX_ SV *sv)
+S_generator_closure_of(pTHX_ SV *sv)
 {
     CV *closure;
 
-    if (!sv || SvREFCNT(sv) != 1 || !SvROK(sv) || SvWEAKREF(sv) || SvMAGICAL(sv))
+    if (!sv || !SvROK(sv) || SvWEAKREF(sv) || SvMAGICAL(sv))
         return NULL;
     closure = MUTABLE_CV(SvRV(sv));
-    if (SvTYPE(closure) != SVt_PVCV || SvREFCNT(closure) != 1 || SvMAGICAL(closure)
-        || !CvCLONED(closure) || CvISXSUB(closure) || CvDEPTH(closure)
-        || !CvPADLIST(closure))
+    if (SvTYPE(closure) != SVt_PVCV || SvMAGICAL(closure) || !CvCLONED(closure)
+        || CvISXSUB(closure) || !CvPADLIST(closure))
+        return NULL;
+    return closure;
+}
+
+/* The reference to the closure is expected to have the given number of
+ * holders: the frame's lexical, and the generator's list when settling. */
+static CV *
+S_generator_private_closure(pTHX_ SV *sv, U32 holders)
+{
+    CV * const closure = S_generator_closure_of(aTHX_ sv);
+
+    if (!closure || SvREFCNT(sv) != holders || SvREFCNT(closure) != 1
+        || CvDEPTH(closure))
         return NULL;
     return closure;
 }
@@ -4123,8 +4200,14 @@ S_generator_owner_weaken_sv(pTHX_ PERL_GENERATOR *generator, SV *target, SV *sv,
         || SvWEAKREF(sv) || SvMAGICAL(sv) || SvREADONLY(sv))
         return;
     if (SvREFCNT(sv) != 1
-        && (!closures || SvREFCNT(sv) != 1 + S_generator_closure_captures(aTHX_ closures, sv)))
+        && (!closures || SvREFCNT(sv) != 1 + S_generator_closure_captures(aTHX_ closures, sv))) {
+        /* Something else holds it now, but may let go while the task
+         * waits. The driver weakens it then: see S_task_owner_settle. */
+        if (!generator->owner_shared)
+            generator->owner_shared = newAV();
+        av_push(generator->owner_shared, SvREFCNT_inc_simple_NN(sv));
         return;
+    }
     if (!generator->owner_refs)
         generator->owner_refs = newAV();
     av_push(generator->owner_refs, SvREFCNT_inc_simple_NN(sv));
@@ -4136,6 +4219,7 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
 {
     SV *target;
     AV *closures;
+    AV *held;
     I32 i;
 
     if (!generator->owner || !SvROK(generator->owner))
@@ -4146,6 +4230,8 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
      * them stay alive throughout. */
     closures = newAV();
     AvREAL_off(closures);
+    held = newAV();
+    AvREAL_off(held);
     for (i = 0; i <= cxstack_ix; i++) {
         const PERL_CONTEXT * const cx = &cxstack[i];
         CV *cv;
@@ -4161,9 +4247,12 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
         if (!pad)
             continue;
         for (ix = 1; ix <= AvFILLp(pad); ix++) {
-            CV * const closure = S_generator_private_closure(aTHX_ PadARRAY(pad)[ix]);
+            SV * const sv = PadARRAY(pad)[ix];
+            CV * const closure = S_generator_private_closure(aTHX_ sv, 1);
             if (closure)
                 av_push(closures, MUTABLE_SV(closure));
+            if (S_generator_closure_of(aTHX_ sv))
+                av_push(held, sv);
         }
     }
 
@@ -4210,6 +4299,17 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
     for (i = 0; i <= PL_tmps_ix; i++)
         S_generator_owner_weaken_sv(aTHX_ generator, target, PL_tmps_stack[i], NULL);
 
+
+    /* A shared reference becomes private if the other code lets go of its
+     * closure, and the frames may hold that closure too. Remember the
+     * frames' closures so that S_task_owner_settle can count them again. */
+    if (generator->owner_shared && AvFILLp(held) >= 0) {
+        SSize_t ix;
+        generator->owner_closures = newAV();
+        for (ix = 0; ix <= AvFILLp(held); ix++)
+            av_push(generator->owner_closures, SvREFCNT_inc_simple_NN(AvARRAY(held)[ix]));
+    }
+    SvREFCNT_dec_NN(held);
     SvREFCNT_dec_NN(closures);
 }
 
@@ -4224,6 +4324,16 @@ S_generator_owner_hold(pTHX_ PERL_GENERATOR *generator)
     AV * const refs = generator->owner_refs;
     SSize_t i;
 
+    if (generator->owner_shared) {
+        AV * const shared = generator->owner_shared;
+        generator->owner_shared = NULL;
+        SvREFCNT_dec_NN(shared);
+    }
+    if (generator->owner_closures) {
+        AV * const closures = generator->owner_closures;
+        generator->owner_closures = NULL;
+        SvREFCNT_dec_NN(closures);
+    }
     if (!refs)
         return;
     generator->owner_refs = NULL;

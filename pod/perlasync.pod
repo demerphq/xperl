@@ -474,9 +474,12 @@ belong to the same owner and are cancelled with it.
 A reference held somewhere the execution shares with other code still
 keeps the owner alive. A closure that captures C<$self> and has been
 handed to other code, or a global or another object that stores the
-owner, is the usual case. The task cannot weaken such a reference without changing what the
-other holder sees. Capture a weak copy instead, or cancel the task from
-an explicit C<close> or C<stop> method.
+owner, is the usual case. The task cannot weaken such a reference without
+changing what the other holder sees. If the other code drops the closure
+while the task waits, the reference becomes the task's alone, and the
+driver weakens it the next time it checks, which it does at most once a
+second and only while it has nothing to run. Capture a weak copy instead,
+or cancel the task from an explicit C<close> or C<stop> method.
 
 =head2 Requesting cancellation
 
