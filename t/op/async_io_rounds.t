@@ -13,7 +13,7 @@ use POSIX ();
 no warnings qw(experimental::builtin redefine);
 
 skip_all('native readiness backend unavailable') unless XPerl::Task::_native_backend();
-plan(tests => 38);
+plan(tests => 43);
 alarm 60;
 
 for my $timeout (undef, 1) {
@@ -259,6 +259,47 @@ for my $case ('old endpoint ready', 'old endpoint silent', 'idle driver') {
         CORE::sysread($original, my $old_byte, 1) // die $!;
         is($old_byte, 'o', 'the obsolete readiness event leaves the original byte untouched');
     }
+}
+
+# A handle checked by an earlier operation is reused without a new check
+# while no descriptor changes. Its mode and layers are still checked on each
+# operation, and a replaced descriptor is checked again.
+{
+    pipe(my $reader, my $writer) or die $!;
+    pipe(my $replacement, my $replacement_writer) or die $!;
+    CORE::syswrite($replacement_writer, "z") == 1 or die $!;
+    my $checks = 0;
+    my $check = \&XPerl::Async::IO::_state;
+    local *XPerl::Async::IO::_state = sub (@args) {
+        ++$checks;
+        return $check->(@args);
+    };
+    # The driver keeps a finished task until its next turn. Take a turn so
+    # the next read finds no live state and uses the recorded check.
+    my $turn = async sub () { await XPerl::Task->delay(0) };
+    my $root = async sub () {
+        CORE::syswrite($writer, "abc") == 3 or die $!;
+        my @got = await XPerl::Async::IO->read($reader, 1);
+        await $turn->();
+        push @got, await XPerl::Async::IO->read($reader, 1);
+        is($checks, 1, "a second read of an unchanged handle reuses its check");
+
+        await $turn->();
+        $reader->blocking(1);
+        push @got, await XPerl::Async::IO->read($reader, 1);
+        ok(!$reader->blocking, "a reused check makes the descriptor nonblocking again");
+
+        await $turn->();
+        defined(POSIX::dup2(fileno($replacement), fileno($reader))) or die $!;
+        push @got, await XPerl::Async::IO->read($reader, 1);
+        is($checks, 2, "a replaced descriptor is checked again");
+
+        binmode($reader, ":utf8") or die $!;
+        my $rejected = !eval { await XPerl::Async::IO->read($reader, 1); 1 };
+        ok($rejected, "a layer change after a reused check is still rejected");
+        return join "", @got;
+    };
+    is(run($root->()), "abcz", "reads through the reused check deliver their bytes in order");
 }
 
 alarm 0;

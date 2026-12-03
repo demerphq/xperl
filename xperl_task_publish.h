@@ -5,16 +5,23 @@
 #ifndef PERL_XPERL_TASK_PUBLISH_H
 #define PERL_XPERL_TASK_PUBLISH_H
 
-/* FieldHash identity metadata and weak-reference bookkeeping do not change
- * hash access. Tied hashes and other access hooks cannot be used here. */
+/* FieldHash identity metadata, weak-reference bookkeeping and extension
+ * data without access callbacks, such as the identity facts the async I/O
+ * worker keeps on a handle, do not change access. Tied variables and other
+ * access hooks cannot be used here. */
 static bool
 S_task_identity_magic_only(pTHX_ SV *fields)
 {
     MAGIC *mg;
     PERL_UNUSED_CONTEXT;
     for (mg = SvMAGIC(fields); mg; mg = mg->mg_moremagic) {
-        if (mg->mg_type != PERL_MAGIC_backref
-            && !(mg->mg_type == PERL_MAGIC_ext && !mg->mg_virtual))
+        const MGVTBL * const vtbl = mg->mg_virtual;
+        if (mg->mg_type == PERL_MAGIC_backref)
+            continue;
+        if (mg->mg_type != PERL_MAGIC_ext)
+            return FALSE;
+        if (vtbl && (vtbl->svt_get || vtbl->svt_set || vtbl->svt_len || vtbl->svt_clear
+                     || vtbl->svt_copy || vtbl->svt_local))
             return FALSE;
     }
     return TRUE;
