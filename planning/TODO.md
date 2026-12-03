@@ -13,7 +13,11 @@ framework. Fix traps in the runtime rather than documenting them.
    by references an owned task shares with other code
    ([limits](async-owned-tasks.md#open-limits)).
 2. Directory-handle leak ownership: fix rather than document.
-3. Scaling: per-turn dispatch bounds and the `_poll_io` scan.
+3. Scaling: per-turn dispatch bounds. The `_poll_io` sweep now runs only
+   after descriptor changes; timer scans measured cheap
+   ([measurements](libuv-backend.md)). The per-turn CPU cost of a task
+   switch in DEBUGGING builds (about 0.5 ms per pipe hop) needs profiling
+   in an optimized build.
 4. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
