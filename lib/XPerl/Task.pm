@@ -112,7 +112,7 @@ sub resolved ($class, $value = undef) {
 }
 
 sub rejected ($class, $error) {
-    die 'A rejected task requires an exception' unless defined $error;
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_EXCEPTION_REQUIRED') unless defined $error;
     return bless {state => 3, error => $error, waiters => []}, $class;
 }
 
@@ -345,7 +345,7 @@ sub _activate_collection ($task) {
 }
 
 sub delay ($class, $seconds) {
-    die 'A task delay must be nonnegative' unless defined $seconds && $seconds >= 0;
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_DELAY_INVALID') unless defined $seconds && $seconds >= 0;
     return _register(bless {
         state => 0, deadline => _now() + $seconds, waiters => [],
     }, $class);
@@ -393,7 +393,7 @@ sub completed ($self) { return $self->{state} == 2 }
 sub failed ($self) { return $self->{state} == 3 }
 sub result ($self) {
     _propagate($self->{error}) if $self->{state} == 3;
-    die 'Task has not completed' unless $self->{state} == 2;
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_INCOMPLETE') unless $self->{state} == 2;
     return $self->{value};
 }
 
@@ -444,7 +444,7 @@ sub _enqueue_pp ($task) {
     my $event_task = exists $task->{io} || exists $task->{request};
     if ($event_task) {
         die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-        die 'Cannot register I/O during deadline preparation' if $SCHEDULER->{preparing_expiry};
+        die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY') if $SCHEDULER->{preparing_expiry};
     }
     $SCHEDULER->{tasks}{refaddr($task)} = $task;
     if ($task->{state} >= 2) {
@@ -495,12 +495,12 @@ sub _enqueue_pp ($task) {
             $SCHEDULER->{io}{$token} = $task;
             $SCHEDULER->{timers}{refaddr($task)} = $task if exists $task->{deadline};
             if (my $io = $task->{io}) {
-                die 'The event backend cannot watch filehandles' unless $backend->can('watch');
+                die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED') unless $backend->can('watch');
                 die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
                 $backend->watch($token, $io->{handle}, $io->{interest});
             }
             else {
-                die 'The event backend cannot submit I/O requests' unless $backend->can('submit');
+                die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED') unless $backend->can('submit');
                 die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
                 $backend->submit($token, $task->{request});
             }
@@ -1118,13 +1118,13 @@ sub _poll_timers_pp () {
         my $ok = eval {
             my $replacement = $backend->prepare_expiry(\@tokens);
             if (defined $replacement) {
-                die 'Deadline preparation must return a replacement map or undef'
+                die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_EXPIRY_RESULT')
                     unless ref($replacement) eq 'HASH';
                 my %final = %$replacement;
                 for my $token (keys %final) {
-                    die 'Deadline replacement does not belong to the due batch'
+                    die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN')
                         unless exists $original_due{$token};
-                    die 'Deadline replacement requires an exception'
+                    die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION')
                         unless defined $final{$token};
                 }
                 # Hold the old payloads through settlement. Replacing one must
@@ -1231,7 +1231,7 @@ sub _io_rearm ($task) {
 # A completion backend does the operation itself. It can finish this task
 # with a value or an exception without ever watching a file descriptor.
 sub _io_submit ($request, $deadline = undef, $timeout_error = undef) {
-    die 'A request deadline requires a timeout exception'
+    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED')
         if defined $deadline && !defined $timeout_error;
     my $task = bless {state => 0, waiters => [], request => $request}, __PACKAGE__;
     if (defined $deadline) {
@@ -1359,7 +1359,7 @@ sub _deliver_io_slice ($batch, $frame) {
             _finish($task, 2, $value, 'delivered');
         }
         else {
-            die "Unexpected I/O backend event '$kind'";
+            die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_EVENT_UNKNOWN', kind => $kind);
         }
         $frame->{settling} = 0;
         delete $batch->{events}[$index];
@@ -1395,8 +1395,8 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     local $SCHEDULER->{wait_epoch} = $SCHEDULER->{epoch} // 0;
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-    die 'Cannot poll I/O while the run is closing' if $SCHEDULER->{closing};
-    die 'Cannot poll I/O during deadline preparation' if $SCHEDULER->{preparing_expiry};
+    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_CLOSING') if $SCHEDULER->{closing};
+    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_DURING_EXPIRY') if $SCHEDULER->{preparing_expiry};
     return 0 if $SCHEDULER->{root}{state} >= 2;
     if ($validate) {
         my @waiting = values %{$SCHEDULER->{io}};
@@ -1440,7 +1440,9 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
         return 0 if $errno == Errno::EINTR();
         $! = $errno;
         return -1 if $probe;
-        die "I/O wait failed: $!";
+        die XPerl::Exception->_from_code('ERROR_ASYNC_IO_SYSTEM_FAILURE',
+            operation => 'I/O wait', message => "$!", errno => $errno,
+            transferred => 0, progress_known => 1);
     }
     # Keep one snapshot until delivery retires it. Polling again while it
     # is queued could collect the same unacknowledged native rows repeatedly.
@@ -1477,8 +1479,8 @@ sub _io_probe ($handle, $interest) {
 
 sub _run ($root) {
     state $next_scheduler_id = 0;
-    die 'run requires an XPerl::Task' unless blessed($root) && $root->isa(__PACKAGE__);
-    die 'run cannot be nested' if $SCHEDULER;
+    die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_TASK_REQUIRED') unless blessed($root) && $root->isa(__PACKAGE__);
+    die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_NESTED') if $SCHEDULER;
     return $root->result if $root->{state} >= 2;
     # Hold signals for the whole run. Task bodies run in their own contexts
     # and receive them normally; the driver delivers its own at the top of
@@ -1528,7 +1530,7 @@ sub _run ($root) {
                 # A pending handler may publish a result: run it before deciding.
                 _dispatch_signals();
                 next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
-                die 'No runnable task can complete this run';
+                die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_STALLED');
             }
         }
         1;

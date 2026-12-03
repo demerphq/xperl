@@ -103,8 +103,8 @@ sub _details ($exception) {
 
 sub _with_progress ($exception, $transferred) {
     my $diagnostic = _diagnostic($exception)
-        // die 'Expected an async I/O timeout';
-    die 'Expected an unthrown timeout template'
+        // die XPerl::Exception->_from_code('ERROR_ASYNC_IO_TIMEOUT_TEMPLATE');
+    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_TIMEOUT_TEMPLATE')
         unless $diagnostic->code eq 'ERROR_ASYNC_IO_TIMEOUT'
             && $exception->contents_count == 1 && !@{$exception->stack_trace // []}
             && !defined $exception->origin;
