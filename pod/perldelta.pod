@@ -582,6 +582,12 @@ count changes, or once a second to catch C code that bypasses it.
 
 =item *
 
+Awaiting an async task costs about half as much. The scheduler's
+bookkeeping for registering, waiting on, finishing and waking tasks is now
+done in C rather than Perl.
+
+=item *
+
 Patterns such as C</(?:abx|aby)\d|efgcd/> lost the filter that identifies
 possible starting characters.  The matcher should know that a match must
 start with C<a> or C<e>, so it can skip other characters.

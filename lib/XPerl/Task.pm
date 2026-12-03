@@ -19,22 +19,6 @@ sub _with_registration_owner ($owned, $factory) {
     return $factory->();
 }
 
-sub _register ($task) {
-    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    # Work started by a task bound to an owner belongs to that owner too:
-    # the methods it awaits and the I/O they start. Each is cancelled with it.
-    if ($SCHEDULER and my $current = $SCHEDULER->{current}) {
-        _bind_owner($task, $current->{owner}) if defined $current->{owner};
-    }
-    # Record private factory results before enrollment can expose them to
-    # the driver. The caller can unwind them even if the factory throws.
-    push @$REGISTRATION_OWNER, $task if $REGISTRATION_OWNER;
-    if ($SCHEDULER) {
-        _enqueue($task);
-    }
-    return $task;
-}
-
 sub owned_by ($self, $owner) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_OWNER') unless ref $owner;
     _bind_owner($self, $owner);
@@ -84,12 +68,6 @@ sub _owner_freed (@tasks) {
         push @{$SCHEDULER->{ready}}, [$task, 'orphan'];
         ++$SCHEDULER->{epoch};
     }
-}
-
-sub _new ($fiber, $args) {
-    return _register(bless {
-        state => 0, fiber => $fiber, args => $args, waiters => [],
-    }, __PACKAGE__);
 }
 
 # A native producer owns the work behind this task. It completes on the
@@ -457,7 +435,11 @@ sub _backend_pending () {
     return $backend->can('needs_pump') && $backend->needs_pump;
 }
 
-sub _enqueue ($task) {
+# The core implements the hot path in C (xperl_task_core.h): _register,
+# _new, _enqueue, _queue_runnable, _wait, _resume_waiter, _compact_waiters,
+# _wake, _finish and _drive. It hands collections, groups, channels and
+# native I/O registrations to the _pp versions below.
+sub _enqueue_pp ($task) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if $SCHEDULER->{closing};
     return if $task->{state} >= 2 || $task->{queued};
@@ -537,59 +519,6 @@ sub _enqueue ($task) {
     _queue_runnable($task);
 }
 
-sub _queue_runnable ($task) {
-    local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    return if $SCHEDULER->{closing} || $task->{state} >= 2 || $task->{queued}
-        || defined $task->{dependency};
-    $task->{queued} = 1;
-    push @{$SCHEDULER->{ready}}, $task;
-}
-
-sub _compact_waiters ($source) {
-    return if $source->{state} >= 2 || $source->{editing_waiters};
-    my $stale = $source->{stale_waiters} // 0;
-    my $queue = $source->{waiters} // return;
-    my $length = @$queue;
-    return unless $stale >= 32 && $stale * 2 >= $length;
-    local $source->{editing_waiters} = 1;
-    delete $source->{stale_waiters};
-    my $retained = 0;
-    # Compact the original prefix. A signal handler can settle the source
-    # while we work, so do not reinstall an array that _wake has detached.
-    for my $index (0..$length-1) {
-        my $waiter = $queue->[$index];
-        next unless defined $waiter && $waiter->{state} < 2
-            && (refaddr($waiter->{dependency}) // 0) == refaddr($source);
-        weaken($queue->[$retained] = $waiter) if $retained != $index;
-        ++$retained;
-    }
-    splice @$queue, $retained, $length - $retained;
-}
-
-# The dependency marks waiting. Waking a task never writes its numeric
-# state, so a signal handler's cancellation cannot be overwritten here.
-sub _resume_waiter ($source, $waiter) {
-    return unless defined $waiter && $waiter->{state} < 2
-        && (refaddr($waiter->{dependency}) // 0) == refaddr($source);
-    if (exists $waiter->{collection_owner}) {
-        _observe_collection($source, $waiter);
-        return;
-    }
-    delete $waiter->{dependency};
-    if ($source->{state} == 3) { $waiter->{resume_error} = $source->{error} }
-    else { $waiter->{resume_value} = $source->{value} }
-    # Fetching the result can run user code or a signal handler. A task
-    # cancelled during that handoff keeps its terminal state and result.
-    if ($waiter->{state} >= 2) {
-        delete $waiter->{resume_value};
-        delete $waiter->{resume_error};
-        return;
-    }
-    # A suspended waiter already belongs to this run. Do not reacquire
-    # registry ownership after a signal handler has cancelled it.
-    _queue_runnable($waiter);
-}
-
 sub _poison_driver ($failure) {
     return $failure unless $SCHEDULER;
     $SCHEDULER->{backend_error} //= $failure;
@@ -611,7 +540,7 @@ sub _has_live_waiters ($task) {
     return 0;
 }
 
-sub _wake ($task) {
+sub _wake_pp ($task) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     my $waiters = $task->{waiters};
     return unless $waiters && @$waiters;
@@ -693,7 +622,7 @@ sub _wake ($task) {
     }
 }
 
-sub _finish ($task, $state, $value, $release = 'cancelled') {
+sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return 0 if $task->{state} >= 2 || $task->{settling};
     my $grouped = $task->{group_owner} || $task->{group};
@@ -997,7 +926,7 @@ sub _check_collection_cycle ($task, $dependency) {
         unless $dependency->{state} >= 2 || $available{refaddr($dependency)};
 }
 
-sub _wait ($task, $dependency) {
+sub _wait_pp ($task, $dependency) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     my $cursor = $dependency;
     while (defined $cursor) {
@@ -1024,7 +953,7 @@ sub _wait ($task, $dependency) {
     }
 }
 
-sub _drive ($task) {
+sub _drive_pp ($task) {
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
     # Native publication queues notifications alongside ordinary tasks, so
     # observers run in the driver rather than inside a producer's call.

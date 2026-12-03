@@ -1379,6 +1379,8 @@ S_async_callsite(pTHX)
     return site;
 }
 
+static SV *S_tc_new(pTHX_ SV *fiber, SV *args);
+
 static XS(S_async_factory)
 {
     dXSARGS;
@@ -1400,6 +1402,8 @@ static XS(S_async_factory)
     SV * const invocant = items && CvIsMETHOD(body)
         ? sv_2mortal(newSVsv(ST(0))) : NULL;
     async_load();
+    SAVEI32(*(I32 *)&PL_sig_hold);
+    ++PL_sig_hold;
     fiber = generator_wrap(body);
     ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(fiber))).any_ptr)->callsite
         = MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(callsite)));
@@ -1411,17 +1415,8 @@ static XS(S_async_factory)
          * caller's scalar must not change that pending call's invocant. */
         av_push(args, SvREFCNT_inc(i == 0 && invocant ? invocant : ST(i)));
     }
-    SPAGAIN;
-    SP -= items;
-    PUSHMARK(SP);
-    XPUSHs(fiber);
-    XPUSHs(sv_2mortal(newRV_inc(MUTABLE_SV(args))));
-    PUTBACK;
-    call_pv("XPerl::Task::_new", G_SCALAR);
-    SPAGAIN;
-    task = POPs;
+    task = S_tc_new(aTHX_ fiber, sv_2mortal(newRV_inc(MUTABLE_SV(args))));
     SvREFCNT_inc_simple_void_NN(task);
-    PUTBACK;
     FREETMPS;
     LEAVE;
     ST(0) = sv_2mortal(task);
@@ -1732,6 +1727,7 @@ static XS(XS_generator_running)
 }
 
 #include "xperl_task_publish.h"
+#include "xperl_task_core.h"
 
 static HV *
 S_async_task_fields(pTHX_ SV *task)
@@ -3371,6 +3367,7 @@ Perl_boot_core_generator(pTHX)
 {
     PERL_ARGS_ASSERT_BOOT_CORE_GENERATOR;
     newXS_flags("XPerl::Task::_timer_after", S_task_timer_after, __FILE__, "$$$", 0);
+    S_tc_boot(aTHX);
     newXS_flags("XPerl::Task::_step", S_async_step, __FILE__, "$$$$;$$", 0);
     newXS_flags("XPerl::Task::_claim", S_async_claim, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_close", S_async_close, __FILE__, "$", 0);
