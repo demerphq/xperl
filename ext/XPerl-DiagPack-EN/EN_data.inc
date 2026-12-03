@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 5292e351d1e681f9d9cb0b2eb57ece59de42b54e50aa6bde037ab01427e7fc09 */
+/* Language-scoped rendered data SHA-256: 7a52677441717a01172a2600553e069040c68cc6313662209778f7447fefb0ad */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1088,18 +1088,21 @@ static const char perl_diag_template_text_a0c0ebf4[] = "a hash slice";
 static const char perl_diag_template_text_ec3312a3[] = "a hash variable";
 static const char perl_diag_template_text_81c92f76[] = "a join operation";
 static const char perl_diag_template_text_12b7a466[] = "a key/value hash slice";
+static const char perl_diag_template_text_44077ad1[] = "A libuv pump may wait at most 10ms";
 static const char perl_diag_template_text_513e8c0b[] = "a list slice";
 static const char perl_diag_template_text_3fdbd962[] = "A multi declaration requires sub or method, a name, and a parenthesized pattern list";
 static const char perl_diag_template_text_c28905d7[] = "A named signature parameter must start with '$'";
 static const char perl_diag_template_text_7516781d[] = "A queued writer requires an active run";
 static const char perl_diag_template_text_33731be3[] = "a reference constructor";
 static const char perl_diag_template_text_c5d50af2[] = "A reference was thrown as an exception";
+static const char perl_diag_template_text_815d57ea[] = "A request deadline requires a timeout exception";
 static const char perl_diag_template_text_2250a798[] = "a scalar variable";
 static const char perl_diag_template_text_d5267855[] = "A semicolon may be missing on the previous line.";
 static const char perl_diag_template_text_23142926[] = "A signature parameter must start with '$', '@' or '%'";
 static const char perl_diag_template_text_e4e11dbc[] = "a single reference constructor";
 static const char perl_diag_template_text_e09fa84a[] = "A slurpy parameter may not have a default value";
 static const char perl_diag_template_text_5ad24873[] = "a subroutine prototype";
+static const char perl_diag_template_text_8e2270b4[] = "A task delay must be nonnegative";
 static const char perl_diag_template_text_c8f77511[] = "A task group callback must be a code reference";
 static const char perl_diag_template_text_578b2da0[] = "A task group factory must return its newly created task";
 static const char perl_diag_template_text_9c067aa6[] = "A task group requires its creating run";
@@ -1451,9 +1454,13 @@ static const char perl_diag_template_text_0cc4799c[] = "Cannot modify shared str
 static const char perl_diag_template_text_eac09a60[] = "Cannot open %1$s as a dirhandle: it is already open as a filehandle";
 static const char perl_diag_template_text_9f6c94b3[] = "Cannot open %1$s as a filehandle: it is already open as a dirhandle";
 static const char perl_diag_template_text_94998694[] = "Cannot pack %1$s with '%2$s'";
+static const char perl_diag_template_text_ecd71cb8[] = "Cannot poll I/O during deadline preparation";
+static const char perl_diag_template_text_08a69e38[] = "Cannot poll I/O while the run is closing";
 static const char perl_diag_template_text_085ded33[] = "Cannot printf %1$s with '%2$s'";
+static const char perl_diag_template_text_10855bce[] = "Cannot register I/O during deadline preparation";
 static const char perl_diag_template_text_22b400e6[] = "Cannot reopen existing class %1$s";
 static const char perl_diag_template_text_af0f2d67[] = "Cannot reopen existing role %1$s";
+static const char perl_diag_template_text_2bc20e3b[] = "Cannot reset libuv backend during a run";
 static const char perl_diag_template_text_515ca03e[] = "Cannot resume a failed generator";
 static const char perl_diag_template_text_e917ede2[] = "Cannot resume or close a running async execution context";
 static const char perl_diag_template_text_23761a58[] = "cannot set the state of a generator";
@@ -1500,6 +1507,7 @@ static const char perl_diag_template_text_937dd9da[] = "class_object_from_hash e
 static const char perl_diag_template_text_c11ff25d[] = "class_object_from_hash expects the name of a class";
 static const char perl_diag_template_text_6bb555c4[] = "class_object_to_hash expects a class object";
 static const char perl_diag_template_text_e55574cb[] = "Cloning substitution context is unimplemented";
+static const char perl_diag_template_text_d7793e3d[] = "Closing an event backend with live registrations";
 static const char perl_diag_template_text_c87453fe[] = "Closure prototype called";
 static const char perl_diag_template_text_d57a4ef1[] = "Code missing after '/' in pack";
 static const char perl_diag_template_text_121f674a[] = "Code missing after '/' in unpack";
@@ -1537,6 +1545,9 @@ static const char perl_diag_template_text_46f86013[] = "Could not find current %
 static const char perl_diag_template_text_cbdb125a[] = "could not start";
 static const char perl_diag_template_text_5191027f[] = "Count after length/code in unpack";
 static const char perl_diag_template_text_3b51888e[] = "Current merge result includes '%1$s'.";
+static const char perl_diag_template_text_8f6a4e05[] = "Deadline preparation must return a replacement map or undef";
+static const char perl_diag_template_text_e8947de4[] = "Deadline replacement does not belong to the due batch";
+static const char perl_diag_template_text_da10cfd1[] = "Deadline replacement requires an exception";
 static const char perl_diag_template_text_2767938c[] = "Debug leaking scalars child failed with errno %1$s: %2$s";
 static const char perl_diag_template_text_b47fb865[] = "Debug leaking scalars child failed with output %1$s and errno %2$s: %3$s";
 static const char perl_diag_template_text_d100b44e[] = "debug next statement";
@@ -1605,6 +1616,7 @@ static const char perl_diag_template_text_46f33153[] = "duplicate capture %1$s i
 static const char perl_diag_template_text_0c090c9d[] = "duplicate dispatch pattern constant %1$s will never match; duplicate at %2$s line %3$s, first at %4$s line %5$s";
 static const char perl_diag_template_text_1dc4c818[] = "Duplicate free() ignored";
 static const char perl_diag_template_text_e8a7cfb8[] = "duplicate key \"%1$s\" in a dispatch hash pattern";
+static const char perl_diag_template_text_39a2ea6f[] = "Duplicate libuv request or watch identity";
 static const char perl_diag_template_text_75c4b02b[] = "Duplicate modifier '%1$s' after '%2$s' in %3$s";
 static const char perl_diag_template_text_06b20912[] = "Duplicated subroutine parameter name";
 static const char perl_diag_template_text_61bd3bbe[] = "duplocale failed";
@@ -1652,6 +1664,7 @@ static const char perl_diag_template_text_35e223bf[] = "Expected a %1$s object";
 static const char perl_diag_template_text_9e560ba9[] = "Expected a %1$s reference in export_lexically";
 static const char perl_diag_template_text_da9206a1[] = "Expected a reference in export_lexically";
 static const char perl_diag_template_text_0134ed29[] = "Expected an %1$s reference in export_lexically";
+static const char perl_diag_template_text_b968c746[] = "Expected an unthrown async I/O timeout template";
 static const char perl_diag_template_text_d27fd556[] = "Expecting close bracket in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_b2e5696b[] = "Expecting interpolated extended charclass in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_b6bde3dd[] = "Experimental %1$s on scalar is now forbidden";
@@ -1846,6 +1859,8 @@ static const char perl_diag_template_text_8e69fd85[] = "invalid generator";
 static const char perl_diag_template_text_14118fd1[] = "Invalid hexadecimal number in \\N{U+...}";
 static const char perl_diag_template_text_3a71665b[] = "Invalid hexadecimal number in \\N{U+...} in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_4a399251[] = "invalid iterator state";
+static const char perl_diag_template_text_3afcbbac[] = "Invalid libuv event wait duration";
+static const char perl_diag_template_text_0e10214b[] = "Invalid libuv operation deadline";
 static const char perl_diag_template_text_1614362c[] = "Invalid locale category specification '%1$s'\n";
 static const char perl_diag_template_text_ab4219fa[] = "Invalid module diagnostic catalog: %1$s (%2$s)";
 static const char perl_diag_template_text_418c299c[] = "Invalid module name %1$s with -%2$s option: contains single ':'";
@@ -1921,6 +1936,14 @@ static const char perl_diag_template_text_cfb77995[] = "length() used on @array 
 static const char perl_diag_template_text_9a0e9517[] = "length/code after end of string in unpack";
 static const char perl_diag_template_text_76d91241[] = "Lexing code attempted to stuff non-Latin-1 character into Latin-1 input";
 static const char perl_diag_template_text_d18bfba0[] = "Lexing code internal error (%1$s)";
+static const char perl_diag_template_text_c1ebdc43[] = "libuv backend belongs to another interpreter";
+static const char perl_diag_template_text_de8b0bfc[] = "libuv backend belongs to another OS thread";
+static const char perl_diag_template_text_b9f2262e[] = "libuv backend cannot be used after fork";
+static const char perl_diag_template_text_30104b77[] = "libuv backend identity space exhausted";
+static const char perl_diag_template_text_9b24e779[] = "libuv backend interpreter is shutting down";
+static const char perl_diag_template_text_afb2943d[] = "libuv backend loop remains busy: %1$s";
+static const char perl_diag_template_text_e1deb0ce[] = "libuv backend requires the pinned libuv 1.53.0 at build and runtime";
+static const char perl_diag_template_text_e7d0bbdb[] = "libuv backend service is shutting down";
 static const char perl_diag_template_text_00104dea[] = "line sequence";
 static const char perl_diag_template_text_dac33ffb[] = "list assignment";
 static const char perl_diag_template_text_720d7b14[] = "list of private variables";
@@ -2095,6 +2118,7 @@ static const char perl_diag_template_text_dd292e9b[] = "No Perl script found in 
 static const char perl_diag_template_text_f6326595[] = "No program input from stdin allowed while running setgid";
 static const char perl_diag_template_text_6684321b[] = "No program input from stdin allowed while running setuid";
 static const char perl_diag_template_text_a182d40b[] = "No program input from stdin allowed with (suid) fdscript";
+static const char perl_diag_template_text_f3661e29[] = "No runnable task can complete this run";
 static const char perl_diag_template_text_a9aa6362[] = "No setregid available";
 static const char perl_diag_template_text_ba642ec2[] = "No setreuid available";
 static const char perl_diag_template_text_57028cce[] = "No such class %1$s";
@@ -2159,6 +2183,7 @@ static const char perl_diag_template_text_42fac699[] = "object fields cannot fol
 static const char perl_diag_template_text_d1d34bd6[] = "object hash slurp must be the final pattern element";
 static const char perl_diag_template_text_741da3c7[] = "object hash slurp must be the final pattern element and cannot use an ellipsis";
 static const char perl_diag_template_text_6755c8e4[] = "Object hierarchy contains incompatible modern class layouts";
+static const char perl_diag_template_text_84fa7161[] = "Observation requires a libuv write request";
 static const char perl_diag_template_text_89540218[] = "Odd name/value argument for subroutine '%1$s'";
 static const char perl_diag_template_text_42fcf183[] = "Odd number of arguments passed to %1$s constructor";
 static const char perl_diag_template_text_132aef47[] = "Odd number of elements in anonymous hash";
@@ -2567,6 +2592,8 @@ static const char perl_diag_template_text_c47064a5[] = "Role composition could n
 static const char perl_diag_template_text_44710337[] = "role composition test";
 static const char perl_diag_template_text_0f201056[] = "role is experimental";
 static const char perl_diag_template_text_32eca587[] = "Roles cannot use :isa";
+static const char perl_diag_template_text_953d1cdf[] = "run cannot be nested";
+static const char perl_diag_template_text_d02b6737[] = "run requires an XPerl::Task";
 static const char perl_diag_template_text_c071cf5f[] = "running";
 static const char perl_diag_template_text_ff596311[] = "scalar assignment";
 static const char perl_diag_template_text_40fdaa7e[] = "scalar chomp";
@@ -2686,6 +2713,7 @@ static const char perl_diag_template_text_c83f7b4c[] = "Syntax error in (?[...])
 static const char perl_diag_template_text_b3ff8dd3[] = "System V IPC is not implemented on this machine";
 static const char perl_diag_template_text_1587a192[] = "Target of goto is too deeply nested";
 static const char perl_diag_template_text_1a7f1e13[] = "Task cancelled";
+static const char perl_diag_template_text_7c1ce303[] = "Task has not completed";
 static const char perl_diag_template_text_a6e9b448[] = "Task producer abandoned its result";
 static const char perl_diag_template_text_dbc0cb16[] = "Task timeout must be a nonnegative finite number";
 static const char perl_diag_template_text_a76a8421[] = "Terminating on signal SIG%1$s(%2$s)\n";
@@ -2699,6 +2727,8 @@ static const char perl_diag_template_text_2da14e36[] = "The :blessed_self attrib
 static const char perl_diag_template_text_4f913e3a[] = "The asynchronous cleanup scope no longer accepts handlers";
 static const char perl_diag_template_text_223b28e1[] = "The crypt() function is unimplemented due to excessive paranoia.";
 static const char perl_diag_template_text_9f283dd1[] = "the defined operator";
+static const char perl_diag_template_text_046bde49[] = "The event backend cannot submit I/O requests";
+static const char perl_diag_template_text_886ce285[] = "The event backend cannot watch filehandles";
 static const char perl_diag_template_text_892bbc52[] = "The experimental declared_refs feature is not enabled";
 static const char perl_diag_template_text_eaef1087[] = "the flip operator";
 static const char perl_diag_template_text_ce370b8f[] = "the flop operator";
@@ -2706,8 +2736,10 @@ static const char perl_diag_template_text_b40b78ef[] = "The following characters
 static const char perl_diag_template_text_b022b319[] = "The following characters may not have the meanings Perl expects: %1$s. Codeset: %2$s.\n";
 static const char perl_diag_template_text_231ead0c[] = "The following operation is not implemented: %1$s";
 static const char perl_diag_template_text_170986d3[] = "The legacy referent already belongs to a live native object";
+static const char perl_diag_template_text_0b4dafe9[] = "The libuv backend requires native SIGPIPE protection";
 static const char perl_diag_template_text_446e9dd7[] = "The merge failed on parent '%1$s'.";
 static const char perl_diag_template_text_df298823[] = "The monotonic clock is unavailable";
+static const char perl_diag_template_text_aec9f11e[] = "The native libuv backend is unavailable in this build";
 static const char perl_diag_template_text_ed6ba4a4[] = "The native object has no initialized legacy self";
 static const char perl_diag_template_text_ae4062d7[] = "The private_use feature is experimental";
 static const char perl_diag_template_text_8527a4f8[] = "the reference-type operator";
@@ -2818,6 +2850,7 @@ static const char perl_diag_template_text_7c961bd3[] = "Unexpected characters wh
 static const char perl_diag_template_text_a8f8899c[] = "unexpected count %1$s for OS2::SysInfoFor()";
 static const char perl_diag_template_text_43f99ab4[] = "Unexpected exit %1$s";
 static const char perl_diag_template_text_4663ad0c[] = "Unexpected exit failure %1$s";
+static const char perl_diag_template_text_b8a7e5d3[] = "Unexpected I/O backend event '%1$s'";
 static const char perl_diag_template_text_29ccb8fe[] = "Unexpected item passed to my_localeconv: %1$s";
 static const char perl_diag_template_text_d99f087d[] = "Unexpected number of processors: %1$s";
 static const char perl_diag_template_text_62be5ec8[] = "Unexpected program mode %1$s when morphing back from PM";
@@ -2836,6 +2869,7 @@ static const char perl_diag_template_text_14224291[] = "Unknown '(*...)' constru
 static const char perl_diag_template_text_3f70bb46[] = "Unknown charclass %1$s";
 static const char perl_diag_template_text_c0711f50[] = "Unknown charname '%1$s'";
 static const char perl_diag_template_text_cc02d44f[] = "Unknown diagnostic render format '%1$s'\n";
+static const char perl_diag_template_text_4853ddb1[] = "Unknown libuv backend operation";
 static const char perl_diag_template_text_0666f20a[] = "Unknown locale category %1$s";
 static const char perl_diag_template_text_a961145e[] = "Unknown locale category %1$s, can't set it to %2$s";
 static const char perl_diag_template_text_68828fb3[] = "Unknown open() mode '%1$s'";
@@ -5413,6 +5447,40 @@ enum {
     perl_diag_template_start_en_2853,
     perl_diag_template_start_en_2854,
     perl_diag_template_start_en_2855,
+    perl_diag_template_start_en_2856,
+    perl_diag_template_start_en_2857,
+    perl_diag_template_start_en_2858,
+    perl_diag_template_start_en_2859,
+    perl_diag_template_start_en_2860,
+    perl_diag_template_start_en_2861,
+    perl_diag_template_start_en_2862,
+    perl_diag_template_start_en_2863,
+    perl_diag_template_start_en_2864,
+    perl_diag_template_start_en_2865,
+    perl_diag_template_start_en_2866,
+    perl_diag_template_start_en_2867,
+    perl_diag_template_start_en_2868,
+    perl_diag_template_start_en_2869,
+    perl_diag_template_start_en_2870,
+    perl_diag_template_start_en_2871,
+    perl_diag_template_start_en_2872,
+    perl_diag_template_start_en_2873,
+    perl_diag_template_start_en_2874,
+    perl_diag_template_start_en_2875,
+    perl_diag_template_start_en_2876,
+    perl_diag_template_start_en_2877,
+    perl_diag_template_start_en_2878,
+    perl_diag_template_start_en_2879,
+    perl_diag_template_start_en_2880,
+    perl_diag_template_start_en_2881,
+    perl_diag_template_start_en_2882,
+    perl_diag_template_start_en_2883,
+    perl_diag_template_start_en_2884,
+    perl_diag_template_start_en_2885,
+    perl_diag_template_start_en_2886,
+    perl_diag_template_start_en_2887,
+    perl_diag_template_start_en_2888,
+    perl_diag_template_start_en_2889,
     perl_diag_template_end_en,
 };
 
@@ -7387,6 +7455,40 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_driver_not_running_number,                                            UINT64_C(         0), perl_diag_template_text_efb70b38,  0,   0 },
     { perl_diag_error_async_task_circular_dependency_number,                                      UINT64_C(         0), perl_diag_template_text_e933e408,  0,   0 },
     { perl_diag_error_async_task_generator_yield_number,                                          UINT64_C(         0), perl_diag_template_text_438f6428,  0,   0 },
+    { perl_diag_error_async_task_delay_invalid_number,                                            UINT64_C(         0), perl_diag_template_text_8e2270b4,  0,   0 },
+    { perl_diag_error_async_task_incomplete_number,                                               UINT64_C(         0), perl_diag_template_text_7c1ce303,  0,   0 },
+    { perl_diag_error_async_io_register_during_expiry_number,                                     UINT64_C(         0), perl_diag_template_text_10855bce,  0,   0 },
+    { perl_diag_error_async_io_poll_during_expiry_number,                                         UINT64_C(         0), perl_diag_template_text_ecd71cb8,  0,   0 },
+    { perl_diag_error_async_io_poll_closing_number,                                               UINT64_C(         0), perl_diag_template_text_08a69e38,  0,   0 },
+    { perl_diag_error_async_io_request_timeout_required_number,                                   UINT64_C(         0), perl_diag_template_text_815d57ea,  0,   0 },
+    { perl_diag_error_async_io_timeout_template_number,                                           UINT64_C(         0), perl_diag_template_text_b968c746,  0,   0 },
+    { perl_diag_error_async_backend_watch_unsupported_number,                                     UINT64_C(         0), perl_diag_template_text_886ce285,  0,   0 },
+    { perl_diag_error_async_backend_submit_unsupported_number,                                    UINT64_C(         0), perl_diag_template_text_046bde49,  0,   0 },
+    { perl_diag_error_async_backend_expiry_result_number,                                         UINT64_C(         0), perl_diag_template_text_8f6a4e05,  0,   0 },
+    { perl_diag_error_async_backend_expiry_foreign_number,                                        UINT64_C(         0), perl_diag_template_text_e8947de4,  0,   0 },
+    { perl_diag_error_async_backend_expiry_exception_number,                                      UINT64_C(         0), perl_diag_template_text_da10cfd1,  0,   0 },
+    { perl_diag_error_async_backend_event_unknown_number,                                         UINT64_C(         0), perl_diag_template_text_b8a7e5d3,  1,   1 },
+    { perl_diag_error_async_backend_close_busy_number,                                            UINT64_C(         0), perl_diag_template_text_d7793e3d,  0,   0 },
+    { perl_diag_error_async_run_task_required_number,                                             UINT64_C(         0), perl_diag_template_text_d02b6737,  0,   0 },
+    { perl_diag_error_async_run_nested_number,                                                    UINT64_C(         0), perl_diag_template_text_953d1cdf,  0,   0 },
+    { perl_diag_error_async_run_stalled_number,                                                   UINT64_C(         0), perl_diag_template_text_f3661e29,  0,   0 },
+    { perl_diag_error_async_libuv_unavailable_number,                                             UINT64_C(         0), perl_diag_template_text_aec9f11e,  0,   0 },
+    { perl_diag_error_async_libuv_sigpipe_number,                                                 UINT64_C(         0), perl_diag_template_text_0b4dafe9,  0,   0 },
+    { perl_diag_error_async_libuv_interpreter_number,                                             UINT64_C(         0), perl_diag_template_text_c1ebdc43,  0,   0 },
+    { perl_diag_error_async_libuv_exiting_number,                                                 UINT64_C(         0), perl_diag_template_text_9b24e779,  0,   0 },
+    { perl_diag_error_async_libuv_forked_number,                                                  UINT64_C(         0), perl_diag_template_text_b9f2262e,  0,   0 },
+    { perl_diag_error_async_libuv_thread_number,                                                  UINT64_C(         0), perl_diag_template_text_de8b0bfc,  0,   0 },
+    { perl_diag_error_async_libuv_service_closing_number,                                         UINT64_C(         0), perl_diag_template_text_e7d0bbdb,  0,   0 },
+    { perl_diag_error_async_libuv_version_number,                                                 UINT64_C(         0), perl_diag_template_text_e1deb0ce,  0,   0 },
+    { perl_diag_error_async_libuv_ids_exhausted_number,                                           UINT64_C(         0), perl_diag_template_text_30104b77,  0,   0 },
+    { perl_diag_error_async_libuv_deadline_invalid_number,                                        UINT64_C(         0), perl_diag_template_text_0e10214b,  0,   0 },
+    { perl_diag_error_async_libuv_operation_unknown_number,                                       UINT64_C(         0), perl_diag_template_text_4853ddb1,  0,   0 },
+    { perl_diag_error_async_libuv_id_duplicate_number,                                            UINT64_C(         0), perl_diag_template_text_39a2ea6f,  0,   0 },
+    { perl_diag_error_async_libuv_observe_kind_number,                                            UINT64_C(         0), perl_diag_template_text_84fa7161,  0,   0 },
+    { perl_diag_error_async_libuv_pump_wait_number,                                               UINT64_C(         0), perl_diag_template_text_44077ad1,  0,   0 },
+    { perl_diag_error_async_libuv_wait_invalid_number,                                            UINT64_C(         0), perl_diag_template_text_3afcbbac,  0,   0 },
+    { perl_diag_error_async_libuv_reset_running_number,                                           UINT64_C(         0), perl_diag_template_text_2bc20e3b,  0,   0 },
+    { perl_diag_error_async_libuv_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_afb2943d,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9041,6 +9143,40 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2853, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2854, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2855, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2856, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2857, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2858, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2859, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2860, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2861, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2862, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2863, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2864, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2865, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2866, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2867, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2868, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2869, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2870, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2871, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2872, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2873, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2874, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2875, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2876, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2877, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2878, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2879, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2880, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2881, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2882, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2883, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2884, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2885, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2886, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2887, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2888, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2889, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17720,6 +17856,176 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2855 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2856 = {
+    2856, "ERROR_ASYNC_TASK_DELAY_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2857 = {
+    2857, "ERROR_ASYNC_TASK_INCOMPLETE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2858 = {
+    2858, "ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2859 = {
+    2859, "ERROR_ASYNC_IO_POLL_DURING_EXPIRY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2860 = {
+    2860, "ERROR_ASYNC_IO_POLL_CLOSING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2861 = {
+    2861, "ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2862 = {
+    2862, "ERROR_ASYNC_IO_TIMEOUT_TEMPLATE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2863 = {
+    2863, "ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2864 = {
+    2864, "ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2865 = {
+    2865, "ERROR_ASYNC_BACKEND_EXPIRY_RESULT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2866 = {
+    2866, "ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2867 = {
+    2867, "ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2868 = {
+    2868, "ERROR_ASYNC_BACKEND_EVENT_UNKNOWN",
+    perl_diagpack_param_schema_ids + 497, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2869 = {
+    2869, "ERROR_ASYNC_BACKEND_CLOSE_BUSY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2870 = {
+    2870, "ERROR_ASYNC_RUN_TASK_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2871 = {
+    2871, "ERROR_ASYNC_RUN_NESTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2872 = {
+    2872, "ERROR_ASYNC_RUN_STALLED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2873 = {
+    2873, "ERROR_ASYNC_LIBUV_UNAVAILABLE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2874 = {
+    2874, "ERROR_ASYNC_LIBUV_SIGPIPE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2875 = {
+    2875, "ERROR_ASYNC_LIBUV_INTERPRETER",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2876 = {
+    2876, "ERROR_ASYNC_LIBUV_EXITING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2877 = {
+    2877, "ERROR_ASYNC_LIBUV_FORKED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2878 = {
+    2878, "ERROR_ASYNC_LIBUV_THREAD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2879 = {
+    2879, "ERROR_ASYNC_LIBUV_SERVICE_CLOSING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2880 = {
+    2880, "ERROR_ASYNC_LIBUV_VERSION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2881 = {
+    2881, "ERROR_ASYNC_LIBUV_IDS_EXHAUSTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2882 = {
+    2882, "ERROR_ASYNC_LIBUV_DEADLINE_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2883 = {
+    2883, "ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2884 = {
+    2884, "ERROR_ASYNC_LIBUV_ID_DUPLICATE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2885 = {
+    2885, "ERROR_ASYNC_LIBUV_OBSERVE_KIND",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2886 = {
+    2886, "ERROR_ASYNC_LIBUV_PUMP_WAIT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2887 = {
+    2887, "ERROR_ASYNC_LIBUV_WAIT_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2888 = {
+    2888, "ERROR_ASYNC_LIBUV_RESET_RUNNING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2889 = {
+    2889, "ERROR_ASYNC_LIBUV_BUSY",
+    perl_diagpack_param_schema_ids + 306, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18271,7 +18577,18 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2846, &perl_diagpack_schema_2847, &perl_diagpack_schema_2848,
     &perl_diagpack_schema_2849, &perl_diagpack_schema_2850, &perl_diagpack_schema_2851,
     &perl_diagpack_schema_2852, &perl_diagpack_schema_2853, &perl_diagpack_schema_2854,
-    &perl_diagpack_schema_2855,
+    &perl_diagpack_schema_2855, &perl_diagpack_schema_2856, &perl_diagpack_schema_2857,
+    &perl_diagpack_schema_2858, &perl_diagpack_schema_2859, &perl_diagpack_schema_2860,
+    &perl_diagpack_schema_2861, &perl_diagpack_schema_2862, &perl_diagpack_schema_2863,
+    &perl_diagpack_schema_2864, &perl_diagpack_schema_2865, &perl_diagpack_schema_2866,
+    &perl_diagpack_schema_2867, &perl_diagpack_schema_2868, &perl_diagpack_schema_2869,
+    &perl_diagpack_schema_2870, &perl_diagpack_schema_2871, &perl_diagpack_schema_2872,
+    &perl_diagpack_schema_2873, &perl_diagpack_schema_2874, &perl_diagpack_schema_2875,
+    &perl_diagpack_schema_2876, &perl_diagpack_schema_2877, &perl_diagpack_schema_2878,
+    &perl_diagpack_schema_2879, &perl_diagpack_schema_2880, &perl_diagpack_schema_2881,
+    &perl_diagpack_schema_2882, &perl_diagpack_schema_2883, &perl_diagpack_schema_2884,
+    &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
+    &perl_diagpack_schema_2888, &perl_diagpack_schema_2889,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
