@@ -25,6 +25,10 @@ framework. Fix traps in the runtime rather than documenting them.
   ([remaining work](perl-core-structured-errors.md#structured-errors-from-extensions-and-libraries)).
 - Speed up the diagnostic report generators that `make regen` runs:
   `class_tree.pl` and the source-reference report take minutes.
+- Speed up `regen/diag_pack.pl`, or change how and when it runs. The
+  harness runs it through `regen.pl --tap` as part of `t/porting/regen.t`,
+  and in the 2026-12-03 threaded DEBUGGING validation it ran for over
+  three minutes.
 
 ## Bundled modules
 
