@@ -1292,11 +1292,13 @@ layer must certify its position callbacks with C<PERLIO_NBIO_POSITION>.
 
 C<XPerl::Async::IO> adds regular-file C<open>, C<sysopen>, C<seek> and
 C<tell> tasks. A native transport below the ordinary layers runs filesystem
-IO on workers while codecs run on the owning interpreter. Relative opens
-retain the request-time directory. File close awaits physical descriptor
-closure and can adopt that completion after cancellation. Handles cannot
-be duplicated or transferred between interpreters. Each live file owns a
-worker thread and notification pipe. See L<XPerl::Async::IO> for limits.
+IO on workers while codecs run on the owning interpreter. C<tell> matches
+synchronous IO even after an interrupted record read leaves a partly
+consumed prefix. Relative opens retain the request-time directory. File
+close awaits physical descriptor closure and can adopt that completion
+after cancellation. Handles cannot be duplicated or transferred between
+interpreters. Each live file owns a worker thread and notification pipe.
+See L<XPerl::Async::IO> for limits.
 
 C<XPerl::Async::IO> adds C<finish> and C<close> tasks. A timed-out or
 cancelled output wait leaves the descriptor open for resumption.
