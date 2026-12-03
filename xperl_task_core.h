@@ -280,6 +280,43 @@ S_tc_bump_epoch(pTHX_ HV *scheduler)
     sv_setuv(*slot, (SvOK(*slot) ? SvUV(*slot) : 0) + 1);
 }
 
+/* Calls a sub in scalar context with the arguments already pushed after a
+ * mark, and leaves its result on the stack. Many of the driver's calls go
+ * to XSUBs, such as the libuv facade's queries, and call_sv costs more
+ * than they do. An XSUB is called directly, as pp_entersub would call it,
+ * under a scalar-context op as call_sv provides, keeping only the last
+ * value it returns. Returns the number of values left, 0 or 1. */
+static I32
+S_tc_call_scalar(pTHX_ SV *callee)
+{
+    CV *cv = NULL;
+    if (callee && isGV_with_GP(callee))
+        cv = GvCV((GV *)callee);
+    else if (callee && SvTYPE(callee) == SVt_PVCV)
+        cv = (CV *)callee;
+    if (cv && CvISXSUB(cv)) {
+        dSP;
+        const SSize_t base = TOPMARK;
+        OP * const caller_op = PL_op;
+        OP scalar_op;
+        Zero(&scalar_op, 1, OP);
+        scalar_op.op_flags = OPf_WANT_SCALAR;
+        PL_op = &scalar_op;
+        CvXSUB(cv)(aTHX_ cv);
+        PL_op = caller_op;
+        SPAGAIN;
+        if (SP - PL_stack_base > base) {
+            PL_stack_base[base + 1] = *SP;
+            SP = PL_stack_base + base + 1;
+            PUTBACK;
+            return 1;
+        }
+        PL_stack_sp = PL_stack_base + base;
+        return 0;
+    }
+    return call_sv(callee, G_SCALAR);
+}
+
 /* Calls a Perl implementation that handles the rarer kinds of task. Its
  * exceptions propagate. */
 static SV *
@@ -302,7 +339,7 @@ S_tc_call_perl(pTHX_ tc_gv_index name, SV *first, SV *second, SV *third,
     if (fourth)
         PUSHs(fourth);
     PUTBACK;
-    count = call_sv(MUTABLE_SV(S_tc_gv(aTHX_ name)), G_SCALAR);
+    count = S_tc_call_scalar(aTHX_ MUTABLE_SV(S_tc_gv(aTHX_ name)));
     SPAGAIN;
     result = count ? newSVsv(POPs) : newSV(0);
     PUTBACK;
@@ -1188,7 +1225,7 @@ S_tc_call_cv(pTHX_ CV *callee, SV *first, SV *second, SV *third)
     if (third)
         PUSHs(third);
     PUTBACK;
-    count = call_sv(MUTABLE_SV(callee), G_SCALAR);
+    count = S_tc_call_scalar(aTHX_ MUTABLE_SV(callee));
     SPAGAIN;
     result = count ? newSVsv(POPs) : newSV(0);
     PUTBACK;
