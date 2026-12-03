@@ -1122,8 +1122,28 @@ S_tc_pump_io(pTHX_ HV *scheduler)
     else {
         TC_SET_IV(scheduler, "io_scan_remaining", 0);
     }
-    if (S_tc_io_waiting(aTHX_ scheduler))
-        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_io", sv_2mortal(newSViv(0)),
+    if (!S_tc_io_waiting(aTHX_ scheduler))
+        return;
+    /* Most turns find nothing ready. With no sweep due and no batch
+     * queued, pump the loop and check for events without entering Perl.
+     * As in _poll_io, an empty poll still finishes due timers. A pending
+     * libuv write needs the facade's guarded pump, so it takes the Perl
+     * path, as does any turn with events to deliver. */
+    if (!validate && !TC_EXISTS(scheduler, "backend_error")
+        && !TC_TRUE(scheduler, "closing") && !TC_TRUE(scheduler, "preparing_expiry")) {
+        HV * const batches = TC_MAP(scheduler, "io_batches");
+        if ((!batches || !HvUSEDKEYS(batches))
+            && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_has_service",
+                                     NULL, NULL, NULL, NULL))
+            && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_pump_unless_writing",
+                                     NULL, NULL, NULL, NULL))
+            && !SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_ready",
+                                      NULL, NULL, NULL, NULL))) {
+            S_tc_poll_timers(aTHX_ scheduler);
+            return;
+        }
+    }
+    (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_io", sv_2mortal(newSViv(0)),
                              sv_2mortal(newSViv(0)), boolSV(validate), NULL);
 }
 
