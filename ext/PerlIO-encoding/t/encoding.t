@@ -12,7 +12,7 @@ BEGIN {
     require "../../t/charset_tools.pl";
 }
 
-use Test::More tests => 27;
+use Test::More tests => 28;
 
 my $grk = "grk$$";
 my $utf = "utf$$";
@@ -232,6 +232,12 @@ is $x, "To hymn him who heard her herd herd\n",
     is $b, "a\0b\0\n\0";
     close $fh or die;
     is $b, "a\0b\0\n\0";
+}
+
+# Loading the layer must not trip warnings about names only its XS uses.
+{
+    my $output = `"$^X" -I../../lib -w -e "use PerlIO::encoding; print q(ok)" 2>&1`;
+    is $output, "ok", "loading under -w gives no warnings";
 }
 
 END {
