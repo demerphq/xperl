@@ -1369,6 +1369,26 @@ sub _deliver_io_slice ($batch, $frame) {
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
 }
 
+# Checking every parked handle is the expensive part of a turn with many
+# idle operations. Perl code closes and replaces descriptors through the
+# core, which counts each change, so a sweep is needed only after that
+# count moves. C code that bypasses the core can close a descriptor
+# unseen, so sweep at least once a second while the driver is active.
+# Platforms whose core cannot count changes sweep whenever asked.
+sub _io_sweep_due () {
+    my $generation = _fd_generation();
+    return 1 unless defined $generation;
+    my $now = _now();
+    return 0 if defined $SCHEDULER->{fd_generation}
+        && $generation == $SCHEDULER->{fd_generation}
+        && $now < $SCHEDULER->{fd_sweep_after};
+    # Record the count before sweeping: a close during the sweep must
+    # cause another one.
+    $SCHEDULER->{fd_generation} = $generation;
+    $SCHEDULER->{fd_sweep_after} = $now + 1;
+    return 1;
+}
+
 sub _poll_io ($timeout, $probe = 0, $validate = 1) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     local $SCHEDULER->{wait_epoch} = $SCHEDULER->{epoch} // 0;
@@ -1484,8 +1504,11 @@ sub _run ($root) {
                 # events every turn unless an existing snapshot is being
                 # delivered. Recheck deadlines before its next slice.
                 if (ref($SCHEDULER->{backend}) eq 'XPerl::Task::Backend::Libuv') {
-                    $validate = !$io_scan_remaining;
-                    $io_scan_remaining = 64 unless $io_scan_remaining;
+                    $validate = 0;
+                    unless ($io_scan_remaining) {
+                        $validate = _io_sweep_due();
+                        $io_scan_remaining = 64;
+                    }
                     --$io_scan_remaining;
                 }
                 else {
@@ -1514,7 +1537,9 @@ sub _run ($root) {
                     # A pending handler may publish a result: run it before deciding.
                     _dispatch_signals();
                     next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
-                    _poll_io($delay);
+                    _poll_io($delay, 0,
+                        ref($SCHEDULER->{backend}) ne 'XPerl::Task::Backend::Libuv'
+                            || _io_sweep_due());
                 }
                 elsif (defined $delay && $delay > 0) {
                     # A pending handler may publish a result: run it before deciding.

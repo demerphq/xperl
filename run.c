@@ -67,6 +67,7 @@ static XS(S_task_channel_pump_one);
 static XS(S_task_channel_pump_finish);
 static XS(S_task_channel_cancel);
 static XS(S_task_fiber_owner);
+static XS(S_task_fd_generation);
 static XS(S_task_dispatch_signals);
 static XS(S_task_owner_track);
 
@@ -3149,6 +3150,21 @@ static MGVTBL S_task_signal_hold_magic = {
     S_task_signal_hold_get, S_task_signal_hold_set, 0, 0, 0, 0, 0, 0
 };
 
+/* The count of descriptor closes and replacements made through the core.
+ * Returns undef where PerlLIO calls go through a host table that does not
+ * count them, so the driver knows it must keep checking every handle. */
+static XS(S_task_fd_generation)
+{
+    dXSARGS;
+    if (items)
+        croak_xs_usage(cv, "");
+#ifdef PERL_IMPLICIT_SYS
+    XSRETURN_UNDEF;
+#else
+    XSRETURN_UV(PL_fd_generation);
+#endif
+}
+
 /* The driver's delivery point: run pending handlers now, outside any of its
  * evals, so that an exception from one ends the run. */
 static XS(S_task_dispatch_signals)
@@ -3300,6 +3316,7 @@ Perl_boot_core_generator(pTHX)
     sv_magicext(get_sv("XPerl::Task::SIGNAL_HOLD", GV_ADD | GV_ADDMULTI), NULL,
                 PERL_MAGIC_ext, &S_task_signal_hold_magic, NULL, 0);
     newXS_flags("XPerl::Task::_dispatch_signals", S_task_dispatch_signals, __FILE__, "", 0);
+    newXS_flags("XPerl::Task::_fd_generation", S_task_fd_generation, __FILE__, "", 0);
     newXS_flags("XPerl::Task::_owner_track", S_task_owner_track, __FILE__, "$$", 0);
     newXS_flags("XPerl::Task::Resolver::_publish", S_task_resolver_publish,
                 __FILE__, "$$$", 0);
