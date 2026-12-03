@@ -52,8 +52,12 @@ XPerl fixes it in the runtime instead.
 ## Open limits
 
 - A reference the execution shares with other code still keeps the owner
-  alive: a closure capturing `$self`, or a global or another object
-  storing it. Documented, with weak captures or an explicit stop as the
-  remedy. Option 3 could report these in debugging builds.
+  alive: a closure capturing `$self` that other code holds, or a global
+  or another object storing it. Documented, with weak captures or an
+  explicit stop as the remedy. Option 3 could report these in debugging
+  builds. Closures held only by the suspended frames are not a limit:
+  since 2026-12-03 their captures are weakened with the frame's own
+  (one level; a closure held by another private closure still counts as
+  shared).
 - Group members inherit an owner like any other task, but a group handle
   itself is not owner-aware.

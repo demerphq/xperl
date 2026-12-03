@@ -4060,18 +4060,70 @@ S_generator_release_initial_args(pTHX_ PERL_GENERATOR *generator)
     SvREFCNT_dec((SV *)args);
 }
 
+/* A closure that this execution alone holds, through a lexical of one of
+ * its frames, cannot run while the execution is suspended. The variables
+ * it captured are then as private as the frame's own, so they can be
+ * weakened too. This covers a callback the body builds for its own use:
+ *
+ *     my $on_tick = sub () { $self->tick };
+ *
+ * A closure with any other holder, or one that is running, is left out. */
+static CV *
+S_generator_private_closure(pTHX_ SV *sv)
+{
+    CV *closure;
+
+    if (!sv || SvREFCNT(sv) != 1 || !SvROK(sv) || SvWEAKREF(sv) || SvMAGICAL(sv))
+        return NULL;
+    closure = MUTABLE_CV(SvRV(sv));
+    if (SvTYPE(closure) != SVt_PVCV || SvREFCNT(closure) != 1 || SvMAGICAL(closure)
+        || !CvCLONED(closure) || CvISXSUB(closure) || CvDEPTH(closure)
+        || !CvPADLIST(closure))
+        return NULL;
+    return closure;
+}
+
+/* Counts how many of the captured variables of the given closures are sv. */
+static SSize_t
+S_generator_closure_captures(pTHX_ AV *closures, SV *sv)
+{
+    SSize_t count = 0;
+    SSize_t i;
+
+    for (i = 0; i <= AvFILLp(closures); i++) {
+        PADLIST * const padlist = CvPADLIST(MUTABLE_CV(AvARRAY(closures)[i]));
+        PADNAMELIST * const names = PadlistNAMES(padlist);
+        PAD * const pad = PadlistARRAY(padlist)[1];
+        SSize_t ix;
+
+        if (!pad)
+            continue;
+        for (ix = 1; ix <= AvFILLp(pad) && ix <= PadnamelistMAX(names); ix++) {
+            PADNAME * const name = PadnamelistARRAY(names)[ix];
+            if (name && PadnameOUTER(name) && PadARRAY(pad)[ix] == sv)
+                ++count;
+        }
+    }
+    return count;
+}
+
 /* A task bound to an owning object must not keep that object alive while
  * it waits, or the object and its background work would form a cycle that
  * reference counting never frees. At each suspension, weaken the references
  * to the owner that this execution alone holds: its pad entries, the
  * elements of its @_ and its temporaries. A value with another holder, such
  * as a variable captured by a closure, is left alone, because the other
- * holder would see the change. */
+ * holder would see the change, unless that holder is a closure
+ * the execution keeps to itself. */
 static void
-S_generator_owner_weaken_sv(pTHX_ PERL_GENERATOR *generator, SV *target, SV *sv)
+S_generator_owner_weaken_sv(pTHX_ PERL_GENERATOR *generator, SV *target, SV *sv,
+                            AV *closures)
 {
-    if (!sv || SvREFCNT(sv) != 1 || !SvROK(sv) || SvRV(sv) != target
+    if (!sv || !SvROK(sv) || SvRV(sv) != target
         || SvWEAKREF(sv) || SvMAGICAL(sv) || SvREADONLY(sv))
+        return;
+    if (SvREFCNT(sv) != 1
+        && (!closures || SvREFCNT(sv) != 1 + S_generator_closure_captures(aTHX_ closures, sv)))
         return;
     if (!generator->owner_refs)
         generator->owner_refs = newAV();
@@ -4083,11 +4135,37 @@ static void
 S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
 {
     SV *target;
+    AV *closures;
     I32 i;
 
     if (!generator->owner || !SvROK(generator->owner))
         return;
     target = SvRV(generator->owner);
+
+    /* The closures do not need a count of their own: the frames that hold
+     * them stay alive throughout. */
+    closures = newAV();
+    AvREAL_off(closures);
+    for (i = 0; i <= cxstack_ix; i++) {
+        const PERL_CONTEXT * const cx = &cxstack[i];
+        CV *cv;
+        PAD *pad;
+        SSize_t ix;
+
+        if (CxTYPE(cx) != CXt_SUB)
+            continue;
+        cv = cx->blk_sub.cv;
+        if (CvISXSUB(cv) || !CvPADLIST(cv))
+            continue;
+        pad = PadlistARRAY(CvPADLIST(cv))[cx->blk_sub.olddepth + 1];
+        if (!pad)
+            continue;
+        for (ix = 1; ix <= AvFILLp(pad); ix++) {
+            CV * const closure = S_generator_private_closure(aTHX_ PadARRAY(pad)[ix]);
+            if (closure)
+                av_push(closures, MUTABLE_SV(closure));
+        }
+    }
 
     for (i = 0; i <= cxstack_ix; i++) {
         const PERL_CONTEXT * const cx = &cxstack[i];
@@ -4104,7 +4182,7 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
         if (!pad)
             continue;
         for (ix = 1; ix <= AvFILLp(pad); ix++)
-            S_generator_owner_weaken_sv(aTHX_ generator, target, PadARRAY(pad)[ix]);
+            S_generator_owner_weaken_sv(aTHX_ generator, target, PadARRAY(pad)[ix], closures);
 
         /* An element of @_ can alias the caller's variable. Once the caller
          * has moved on, @_ may be the only thing keeping that variable, and
@@ -4121,7 +4199,7 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
                         AvARRAY(defav)[ix] = newSVsv(element);
                         SvREFCNT_dec_NN(element);
                     }
-                    S_generator_owner_weaken_sv(aTHX_ generator, target, AvARRAY(defav)[ix]);
+                    S_generator_owner_weaken_sv(aTHX_ generator, target, AvARRAY(defav)[ix], NULL);
                 }
             }
         }
@@ -4130,7 +4208,9 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
     /* A suspended statement keeps its temporaries, such as the copy of the
      * invocant made for a method call that the body is awaiting. */
     for (i = 0; i <= PL_tmps_ix; i++)
-        S_generator_owner_weaken_sv(aTHX_ generator, target, PL_tmps_stack[i]);
+        S_generator_owner_weaken_sv(aTHX_ generator, target, PL_tmps_stack[i], NULL);
+
+    SvREFCNT_dec_NN(closures);
 }
 
 /* Before the body runs again, make the weakened references strong. If the

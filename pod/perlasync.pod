@@ -458,9 +458,11 @@ task would keep the object through C<$self>. Perl frees memory by
 reference counting, so neither would ever be freed. C<owned_by> breaks
 that cycle. While an owned task is suspended, the references to the owner
 that its execution alone holds are weak. These include the method's own
-C<$self>, copies of it in the method's variables and in C<@_>, and the
-invocant of a method call it is awaiting. They become strong again
-before the task resumes.
+C<$self>, copies of it in the method's variables and in C<@_>, the
+invocant of a method call it is awaiting, and what is captured by a
+closure that only the method's own variables hold, such as a callback it
+builds for its own use. They become strong again before the task
+resumes.
 
 When the last outside reference to the owner goes, the owner is freed
 normally, its C<DESTROY> runs, and its owned tasks are cancelled at the
@@ -470,9 +472,9 @@ methods that an owned task awaits, and the I/O operations they start,
 belong to the same owner and are cancelled with it.
 
 A reference held somewhere the execution shares with other code still
-keeps the owner alive. A closure created in the method that captures
-C<$self>, or a global or another object that stores it, is the usual
-case. The task cannot weaken such a reference without changing what the
+keeps the owner alive. A closure that captures C<$self> and has been
+handed to other code, or a global or another object that stores the
+owner, is the usual case. The task cannot weaken such a reference without changing what the
 other holder sees. Capture a weak copy instead, or cancel the task from
 an explicit C<close> or C<stop> method.
 
