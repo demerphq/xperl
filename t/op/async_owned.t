@@ -149,6 +149,68 @@ package HashOwner {
     ok(run($root->()), 'the run does not wait for the cancelled timer');
 }
 
+# A closure the task body keeps to itself shares the body's $self. Nothing
+# else can call it while the task waits, so it must not keep the owner
+# alive either. A closure handed to other code still does.
+class Ticker {
+    field $shared :param = undef;
+    field $interval :param = 10;
+    field $task;
+    field $ticks = 0;
+
+    method start () { $task = $self->run_loop->owned_by($self); return $task }
+    method tick () { ++$ticks }
+    method ticks () { $ticks }
+
+    async method run_loop () {
+        my $on_tick = sub () { $self->tick };
+        $$shared = $on_tick if $shared;
+        while (1) {
+            await XPerl::Task->delay($interval);
+            $on_tick->();
+        }
+    }
+
+    method DESTROY { ++$main::destroyed }
+}
+
+for my $case ('private', 'shared') {
+    reset_log();
+    my ($task, $callback);
+    my $root = async sub () {
+        {
+            my $ticker = Ticker->new($case eq 'shared' ? (shared => \$callback) : ());
+            $task = $ticker->start;
+            await XPerl::Task->delay(0.01);
+        }
+        if ($case eq 'private') {
+            is($destroyed, 1, 'a closure kept by the task body does not keep its owner alive');
+            await XPerl::Task->delay(0);
+            ok($task->failed, 'the owner is freed and the task cancelled');
+        }
+        else {
+            is($destroyed, 0, 'a closure held by other code keeps the owner alive');
+            undef $callback;
+            $task->cancel;
+        }
+        return 1;
+    };
+    ok(run($root->()), "$case closure: the run completes");
+}
+
+{
+    reset_log();
+    my $ticker = Ticker->new(interval => 0.001);
+    my $root = async sub () {
+        my $task = $ticker->start;
+        await XPerl::Task->delay(0.001) until $ticker->ticks >= 3;
+        $task->cancel;
+        return $ticker->ticks;
+    };
+    cmp_ok(run($root->()), ">=", 3, "a private closure still reaches a live owner after each resume");
+    is($destroyed, 0, "the owner held by the caller survives");
+}
+
 {
     my $ok = eval { XPerl::Task->delay(0)->owned_by('not a reference'); 1 };
     ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_OWNER'),
