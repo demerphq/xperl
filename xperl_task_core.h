@@ -566,6 +566,54 @@ static XS(S_tc_drive_body)
     XSRETURN_YES;
 }
 
+/* Runs one step of a step task (see _step_task in XPerl/Task.pm). The
+ * step has no fiber, so it cannot suspend. It reports what the task does
+ * next: finish with a value, park on the readiness it set in its io
+ * field, or go to the back of the ready queue. */
+static void
+S_tc_step(pTHX_ HV *scheduler, SV *task_ref, HV *task)
+{
+    SV * const step = TC_GET(task, "step");
+    SV *failure = NULL;
+    SV *value = &PL_sv_undef;
+    IV next = -1;
+    ENTER;
+    save_scalar(PL_errgv);
+    save_scalar(PL_errorobjgv);
+    {
+        dSP;
+        I32 count;
+        PUSHMARK(SP);
+        XPUSHs(task_ref);
+        PUTBACK;
+        count = call_sv(step, G_LIST | G_EVAL);
+        SPAGAIN;
+        /* A step always returns its decision, so an empty list means it
+         * died. An exception object can be false, so do not test it. */
+        if (count) {
+            SV ** const base = SP - count + 1;
+            next = SvIV(base[0]);
+            if (count > 1)
+                value = sv_mortalcopy(base[1]);
+        }
+        else
+            failure = sv_mortalcopy(SvOK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
+        SP -= count;
+        PUTBACK;
+    }
+    LEAVE;
+    if (failure)
+        (void)S_tc_finish(aTHX_ task_ref, 3, failure, NULL);
+    else if (next == 0)
+        (void)S_tc_finish(aTHX_ task_ref, 2, value, NULL);
+    else if (next == 1)
+        S_tc_enqueue(aTHX_ scheduler, task_ref, task);
+    else if (next == 2)
+        S_tc_queue_runnable(aTHX_ scheduler, task);
+    else
+        PERL_THROW_ERROR_ASYNC_TASK_STEP_RESULT();
+}
+
 static void
 S_tc_drive(pTHX_ SV *task_ref)
 {
@@ -596,6 +644,10 @@ S_tc_drive(pTHX_ SV *task_ref)
         XPUSHs(task_ref);
         PUTBACK;
         (void)call_method("cancel", G_DISCARD);
+        return;
+    }
+    if (TC_EXISTS(task, "step")) {
+        S_tc_step(aTHX_ scheduler, task_ref, task);
         return;
     }
     ENTER;

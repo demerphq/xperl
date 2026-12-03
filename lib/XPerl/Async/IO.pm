@@ -395,11 +395,24 @@ sub _deadline ($timeout, $probe = undef) {
     return $deadline;
 }
 
+# A claim is 1 while an async sub holds it, or a weak reference to the
+# step task that holds it. A step task has no scope to release its claim
+# when it is cancelled or times out, so a settled or freed holder counts as
+# released.
+sub _busy ($state, $direction) {
+    my $claim = $state->{$direction} or return 0;
+    return 1 unless ref $claim && $claim->{state} >= 2;
+    delete $state->{$direction};
+    return 0;
+}
+
+sub _active ($state) { return _busy($state, 'reader') | _busy($state, 'writer') }
+
 sub _claim ($state, $direction, $operation) {
     _check($state, $operation);
     die _error($operation, 'Another file operation is active')
-        if $state->{file} && ($state->{reader} || $state->{writer});
-    die _error($operation, "Another $direction operation is active") if $state->{$direction};
+        if $state->{file} && _active($state);
+    die _error($operation, "Another $direction operation is active") if _busy($state, $direction);
     $state->{$direction} = 1;
 }
 
@@ -515,7 +528,7 @@ sub binmode ($class, $handle, $layers = ':raw', $timeout = undef) {
 async sub _binmode ($state, $layers, $deadline) {
     _check($state, 'binmode');
     die _error('binmode', 'An I/O operation is active')
-        if $state->{reader} || $state->{writer} || $state->{closing};
+        if _active($state) || $state->{closing};
     $state->{reader} = $state->{writer} = 1;
     defer { delete $state->{reader}; delete $state->{writer} }
     _drain_perlio($state, $deadline, 'binmode', 0)
@@ -602,8 +615,60 @@ sub _read_request ($handle, $length, $timeout, $characters, $operation = 'read')
         if _memory_handle($handle);
     my $perlio = _perlio_available();
     my $state = _state($handle, SOCK_STREAM, $perlio);
+    return _read_task($state, 0 + $length, _deadline($timeout), $characters, $operation)
+        if $perlio && _steppable($state);
     return _read($state, 0 + $length, _deadline($timeout), $perlio,
         $characters && $perlio && _text_mode($handle, 0), $operation);
+}
+
+# Reads and writes on pipes and sockets run as step tasks. They need no
+# fiber, and a readiness wait parks the operation's own task rather than a
+# second one. Files and TLS keep their async subs.
+sub _steppable ($state) {
+    return !$state->{file} && !$state->{tls} && ($has_sigpipe ? _signal_guard_available() : 1);
+}
+
+sub _read_task ($state, $length, $deadline, $characters, $operation) {
+    return XPerl::Task::_step_task(\&XPerl::Async::IO::Worker::_read_step, {
+        state => $state, length => $length, deadline => $deadline,
+        characters => $characters, operation => $operation,
+        progress => 0, wait_error => \&_step_wait_error,
+    });
+}
+
+sub _step_wait_error ($op, $error) {
+    return _wait_error($error, $op->{operation}, $op->{progress});
+}
+
+# The steps themselves are in XPerl::Async::IO::Worker. They call these
+# helpers for the uncommon cases, so the checks and exceptions are those
+# of the async subs.
+sub _step_claim ($task, $direction) {
+    my $state = $task->{op}{state};
+    _claim($state, $direction, $task->{op}{operation});
+    $state->{$direction} = $task;
+    weaken($state->{$direction});
+}
+
+sub _step_invalid_wait ($operation, $progress) {
+    die _error($operation, 'Invalid PerlIO wait dependency', 0, $progress);
+}
+
+sub _step_closed_error ($op, $progress) {
+    return _error($op->{operation}, 'The handle was closed or replaced', 0, $progress);
+}
+
+sub _step_failure ($operation, $status, $errno, $progress) {
+    _perlio_failure({status => $status, error => $errno}, $operation, $progress);
+    die _error($operation, 'Invalid PerlIO result', 0, $progress);
+}
+
+sub _step_os_error ($operation, $errno, $progress) {
+    die _os_error($operation, $errno, $progress);
+}
+
+sub _step_timeout ($operation, $progress) {
+    die _timeout_error($operation, $progress);
 }
 
 async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0, $operation = 'read') {
@@ -729,8 +794,10 @@ sub _write_request ($handle, $bytes, $timeout, $all, $characters, $operation = '
     else {
         $bytes = _bytes($bytes);
     }
-    return _write($state, $bytes, _deadline($timeout, \$probe),
-        $all, $probe, $perlio, $text, $operation);
+    my $deadline = _deadline($timeout, \$probe);
+    return _write_task($state, $bytes, $deadline, $all, $probe, $text, $operation)
+        if $perlio && _steppable($state);
+    return _write($state, $bytes, $deadline, $all, $probe, $perlio, $text, $operation);
 }
 
 sub _perlio_call ($operation, $progress, $attempt) {
@@ -834,7 +901,7 @@ sub _check_close ($state) {
 async sub _close_async ($state, $deadline) {
     _check($state, 'close');
     die _error('close', 'An I/O operation is active')
-        if $state->{reader} || $state->{writer} || $state->{closing};
+        if _active($state) || $state->{closing};
     _check_close($state);
     $state->{closing} = $state->{reader} = $state->{writer} = 1;
     defer {
@@ -951,6 +1018,17 @@ sub _write_once ($state, $bytes, $offset, $operation = 'write') {
         return ($count, defined $count ? 0 : _errno());
     }
     return ($count, defined $count ? 0 : _errno());
+}
+
+my %_print_result = (print => 1, printf => 1, say => 1);
+
+sub _write_task ($state, $bytes, $deadline, $all, $probe, $text, $operation) {
+    return XPerl::Task::_step_task(\&XPerl::Async::IO::Worker::_write_step, {
+        state => $state, bytes => $bytes, deadline => $deadline,
+        all => $all, probe => $probe, text => $text, operation => $operation,
+        offset => 0, progress => 0, remaining => _WRITE_BURST, burst => _WRITE_BURST,
+        print_result => $_print_result{$operation}, wait_error => \&_step_wait_error,
+    });
 }
 
 async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0, $operation = 'write') {
