@@ -474,8 +474,18 @@ watch storage is freed by its native close callback.
 
 The public driver has a separate cost: `_poll_io` validates every active
 Perl handle to detect `CORE::close` and descriptor replacement. This remains
-a scan of active operations. Native lookup improvements do not remove it
-or establish high-connection scalability for the complete public driver.
+a scan of active operations, but since 2026-12-03 it runs only after the
+interpreter has closed or replaced a descriptor (`PL_fd_generation`), or
+once a second as a fallback. In a threaded DEBUGGING build, a yielding task
+beside 10,000 parked socket reads went from about 505 to 28 microseconds
+per turn (15 with none parked). A server that closes connections
+constantly still sweeps at most every 64 dispatches, as before.
+
+Pending timers are not a comparable cost. A pipe ping-pong between two
+tasks took about 1.07 ms per round trip with no timers and 1.23 ms with
+10,000 pending 60-second timers in the same build. Every wait in that
+loop was a zero-timeout `epoll_pwait`, so the round-trip cost is
+interpreter work, not sleeping.
 
 On 2026-11-29, `Porting/async-readiness-bench.pl` compared the native backend
 before and after indexing, using independent Unix stream socketpairs.
