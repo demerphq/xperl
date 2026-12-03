@@ -350,12 +350,143 @@ worker_still_verified(pTHX_ HV *state)
 #endif
 }
 
+/* What a stream check established about a handle's descriptor. The facts
+ * live in magic on the IO, so they outlast the handle state of a single
+ * operation and are freed with the handle. They stay valid while the
+ * core's descriptor generation is unchanged, until the same deadline that
+ * limits a live state's check. */
+typedef struct {
+    U32 generation;
+    NV until;
+    IV fd;
+    UV device;
+    UV inode;
+    bool socket;
+} worker_identity;
+
+static MGVTBL worker_identity_magic;
+
+static IO *
+worker_handle_io(pTHX_ SV *handle)
+{
+    SV *target;
+    if (!SvROK(handle))
+        return NULL;
+    target = SvRV(handle);
+    if (SvTYPE(target) == SVt_PVGV)
+        return isGV_with_GP(target) ? GvIOp((GV *)target) : NULL;
+    return SvTYPE(target) == SVt_PVIO ? (IO *)target : NULL;
+}
+
+static worker_identity *
+worker_identity_find(pTHX_ IO *io)
+{
+    MAGIC *magic = io && SvMAGICAL(io)
+        ? mg_findext((SV *)io, PERL_MAGIC_ext, &worker_identity_magic) : NULL;
+    return magic ? (worker_identity *)magic->mg_ptr : NULL;
+}
+
 static bool
 worker_step_plain(pTHX_ HV *state)
 {
     return !SvTRUE(WS_FETCH(state, "closing")) && !SvTRUE(WS_FETCH(state, "closed"))
         && !SvTRUE(WS_FETCH(state, "tls")) && !SvTRUE(WS_FETCH(state, "file"))
         && worker_still_verified(aTHX_ state);
+}
+
+/* Returns the handle state for a stream handle whose identity check still
+ * holds, building one from the recorded facts when no operation holds a
+ * state. It returns NULL when any check fails, and _state then decides with
+ * its full check and reports any error. */
+static SV *
+worker_known_state(pTHX_ SV *handle)
+{
+#if defined(USE_PERLIO) && !defined(PERL_IMPLICIT_SYS) && defined(F_GETFL) \
+    && defined(F_SETFL) && defined(O_NONBLOCK)
+    IO *io;
+    worker_identity *facts;
+    PerlIO *input, *output, *stream;
+    HV *handles, *state;
+    HE *entry;
+    SV *key, *ref, *weak;
+    NV now = 0;
+    int flags;
+
+    if (sv_isobject(handle) && sv_derived_from(handle, "IO::Socket::SSL"))
+        return NULL;
+    io = worker_handle_io(aTHX_ handle);
+    facts = worker_identity_find(aTHX_ io);
+    if (!facts || (SvRMAGICAL(io) && mg_find((SV *)io, PERL_MAGIC_tiedscalar)))
+        return NULL;
+    input = IoIFP(io);
+    output = IoOFP(io);
+    stream = input ? input : output;
+    if (!stream)
+        return NULL;
+
+    /* Confirm the descriptor is the one checked before touching it. A live
+     * state carries its own check, which _check repeats on each attempt. */
+    handles = get_hv("XPerl::Async::IO::handles", 0);
+    if (!handles)
+        return NULL;
+    key = sv_2mortal(newSVuv(PTR2UV(io)));
+    entry = hv_fetch_ent(handles, key, 0, 0);
+    state = entry && SvROK(HeVAL(entry)) ? MUTABLE_HV(SvRV(HeVAL(entry))) : NULL;
+    if (state) {
+        if (!worker_step_plain(aTHX_ state))
+            return NULL;
+    }
+    else {
+        if (facts->generation != PL_fd_generation || PerlIO_fileno(stream) != facts->fd)
+            return NULL;
+        now = SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL));
+        if (!(now < facts->until))
+            return NULL;
+    }
+
+    /* The mode belongs to the connection, and user code can make it
+     * blocking again without changing the descriptor. Set nonblocking mode
+     * as _state does for a new state, before the layer check requires it. */
+    flags = fcntl((int)facts->fd, F_GETFL);
+    if (flags < 0)
+        return NULL;
+    if (!(flags & O_NONBLOCK) && fcntl((int)facts->fd, F_SETFL, flags | O_NONBLOCK) < 0)
+        return NULL;
+
+    /* The layers can change without a descriptor change, so check them on
+     * every operation, as _check_layers does. */
+    if ((input && !PerlIO_nbio_capabilities(input))
+            || (output && output != input && !PerlIO_nbio_capabilities(output)))
+        return NULL;
+    if (state)
+        return sv_2mortal(newRV_inc(MUTABLE_SV(state)));
+
+    /* The layout matches the state _state builds for a socket or pipe. */
+    state = newHV();
+    WS_STORE(state, "key", newSVsv(key));
+    WS_STORE(state, "handle", newSVsv(handle));
+    WS_STORE(state, "fd", newSViv(facts->fd));
+    WS_STORE(state, "device", newSVuv(facts->device));
+    WS_STORE(state, "inode", newSVuv(facts->inode));
+    WS_STORE(state, "socket", newSViv(facts->socket ? 1 : 0));
+    WS_STORE(state, "file", newSV(0));
+    WS_STORE(state, "notification_fd", newSV(0));
+    WS_STORE(state, "verified", newSVuv(PL_fd_generation));
+    WS_STORE(state, "verified_until", newSVnv(now + 1));
+    facts->until = now + 1;
+    ref = sv_2mortal(newRV_noinc(MUTABLE_SV(state)));
+    sv_bless(ref, gv_stashpvs("XPerl::Async::IO::HandleState", GV_ADD));
+
+    /* The registry holds states weakly, so the state still ends with the
+     * operations that use it. */
+    weak = newSVsv(ref);
+    sv_rvweaken(weak);
+    (void)hv_store_ent(handles, key, weak, 0);
+    return ref;
+#else
+    PERL_UNUSED_ARG(handle);
+    return NULL;
+#endif
 }
 
 static void
@@ -533,6 +664,47 @@ _perlio_supported(SV *handle)
     PERL_UNUSED_ARG(handle);
     RETVAL = FALSE;
 #endif
+  OUTPUT:
+    RETVAL
+
+void
+_remember_identity(SV *handle, IV fd, UV device, UV inode, bool socket, NV until)
+  CODE:
+#ifdef PERL_IMPLICIT_SYS
+    PERL_UNUSED_ARG(handle);
+    PERL_UNUSED_ARG(fd);
+    PERL_UNUSED_ARG(device);
+    PERL_UNUSED_ARG(inode);
+    PERL_UNUSED_ARG(socket);
+    PERL_UNUSED_ARG(until);
+#else
+    IO *io = worker_handle_io(aTHX_ handle);
+    worker_identity facts;
+    worker_identity *stored;
+    if (!io)
+        XSRETURN_EMPTY;
+    facts.generation = PL_fd_generation;
+    facts.until = until;
+    facts.fd = fd;
+    facts.device = device;
+    facts.inode = inode;
+    facts.socket = socket;
+    stored = worker_identity_find(aTHX_ io);
+    /* The magic owns a copy of the structure and frees it with the IO. */
+    if (stored)
+        Copy(&facts, stored, 1, worker_identity);
+    else
+        (void)sv_magicext((SV *)io, NULL, PERL_MAGIC_ext, &worker_identity_magic,
+            (const char *)&facts, sizeof(facts));
+#endif
+
+SV *
+_known_state(SV *handle)
+  CODE:
+    RETVAL = worker_known_state(aTHX_ handle);
+    if (!RETVAL)
+        XSRETURN_UNDEF;
+    SvREFCNT_inc_simple_void_NN(RETVAL);
   OUTPUT:
     RETVAL
 

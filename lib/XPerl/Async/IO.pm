@@ -17,7 +17,9 @@ use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
 our $VERSION = '0.12';
-my %handles;
+# Handle states by IO address, held weakly. The worker extension looks a
+# state up here when an operation reuses a checked handle.
+our %handles;
 my %output_formatters;
 my $signal_guard;
 my $native_perlio;
@@ -330,11 +332,16 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
 # least once a second. Platforms whose core cannot count changes always
 # check. Only stream checks are recorded, so a datagram socket never
 # passes for a stream.
+# The worker extension keeps the facts on the IO, so a later operation can
+# reuse them after this state has gone. See _known_state in Worker.xs.
 sub _verified ($state) {
     my $generation = XPerl::Task::_fd_generation();
     return unless defined $generation;
     $state->{verified} = $generation;
     $state->{verified_until} = XPerl::Task::_now() + 1;
+    XPerl::Async::IO::Worker::_remember_identity($state->{handle},
+        @$state{qw(fd device inode)}, $state->{socket} ? 1 : 0, $state->{verified_until})
+        if !$state->{file} && _perlio_available();
 }
 
 sub _verified_state ($handle, $type) {
@@ -611,10 +618,13 @@ sub _text_mode ($handle, $output) {
 sub _read_request ($handle, $length, $timeout, $characters, $operation = 'read') {
     die _error('read', 'The length must be a nonnegative integer')
         unless defined $length && $length =~ /\A[0-9]+\z/ && $length <= 0x7fffffff;
-    return _memory_read($handle, 0 + $length, $characters, $operation)
-        if _memory_handle($handle);
     my $perlio = _perlio_available();
-    my $state = _state($handle, SOCK_STREAM, $perlio);
+    my $state = $perlio ? XPerl::Async::IO::Worker::_known_state($handle) : undef;
+    $state //= do {
+        return _memory_read($handle, 0 + $length, $characters, $operation)
+            if _memory_handle($handle);
+        _state($handle, SOCK_STREAM, $perlio);
+    };
     return _read_task($state, 0 + $length, _deadline($timeout), $characters, $operation)
         if $perlio && _steppable($state);
     return _read($state, 0 + $length, _deadline($timeout), $perlio,
@@ -779,11 +789,14 @@ sub _print_request ($handle, $values, $timeout, $operation, $hints, $warning_bit
 }
 
 sub _write_request ($handle, $bytes, $timeout, $all, $characters, $operation = 'write') {
-    return _memory_write($handle, $bytes, $characters, $operation)
-        if _memory_handle($handle);
     my $probe = 0;
     my $perlio = _perlio_available();
-    my $state = _state($handle, SOCK_STREAM, $perlio);
+    my $state = $perlio ? XPerl::Async::IO::Worker::_known_state($handle) : undef;
+    $state //= do {
+        return _memory_write($handle, $bytes, $characters, $operation)
+            if _memory_handle($handle);
+        _state($handle, SOCK_STREAM, $perlio);
+    };
     my $text = $characters && $perlio && _text_mode($handle, 1);
     if ($text) {
         die _error('write', 'The payload must be a defined string')
