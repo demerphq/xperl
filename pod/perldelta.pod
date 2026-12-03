@@ -1304,6 +1304,11 @@ after cancellation. Handles cannot be duplicated or transferred between
 interpreters. Each live file owns a worker thread and notification pipe.
 See L<XPerl::Async::IO> for limits.
 
+C<XPerl::Async::IO> methods accept handles opened on a scalar and complete
+them at once with the result of the corresponding builtin, so async IO code
+can be tested with in-memory handles. Async C<open> names a C<:stdio> or
+C<:scalar> layer it cannot use instead of reporting a bare system error.
+
 C<XPerl::Async::IO> adds C<finish> and C<close> tasks. A timed-out or
 cancelled output wait leaves the descriptor open for resumption.
 Starting finalization prevents new native
