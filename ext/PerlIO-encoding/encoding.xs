@@ -1034,8 +1034,8 @@ BOOT:
         CV *encode = get_cv("Encode::utf8::encode", 0);
         CV *decode = get_cv("Encode::utf8::decode", 0);
         if (encode && decode && CvISXSUB(encode) && CvISXSUB(decode)) {
-            SV *original_encode = get_sv(OUR_NBIO_ENCODE, GV_ADD);
-            SV *original_decode = get_sv(OUR_NBIO_DECODE, GV_ADD);
+            SV *original_encode = get_sv(OUR_NBIO_ENCODE, GV_ADD | GV_ADDMULTI);
+            SV *original_decode = get_sv(OUR_NBIO_DECODE, GV_ADD | GV_ADDMULTI);
             if (!SvOK(original_encode)) {
                 sv_setsv(original_encode, sv_2mortal(newRV_inc((SV *)encode)));
                 SvREADONLY_on(original_encode);
