@@ -12,6 +12,7 @@ our $VERSION = '0.01';
 our $SCHEDULER;
 our $REGISTRATION_OWNER;
 our $SIGNAL_HOLD;    # this execution's signal hold count, set up by the core
+my %OWNED;           # owned tasks, held weakly: see _owner_settle_due
 
 sub _with_registration_owner ($owned, $factory) {
     local $REGISTRATION_OWNER = $owned;
@@ -46,6 +47,30 @@ sub _bind_owner ($task, $owner) {
     weaken($task->{owner} = $owner);
     _owner_track($owner, $task);
     _fiber_owner($task->{fiber}, $owner) if $task->{fiber};
+    weaken($OWNED{refaddr($task)} = $task);
+}
+
+# Owned tasks, held weakly. At each suspension an execution weakens the
+# references to its owner that only it holds. One that other code also
+# held, through a closure handed to a caller for example, stays strong.
+# If the other code lets go while the task waits, the owner would live
+# until the task resumes, which for an idle connection may be never. The
+# driver checks for that once a second while it is idle, and before it
+# reports that nothing can run.
+sub _owner_settle_due ($force = 0) {
+    return unless %OWNED;
+    my $now = _now();
+    return if !$force && defined $SCHEDULER->{owner_settle_after}
+        && $now < $SCHEDULER->{owner_settle_after};
+    $SCHEDULER->{owner_settle_after} = $now + 1;
+    for my $id (keys %OWNED) {
+        my $task = $OWNED{$id};
+        if (!defined $task || $task->{state} >= 2) {
+            delete $OWNED{$id};
+            next;
+        }
+        _owner_settle($task->{fiber}) if $task->{fiber};
+    }
 }
 
 # Called by the owner's free magic with its pending tasks. The owner is
@@ -1534,6 +1559,7 @@ sub _run ($root) {
                 my $delay = defined $next ? $next - _now() : undef;
                 $delay = 0 if defined $delay && $delay < 0;
                 if (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{io}} || _backend_pending()) {
+                    _owner_settle_due();
                     # A pending handler may publish a result: run it before deciding.
                     _dispatch_signals();
                     next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
@@ -1542,6 +1568,7 @@ sub _run ($root) {
                             || _io_sweep_due());
                 }
                 elsif (defined $delay && $delay > 0) {
+                    _owner_settle_due();
                     # A pending handler may publish a result: run it before deciding.
                     _dispatch_signals();
                     next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
@@ -1551,6 +1578,7 @@ sub _run ($root) {
                 }
             }
             elsif ($root->{state} < 2) {
+                _owner_settle_due(1);
                 # A pending handler may publish a result: run it before deciding.
                 _dispatch_signals();
                 next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
