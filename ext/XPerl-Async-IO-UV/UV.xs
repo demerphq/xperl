@@ -412,14 +412,14 @@ proof_get(pTHX)
     proof_service *service;
     proof_owner *owner;
     int error;
-    if (!proof_owned(aTHX)) croak("libuv backend belongs to another interpreter");
-    if (MY_CXT.closed) croak("libuv backend interpreter is shutting down");
+    if (!proof_owned(aTHX)) PERL_THROW_ERROR_ASYNC_LIBUV_INTERPRETER();
+    if (MY_CXT.closed) PERL_THROW_ERROR_ASYNC_LIBUV_EXITING();
     service = MY_CXT.service;
     if (service) {
-        if (service->pid != proof_getpid()) croak("libuv backend cannot be used after fork");
+        if (service->pid != proof_getpid()) PERL_THROW_ERROR_ASYNC_LIBUV_FORKED();
         if (!proof_thread_contains(service))
-            croak("libuv backend belongs to another OS thread");
-        if (service->closing) croak("libuv backend service is shutting down");
+            PERL_THROW_ERROR_ASYNC_LIBUV_THREAD();
+        if (service->closing) PERL_THROW_ERROR_ASYNC_LIBUV_SERVICE_CLOSING();
         return service;
     }
     error = pthread_once(&proof_thread_once, proof_thread_key_init);
@@ -1247,7 +1247,7 @@ _libuv_version()
 BOOT:
     pthread_once(&proof_pid_once, proof_pid_init);
     if (UV_VERSION_HEX != 0x013500 || uv_version() != UV_VERSION_HEX)
-        croak("libuv backend requires the pinned libuv 1.53.0 at build and runtime");
+        PERL_THROW_ERROR_ASYNC_LIBUV_VERSION();
     MY_CXT_INIT;
     MY_CXT.service = NULL;
     MY_CXT.next_id = 0;
@@ -1275,7 +1275,7 @@ _next_id()
   CODE:
     dMY_CXT;
     (void)proof_get(aTHX);
-    if (MY_CXT.next_id == UV_MAX) croak("libuv backend identity space exhausted");
+    if (MY_CXT.next_id == UV_MAX) PERL_THROW_ERROR_ASYNC_LIBUV_IDS_EXHAUSTED();
     RETVAL = ++MY_CXT.next_id;
   OUTPUT: RETVAL
 
@@ -1408,14 +1408,14 @@ _submit(id, stream_id, kind, value, budget = -1)
     uint64_t now = uv_hrtime();
     int error;
     const char *operation;
-    if (!(budget >= -1 && budget - budget == 0)) croak("Invalid libuv operation deadline");
-    if (kind != 1 && kind != 2 && kind != 3) croak("Unknown libuv backend operation");
+    if (!(budget >= -1 && budget - budget == 0)) PERL_THROW_ERROR_ASYNC_LIBUV_DEADLINE_INVALID();
+    if (kind != 1 && kind != 2 && kind != 3) PERL_THROW_ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN();
     operation = kind == 1 ? "read" : kind == 2 ? "write" : "shutdown";
     if (kind == 1) length = SvUV(value);
     else if (kind == 2) bytes = SvPVbyte(value, length);
     service = proof_get(aTHX);
     stream = proof_find_stream(aTHX_ service, stream_id, operation);
-    if (proof_find_request(service, id)) croak("Duplicate proof request");
+    if (proof_find_request(service, id)) PERL_THROW_ERROR_ASYNC_LIBUV_ID_DUPLICATE();
     if (service->request_count >= PROOF_REQUESTS)
         proof_limit_error(aTHX_ operation, "requests",
             PROOF_REQUESTS, service->request_count, 1);
@@ -1577,7 +1577,7 @@ _watch(id, fd, interest)
     int error, events = 0;
     if (fstat(fd, &identity))
         proof_system_error(aTHX_ "libuv watch identification", errno);
-    if (proof_find_interest(service, id)) croak("Duplicate libuv watch identity");
+    if (proof_find_interest(service, id)) PERL_THROW_ERROR_ASYNC_LIBUV_ID_DUPLICATE();
     if (!proof_reserve_indexes(service))
         proof_system_error(aTHX_ "libuv watch index allocation", ENOMEM);
     /* libuv requires one poll handle per socket. Each subscription keeps
@@ -1684,7 +1684,7 @@ _observe_write(id)
     size_t progress, index;
     if (!id) XSRETURN_UNDEF;
     if (request) {
-        if (request->kind != 2) croak("Observation requires a write request");
+        if (request->kind != 2) PERL_THROW_ERROR_ASYNC_LIBUV_OBSERVE_KIND();
         known = request->done || (!request->submitted && request->released);
         status = request->status;
         submitted = request->submitted;
@@ -1727,7 +1727,7 @@ _pump(seconds)
     NV seconds
   CODE:
     proof_service *service = proof_get(aTHX);
-    if (!(seconds >= 0 && seconds <= 0.01)) croak("Proof requested wait must be at most 10ms");
+    if (!(seconds >= 0 && seconds <= 0.01)) PERL_THROW_ERROR_ASYNC_LIBUV_PUMP_WAIT();
     if (seconds > 0) {
         uint64_t milliseconds = (uint64_t)(seconds * 1000 + 0.999999);
         uv_timer_start(&service->timer, proof_timer, milliseconds, 0);
@@ -1766,11 +1766,11 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
     int milliseconds, native_timeout, result, mask_error, changed = 0;
     SV *scheduler;
     if (!(seconds == -1 || (seconds >= 0 && seconds <= NV_MAX)))
-        croak("Invalid libuv event wait duration");
+        PERL_THROW_ERROR_ASYNC_LIBUV_WAIT_INVALID();
     if (until >= 0) {
         struct timespec now;
         NV remaining;
-        if (clock_gettime(CLOCK_MONOTONIC, &now)) croak("Cannot read the event clock");
+        if (clock_gettime(CLOCK_MONOTONIC, &now)) PERL_THROW_ERROR_ASYNC_CLOCK_UNAVAILABLE();
         remaining = until - ((NV)now.tv_sec + now.tv_nsec / 1000000000.0);
         if (remaining < 0) remaining = 0;
         if (seconds < 0 || remaining < seconds) seconds = remaining;
@@ -1925,10 +1925,10 @@ _reset()
   CODE:
     dMY_CXT;
     SV *running = get_sv("XPerl::Task::SCHEDULER", 0);
-    if (running && SvOK(running)) croak("Cannot reset libuv backend during a run");
+    if (running && SvOK(running)) PERL_THROW_ERROR_ASYNC_LIBUV_RESET_RUNNING();
     proof_service *service = proof_get(aTHX);
     int error = proof_quiesce(service);
-    if (error) croak("libuv backend loop remains busy: %s", uv_strerror(error));
+    if (error) PERL_THROW_ERROR_ASYNC_LIBUV_BUSY(uv_strerror(error));
     proof_thread_detach(service);
     MY_CXT.service = NULL;
     proof_release_reference(service);
