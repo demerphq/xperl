@@ -235,6 +235,7 @@ write_buildcustomize.pl			Generate lib/buildcustomize.pl
 XPERL-MISSION.md			Mission and contribution principles for AI Perl
 xperl_catalog.inc			Native module diagnostic catalog support
 xperl_exception.inc			Built-in structured exception and diagnostic methods
+xperl_task_core.h			Private task scheduler core
 xperl_task_publish.h			Private task result publication helpers
 XSUB.h					Include file for extension subroutines
 zaphod32_hash.h				Zaphod32 hash code (32 bit fast hash function)

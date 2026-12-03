@@ -564,6 +564,12 @@ count changes, or once a second to catch C code that bypasses it.
 
 =item *
 
+Awaiting an async task costs about half as much. The scheduler's
+bookkeeping for registering, waiting on, finishing and waking tasks is now
+done in C rather than Perl.
+
+=item *
+
 Case-insensitive literal alternatives such as C<foo|bar|a_word|_qux> can
 compile into a single trie again.  Characters that do not participate in
 Unicode case folding can join neighboring folded literals after the
