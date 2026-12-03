@@ -4340,6 +4340,7 @@ PerlIOStdio_close(pTHX_ PerlIO *f)
         } else {
             SAVE_ERRNO;   /* This is here only to silence compiler warnings */
         }
+        PL_fd_generation++;     /* fclose() bypasses PerlLIO_close() */
         result = PerlSIO_fclose(stdio);
         /* We treat error from stdio as success if we invalidated
            errno may NOT be expected EBADF
