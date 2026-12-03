@@ -449,11 +449,19 @@ worker_fetch(pTHX_ HV *hv, SV *key)
     return entry ? HeVAL(entry) : &PL_sv_undef;
 }
 
-/* Calls a Perl sub in scalar context with up to four arguments. */
+/* Calls a Perl sub in scalar context with up to four arguments. Most of
+ * the subs called here are the core's XSUBs, such as the clock and task
+ * registration, and call_sv costs several times what they do. An XSUB is
+ * called directly, as pp_entersub would call it, under a scalar-context
+ * op as call_sv provides, and the last value it returns is the result.
+ * Calls still go through the GV, so a replacement sub takes effect. */
 static SV *
 worker_call(pTHX_ worker_gv_index name, SV *a, SV *b, SV *c, SV *d)
 {
     dSP;
+    GV * const gv = worker_gv(aTHX_ name);
+    CV * const cv = GvCV(gv);
+    const SSize_t base = SP - PL_stack_base;
     SV *result;
     I32 count;
     PUSHMARK(SP);
@@ -462,7 +470,21 @@ worker_call(pTHX_ worker_gv_index name, SV *a, SV *b, SV *c, SV *d)
     if (c) XPUSHs(c);
     if (d) XPUSHs(d);
     PUTBACK;
-    count = call_sv(MUTABLE_SV(worker_gv(aTHX_ name)), G_SCALAR);
+    if (cv && CvISXSUB(cv)) {
+        OP * const caller_op = PL_op;
+        OP scalar_op;
+        Zero(&scalar_op, 1, OP);
+        scalar_op.op_flags = OPf_WANT_SCALAR;
+        PL_op = &scalar_op;
+        CvXSUB(cv)(aTHX_ cv);
+        PL_op = caller_op;
+        SPAGAIN;
+        result = SP - PL_stack_base > base ? *SP : &PL_sv_undef;
+        SP = PL_stack_base + base;
+        PUTBACK;
+        return result;
+    }
+    count = call_sv(MUTABLE_SV(gv), G_SCALAR);
     SPAGAIN;
     result = count ? POPs : &PL_sv_undef;
     PUTBACK;
