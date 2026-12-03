@@ -382,7 +382,8 @@ sub _sleep ($seconds) {
 }
 
 sub state ($self) {
-    my $waiting = defined $self->{dependency};
+    # A parked step task waits on readiness rather than another task.
+    my $waiting = defined $self->{dependency} || ($self->{step} && $self->{io});
     my $state = $self->{state};
     return $waiting ? 'waiting' : 'pending' if $state < 2;
     return (qw(pending waiting completed failed))[$state];
@@ -505,7 +506,7 @@ sub _enqueue_pp ($task) {
             }
             1;
         };
-        _finish($task, 3, ${^ERROR_OBJ} // $@, 'rejected') unless $ok;
+        _finish($task, 3, _io_error($task, ${^ERROR_OBJ} // $@), 'rejected') unless $ok;
         return;
     }
     if (exists $task->{deadline}) {
@@ -1171,7 +1172,10 @@ sub _poll_timers_pp () {
 # most waits never need it and building one costs more than the wait.
 sub _io_closed_error ($io) {
     my $error = $io->{closed_error};
-    return ref $error eq 'CODE' ? $error->() : $error;
+    return $error->() if ref $error eq 'CODE';
+    # A step task gives the builder and its arguments, saving a closure.
+    return $error->[0]->(@$error[1 .. $#$error]) if ref $error eq 'ARRAY';
+    return $error;
 }
 
 sub _io_wait ($handle, $interest, $deadline, $closed_error, $timeout_error) {
@@ -1185,6 +1189,43 @@ sub _io_wait ($handle, $interest, $deadline, $closed_error, $timeout_error) {
     }, __PACKAGE__;
     $task->{deadline} = $deadline if defined $deadline;
     return _register($task);
+}
+
+# A step task runs an operation without a fiber. The driver calls the step
+# with the task each time it runs. The step returns (0, $value) to finish,
+# (1) after it has set the task's io field to park on readiness, or (2) to
+# give other tasks a turn. When the readiness arrives the driver queues the
+# task to run its step again. Like an async sub, the task does nothing
+# until the driver first runs it.
+sub _step_task ($step, $operation) {
+    return _register(bless {state => 0, waiters => [], step => $step, op => $operation}, __PACKAGE__);
+}
+
+# A readiness failure belongs to the operation a step task runs, as it
+# does when an async sub waits on a separate readiness task.
+sub _io_error ($task, $error) {
+    my $op = $task->{step} && $task->{op};
+    return $op && $op->{wait_error} ? $op->{wait_error}->($op, $error) : $error;
+}
+
+sub _io_rearm ($task) {
+    my $token = delete $task->{token};
+    delete $SCHEDULER->{io}{$token};
+    delete $task->{io};
+    # The deadline bounds the wait. Readiness ends that wait, as it settled
+    # a separate readiness task, and parking again restores the deadline.
+    delete $SCHEDULER->{timers}{refaddr($task)};
+    delete $task->{deadline};
+    delete $task->{timeout_error};
+    local $@;
+    local ${^ERROR_OBJ};
+    my $retired = eval { $SCHEDULER->{backend}->release($token, 'delivered'); 1 };
+    unless ($retired) {
+        $SCHEDULER->{interrupted_io}{$token} = $task;
+        _finish($task, 3, ${^ERROR_OBJ} // $@);
+        return;
+    }
+    _queue_runnable($task);
 }
 
 # A completion backend does the operation itself. It can finish this task
@@ -1291,7 +1332,7 @@ sub _deliver_io_slice ($batch, $frame) {
         }
         elsif ($kind eq 'error') {
             $frame->{settling} = 1;
-            _finish($task, 3, $value, 'delivered');
+            _finish($task, 3, _io_error($task, $value), 'delivered');
         }
         elsif (!$io && $kind eq 'publish') {
             # The provider can commit reserved input only while publishing
@@ -1308,6 +1349,10 @@ sub _deliver_io_slice ($batch, $frame) {
                 $frame->{settling} = 1;
                 _finish($task, 3, $error);
             }
+        }
+        elsif ($io && $kind eq 'ready' && $task->{step}) {
+            $frame->{settling} = 1;
+            _io_rearm($task);
         }
         elsif (($io && $kind eq 'ready') || (!$io && $kind eq 'done')) {
             $frame->{settling} = 1;
