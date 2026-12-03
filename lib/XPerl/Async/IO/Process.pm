@@ -175,9 +175,20 @@ The provider owns the direct child, not its descendants. Descendants can
 keep inherited output streams open after that child exits; use a timeout
 when running a program with that behavior. This interface does not create
 process groups, manage terminal sessions or offer interactive streams.
-Do not independently reap owned children or ignore C<SIGCHLD>. Awaiting
-the capture task borrows its outcome; explicitly cancelling that task
-terminates the operation.
+Awaiting the capture task borrows its outcome; explicitly cancelling that
+task terminates the operation.
+
+Owned children are invisible to the program's own child handling. C<wait>
+and C<waitpid(-1, ...)> never return them, they raise no C<SIGCHLD>, and
+setting C<$SIG{CHLD}> to C<'IGNORE'> does not discard their status. Code
+that reaps its own children, including a C<SIGCHLD> handler that loops on
+C<waitpid(-1, WNOHANG)>, can therefore run alongside captures. To achieve
+this, each program runs under a small supervisor process that collects its
+exit status and dies with it, so process listings show one extra process
+per capture. This needs the Linux C<clone3> system call, available since
+kernel 5.3. Where the kernel or a sandbox refuses it,
+children are started with C<fork>, and the program must then neither reap
+them itself nor ignore C<SIGCHLD>, or their captures do not complete.
 
 The interpreter's native service admits at most 16 captures and reserves
 at most 64 MiB for their input and output buffers. Exhausting either budget
