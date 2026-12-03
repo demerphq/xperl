@@ -195,39 +195,64 @@ for my $layers (':raw', ':encoding(UTF-8)', ':crlf:encoding(UTF-8)') {
     CORE::close($_) or die $! for @fill;
 }
 
-for my $layers (':raw', ':crlf:encoding(UTF-8)') {
-    require Time::HiRes;
+# An interrupted record read keeps its unreturned prefix in the record
+# layer. Consuming part of it in another record mode or through ordinary
+# reads must still give the cookie synchronous IO reports at the same
+# point, including through newline translation and decoding.
+my %endings = (
+    lf    => join('', map { "line $_ caf\x{e9}\n" } 1 .. 2000),
+    crlf  => join('', map { "line $_ caf\x{e9}\r\n" } 1 .. 2000),
+    mixed => join('', map { "line $_ caf\x{e9}" . ($_ % 3 ? "\r\n" : "\n") } 1 .. 2000),
+);
+for my $ending (sort keys %endings) {
     my $path = tempfile();
-    CORE::open(my $seed, ">$layers", $path) or die $!;
-    CORE::print {$seed} "one\ntwo\n" or die $!;
+    CORE::open(my $seed, '>:raw:encoding(UTF-8)', $path) or die $!;
+    CORE::print {$seed} $endings{$ending} or die $!;
     CORE::close($seed) or die $!;
-    my $reader = run(XPerl::Async::IO->open("<$layers", $path, 5));
-    my $until = Time::HiRes::time() + 5;
-    my $result;
-    my $chunks = $layers eq ':raw' ? 1 : 2;
-    do {
-        die 'record prefix did not arrive' if Time::HiRes::time() > $until;
-        $result = XPerl::Async::IO::Worker::_perlio_record($reader, 3, '');
-        die 'record prefix failed' if $result->{status} < 0;
-        Time::HiRes::sleep(.001) if $result->{status} == XPerl::Async::IO::_NBIO_WAIT();
-        --$chunks if $result->{status} == NBIO_PROGRESS;
-    } while ($chunks);
-    ok(!exists($result->{data}), "$layers an unfinished slurp retains its prefix");
-    is(run(XPerl::Async::IO->tell($reader, 5)), 0, "$layers retained input has its original cookie");
-    is(run(XPerl::Async::IO->readline($reader, 5)), "one\n", "$layers change record mode after interrupted collection");
-    if ($layers eq ':raw') {
-        is(run(XPerl::Async::IO->tell($reader, 5)), 4, 'partial raw prefix consumption advances its cookie');
-        CORE::read($reader, my $byte, 1) == 1 or die $!;
-        is($byte, 't', 'ordinary IO consumes the same prefix');
-        is(run(XPerl::Async::IO->tell($reader, 5)), 5, 'ordinary raw prefix consumption advances its cookie');
+    for my $layers (':raw', ':crlf', ':encoding(UTF-8)', ':crlf:encoding(UTF-8)') {
+        require Time::HiRes;
+        my $name = "$ending $layers";
+        my $reader = run(XPerl::Async::IO->open("<$layers", $path, 5));
+        CORE::open(my $control, "<$layers", $path) or die $!;
+        my $until = Time::HiRes::time() + 5;
+        my ($result, $chunks) = (undef, 2);
+        do {
+            die 'record prefix did not arrive' if Time::HiRes::time() > $until;
+            $result = XPerl::Async::IO::Worker::_perlio_record($reader, 3, '');
+            die 'record prefix failed' if $result->{status} < 0;
+            Time::HiRes::sleep(.001) if $result->{status} == XPerl::Async::IO::_NBIO_WAIT();
+            --$chunks if $result->{status} == NBIO_PROGRESS;
+        } while ($chunks && !exists $result->{data});
+        ok(!exists($result->{data}), "$name an unfinished slurp retains its prefix");
+        is(run(XPerl::Async::IO->tell($reader, 5)), CORE::tell($control),
+            "$name retained input has its original cookie");
+
+        my $line = <$control>;
+        is(run(XPerl::Async::IO->readline($reader, 5)), $line,
+            "$name a record in another mode comes from the prefix");
+        is(run(XPerl::Async::IO->tell($reader, 5)), CORE::tell($control),
+            "$name a partly consumed prefix reports the exact cookie");
+
+        CORE::read($control, my $want, 3);
+        CORE::read($reader, my $got, 3) == 3 or die $!;
+        is($got, $want, "$name ordinary reads consume the same prefix");
+        is(run(XPerl::Async::IO->tell($reader, 5)), CORE::tell($control),
+            "$name ordinary reads keep the cookie exact");
+
+        my $cookie = CORE::tell($control);
+        $line = <$control>;
+        ok(run(XPerl::Async::IO->seek($reader, 0, SEEK_CUR, 5)),
+            "$name a relative seek inside the prefix succeeds");
+        is(run(XPerl::Async::IO->readline($reader, 5)), $line,
+            "$name a relative seek resumes at the same input");
+
+        ok(run(XPerl::Async::IO->seek($reader, $cookie, SEEK_SET, 5)),
+            "$name restore a cookie taken inside the prefix");
+        is(run(XPerl::Async::IO->readline($reader, 5)), $line,
+            "$name the restored cookie resumes at the same input");
+        run(XPerl::Async::IO->close($reader, 5));
+        CORE::close($control);
     }
-    else {
-        my $ok = eval { run(XPerl::Async::IO->tell($reader, 5)); 1 };
-        ok(!$ok, 'a partial translated prefix never reports a guessed external cookie');
-    }
-    run(XPerl::Async::IO->seek($reader, 0, SEEK_SET, 5));
-    is(run(XPerl::Async::IO->readline($reader, 5)), "one\n", "$layers an absolute saved cookie restores input");
-    run(XPerl::Async::IO->close($reader, 5));
 }
 
 SKIP: {

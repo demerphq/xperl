@@ -137,10 +137,11 @@ that descriptor before adoption and confirm the replacement remains open.
 
 Record collection stops at the record boundary in lower fast buffers.
 EOF inspection borrows those bytes without consuming them. Retained raw
-prefixes track logical position across partial reads. For transformed text,
-partial consumption of an interrupted prefix under a different mode can
-invalidate its external cookie. Tell and relative seek then fail until the
-prefix is drained. Absolute seek to a saved cookie remains supported.
+prefixes track logical position across partial reads. For transformed text the
+record layer records which newlines a CRLF layer translated, or checkpoints
+exact cookies at each refill when translation happens below the decoder
+(2026-12-03). Only a mixed-ending buffer whose raw bytes are gone has no
+cookie inside it.
 
 The generic guarded position API is committed as 0dd8b96ed3. A separate
 generic clone fix, 5cd186916d, allows a layer to decline interpreter cloning

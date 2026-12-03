@@ -1118,11 +1118,14 @@ reconciling codec buffers or append output may need to await a worker.
 Seek and tell own both IO directions until completion.
 
 An interrupted record read can retain an unreturned prefix in its layer.
-Tell reports its original position. If part of that prefix is subsequently
-consumed under a different record mode or through ordinary reads, translated
-text may no longer have an exact external-position cookie. Position queries
-and relative seeks then fail until the retained prefix is drained. An
-absolute seek to a saved cookie remains available.
+Tell and relative seeks stay exact while that prefix is consumed in another
+record mode or through ordinary reads, matching synchronous IO at the same
+point, including through C<:crlf> and UTF-8 decoding. One case remains: a
+prefix that mixes CRLF and LF line endings within one buffer of a
+C<:crlf:encoding(UTF-8)> stack, where the CRLF layer no longer holds those
+bytes. A position inside such a buffer has no known cookie, so tell and
+relative seeks fail until the prefix is drained. An absolute seek to a saved
+cookie always works.
 
 =item read($handle, $length, $timeout = undef)
 
