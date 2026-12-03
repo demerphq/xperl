@@ -5662,7 +5662,18 @@ PerlIOCrlf_unread(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
             }
             while (count > 0 && b->ptr > b->buf) {
                 const int ch = *--buf;
-                if (ch == '\n') {
+                if (ch == '\n' && b->ptr[-1] == NATIVE_0xa) {
+                    /* The bytes this newline was read from are still
+                     * buffered. Step back over them, a CRLF pair or a lone
+                     * LF, so that tell() stays exact. */
+                    if (b->ptr - 2 >= b->buf && b->ptr[-2] == NATIVE_0xd)
+                        b->ptr -= 2;
+                    else
+                        b->ptr--;
+                    unread++;
+                    count--;
+                }
+                else if (ch == '\n') {
                     if (b->ptr - 2 >= b->buf) {
                         *--(b->ptr) = NATIVE_0xa;
                         *--(b->ptr) = NATIVE_0xd;

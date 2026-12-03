@@ -18,7 +18,7 @@ my $crcr = uni_to_native("\x0d\x0d");
 my $ungetc_count = 8200;    # Somewhat over the likely buffer size
 
 {
-    plan(tests => 21 + 2 * $ungetc_count);
+    plan(tests => 25 + 2 * $ungetc_count);
     ok(open(FOO,">:crlf",$file));
     ok(print FOO 'a'.((('a' x 14).qq{\n}) x 2000) || close(FOO));
     ok(open(FOO,"<:crlf",$file));
@@ -59,6 +59,26 @@ my $ungetc_count = 8200;    # Somewhat over the likely buffer size
     }
 
     ok(close(FOO));
+
+    SKIP:
+    {
+        skip_if_miniperl("miniperl can't rely on loading IO::Handle", 4);
+        require IO::Handle;
+        # Unreading a newline must restore the bytes it was read from,
+        # whether a CRLF or a lone LF, or tell() reports the wrong offset.
+        open my $out, '>:raw', $file or die $!;
+        print {$out} "a\nb${crlf}c" or die $!;
+        close $out or die $!;
+        open my $in, '<:crlf', $file or die $!;
+        is(scalar <$in>, "a\n", 'read a line ending in a lone LF');
+        $in->ungetc(ord "\n");
+        is(tell($in), 1, 'unreading a lone LF steps back one byte');
+        <$in>;
+        is(scalar <$in>, "b\n", 'read a line ending in CRLF');
+        $in->ungetc(ord "\n");
+        is(tell($in), 3, 'unreading a translated CRLF steps back two bytes');
+        close $in;
+    }
 
     # binmode :crlf should not cumulate.
     # Try it first once and then twice so that even UNIXy boxes
