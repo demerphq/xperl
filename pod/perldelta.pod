@@ -1594,6 +1594,14 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+Unreading a newline into a C<:crlf> layer, as C<ungetc> and an
+C<:encoding> layer above it do, now restores the bytes it was read from.
+It previously always wrote back a CRLF pair, so after a lone LF C<tell>
+reported a position one byte too early. Files with mixed line endings read
+through C<:crlf:encoding(UTF-8)> were affected.
+
+=item *
+
 PerlIO buffering and encoding layers preserve pending output when a
 nonblocking write or flush encounters backpressure. Partial writes report
 the input already accepted, so retries do not duplicate it. Temporary
