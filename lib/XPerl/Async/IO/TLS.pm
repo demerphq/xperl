@@ -753,7 +753,7 @@ async sub _upgrade ($state, $options, $clock) {
     die XPerl::Async::IO::_error('TLS handshake', 'A connected stream socket is required')
         unless $state->{socket} && defined CORE::getpeername($state->{handle});
     die XPerl::Async::IO::_error('TLS handshake', 'A raw I/O operation is active')
-        if $state->{reader} || $state->{writer};
+        if XPerl::Async::IO::_active($state);
     $state->{tls} = $state->{reader} = $state->{writer} = 1;
     $state->{generation} = $state->{sent} = $state->{input} = 0;
     $state->{out} = '';

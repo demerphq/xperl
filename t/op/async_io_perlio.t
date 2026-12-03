@@ -81,7 +81,8 @@ SKIP: {
     my $root = async sub () {
         my $read = XPerl::Async::IO->read_bytes($local, 1, 2);
         await XPerl::Task->delay(0);
-        is($interests[0], 2, 'the read registers the actual output readiness dependency');
+        is($read->{io} ? $read->{io}{interest} : $interests[0], 2,
+            'the read registers the actual output readiness dependency');
         while (defined(sysread($peer, my $buffer, 16384))) { }
         syswrite($peer, 'r') == 1 or die $!;
         return await $read;
@@ -252,46 +253,51 @@ for my $ending ('timeout', 'cancel') {
     ok(!XPerl::Async::IO->close_now($writer), 'guarded close safely reports its retained flush failure');
 }
 
-{
+SKIP: {
     my ($reader, $writer) = endpoints();
     IO::Handle::blocking($_, 0) for ($reader, $writer);
+    # Give the pipe room for more than one writer turn, so the writer has to
+    # yield without a readiness wait. F_SETPIPE_SZ is 1031 on Linux.
+    my $room = $^O eq 'linux' ? fcntl($writer, 1031, 1 << 20) : undef;
+    skip 'requires a pipe with room for a whole writer turn', 4
+        unless $room && $room >= 1 << 20;
     my $payload = 'abcd' x (512 * 1024);
-    my ($received, $observed) = ('', undef);
-    my $write = \&XPerl::Async::IO::Worker::_perlio_write;
-    no warnings 'redefine';
-    # Drain each real native attempt here to keep the transport continuously
-    # writable. The public writer must yield without a readiness wait.
-    local *XPerl::Async::IO::Worker::_perlio_write = sub ($stream, $bytes, $offset) {
-        my $result = $write->($stream, $bytes, $offset);
-        while (1) {
+    my ($received, $first, $most) = ('', undef, 0);
+    my $root = async sub () {
+        my $writing = XPerl::Async::IO->write_all_bytes($writer, $payload);
+        # Drain between writer turns. Each drain sees what one turn wrote.
+        # The drain checks $! in its own sub: fetching it leaves cleanup in
+        # the current scope, which a yield cannot carry.
+        my $drain = sub () {
+            my $turn = 0;
             while (defined(my $count = sysread($reader, my $part, 65536))) {
                 die 'unexpected EOF' unless $count;
                 $received .= $part;
+                $turn += $count;
             }
             die $! unless $! == EAGAIN || $! == EWOULDBLOCK;
-            my $flush = XPerl::Async::IO::Worker::_perlio_flush($stream);
-            die 'unexpected native flush failure' if $flush->{status} < 0;
-            if ($flush->{status} == 3) {
-                while (defined(my $count = sysread($reader, my $part, 65536))) {
-                    die 'unexpected EOF' unless $count;
-                    $received .= $part;
-                }
-                last;
+            return $turn;
+        };
+        my $draining = (async sub () {
+            while ($writing->state ne 'completed' && $writing->state ne 'failed') {
+                my $turn = $drain->();
+                $first //= $turn if $turn;
+                $most = $turn if $turn > $most;
+                builtin::cede();
             }
-        }
-        return $result;
-    };
-    my $root = async sub () {
-        my $writing = XPerl::Async::IO->write_all_bytes($writer, $payload);
-        my $observer = (async sub () { $observed = length($received) })->();
+        })->();
         my $count = await $writing;
-        await $observer;
+        await $draining;
+        while (defined(my $count = sysread($reader, my $part, 65536)) ) {
+            last unless $count;
+            $received .= $part;
+        }
         return $count;
     };
     is(run($root->()), length($payload), 'a continuously writable native stream completes');
-    ok($observed > 0 && $observed < length($payload),
+    ok($first && $first < length($payload),
         'the native writer yields to other tasks before completing');
-    cmp_ok($observed, '<=', 8 * 65536, 'each native writer turn has bounded input progress');
+    cmp_ok($most, '<=', 8 * 65536, 'each native writer turn has bounded input progress');
     ok($received eq $payload, 'native fairness checkpoints preserve every byte');
     XPerl::Async::IO->close_now($_) for ($writer, $reader);
 }
