@@ -350,6 +350,7 @@
 # define PL_taint_warn                          (vTHX->Itaint_warn)
 # define PL_tainted                             (vTHX->Itainted)
 # define PL_tainting                            (vTHX->Itainting)
+# define PL_task_gvs                            (vTHX->Itask_gvs)
 # define PL_threadhook                          (vTHX->Ithreadhook)
 # define PL_tmps_floor                          (vTHX->Itmps_floor)
 # define PL_tmps_ix                             (vTHX->Itmps_ix)
