@@ -13,8 +13,13 @@ framework. Fix traps in the runtime rather than documenting them.
 2. Scaling: per-turn dispatch bounds. The `_poll_io` sweep now runs only
    after descriptor changes; timer scans measured cheap
    ([measurements](libuv-backend.md)). The per-turn CPU cost of a task
-   switch in DEBUGGING builds (about 0.5 ms per pipe hop) needs profiling
-   in an optimized build.
+   switch is the remaining cost: about 1 ms of CPU per pipe round trip in
+   a threaded DEBUGGING build. NYTProf (statements only; its sub profiler
+   cannot follow fiber switches) shows no hot spot, but ten task steps and
+   about 1,500 Perl statements per round trip: each operation is a public
+   task, an inner async sub and a readiness task. Speeding this up needs a
+   synchronous fast path that tries the syscall before building tasks, and
+   fewer layers. Measure an optimized build first.
 3. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 

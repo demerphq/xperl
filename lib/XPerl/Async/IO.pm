@@ -370,7 +370,7 @@ sub _claim ($state, $direction, $operation) {
 sub _wait ($state, $mask, $deadline, $operation, $transferred = 0) {
     _check($state, $operation, $transferred);
     my $wait = XPerl::Task::_io_wait($state->{handle}, $mask, $deadline,
-        _error($operation, 'The handle was closed or replaced', 0, $transferred),
+        sub () { _error($operation, 'The handle was closed or replaced', 0, $transferred) },
         defined $deadline ? _timeout_error($operation, $transferred) : undef);
     # Only this operation owns the readiness task. Generic task cancellation
     # cannot cancel dependencies, since other tasks may share a dependency.
