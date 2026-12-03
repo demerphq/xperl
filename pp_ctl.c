@@ -14996,6 +14996,8 @@ XS(Perl_XPerl_Exception_from_code)
         perl_diag_error_async_task_cancelled_idx,
         perl_diag_error_async_task_abandoned_idx,
         perl_diag_error_async_task_exception_required_idx,
+        perl_diag_error_async_task_circular_dependency_idx,
+        perl_diag_error_async_task_generator_yield_idx,
         perl_diag_error_async_deferred_list_context_idx,
         perl_diag_error_json_backend_option_idx,
         perl_diag_note_async_io_operation_idx

@@ -20084,6 +20084,27 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
+        "ERROR_ASYNC_CLOCK_UNAVAILABLE" => {
+          "number" => 2852,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_CLOCK_UNAVAILABLE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_CLOCK_UNAVAILABLE",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The monotonic clock is unavailable"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_DECLARATION_UNSUPPORTED" => {
           "number" => 2804,
           "severity" => "FATAL_ERROR",
@@ -20131,6 +20152,27 @@ $CONF = {
                 "type" => "ptr"
               }
             ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_DRIVER_NOT_RUNNING" => {
+          "number" => 2853,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_DRIVER_NOT_RUNNING",
+          "macro" => "PERL_THROW_ERROR_ASYNC_DRIVER_NOT_RUNNING",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The task driver is not running"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
@@ -21268,6 +21310,27 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Async::Cancelled"
         },
+        "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY" => {
+          "number" => 2854,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Circular task dependency"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_TASK_EXCEPTION_REQUIRED" => {
           "number" => 2820,
           "severity" => "FATAL_ERROR",
@@ -21292,6 +21355,27 @@ $CONF = {
                 "type" => "ptr"
               }
             ]
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_GENERATOR_YIELD" => {
+          "number" => 2855,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_GENERATOR_YIELD",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "An async task cannot yield generator values"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
@@ -23770,7 +23854,8 @@ $CONF = {
           "code" => "ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SUBROUTINE",
           "macro" => "PERL_THROW_ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SUBROUTINE",
           "source_files" => [
-            "pp_hot.c"
+            "pp_hot.c",
+            "xperl_task_core.h"
           ],
           "tags" => [
             "condition:missing_absent",
