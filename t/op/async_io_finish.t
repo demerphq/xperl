@@ -217,7 +217,7 @@ for my $fallback (Encode::FB_CROAK(), Encode::FB_QUIET()) {
 
 SKIP: {
     skip('requires socket support and SO_LINGER', 22)
-        unless $Config::Config{d_socket} && eval { Socket::SO_LINGER(); 1 };
+        unless $Config::Config{d_socket} && defined eval { Socket::SO_LINGER() };
     for my $deferred (0, 1) {
         my ($reader, $writer) = tcp_pair();
         my $close = XPerl::Async::IO->close($writer, 0) if $deferred;
