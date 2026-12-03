@@ -1195,6 +1195,8 @@ perl_destruct(pTHXx)
 
     SvREFCNT_dec(PL_modglobal);
     PL_modglobal = NULL;
+    SvREFCNT_dec(PL_task_gvs);
+    PL_task_gvs = NULL;
     SvREFCNT_dec(PL_preambleav);
     PL_preambleav = NULL;
     SvREFCNT_dec(PL_subname);
