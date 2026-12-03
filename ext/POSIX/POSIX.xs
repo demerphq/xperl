@@ -3080,9 +3080,9 @@ dup2(fd1, fd2)
                actually implemented the well known documented POSIX
                behaviour for a POSIX API.
                http://msdn.microsoft.com/en-us/library/8syseb29.aspx  */
-            RETVAL = dup2(fd1, fd2) == -1 ? -1 : fd2;
+            RETVAL = PerlLIO_dup2(fd1, fd2) == -1 ? -1 : fd2;
 #else
-            RETVAL = dup2(fd1, fd2);
+            RETVAL = PerlLIO_dup2(fd1, fd2);
 #endif
         } else {
             SETERRNO(EBADF,RMS_IFI);
@@ -3491,7 +3491,7 @@ tcdrain(fd)
 	dup = 2
     CODE:
 	if (fd >= 0) {
-	    RETVAL = ix == 1 ? close(fd)
+	    RETVAL = ix == 1 ? PerlLIO_close(fd)
 	      : (ix < 1 ? tcdrain(fd) : dup(fd));
 	} else {
 	    SETERRNO(EBADF,RMS_IFI);

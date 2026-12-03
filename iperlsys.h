@@ -752,9 +752,9 @@ struct IPerlLIOInfo
 #  else
 #    define PerlLIO_chsize(fd, size)    my_chsize((fd), (size))
 #  endif
-#  define PerlLIO_close(fd)             close((fd))
+#  define PerlLIO_close(fd)             (PL_fd_generation++, close((fd)))
 #  define PerlLIO_dup(fd)                       dup((fd))
-#  define PerlLIO_dup2(fd1, fd2)                dup2((fd1), (fd2))
+#  define PerlLIO_dup2(fd1, fd2)                (PL_fd_generation++, dup2((fd1), (fd2)))
 #  define PerlLIO_flock(fd, op)         FLOCK((fd), (op))
 #  define PerlLIO_fstat(fd, buf)                Fstat((fd), (buf))
 #  define PerlLIO_ioctl(fd, u, buf)     ioctl((fd), (u), (buf))
