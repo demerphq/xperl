@@ -504,7 +504,7 @@ sub _enqueue ($task) {
             return;
         }
         if ($task->{io} && !_io_valid($task->{io})) {
-            _finish($task, 3, $task->{io}{closed_error});
+            _finish($task, 3, _io_closed_error($task->{io}));
             return;
         }
         local $@;
@@ -1242,6 +1242,13 @@ sub _poll_timers () {
 
 # Readiness is a task producer, not a suspended Perl execution. The I/O
 # operation owns this private wait and cancels it when its scope unwinds.
+# The closed-handle exception may be given as a sub that builds it, since
+# most waits never need it and building one costs more than the wait.
+sub _io_closed_error ($io) {
+    my $error = $io->{closed_error};
+    return ref $error eq 'CODE' ? $error->() : $error;
+}
+
 sub _io_wait ($handle, $interest, $deadline, $closed_error, $timeout_error) {
     my @identity = stat($handle);
     my $task = bless {
@@ -1273,7 +1280,7 @@ sub _io_closed ($handle) {
     my @watching = values %{$SCHEDULER->{io}};
     for my $task (@watching) {
         my $io = $task->{io} or next;
-        _finish($task, 3, $io->{closed_error}) if refaddr($io->{handle}) == refaddr($handle);
+        _finish($task, 3, _io_closed_error($io)) if refaddr($io->{handle}) == refaddr($handle);
     }
 }
 
@@ -1355,7 +1362,7 @@ sub _deliver_io_slice ($batch, $frame) {
         my $io = $task->{io};
         if ($io && !_io_valid($io)) {
             $frame->{settling} = 1;
-            _finish($task, 3, $io->{closed_error});
+            _finish($task, 3, _io_closed_error($io));
         }
         elsif ($kind eq 'error') {
             $frame->{settling} = 1;
@@ -1427,7 +1434,7 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
             die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
             my $io = $task->{io} or next;
             unless (_io_valid($io)) {
-                _finish($task, 3, $io->{closed_error});
+                _finish($task, 3, _io_closed_error($io));
                 $timeout = 0;
             }
         }
