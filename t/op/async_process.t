@@ -211,6 +211,50 @@ CHILD
     ok(!kill(0, $pid), 'interpreter shutdown leaves no live child or zombie');
 }
 run(retire());
+
+# Children the service owns must not be visible to the program's own child
+# handling. wait() and waitpid(-1, ...) could otherwise reap them first, and
+# SIGCHLD handlers or SIGCHLD set to IGNORE would hide their exits.
+SKIP: {
+    skip 'owned children are not isolated without clone3()', 10
+        unless XPerl::Async::IO::UV::_process_isolated();
+    my $slow = command('select undef, undef, undef, .2; print "slow"; exit 4');
+
+    my $task = XPerl::Async::IO::Process->capture($slow);
+    is(wait(), -1, 'wait() does not see an owned child');
+    my $result = run($task);
+    is("$result->{stdout}:$result->{exit_status}", 'slow:4',
+        'the capture still collects its exit after wait()');
+
+    my $pid = fork() // die "fork: $!";
+    if (!$pid) { POSIX::_exit(3) }
+    $task = XPerl::Async::IO::Process->capture($slow);
+    is(waitpid(-1, 0), $pid, 'waitpid(-1, ...) returns only the program\'s own child');
+    is($? >> 8, 3, 'with that child\'s status');
+    is(waitpid(-1, WNOHANG), -1, 'and then finds no other child');
+    is(run($task)->{exit_status}, 4, 'the owned child is still collected');
+
+    {
+        local $SIG{CHLD} = 'IGNORE';
+        is(run(XPerl::Async::IO::Process->capture($slow))->{exit_status}, 4,
+            'ignoring SIGCHLD does not discard an owned child\'s status');
+    }
+
+    my $signals = 0;
+    {
+        local $SIG{CHLD} = sub { ++$signals };
+        is(run(XPerl::Async::IO::Process->capture($slow))->{exit_status}, 4,
+            'a SIGCHLD handler does not take over owned children');
+        is($signals, 0, 'an owned child does not raise SIGCHLD');
+        $pid = fork() // die "fork: $!";
+        if (!$pid) { POSIX::_exit(0) }
+        waitpid($pid, 0);
+        select undef, undef, undef, .05 until $signals;
+        ok($signals, 'the handler still sees the program\'s own children');
+    }
+}
+run(retire());
+
 SKIP: {
     skip 'requires /proc descriptor listing', 1 unless -d "/proc/$$/fd";
     my @before = glob "/proc/$$/fd/*";

@@ -1988,6 +1988,16 @@ _process_count()
     RETVAL = proof_get(aTHX)->process_count;
   OUTPUT: RETVAL
 
+bool
+_process_isolated()
+  CODE:
+#ifdef PROOF_PROCESS_PIDFD
+    RETVAL = !proof_process_clone3_missing;
+#else
+    RETVAL = FALSE;
+#endif
+  OUTPUT: RETVAL
+
 void
 _test_pause_owner_exit()
   CODE:

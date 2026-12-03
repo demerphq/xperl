@@ -706,7 +706,9 @@ Entry and byte limits reject oversized listings without partial results.
 L<XPerl::Async::IO::Process> adds bounded subprocess capture on Linux native-backend
 builds. It feeds input while draining stdout and stderr, returns exit status,
 and retains native responsibility for termination and reaping after task
-cancellation or timeout.
+cancellation or timeout. Where the kernel provides C<clone3>, its children
+are hidden from C<wait>, C<waitpid(-1, ...)> and C<SIGCHLD>, so a program's
+own child reaping cannot steal their exit status.
 
 L<XPerl::Async::IO::BufferedReader> provides exact-length, delimiter and four-byte
 length-prefixed reads over raw or TLS streams. It retains surplus input,
