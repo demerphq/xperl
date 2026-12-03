@@ -919,7 +919,7 @@ sub _check_collection_cycle ($task, $dependency) {
                 || --$remaining{$parent} == 0;
         }
     }
-    die 'Circular task dependency'
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY')
         unless $dependency->{state} >= 2 || $available{refaddr($dependency)};
 }
 
@@ -927,7 +927,7 @@ sub _wait_pp ($task, $dependency) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     my $cursor = $dependency;
     while (defined $cursor) {
-        die 'Circular task dependency' if refaddr($cursor) == refaddr($task);
+        die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY') if refaddr($cursor) == refaddr($task);
         if ($cursor->{collection} || $cursor->{group}) {
             _check_collection_cycle($task, $cursor);
             last;
@@ -1000,7 +1000,7 @@ sub _drive_pp ($task) {
                 _queue_runnable($task);
             }
             else {
-                die 'An async task cannot yield generator values';
+                die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_GENERATOR_YIELD');
             }
             1;
         };

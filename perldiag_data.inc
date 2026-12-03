@@ -2386,8 +2386,10 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_ASYNC_CHANNEL_LIMIT",                                                 2830,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  723,   2,  764,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_CHANNEL_OPTION",                                                2831,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  204,   1,  204,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_CHANNEL_VALUE",                                                 2832,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ASYNC_CLOCK_UNAVAILABLE",                                             2852,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_DECLARATION_UNSUPPORTED",                                       2804,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_DEFERRED_LIST_CONTEXT",                                         2821,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ASYNC_DRIVER_NOT_RUNNING",                                            2853,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION",                                 2805,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_FIBER_REQUIRED",                                                2806,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_FIBER_RUNNING",                                                 2807,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -2417,7 +2419,9 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_ASYNC_SCOPE_OPTION",                                                  2846,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_TASK_ABANDONED",                                                2819,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async::Abandoned",                                "XPerl::Diagnostic::Error::Async::Abandoned",                                "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_TASK_CANCELLED",                                                2817,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async::Cancelled",                                "XPerl::Diagnostic::Error::Async::Cancelled",                                "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",                                      2854,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_TASK_EXCEPTION_REQUIRED",                                       2820,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ASYNC_TASK_GENERATOR_YIELD",                                          2855,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_TASK_OWNER",                                                    2850,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_TASK_REQUIRED",                                                 2810,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_TASK_STEP_RESULT",                                              2851,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -12769,6 +12773,26 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2851 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2852 = {
+    2852, "ERROR_ASYNC_CLOCK_UNAVAILABLE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2853 = {
+    2853, "ERROR_ASYNC_DRIVER_NOT_RUNNING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2854 = {
+    2854, "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2855 = {
+    2855, "ERROR_ASYNC_TASK_GENERATOR_YIELD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -13006,6 +13030,7 @@ static const char perl_diag_template_text_a18bd261[] = "an array length";
 static const char perl_diag_template_text_e43bc909[] = "an array slice";
 static const char perl_diag_template_text_0016bc3e[] = "an array variable";
 static const char perl_diag_template_text_ff7b6c2b[] = "An async declaration requires a named body or an anonymous signatured subroutine";
+static const char perl_diag_template_text_438f6428[] = "An async task cannot yield generator values";
 static const char perl_diag_template_text_61715b51[] = "An asynchronous cleanup scope callback must be a code reference";
 static const char perl_diag_template_text_b6756fa0[] = "an index/value array slice";
 static const char perl_diag_template_text_8bf6c171[] = "An operator may be missing before \"%1$s\".";
@@ -13362,6 +13387,7 @@ static const char perl_diag_template_text_383e81ba[] = "Character(s) in '%1$s' f
 static const char perl_diag_template_text_f979a816[] = "charnames alias definitions may not contain a sequence of multiple spaces; marked by <-- HERE in %1$s";
 static const char perl_diag_template_text_0c6a6084[] = "chdir() on unopened filehandle %1$s";
 static const char perl_diag_template_text_7bf7c779[] = "check subroutine arguments";
+static const char perl_diag_template_text_e933e408[] = "Circular task dependency";
 static const char perl_diag_template_text_a7a4e5bf[] = "Class :isa attribute requires a class but %1$s is not one";
 static const char perl_diag_template_text_eb103293[] = "Class already has a declared or inherited :blessed_self field";
 static const char perl_diag_template_text_59087c3a[] = "Class already has a superclass, cannot add another";
@@ -14584,6 +14610,7 @@ static const char perl_diag_template_text_b022b319[] = "The following characters
 static const char perl_diag_template_text_231ead0c[] = "The following operation is not implemented: %1$s";
 static const char perl_diag_template_text_170986d3[] = "The legacy referent already belongs to a live native object";
 static const char perl_diag_template_text_446e9dd7[] = "The merge failed on parent '%1$s'.";
+static const char perl_diag_template_text_df298823[] = "The monotonic clock is unavailable";
 static const char perl_diag_template_text_ed6ba4a4[] = "The native object has no initialized legacy self";
 static const char perl_diag_template_text_ae4062d7[] = "The private_use feature is experimental";
 static const char perl_diag_template_text_8527a4f8[] = "the reference-type operator";
@@ -14592,6 +14619,7 @@ static const char perl_diag_template_text_719ce588[] = "The stat preceding -l _ 
 static const char perl_diag_template_text_51a0886f[] = "The stat preceding lstat() wasn't an lstat";
 static const char perl_diag_template_text_1be1f5e2[] = "The stream already has a queued writer";
 static const char perl_diag_template_text_acbd2de0[] = "the system default locale (\"%1$s\")\n";
+static const char perl_diag_template_text_efb70b38[] = "The task driver is not running";
 static const char perl_diag_template_text_cce12942[] = "The task group no longer accepts new members";
 static const char perl_diag_template_text_95a31eff[] = "The Unicode property wildcards feature is experimental";
 static const char perl_diag_template_text_8172eca8[] = "This Perl has not been built with support for randomized hash key traversal but something called Perl_hv_rand_set().";
@@ -18026,6 +18054,10 @@ enum {
     perl_diag_template_start_en_2849,
     perl_diag_template_start_en_2850,
     perl_diag_template_start_en_2851,
+    perl_diag_template_start_en_2852,
+    perl_diag_template_start_en_2853,
+    perl_diag_template_start_en_2854,
+    perl_diag_template_start_en_2855,
     perl_diag_template_end_en,
 };
 
@@ -19996,6 +20028,10 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_json_backend_option_number,                                                 UINT64_C(         0), perl_diag_template_text_09b38c22,  2,   1 },
     { perl_diag_error_async_task_owner_number,                                                    UINT64_C(         0), perl_diag_template_text_e08b0612,  0,   0 },
     { perl_diag_error_async_task_step_result_number,                                              UINT64_C(         0), perl_diag_template_text_26be1897,  0,   0 },
+    { perl_diag_error_async_clock_unavailable_number,                                             UINT64_C(         0), perl_diag_template_text_df298823,  0,   0 },
+    { perl_diag_error_async_driver_not_running_number,                                            UINT64_C(         0), perl_diag_template_text_efb70b38,  0,   0 },
+    { perl_diag_error_async_task_circular_dependency_number,                                      UINT64_C(         0), perl_diag_template_text_e933e408,  0,   0 },
+    { perl_diag_error_async_task_generator_yield_number,                                          UINT64_C(         0), perl_diag_template_text_438f6428,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -21646,6 +21682,10 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2849, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2850, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2851, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2852, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2853, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2854, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2855, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -22198,6 +22238,8 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2843, &perl_diagpack_schema_2844, &perl_diagpack_schema_2845,
     &perl_diagpack_schema_2846, &perl_diagpack_schema_2847, &perl_diagpack_schema_2848,
     &perl_diagpack_schema_2849, &perl_diagpack_schema_2850, &perl_diagpack_schema_2851,
+    &perl_diagpack_schema_2852, &perl_diagpack_schema_2853, &perl_diagpack_schema_2854,
+    &perl_diagpack_schema_2855,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -22326,7 +22368,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 11330c6965f9c44c4d787bc6e328f1c99681315e441a0f7a6cd3ceac5b4430a8 diag_conf.pl
+ * ef32d010d63103a28c60cbdd7752a01fbb7fe944d16b39c2db0a27b52354b5e6 diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

@@ -36,8 +36,10 @@ enum perl_diag_index {
     perl_diag_error_async_channel_limit_idx,
     perl_diag_error_async_channel_option_idx,
     perl_diag_error_async_channel_value_idx,
+    perl_diag_error_async_clock_unavailable_idx,
     perl_diag_error_async_declaration_unsupported_idx,
     perl_diag_error_async_deferred_list_context_idx,
+    perl_diag_error_async_driver_not_running_idx,
     perl_diag_error_async_exception_requires_suspension_idx,
     perl_diag_error_async_fiber_required_idx,
     perl_diag_error_async_fiber_running_idx,
@@ -67,7 +69,9 @@ enum perl_diag_index {
     perl_diag_error_async_scope_option_idx,
     perl_diag_error_async_task_abandoned_idx,
     perl_diag_error_async_task_cancelled_idx,
+    perl_diag_error_async_task_circular_dependency_idx,
     perl_diag_error_async_task_exception_required_idx,
+    perl_diag_error_async_task_generator_yield_idx,
     perl_diag_error_async_task_owner_idx,
     perl_diag_error_async_task_required_idx,
     perl_diag_error_async_task_step_result_idx,
@@ -1688,8 +1692,10 @@ enum perl_diag_number {
     perl_diag_error_async_channel_limit_number                                                 = 2830,
     perl_diag_error_async_channel_option_number                                                = 2831,
     perl_diag_error_async_channel_value_number                                                 = 2832,
+    perl_diag_error_async_clock_unavailable_number                                             = 2852,
     perl_diag_error_async_declaration_unsupported_number                                       = 2804,
     perl_diag_error_async_deferred_list_context_number                                         = 2821,
+    perl_diag_error_async_driver_not_running_number                                            = 2853,
     perl_diag_error_async_exception_requires_suspension_number                                 = 2805,
     perl_diag_error_async_fiber_required_number                                                = 2806,
     perl_diag_error_async_fiber_running_number                                                 = 2807,
@@ -1719,7 +1725,9 @@ enum perl_diag_number {
     perl_diag_error_async_scope_option_number                                                  = 2846,
     perl_diag_error_async_task_abandoned_number                                                = 2819,
     perl_diag_error_async_task_cancelled_number                                                = 2817,
+    perl_diag_error_async_task_circular_dependency_number                                      = 2854,
     perl_diag_error_async_task_exception_required_number                                       = 2820,
+    perl_diag_error_async_task_generator_yield_number                                          = 2855,
     perl_diag_error_async_task_owner_number                                                    = 2850,
     perl_diag_error_async_task_required_number                                                 = 2810,
     perl_diag_error_async_task_step_result_number                                              = 2851,
@@ -5160,7 +5168,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1648
+#define PERL_DIAG_METADATA_COUNT 1652
 
 #endif
 
@@ -21049,6 +21057,34 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_ASYNC_CLOCK_UNAVAILABLE() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_clock_unavailable_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_DRIVER_NOT_RUNNING() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_driver_not_running_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_task_circular_dependency_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_task_generator_yield_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22117,7 +22153,9 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ENDSERVENT_NOT_IMPLEMENTED => ERROR_SYSTEM_PLATFORM_PLAN9_NETWORK_FUNCTION_UNAVAILABLE */
 /* PERL_THROW_ERROR_ASYNC_CEDE_OUTSIDE_TASK => ERROR_ASYNC_CEDE_OUTSIDE_TASK */
 /* PERL_THROW_ERROR_ASYNC_CHANNEL_LIMIT => ERROR_ASYNC_CHANNEL_LIMIT */
+/* PERL_THROW_ERROR_ASYNC_CLOCK_UNAVAILABLE => ERROR_ASYNC_CLOCK_UNAVAILABLE */
 /* PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED => ERROR_ASYNC_DECLARATION_UNSUPPORTED */
+/* PERL_THROW_ERROR_ASYNC_DRIVER_NOT_RUNNING => ERROR_ASYNC_DRIVER_NOT_RUNNING */
 /* PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION => ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION */
 /* PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED => ERROR_ASYNC_FIBER_REQUIRED */
 /* PERL_THROW_ERROR_ASYNC_FIBER_RUNNING => ERROR_ASYNC_FIBER_RUNNING */
@@ -22125,6 +22163,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ASYNC_GROUP_CLOSED => ERROR_ASYNC_GROUP_CLOSED */
 /* PERL_THROW_ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED => ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED */
 /* PERL_THROW_ERROR_ASYNC_RELAY_BUSY => ERROR_ASYNC_RELAY_BUSY */
+/* PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY => ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY */
+/* PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD => ERROR_ASYNC_TASK_GENERATOR_YIELD */
 /* PERL_THROW_ERROR_ASYNC_TASK_REQUIRED => ERROR_ASYNC_TASK_REQUIRED */
 /* PERL_THROW_ERROR_ASYNC_TASK_STEP_RESULT => ERROR_ASYNC_TASK_STEP_RESULT */
 /* PERL_THROW_ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT => ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT */
@@ -23380,7 +23420,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 11330c6965f9c44c4d787bc6e328f1c99681315e441a0f7a6cd3ceac5b4430a8 diag_conf.pl
+ * ef32d010d63103a28c60cbdd7752a01fbb7fe944d16b39c2db0a27b52354b5e6 diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */
