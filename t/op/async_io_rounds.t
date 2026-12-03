@@ -75,10 +75,11 @@ for my $timeout (undef, 1) {
         ++$checks if $active;
         return $validate->($io);
     };
-    my $wait = \&XPerl::Task::Backend::Libuv::wait;
-    local *XPerl::Task::Backend::Libuv::wait = sub (@args) {
+    # Count native pumps. A turn with nothing ready pumps without the facade.
+    my $pump = \&XPerl::Task::Backend::Libuv::_pump_unless_writing;
+    local *XPerl::Task::Backend::Libuv::_pump_unless_writing = sub () {
         ++$pumps if $active;
-        return $wait->(@args);
+        return $pump->();
     };
     my $root = async sub () {
         my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
