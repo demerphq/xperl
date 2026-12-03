@@ -8,9 +8,9 @@ use XPerl::Async::IO::UV ();
 use Config ();
 our $VERSION = '0.01';
 BEGIN {
-    die 'The native libuv backend is unavailable in this build'
+    die XPerl::Exception->_from_code('ERROR_ASYNC_LIBUV_UNAVAILABLE')
         unless XPerl::Async::IO::UV::_available();
-    die 'The libuv backend requires native SIGPIPE protection'
+    die XPerl::Exception->_from_code('ERROR_ASYNC_LIBUV_SIGPIPE')
         unless XPerl::Async::IO::Worker::_sigpipe_available();
     XPerl::Async::IO::UV->import(qw(
         _next_id _publish_read _adopt _submit _release _withdraw _watch _has_service _usable
@@ -22,7 +22,7 @@ BEGIN {
 
 sub _guard ($code) {
     my $guard = XPerl::Async::IO::Worker::_sigpipe_guard()
-        // die 'The POSIX proof requires the native SIGPIPE guard';
+        // die XPerl::Exception->_from_code('ERROR_ASYNC_LIBUV_SIGPIPE');
     defer { XPerl::Async::IO::Worker::_sigpipe_release($guard) }
     return $code->();
 }
@@ -255,7 +255,7 @@ sub release ($self, $token, $reason) {
 }
 
 sub close ($self) {
-    die 'Closing a proof facade with live logical registrations' if keys %{$self->{tokens}};
+    die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_CLOSE_BUSY') if keys %{$self->{tokens}};
     return;
 }
 

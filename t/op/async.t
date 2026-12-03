@@ -729,4 +729,24 @@ PERL
         'discarding an ordinary generator retains cleanup warning behavior');
 }
 
+# Scheduler misuse raises catalog diagnostics rather than plain strings.
+{
+    my $code = sub ($what) {
+        my $error = $@;
+        return ref $error && $error->can("find_diagnostic") && $error->has_diagnostic($what);
+    };
+
+    eval { XPerl::Task->delay(-1) };
+    ok($code->("ERROR_ASYNC_TASK_DELAY_INVALID"), "a negative delay is a catalog error");
+
+    eval { (async sub () { 1 })->()->result };
+    ok($code->("ERROR_ASYNC_TASK_INCOMPLETE"), "an unsettled result is a catalog error");
+
+    eval { run(42) };
+    ok($code->("ERROR_ASYNC_RUN_TASK_REQUIRED"), "run of a non-task is a catalog error");
+
+    eval { run((async sub () { run((async sub () { 1 })->()) })->()) };
+    ok($code->("ERROR_ASYNC_RUN_NESTED"), "a nested run is a catalog error");
+}
+
 done_testing();

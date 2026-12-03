@@ -19943,6 +19943,159 @@ $CONF = {
         }
       },
       "CORE_RUNTIME" => {
+        "ERROR_ASYNC_BACKEND_CLOSE_BUSY" => {
+          "number" => 2869,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_CLOSE_BUSY",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_CLOSE_BUSY",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Closing an event backend with live registrations"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_BACKEND_EVENT_UNKNOWN" => {
+          "number" => 2868,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_EVENT_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_EVENT_UNKNOWN",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Unexpected I/O backend event '%{kind}'"
+            },
+            "args" => [
+              {
+                "name" => "kind",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION" => {
+          "number" => 2867,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Deadline replacement requires an exception"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN" => {
+          "number" => 2866,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Deadline replacement does not belong to the due batch"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_BACKEND_EXPIRY_RESULT" => {
+          "number" => 2865,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_EXPIRY_RESULT",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_EXPIRY_RESULT",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Deadline preparation must return a replacement map or undef"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED" => {
+          "number" => 2864,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The event backend cannot submit I/O requests"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED" => {
+          "number" => 2863,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The event backend cannot watch filehandles"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_CEDE_OUTSIDE_TASK" => {
           "number" => 2826,
           "severity" => "FATAL_ERROR",
@@ -20091,6 +20244,7 @@ $CONF = {
           "code" => "ERROR_ASYNC_CLOCK_UNAVAILABLE",
           "macro" => "PERL_THROW_ERROR_ASYNC_CLOCK_UNAVAILABLE",
           "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs",
             "xperl_task_core.h"
           ],
           "message" => {
@@ -20592,6 +20746,90 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::IO::Async::Limit"
         },
+        "ERROR_ASYNC_IO_POLL_CLOSING" => {
+          "number" => 2860,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_POLL_CLOSING",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_POLL_CLOSING",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot poll I/O while the run is closing"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_IO_POLL_DURING_EXPIRY" => {
+          "number" => 2859,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_POLL_DURING_EXPIRY",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_POLL_DURING_EXPIRY",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot poll I/O during deadline preparation"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY" => {
+          "number" => 2858,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot register I/O during deadline preparation"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED" => {
+          "number" => 2861,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A request deadline requires a timeout exception"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_IO_RESOLVER" => {
           "number" => 2816,
           "severity" => "FATAL_ERROR",
@@ -20766,6 +21004,390 @@ $CONF = {
             ]
           },
           "class" => "XPerl::Diagnostic::Error::IO::Async::Timeout"
+        },
+        "ERROR_ASYNC_IO_TIMEOUT_TEMPLATE" => {
+          "number" => 2862,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_TIMEOUT_TEMPLATE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_TIMEOUT_TEMPLATE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Expected an unthrown async I/O timeout template"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_BUSY" => {
+          "number" => 2889,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_BUSY",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_BUSY",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend loop remains busy: %{reason}"
+            },
+            "args" => [
+              {
+                "name" => "reason",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_DEADLINE_INVALID" => {
+          "number" => 2882,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_DEADLINE_INVALID",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_DEADLINE_INVALID",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid libuv operation deadline"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_EXITING" => {
+          "number" => 2876,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_EXITING",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_EXITING",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend interpreter is shutting down"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_FORKED" => {
+          "number" => 2877,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_FORKED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_FORKED",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend cannot be used after fork"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_IDS_EXHAUSTED" => {
+          "number" => 2881,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_IDS_EXHAUSTED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_IDS_EXHAUSTED",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend identity space exhausted"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_ID_DUPLICATE" => {
+          "number" => 2884,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_ID_DUPLICATE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_ID_DUPLICATE",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Duplicate libuv request or watch identity"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_INTERPRETER" => {
+          "number" => 2875,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_INTERPRETER",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_INTERPRETER",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend belongs to another interpreter"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_OBSERVE_KIND" => {
+          "number" => 2885,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_OBSERVE_KIND",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_OBSERVE_KIND",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Observation requires a libuv write request"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN" => {
+          "number" => 2883,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Unknown libuv backend operation"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_PUMP_WAIT" => {
+          "number" => 2886,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_PUMP_WAIT",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_PUMP_WAIT",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A libuv pump may wait at most 10ms"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_RESET_RUNNING" => {
+          "number" => 2888,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_RESET_RUNNING",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_RESET_RUNNING",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot reset libuv backend during a run"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_SERVICE_CLOSING" => {
+          "number" => 2879,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_SERVICE_CLOSING",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_SERVICE_CLOSING",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend service is shutting down"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_SIGPIPE" => {
+          "number" => 2874,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_SIGPIPE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_SIGPIPE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The libuv backend requires native SIGPIPE protection"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_THREAD" => {
+          "number" => 2878,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_THREAD",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_THREAD",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend belongs to another OS thread"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_UNAVAILABLE" => {
+          "number" => 2873,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_UNAVAILABLE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_UNAVAILABLE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The native libuv backend is unavailable in this build"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_VERSION" => {
+          "number" => 2880,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_VERSION",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_VERSION",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "libuv backend requires the pinned libuv 1.53.0 at build and runtime"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_LIBUV_WAIT_INVALID" => {
+          "number" => 2887,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_LIBUV_WAIT_INVALID",
+          "macro" => "PERL_THROW_ERROR_ASYNC_LIBUV_WAIT_INVALID",
+          "source_files" => [
+            "ext/XPerl-Async-IO-UV/UV.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid libuv event wait duration"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
         },
         "ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED" => {
           "number" => 2809,
@@ -21175,6 +21797,69 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
+        "ERROR_ASYNC_RUN_NESTED" => {
+          "number" => 2871,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_RUN_NESTED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_RUN_NESTED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "run cannot be nested"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_RUN_STALLED" => {
+          "number" => 2872,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_RUN_STALLED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_RUN_STALLED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "No runnable task can complete this run"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_RUN_TASK_REQUIRED" => {
+          "number" => 2870,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_RUN_TASK_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_ASYNC_RUN_TASK_REQUIRED",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "run requires an XPerl::Task"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_SCOPE_CALLBACK" => {
           "number" => 2848,
           "severity" => "FATAL_ERROR",
@@ -21317,11 +22002,33 @@ $CONF = {
           "code" => "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",
           "macro" => "PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",
           "source_files" => [
+            "pp_ctl.c",
             "xperl_task_core.h"
           ],
           "message" => {
             "templates" => {
               "en" => "Circular task dependency"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_DELAY_INVALID" => {
+          "number" => 2856,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_DELAY_INVALID",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_DELAY_INVALID",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A task delay must be nonnegative"
             },
             "args" => []
           },
@@ -21365,11 +22072,33 @@ $CONF = {
           "code" => "ERROR_ASYNC_TASK_GENERATOR_YIELD",
           "macro" => "PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD",
           "source_files" => [
+            "pp_ctl.c",
             "xperl_task_core.h"
           ],
           "message" => {
             "templates" => {
               "en" => "An async task cannot yield generator values"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_INCOMPLETE" => {
+          "number" => 2857,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_INCOMPLETE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_INCOMPLETE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Task has not completed"
             },
             "args" => []
           },
