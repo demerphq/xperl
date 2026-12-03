@@ -9,11 +9,36 @@
 typedef PerlIO *InputStream;
 typedef PerlIO *OutputStream;
 
+/* The subs and variables this extension uses by name. Each interpreter
+ * keeps their GVs once used, since a lookup walks one stash per package
+ * level. Calls go through the GV, so a local replacement takes effect. */
+#define WORKER_GV_LIST(X) \
+    X(WG_NOW, "XPerl::Task::_now", SVt_PVCV) \
+    X(WG_HANDLES, "XPerl::Async::IO::handles", SVt_PVHV) \
+    X(WG_REGISTER, "XPerl::Task::_register", SVt_PVCV) \
+    X(WG_STEP_WAIT_ERROR, "XPerl::Async::IO::_step_wait_error", SVt_PVCV) \
+    X(WG_READ_STEP, "XPerl::Async::IO::Worker::_read_step", SVt_PVCV) \
+    X(WG_WRITE_BURST, "XPerl::Async::IO::_WRITE_BURST", SVt_PVCV) \
+    X(WG_WRITE_STEP, "XPerl::Async::IO::Worker::_write_step", SVt_PVCV) \
+    X(WG_CHECK, "XPerl::Async::IO::_check", SVt_PVCV) \
+    X(WG_STEP_CLAIM, "XPerl::Async::IO::_step_claim", SVt_PVCV) \
+    X(WG_STEP_INVALID_WAIT, "XPerl::Async::IO::_step_invalid_wait", SVt_PVCV) \
+    X(WG_STEP_CLOSED_ERROR, "XPerl::Async::IO::_step_closed_error", SVt_PVCV) \
+    X(WG_TIMEOUT_ERROR, "XPerl::Async::IO::_timeout_error", SVt_PVCV) \
+    X(WG_STEP_FAILURE, "XPerl::Async::IO::_step_failure", SVt_PVCV) \
+    X(WG_STEP_OS_ERROR, "XPerl::Async::IO::_step_os_error", SVt_PVCV) \
+    X(WG_STEP_TIMEOUT, "XPerl::Async::IO::_step_timeout", SVt_PVCV)
+
+#define WORKER_GV_ENUM(id, name, type) id,
+typedef enum { WORKER_GV_LIST(WORKER_GV_ENUM) WORKER_GV_COUNT } worker_gv_index;
+#undef WORKER_GV_ENUM
+
 #define MY_CXT_KEY "XPerl::Async::IO::Worker::_context" XS_VERSION
 typedef struct {
     void *owner;
     bool closed;
     UV file_sequence;
+    GV *gvs[WORKER_GV_COUNT];
 #ifdef XPERL_WORKER_SUPPORTED
     struct xw_pool *pools[2];
 #else
@@ -87,6 +112,35 @@ worker_owned(pTHX)
 #endif
 }
 
+#define WORKER_GV_NAME(id, name, type) name,
+static const char * const worker_gv_names[] = { WORKER_GV_LIST(WORKER_GV_NAME) };
+#undef WORKER_GV_NAME
+#define WORKER_GV_TYPE(id, name, type) type,
+static const svtype worker_gv_types[] = { WORKER_GV_LIST(WORKER_GV_TYPE) };
+#undef WORKER_GV_TYPE
+
+/* The context holds a reference to each GV until the interpreter exits.
+ * A clone uses plain lookups until its CLONE hook gives it a context. */
+static GV *
+worker_gv(pTHX_ worker_gv_index index)
+{
+    dMY_CXT;
+    if (!worker_owned(aTHX) || MY_CXT.closed)
+        return gv_fetchpv(worker_gv_names[index], GV_ADD, worker_gv_types[index]);
+    if (!MY_CXT.gvs[index])
+        MY_CXT.gvs[index] = MUTABLE_GV(SvREFCNT_inc_simple_NN(
+            gv_fetchpv(worker_gv_names[index], GV_ADD, worker_gv_types[index])));
+    return MY_CXT.gvs[index];
+}
+
+/* Returns the named sub, declaring it if it does not exist yet. */
+static CV *
+worker_cv(pTHX_ worker_gv_index index)
+{
+    CV * const cv = GvCV(worker_gv(aTHX_ index));
+    return cv ? cv : get_cv(worker_gv_names[index], GV_ADD);
+}
+
 static void
 worker_shutdown(pTHX_ void *unused)
 {
@@ -94,6 +148,13 @@ worker_shutdown(pTHX_ void *unused)
     PERL_UNUSED_ARG(unused);
     if (!worker_owned(aTHX)) return;
     MY_CXT.closed = TRUE;
+    {
+        int index;
+        for (index = 0; index < WORKER_GV_COUNT; ++index) {
+            SvREFCNT_dec(MY_CXT.gvs[index]);
+            MY_CXT.gvs[index] = NULL;
+        }
+    }
 #ifdef XPERL_WORKER_SUPPORTED
     int service;
     for (service = 0; service < 2; ++service) {
@@ -315,7 +376,7 @@ worker_fetch(pTHX_ HV *hv, const char *key, I32 length)
 
 /* Calls a Perl sub in scalar context with up to four arguments. */
 static SV *
-worker_call(pTHX_ const char *name, SV *a, SV *b, SV *c, SV *d)
+worker_call(pTHX_ worker_gv_index name, SV *a, SV *b, SV *c, SV *d)
 {
     dSP;
     SV *result;
@@ -326,7 +387,7 @@ worker_call(pTHX_ const char *name, SV *a, SV *b, SV *c, SV *d)
     if (c) XPUSHs(c);
     if (d) XPUSHs(d);
     PUTBACK;
-    count = call_pv(name, G_SCALAR);
+    count = call_sv(MUTABLE_SV(worker_gv(aTHX_ name)), G_SCALAR);
     SPAGAIN;
     result = count ? POPs : &PL_sv_undef;
     PUTBACK;
@@ -345,7 +406,7 @@ worker_still_verified(pTHX_ HV *state)
     SV * const verified = WS_FETCH(state, "verified");
     if (!SvOK(verified) || SvUV(verified) != PL_fd_generation)
         return FALSE;
-    return SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL))
+    return SvNV(worker_call(aTHX_ WG_NOW, NULL, NULL, NULL, NULL))
         < SvNV(WS_FETCH(state, "verified_until"));
 #endif
 }
@@ -426,7 +487,7 @@ worker_known_state(pTHX_ SV *handle)
 
     /* Confirm the descriptor is the one checked before touching it. A live
      * state carries its own check, which _check repeats on each attempt. */
-    handles = get_hv("XPerl::Async::IO::handles", 0);
+    handles = GvHV(worker_gv(aTHX_ WG_HANDLES));
     if (!handles)
         return NULL;
     key = sv_2mortal(newSVuv(PTR2UV(io)));
@@ -439,7 +500,7 @@ worker_known_state(pTHX_ SV *handle)
     else {
         if (facts->generation != PL_fd_generation || PerlIO_fileno(stream) != facts->fd)
             return NULL;
-        now = SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL));
+        now = SvNV(worker_call(aTHX_ WG_NOW, NULL, NULL, NULL, NULL));
         if (!(now < facts->until))
             return NULL;
     }
@@ -507,7 +568,7 @@ worker_request_deadline(pTHX_ SV *timeout, SV **deadline, bool *zero)
     seconds = SvNV(timeout);
     if (!(seconds >= 0) || Perl_signbit(seconds))
         return FALSE;
-    end = SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL)) + seconds;
+    end = SvNV(worker_call(aTHX_ WG_NOW, NULL, NULL, NULL, NULL)) + seconds;
     if (end - end != 0)
         return FALSE;
     *zero = seconds == 0;
@@ -517,9 +578,9 @@ worker_request_deadline(pTHX_ SV *timeout, SV **deadline, bool *zero)
 
 /* Registers a step task running the named step on the operation. */
 static SV *
-worker_step_task(pTHX_ const char *step, HV *op)
+worker_step_task(pTHX_ worker_gv_index step, HV *op)
 {
-    CV * const step_cv = get_cv(step, 0);
+    CV * const step_cv = GvCV(worker_gv(aTHX_ step));
     HV *task;
     SV *ref;
     if (!step_cv) {
@@ -533,7 +594,7 @@ worker_step_task(pTHX_ const char *step, HV *op)
     WS_STORE(task, "op", newRV_noinc(MUTABLE_SV(op)));
     ref = sv_2mortal(newRV_noinc(MUTABLE_SV(task)));
     sv_bless(ref, gv_stashpvs("XPerl::Task", GV_ADD));
-    return worker_call(aTHX_ "XPerl::Task::_register", ref, NULL, NULL, NULL);
+    return worker_call(aTHX_ WG_REGISTER, ref, NULL, NULL, NULL);
 }
 
 /* Readiness waits need the signal guard where SIGPIPE exists, as
@@ -562,7 +623,7 @@ worker_read_request(pTHX_ SV *handle, SV *length, SV *timeout, bool characters)
     bytes = SvIVX(length);
     if (bytes < 0 || bytes > 0x7fffffff)
         return NULL;
-    wait_error = get_cv("XPerl::Async::IO::_step_wait_error", 0);
+    wait_error = worker_cv(aTHX_ WG_STEP_WAIT_ERROR);
     if (!wait_error || !(state = worker_known_state(aTHX_ handle))
         || !worker_request_deadline(aTHX_ timeout, &deadline, &zero))
         return NULL;
@@ -575,7 +636,7 @@ worker_read_request(pTHX_ SV *handle, SV *length, SV *timeout, bool characters)
     WS_STORE(op, "operation", newSVpvs("read"));
     WS_STORE(op, "progress", newSViv(0));
     WS_STORE(op, "wait_error", newRV_inc(MUTABLE_SV(wait_error)));
-    return worker_step_task(aTHX_ "XPerl::Async::IO::Worker::_read_step", op);
+    return worker_step_task(aTHX_ WG_READ_STEP, op);
 }
 
 /* Starts a write as _write_request and _write_task do, under the same
@@ -591,8 +652,8 @@ worker_write_request(pTHX_ SV *handle, SV *payload, SV *timeout, bool all, bool 
 
     if (!WORKER_STEPPABLE || SvGMAGICAL(payload) || SvROK(payload) || !SvOK(payload))
         return NULL;
-    wait_error = get_cv("XPerl::Async::IO::_step_wait_error", 0);
-    burst_cv = get_cv("XPerl::Async::IO::_WRITE_BURST", 0);
+    wait_error = worker_cv(aTHX_ WG_STEP_WAIT_ERROR);
+    burst_cv = worker_cv(aTHX_ WG_WRITE_BURST);
     burst = burst_cv ? cv_const_sv(burst_cv) : NULL;
     if (!wait_error || !burst || !(state = worker_known_state(aTHX_ handle)))
         return NULL;
@@ -635,7 +696,7 @@ worker_write_request(pTHX_ SV *handle, SV *payload, SV *timeout, bool all, bool 
     WS_STORE(op, "burst", newSVsv(burst));
     WS_STORE(op, "print_result", newSV(0));
     WS_STORE(op, "wait_error", newRV_inc(MUTABLE_SV(wait_error)));
-    return worker_step_task(aTHX_ "XPerl::Async::IO::Worker::_write_step", op);
+    return worker_step_task(aTHX_ WG_WRITE_STEP, op);
 }
 
 /* Passes a request on to the Perl implementation the XSUB replaced, with
@@ -652,7 +713,7 @@ static void
 worker_step_check(pTHX_ SV *state_ref, SV *operation, UV progress)
 {
     if (!worker_step_plain(aTHX_ MUTABLE_HV(SvRV(state_ref))))
-        (void)worker_call(aTHX_ "XPerl::Async::IO::_check", state_ref, operation,
+        (void)worker_call(aTHX_ WG_CHECK, state_ref, operation,
             sv_2mortal(newSVuv(progress)), NULL);
 }
 
@@ -668,7 +729,7 @@ worker_step_claim(pTHX_ SV *task_ref, SV *state_ref, const char *direction)
     if (busy && SvROK(*held) && SvTYPE(SvRV(*held)) == SVt_PVHV)
         busy = SvIV(WS_FETCH(MUTABLE_HV(SvRV(*held)), "state")) < 2;
     if (busy || !worker_step_plain(aTHX_ state)) {
-        (void)worker_call(aTHX_ "XPerl::Async::IO::_step_claim", task_ref,
+        (void)worker_call(aTHX_ WG_STEP_CLAIM, task_ref,
             sv_2mortal(newSVpv(direction, 0)), NULL, NULL);
         return;
     }
@@ -690,7 +751,7 @@ worker_step_park(pTHX_ HV *task, HV *op, SV *op_ref, HV *state,
     SV * const done = sv_2mortal(newSVuv(progress));
     if (result->fd != SvIV(WS_FETCH(state, "fd")) || !result->events
         || (result->events & ~3)) {
-        (void)worker_call(aTHX_ "XPerl::Async::IO::_step_invalid_wait", operation, done,
+        (void)worker_call(aTHX_ WG_STEP_INVALID_WAIT, operation, done,
             NULL, NULL);
         return;
     }
@@ -701,12 +762,12 @@ worker_step_park(pTHX_ HV *task, HV *op, SV *op_ref, HV *state,
     WS_STORE(io, "device", newSVsv(WS_FETCH(state, "device")));
     WS_STORE(io, "inode", newSVsv(WS_FETCH(state, "inode")));
     closed = newAV();
-    av_push(closed, newRV_inc(MUTABLE_SV(get_cvs("XPerl::Async::IO::_step_closed_error", GV_ADD))));
+    av_push(closed, newRV_inc(MUTABLE_SV(worker_cv(aTHX_ WG_STEP_CLOSED_ERROR))));
     av_push(closed, newSVsv(op_ref));
     av_push(closed, newSVuv(progress));
     WS_STORE(io, "closed_error", newRV_noinc(MUTABLE_SV(closed)));
     if (SvOK(deadline)) {
-        SV * const timeout = worker_call(aTHX_ "XPerl::Async::IO::_timeout_error",
+        SV * const timeout = worker_call(aTHX_ WG_TIMEOUT_ERROR,
             operation, done, NULL, NULL);
         WS_STORE(io, "timeout_error", newSVsv(timeout));
         WS_STORE(task, "deadline", newSVsv(deadline));
@@ -721,7 +782,7 @@ worker_step_park(pTHX_ HV *task, HV *op, SV *op_ref, HV *state,
 static void
 worker_step_failure(pTHX_ SV *operation, int status, int error, UV progress)
 {
-    (void)worker_call(aTHX_ "XPerl::Async::IO::_step_failure", operation,
+    (void)worker_call(aTHX_ WG_STEP_FAILURE, operation,
         sv_2mortal(newSViv(status)), sv_2mortal(newSViv(error)),
         sv_2mortal(newSVuv(progress)));
 }
@@ -874,7 +935,7 @@ _forget_state(SV *self)
      * does, unless another state for the handle has replaced it. */
     if (SvROK(self) && SvTYPE(SvRV(self)) == SVt_PVHV) {
         HV * const state = MUTABLE_HV(SvRV(self));
-        HV * const handles = get_hv("XPerl::Async::IO::handles", 0);
+        HV * const handles = GvHV(worker_gv(aTHX_ WG_HANDLES));
         SV * const key = WS_FETCH(state, "key");
         if (handles && SvOK(key)) {
             HE * const entry = hv_fetch_ent(handles, key, 0, 0);
@@ -1242,7 +1303,7 @@ _read_step(SV *task_ref)
     buffer = sv_2mortal(newSV(length + 1));
     ENTER;
     if (!worker_pipe_acquire(aTHX_ &hold))
-        (void)worker_call(aTHX_ "XPerl::Async::IO::_step_os_error", operation,
+        (void)worker_call(aTHX_ WG_STEP_OS_ERROR, operation,
             sv_2mortal(newSViv(errno)), sv_2mortal(newSVuv(0)), NULL);
     if (!PerlIOValid(stream)) {
         Zero(&result, 1, PerlIO_nbio_result);
@@ -1320,9 +1381,9 @@ _write_step(SV *task_ref)
     }
     if (SvTRUE(WS_FETCH(op, "ceded"))) {
         WS_STORE(op, "ceded", newSViv(0));
-        if (SvOK(deadline) && SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL))
+        if (SvOK(deadline) && SvNV(worker_call(aTHX_ WG_NOW, NULL, NULL, NULL, NULL))
                 >= SvNV(deadline))
-            (void)worker_call(aTHX_ "XPerl::Async::IO::_step_timeout", operation,
+            (void)worker_call(aTHX_ WG_STEP_TIMEOUT, operation,
                 progress_sv, NULL, NULL);
     }
     if (!SvTRUE(WS_FETCH(op, "draining"))) {
@@ -1338,9 +1399,9 @@ _write_step(SV *task_ref)
              * wait. Each turn writes a bounded burst, then lets other
              * tasks run, unless the caller asked for a zero-time attempt. */
             if (!SvIV(remaining_sv) && !SvTRUE(WS_FETCH(op, "probe"))) {
-                if (SvOK(deadline) && SvNV(worker_call(aTHX_ "XPerl::Task::_now",
+                if (SvOK(deadline) && SvNV(worker_call(aTHX_ WG_NOW,
                         NULL, NULL, NULL, NULL)) >= SvNV(deadline))
-                    (void)worker_call(aTHX_ "XPerl::Async::IO::_step_timeout", operation,
+                    (void)worker_call(aTHX_ WG_STEP_TIMEOUT, operation,
                         progress_sv, NULL, NULL);
                 sv_setiv(remaining_sv, SvIV(WS_FETCH(op, "burst")));
                 WS_STORE(op, "ceded", newSViv(1));
@@ -1361,7 +1422,7 @@ _write_step(SV *task_ref)
             stream = io ? IoOFP(io) : NULL;
             ENTER;
             if (!worker_pipe_acquire(aTHX_ &hold))
-                (void)worker_call(aTHX_ "XPerl::Async::IO::_step_os_error", operation,
+                (void)worker_call(aTHX_ WG_STEP_OS_ERROR, operation,
                     sv_2mortal(newSViv(errno)), progress_sv, NULL);
             if (!PerlIOValid(stream)) {
                 Zero(&result, 1, PerlIO_nbio_result);
@@ -1403,7 +1464,7 @@ _write_step(SV *task_ref)
         stream = io ? IoOFP(io) : NULL;
         ENTER;
         if (!worker_pipe_acquire(aTHX_ &hold))
-            (void)worker_call(aTHX_ "XPerl::Async::IO::_step_os_error", operation,
+            (void)worker_call(aTHX_ WG_STEP_OS_ERROR, operation,
                 sv_2mortal(newSViv(errno)), progress_sv, NULL);
         if (!PerlIOValid(stream)) {
             Zero(&result, 1, PerlIO_nbio_result);
@@ -1516,6 +1577,7 @@ CLONE(...)
         MY_CXT_CLONE;
         MY_CXT.owner = (void *)aTHX;
         MY_CXT.pools[0] = MY_CXT.pools[1] = NULL;
+        Zero(MY_CXT.gvs, WORKER_GV_COUNT, GV *);
         MY_CXT.closed = FALSE;
     }
 #endif

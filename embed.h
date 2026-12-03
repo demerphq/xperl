@@ -133,6 +133,7 @@
 #   undef TC_DELETE
 #   undef TC_EXISTS
 #   undef TC_GET
+#   undef TC_GV_LIST
 #   undef TC_HOLD_SIGNALS
 #   undef TC_IV
 #   undef TC_MAP

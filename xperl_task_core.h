@@ -24,6 +24,69 @@
 /* Removes an entry. The value lives until the next FREETMPS. */
 #define TC_DELETE(hv, key)  ((void)hv_delete((hv), ("" key ""), (sizeof(key) - 1), 0))
 
+/* The subs and variables the driver uses by name. Looking a name up walks
+ * one stash per package level, which cost more than the work most calls
+ * do, so each interpreter keeps the GVs in PL_task_gvs once used. Calls go
+ * through the GV, so a local replacement of the sub still takes effect. */
+#define TC_GV_LIST(X) \
+    X(TC_GV_SCHEDULER, "XPerl::Task::SCHEDULER", SVt_PV) \
+    X(TC_GV_OBSERVE_COLLECTION, "XPerl::Task::_observe_collection", SVt_PVCV) \
+    X(TC_GV_WAKE_PP, "XPerl::Task::_wake_pp", SVt_PVCV) \
+    X(TC_GV_ENQUEUE_PP, "XPerl::Task::_enqueue_pp", SVt_PVCV) \
+    X(TC_GV_BIND_OWNER, "XPerl::Task::_bind_owner", SVt_PVCV) \
+    X(TC_GV_REGISTRATION_OWNER, "XPerl::Task::REGISTRATION_OWNER", SVt_PV) \
+    X(TC_GV_FINISH_PP, "XPerl::Task::_finish_pp", SVt_PVCV) \
+    X(TC_GV_WAIT_PP, "XPerl::Task::_wait_pp", SVt_PVCV) \
+    X(TC_GV_STEP, "XPerl::Task::_step", SVt_PVCV) \
+    X(TC_GV_HANDLE_VALID, "XPerl::Async::IO::UV::_handle_valid", SVt_PVCV) \
+    X(TC_GV_NEXT_ID, "XPerl::Task::Backend::Libuv::_next_id", SVt_PVCV) \
+    X(TC_GV_WATCH, "XPerl::Task::Backend::Libuv::_watch", SVt_PVCV) \
+    X(TC_GV_RELEASE, "XPerl::Task::Backend::Libuv::_release", SVt_PVCV) \
+    X(TC_GV_IO_ERROR, "XPerl::Task::_io_error", SVt_PVCV) \
+    X(TC_GV_DRIVE_PP, "XPerl::Task::_drive_pp", SVt_PVCV) \
+    X(TC_GV_DRIVE_BODY, "XPerl::Task::_drive_body", SVt_PVCV) \
+    X(TC_GV_NOW, "XPerl::Task::_now", SVt_PVCV) \
+    X(TC_GV_POLL_TIMERS_PP, "XPerl::Task::_poll_timers_pp", SVt_PVCV) \
+    X(TC_GV_POLL_TIMERS, "XPerl::Task::_poll_timers", SVt_PVCV) \
+    X(TC_GV_HAS_SERVICE, "XPerl::Task::Backend::Libuv::_has_service", SVt_PVCV) \
+    X(TC_GV_PENDING, "XPerl::Task::Backend::Libuv::_pending", SVt_PVCV) \
+    X(TC_GV_BACKEND_PENDING, "XPerl::Task::_backend_pending", SVt_PVCV) \
+    X(TC_GV_EVENTS, "XPerl::Task::Backend::Libuv::_events", SVt_PVCV) \
+    X(TC_GV_IO_SWEEP_DUE, "XPerl::Task::_io_sweep_due", SVt_PVCV) \
+    X(TC_GV_PUMP_UNLESS_WRITING, "XPerl::Task::Backend::Libuv::_pump_unless_writing", SVt_PVCV) \
+    X(TC_GV_READY, "XPerl::Task::Backend::Libuv::_ready", SVt_PVCV) \
+    X(TC_GV_POLL_IO, "XPerl::Task::_poll_io", SVt_PVCV)
+
+#define TC_GV_ENUM(id, name, type) id,
+typedef enum { TC_GV_LIST(TC_GV_ENUM) TC_GV_COUNT } tc_gv_index;
+#undef TC_GV_ENUM
+
+#define TC_GV_NAME(id, name, type) name,
+static const char * const tc_gv_names[] = { TC_GV_LIST(TC_GV_NAME) };
+#undef TC_GV_NAME
+
+#define TC_GV_TYPE(id, name, type) type,
+static const svtype tc_gv_types[] = { TC_GV_LIST(TC_GV_TYPE) };
+#undef TC_GV_TYPE
+
+/* The cache holds a reference to each GV, so deleting a glob from its
+ * stash cannot leave a dangling pointer here. */
+static GV *
+S_tc_gv(pTHX_ tc_gv_index index)
+{
+    SV **slot;
+    GV *gv;
+    if (!PL_task_gvs)
+        PL_task_gvs = newAV();
+    slot = av_fetch(PL_task_gvs, index, 0);
+    if (slot && isGV_with_GP(*slot))
+        return MUTABLE_GV(*slot);
+    gv = gv_fetchpv(tc_gv_names[index], GV_ADD, tc_gv_types[index]);
+    (void)av_store(PL_task_gvs, index, SvREFCNT_inc_simple_NN(MUTABLE_SV(gv)));
+    return gv;
+}
+
+
 PERL_STATIC_INLINE SV *
 S_tc_get(pTHX_ HV *hv, const char *key, I32 length)
 {
@@ -88,7 +151,7 @@ S_tc_task(pTHX_ SV *reference)
 static HV *
 S_tc_scheduler(pTHX)
 {
-    GV * const gv = gv_fetchpvs("XPerl::Task::SCHEDULER", 0, SVt_PV);
+    GV * const gv = S_tc_gv(aTHX_ TC_GV_SCHEDULER);
     SV * const active = gv ? GvSV(gv) : NULL;
     return active && SvROK(active) && SvTYPE(SvRV(active)) == SVt_PVHV
         ? MUTABLE_HV(SvRV(active)) : NULL;
@@ -124,7 +187,7 @@ S_tc_bump_epoch(pTHX_ HV *scheduler)
 /* Calls a Perl implementation that handles the rarer kinds of task. Its
  * exceptions propagate. */
 static SV *
-S_tc_call_perl(pTHX_ const char *name, SV *first, SV *second, SV *third,
+S_tc_call_perl(pTHX_ tc_gv_index name, SV *first, SV *second, SV *third,
                SV *fourth)
 {
     dSP;
@@ -143,7 +206,7 @@ S_tc_call_perl(pTHX_ const char *name, SV *first, SV *second, SV *third,
     if (fourth)
         PUSHs(fourth);
     PUTBACK;
-    count = call_pv(name, G_SCALAR);
+    count = call_sv(MUTABLE_SV(S_tc_gv(aTHX_ name)), G_SCALAR);
     SPAGAIN;
     result = count ? newSVsv(POPs) : newSV(0);
     PUTBACK;
@@ -219,7 +282,7 @@ S_tc_resume_waiter(pTHX_ HV *scheduler, SV *source_ref, HV *source, SV *waiter_r
     if (!dependency || !SvROK(dependency) || SvRV(dependency) != MUTABLE_SV(source))
         return;
     if (TC_EXISTS(waiter, "collection_owner")) {
-        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_observe_collection",
+        (void)S_tc_call_perl(aTHX_ TC_GV_OBSERVE_COLLECTION,
                              source_ref, waiter_ref, NULL, NULL);
         return;
     }
@@ -277,7 +340,7 @@ S_tc_wake(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     if (!waiters || !(count = av_count(waiters)))
         return;
     if (S_tc_wake_needs_perl(aTHX_ task)) {
-        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_wake_pp", task_ref, NULL, NULL, NULL);
+        (void)S_tc_call_perl(aTHX_ TC_GV_WAKE_PP, task_ref, NULL, NULL, NULL);
         return;
     }
     sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(waiters)));
@@ -302,7 +365,7 @@ S_tc_enqueue(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     if (TC_TRUE(task, "collection") || TC_TRUE(task, "channel_op")
         || TC_TRUE(task, "group") || TC_EXISTS(task, "io")
         || TC_EXISTS(task, "request")) {
-        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_enqueue_pp", task_ref, NULL, NULL, NULL);
+        (void)S_tc_call_perl(aTHX_ TC_GV_ENQUEUE_PP, task_ref, NULL, NULL, NULL);
         return;
     }
     S_tc_bump_epoch(aTHX_ scheduler);
@@ -330,12 +393,12 @@ S_tc_register(pTHX_ SV *task_ref)
         HV * const current = S_tc_task(aTHX_ TC_GET(scheduler, "current"));
         SV * const owner = current ? TC_GET(current, "owner") : NULL;
         if (owner && SvOK(owner))
-            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_bind_owner", task_ref, owner,
+            (void)S_tc_call_perl(aTHX_ TC_GV_BIND_OWNER, task_ref, owner,
                                  NULL, NULL);
     }
     /* Record private factory results before enrollment can expose them to
      * the driver. The caller can unwind them even if the factory throws. */
-    owners = get_sv("XPerl::Task::REGISTRATION_OWNER", 0);
+    owners = GvSV(S_tc_gv(aTHX_ TC_GV_REGISTRATION_OWNER));
     if (owners && SvROK(owners) && SvTYPE(SvRV(owners)) == SVt_PVAV)
         av_push(MUTABLE_AV(SvRV(owners)), newSVsv(task_ref));
     if (scheduler)
@@ -371,7 +434,7 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
     if (TC_DEFINED(task, "token") || TC_TRUE(task, "group_owner")
         || TC_TRUE(task, "group")
         || S_tc_wake_needs_perl(aTHX_ task)) {
-        SV * const result = S_tc_call_perl(aTHX_ "XPerl::Task::_finish_pp",
+        SV * const result = S_tc_call_perl(aTHX_ TC_GV_FINISH_PP,
             task_ref, sv_2mortal(newSViv(state)), value,
             release ? release : sv_2mortal(newSVpvs("cancelled")));
         return SvTRUE(result);
@@ -439,7 +502,7 @@ S_tc_wait(pTHX_ SV *task_ref, SV *dependency_ref)
             PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY();
         /* Collections and groups need the full cycle analysis. */
         if (TC_TRUE(cursor, "collection") || TC_TRUE(cursor, "group")) {
-            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_wait_pp", task_ref,
+            (void)S_tc_call_perl(aTHX_ TC_GV_WAIT_PP, task_ref,
                                  dependency_ref, NULL, NULL);
             return;
         }
@@ -534,7 +597,7 @@ static XS(S_tc_drive_body)
     PUSHs(error ? error : &PL_sv_undef);
     PUSHs(&PL_sv_undef);
     PUTBACK;
-    count = call_pv("XPerl::Task::_step", G_SCALAR);
+    count = call_sv(MUTABLE_SV(S_tc_gv(aTHX_ TC_GV_STEP)), G_SCALAR);
     SPAGAIN;
     packet = count ? POPs : &PL_sv_undef;
     PUTBACK;
@@ -571,7 +634,7 @@ static bool S_tc_backend_is_libuv(pTHX_ SV *backend);
 /* Calls a sub and catches its exception. Returns the result, or NULL with
  * the exception in *failure. */
 static SV *
-S_tc_call_eval(pTHX_ const char *name, SV *first, SV *second, SV *third,
+S_tc_call_eval(pTHX_ tc_gv_index name, SV *first, SV *second, SV *third,
                SV **failure)
 {
     dSP;
@@ -590,7 +653,7 @@ S_tc_call_eval(pTHX_ const char *name, SV *first, SV *second, SV *third,
     if (third)
         PUSHs(third);
     PUTBACK;
-    count = call_pv(name, G_SCALAR | G_EVAL);
+    count = call_sv(MUTABLE_SV(S_tc_gv(aTHX_ name)), G_SCALAR | G_EVAL);
     SPAGAIN;
     if (count)
         result = newSVsv(POPs);
@@ -615,7 +678,7 @@ S_tc_call_eval(pTHX_ const char *name, SV *first, SV *second, SV *third,
 static bool
 S_tc_handle_valid(pTHX_ SV *io_ref)
 {
-    SV * const valid = S_tc_call_perl(aTHX_ "XPerl::Async::IO::UV::_handle_valid",
+    SV * const valid = S_tc_call_perl(aTHX_ TC_GV_HANDLE_VALID,
                                       io_ref, NULL, NULL, NULL);
     return SvOK(valid) && SvTRUE(valid);
 }
@@ -667,19 +730,19 @@ S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 
     /* Watch the descriptor as the facade does, mapping its native ID to
      * the token both ways before the watch can report anything. */
-    id = S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_next_id", NULL, NULL, NULL, &failure);
+    id = S_tc_call_eval(aTHX_ TC_GV_NEXT_ID, NULL, NULL, NULL, &failure);
     if (id) {
         (void)hv_store_ent(tokens, token, newSVsv(id), 0);
         (void)hv_store_ent(requests, id, newSVsv(token), 0);
-        (void)S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_watch", id,
+        (void)S_tc_call_eval(aTHX_ TC_GV_WATCH, id,
             TC_GET(MUTABLE_HV(SvRV(io_ref)), "fd"), TC_GET(MUTABLE_HV(SvRV(io_ref)), "interest"),
             &failure);
         if (!failure && !hv_exists_ent(requests, id, 0))
-            (void)S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_release", id,
+            (void)S_tc_call_eval(aTHX_ TC_GV_RELEASE, id,
                 sv_2mortal(newSViv(0)), NULL, &failure);
     }
     if (failure) {
-        SV * const error = S_tc_call_perl(aTHX_ "XPerl::Task::_io_error", task_ref,
+        SV * const error = S_tc_call_perl(aTHX_ TC_GV_IO_ERROR, task_ref,
                                           failure, NULL, NULL);
         (void)S_tc_finish(aTHX_ task_ref, 3, error, sv_2mortal(newSVpvs("rejected")));
     }
@@ -714,7 +777,7 @@ S_tc_rearm_native(pTHX_ HV *scheduler, HV *facade, HV *task, SV *token, SV *id)
 
     /* Keep the IDs until native retirement succeeds, so run cleanup can
      * retry it. */
-    (void)S_tc_call_eval(aTHX_ "XPerl::Task::Backend::Libuv::_release", id,
+    (void)S_tc_call_eval(aTHX_ TC_GV_RELEASE, id,
                          sv_2mortal(newSViv(1)), NULL, &failure);
     if (failure) {
         HV * const interrupted = TC_MAP(scheduler, "interrupted_io");
@@ -808,7 +871,7 @@ S_tc_drive(pTHX_ SV *task_ref)
         if (SvROK(task_ref) && SvTYPE(SvRV(task_ref)) == SVt_PVHV
             && TC_IV(MUTABLE_HV(SvRV(task_ref)), "state") >= 2)
             return;
-        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_drive_pp", task_ref, NULL, NULL, NULL);
+        (void)S_tc_call_perl(aTHX_ TC_GV_DRIVE_PP, task_ref, NULL, NULL, NULL);
         return;
     }
     task = MUTABLE_HV(SvRV(task_ref));
@@ -836,7 +899,7 @@ S_tc_drive(pTHX_ SV *task_ref)
     S_tc_local_set(aTHX_ &current, scheduler, STR_WITH_LEN("current"), task_ref);
     {
         dSP;
-        CV * const body = get_cvs("XPerl::Task::_drive_body", 0);
+        CV * const body = GvCV(S_tc_gv(aTHX_ TC_GV_DRIVE_BODY));
         I32 count;
         bool ok;
         PUSHMARK(SP);
@@ -1042,12 +1105,12 @@ S_tc_call_cv(pTHX_ CV *callee, SV *first, SV *second, SV *third)
  * otherwise NULL. Tests replace the clock and some driver steps, and the
  * driver must call a replacement through its name. */
 static CV *
-S_tc_replaced(pTHX_ const char *name, XSUBADDR_t native)
+S_tc_replaced(pTHX_ tc_gv_index name, XSUBADDR_t native)
 {
-    GV * const gv = gv_fetchpv(name, 0, SVt_PVCV);
+    GV * const gv = S_tc_gv(aTHX_ name);
     CV * const callee = gv ? GvCV(gv) : NULL;
     if (!callee)
-        PERL_THROW_ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SUBROUTINE(sv_2mortal(newSVpv(name, 0)));
+        PERL_THROW_ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SUBROUTINE(sv_2mortal(newSVpv(tc_gv_names[name], 0)));
     return CvISXSUB(callee) && CvXSUB(callee) == native ? NULL : callee;
 }
 
@@ -1078,11 +1141,11 @@ static NV
 S_tc_now(pTHX)
 {
 #ifdef TC_NATIVE_CLOCK
-    CV * const replaced = S_tc_replaced(aTHX_ "XPerl::Task::_now", S_tc_xs_now);
+    CV * const replaced = S_tc_replaced(aTHX_ TC_GV_NOW, S_tc_xs_now);
     if (!replaced)
         return S_tc_clock(aTHX);
 #else
-    CV * const replaced = get_cvs("XPerl::Task::_now", 0);
+    CV * const replaced = GvCV(S_tc_gv(aTHX_ TC_GV_NOW));
 #endif
     return SvNV(S_tc_call_cv(aTHX_ replaced, NULL, NULL, NULL));
 }
@@ -1118,7 +1181,7 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
     if (!timers || !HvUSEDKEYS(timers))
         return;
     if (HvUSEDKEYS(timers) >= 64) {
-        (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+        (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
         return;
     }
     now = S_tc_now(aTHX);
@@ -1132,7 +1195,7 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
         if (!SvTRUE(value))
             continue;
         if (!task) {
-            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+            (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
             return;
         }
         if (TC_IV(task, "state") >= 2) {
@@ -1142,7 +1205,7 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
         /* An object deadline compares through its overloading. */
         deadline = TC_GET(task, "deadline");
         if (!deadline || SvROK(deadline) || SvGMAGICAL(deadline)) {
-            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+            (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
             return;
         }
         if (SvNV(deadline) <= now)
@@ -1154,7 +1217,7 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
         return;
     for (index = 0; index < av_count(due); ++index) {
         if (TC_EXISTS(MUTABLE_HV(SvRV(AvARRAY(due)[index])), "token")) {
-            (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_timers_pp", NULL, NULL, NULL, NULL);
+            (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
             return;
         }
     }
@@ -1185,7 +1248,7 @@ static XS(S_tc_xs_poll_timers);
 static void
 S_tc_poll_timers(pTHX_ HV *scheduler)
 {
-    CV * const replaced = S_tc_replaced(aTHX_ "XPerl::Task::_poll_timers", S_tc_xs_poll_timers);
+    CV * const replaced = S_tc_replaced(aTHX_ TC_GV_POLL_TIMERS, S_tc_xs_poll_timers);
     if (replaced)
         (void)S_tc_call_cv(aTHX_ replaced, NULL, NULL, NULL);
     else
@@ -1219,9 +1282,9 @@ S_tc_backend_pending_native(pTHX_ HV *scheduler)
         return FALSE;
     /* The libuv facade's needs_pump asks its extension both questions. */
     if (S_tc_backend_is_libuv(aTHX_ backend))
-        return SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_has_service",
+        return SvTRUE(S_tc_call_perl(aTHX_ TC_GV_HAS_SERVICE,
                                      NULL, NULL, NULL, NULL))
-            && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_pending",
+            && SvTRUE(S_tc_call_perl(aTHX_ TC_GV_PENDING,
                                      NULL, NULL, NULL, NULL));
     {
         dSP;
@@ -1253,7 +1316,7 @@ static XS(S_tc_xs_backend_pending)
 static bool
 S_tc_backend_pending(pTHX_ HV *scheduler)
 {
-    CV * const replaced = S_tc_replaced(aTHX_ "XPerl::Task::_backend_pending",
+    CV * const replaced = S_tc_replaced(aTHX_ TC_GV_BACKEND_PENDING,
                                         S_tc_xs_backend_pending);
     if (replaced)
         return SvTRUE(S_tc_call_cv(aTHX_ replaced, NULL, NULL, NULL));
@@ -1312,7 +1375,7 @@ S_tc_deliver_native(pTHX_ HV *scheduler)
     if (TC_EXISTS(scheduler, "backend_error"))
         return FALSE;
 
-    rows_ref = S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_events",
+    rows_ref = S_tc_call_perl(aTHX_ TC_GV_EVENTS,
                               NULL, NULL, NULL, NULL);
     if (!SvROK(rows_ref) || SvTYPE(SvRV(rows_ref)) != SVt_PVAV)
         return FALSE;
@@ -1373,7 +1436,7 @@ S_tc_pump_io(pTHX_ HV *scheduler)
         IV remaining = TC_IV(scheduler, "io_scan_remaining");
         validate = FALSE;
         if (!remaining) {
-            validate = SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::_io_sweep_due",
+            validate = SvTRUE(S_tc_call_perl(aTHX_ TC_GV_IO_SWEEP_DUE,
                                              NULL, NULL, NULL, NULL));
             remaining = 64;
         }
@@ -1394,12 +1457,12 @@ S_tc_pump_io(pTHX_ HV *scheduler)
         && !TC_TRUE(scheduler, "closing") && !TC_TRUE(scheduler, "preparing_expiry")) {
         HV * const batches = TC_MAP(scheduler, "io_batches");
         if ((!batches || !HvUSEDKEYS(batches))
-            && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_has_service",
+            && SvTRUE(S_tc_call_perl(aTHX_ TC_GV_HAS_SERVICE,
                                      NULL, NULL, NULL, NULL))
-            && SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_pump_unless_writing",
+            && SvTRUE(S_tc_call_perl(aTHX_ TC_GV_PUMP_UNLESS_WRITING,
                                      NULL, NULL, NULL, NULL))) {
             bool done;
-            if (!SvTRUE(S_tc_call_perl(aTHX_ "XPerl::Task::Backend::Libuv::_ready",
+            if (!SvTRUE(S_tc_call_perl(aTHX_ TC_GV_READY,
                                        NULL, NULL, NULL, NULL))) {
                 S_tc_poll_timers(aTHX_ scheduler);
                 return;
@@ -1413,7 +1476,7 @@ S_tc_pump_io(pTHX_ HV *scheduler)
                 return;
         }
     }
-    (void)S_tc_call_perl(aTHX_ "XPerl::Task::_poll_io", sv_2mortal(newSViv(0)),
+    (void)S_tc_call_perl(aTHX_ TC_GV_POLL_IO, sv_2mortal(newSViv(0)),
                              sv_2mortal(newSViv(0)), boolSV(validate), NULL);
 }
 
