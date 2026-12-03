@@ -300,4 +300,14 @@ SKIP: {
     run(XPerl::Async::IO->close($reader, 5));
 }
 
+for my $layer ('stdio', 'scalar') {
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::close($seed) or die $!;
+    my $ok = eval { run(XPerl::Async::IO->open("<:$layer", $path, 5)); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE')
+        && ${^ERROR_OBJ} =~ /The :$layer layer cannot be used with async files/,
+        "async open names the unusable :$layer layer");
+}
+
 done_testing();

@@ -176,12 +176,79 @@ sub _check_layers ($handle, $perlio) {
     }
 }
 
+# Handles opened on a scalar never wait for input or output space, so their
+# operations complete at once with the result the corresponding builtin
+# gives. Code written for async IO then also works with in-memory handles,
+# for example in tests.
+sub _memory_handle ($handle) {
+    my $type = reftype($handle) // '';
+    return 0 unless $type eq 'GLOB' || $type eq 'IO';
+    return 0 if $type eq 'GLOB' && tied(*$handle);
+    my @layers = PerlIO::get_layers($handle);
+    return @layers && $layers[0] eq 'scalar' ? 1 : 0;
+}
+
+sub _memory ($operation, $code) {
+    local $@;
+    local ${^ERROR_OBJ};
+    local $!;
+    my $result;
+    return XPerl::Task->resolved($result) if eval { $result = $code->(); 1 };
+    return XPerl::Task->rejected(${^ERROR_OBJ} // $@);
+}
+
+sub _memory_read ($handle, $length, $characters, $operation) {
+    return _memory($operation, sub {
+        die _error($operation, 'Byte reads require a binary in-memory handle')
+            if !$characters && _text_mode($handle, 0);
+        if ($operation eq 'getc') {
+            my $character = CORE::getc($handle);
+            die _os_error($operation, _errno())
+                if !defined $character && !CORE::eof($handle);
+            return $character;
+        }
+        my $buffer = '';
+        defined CORE::read($handle, $buffer, $length)
+            or die _os_error($operation, _errno());
+        return $buffer;
+    });
+}
+
+sub _memory_record ($handle, $separator, $operation) {
+    return _memory($operation, sub {
+        return CORE::eof($handle) ? 1 : '' if $operation eq 'eof';
+        local $/ = $separator;
+        return scalar CORE::readline($handle);
+    });
+}
+
+sub _memory_write ($handle, $data, $characters, $operation) {
+    return _memory($operation, sub {
+        my $text = _text_mode($handle, 1);
+        die _error($operation, 'Byte writes require a binary in-memory handle')
+            if !$characters && $text;
+        if ($text) {
+            die _error($operation, 'The payload must be a defined string')
+                unless defined $data && !ref($data);
+        }
+        else {
+            $data = _bytes($data, $operation);
+        }
+        local ($,, $\);
+        CORE::print {$handle} $data or die _os_error($operation, _errno());
+        # The print family reports success; writes report their length.
+        return $operation =~ /\A(?:print|say|printf)\z/ ? 1 : length $data;
+    });
+}
+
 sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
     die _error('handle', 'Use XPerl::Async::IO::TLS for an SSL socket')
         if blessed($handle) && $handle->isa('IO::Socket::SSL');
     my $type = reftype($handle) // '';
     die _error('handle', 'A real filehandle reference is required')
         unless $type eq 'GLOB' || $type eq 'IO';
+    die _error('handle', 'This operation does not support in-memory handles')
+        if _memory_handle($handle);
     die _error('handle', 'Tied handles are not supported')
         if $type eq 'GLOB' && tied(*$handle);
     my $file = _perlio_available() ? XPerl::Async::IO::Worker::_file_info($handle) : undef;
@@ -400,6 +467,10 @@ sub fileno ($class, $handle) {
 sub binmode ($class, $handle, $layers = ':raw', $timeout = undef) {
     die _error('binmode', 'A layer specification must be a defined string without NUL bytes')
         unless defined $layers && !ref($layers) && index($layers, "\0") < 0;
+    return _memory('binmode', sub {
+        CORE::binmode($handle, $layers) or die _os_error('binmode', _errno());
+        return 1;
+    }) if _memory_handle($handle);
     die _error('binmode', 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     return _binmode(_state($handle, SOCK_STREAM, 1), "$layers", _deadline($timeout));
@@ -419,6 +490,14 @@ async sub _binmode ($state, $layers, $deadline) {
 }
 
 sub _record_request ($handle, $separator, $timeout, $operation = 'readline', $peek = 0) {
+    if (_memory_handle($handle)) {
+        die _error($operation, 'A fixed record length must be a positive integer')
+            if !$peek && ref($separator)
+                && !((reftype($separator) // '') eq 'SCALAR'
+                    && defined $$separator && $$separator =~ /\A[0-9]+\z/
+                    && $$separator > 0 && $$separator <= 0x7fffffff);
+        return _memory_record($handle, $separator, $operation);
+    }
     die _error($operation, 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     my $state = _state($handle, SOCK_STREAM, 1);
@@ -483,6 +562,8 @@ sub _text_mode ($handle, $output) {
 sub _read_request ($handle, $length, $timeout, $characters, $operation = 'read') {
     die _error('read', 'The length must be a nonnegative integer')
         unless defined $length && $length =~ /\A[0-9]+\z/ && $length <= 0x7fffffff;
+    return _memory_read($handle, 0 + $length, $characters, $operation)
+        if _memory_handle($handle);
     my $perlio = _perlio_available();
     my $state = _state($handle, SOCK_STREAM, $perlio);
     return _read($state, 0 + $length, _deadline($timeout), $perlio,
@@ -597,6 +678,8 @@ sub _print_request ($handle, $values, $timeout, $operation, $hints, $warning_bit
 }
 
 sub _write_request ($handle, $bytes, $timeout, $all, $characters, $operation = 'write') {
+    return _memory_write($handle, $bytes, $characters, $operation)
+        if _memory_handle($handle);
     my $probe = 0;
     my $perlio = _perlio_available();
     my $state = _state($handle, SOCK_STREAM, $perlio);
@@ -653,6 +736,7 @@ sub _perlio_wait ($state, $result, $deadline, $operation, $progress = 0) {
 }
 
 sub flush ($class, $handle, $timeout = undef) {
+    return _memory('flush', sub { return undef }) if _memory_handle($handle);
     die _error('flush', 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     return _flush(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
@@ -666,6 +750,7 @@ async sub _flush ($state, $deadline) {
 }
 
 sub finish ($class, $handle, $timeout = undef) {
+    return _memory('finish', sub { return undef }) if _memory_handle($handle);
     die _error('finish', 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     return _finish(_state($handle, SOCK_STREAM, 1), _deadline($timeout));
@@ -691,6 +776,10 @@ sub _finish_perlio ($state, $deadline, $operation) {
 }
 
 sub close ($class, $handle, $timeout = undef) {
+    return _memory('close', sub {
+        CORE::close($handle) or die _os_error('close', _errno());
+        return 1;
+    }) if _memory_handle($handle);
     die _error('close', 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     my $state = _state($handle, SOCK_STREAM, undef);
@@ -943,6 +1032,7 @@ async sub _connect ($state, $address, $deadline) {
 }
 
 sub close_now ($class, $handle) {
+    return CORE::close($handle) if _memory_handle($handle);
     # A rejected layer change must not prevent closing the original handle.
     return _close_state(_state($handle, SOCK_STREAM, undef));
 }
@@ -994,6 +1084,17 @@ Audited C<:unix>, C<:perlio>, C<:crlf> and native UTF-8 encoding stacks are supp
 buffered input is consumed before waiting for descriptor readiness. Unknown
 layers, C<:stdio>, C<:utf8> alone and unaudited codecs are rejected.
 The effective stack is checked again on every native attempt.
+C<:via> layers run Perl callbacks that read and write the handle
+synchronously, and C<:stdio> buffering hides readiness from the driver, so
+neither can wait for IO without blocking every task.
+
+Handles opened on a scalar, as in C<open($fh, '<', \$text)>, never wait.
+The read, write, record, position, C<flush>, C<finish>, C<close>,
+C<close_now> and C<binmode> methods complete them at once with the result
+of the corresponding builtin, honouring the handle's layers, C<$/>, C<$,>
+and C<$\>. Code written for async IO can therefore be tested with
+in-memory handles. Byte methods require a binary in-memory handle, and
+C<accept> and C<connect> reject one.
 
 The default operations follow the handle's string semantics. An encoding
 handle accepts and returns Perl character strings; lengths and progress
