@@ -166,9 +166,12 @@ The private-root fix does not redefine process exit during ordinary
 destructor or deferred-warning cleanup. A separate control on unmodified
 XPerl main reproduced this case without generators: a destructor requests
 exit 23, then a deferred warning hook requests exit 37. `END` sees 37,
-while the process returns 23. A dying hook can instead reach a caller's
-eval while the process ultimately returns 23. This broader cleanup and
-status-precedence problem needs separate work.
+while the process returns 23. The cause, shared with blead, was that
+curse() never released the reference it passes to DESTROY when the call
+exits. The object stayed blessed, and global destruction called its
+DESTROY again after `END`. curse() now releases the reference and curses
+the object when exit unwinds through the call, so `END` keeps the final
+say. `t/op/destroy_exit.t` covers the cases.
 
 ## Current glob aliases and remaining overlaps
 
