@@ -10,16 +10,23 @@ Goal: async support better in every way than Perl 5 plus any event
 framework. Fix traps in the runtime rather than documenting them.
 
 1. Directory-handle leak ownership: fix rather than document.
-2. Scaling: per-turn dispatch bounds. The `_poll_io` sweep now runs only
-   after descriptor changes; timer scans measured cheap
-   ([measurements](libuv-backend.md)). The per-turn CPU cost of a task
-   switch is the remaining cost: about 1 ms of CPU per pipe round trip in
-   a threaded DEBUGGING build. NYTProf (statements only; its sub profiler
-   cannot follow fiber switches) shows no hot spot, but ten task steps and
-   about 1,500 Perl statements per round trip: each operation is a public
-   task, an inner async sub and a readiness task. Speeding this up needs a
-   synchronous fast path that tries the syscall before building tasks, and
-   fewer layers. Measure an optimized build first.
+2. Task overhead. The `_poll_io` sweep now runs only after descriptor
+   changes, and timer scans measured cheap
+   ([measurements](libuv-backend.md)). Judge speed on an unthreaded `-O3`
+   build. There, on 2026-12-03 at c030106845, a pipe round trip costs
+   about 470 µs, nearly all of it user CPU. Awaiting an async sub that
+   returns at once costs about 23 µs and `delay(0)` about 21 µs, while a
+   bare `cede` costs 5 µs. NYTProf (statements only; its sub profiler
+   cannot follow fiber switches) finds no hot spot. Each task runs about
+   200 Perl statements through `_register`, `_enqueue`, `_drive`, `_wait`,
+   `_finish` and `_wake`, and each I/O operation stacks three tasks
+   (public, inner async sub, readiness). Syscalls are about 10%: a dup,
+   epoll add and delete and a close for every parked wait, SIGPIPE masking
+   around reads, and a getpid in every libuv call. Approaching the cost of
+   a function call needs the task core (state, waiters, ready queue,
+   settle and wake) in C, a synchronous attempt before any task is built,
+   and readiness waits that suspend the operation's own task rather than
+   creating another.
 3. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
