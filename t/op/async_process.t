@@ -208,7 +208,15 @@ print run(\$root->());
 CHILD
     open my $f, '<', $pidfile or die $!;
     my $pid = <$f>;
-    ok(!kill(0, $pid), 'interpreter shutdown leaves no live child or zombie');
+    # Shutdown kills the supervisor, and the kernel then kills the program
+    # through its parent-death signal. Init reaps it after that, so it can
+    # outlive our child interpreter briefly. Allow up to five seconds.
+    my $gone;
+    for (1 .. 500) {
+        last if $gone = !kill(0, $pid);
+        select(undef, undef, undef, 0.01);
+    }
+    ok($gone, 'interpreter shutdown leaves no live child or zombie');
 }
 run(retire());
 
