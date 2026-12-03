@@ -439,6 +439,27 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	    }
 	}
 	sv_catpvn(e->dataSV,(char*)ptr,use);
+	/* :crlf exposes its buffer one translated line at a time. Decoding
+	 * each line separately costs a method call per line, so take the
+	 * following lines it already holds, without refilling it. */
+	while (!(e->flags & NEEDS_LINES) && !final && use == avail
+	       && SvCUR(e->dataSV) < (STRLEN)e->base.bufsiz) {
+	    SSize_t more;
+	    PerlIO_set_ptrcnt(n, ptr + use, 0);
+	    more = PerlIO_get_cnt(n);
+	    if (more <= 0) {
+		/* Use the layer's own pointer: a CRLF layer has stepped
+		 * over the LF of a translated pair. */
+		ptr = PerlIO_get_ptr(n);
+		avail = use = 0;
+		break;
+	    }
+	    ptr = PerlIO_get_ptr(n);
+	    avail = more;
+	    use = (STRLEN)more > e->base.bufsiz - SvCUR(e->dataSV)
+		? (SSize_t)(e->base.bufsiz - SvCUR(e->dataSV)) : more;
+	    sv_catpvn(e->dataSV, (char *)ptr, use);
+	}
 	SvUTF8_off(e->dataSV);
         if (PerlIONbioActive(f)) {
             GV *method;
@@ -534,10 +555,18 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
 	       did not translate - not clear this is a win */
 	    /* compute amount we took */
 	    if (!SvPOKp(e->dataSV)) (void)SvPV_force_nolen(e->dataSV);
-	    use -= SvCUR(e->dataSV);
-	    PerlIO_set_ptrcnt(n, ptr+use, (avail-use));
-	    /* and as we did not take it, it isn't pending */
-	    SvCUR_set(e->dataSV,0);
+	    if ((STRLEN)use >= SvCUR(e->dataSV)) {
+		use -= SvCUR(e->dataSV);
+		PerlIO_set_ptrcnt(n, ptr+use, (avail-use));
+		/* and as we did not take it, it isn't pending */
+		SvCUR_set(e->dataSV,0);
+	    }
+	    else {
+		/* The remainder began in an earlier line gathered above,
+		 * which the lower layer has already passed. Keep it pending,
+		 * as for a partial character at the end of the input. */
+		PerlIO_set_ptrcnt(n, ptr+use, (avail-use));
+	    }
 	} else {
 	    /* Got nothing - assume partial character so we need some more */
 	    /* Make sure e->dataSV is a normal SV before re-filling as

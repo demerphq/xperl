@@ -917,6 +917,10 @@ Native output finish applies the final-input fallback and retains its output
 under backpressure. Zero fallback also consumes incomplete input finalized
 at EOF.
 
+Reading through C<:crlf:encoding(...)> decodes all the lines the C<:crlf>
+layer has buffered at once instead of one line per decode call, making such
+reads several times faster.
+
 =item *
 
 L<XXX> has been upgraded from version A.xx to B.yy.
