@@ -44,8 +44,10 @@ for my $timeout (undef, 1) {
     }
     my $checks = 0;
     my %checked;
-    my $validate = \&XPerl::Task::_io_valid;
-    local *XPerl::Task::_io_valid = sub ($io) {
+    # Native admission and _io_valid both check identity through the
+    # extension, so count the checks there.
+    my $validate = \&XPerl::Async::IO::UV::_handle_valid;
+    local *XPerl::Async::IO::UV::_handle_valid = sub ($io) {
         ++$checks;
         ++$checked{$io->{fd}};
         return $validate->($io);
