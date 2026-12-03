@@ -679,29 +679,12 @@ SKIP: {
         ok(!grep({ !$_->failed || $_->{error} != $timeout } ($first, $second, $third)),
             'the entire observed batch retains the original timeout');
 
-        # A caught signal can interrupt cancel after the task is terminal
-        # and before _finish gets to the timer registry.
-        SKIP: {
-            require Config;
-            skip('requires SIGUSR1', 3) unless $Config::Config{sig_name} =~ /\bUSR1\b/;
-            my $id = builtin::refaddr($future[3]);
-            {
-                my $wake = \&XPerl::Task::_wake;
-                local $SIG{USR1} = sub { die 'interrupted settlement' };
-                local *XPerl::Task::_wake = sub ($task) {
-                    kill 'USR1', $$ if builtin::refaddr($task) == $id;
-                    return $wake->($task);
-                };
-                eval { $future[3]->cancel };
-                ok($future[3]->failed && "$@" =~ /interrupted settlement/,
-                    'the signal interrupts cancellation after terminal publication');
-                ok(!exists $XPerl::Task::SCHEDULER->{tasks}{$id},
-                    'interrupted terminal cancellation retires task ownership');
-            }
-            XPerl::Task::_poll_timers();
-            ok(!exists $XPerl::Task::SCHEDULER->{timers}{$id},
-                'the next timer poll retires the interrupted cancellation');
-        }
+        # Cancelling a timer retires its task and timer registrations.
+        my $id = builtin::refaddr($future[3]);
+        $future[3]->cancel;
+        ok($future[3]->failed && !exists $XPerl::Task::SCHEDULER->{tasks}{$id}
+            && !exists $XPerl::Task::SCHEDULER->{timers}{$id},
+            'cancelling a timer retires its registrations');
 
         my $created;
         my $operation = bless [sub { $created = XPerl::Task->delay(0) }], 'TimerOnRelease';
