@@ -25,6 +25,16 @@ sub _defaults ($hints, $reading, $writing, $explicit, $operation) {
     return $reading ? $input : $output;
 }
 
+# These layers replace the file's own transport rather than sitting above
+# it, so they cannot apply to a worker-backed file.
+sub _check_file_layers ($layers, $operation) {
+    for my $name ($layers =~ /:\s*(\w+)/g) {
+        die _error($operation, "The :$name layer cannot be used with async files")
+            if $name eq 'stdio' || $name eq 'scalar';
+    }
+    return $layers;
+}
+
 sub _snapshot ($path, $operation) {
     die _error($operation, 'A pathname must be a defined value') unless defined $path;
     my $name = "$path";
@@ -42,7 +52,8 @@ sub _open ($class, $mode, $path, $timeout, $hints) {
     my $writing = length($update) || $direction ne '<';
     my $flags = length($update) ? O_RDWR : $reading ? O_RDONLY : O_WRONLY;
     $flags |= O_CREAT | ($direction eq '>>' ? O_APPEND : O_TRUNC) if $direction ne '<';
-    my $layers = _defaults($hints // {}, $reading, $writing, $explicit, 'open');
+    my $layers = _check_file_layers(
+        _defaults($hints // {}, $reading, $writing, $explicit, 'open'), 'open');
     my $service = _service('open');
     my $snapshot = _snapshot($path, 'open');
     return _request($service, $snapshot, $flags, 0666, $layers,
@@ -57,7 +68,8 @@ sub _sysopen ($class, $path, $flags, $permissions, $timeout, $hints) {
         unless defined $permissions && $permissions =~ /\A[0-9]+\z/ && $permissions <= 07777;
     my $reading = ($flags & (O_WRONLY | O_RDWR)) != O_WRONLY;
     my $writing = ($flags & (O_WRONLY | O_RDWR)) != O_RDONLY;
-    my $layers = _defaults($hints // {}, $reading, $writing, undef, 'sysopen');
+    my $layers = _check_file_layers(
+        _defaults($hints // {}, $reading, $writing, undef, 'sysopen'), 'sysopen');
     my $service = _service('sysopen');
     my $snapshot = _snapshot($path, 'sysopen');
     return _request($service, $snapshot, 0 + $flags, 0 + $permissions, $layers,
@@ -115,6 +127,17 @@ sub _position ($class, $handle, $offset, $whence, $timeout, $operation) {
             && $offset == int($offset) && abs($offset) <= (~0 >> 1);
     die _error($operation, 'Use SEEK_SET, SEEK_CUR or SEEK_END')
         unless defined $whence && !ref($whence) && $whence =~ /\A[012]\z/;
+    return XPerl::Async::IO::_memory($operation, sub {
+        if ($operation eq 'tell') {
+            my $position = CORE::tell($handle);
+            die XPerl::Async::IO::_os_error($operation, XPerl::Async::IO::_errno())
+                if $position < 0;
+            return $position;
+        }
+        CORE::seek($handle, $offset, $whence)
+            or die XPerl::Async::IO::_os_error($operation, XPerl::Async::IO::_errno());
+        return 1;
+    }) if XPerl::Async::IO::_memory_handle($handle);
     my $state = XPerl::Async::IO::_state($handle, Socket::SOCK_STREAM(), 1);
     die _error($operation, 'A worker-backed regular file is required') unless $state->{file};
     return _position_task($state, 0 + $offset, 0 + $whence,

@@ -12,12 +12,11 @@ framework. Fix traps in the runtime rather than documenting them.
 1. Owned tasks: optionally report, in debugging builds, owners kept alive
    by references an owned task shares with other code
    ([limits](async-owned-tasks.md#open-limits)).
-2. Audit `:via`, `:stdio` and scalar handles with the async IO methods.
-3. Exit-status precedence. Reproduce on blead first.
-4. Fork wait hooks against libuv's child reaping.
-5. Directory-handle leak ownership: fix rather than document.
-6. Scaling: per-turn dispatch bounds and the `_poll_io` scan.
-7. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
+2. Exit-status precedence. Reproduce on blead first.
+3. Fork wait hooks against libuv's child reaping.
+4. Directory-handle leak ownership: fix rather than document.
+5. Scaling: per-turn dispatch bounds and the `_poll_io` scan.
+6. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
 ## Exceptions and diagnostics
