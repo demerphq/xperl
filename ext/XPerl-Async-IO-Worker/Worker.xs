@@ -33,12 +33,63 @@ typedef PerlIO *OutputStream;
 typedef enum { WORKER_GV_LIST(WORKER_GV_ENUM) WORKER_GV_COUNT } worker_gv_index;
 #undef WORKER_GV_ENUM
 
+/* The hash keys the step code uses. Each is a shared key SV, so a lookup
+ * uses its stored hash and matches the hash's own shared key by address. */
+#define WORKER_KEY_LIST(X) \
+    X(all) \
+    X(burst) \
+    X(bytes) \
+    X(ceded) \
+    X(characters) \
+    X(claimed) \
+    X(closed) \
+    X(closed_error) \
+    X(closing) \
+    X(deadline) \
+    X(device) \
+    X(draining) \
+    X(fd) \
+    X(file) \
+    X(handle) \
+    X(inode) \
+    X(interest) \
+    X(io) \
+    X(key) \
+    X(length) \
+    X(notification_fd) \
+    X(offset) \
+    X(op) \
+    X(operation) \
+    X(print_result) \
+    X(probe) \
+    X(progress) \
+    X(reader) \
+    X(remaining) \
+    X(socket) \
+    X(state) \
+    X(step) \
+    X(text) \
+    X(timeout_error) \
+    X(tls) \
+    X(verified) \
+    X(verified_until) \
+    X(wait_error) \
+    X(waiters) \
+    X(writer)
+
+#define WORKER_KEY_ENUM(key) WK_##key,
+typedef enum {
+    WORKER_KEY_LIST(WORKER_KEY_ENUM) WORKER_KEY_COUNT
+} worker_key_index;
+#undef WORKER_KEY_ENUM
+
 #define MY_CXT_KEY "XPerl::Async::IO::Worker::_context" XS_VERSION
 typedef struct {
     void *owner;
     bool closed;
     UV file_sequence;
     GV *gvs[WORKER_GV_COUNT];
+    SV *keys[WORKER_KEY_COUNT];
 #ifdef XPERL_WORKER_SUPPORTED
     struct xw_pool *pools[2];
 #else
@@ -141,6 +192,25 @@ worker_cv(pTHX_ worker_gv_index index)
     return cv ? cv : get_cv(worker_gv_names[index], GV_ADD);
 }
 
+#define WORKER_KEY_NAME(key) #key,
+static const char * const worker_key_names[] = {
+    WORKER_KEY_LIST(WORKER_KEY_NAME)
+};
+#undef WORKER_KEY_NAME
+
+/* Shared like the GVs above, with a mortal copy outside the context. */
+static SV *
+worker_key(pTHX_ worker_key_index index)
+{
+    dMY_CXT;
+    const char * const name = worker_key_names[index];
+    if (!worker_owned(aTHX) || MY_CXT.closed)
+        return sv_2mortal(newSVpvn_share(name, (I32)strlen(name), 0));
+    if (!MY_CXT.keys[index])
+        MY_CXT.keys[index] = newSVpvn_share(name, (I32)strlen(name), 0);
+    return MY_CXT.keys[index];
+}
+
 static void
 worker_shutdown(pTHX_ void *unused)
 {
@@ -153,6 +223,10 @@ worker_shutdown(pTHX_ void *unused)
         for (index = 0; index < WORKER_GV_COUNT; ++index) {
             SvREFCNT_dec(MY_CXT.gvs[index]);
             MY_CXT.gvs[index] = NULL;
+        }
+        for (index = 0; index < WORKER_KEY_COUNT; ++index) {
+            SvREFCNT_dec(MY_CXT.keys[index]);
+            MY_CXT.keys[index] = NULL;
         }
     }
 #ifdef XPERL_WORKER_SUPPORTED
@@ -362,16 +436,17 @@ worker_perlio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *dat
  * in XPerl::Async::IO, so the checks and exceptions are those of the
  * general path. Each attempt runs the whole layer stack through the
  * nonblocking PerlIO API. */
-#define WS_FETCH(hv, key) worker_fetch(aTHX_ (hv), ("" key ""), sizeof(key) - 1)
-#define WS_LVALUE(hv, key) (*hv_fetch((hv), ("" key ""), sizeof(key) - 1, 1))
-#define WS_STORE(hv, key, value) (void)hv_store((hv), ("" key ""), sizeof(key) - 1, (value), 0)
-#define WS_DELETE(hv, key) (void)hv_delete((hv), ("" key ""), sizeof(key) - 1, G_DISCARD)
+#define WK(key) worker_key(aTHX_ WK_##key)
+#define WS_FETCH(hv, key) worker_fetch(aTHX_ (hv), WK(key))
+#define WS_LVALUE(hv, key) HeVAL(hv_fetch_ent((hv), WK(key), 1, 0))
+#define WS_STORE(hv, key, value) (void)hv_store_ent((hv), WK(key), (value), 0)
+#define WS_DELETE(hv, key) (void)hv_delete_ent((hv), WK(key), G_DISCARD, 0)
 
 static SV *
-worker_fetch(pTHX_ HV *hv, const char *key, I32 length)
+worker_fetch(pTHX_ HV *hv, SV *key)
 {
-    SV ** const value = hv_fetch(hv, key, length, 0);
-    return value ? *value : &PL_sv_undef;
+    HE * const entry = hv_fetch_ent(hv, key, 0, 0);
+    return entry ? HeVAL(entry) : &PL_sv_undef;
 }
 
 /* Calls a Perl sub in scalar context with up to four arguments. */
@@ -403,11 +478,11 @@ worker_still_verified(pTHX_ HV *state)
     PERL_UNUSED_ARG(state);
     return FALSE;
 #else
-    SV * const verified = WS_FETCH(state, "verified");
+    SV * const verified = WS_FETCH(state, verified);
     if (!SvOK(verified) || SvUV(verified) != PL_fd_generation)
         return FALSE;
     return SvNV(worker_call(aTHX_ WG_NOW, NULL, NULL, NULL, NULL))
-        < SvNV(WS_FETCH(state, "verified_until"));
+        < SvNV(WS_FETCH(state, verified_until));
 #endif
 }
 
@@ -450,8 +525,8 @@ worker_identity_find(pTHX_ IO *io)
 static bool
 worker_step_plain(pTHX_ HV *state)
 {
-    return !SvTRUE(WS_FETCH(state, "closing")) && !SvTRUE(WS_FETCH(state, "closed"))
-        && !SvTRUE(WS_FETCH(state, "tls")) && !SvTRUE(WS_FETCH(state, "file"))
+    return !SvTRUE(WS_FETCH(state, closing)) && !SvTRUE(WS_FETCH(state, closed))
+        && !SvTRUE(WS_FETCH(state, tls)) && !SvTRUE(WS_FETCH(state, file))
         && worker_still_verified(aTHX_ state);
 }
 
@@ -524,16 +599,16 @@ worker_known_state(pTHX_ SV *handle)
 
     /* The layout matches the state _state builds for a socket or pipe. */
     state = newHV();
-    WS_STORE(state, "key", newSVsv(key));
-    WS_STORE(state, "handle", newSVsv(handle));
-    WS_STORE(state, "fd", newSViv(facts->fd));
-    WS_STORE(state, "device", newSVuv(facts->device));
-    WS_STORE(state, "inode", newSVuv(facts->inode));
-    WS_STORE(state, "socket", newSViv(facts->socket ? 1 : 0));
-    WS_STORE(state, "file", newSV(0));
-    WS_STORE(state, "notification_fd", newSV(0));
-    WS_STORE(state, "verified", newSVuv(PL_fd_generation));
-    WS_STORE(state, "verified_until", newSVnv(now + 1));
+    WS_STORE(state, key, newSVsv(key));
+    WS_STORE(state, handle, newSVsv(handle));
+    WS_STORE(state, fd, newSViv(facts->fd));
+    WS_STORE(state, device, newSVuv(facts->device));
+    WS_STORE(state, inode, newSVuv(facts->inode));
+    WS_STORE(state, socket, newSViv(facts->socket ? 1 : 0));
+    WS_STORE(state, file, newSV(0));
+    WS_STORE(state, notification_fd, newSV(0));
+    WS_STORE(state, verified, newSVuv(PL_fd_generation));
+    WS_STORE(state, verified_until, newSVnv(now + 1));
     facts->until = now + 1;
     ref = sv_2mortal(newRV_noinc(MUTABLE_SV(state)));
     sv_bless(ref, gv_stashpvs("XPerl::Async::IO::HandleState", GV_ADD));
@@ -588,10 +663,10 @@ worker_step_task(pTHX_ worker_gv_index step, HV *op)
         return NULL;
     }
     task = newHV();
-    WS_STORE(task, "state", newSViv(0));
-    WS_STORE(task, "waiters", newRV_noinc(MUTABLE_SV(newAV())));
-    WS_STORE(task, "step", newRV_inc(MUTABLE_SV(step_cv)));
-    WS_STORE(task, "op", newRV_noinc(MUTABLE_SV(op)));
+    WS_STORE(task, state, newSViv(0));
+    WS_STORE(task, waiters, newRV_noinc(MUTABLE_SV(newAV())));
+    WS_STORE(task, step, newRV_inc(MUTABLE_SV(step_cv)));
+    WS_STORE(task, op, newRV_noinc(MUTABLE_SV(op)));
     ref = sv_2mortal(newRV_noinc(MUTABLE_SV(task)));
     sv_bless(ref, gv_stashpvs("XPerl::Task", GV_ADD));
     return worker_call(aTHX_ WG_REGISTER, ref, NULL, NULL, NULL);
@@ -629,13 +704,13 @@ worker_read_request(pTHX_ SV *handle, SV *length, SV *timeout, bool characters)
         return NULL;
 
     op = newHV();
-    WS_STORE(op, "state", newSVsv(state));
-    WS_STORE(op, "length", newSViv(bytes));
-    WS_STORE(op, "deadline", newSVsv(deadline));
-    WS_STORE(op, "characters", newSViv(characters ? 1 : 0));
-    WS_STORE(op, "operation", newSVpvs("read"));
-    WS_STORE(op, "progress", newSViv(0));
-    WS_STORE(op, "wait_error", newRV_inc(MUTABLE_SV(wait_error)));
+    WS_STORE(op, state, newSVsv(state));
+    WS_STORE(op, length, newSViv(bytes));
+    WS_STORE(op, deadline, newSVsv(deadline));
+    WS_STORE(op, characters, newSViv(characters ? 1 : 0));
+    WS_STORE(op, operation, newSVpvs("read"));
+    WS_STORE(op, progress, newSViv(0));
+    WS_STORE(op, wait_error, newRV_inc(MUTABLE_SV(wait_error)));
     return worker_step_task(aTHX_ WG_READ_STEP, op);
 }
 
@@ -683,19 +758,19 @@ worker_write_request(pTHX_ SV *handle, SV *payload, SV *timeout, bool all, bool 
         return NULL;
 
     op = newHV();
-    WS_STORE(op, "state", newSVsv(state));
-    WS_STORE(op, "bytes", newSVsv(bytes));
-    WS_STORE(op, "deadline", newSVsv(deadline));
-    WS_STORE(op, "all", newSViv(all ? 1 : 0));
-    WS_STORE(op, "probe", newSViv(zero ? 1 : 0));
-    WS_STORE(op, "text", newSViv(text ? 1 : 0));
-    WS_STORE(op, "operation", newSVpvs("write"));
-    WS_STORE(op, "offset", newSViv(0));
-    WS_STORE(op, "progress", newSViv(0));
-    WS_STORE(op, "remaining", newSVsv(burst));
-    WS_STORE(op, "burst", newSVsv(burst));
-    WS_STORE(op, "print_result", newSV(0));
-    WS_STORE(op, "wait_error", newRV_inc(MUTABLE_SV(wait_error)));
+    WS_STORE(op, state, newSVsv(state));
+    WS_STORE(op, bytes, newSVsv(bytes));
+    WS_STORE(op, deadline, newSVsv(deadline));
+    WS_STORE(op, all, newSViv(all ? 1 : 0));
+    WS_STORE(op, probe, newSViv(zero ? 1 : 0));
+    WS_STORE(op, text, newSViv(text ? 1 : 0));
+    WS_STORE(op, operation, newSVpvs("write"));
+    WS_STORE(op, offset, newSViv(0));
+    WS_STORE(op, progress, newSViv(0));
+    WS_STORE(op, remaining, newSVsv(burst));
+    WS_STORE(op, burst, newSVsv(burst));
+    WS_STORE(op, print_result, newSV(0));
+    WS_STORE(op, wait_error, newRV_inc(MUTABLE_SV(wait_error)));
     return worker_step_task(aTHX_ WG_WRITE_STEP, op);
 }
 
@@ -720,22 +795,24 @@ worker_step_check(pTHX_ SV *state_ref, SV *operation, UV progress)
 /* Claims the direction for the task, as _claim does. The claim is a weak
  * reference, so it lapses when the task settles or is freed. */
 static void
-worker_step_claim(pTHX_ SV *task_ref, SV *state_ref, const char *direction)
+worker_step_claim(pTHX_ SV *task_ref, SV *state_ref, worker_key_index direction)
 {
     HV * const state = MUTABLE_HV(SvRV(state_ref));
-    SV ** const held = hv_fetch(state, direction, strlen(direction), 0);
-    bool busy = held && SvTRUE(*held);
+    SV * const key = worker_key(aTHX_ direction);
+    HE * const entry = hv_fetch_ent(state, key, 0, 0);
+    SV * const held = entry ? HeVAL(entry) : NULL;
+    bool busy = held && SvTRUE(held);
     SV *claim;
-    if (busy && SvROK(*held) && SvTYPE(SvRV(*held)) == SVt_PVHV)
-        busy = SvIV(WS_FETCH(MUTABLE_HV(SvRV(*held)), "state")) < 2;
+    if (busy && SvROK(held) && SvTYPE(SvRV(held)) == SVt_PVHV)
+        busy = SvIV(WS_FETCH(MUTABLE_HV(SvRV(held)), state)) < 2;
     if (busy || !worker_step_plain(aTHX_ state)) {
         (void)worker_call(aTHX_ WG_STEP_CLAIM, task_ref,
-            sv_2mortal(newSVpv(direction, 0)), NULL, NULL);
+            sv_mortalcopy(key), NULL, NULL);
         return;
     }
     claim = newRV_inc(SvRV(task_ref));
     sv_rvweaken(claim);
-    (void)hv_store(state, direction, strlen(direction), claim, 0);
+    (void)hv_store_ent(state, key, claim, 0);
 }
 
 /* Parks the task on the readiness the layer stack asked for, as
@@ -746,36 +823,36 @@ worker_step_park(pTHX_ HV *task, HV *op, SV *op_ref, HV *state,
 {
     HV *io;
     AV *closed;
-    SV * const deadline = WS_FETCH(op, "deadline");
-    SV * const operation = WS_FETCH(op, "operation");
+    SV * const deadline = WS_FETCH(op, deadline);
+    SV * const operation = WS_FETCH(op, operation);
     SV * const done = sv_2mortal(newSVuv(progress));
-    if (result->fd != SvIV(WS_FETCH(state, "fd")) || !result->events
+    if (result->fd != SvIV(WS_FETCH(state, fd)) || !result->events
         || (result->events & ~3)) {
         (void)worker_call(aTHX_ WG_STEP_INVALID_WAIT, operation, done,
             NULL, NULL);
         return;
     }
     io = newHV();
-    WS_STORE(io, "handle", newSVsv(WS_FETCH(state, "handle")));
-    WS_STORE(io, "fd", newSViv(result->fd));
-    WS_STORE(io, "interest", newSVuv(result->events));
-    WS_STORE(io, "device", newSVsv(WS_FETCH(state, "device")));
-    WS_STORE(io, "inode", newSVsv(WS_FETCH(state, "inode")));
+    WS_STORE(io, handle, newSVsv(WS_FETCH(state, handle)));
+    WS_STORE(io, fd, newSViv(result->fd));
+    WS_STORE(io, interest, newSVuv(result->events));
+    WS_STORE(io, device, newSVsv(WS_FETCH(state, device)));
+    WS_STORE(io, inode, newSVsv(WS_FETCH(state, inode)));
     closed = newAV();
     av_push(closed, newRV_inc(MUTABLE_SV(worker_cv(aTHX_ WG_STEP_CLOSED_ERROR))));
     av_push(closed, newSVsv(op_ref));
     av_push(closed, newSVuv(progress));
-    WS_STORE(io, "closed_error", newRV_noinc(MUTABLE_SV(closed)));
+    WS_STORE(io, closed_error, newRV_noinc(MUTABLE_SV(closed)));
     if (SvOK(deadline)) {
         SV * const timeout = worker_call(aTHX_ WG_TIMEOUT_ERROR,
             operation, done, NULL, NULL);
-        WS_STORE(io, "timeout_error", newSVsv(timeout));
-        WS_STORE(task, "deadline", newSVsv(deadline));
-        WS_STORE(task, "timeout_error", newSVsv(timeout));
+        WS_STORE(io, timeout_error, newSVsv(timeout));
+        WS_STORE(task, deadline, newSVsv(deadline));
+        WS_STORE(task, timeout_error, newSVsv(timeout));
     }
     else
-        WS_STORE(io, "timeout_error", newSV(0));
-    WS_STORE(task, "io", newRV_noinc(MUTABLE_SV(io)));
+        WS_STORE(io, timeout_error, newSV(0));
+    WS_STORE(task, io, newRV_noinc(MUTABLE_SV(io)));
 }
 
 /* Raises the general path's exception for a failed attempt. */
@@ -936,7 +1013,7 @@ _forget_state(SV *self)
     if (SvROK(self) && SvTYPE(SvRV(self)) == SVt_PVHV) {
         HV * const state = MUTABLE_HV(SvRV(self));
         HV * const handles = GvHV(worker_gv(aTHX_ WG_HANDLES));
-        SV * const key = WS_FETCH(state, "key");
+        SV * const key = WS_FETCH(state, key);
         if (handles && SvOK(key)) {
             HE * const entry = hv_fetch_ent(handles, key, 0, 0);
             if (entry && (!SvROK(HeVAL(entry)) || SvRV(HeVAL(entry)) == MUTABLE_SV(state)))
@@ -1268,11 +1345,11 @@ _read_step(SV *task_ref)
      * finish or (1) after parking. */
 #ifdef USE_PERLIO
     HV * const task = MUTABLE_HV(SvRV(task_ref));
-    SV * const op_ref = WS_FETCH(task, "op");
+    SV * const op_ref = WS_FETCH(task, op);
     HV * const op = MUTABLE_HV(SvRV(op_ref));
-    SV * const state_ref = WS_FETCH(op, "state");
+    SV * const state_ref = WS_FETCH(op, state);
     HV * const state = MUTABLE_HV(SvRV(state_ref));
-    SV * const operation = WS_FETCH(op, "operation");
+    SV * const operation = WS_FETCH(op, operation);
     PerlIO_nbio_result result;
     worker_pipe_hold hold;
     PerlIO *stream;
@@ -1280,23 +1357,23 @@ _read_step(SV *task_ref)
     SV *buffer;
     UV length;
     int status;
-    if (!SvTRUE(WS_FETCH(op, "claimed"))) {
-        worker_step_claim(aTHX_ task_ref, state_ref, "reader");
-        io = sv_2io(WS_FETCH(state, "handle"));
-        WS_STORE(op, "claimed", newSViv(1));
-        WS_STORE(op, "text", boolSV(SvTRUE(WS_FETCH(op, "characters"))
+    if (!SvTRUE(WS_FETCH(op, claimed))) {
+        worker_step_claim(aTHX_ task_ref, state_ref, WK_reader);
+        io = sv_2io(WS_FETCH(state, handle));
+        WS_STORE(op, claimed, newSViv(1));
+        WS_STORE(op, text, boolSV(SvTRUE(WS_FETCH(op, characters))
             && io && IoIFP(io) && PerlIO_isutf8(IoIFP(io))));
     }
-    length = SvUV(WS_FETCH(op, "length"));
+    length = SvUV(WS_FETCH(op, length));
     if (!length) {
-        WS_DELETE(state, "reader");
+        WS_DELETE(state, reader);
         EXTEND(SP, 2);
         mPUSHi(0);
         mPUSHp("", 0);
         XSRETURN(2);
     }
     worker_step_check(aTHX_ state_ref, operation, 0);
-    io = sv_2io(WS_FETCH(state, "handle"));
+    io = sv_2io(WS_FETCH(state, handle));
     stream = io ? IoIFP(io) : NULL;
     if (length > 65536)
         length = 65536;
@@ -1311,7 +1388,7 @@ _read_step(SV *task_ref)
         result.error = EBADF;
         status = PERLIO_NBIO_ERROR;
     }
-    else if (SvTRUE(WS_FETCH(op, "text")))
+    else if (SvTRUE(WS_FETCH(op, text)))
         status = PerlIO_nbio_read_sv(stream, buffer, length, &result);
     else {
         SvPOK_on(buffer);
@@ -1325,7 +1402,7 @@ _read_step(SV *task_ref)
     if (result.transferred) {
         if (io && !(IoFLAGS(io) & IOf_UNTAINT))
             SvTAINTED_on(buffer);
-        WS_DELETE(state, "reader");
+        WS_DELETE(state, reader);
         EXTEND(SP, 2);
         mPUSHi(0);
         PUSHs(buffer);
@@ -1335,7 +1412,7 @@ _read_step(SV *task_ref)
         STRLEN name_length;
         const char * const name = SvPV_const(operation, name_length);
         bool getc = name_length == 4 && memEQ(name, "getc", 4);
-        WS_DELETE(state, "reader");
+        WS_DELETE(state, reader);
         EXTEND(SP, 2);
         mPUSHi(0);
         if (getc)
@@ -1362,32 +1439,32 @@ _write_step(SV *task_ref)
      * to finish, (1) after parking or (2) to let other tasks run. */
 #ifdef USE_PERLIO
     HV * const task = MUTABLE_HV(SvRV(task_ref));
-    SV * const op_ref = WS_FETCH(task, "op");
+    SV * const op_ref = WS_FETCH(task, op);
     HV * const op = MUTABLE_HV(SvRV(op_ref));
-    SV * const state_ref = WS_FETCH(op, "state");
+    SV * const state_ref = WS_FETCH(op, state);
     HV * const state = MUTABLE_HV(SvRV(state_ref));
-    SV * const operation = WS_FETCH(op, "operation");
-    SV * const deadline = WS_FETCH(op, "deadline");
-    SV * const offset_sv = WS_LVALUE(op, "offset");
-    SV * const progress_sv = WS_LVALUE(op, "progress");
-    SV * const remaining_sv = WS_LVALUE(op, "remaining");
-    const bool text = SvTRUE(WS_FETCH(op, "text"));
+    SV * const operation = WS_FETCH(op, operation);
+    SV * const deadline = WS_FETCH(op, deadline);
+    SV * const offset_sv = WS_LVALUE(op, offset);
+    SV * const progress_sv = WS_LVALUE(op, progress);
+    SV * const remaining_sv = WS_LVALUE(op, remaining);
+    const bool text = SvTRUE(WS_FETCH(op, text));
     PerlIO_nbio_result result;
     worker_pipe_hold hold;
     int status;
-    if (!SvTRUE(WS_FETCH(op, "claimed"))) {
-        worker_step_claim(aTHX_ task_ref, state_ref, "writer");
-        WS_STORE(op, "claimed", newSViv(1));
+    if (!SvTRUE(WS_FETCH(op, claimed))) {
+        worker_step_claim(aTHX_ task_ref, state_ref, WK_writer);
+        WS_STORE(op, claimed, newSViv(1));
     }
-    if (SvTRUE(WS_FETCH(op, "ceded"))) {
-        WS_STORE(op, "ceded", newSViv(0));
+    if (SvTRUE(WS_FETCH(op, ceded))) {
+        WS_STORE(op, ceded, newSViv(0));
         if (SvOK(deadline) && SvNV(worker_call(aTHX_ WG_NOW, NULL, NULL, NULL, NULL))
                 >= SvNV(deadline))
             (void)worker_call(aTHX_ WG_STEP_TIMEOUT, operation,
                 progress_sv, NULL, NULL);
     }
-    if (!SvTRUE(WS_FETCH(op, "draining"))) {
-        SV * const payload = WS_FETCH(op, "bytes");
+    if (!SvTRUE(WS_FETCH(op, draining))) {
+        SV * const payload = WS_FETCH(op, bytes);
         STRLEN length;
         const char * const bytes = SvPV_const(payload, length);
         while (SvUV(offset_sv) < length) {
@@ -1398,13 +1475,13 @@ _write_step(SV *task_ref)
             /* A writable peer can take a large payload without a readiness
              * wait. Each turn writes a bounded burst, then lets other
              * tasks run, unless the caller asked for a zero-time attempt. */
-            if (!SvIV(remaining_sv) && !SvTRUE(WS_FETCH(op, "probe"))) {
+            if (!SvIV(remaining_sv) && !SvTRUE(WS_FETCH(op, probe))) {
                 if (SvOK(deadline) && SvNV(worker_call(aTHX_ WG_NOW,
                         NULL, NULL, NULL, NULL)) >= SvNV(deadline))
                     (void)worker_call(aTHX_ WG_STEP_TIMEOUT, operation,
                         progress_sv, NULL, NULL);
-                sv_setiv(remaining_sv, SvIV(WS_FETCH(op, "burst")));
-                WS_STORE(op, "ceded", newSViv(1));
+                sv_setiv(remaining_sv, SvIV(WS_FETCH(op, burst)));
+                WS_STORE(op, ceded, newSViv(1));
                 mXPUSHi(2);
                 XSRETURN(1);
             }
@@ -1418,7 +1495,7 @@ _write_step(SV *task_ref)
                     p += UTF8SKIP(p);
                 count = p - (bytes + offset);
             }
-            io = sv_2io(WS_FETCH(state, "handle"));
+            io = sv_2io(WS_FETCH(state, handle));
             stream = io ? IoOFP(io) : NULL;
             ENTER;
             if (!worker_pipe_acquire(aTHX_ &hold))
@@ -1441,26 +1518,26 @@ _write_step(SV *task_ref)
             if (status < 0)
                 worker_step_failure(aTHX_ operation, status, result.error, SvUV(progress_sv));
             if (result.transferred) {
-                if (!SvTRUE(WS_FETCH(op, "all")))
+                if (!SvTRUE(WS_FETCH(op, all)))
                     break;
                 continue;
             }
-            sv_setiv(remaining_sv, SvIV(WS_FETCH(op, "burst")));
+            sv_setiv(remaining_sv, SvIV(WS_FETCH(op, burst)));
             worker_step_check(aTHX_ state_ref, operation, SvUV(progress_sv));
             worker_step_park(aTHX_ task, op, op_ref, state, &result, SvUV(progress_sv));
             mXPUSHi(1);
             XSRETURN(1);
         }
-        WS_STORE(op, "draining", newSViv(1));
+        WS_STORE(op, draining, newSViv(1));
         /* The layers hold the rest, so drop our copy of the payload. */
-        WS_STORE(op, "bytes", newSV(0));
+        WS_STORE(op, bytes, newSV(0));
     }
     /* Every write is drained through the layers before the task finishes. */
     if (SvUV(offset_sv)) {
         IO *io;
         PerlIO *stream;
         worker_step_check(aTHX_ state_ref, operation, SvUV(progress_sv));
-        io = sv_2io(WS_FETCH(state, "handle"));
+        io = sv_2io(WS_FETCH(state, handle));
         stream = io ? IoOFP(io) : NULL;
         ENTER;
         if (!worker_pipe_acquire(aTHX_ &hold))
@@ -1484,10 +1561,10 @@ _write_step(SV *task_ref)
             XSRETURN(1);
         }
     }
-    WS_DELETE(state, "writer");
+    WS_DELETE(state, writer);
     EXTEND(SP, 2);
     mPUSHi(0);
-    if (SvTRUE(WS_FETCH(op, "print_result")))
+    if (SvTRUE(WS_FETCH(op, print_result)))
         mPUSHi(1);
     else
         PUSHs(sv_2mortal(newSVsv(progress_sv)));
@@ -1578,6 +1655,7 @@ CLONE(...)
         MY_CXT.owner = (void *)aTHX;
         MY_CXT.pools[0] = MY_CXT.pools[1] = NULL;
         Zero(MY_CXT.gvs, WORKER_GV_COUNT, GV *);
+        Zero(MY_CXT.keys, WORKER_KEY_COUNT, SV *);
         MY_CXT.closed = FALSE;
     }
 #endif

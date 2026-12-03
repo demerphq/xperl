@@ -1155,9 +1155,10 @@ PERLVAR(I, sig_bindings, HV *)
 PERLVAR(I, sig_bindings_gv, GV *)
 PERLVARI(I, sig_local_owner, bool, FALSE)
 
-/* GVs of the subs the native task driver calls by name, filled as it first
- * uses each one. See S_tc_gv in xperl_task_core.h. */
-PERLVARI(I, task_gvs, AV *, NULL)
+/* GVs of the subs the native task driver calls by name, then the shared
+ * hash keys it uses, filled as it first uses each one. See S_tc_gv and
+ * S_tc_key in xperl_task_core.h. */
+PERLVARI(I, task_cache, AV *, NULL)
 
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
