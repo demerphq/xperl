@@ -564,9 +564,10 @@ count changes, or once a second to catch C code that bypasses it.
 
 =item *
 
-Awaiting an async task costs about half as much. The scheduler's
-bookkeeping for registering, waiting on, finishing and waking tasks is now
-done in C rather than Perl.
+Awaiting an async task costs about half as much, and a scheduler turn
+such as C<await XPerl::Task-E<gt>delay(0)> about a third. The driver loop
+and the bookkeeping for registering, waiting on, finishing and waking
+tasks are now done in C rather than Perl.
 
 =item *
 

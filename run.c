@@ -1402,7 +1402,7 @@ static XS(S_async_factory)
     SV * const invocant = items && CvIsMETHOD(body)
         ? sv_2mortal(newSVsv(ST(0))) : NULL;
     async_load();
-    SAVEI32(*(I32 *)&PL_sig_hold);
+    SAVEI32(PL_sig_hold);
     ++PL_sig_hold;
     fiber = generator_wrap(body);
     ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(fiber))).any_ptr)->callsite
