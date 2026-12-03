@@ -10,24 +10,23 @@ Goal: async support better in every way than Perl 5 plus any event
 framework. Fix traps in the runtime rather than documenting them.
 
 1. Directory-handle leak ownership: fix rather than document.
-2. Task overhead. The `_poll_io` sweep now runs only after descriptor
-   changes, and timer scans measured cheap
-   ([measurements](libuv-backend.md)). Judge speed on an unthreaded `-O3`
-   build. There, on 2026-12-03 at c030106845, a pipe round trip costs
-   about 470 µs, nearly all of it user CPU. Awaiting an async sub that
-   returns at once costs about 23 µs and `delay(0)` about 21 µs, while a
-   bare `cede` costs 5 µs. NYTProf (statements only; its sub profiler
-   cannot follow fiber switches) finds no hot spot. Each task runs about
-   200 Perl statements through `_register`, `_enqueue`, `_drive`, `_wait`,
-   `_finish` and `_wake`, and each I/O operation stacks three tasks
-   (public, inner async sub, readiness). Syscalls are about 10%: a dup,
-   epoll add and delete and a close for every parked wait, SIGPIPE masking
-   around reads, and a getpid in every libuv call. Approaching the cost of
-   a function call needs the task core (state, waiters, ready queue,
-   settle and wake) in C, a synchronous attempt before any task is built,
-   and readiness waits that suspend the operation's own task rather than
-   creating another.
-3. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
+2. Task overhead. Judge speed on an unthreaded `-O3` build. At dba1d5f860
+   (2026-12-03), compared with c030106845: awaiting an async sub that
+   returns at once costs 11.5 µs (was 23), `delay(0)` 5.5 µs (21), a read
+   with data waiting 15 µs (41), a write with room 19 µs (49), and a pipe
+   round trip between two tasks 171 µs (470). The scheduler core and the
+   pipe and socket read and write steps are in C, and each I/O operation is
+   one task. What remains is Perl: parking and readiness delivery
+   (`_enqueue_pp`, the libuv facade's watch, wait and release,
+   `_deliver_io_slice`, `_io_rearm`) and the request side
+   (`_read_request`, `_state`, `_check_layers`). Each park also dups the
+   descriptor and adds and removes an epoll registration. Files and TLS
+   still run as async subs.
+3. Fix the `$!` yield trap: reading `$!` leaves a save-stack entry, so a
+   later `await` or `cede` in the same scope fails with "Cannot yield with
+   an unsupported localization still in scope". XPerl::Async::IO works
+   around it with `_errno`; user code has no such guard.
+4. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
 ## Exceptions and diagnostics
