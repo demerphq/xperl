@@ -21329,11 +21329,33 @@ $CONF = {
           "code" => "ERROR_ASYNC_TASK_REQUIRED",
           "macro" => "PERL_THROW_ERROR_ASYNC_TASK_REQUIRED",
           "source_files" => [
-            "run.c"
+            "run.c",
+            "xperl_task_core.h"
           ],
           "message" => {
             "templates" => {
               "en" => "await requires an XPerl::Task object"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
+        "ERROR_ASYNC_TASK_STEP_RESULT" => {
+          "number" => 2851,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_STEP_RESULT",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_STEP_RESULT",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A task step returned an invalid result"
             },
             "args" => []
           },

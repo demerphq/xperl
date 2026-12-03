@@ -156,7 +156,7 @@ SKIP: {
         my $read = XPerl::Async::IO->read($reader, 1, 2);
         await XPerl::Task->delay(0);
         is($read->state, 'waiting', 'the sole-yielder read is parked before dup2');
-        my $watch = $read->{dependency};
+        my $watch = $read->{dependency} // $read;
         defined(POSIX::dup2(fileno($replacement), fileno($reader))) or die $!;
         my $observed;
         for my $turn (1..65) {
@@ -231,7 +231,7 @@ for my $case ('old endpoint ready', 'old endpoint silent', 'idle driver') {
         else {
             # The readiness task can settle while its public reader is
             # queued behind our observers. Inspect the watch at that point.
-            my $watch = $read->{dependency};
+            my $watch = $read->{dependency} // $read;
             (async sub () { $replace->() })->();
             my $turn = async sub () { return };
             if ($case eq 'old endpoint silent') {

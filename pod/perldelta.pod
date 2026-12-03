@@ -569,6 +569,15 @@ such as C<await XPerl::Task-E<gt>delay(0)> about a third. The driver loop
 and the bookkeeping for registering, waiting on, finishing and waking
 tasks are now done in C rather than Perl.
 
+=item *
+
+L<XPerl::Async::IO> reads and writes on pipes and sockets cost about a
+third as much as before when the handle is ready, and a pipe round trip
+between two tasks well under half. Each operation now runs from C as a
+single task, without an async sub, and when it must wait for readiness it
+parks that task instead of creating another. They still pass through the
+handle's PerlIO layers. Files and TLS connections are unchanged.
+
 =back
 
 =head1 Modules and Pragmata

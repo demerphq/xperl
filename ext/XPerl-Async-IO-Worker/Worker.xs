@@ -291,6 +291,215 @@ worker_perlio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *dat
 #include "file_layer.h"
 #endif
 #include "record_layer.h"
+
+/* Step tasks. XPerl::Async::IO runs a read or write on a pipe or socket
+ * as a step task (see _step_task in XPerl/Task.pm). The driver calls the
+ * step each time it runs the task, with no fiber, and the step finishes
+ * the task, parks it on readiness or yields. The common cases run here.
+ * Anything unusual, such as an error, a handle that may have been closed
+ * or replaced, or a claim held by another operation, calls a Perl helper
+ * in XPerl::Async::IO, so the checks and exceptions are those of the
+ * general path. Each attempt runs the whole layer stack through the
+ * nonblocking PerlIO API. */
+#define WS_FETCH(hv, key) worker_fetch(aTHX_ (hv), ("" key ""), sizeof(key) - 1)
+#define WS_LVALUE(hv, key) (*hv_fetch((hv), ("" key ""), sizeof(key) - 1, 1))
+#define WS_STORE(hv, key, value) (void)hv_store((hv), ("" key ""), sizeof(key) - 1, (value), 0)
+#define WS_DELETE(hv, key) (void)hv_delete((hv), ("" key ""), sizeof(key) - 1, G_DISCARD)
+
+static SV *
+worker_fetch(pTHX_ HV *hv, const char *key, I32 length)
+{
+    SV ** const value = hv_fetch(hv, key, length, 0);
+    return value ? *value : &PL_sv_undef;
+}
+
+/* Calls a Perl sub in scalar context with up to four arguments. */
+static SV *
+worker_call(pTHX_ const char *name, SV *a, SV *b, SV *c, SV *d)
+{
+    dSP;
+    SV *result;
+    I32 count;
+    PUSHMARK(SP);
+    if (a) XPUSHs(a);
+    if (b) XPUSHs(b);
+    if (c) XPUSHs(c);
+    if (d) XPUSHs(d);
+    PUTBACK;
+    count = call_pv(name, G_SCALAR);
+    SPAGAIN;
+    result = count ? POPs : &PL_sv_undef;
+    PUTBACK;
+    return result;
+}
+
+/* True if the handle passed its identity check since the last descriptor
+ * change the core counted, as _still_verified in Perl decides. */
+static bool
+worker_still_verified(pTHX_ HV *state)
+{
+#ifdef PERL_IMPLICIT_SYS
+    PERL_UNUSED_ARG(state);
+    return FALSE;
+#else
+    SV * const verified = WS_FETCH(state, "verified");
+    if (!SvOK(verified) || SvUV(verified) != PL_fd_generation)
+        return FALSE;
+    return SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL))
+        < SvNV(WS_FETCH(state, "verified_until"));
+#endif
+}
+
+static bool
+worker_step_plain(pTHX_ HV *state)
+{
+    return !SvTRUE(WS_FETCH(state, "closing")) && !SvTRUE(WS_FETCH(state, "closed"))
+        && !SvTRUE(WS_FETCH(state, "tls")) && !SvTRUE(WS_FETCH(state, "file"))
+        && worker_still_verified(aTHX_ state);
+}
+
+static void
+worker_step_check(pTHX_ SV *state_ref, SV *operation, UV progress)
+{
+    if (!worker_step_plain(aTHX_ MUTABLE_HV(SvRV(state_ref))))
+        (void)worker_call(aTHX_ "XPerl::Async::IO::_check", state_ref, operation,
+            sv_2mortal(newSVuv(progress)), NULL);
+}
+
+/* Claims the direction for the task, as _claim does. The claim is a weak
+ * reference, so it lapses when the task settles or is freed. */
+static void
+worker_step_claim(pTHX_ SV *task_ref, SV *state_ref, const char *direction)
+{
+    HV * const state = MUTABLE_HV(SvRV(state_ref));
+    SV ** const held = hv_fetch(state, direction, strlen(direction), 0);
+    bool busy = held && SvTRUE(*held);
+    SV *claim;
+    if (busy && SvROK(*held) && SvTYPE(SvRV(*held)) == SVt_PVHV)
+        busy = SvIV(WS_FETCH(MUTABLE_HV(SvRV(*held)), "state")) < 2;
+    if (busy || !worker_step_plain(aTHX_ state)) {
+        (void)worker_call(aTHX_ "XPerl::Async::IO::_step_claim", task_ref,
+            sv_2mortal(newSVpv(direction, 0)), NULL, NULL);
+        return;
+    }
+    claim = newRV_inc(SvRV(task_ref));
+    sv_rvweaken(claim);
+    (void)hv_store(state, direction, strlen(direction), claim, 0);
+}
+
+/* Parks the task on the readiness the layer stack asked for, as
+ * _step_park does. The deadline covers the whole operation. */
+static void
+worker_step_park(pTHX_ HV *task, HV *op, SV *op_ref, HV *state,
+                 const PerlIO_nbio_result *result, UV progress)
+{
+    HV *io;
+    AV *closed;
+    SV * const deadline = WS_FETCH(op, "deadline");
+    SV * const operation = WS_FETCH(op, "operation");
+    SV * const done = sv_2mortal(newSVuv(progress));
+    if (result->fd != SvIV(WS_FETCH(state, "fd")) || !result->events
+        || (result->events & ~3)) {
+        (void)worker_call(aTHX_ "XPerl::Async::IO::_step_invalid_wait", operation, done,
+            NULL, NULL);
+        return;
+    }
+    io = newHV();
+    WS_STORE(io, "handle", newSVsv(WS_FETCH(state, "handle")));
+    WS_STORE(io, "fd", newSViv(result->fd));
+    WS_STORE(io, "interest", newSVuv(result->events));
+    WS_STORE(io, "device", newSVsv(WS_FETCH(state, "device")));
+    WS_STORE(io, "inode", newSVsv(WS_FETCH(state, "inode")));
+    closed = newAV();
+    av_push(closed, newRV_inc(MUTABLE_SV(get_cvs("XPerl::Async::IO::_step_closed_error", GV_ADD))));
+    av_push(closed, newSVsv(op_ref));
+    av_push(closed, newSVuv(progress));
+    WS_STORE(io, "closed_error", newRV_noinc(MUTABLE_SV(closed)));
+    if (SvOK(deadline)) {
+        SV * const timeout = worker_call(aTHX_ "XPerl::Async::IO::_timeout_error",
+            operation, done, NULL, NULL);
+        WS_STORE(io, "timeout_error", newSVsv(timeout));
+        WS_STORE(task, "deadline", newSVsv(deadline));
+        WS_STORE(task, "timeout_error", newSVsv(timeout));
+    }
+    else
+        WS_STORE(io, "timeout_error", newSV(0));
+    WS_STORE(task, "io", newRV_noinc(MUTABLE_SV(io)));
+}
+
+/* Raises the general path's exception for a failed attempt. */
+static void
+worker_step_failure(pTHX_ SV *operation, int status, int error, UV progress)
+{
+    (void)worker_call(aTHX_ "XPerl::Async::IO::_step_failure", operation,
+        sv_2mortal(newSViv(status)), sv_2mortal(newSViv(error)),
+        sv_2mortal(newSVuv(progress)));
+}
+
+#if defined(XPERL_WORKER_SUPPORTED) && defined(XPERL_HAVE_SIGPIPE_GUARD)
+/* Holds SIGPIPE for one attempt, as _sigpipe_guard does, without an
+ * object. A write to a closed pipe then fails with EPIPE instead of
+ * killing the process. A read can flush pending output, so reads hold
+ * it too. */
+typedef struct {
+    sigset_t pipe;
+    bool unblock, pending, active;
+} worker_pipe_hold;
+
+static void
+worker_pipe_release(pTHX_ void *data)
+{
+    worker_pipe_hold *hold = (worker_pipe_hold *)data;
+    int saved = errno;
+    PERL_UNUSED_CONTEXT;
+    if (!hold->active)
+        return;
+    hold->active = FALSE;
+    if (!hold->pending) {
+        struct timespec zero = {0, 0};
+        int result;
+        do { result = sigtimedwait(&hold->pipe, NULL, &zero); }
+        while (result < 0 && errno == EINTR);
+    }
+    if (hold->unblock)
+        pthread_sigmask(SIG_UNBLOCK, &hold->pipe, NULL);
+    errno = saved;
+}
+
+/* Registers the release on the save stack, so an exception from a layer
+ * still restores the mask. The caller owns the ENTER and LEAVE. */
+static bool
+worker_pipe_acquire(pTHX_ worker_pipe_hold *hold)
+{
+    sigset_t previous, pending;
+    int error;
+    sigemptyset(&hold->pipe);
+    sigaddset(&hold->pipe, SIGPIPE);
+    hold->active = FALSE;
+    error = pthread_sigmask(SIG_BLOCK, &hold->pipe, &previous);
+    if (error)
+        return FALSE;
+    hold->unblock = !sigismember(&previous, SIGPIPE);
+    hold->active = TRUE;
+    hold->pending = TRUE;
+    SAVEDESTRUCTOR_X(worker_pipe_release, hold);
+    if (sigpending(&pending) < 0)
+        return FALSE;
+    hold->pending = sigismember(&pending, SIGPIPE) != 0;
+    return TRUE;
+}
+#else
+/* Steps run without a SIGPIPE guard only where there is no SIGPIPE. */
+typedef struct { bool active; } worker_pipe_hold;
+
+static bool
+worker_pipe_acquire(pTHX_ worker_pipe_hold *hold)
+{
+    PERL_UNUSED_CONTEXT;
+    hold->active = FALSE;
+    return TRUE;
+}
+#endif
 #endif
 
 MODULE = XPerl::Async::IO::Worker    PACKAGE = XPerl::Async::IO::Worker
@@ -599,6 +808,242 @@ _perlio_flush(OutputStream stream)
 #endif
   OUTPUT:
     RETVAL
+
+void
+_read_step(SV *task_ref)
+  PPCODE:
+    /* The C form of XPerl::Async::IO::_read_step. Returns (0, $data) to
+     * finish or (1) after parking. */
+#ifdef USE_PERLIO
+    HV * const task = MUTABLE_HV(SvRV(task_ref));
+    SV * const op_ref = WS_FETCH(task, "op");
+    HV * const op = MUTABLE_HV(SvRV(op_ref));
+    SV * const state_ref = WS_FETCH(op, "state");
+    HV * const state = MUTABLE_HV(SvRV(state_ref));
+    SV * const operation = WS_FETCH(op, "operation");
+    PerlIO_nbio_result result;
+    worker_pipe_hold hold;
+    PerlIO *stream;
+    IO *io;
+    SV *buffer;
+    UV length;
+    int status;
+    if (!SvTRUE(WS_FETCH(op, "claimed"))) {
+        worker_step_claim(aTHX_ task_ref, state_ref, "reader");
+        io = sv_2io(WS_FETCH(state, "handle"));
+        WS_STORE(op, "claimed", newSViv(1));
+        WS_STORE(op, "text", boolSV(SvTRUE(WS_FETCH(op, "characters"))
+            && io && IoIFP(io) && PerlIO_isutf8(IoIFP(io))));
+    }
+    length = SvUV(WS_FETCH(op, "length"));
+    if (!length) {
+        WS_DELETE(state, "reader");
+        EXTEND(SP, 2);
+        mPUSHi(0);
+        mPUSHp("", 0);
+        XSRETURN(2);
+    }
+    worker_step_check(aTHX_ state_ref, operation, 0);
+    io = sv_2io(WS_FETCH(state, "handle"));
+    stream = io ? IoIFP(io) : NULL;
+    if (length > 65536)
+        length = 65536;
+    buffer = sv_2mortal(newSV(length + 1));
+    ENTER;
+    if (!worker_pipe_acquire(aTHX_ &hold))
+        (void)worker_call(aTHX_ "XPerl::Async::IO::_step_os_error", operation,
+            sv_2mortal(newSViv(errno)), sv_2mortal(newSVuv(0)), NULL);
+    if (!PerlIOValid(stream)) {
+        Zero(&result, 1, PerlIO_nbio_result);
+        result.fd = -1;
+        result.error = EBADF;
+        status = PERLIO_NBIO_ERROR;
+    }
+    else if (SvTRUE(WS_FETCH(op, "text")))
+        status = PerlIO_nbio_read_sv(stream, buffer, length, &result);
+    else {
+        SvPOK_on(buffer);
+        status = PerlIO_nbio_read(stream, SvPVX(buffer), length, &result);
+        SvCUR_set(buffer, result.transferred);
+        *SvEND(buffer) = '\0';
+    }
+    LEAVE;
+    /* Deliver consumed input before surfacing a retained stream error on
+     * the next read. The result cannot carry both. */
+    if (result.transferred) {
+        if (io && !(IoFLAGS(io) & IOf_UNTAINT))
+            SvTAINTED_on(buffer);
+        WS_DELETE(state, "reader");
+        EXTEND(SP, 2);
+        mPUSHi(0);
+        PUSHs(buffer);
+        XSRETURN(2);
+    }
+    if (status == PERLIO_NBIO_EOF) {
+        STRLEN name_length;
+        const char * const name = SvPV_const(operation, name_length);
+        bool getc = name_length == 4 && memEQ(name, "getc", 4);
+        WS_DELETE(state, "reader");
+        EXTEND(SP, 2);
+        mPUSHi(0);
+        if (getc)
+            PUSHs(&PL_sv_undef);
+        else
+            mPUSHp("", 0);
+        XSRETURN(2);
+    }
+    if (status != PERLIO_NBIO_WAIT)
+        worker_step_failure(aTHX_ operation, status, result.error, 0);
+    worker_step_check(aTHX_ state_ref, operation, 0);
+    worker_step_park(aTHX_ task, op, op_ref, state, &result, 0);
+    mXPUSHi(1);
+    XSRETURN(1);
+#else
+    PERL_UNUSED_ARG(task_ref);
+    XSRETURN_EMPTY;
+#endif
+
+void
+_write_step(SV *task_ref)
+  PPCODE:
+    /* The C form of XPerl::Async::IO::_write_step. Returns (0, $result)
+     * to finish, (1) after parking or (2) to let other tasks run. */
+#ifdef USE_PERLIO
+    HV * const task = MUTABLE_HV(SvRV(task_ref));
+    SV * const op_ref = WS_FETCH(task, "op");
+    HV * const op = MUTABLE_HV(SvRV(op_ref));
+    SV * const state_ref = WS_FETCH(op, "state");
+    HV * const state = MUTABLE_HV(SvRV(state_ref));
+    SV * const operation = WS_FETCH(op, "operation");
+    SV * const deadline = WS_FETCH(op, "deadline");
+    SV * const offset_sv = WS_LVALUE(op, "offset");
+    SV * const progress_sv = WS_LVALUE(op, "progress");
+    SV * const remaining_sv = WS_LVALUE(op, "remaining");
+    const bool text = SvTRUE(WS_FETCH(op, "text"));
+    PerlIO_nbio_result result;
+    worker_pipe_hold hold;
+    int status;
+    if (!SvTRUE(WS_FETCH(op, "claimed"))) {
+        worker_step_claim(aTHX_ task_ref, state_ref, "writer");
+        WS_STORE(op, "claimed", newSViv(1));
+    }
+    if (SvTRUE(WS_FETCH(op, "ceded"))) {
+        WS_STORE(op, "ceded", newSViv(0));
+        if (SvOK(deadline) && SvNV(worker_call(aTHX_ "XPerl::Task::_now", NULL, NULL, NULL, NULL))
+                >= SvNV(deadline))
+            (void)worker_call(aTHX_ "XPerl::Async::IO::_step_timeout", operation,
+                progress_sv, NULL, NULL);
+    }
+    if (!SvTRUE(WS_FETCH(op, "draining"))) {
+        SV * const payload = WS_FETCH(op, "bytes");
+        STRLEN length;
+        const char * const bytes = SvPV_const(payload, length);
+        while (SvUV(offset_sv) < length) {
+            const UV offset = SvUV(offset_sv);
+            Size_t count = length - offset;
+            IO *io;
+            PerlIO *stream;
+            /* A writable peer can take a large payload without a readiness
+             * wait. Each turn writes a bounded burst, then lets other
+             * tasks run, unless the caller asked for a zero-time attempt. */
+            if (!SvIV(remaining_sv) && !SvTRUE(WS_FETCH(op, "probe"))) {
+                if (SvOK(deadline) && SvNV(worker_call(aTHX_ "XPerl::Task::_now",
+                        NULL, NULL, NULL, NULL)) >= SvNV(deadline))
+                    (void)worker_call(aTHX_ "XPerl::Async::IO::_step_timeout", operation,
+                        progress_sv, NULL, NULL);
+                sv_setiv(remaining_sv, SvIV(WS_FETCH(op, "burst")));
+                WS_STORE(op, "ceded", newSViv(1));
+                mXPUSHi(2);
+                XSRETURN(1);
+            }
+            worker_step_check(aTHX_ state_ref, operation, SvUV(progress_sv));
+            sv_setiv(remaining_sv, SvIV(remaining_sv) - 1);
+            if (text) {
+                /* Hand the layers whole characters, so progress is exact. */
+                const char *p = bytes + offset;
+                const char * const end = p + (count > PERLIO_NBIO_MAX ? PERLIO_NBIO_MAX : count);
+                while (p < end && UTF8SKIP(p) <= (Size_t)(end - p))
+                    p += UTF8SKIP(p);
+                count = p - (bytes + offset);
+            }
+            io = sv_2io(WS_FETCH(state, "handle"));
+            stream = io ? IoOFP(io) : NULL;
+            ENTER;
+            if (!worker_pipe_acquire(aTHX_ &hold))
+                (void)worker_call(aTHX_ "XPerl::Async::IO::_step_os_error", operation,
+                    sv_2mortal(newSViv(errno)), progress_sv, NULL);
+            if (!PerlIOValid(stream)) {
+                Zero(&result, 1, PerlIO_nbio_result);
+                result.fd = -1;
+                result.error = EBADF;
+                status = PERLIO_NBIO_ERROR;
+            }
+            else
+                status = PerlIO_nbio_write(stream, bytes + offset, count, &result);
+            LEAVE;
+            sv_setuv(offset_sv, offset + result.transferred);
+            sv_setuv(progress_sv, SvUV(progress_sv) + (text
+                ? utf8_length((const U8 *)bytes + offset,
+                              (const U8 *)bytes + offset + result.transferred)
+                : result.transferred));
+            if (status < 0)
+                worker_step_failure(aTHX_ operation, status, result.error, SvUV(progress_sv));
+            if (result.transferred) {
+                if (!SvTRUE(WS_FETCH(op, "all")))
+                    break;
+                continue;
+            }
+            sv_setiv(remaining_sv, SvIV(WS_FETCH(op, "burst")));
+            worker_step_check(aTHX_ state_ref, operation, SvUV(progress_sv));
+            worker_step_park(aTHX_ task, op, op_ref, state, &result, SvUV(progress_sv));
+            mXPUSHi(1);
+            XSRETURN(1);
+        }
+        WS_STORE(op, "draining", newSViv(1));
+        /* The layers hold the rest, so drop our copy of the payload. */
+        WS_STORE(op, "bytes", newSV(0));
+    }
+    /* Every write is drained through the layers before the task finishes. */
+    if (SvUV(offset_sv)) {
+        IO *io;
+        PerlIO *stream;
+        worker_step_check(aTHX_ state_ref, operation, SvUV(progress_sv));
+        io = sv_2io(WS_FETCH(state, "handle"));
+        stream = io ? IoOFP(io) : NULL;
+        ENTER;
+        if (!worker_pipe_acquire(aTHX_ &hold))
+            (void)worker_call(aTHX_ "XPerl::Async::IO::_step_os_error", operation,
+                sv_2mortal(newSViv(errno)), progress_sv, NULL);
+        if (!PerlIOValid(stream)) {
+            Zero(&result, 1, PerlIO_nbio_result);
+            result.fd = -1;
+            result.error = EBADF;
+            status = PERLIO_NBIO_ERROR;
+        }
+        else
+            status = PerlIO_nbio_flush(stream, &result);
+        LEAVE;
+        if (status != PERLIO_NBIO_DONE) {
+            if (status < 0)
+                worker_step_failure(aTHX_ operation, status, result.error, SvUV(progress_sv));
+            worker_step_check(aTHX_ state_ref, operation, SvUV(progress_sv));
+            worker_step_park(aTHX_ task, op, op_ref, state, &result, SvUV(progress_sv));
+            mXPUSHi(1);
+            XSRETURN(1);
+        }
+    }
+    WS_DELETE(state, "writer");
+    EXTEND(SP, 2);
+    mPUSHi(0);
+    if (SvTRUE(WS_FETCH(op, "print_result")))
+        mPUSHi(1);
+    else
+        PUSHs(sv_2mortal(newSVsv(progress_sv)));
+    XSRETURN(2);
+#else
+    PERL_UNUSED_ARG(task_ref);
+    XSRETURN_EMPTY;
+#endif
 
 bool
 _sigpipe_available()
