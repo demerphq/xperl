@@ -11,7 +11,7 @@ use strict;
 
 BEGIN {
     require '../../t/test.pl';
-    plan(549);
+    plan(550);
     use_ok('XS::APItest')
 };
 use Config;
@@ -469,6 +469,38 @@ print join('|', @out), " end\n";
 EOF
     { switches => ['-I../../lib'] },
     'evals resume after callback exceptions wherever they restart');
+
+# A thread's body is called with G_EVAL from C code that is not an XSUB,
+# so nothing else restores the stack after an exception thrown through a
+# callback, whether an eval in the body catches it or the thread dies.
+SKIP: {
+    skip('requires ithreads', 1) unless $Config{useithreads};
+    fresh_perl_is(<<'EOF', "a b|undef|c end", { switches => ['-I../../lib'] },
+use threads;
+use XS::APItest;
+no warnings 'threads';
+
+my $caught = threads->create(sub {
+    my @seen;
+    eval { call_sv(sub { die "a\n" }, G_SCALAR) };
+    push @seen, $@;
+    eval { die "b\n" };
+    push @seen, $@;
+    chomp @seen;
+    return "@seen";
+})->join;
+
+my $thread = threads->create(sub {
+    call_sv(sub { die "c\n" }, G_SCALAR);
+    return 'not reached';
+});
+my $result = $thread->join;
+my $error = $thread->error;
+chomp $error;
+print "$caught|", $result // 'undef', "|$error end\n";
+EOF
+        'a thread catches or dies of an exception from a callback');
+}
 
 fresh_perl_like('use XS::APItest;'
               .'XS::APItest::XSUB::test_mismatch_xs_handshake_api_ver("Dog");'

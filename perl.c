@@ -2809,6 +2809,28 @@ S_parse_body(pTHX_ char **env, XSINIT_t xsinit)
     return NULL;
 }
 
+#ifdef PERL_RC_STACK
+/* An exception thrown through a callback from an XSUB leaves the stack
+ * split as runops_wrap() restores it for that XSUB while rethrowing. When
+ * the runops loop between the XSUB and a C-level catch took its fast path,
+ * nothing restores the split the catch's own code expects. Restore it as
+ * it was before the JMPENV_PUSH(), both before restarting an eval and
+ * before returning, otherwise later ops treat counted stack entries as
+ * uncounted, and a restarted loop cannot restart a later eval.
+ */
+#  define dSTACK_SPLIT \
+    PERL_SI * const old_split_si = PL_curstackinfo;              \
+    const I32 old_split_base = old_split_si->si_stack_nonrc_base
+#  define RESTORE_STACK_SPLIT                                    \
+    STMT_START {                                                 \
+        assert(PL_curstackinfo == old_split_si);                 \
+        old_split_si->si_stack_nonrc_base = old_split_base;      \
+    } STMT_END
+#else
+#  define dSTACK_SPLIT dNOOP
+#  define RESTORE_STACK_SPLIT NOOP
+#endif
+
 /*
 =for apidoc perl_run
 
@@ -2901,6 +2923,10 @@ perl_run(pTHXx)
     case 3:
         if (PL_restartop) {
             POPSTACK_TO(PL_mainstack);
+#ifdef PERL_RC_STACK
+            /* See RESTORE_STACK_SPLIT. The main program runs unsplit. */
+            PL_curstackinfo->si_stack_nonrc_base = 0;
+#endif
             goto redo_body;
         }
         PerlIO_printf(Perl_error_log, PERL_DIAG_FORMAT_ERROR_INTERNAL_CONTROL_FLOW_RUN_RESTART_TARGET_MISSING);
@@ -3334,6 +3360,7 @@ Perl_call_sv(pTHX_ SV *sv, I32 arg_flags)
         /* Clearing $@ can run DESTROY code that reuses this mark slot. */
         *PL_markstack_ptr = oldmark;
 
+        dSTACK_SPLIT;
         JMPENV_PUSH(ret);
 
         switch (ret) {
@@ -3356,6 +3383,7 @@ Perl_call_sv(pTHX_ SV *sv, I32 arg_flags)
             my_exit_jump();
             NOT_REACHED; /* NOTREACHED */
         case 3:
+            RESTORE_STACK_SPLIT;
             if (PL_restartop) {
                 PL_restartjmpenv = NULL;
                 PL_op = PL_restartop;
@@ -3474,6 +3502,7 @@ Perl_eval_sv(pTHX_ SV *sv, I32 flags)
      * before a cx_pusheval(), which corrupts the stack after a croak */
     TAINT_PROPER("eval_sv()");
 
+    dSTACK_SPLIT;
     JMPENV_PUSH(ret);
     switch (ret) {
     case 0:
@@ -3509,6 +3538,7 @@ Perl_eval_sv(pTHX_ SV *sv, I32 flags)
         my_exit_jump();
         NOT_REACHED; /* NOTREACHED */
     case 3:
+        RESTORE_STACK_SPLIT;
         if (PL_restartop) {
             PL_restartjmpenv = NULL;
             PL_op = PL_restartop;
