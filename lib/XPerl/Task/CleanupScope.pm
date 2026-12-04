@@ -37,7 +37,7 @@ sub _callback ($callback) {
 
 sub defer_async ($self, $callback, @args) {
     _callback($callback);
-    my $data = $self->{group}{task}{group};
+    my $data = XPerl::Task::_get_group($self->{group}{task});
     die XPerl::Exception->_from_code('ERROR_ASYNC_SCOPE_CLOSED')
         unless $self->{phase} eq 'body' && $data && !$data->{failed};
     push @{$self->{cleanups}}, [$callback, \@args];
@@ -155,7 +155,7 @@ sub _retire_work ($owned) {
     # Let each owner collect cancellation cleanup failures before retiring
     # the individual registrations captured during group construction.
     for my $task (@$owned) {
-        XPerl::Task::_retire_private($task) if $task->{state} < 2 && $task->{group};
+        XPerl::Task::_retire_private($task) if XPerl::Task::_get_state($task) < 2 && XPerl::Task::_get_group($task);
     }
     XPerl::Task::_retire_owned($owned);
 }

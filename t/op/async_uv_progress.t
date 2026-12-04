@@ -255,7 +255,7 @@ for my $kind (qw(pipe tcp local)) {
     local *XPerl::Task::_now = sub { $now };
     my $release = \&XPerl::Task::Backend::Libuv::release;
     local *XPerl::Task::Backend::Libuv::release = sub ($self, $token, $reason) {
-        $at_publication = [$target->failed ? 1 : 0, XPerl::Async::IO::_details($target->{timeout_error})->{transferred}];
+        $at_publication = [$target->failed ? 1 : 0, XPerl::Async::IO::_details(XPerl::Task::_get_timeout_error($target))->{transferred}];
         $release->($self, $token, $reason);
     };
     my $root = async sub () {

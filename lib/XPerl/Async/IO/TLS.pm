@@ -454,7 +454,7 @@ sub _idle_input ($state) {
     # and genuine failures for the next run. Drop only our own cancellation.
     my $cancel = XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
     $read->cancel($cancel);
-    return unless $read->failed && (refaddr($read->{error}) // 0) == refaddr($cancel);
+    return unless $read->failed && (refaddr(XPerl::Task::_get_error($read)) // 0) == refaddr($cancel);
     my $held = $state->{completion_read};
     return unless $held && refaddr($held) == refaddr($read);
     delete $state->{completion_read};

@@ -155,7 +155,8 @@ for my $delayed (0, 1) {
         my $second = XPerl::Task->delay(1000);
         my $first = $delayed ? (async sub () { cede; return 'first value' })->()
             : XPerl::Task->resolved('first value');
-        tie $first->{value}, 'RacePayload', 'first value', sub { $second->cancel($failure) };
+        XPerl::Task::_has_value($first) or XPerl::Task::_set_value($first, undef);
+        tie ${\ XPerl::Task::_get_value($first)}, 'RacePayload', 'first value', sub { $second->cancel($failure) };
         return await XPerl::Task->race($second, $first);
     })->();
     is(run($root), 'first value',
@@ -170,7 +171,8 @@ for my $delayed (0, 1) {
         my $root = (async sub () {
             my $source = $delayed ? (async sub () { cede; return 'value' })->()
                 : XPerl::Task->resolved('value');
-            tie $source->{value}, 'RacePayload', 'value', sub {
+            XPerl::Task::_has_value($source) or XPerl::Task::_set_value($source, undef);
+            tie ${\ XPerl::Task::_get_value($source)}, 'RacePayload', 'value', sub {
                 $race->cancel($cancel) if $action eq 'cancel';
                 die $failure;
             };
@@ -184,14 +186,15 @@ for my $delayed (0, 1) {
         try { run($root) } catch ($cause, $exception) { $caught = $exception }
         is(refaddr($caught), refaddr($action eq 'cancel' ? $cancel : $failure),
             "winning payload $action preserves its exception (delayed=$delayed)");
-        ok($race->failed && !exists $race->{collection},
+        ok($race->failed && !XPerl::Task::_has_collection($race),
             "winning payload $action releases private state (delayed=$delayed)");
     }
 }
 {
     my $fetches = 0;
     my $loser = XPerl::Task->resolved('unneeded');
-    tie $loser->{value}, 'RacePayload', 'unneeded', sub { ++$fetches; die 'losing FETCH' };
+    XPerl::Task::_has_value($loser) or XPerl::Task::_set_value($loser, undef);
+    tie ${\ XPerl::Task::_get_value($loser)}, 'RacePayload', 'unneeded', sub { ++$fetches; die 'losing FETCH' };
     is(run(XPerl::Task->race(XPerl::Task->resolved('winner'), $loser)), 'winner',
         'a losing payload cannot change the race outcome');
     is($fetches, 0, 'losing payloads are not fetched');

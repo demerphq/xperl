@@ -2,6 +2,7 @@
 #include "EXTERN.h"
 #include "perl.h"
 #include "XSUB.h"
+#include "xperl_task_data.h"
 #ifdef USE_PERLIO
 #  include "perliol.h"
 #endif
@@ -15,7 +16,7 @@ typedef PerlIO *OutputStream;
 #define WORKER_GV_LIST(X) \
     X(WG_NOW, "XPerl::Task::_now", SVt_PVCV) \
     X(WG_HANDLES, "XPerl::Async::IO::handles", SVt_PVHV) \
-    X(WG_REGISTER, "XPerl::Task::_register", SVt_PVCV) \
+    X(WG_NEW_STEP, "XPerl::Task::_new_step", SVt_PVCV) \
     X(WG_READ_STEP, "XPerl::Async::IO::Worker::_read_step", SVt_PVCV) \
     X(WG_WRITE_BURST, "XPerl::Async::IO::_WRITE_BURST", SVt_PVCV) \
     X(WG_WRITE_STEP, "XPerl::Async::IO::Worker::_write_step", SVt_PVCV) \
@@ -38,26 +39,21 @@ typedef enum { WORKER_GV_LIST(WORKER_GV_ENUM) WORKER_GV_COUNT } worker_gv_index;
     X(closed) \
     X(closed_error) \
     X(closing) \
-    X(deadline) \
     X(device) \
     X(fd) \
     X(file) \
     X(handle) \
     X(inode) \
     X(interest) \
-    X(io) \
     X(key) \
     X(notification_fd) \
-    X(op) \
     X(reader) \
     X(socket) \
     X(state) \
-    X(step) \
     X(timeout_error) \
     X(tls) \
     X(verified) \
     X(verified_until) \
-    X(waiters) \
     X(writer)
 
 #define WORKER_KEY_ENUM(key) WK_##key,
@@ -69,8 +65,7 @@ typedef enum {
 /* The classes this extension blesses into, cached like the GVs. */
 #define WORKER_STASH_LIST(X) \
     X(WS_STASH_OP, "XPerl::Async::IO::StepOp") \
-    X(WS_STASH_STATE, "XPerl::Async::IO::HandleState") \
-    X(WS_STASH_TASK, "XPerl::Task")
+    X(WS_STASH_STATE, "XPerl::Async::IO::HandleState")
 
 #define WORKER_STASH_ENUM(id, name) id,
 typedef enum {
@@ -920,12 +915,36 @@ worker_op_get(pTHX_ SV *ref)
     NOT_REACHED; /* NOTREACHED */
 }
 
+/* A field of a task's structure. Every task has one, since the scheduler
+ * core makes them all. */
+static SV **
+worker_task_field(pTHX_ HV *task, tc_slot_index index)
+{
+    tc_data * const data = Perl_task_data(aTHX_ task);
+    if (!data)
+        PERL_THROW_ERROR_ASYNC_TASK_RECORD();
+    return &data->slot[index];
+}
+
+/* Replaces a task field, freeing the old value at the next FREETMPS as
+ * the scheduler core does. */
+static void
+worker_task_set(pTHX_ HV *task, tc_slot_index index, SV *value)
+{
+    SV ** const field = worker_task_field(aTHX_ task, index);
+    SV * const old = *field;
+    *field = value;
+    if (old)
+        sv_2mortal(old);
+}
+
 /* The operation a step task runs. The step holds a reference to it while
  * it runs, since Perl code a step calls could replace the task's op. */
 static worker_op *
 worker_step_op(pTHX_ HV *task, SV **body)
 {
-    SV * const ref = WS_FETCH(task, op);
+    SV ** const field = worker_task_field(aTHX_ task, TCS_op);
+    SV * const ref = *field ? *field : &PL_sv_undef;
     worker_op * const op = worker_op_get(aTHX_ ref);
     *body = sv_2mortal(SvREFCNT_inc_simple_NN(SvRV(ref)));
     return op;
@@ -961,18 +980,10 @@ static SV *
 worker_step_task(pTHX_ worker_gv_index step, SV *op_ref)
 {
     CV * const step_cv = GvCV(worker_gv(aTHX_ step));
-    HV *task;
-    SV *ref;
     if (!step_cv)
         return NULL;
-    task = newHV();
-    WS_STORE(task, state, newSViv(0));
-    WS_STORE(task, waiters, newRV_noinc(MUTABLE_SV(newAV())));
-    WS_STORE(task, step, newRV_inc(MUTABLE_SV(step_cv)));
-    WS_STORE(task, op, newSVsv(op_ref));
-    ref = sv_2mortal(newRV_noinc(MUTABLE_SV(task)));
-    sv_bless(ref, worker_stash(aTHX_ WS_STASH_TASK));
-    return worker_call(aTHX_ WG_REGISTER, ref, NULL, NULL, NULL);
+    return worker_call(aTHX_ WG_NEW_STEP,
+        sv_2mortal(newRV_inc(MUTABLE_SV(step_cv))), op_ref, NULL, NULL);
 }
 
 /* Readiness waits need the signal guard where SIGPIPE exists, as
@@ -1090,7 +1101,10 @@ worker_step_claim(pTHX_ SV *task_ref, worker_hstate *hs, worker_key_index direct
     bool busy = held && SvTRUE(held);
     SV *claim;
     if (busy && SvROK(held) && SvTYPE(SvRV(held)) == SVt_PVHV)
-        busy = SvIV(WS_FETCH(MUTABLE_HV(SvRV(held)), state)) < 2;
+    {
+        const tc_data * const data = Perl_task_data(aTHX_ MUTABLE_HV(SvRV(held)));
+        busy = !data || data->state < 2;
+    }
     if (busy || !worker_step_plain(aTHX_ hs)) {
         (void)worker_call(aTHX_ WG_STEP_CLAIM, task_ref,
             sv_mortalcopy(worker_key(aTHX_ direction)), NULL, NULL);
@@ -1131,12 +1145,12 @@ worker_step_park(pTHX_ HV *task, const worker_op *op, SV *op_body,
         SV * const timeout = worker_call(aTHX_ WG_TIMEOUT_ERROR,
             op->operation, done, NULL, NULL);
         WS_STORE(io, timeout_error, newSVsv(timeout));
-        WS_STORE(task, deadline, newSVnv(op->deadline));
-        WS_STORE(task, timeout_error, newSVsv(timeout));
+        worker_task_set(aTHX_ task, TCS_deadline, newSVnv(op->deadline));
+        worker_task_set(aTHX_ task, TCS_timeout_error, newSVsv(timeout));
     }
     else
         WS_STORE(io, timeout_error, newSV(0));
-    WS_STORE(task, io, newRV_noinc(MUTABLE_SV(io)));
+    worker_task_set(aTHX_ task, TCS_io, newRV_noinc(MUTABLE_SV(io)));
 }
 
 /* The step's own deadline check before it gives way or resumes. */

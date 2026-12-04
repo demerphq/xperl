@@ -1726,8 +1726,20 @@ static XS(XS_generator_running)
     XSRETURN(out);
 }
 
-#include "xperl_task_publish.h"
 #include "xperl_task_core.h"
+#include "xperl_task_publish.h"
+
+/* For the core extensions that run or publish tasks in C: the structure
+ * xperl_task_data.h describes, or NULL when hv is not a task. A caller
+ * that replaces a value field owns the old value and gives the field a
+ * reference to the new one. */
+struct xperl_task_data *
+Perl_task_data(pTHX_ HV *hv)
+{
+    PERL_ARGS_ASSERT_TASK_DATA;
+    PERL_UNUSED_CONTEXT;
+    return S_tc_data_find(hv);
+}
 
 static HV *
 S_async_task_fields(pTHX_ SV *task)
@@ -1738,6 +1750,16 @@ S_async_task_fields(pTHX_ SV *task)
             && !S_task_identity_magic_only(aTHX_ SvRV(task))))
         PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
     return MUTABLE_HV(SvRV(task));
+}
+
+/* The fields of a task, as S_async_task_fields validates it. */
+static tc_data *
+S_async_task_data(pTHX_ SV *task)
+{
+    tc_data * const data = S_tc_data_find(S_async_task_fields(aTHX_ task));
+    if (!data)
+        PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+    return data;
 }
 
 typedef enum {
@@ -1754,6 +1776,7 @@ typedef struct {
     SV *queue_owner, *items_owner, *item, *notice;
     SV *scheduler_owner, *ready_owner;
     HV *task_fields, *channel_fields, *operation_fields, *scheduler;
+    tc_data *task_data;
     AV *queue, *items, *ready, *result;
     SV **result_item;
     task_channel_action action;
@@ -1785,15 +1808,13 @@ S_task_channel_array(pTHX_ HV *fields, const char *name, I32 length)
 static bool
 S_task_channel_live_task(pTHX_ SV *task)
 {
-    SV **state;
-    HV *fields;
+    const tc_data *data;
     if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV
         || (SvMAGICAL(SvRV(task))
             && !S_task_identity_magic_only(aTHX_ SvRV(task))))
         return FALSE;
-    fields = MUTABLE_HV(SvRV(task));
-    state = hv_fetchs(fields, "state", 0);
-    return state && !SvMAGICAL(*state) && SvIOK(*state) && SvIV(*state) < 2;
+    data = S_tc_data_find(MUTABLE_HV(SvRV(task)));
+    return data && data->state < 2;
 }
 
 /* Queue entries are weak task references. Compact holes and dead tickets
@@ -1910,13 +1931,15 @@ S_task_channel_send_fits(pTHX_ HV *fields, AV *buffer, SV *task)
 {
     UV remaining = S_task_channel_limit(aTHX_ fields, STR_WITH_LEN("max_buffer_bytes"));
     HV *operation;
+    tc_data *data;
     SV **value;
     SSize_t index;
     if (!remaining)
         return TRUE;
-    if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV)
+    if (!SvROK(task) || SvTYPE(SvRV(task)) != SVt_PVHV
+        || !(data = S_tc_data_find(MUTABLE_HV(SvRV(task)))))
         return FALSE;
-    operation = S_task_plain_map(aTHX_ MUTABLE_HV(SvRV(task)), STR_WITH_LEN("channel_op"));
+    operation = S_task_plain_ref_map(aTHX_ TD_GET(data, channel_op));
     value = operation ? hv_fetchs(operation, "value", 0) : NULL;
     if (!value || SvMAGICAL(*value) || !SvPOK(*value) || SvUTF8(*value)
         || SvROK(*value) || SvCUR(*value) > remaining)
@@ -2027,10 +2050,10 @@ static bool
 S_task_channel_publish_validate(pTHX_ void *data, SV *payload, bool success)
 {
     task_channel_commit_data *commit = (task_channel_commit_data *)data;
-    SV **operation, **channel, **direction, **state, **capacity;
+    SV *operation, **channel, **direction, **capacity;
     SV **array_ref, **ticket_ref;
     SV **value_ref;
-    HV *fields = commit->task_fields;
+    const tc_data * const task_data = commit->task_data;
     UV size;
     const char *queue_name;
     I32 queue_name_length;
@@ -2054,11 +2077,10 @@ S_task_channel_publish_validate(pTHX_ void *data, SV *payload, bool success)
         else
             av_extend(commit->ready, AvFILLp(commit->ready) + 1);
     }
-    state = hv_fetchs(fields, "state", 0);
-    operation = hv_fetchs(fields, "channel_op", 0);
-    if (!state || SvMAGICAL(*state) || !SvIOK(*state) || SvIV(*state) >= 2
-        || !operation || SvMAGICAL(*operation) || !SvROK(*operation)
-        || SvRV(*operation) != (SV *)commit->operation_fields)
+    operation = TD_GET(task_data, channel_op);
+    if (task_data->state >= 2
+        || !operation || SvMAGICAL(operation) || !SvROK(operation)
+        || SvRV(operation) != (SV *)commit->operation_fields)
         return FALSE;
     channel = hv_fetchs(commit->operation_fields, "channel", 0);
     direction = hv_fetchs(commit->operation_fields, "direction", 0);
@@ -2148,7 +2170,9 @@ S_task_channel_publish_commit(pTHX_ void *data, bool success)
         S_task_channel_queue_notice(aTHX_ commit->channel_fields,
                                     commit->scheduler, commit->ready,
                                     commit->notice);
-    (void)hv_deletes(commit->task_fields, "channel_op", G_DISCARD);
+    /* The publication holds the operation, so this cannot free it. */
+    SvREFCNT_dec(TD_GET(commit->task_data, channel_op));
+    TD_GET(commit->task_data, channel_op) = NULL;
 }
 
 static bool
@@ -2160,7 +2184,8 @@ S_task_channel_publication(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     publication.data = data;
     publication.validate = S_task_channel_publish_validate;
     publication.commit = S_task_channel_publish_commit;
-    S_task_hold_delete_value(aTHX_ data->task_fields, STR_WITH_LEN("channel_op"));
+    if (TD_GET(data->task_data, channel_op))
+        sv_2mortal(SvREFCNT_inc_simple_NN(TD_GET(data->task_data, channel_op)));
     return S_task_publish(aTHX_ cv, task, outcome, input, NULL, NULL,
                           &publication, FALSE);
 }
@@ -2178,8 +2203,9 @@ S_task_channel_init_commit(pTHX_ SV *task, task_channel_action action,
     commit->task_owner = sv_2mortal(newRV_inc(SvRV(task)));
     commit->task = commit->task_owner;
     commit->task_fields = S_async_task_fields(aTHX_ commit->task);
-    slot = hv_fetchs(commit->task_fields, "channel_op", 0);
-    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+    commit->task_data = S_async_task_data(aTHX_ commit->task);
+    slot = &TD_GET(commit->task_data, channel_op);
+    if (!*slot || SvMAGICAL(*slot) || !SvROK(*slot)
         || SvTYPE(SvRV(*slot)) != SVt_PVHV || SvMAGICAL(SvRV(*slot)))
         return FALSE;
     commit->operation_owner = sv_2mortal(SvREFCNT_inc(*slot));
@@ -2285,6 +2311,7 @@ static XS(S_task_channel_reserve)
     for (index = 0; index <= AvFILLp(reservations); ++index) {
         SV **entry = av_fetch(reservations, index, 0);
         HV *operation;
+        tc_data *entry_data;
         SV **value;
         if (!entry || !S_task_channel_live_task(aTHX_ *entry)) {
             if (free_index < 0)
@@ -2296,8 +2323,9 @@ static XS(S_task_channel_reserve)
         ++count;
         if (!max_bytes)
             continue;
-        operation = S_task_plain_map(aTHX_ MUTABLE_HV(SvRV(*entry)),
-                                      STR_WITH_LEN("channel_op"));
+        entry_data = S_tc_data_find(MUTABLE_HV(SvRV(*entry)));
+        operation = entry_data
+            ? S_task_plain_ref_map(aTHX_ TD_GET(entry_data, channel_op)) : NULL;
         value = operation ? hv_fetchs(operation, "value", 0) : NULL;
         if (!value || SvMAGICAL(*value) || !SvPOK(*value) || SvUTF8(*value)
             || SvROK(*value) || SvCUR(*value) > remaining)
@@ -2345,11 +2373,10 @@ static XS(S_task_channel_enroll)
     sv_rvweaken(ticket);
     S_task_channel_prepare_arm(aTHX_ &commit, FALSE);
 
-    slot = hv_fetchs(commit.task_fields, "state", 0);
-    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvIV(*slot) >= 2)
+    if (commit.task_data->state >= 2)
         XSRETURN_EMPTY;
-    slot = hv_fetchs(commit.task_fields, "channel_op", 0);
-    if (!slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit.operation))
+    slot = &TD_GET(commit.task_data, channel_op);
+    if (!*slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit.operation))
         XSRETURN_EMPTY;
     slot = hv_fetchs(commit.operation_fields, "enrolled", 0);
     if (!slot || SvMAGICAL(*slot) || SvTRUE(*slot))
@@ -2555,11 +2582,13 @@ static XS(S_task_channel_cancel)
 typedef struct {
     HV *scheduler;
     AV *ready;
-    SV *queued, *epoch, *notice;
+    tc_data *group;
+    SV *epoch, *notice;
 } task_group_notice;
 
 typedef struct {
     HV *fields, *parent_fields, *data, *members, *own_data;
+    tc_data *task_data;
     SV *parent, *key, *remaining, *open, *body_done, *failed;
     SV *payload;
     bool body, retire_group, own_failed;
@@ -2594,10 +2623,10 @@ S_task_group_prepare_notice(pTHX_ HV *fields, task_group_notice *notice)
     slot = hv_fetchs(notice->scheduler, "closing", 0);
     if (slot && SvTRUE(*slot))
         return FALSE;
-    notice->queued = S_task_group_number(aTHX_ fields, STR_WITH_LEN("queued"));
+    notice->group = S_tc_data_find(fields);
     notice->epoch = S_task_group_number(aTHX_ notice->scheduler, STR_WITH_LEN("epoch"));
     slot = hv_fetchs(notice->scheduler, "ready", 0);
-    if (!notice->queued || !notice->epoch || !slot || !SvROK(*slot)
+    if (!notice->group || !notice->epoch || !slot || !SvROK(*slot)
         || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
         || SvREADONLY(SvRV(*slot)))
         return FALSE;
@@ -2610,9 +2639,9 @@ S_task_group_prepare_notice(pTHX_ HV *fields, task_group_notice *notice)
 static void
 S_task_group_queue_notice(pTHX_ task_group_notice *notice)
 {
-    if (notice->notice && !SvTRUE(notice->queued)) {
+    if (notice->notice && !TD_FLAG(notice->group, queued)) {
         av_push(notice->ready, SvREFCNT_inc(notice->notice));
-        S_task_group_set_uv(notice->queued, 1);
+        TD_FLAG_SET(notice->group, queued, 1);
         S_task_group_set_uv(notice->epoch, SvUV(notice->epoch) + 1);
     }
     PERL_UNUSED_CONTEXT;
@@ -2624,6 +2653,7 @@ static XS(S_task_group_admit)
 {
     dXSARGS;
     HV *fields, *data, *members, *member;
+    tc_data *member_data;
     SV *open, *remaining, *owner, *body, *key, *reference;
     SV **owner_slot, **body_slot;
     HE *entry;
@@ -2631,24 +2661,22 @@ static XS(S_task_group_admit)
         croak_xs_usage(cv, "group task, fresh member task, body flag");
     fields = S_async_task_fields(aTHX_ ST(0));
     member = S_async_task_fields(aTHX_ ST(1));
-    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("group"));
+    member_data = S_async_task_data(aTHX_ ST(1));
+    data = S_task_plain_ref_map(aTHX_ TD_GET(S_async_task_data(aTHX_ ST(0)), group));
     open = data ? S_task_group_number(aTHX_ data, STR_WITH_LEN("open")) : NULL;
     remaining = data ? S_task_group_number(aTHX_ data, STR_WITH_LEN("remaining")) : NULL;
     if (!open || !remaining || !SvTRUE(open))
         PERL_THROW_ERROR_ASYNC_GROUP_CLOSED();
     {
         HV *request = S_task_plain_map(aTHX_ data, STR_WITH_LEN("cancel_task"));
-        SV *state = request ? S_task_group_number(aTHX_ request, STR_WITH_LEN("state")) : NULL;
-        if (!state || SvUV(state) >= 2)
+        const tc_data *cancel = request ? S_tc_data_find(request) : NULL;
+        if (!cancel || cancel->state >= 2)
             PERL_THROW_ERROR_ASYNC_GROUP_CLOSED();
     }
     members = S_task_plain_map(aTHX_ data, STR_WITH_LEN("members"));
-    {
-        SV *state = S_task_group_number(aTHX_ member, STR_WITH_LEN("state"));
-        if (!members || !state || SvUV(state) >= 2 || hv_existss(member, "group_owner")
-            || SvUV(remaining) == UV_MAX)
-            croak_xs_usage(cv, "group task, fresh member task, body flag");
-    }
+    if (!members || member_data->state >= 2 || TD_HAS(member_data, group_owner)
+        || SvUV(remaining) == UV_MAX)
+        croak_xs_usage(cv, "group task, fresh member task, body flag");
     key = sv_2mortal(S_task_new_identity(aTHX_ PTR2UV(member)));
     entry = hv_fetch_ent(members, key, 1, 0);
     if (!entry || SvOK(HeVAL(entry)))
@@ -2657,12 +2685,12 @@ static XS(S_task_group_admit)
     sv_rvweaken(owner);
     body = sv_2mortal(newSViv(SvTRUE(ST(2))));
     reference = sv_2mortal(newRV_inc(MUTABLE_SV(member)));
-    (void)hv_fetchs(member, "group_owner", 1);
     (void)hv_fetchs(member, "group_body", 1);
-    owner_slot = hv_fetchs(member, "group_owner", 0);
+    owner_slot = &TD_GET(member_data, group_owner);
     body_slot = hv_fetchs(member, "group_body", 0);
     sv_2mortal(HeVAL(entry));
-    sv_2mortal(*owner_slot);
+    if (*owner_slot)
+        sv_2mortal(*owner_slot);
     sv_2mortal(*body_slot);
     *owner_slot = SvREFCNT_inc(owner);
     *body_slot = SvREFCNT_inc(body);
@@ -2680,15 +2708,15 @@ S_task_group_publish_validate(pTHX_ void *opaque, SV *payload, bool success)
     PERL_UNUSED_ARG(success);
     commit->payload = payload;
     if (commit->retire_group) {
-        HV *data = S_task_plain_map(aTHX_ commit->fields, STR_WITH_LEN("group"));
+        HV *data = S_task_plain_ref_map(aTHX_ TD_GET(commit->task_data, group));
         SV *failed = data ? S_task_group_number(aTHX_ data, STR_WITH_LEN("failed")) : NULL;
         if (data != commit->own_data || !failed || !!SvTRUE(failed) != commit->own_failed)
             return FALSE;
     }
     if (!commit->parent)
         return TRUE;
-    slot = hv_fetchs(commit->fields, "group_owner", 0);
-    if (!slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit->parent))
+    slot = &TD_GET(commit->task_data, group_owner);
+    if (!*slot || !SvROK(*slot) || SvRV(*slot) != SvRV(commit->parent))
         return FALSE;
     entry = hv_fetch_ent(commit->members, commit->key, 0, 0);
     slot = entry ? &HeVAL(entry) : NULL;
@@ -2728,12 +2756,16 @@ S_task_group_publish_commit(pTHX_ void *opaque, bool success)
         }
         S_task_group_set_uv(commit->remaining, SvUV(commit->remaining) - 1);
         (void)hv_delete_ent(commit->members, commit->key, G_DISCARD, 0);
-        (void)hv_deletes(commit->fields, "group_owner", G_DISCARD);
+        /* The publication holds the old values, so these cannot free them. */
+        SvREFCNT_dec(TD_GET(commit->task_data, group_owner));
+        TD_GET(commit->task_data, group_owner) = NULL;
         (void)hv_deletes(commit->fields, "group_body", G_DISCARD);
         S_task_group_queue_notice(aTHX_ &commit->notice);
     }
-    if (commit->retire_group)
-        (void)hv_deletes(commit->fields, "group", G_DISCARD);
+    if (commit->retire_group) {
+        SvREFCNT_dec(TD_GET(commit->task_data, group));
+        TD_GET(commit->task_data, group) = NULL;
+    }
 }
 
 static XS(S_task_group_publish)
@@ -2753,7 +2785,8 @@ static XS(S_task_group_publish)
     outcome = SvIV(ST(1));
     payload = ST(2);
     commit.fields = S_async_task_fields(aTHX_ ST(0));
-    own_data = S_task_plain_map(aTHX_ commit.fields, STR_WITH_LEN("group"));
+    commit.task_data = S_async_task_data(aTHX_ ST(0));
+    own_data = S_task_plain_ref_map(aTHX_ TD_GET(commit.task_data, group));
     if (own_data) {
         SV *remaining = S_task_group_number(aTHX_ own_data, STR_WITH_LEN("remaining"));
         SV *open = S_task_group_number(aTHX_ own_data, STR_WITH_LEN("open"));
@@ -2773,15 +2806,16 @@ static XS(S_task_group_publish)
                 croak_xs_usage(cv, "member task, terminal state, value");
             payload = *slot;
         }
-        S_task_hold_delete_value(aTHX_ commit.fields, STR_WITH_LEN("group"));
+        sv_2mortal(SvREFCNT_inc_simple_NN(TD_GET(commit.task_data, group)));
     }
-    owner = hv_fetchs(commit.fields, "group_owner", 0);
-    if (owner && SvROK(*owner)) {
+    owner = &TD_GET(commit.task_data, group_owner);
+    if (*owner && SvROK(*owner)) {
         STRLEN key_length;
         const char *key_bytes;
         commit.parent = sv_2mortal(newRV_inc(SvRV(*owner)));
         commit.parent_fields = S_async_task_fields(aTHX_ commit.parent);
-        commit.data = S_task_plain_map(aTHX_ commit.parent_fields, STR_WITH_LEN("group"));
+        commit.data = S_task_plain_ref_map(aTHX_
+            TD_GET(S_async_task_data(aTHX_ commit.parent), group));
         commit.members = commit.data
             ? S_task_plain_map(aTHX_ commit.data, STR_WITH_LEN("members")) : NULL;
         if (!commit.members)
@@ -2802,13 +2836,13 @@ static XS(S_task_group_publish)
         S_task_hold_delete_value(aTHX_ commit.members, key_bytes, key_length);
         S_task_hold_delete_value(aTHX_ commit.data, STR_WITH_LEN("body_value"));
         S_task_hold_delete_value(aTHX_ commit.data, STR_WITH_LEN("failure"));
-        S_task_hold_delete_value(aTHX_ commit.fields, STR_WITH_LEN("group_owner"));
+        sv_2mortal(SvREFCNT_inc_simple_NN(*owner));
         S_task_hold_delete_value(aTHX_ commit.fields, STR_WITH_LEN("group_body"));
         (void)S_task_group_prepare_notice(aTHX_ commit.parent_fields, &commit.notice);
     }
     if (!commit.parent && !commit.retire_group)
         croak_xs_usage(cv, "member task, terminal state, value");
-    S_task_prepare_deletes(aTHX_ commit.fields, 3);
+    S_task_prepare_deletes(aTHX_ commit.fields, 1);
     publication.data = &commit;
     publication.validate = S_task_group_publish_validate;
     publication.commit = S_task_group_publish_commit;
@@ -2835,13 +2869,15 @@ static XS(S_task_group_stop)
 {
     dXSARGS;
     HV *fields, *data;
+    tc_data *task_data;
     SV *failed, *open, *error, *old;
     SV **slot;
     task_group_notice notice;
     if (items != 2)
         croak_xs_usage(cv, "group task, reason");
     fields = S_async_task_fields(aTHX_ ST(0));
-    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("group"));
+    task_data = S_async_task_data(aTHX_ ST(0));
+    data = S_task_plain_ref_map(aTHX_ TD_GET(task_data, group));
     if (!data)
         XSRETURN_IV(0);
     sv_2mortal(newRV_inc(MUTABLE_SV(data)));
@@ -2853,7 +2889,7 @@ static XS(S_task_group_stop)
         XSRETURN_IV(0);
     error = sv_mortalcopy(ST(1));
     (void)S_task_group_prepare_notice(aTHX_ fields, &notice);
-    if (SvTRUE(failed) || S_task_plain_map(aTHX_ fields, STR_WITH_LEN("group")) != data)
+    if (SvTRUE(failed) || S_task_plain_ref_map(aTHX_ TD_GET(task_data, group)) != data)
         XSRETURN_IV(0);
     slot = hv_fetchs(data, "failure", 0);
     if (!slot)
@@ -2871,9 +2907,7 @@ static XS(S_task_validate_inputs)
 {
     dXSARGS;
     for (Stack_off_t i = 0; i < items; ++i) {
-        HV *fields = S_async_task_fields(aTHX_ sv_mortalcopy(ST(i)));
-        if (!hv_existss(fields, "state"))
-            PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+        (void)S_async_task_data(aTHX_ sv_mortalcopy(ST(i)));
     }
     XSRETURN_EMPTY;
 }
@@ -2910,31 +2944,24 @@ static XS(S_task_queue_collection)
 {
     dXSARGS;
     HV *fields, *data, *scheduler;
+    tc_data *task_data;
     AV *ready, *record;
-    SV **slot, *state, *activated, *queued, *notice;
+    SV **slot, *activated, *notice;
     const char *usage = "task, collection";
     if (items != 2)
         croak_xs_usage(cv, usage);
     fields = S_async_task_fields(aTHX_ ST(0));
-    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("collection"));
+    task_data = S_async_task_data(aTHX_ ST(0));
+    data = S_task_plain_ref_map(aTHX_ TD_GET(task_data, collection));
     if (!data || !SvROK(ST(1)) || SvRV(ST(1)) != MUTABLE_SV(data))
         XSRETURN_EMPTY;
-    slot = hv_fetchs(fields, "state", 0);
-    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot))
-        croak_xs_usage(cv, usage);
-    state = *slot;
     slot = hv_fetchs(data, "activated", 1);
     activated = *slot;
     if (SvMAGICAL(activated) || SvREADONLY(activated) || SvROK(activated))
         croak_xs_usage(cv, usage);
-    if (SvIV(state) >= 2 || SvTRUE(activated))
+    if (task_data->state >= 2 || SvTRUE(activated))
         XSRETURN_EMPTY;
-    slot = hv_fetchs(fields, "queued", 1);
-    queued = *slot;
-    if (SvMAGICAL(queued) || SvREADONLY(queued) || SvROK(queued))
-        croak_xs_usage(cv, usage);
     SvUPGRADE(activated, SVt_IV);
-    SvUPGRADE(queued, SVt_IV);
     {
         SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
         if (!active || !SvROK(active) || SvTYPE(SvRV(active)) != SVt_PVHV)
@@ -2951,8 +2978,7 @@ static XS(S_task_queue_collection)
     av_extend(ready, AvFILLp(ready) + 1);
     (void)SvIOK_only(activated);
     SvIV_set(activated, 1);
-    (void)SvIOK_only(queued);
-    SvIV_set(queued, 1);
+    TD_FLAG_SET(task_data, queued, 1);
     av_push(ready, SvREFCNT_inc(notice));
     XSRETURN_EMPTY;
 }
@@ -2964,28 +2990,29 @@ static XS(S_task_subscribe_collection)
 {
     dXSARGS;
     HV *fields, *data, *source, *node;
+    tc_data *task_data, *source_data, *node_data;
     AV *nodes, *waiters = NULL;
-    SV **slot, *state, *subscription, *weak_notice = NULL;
+    SV *subscription, *weak_notice = NULL;
     const char *usage = "task, collection, input, index";
     if (items != 4 || SvMAGICAL(ST(3)) || !SvIOK(ST(3)))
         croak_xs_usage(cv, usage);
     fields = S_async_task_fields(aTHX_ ST(0));
-    data = S_task_plain_map(aTHX_ fields, STR_WITH_LEN("collection"));
+    task_data = S_async_task_data(aTHX_ ST(0));
+    data = S_task_plain_ref_map(aTHX_ TD_GET(task_data, collection));
     if (!data || !SvROK(ST(1)) || SvRV(ST(1)) != MUTABLE_SV(data))
         XSRETURN_UNDEF;
-    slot = hv_fetchs(fields, "state", 0);
-    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot))
-        croak_xs_usage(cv, usage);
-    state = *slot;
-    if (SvIV(state) >= 2)
+    if (task_data->state >= 2)
         XSRETURN_UNDEF;
     source = S_async_task_fields(aTHX_ ST(2));
+    source_data = S_async_task_data(aTHX_ ST(2));
     nodes = S_task_collection_array(aTHX_ data, STR_WITH_LEN("nodes"));
-    slot = hv_fetchs(source, "state", 0);
-    if (!nodes || !slot || SvMAGICAL(*slot) || !SvIOK(*slot))
+    if (!nodes)
         croak_xs_usage(cv, usage);
-    if (SvIV(*slot) < 2) {
-        waiters = S_task_collection_array(aTHX_ source, STR_WITH_LEN("waiters"));
+    if (source_data->state < 2) {
+        SV * const queue = TD_GET(source_data, waiters);
+        waiters = queue && !SvMAGICAL(queue) && SvROK(queue)
+            && SvTYPE(SvRV(queue)) == SVt_PVAV && !SvMAGICAL(SvRV(queue))
+            && !SvREADONLY(SvRV(queue)) ? MUTABLE_AV(SvRV(queue)) : NULL;
         if (!waiters)
             croak_xs_usage(cv, usage);
         /* Terminal owners can disappear before Perl compacts their queues.
@@ -3000,15 +3027,15 @@ static XS(S_task_subscribe_collection)
     }
     node = newHV();
     subscription = sv_2mortal(newRV_noinc(MUTABLE_SV(node)));
-    (void)hv_stores(node, "state", S_task_new_identity(aTHX_ 0));
+    node_data = S_tc_data_attach(aTHX_ node);
     (void)hv_stores(node, "index", S_task_new_identity(aTHX_ SvUV(ST(3))));
     {
         SV *owner = newRV_inc(MUTABLE_SV(fields));
         SV *dependency = newRV_inc(MUTABLE_SV(source));
         sv_rvweaken(owner);
         sv_rvweaken(dependency);
-        (void)hv_stores(node, "collection_owner", owner);
-        (void)hv_stores(node, "dependency", dependency);
+        TD_GET(node_data, collection_owner) = owner;
+        TD_GET(node_data, dependency) = dependency;
     }
     av_extend(nodes, AvFILLp(nodes) + 1);
     if (waiters) {
@@ -4427,23 +4454,20 @@ OP *
 Perl_async_await(pTHX_ PERL_GENERATOR *owner)
 {
     SV *task = sv_mortalcopy(*PL_stack_sp);
-    HV *fields;
-    SV **state, **value;
+    tc_data *data;
+    SV *value;
     PERL_ARGS_ASSERT_ASYNC_AWAIT;
-    fields = S_async_task_fields(aTHX_ task);
-    state = hv_fetchs(fields, "state", 0);
-    if (!state)
-        PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
-    if (SvIV(*state) == 2) {
-        value = hv_fetchs(fields, "value", 0);
-        rpp_replace_1_1_NN(sv_mortalcopy(value ? *value : &PL_sv_undef));
+    data = S_async_task_data(aTHX_ task);
+    if (data->state == 2) {
+        value = TD_GET(data, value);
+        rpp_replace_1_1_NN(sv_mortalcopy(value ? value : &PL_sv_undef));
         return PL_op->op_next;
     }
-    if (SvIV(*state) == 3) {
-        value = hv_fetchs(fields, "error", 0);
+    if (data->state == 3) {
+        value = TD_GET(data, error);
         if (!value)
             PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
-        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(*value));
+        Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(value));
     }
     /* Only the owning dispatcher calls this entry with an owner. A nested
      * runloop entered by XS, sort or regex code uses pp_await instead. It

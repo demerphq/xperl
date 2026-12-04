@@ -81,7 +81,7 @@ SKIP: {
     my $root = async sub () {
         my $read = XPerl::Async::IO->read_bytes($local, 1, 2);
         await XPerl::Task->delay(0);
-        is($read->{io} ? $read->{io}{interest} : $interests[0], 2,
+        is(XPerl::Task::_get_io($read) ? XPerl::Task::_get_io($read)->{interest} : $interests[0], 2,
             'the read registers the actual output readiness dependency');
         while (defined(sysread($peer, my $buffer, 16384))) { }
         syswrite($peer, 'r') == 1 or die $!;

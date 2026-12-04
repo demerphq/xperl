@@ -226,7 +226,7 @@ for my $bad (undef, [], "\x{100}", 'x' x 65537) {
     my $injected;
     local *XPerl::Async::IO::TLS::_wire_read = sub ($state, $length) {
         my $read = $state->{completion_read};
-        $read->{value} = $bad if $state == $client->{state} && $read && $read->completed && !$injected++;
+        XPerl::Task::_set_value($read, $bad) if $state == $client->{state} && $read && $read->completed && !$injected++;
         return $wire->($state, $length);
     };
     my $ok = eval { run($client->read(100, 5)); 1 };

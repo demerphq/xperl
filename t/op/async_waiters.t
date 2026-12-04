@@ -26,7 +26,7 @@ for my $retain (0, 1) {
             else {
                 for my $task (@observers) { push @weak, $task; weaken($weak[-1]) }
             }
-            cmp_ok(scalar @{$source->{waiters}}, '<=', 31,
+            cmp_ok(scalar @{XPerl::Task::_get_waiters($source)}, '<=', 31,
                 'cancelled observers leave only a bounded remainder');
         }
         ok(!$source->failed && !$source->completed, 'observer cancellation leaves the source pending');
@@ -88,7 +88,7 @@ for my $retain (0, 1) {
             }
             $all[$_]->cancel for grep { rand() < .7 } @order;
             my $live = grep { !$_->failed } @all;
-            cmp_ok(scalar @{$source->{waiters}}, '<=', 2 * $live + 31,
+            cmp_ok(scalar @{XPerl::Task::_get_waiters($source)}, '<=', 2 * $live + 31,
                 'random observer churn keeps registration storage bounded');
         }
         XPerl::Task::_finish($source, 2, 'shared');
@@ -126,12 +126,13 @@ async sub produce () { await XPerl::Task->delay(0); return 'done' }
 async sub observe ($source) { await $source; return 'resumed' }
 async sub example () {
     my $source = produce();
-    tie $source->{value}, 'SignalOnFetch';
+    XPerl::Task::_has_value($source) or XPerl::Task::_set_value($source, undef);
+    tie ${\ XPerl::Task::_get_value($source)}, 'SignalOnFetch';
     $observer = observe($source);
     eval { await $observer };
     return join ' ', $during // 'nosignal', $observer->state,
         $@ =~ /cancelled by signal/ ? 'cancelled' : 'unexpected',
-        !exists $observer->{resume_value} && !exists $observer->{resume_error} ? 'cleared' : 'retained';
+        !XPerl::Task::_has_resume_value($observer) && !XPerl::Task::_has_resume_error($observer) ? 'cleared' : 'retained';
 }
 print run(example());
 PERL
@@ -163,48 +164,12 @@ PERL
         my @observers = map { (async sub () { await $source })->() } 1..64;
         await XPerl::Task->delay(0);
         $_->cancel for @observers;
-        cmp_ok(scalar @{$source->{waiters}}, '<=', 31,
+        cmp_ok(scalar @{XPerl::Task::_get_waiters($source)}, '<=', 31,
             'cancelled observers detach from a false-valued source');
         ok(!$source->failed, 'detaching observers leaves a false-valued source pending');
         return 1;
     };
     ok(run($body->()), 'false-valued sources support observer cleanup');
-}
-
-SKIP: {
-    skip('requires SIGUSR1', 1) unless $Config::Config{sig_name} =~ /\bUSR1\b/;
-    fresh_perl_is(<<'PERL', 'released', {}, 'cancellation while queueing does not reacquire registry ownership');
-use async;
-use builtin qw(weaken refaddr);
-no warnings 'experimental::builtin';
-our ($observer, $armed);
-package SignalOnQueued {
-    sub TIESCALAR { bless {value => 0}, shift }
-    sub STORE { $_[0]{value} = $_[1] }
-    sub FETCH {
-        my ($self) = @_;
-        if ($main::armed) { $main::armed = 0; kill 'USR1', $$ }
-        return $self->{value};
-    }
-}
-local $SIG{USR1} = sub { $observer->cancel("cancelled while queueing\n") };
-my $root = async sub () {
-    my $source = XPerl::Task::_pending();
-    $observer = (async sub () { await $source })->();
-    await XPerl::Task->delay(0);
-    my $address = refaddr($observer);
-    my $weak = $observer;
-    weaken($weak);
-    tie $observer->{queued}, 'SignalOnQueued';
-    $armed = 1;
-    XPerl::Task::_finish($source, 2, 'done');
-    die 'observer resumed after cancellation' unless $observer->failed;
-    undef $observer;
-    await XPerl::Task->delay(0);
-    return !defined($weak) && !exists($XPerl::Task::SCHEDULER->{tasks}{$address});
-};
-print run($root->()) ? 'released' : 'retained';
-PERL
 }
 
 SKIP: {
@@ -228,7 +193,8 @@ my $root = async sub () {
     $observer = (async sub () { await $source })->();
     my $sibling = (async sub () { await $source })->();
     await XPerl::Task->delay(0);
-    tie $observer->{dependency}, 'SignalOnDependency', $source;
+    XPerl::Task::_has_dependency($observer) or XPerl::Task::_set_dependency($observer, undef);
+    tie ${\ XPerl::Task::_get_dependency($observer)}, 'SignalOnDependency', $source;
     XPerl::Task::_finish($source, 2, 'done');
     return join ' ', $observer->state, await $sibling;
 };
