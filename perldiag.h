@@ -64,6 +64,7 @@ enum perl_diag_index {
     perl_diag_error_async_io_register_during_expiry_idx,
     perl_diag_error_async_io_request_timeout_required_idx,
     perl_diag_error_async_io_resolver_idx,
+    perl_diag_error_async_io_step_operation_idx,
     perl_diag_error_async_io_system_failure_idx,
     perl_diag_error_async_io_timeout_idx,
     perl_diag_error_async_io_timeout_template_idx,
@@ -1754,6 +1755,7 @@ enum perl_diag_number {
     perl_diag_error_async_io_register_during_expiry_number                                     = 2858,
     perl_diag_error_async_io_request_timeout_required_number                                   = 2861,
     perl_diag_error_async_io_resolver_number                                                   = 2816,
+    perl_diag_error_async_io_step_operation_number                                             = 2890,
     perl_diag_error_async_io_system_failure_number                                             = 2815,
     perl_diag_error_async_io_timeout_number                                                    = 2814,
     perl_diag_error_async_io_timeout_template_number                                           = 2862,
@@ -5236,7 +5238,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1686
+#define PERL_DIAG_METADATA_COUNT 1687
 
 #endif
 
@@ -21395,6 +21397,13 @@ enum perl_diag_selector_domain_id {
         (const char *)(ma_reason) \
     )
 
+#define PERL_THROW_ERROR_ASYNC_IO_STEP_OPERATION() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_io_step_operation_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22482,6 +22491,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ASYNC_IO_POLL_DURING_EXPIRY => ERROR_ASYNC_IO_POLL_DURING_EXPIRY */
 /* PERL_THROW_ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY => ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY */
 /* PERL_THROW_ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED => ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED */
+/* PERL_THROW_ERROR_ASYNC_IO_STEP_OPERATION => ERROR_ASYNC_IO_STEP_OPERATION */
 /* PERL_THROW_ERROR_ASYNC_IO_TIMEOUT_TEMPLATE => ERROR_ASYNC_IO_TIMEOUT_TEMPLATE */
 /* PERL_THROW_ERROR_ASYNC_LIBUV_BUSY => ERROR_ASYNC_LIBUV_BUSY */
 /* PERL_THROW_ERROR_ASYNC_LIBUV_DEADLINE_INVALID => ERROR_ASYNC_LIBUV_DEADLINE_INVALID */
@@ -23764,7 +23774,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 6b119b9fba57730e978e11ec2528418af2a854c65df57e2fcccd8ec4f3d1e15a diag_conf.pl
+ * 38ae9fd4838bb3be904ef98a4f7554158b978f01707c75bf8a4fe6f947d9b5e4 diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

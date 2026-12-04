@@ -83,4 +83,14 @@ isa_ok($@, 'XPerl::Exception');
 is($@->contents->[0]->code, 'ERROR_ASYNC_TASK_CANCELLED', 'default cancellation is a task diagnostic');
 ok(!XPerl::Async::IO::_diagnostic($@), 'task cancellation is not recast as an I/O failure');
 
+# Step operations are C structures, read through accessors that check
+# what they are given.
+my $op = XPerl::Async::IO::Worker::_read_op({}, 5, undef, 0, 'read');
+isa_ok($op, 'XPerl::Async::IO::StepOp');
+is($op->operation, 'read', 'a step operation keeps its name');
+is($op->progress, 0, 'a new step operation has made no progress');
+ok(!eval { XPerl::Async::IO::StepOp::operation({}); 1 }, 'a hash is not a step operation');
+ok(${^ERROR_OBJ} && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_STEP_OPERATION'),
+    'the accessor reports a catalog diagnostic');
+
 done_testing();

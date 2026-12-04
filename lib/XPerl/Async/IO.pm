@@ -639,23 +639,25 @@ sub _steppable ($state) {
 }
 
 sub _read_task ($state, $length, $deadline, $characters, $operation) {
-    return XPerl::Task::_step_task(\&XPerl::Async::IO::Worker::_read_step, {
-        state => $state, length => $length, deadline => $deadline,
-        characters => $characters, operation => $operation,
-        progress => 0, wait_error => \&_step_wait_error,
-    });
+    return XPerl::Task::_step_task(\&XPerl::Async::IO::Worker::_read_step,
+        XPerl::Async::IO::Worker::_read_op($state, $length, $deadline,
+            $characters, $operation));
 }
 
-sub _step_wait_error ($op, $error) {
-    return _wait_error($error, $op->{operation}, $op->{progress});
+# A step task's operation is an XPerl::Async::IO::StepOp, a structure the
+# steps in XPerl::Async::IO::Worker read and update on every turn. It is
+# an implementation class: direct use is unsupported and its interface
+# may change. Perl code reads it through the accessors below.
+sub XPerl::Async::IO::StepOp::wait_error ($op, $error) {
+    return _wait_error($error, $op->operation, $op->progress);
 }
 
 # The steps themselves are in XPerl::Async::IO::Worker. They call these
 # helpers for the uncommon cases, so the checks and exceptions are those
 # of the async subs.
 sub _step_claim ($task, $direction) {
-    my $state = $task->{op}{state};
-    _claim($state, $direction, $task->{op}{operation});
+    my $state = $task->{op}->state;
+    _claim($state, $direction, $task->{op}->operation);
     $state->{$direction} = $task;
     weaken($state->{$direction});
 }
@@ -665,7 +667,7 @@ sub _step_invalid_wait ($operation, $progress) {
 }
 
 sub _step_closed_error ($op, $progress) {
-    return _error($op->{operation}, 'The handle was closed or replaced', 0, $progress);
+    return _error($op->operation, 'The handle was closed or replaced', 0, $progress);
 }
 
 sub _step_failure ($operation, $status, $errno, $progress) {
@@ -1036,12 +1038,9 @@ sub _write_once ($state, $bytes, $offset, $operation = 'write') {
 my %_print_result = (print => 1, printf => 1, say => 1);
 
 sub _write_task ($state, $bytes, $deadline, $all, $probe, $text, $operation) {
-    return XPerl::Task::_step_task(\&XPerl::Async::IO::Worker::_write_step, {
-        state => $state, bytes => $bytes, deadline => $deadline,
-        all => $all, probe => $probe, text => $text, operation => $operation,
-        offset => 0, progress => 0, remaining => _WRITE_BURST, burst => _WRITE_BURST,
-        print_result => $_print_result{$operation}, wait_error => \&_step_wait_error,
-    });
+    return XPerl::Task::_step_task(\&XPerl::Async::IO::Worker::_write_step,
+        XPerl::Async::IO::Worker::_write_op($state, $bytes, $deadline, $all,
+            $probe, $text, $operation, _WRITE_BURST, $_print_result{$operation}));
 }
 
 async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0, $operation = 'write') {
