@@ -70,7 +70,7 @@ async sub _receive ($state, $limit, $deadline, $probe) {
         ++$attempt;
         # One extra byte detects oversize without returning a truncated
         # application message. recv consumes that entire datagram.
-        my $peer = CORE::recv($state->{handle}, my $bytes, $limit + 1, 0);
+        my $peer = CORE::recv($state->handle, my $bytes, $limit + 1, 0);
         if (defined $peer) {
             die _limit_error('udp_receive', $limit, length($bytes), 0)
                 if length($bytes) > $limit;
