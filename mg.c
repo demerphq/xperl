@@ -1930,6 +1930,12 @@ Perl_sv_string_from_errnum(pTHX_ int errnum, SV *tgtsv)
 
     if(!tgtsv)
         tgtsv = newSV_type_mortal(SVt_PV);
+
+    /* my_strerror() frees its buffer when the enclosing scope ends. Copy
+     * the string inside a scope of our own, so the caller's save stack is
+     * left as it was. A magic get of $! depends on this: mg_get() pops
+     * its own restore record only while that record is on top. */
+    ENTER;
     errstr = my_strerror(errnum, &utf8ness);
     if(errstr) {
         sv_setpv(tgtsv, errstr);
@@ -1940,6 +1946,7 @@ Perl_sv_string_from_errnum(pTHX_ int errnum, SV *tgtsv)
     } else {
         SvPVCLEAR(tgtsv);
     }
+    LEAVE;
     return tgtsv;
 }
 
