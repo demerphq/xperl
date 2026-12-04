@@ -590,6 +590,15 @@ and about a quarter fewer with a thousand idle timers.
 
 =item *
 
+Nonblocking I/O through L<XPerl::Async::IO> makes fewer system calls.
+PerlIO no longer checks the descriptor of a nonblocking read or write
+again just before its system call and its readiness wait, and remembers
+what the descriptor refers to until it is closed or replaced. The worker
+also blocks C<SIGPIPE> only around operations that can raise it. A pipe
+round trip between two tasks makes about 30% fewer system calls.
+
+=item *
+
 Case-insensitive literal alternatives such as C<foo|bar|a_word|_qux> can
 compile into a single trie again.  Characters that do not participate in
 Unicode case folding can join neighboring folded literals after the
