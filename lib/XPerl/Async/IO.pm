@@ -17,8 +17,8 @@ use constant _CRLF_TRANSLATION => 0x4000; # PERLIO_F_CRLF in perliol.h
 use constant { _NBIO_UNSUPPORTED => -2, _NBIO_WAIT => 0, _NBIO_EOF => 2, _NBIO_DONE => 3 };
 
 our $VERSION = '0.12';
-# Handle states by IO address, held weakly. The worker extension looks a
-# state up here when an operation reuses a checked handle.
+# Without the worker extension, handle states by IO address, held weakly.
+# The extension keeps the registry in magic on each IO instead.
 our %handles;
 my %output_formatters;
 my $signal_guard;
@@ -294,14 +294,15 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
             ? 'A datagram socket is required' : 'Only stream sockets are supported')
             unless unpack('i', $native_type) == $socket_type;
     }
-    my $key = refaddr($type eq 'GLOB' ? *{$handle}{IO} : $handle);
-    if (my $state = $handles{$key}) {
+    my $io = $type eq 'GLOB' ? *{$handle}{IO} : $handle;
+    my $key = refaddr($io);
+    if (my $state = _registered_state($io)) {
         die _error('handle', 'The socket belongs to its TLS connection') if $state->tls;
         die _error('handle', 'The handle was closed or replaced')
-            if $state->closed || ($state->{file} || $file
-                ? !$file || !$state->{file} || $state->{file} != $file->{generation}
-                : $state->{fd} != $fd || $state->{device} != $identity[0]
-                    || $state->{inode} != $identity[1]);
+            if $state->closed || ($state->file || $file
+                ? !$file || !$state->file || $state->file != $file->{generation}
+                : $state->fd != $fd || $state->device != $identity[0]
+                    || $state->inode != $identity[1]);
         _check_layers($handle, $perlio);
         _verified($state) if $socket_type == SOCK_STREAM;
         return $state;
@@ -318,8 +319,7 @@ sub _state ($handle, $socket_type = SOCK_STREAM, $perlio = 0) {
         file => $file ? $file->{generation} : undef,
         notification_fd => $file ? $file->{notification} : undef,
     });
-    $handles{$key} = $state;
-    weaken($handles{$key});
+    _register_state($io, $state);
     _verified($state) if $socket_type == SOCK_STREAM;
     return $state;
 }
@@ -337,15 +337,16 @@ sub _verified ($state) {
     my $generation = XPerl::Task::_fd_generation();
     return unless defined $generation;
     $state->set_verified($generation, XPerl::Task::_now() + 1);
-    XPerl::Async::IO::Worker::_remember_identity($state->{handle},
-        @$state{qw(fd device inode)}, $state->{socket} ? 1 : 0, $state->verified_until)
-        if !$state->{file} && _perlio_available();
+    XPerl::Async::IO::Worker::_remember_identity($state->handle,
+        $state->fd, $state->device, $state->inode, $state->socket ? 1 : 0,
+        $state->verified_until)
+        if !$state->file && _perlio_available();
 }
 
 sub _verified_state ($handle, $type) {
     my $io = $type eq 'GLOB' ? *{$handle}{IO} : $handle;
-    my $state = defined $io ? $handles{refaddr($io)} : undef;
-    return undef unless $state && !$state->closed && !$state->tls && !$state->{file}
+    my $state = defined $io ? _registered_state($io) : undef;
+    return undef unless $state && !$state->closed && !$state->tls && !$state->file
         && !($type eq 'GLOB' && tied(*$handle));
     return _still_verified($state) ? $state : undef;
 }
@@ -357,8 +358,12 @@ sub _still_verified ($state) {
         && XPerl::Task::_now() < $state->verified_until;
 }
 
+sub _registered_state ($io) { return $handles{refaddr($io)} }
+
+sub _register_state ($io, $state) { weaken($handles{refaddr($io)} = $state) }
+
 sub _forget ($state) {
-    my $key = $state->{key};
+    my $key = $state->key;
     delete $handles{$key} unless defined $handles{$key}
         && refaddr($handles{$key}) != refaddr($state);
 }
@@ -368,21 +373,21 @@ sub _check ($state, $operation, $transferred = 0, $tls = 0) {
         if $state->closing && $operation ne 'close';
     die _error($operation, 'The socket belongs to its TLS connection', 0, $transferred)
         if $state->tls && !$tls;
-    if ($state->{file}) {
-        my $file = XPerl::Async::IO::Worker::_file_info($state->{handle});
+    if ($state->file) {
+        my $file = XPerl::Async::IO::Worker::_file_info($state->handle);
         die _error($operation, 'The handle was closed or replaced', 0, $transferred)
             if $state->closed || !$file || !$file->{owned}
-                || $file->{generation} != $state->{file};
+                || $file->{generation} != $state->file;
         die _error($operation, 'The file is closing', 0, $transferred)
             if $file->{phase} && $operation ne 'close';
         return;
     }
     return if !$state->closed && _still_verified($state);
-    my $fd = CORE::fileno($state->{handle});
-    my @identity = defined $fd ? stat($state->{handle}) : ();
+    my $fd = CORE::fileno($state->handle);
+    my @identity = defined $fd ? stat($state->handle) : ();
     die _error($operation, 'The handle was closed or replaced', 0, $transferred)
-        if $state->closed || !defined $fd || $fd != $state->{fd} || !@identity
-        || $identity[0] != $state->{device} || $identity[1] != $state->{inode};
+        if $state->closed || !defined $fd || $fd != $state->fd || !@identity
+        || $identity[0] != $state->device || $identity[1] != $state->inode;
 }
 
 sub _deadline ($timeout, $probe = undef) {
@@ -416,14 +421,14 @@ sub _active ($state) { return _busy($state, 'reader') | _busy($state, 'writer') 
 sub _claim ($state, $direction, $operation) {
     _check($state, $operation);
     die _error($operation, 'Another file operation is active')
-        if $state->{file} && _active($state);
+        if $state->file && _active($state);
     die _error($operation, "Another $direction operation is active") if _busy($state, $direction);
     $state->set_claim($direction, 1);
 }
 
 sub _wait ($state, $mask, $deadline, $operation, $transferred = 0) {
     _check($state, $operation, $transferred);
-    my $wait = XPerl::Task::_io_wait($state->{handle}, $mask, $deadline,
+    my $wait = XPerl::Task::_io_wait($state->handle, $mask, $deadline,
         sub () { _error($operation, 'The handle was closed or replaced', 0, $transferred) },
         defined $deadline ? _timeout_error($operation, $transferred) : undef);
     # Only this operation owns the readiness task. Generic task cancellation
@@ -454,7 +459,7 @@ async sub _ready ($state, $mask, $deadline, $operation) {
         local $@;
         local ${^ERROR_OBJ};
         my $ok = eval {
-            $ready = XPerl::Task::_io_probe($state->{handle}, $mask);
+            $ready = XPerl::Task::_io_probe($state->handle, $mask);
             $errno = _errno() if $ready < 0;
             1;
         };
@@ -538,9 +543,9 @@ async sub _binmode ($state, $layers, $deadline) {
     $state->set_writer(1);
     defer { $state->set_reader(undef); $state->set_writer(undef) }
     _drain_perlio($state, $deadline, 'binmode', 0)
-        if XPerl::Async::IO::Worker::_perlio_canwrite($state->{handle});
-    die _os_error('binmode', _errno()) unless CORE::binmode($state->{handle}, $layers);
-    _check_layers($state->{handle}, 1);
+        if XPerl::Async::IO::Worker::_perlio_canwrite($state->handle);
+    die _os_error('binmode', _errno()) unless CORE::binmode($state->handle, $layers);
+    _check_layers($state->handle, 1);
     return 1;
 }
 
@@ -588,8 +593,8 @@ async sub _read_record ($state, $mode, $separator, $fixed, $deadline, $probe, $o
     while (1) {
         _check($state, $operation);
         my $result = _perlio_call($operation, 0, sub {
-            return $peek ? XPerl::Async::IO::Worker::_perlio_peek($state->{handle})
-                : XPerl::Async::IO::Worker::_perlio_record($state->{handle}, $mode, $separator, $fixed);
+            return $peek ? XPerl::Async::IO::Worker::_perlio_peek($state->handle)
+                : XPerl::Async::IO::Worker::_perlio_record($state->handle, $mode, $separator, $fixed);
         });
         return $peek ? 0 : $result->{data} if exists $result->{data};
         return $peek ? 1 : undef if $result->{status} == _NBIO_EOF;
@@ -634,7 +639,7 @@ sub _read_request ($handle, $length, $timeout, $characters, $operation = 'read')
 # fiber, and a readiness wait parks the operation's own task rather than a
 # second one. Files and TLS keep their async subs.
 sub _steppable ($state) {
-    return !$state->{file} && !$state->tls && ($has_sigpipe ? _signal_guard_available() : 1);
+    return !$state->file && !$state->tls && ($has_sigpipe ? _signal_guard_available() : 1);
 }
 
 sub _read_task ($state, $length, $deadline, $characters, $operation) {
@@ -693,8 +698,8 @@ async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0, $oper
         if ($perlio) {
             my $result = _perlio_call($operation, 0, sub {
                 return $characters
-                    ? XPerl::Async::IO::Worker::_perlio_read($state->{handle}, $size, 1)
-                    : XPerl::Async::IO::Worker::_perlio_read($state->{handle}, $size);
+                    ? XPerl::Async::IO::Worker::_perlio_read($state->handle, $size, 1)
+                    : XPerl::Async::IO::Worker::_perlio_read($state->handle, $size);
             });
             # Deliver consumed input before surfacing a retained stream error
             # on the next read. The byte-string result cannot carry both.
@@ -704,7 +709,7 @@ async sub _read ($state, $length, $deadline, $perlio = 0, $characters = 0, $oper
             _perlio_wait($state, $result, $deadline, $operation);
             next;
         }
-        my $count = CORE::sysread($state->{handle}, my $bytes, $size);
+        my $count = CORE::sysread($state->handle, my $bytes, $size);
         return $count || $operation ne 'getc' ? $bytes : undef if defined $count;
         my $errno = _errno();
         next if $errno == EINTR;
@@ -834,12 +839,12 @@ sub _perlio_failure ($result, $operation, $progress) {
 sub _perlio_wait ($state, $result, $deadline, $operation, $progress = 0) {
     die _error($operation, 'Invalid PerlIO wait dependency', 0, $progress)
         unless $result->{status} == _NBIO_WAIT
-            && $result->{fd} == ($state->{file} ? $state->{notification_fd} : $state->{fd})
+            && $result->{fd} == ($state->file ? $state->notification_fd : $state->fd)
             && $result->{events} && !($result->{events} & ~3);
-    if ($state->{file}) {
+    if ($state->file) {
         _check($state, $operation, $progress);
         if (!$state->{notification}) {
-            CORE::open(my $notification, '<&', $state->{notification_fd})
+            CORE::open(my $notification, '<&', $state->notification_fd)
                 or die _os_error($operation, _errno(), $progress);
             CORE::binmode($notification, ':raw') or die _os_error($operation, _errno(), $progress);
             $state->{notification} = $notification;
@@ -883,7 +888,7 @@ sub _finish_perlio ($state, $deadline, $operation) {
     while (1) {
         _check($state, $operation);
         my $result = _perlio_call($operation, 0, sub {
-            return XPerl::Async::IO::Worker::_perlio_finish($state->{handle});
+            return XPerl::Async::IO::Worker::_perlio_finish($state->handle);
         });
         return if $result->{status} == _NBIO_DONE;
         _perlio_failure($result, $operation, 0);
@@ -899,15 +904,15 @@ sub close ($class, $handle, $timeout = undef) {
     die _error('close', 'Nonblocking PerlIO support is unavailable')
         unless _perlio_available();
     my $state = _state($handle, SOCK_STREAM, undef);
-    my $info = $state->{file}
+    my $info = $state->file
         ? XPerl::Async::IO::Worker::_file_info($handle) : undef;
     _check_layers($handle, 1) unless $info && $info->{phase};
     return _close_async($state, _deadline($timeout));
 }
 
 sub _check_close ($state) {
-    return unless $state->{socket};
-    my $result = XPerl::Async::IO::Worker::_perlio_close_check($state->{handle});
+    return unless $state->socket;
+    my $result = XPerl::Async::IO::Worker::_perlio_close_check($state->handle);
     _perlio_failure($result, 'close', 0);
 }
 
@@ -924,7 +929,7 @@ async sub _close_async ($state, $deadline) {
         $state->set_reader(undef);
         $state->set_writer(undef);
     }
-    if ($state->{file}) {
+    if ($state->file) {
         require XPerl::Async::IO::File;
         return XPerl::Async::IO::File->_close_owned($state, $deadline);
     }
@@ -939,7 +944,7 @@ sub _drain_perlio ($state, $deadline, $operation, $progress) {
     while (1) {
         _check($state, $operation, $progress);
         my $result = _perlio_call($operation, $progress, sub {
-            return XPerl::Async::IO::Worker::_perlio_flush($state->{handle});
+            return XPerl::Async::IO::Worker::_perlio_flush($state->handle);
         });
         return if $result->{status} == _NBIO_DONE;
         _perlio_failure($result, $operation, $progress);
@@ -968,7 +973,7 @@ sub _guarded_write ($state, $bytes, $offset, $operation = 'write') {
     my $size = length($bytes) - $offset;
     $size = _IO_CHUNK if $size > _IO_CHUNK;
     return _guarded_syscall($operation, $offset, sub {
-        return CORE::syswrite($state->{handle}, $bytes, $size, $offset);
+        return CORE::syswrite($state->handle, $bytes, $size, $offset);
     });
 }
 
@@ -994,8 +999,8 @@ sub _send_datagram_once ($state, $bytes, $address) {
     my $flags = $no_signal // 0;
     my $send = sub {
         return defined $address
-            ? CORE::send($state->{handle}, $bytes, $flags, $address)
-            : CORE::send($state->{handle}, $bytes, $flags);
+            ? CORE::send($state->handle, $bytes, $flags, $address)
+            : CORE::send($state->handle, $bytes, $flags);
     };
     if (!defined $no_signal && $has_sigpipe) {
         return _guarded_syscall('udp_send', 0, $send)
@@ -1012,10 +1017,10 @@ sub _send_datagram_once ($state, $bytes, $address) {
 
 sub _write_once ($state, $bytes, $offset, $operation = 'write') {
     my $count;
-    if ($state->{socket} && defined $no_signal) {
+    if ($state->socket && defined $no_signal) {
         # send has no offset argument. Bound the temporary slice instead of
         # repeatedly copying an entire remaining payload after partial writes.
-        $count = CORE::send($state->{handle}, substr($bytes, $offset, _IO_CHUNK), $no_signal);
+        $count = CORE::send($state->handle, substr($bytes, $offset, _IO_CHUNK), $no_signal);
     }
     else {
         # Blocking SIGPIPE on this thread makes broken pipes safe in ithreads
@@ -1029,7 +1034,7 @@ sub _write_once ($state, $bytes, $offset, $operation = 'write') {
         local $SIG{PIPE} = 'IGNORE' if $has_sigpipe;
         my $size = length($bytes) - $offset;
         $size = _IO_CHUNK if $size > _IO_CHUNK;
-        $count = CORE::syswrite($state->{handle}, $bytes, $size, $offset);
+        $count = CORE::syswrite($state->handle, $bytes, $size, $offset);
         return ($count, defined $count ? 0 : _errno());
     }
     return ($count, defined $count ? 0 : _errno());
@@ -1046,7 +1051,7 @@ sub _write_task ($state, $bytes, $deadline, $all, $probe, $text, $operation) {
 async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $characters = 0, $operation = 'write') {
     _claim($state, 'writer', $operation);
     defer { $state->set_writer(undef) }
-    if ($state->{file} && length($bytes)) {
+    if ($state->file && length($bytes)) {
         require XPerl::Async::IO::File;
         XPerl::Async::IO::File->_align_output($state, $deadline, $operation);
     }
@@ -1073,8 +1078,8 @@ async sub _write ($state, $bytes, $deadline, $all, $probe = 0, $perlio = 0, $cha
         if ($perlio) {
             my $result = _perlio_call($operation, $progress, sub {
                 return $characters
-                    ? XPerl::Async::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset, 1)
-                    : XPerl::Async::IO::Worker::_perlio_write($state->{handle}, $bytes, $offset);
+                    ? XPerl::Async::IO::Worker::_perlio_write($state->handle, $bytes, $offset, 1)
+                    : XPerl::Async::IO::Worker::_perlio_write($state->handle, $bytes, $offset);
             });
             $offset += $result->{transferred};
             $progress += $characters ? $result->{characters} : $result->{transferred};
@@ -1116,7 +1121,7 @@ async sub _accept ($state, $deadline) {
     defer { $state->set_reader(undef) }
     while (1) {
         _check($state, 'accept');
-        my $address = CORE::accept(my $client, $state->{handle});
+        my $address = CORE::accept(my $client, $state->handle);
         if (defined $address) {
             my $ok = eval { _state($client); 1 };
             if (!$ok) {
@@ -1141,14 +1146,14 @@ sub connect ($class, $handle, $address, $timeout = undef) {
 async sub _connect ($state, $address, $deadline) {
     _claim($state, 'writer', 'connect');
     defer { $state->set_writer(undef) }
-    die _os_error('connect', EISCONN) if defined CORE::getpeername($state->{handle});
-    return 1 if CORE::connect($state->{handle}, $address);
+    die _os_error('connect', EISCONN) if defined CORE::getpeername($state->handle);
+    return 1 if CORE::connect($state->handle, $address);
     my $errno = _errno();
     die _os_error('connect', $errno)
         unless $errno == EINPROGRESS || $errno == EWOULDBLOCK || $errno == EALREADY || $errno == EINTR;
     _wait($state, XPerl::Task::_WRITE(), $deadline, 'connect');
     _check($state, 'connect');
-    my $option = CORE::getsockopt($state->{handle}, SOL_SOCKET, SO_ERROR);
+    my $option = CORE::getsockopt($state->handle, SOL_SOCKET, SO_ERROR);
     die _os_error('connect', _errno(), 0, 'Cannot read connection status') unless defined $option;
     my $error = unpack('i', $option);
     if ($error) {
@@ -1166,10 +1171,10 @@ sub close_now ($class, $handle) {
 sub _close_state ($state) {
     $state->set_closed(1);
     _forget($state);
-    XPerl::Async::IO::Worker::_file_teardown($state->{handle}) if $state->{file};
-    XPerl::Task::_io_closed($state->{handle});
+    XPerl::Async::IO::Worker::_file_teardown($state->handle) if $state->file;
+    XPerl::Task::_io_closed($state->handle);
     XPerl::Task::_io_closed($state->{notification}) if $state->{notification};
-    return _perlio_call('close', 0, sub { return CORE::close($state->{handle}) });
+    return _perlio_call('close', 0, sub { return CORE::close($state->handle) });
 }
 
 # The worker extension starts the usual read or write without Perl: plain
@@ -1183,6 +1188,9 @@ if (_perlio_available()) {
         *$name = \&{"XPerl::Async::IO::Worker::_request_$name"};
     }
     *_new_state = \&XPerl::Async::IO::Worker::_new_state;
+    *_registered_state = \&XPerl::Async::IO::Worker::_registered_state;
+    *_register_state = \&XPerl::Async::IO::Worker::_register_state;
+    *_forget = \&XPerl::Async::IO::Worker::_forget_state;
 }
 else {
     _hash_state_accessors();
@@ -1195,7 +1203,8 @@ sub _new_state ($fields) { return bless $fields, 'XPerl::Async::IO::HandleState'
 sub _hash_state_accessors () {
     no strict 'refs';
     my $package = 'XPerl::Async::IO::HandleState';
-    for my $field (qw(closed closing tls reader writer verified verified_until)) {
+    for my $field (qw(closed closing tls reader writer verified verified_until
+            handle key fd device inode socket file notification_fd)) {
         *{"${package}::$field"} = sub ($state) { $state->{$field} };
     }
     for my $field (qw(closed closing tls reader writer)) {
@@ -1219,6 +1228,12 @@ sub _hash_state_accessors () {
 # unsupported and its interface may change. A state records a handle's
 # identity and the operations that hold it. Its claims name a direction.
 package XPerl::Async::IO::HandleState;
+
+# The identity fields as the record XPerl::Task::_io_valid checks.
+sub io_record ($state) {
+    return { handle => $state->handle, fd => $state->fd,
+        device => $state->device, inode => $state->inode };
+}
 
 sub claim ($state, $direction) {
     return $direction eq 'reader' ? $state->reader

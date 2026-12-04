@@ -40,7 +40,7 @@ sub connection_pair () {
 my ($client, $server, $raw_client, $raw_server) = connection_pair();
 local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) {
     ok(!$state->{engine_depth}, 'native submission starts outside the SSL engine guard');
-    return XPerl::Task::Backend::Libuv::adopt_duplicate($state->{handle});
+    return XPerl::Task::Backend::Libuv::adopt_duplicate($state->handle);
 };
 my $payload = "abc\0\xff" x 200000;
 my @native_writes;
