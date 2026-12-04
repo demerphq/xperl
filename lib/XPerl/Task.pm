@@ -384,7 +384,7 @@ sub state ($self) {
     return $waiting ? 'waiting' : 'pending' if $state < 2;
     return (qw(pending waiting completed failed))[$state];
 }
-sub running ($self) { return !!$self->{running} }
+sub running ($self) { return !!_get_running($self) }
 sub completed ($self) { return _get_state($self) == 2 }
 sub failed ($self) { return _get_state($self) == 3 }
 sub result ($self) {
@@ -740,7 +740,7 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
 sub cancel ($self, $error = undef) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if _get_state($self) >= 2 || $self->{settling};
-    if ($self->{running}) {
+    if (_get_running($self)) {
         # The caller may be a signal handler or a callback that interrupted
         # this task's body, or the body itself. None of them can unwind a
         # frame that is still executing, so cancel at the next suspension.
@@ -997,7 +997,9 @@ sub _drive_pp ($task) {
     local $@;
     local ${^ERROR_OBJ};
     my $ok = do {
-        local $task->{running} = 1;
+        my $was_running = _get_running($task);
+        _set_running($task, 1);
+        defer { _set_running($task, $was_running) }
         # Make the task current until this block ends, as local would.
         my ($had_current, $outer_current)
             = (_sched_has_current($SCHEDULER), _sched_get_current($SCHEDULER));

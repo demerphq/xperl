@@ -926,43 +926,6 @@ S_tc_wait(pTHX_ SV *task_ref, SV *dependency_ref)
     }
 }
 
-/* Restores a hash entry changed for the length of one drive step, as
- * local would. */
-typedef struct {
-    HV *hash;
-    const char *key;
-    I32 length;
-    SV *old;
-    bool existed;
-} tc_local;
-
-static void
-S_tc_local_set(pTHX_ tc_local *local, HV *hash, const char *key, I32 length, SV *value)
-{
-    SV **slot;
-    local->hash = hash;
-    local->key = key;
-    local->length = length;
-    slot = hv_fetch(hash, key, length, 0);
-    local->existed = slot != NULL;
-    local->old = slot ? newSVsv(*slot) : NULL;
-    slot = hv_fetch(hash, key, length, 1);
-    sv_setsv(*slot, value);
-}
-
-static void
-S_tc_local_restore(pTHX_ tc_local *local)
-{
-    if (local->existed) {
-        SV ** const slot = hv_fetch(local->hash, local->key, local->length, 1);
-        sv_setsv(*slot, local->old);
-        SvREFCNT_dec(local->old);
-    }
-    else {
-        (void)hv_delete(local->hash, local->key, local->length, G_DISCARD);
-    }
-}
-
 /* One step of a task body, run inside an eval by S_tc_drive: resume the
  * execution, then act on how it suspended or finished. */
 static XS(S_tc_drive_body)
@@ -1293,7 +1256,7 @@ S_tc_drive(pTHX_ SV *task_ref)
     HV * const scheduler = S_tc_scheduler(aTHX);
     HV *task;
     tc_data *data;
-    tc_local running;
+    bool was_running;
     SV *outer_current;
     SV *failure = NULL;
     if (scheduler && SC_EXISTS(scheduler, backend_error))
@@ -1328,7 +1291,9 @@ S_tc_drive(pTHX_ SV *task_ref)
     }
     ENTER;
     S_tc_save_errors(aTHX);
-    S_tc_local_set(aTHX_ &running, task, STR_WITH_LEN("running"), &PL_sv_yes);
+    /* The task runs until this step ends, as local would mark it. */
+    was_running = TD_FLAG(data, running);
+    TD_FLAG_SET(data, running, 1);
     /* Localize the current task as Perl's local would. The body's
      * statement boundaries can free mortals made here, so the scheduler is
      * held by an explicit reference until the field is restored. */
@@ -1352,7 +1317,7 @@ S_tc_drive(pTHX_ SV *task_ref)
     }
     SC_STORE(scheduler, current, outer_current);
     SvREFCNT_dec_NN(scheduler);
-    S_tc_local_restore(aTHX_ &running);
+    TD_FLAG_SET(data, running, was_running);
     if (failure)
         (void)S_tc_finish(aTHX_ task_ref, 3, failure, NULL);
     /* A cancellation requested while the body ran applies now that it has
