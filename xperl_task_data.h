@@ -35,7 +35,8 @@ typedef enum { TC_SLOT_LIST(TC_SLOT_ENUM) TCS_COUNT } tc_slot_index;
 #define TC_FLAG_LIST(X) \
     X(queued, 0x01) \
     X(owner_gone, 0x02) \
-    X(external, 0x04)
+    X(external, 0x04) \
+    X(running, 0x08)
 
 #define TC_FLAG_ENUM(name, bit) TCF_##name = bit,
 typedef enum { TC_FLAG_LIST(TC_FLAG_ENUM) TCF_NONE = 0 } tc_flag;
