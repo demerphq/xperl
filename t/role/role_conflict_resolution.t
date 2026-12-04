@@ -16,7 +16,7 @@ no warnings 'experimental::class';
     role RA1 { method render { "RA" } }
     role RB1 { method render { "RB" } }
 
-    class Widget :implements(RA1) :implements(RB1) {
+    class Widget :does(RA1) :does(RB1) {
         method render { "Widget" }
     }
 
@@ -30,7 +30,7 @@ no warnings 'experimental::class';
     role RB2 { method m1 { 3 } method m2 { 4 } }
 
     eval q{
-        class C2 :implements(RA2) :implements(RB2) {
+        class C2 :does(RA2) :does(RB2) {
             method m1 { "resolved" }
         }
     };
@@ -43,7 +43,7 @@ no warnings 'experimental::class';
     role RA3 { method x { 1 } method y { 2 } }
     role RB3 { method x { 3 } method y { 4 } }
 
-    class C3 :implements(RA3) :implements(RB3) {
+    class C3 :does(RA3) :does(RB3) {
         method x { "X" }
         method y { "Y" }
     }
@@ -58,11 +58,11 @@ no warnings 'experimental::class';
     role RA4 { method m { "A" } }
     role RB4 { method m { "B" } }
 
-    role RC4 :implements(RA4) :implements(RB4) {
+    role RC4 :does(RA4) :does(RB4) {
         method m { "C" }
     }
 
-    class D4 :implements(RC4) { }
+    class D4 :does(RC4) { }
     is(D4->new->m, "C", "role resolves sub-role conflict");
 }
 
@@ -70,7 +70,7 @@ no warnings 'experimental::class';
 {
     role R5 { method foo { "role" } }
 
-    class C5 :implements(R5) {
+    class C5 :does(R5) {
         method foo { "class" }
     }
 
@@ -80,10 +80,10 @@ no warnings 'experimental::class';
 # Diamond composition - no conflict
 {
     role Base6 { method m { "base" } }
-    role Left6 :implements(Base6) { }
-    role Right6 :implements(Base6) { }
+    role Left6 :does(Base6) { }
+    role Right6 :does(Base6) { }
 
-    class C6 :implements(Left6) :implements(Right6) { }
+    class C6 :does(Left6) :does(Right6) { }
     is(C6->new->m, "base", "diamond composition - no conflict");
 }
 
@@ -91,11 +91,11 @@ no warnings 'experimental::class';
 # intermediate roles.
 {
     role Origin7a { method run { "a" } }
-    role Via7a :implements(Origin7a) { }
+    role Via7a :does(Origin7a) { }
     role Origin7b { method run { "b" } }
-    role Via7b :implements(Origin7b) { }
+    role Via7b :does(Origin7b) { }
 
-    eval q{ class C7x :implements(Via7a) :implements(Via7b) { } };
+    eval q{ class C7x :does(Via7a) :does(Via7b) { } };
     like($@, qr/Method 'run' conflicts between/,
         "transitive method conflict is reported");
 }
@@ -106,7 +106,7 @@ no warnings 'experimental::class';
     role RB7 { method a { 4 } method b { 5 } method c { 6 } }
 
     eval q{
-        class C7 :implements(RA7) :implements(RB7) {
+        class C7 :does(RA7) :does(RB7) {
             method a { "resolved" }
         }
     };
@@ -120,7 +120,7 @@ no warnings 'experimental::class';
 {
     role R8 { method to_string; }
 
-    class C8 :implements(R8) {
+    class C8 :does(R8) {
         method to_string { "C8" }
     }
     is(C8->new->to_string, "C8", "consumer satisfies required method");
@@ -131,7 +131,7 @@ no warnings 'experimental::class';
     role R9 { method required_m; }
 
     eval q{
-        class C9 :implements(R9) { }
+        class C9 :does(R9) { }
     };
     like($@, qr/required.*not provided/i, "unsatisfied required method is an error");
 }
@@ -146,7 +146,7 @@ no warnings 'experimental::class';
         method render { "from base" }
     }
 
-    class FancyRenderer10 :isa(BaseRenderer10) :implements(NeedsRender10) { }
+    class FancyRenderer10 :isa(BaseRenderer10) :does(NeedsRender10) { }
 
     is(FancyRenderer10->new->render, "from base",
         "inherited method satisfies Required slot");
@@ -162,7 +162,7 @@ no warnings 'experimental::class';
     }
 
     eval q{
-        class ChildSpeaker11 :isa(BaseSpeaker11) :implements(Talker11a) :implements(Talker11b) { }
+        class ChildSpeaker11 :isa(BaseSpeaker11) :does(Talker11a) :does(Talker11b) { }
     };
     like($@, qr/conflict/i,
         "inherited method does NOT resolve Conflicted slot");
@@ -174,7 +174,7 @@ no warnings 'experimental::class';
     role Source12b { method value { "B" } }
 
     eval q{
-        class Consumer12 :implements(Source12a) :implements(Source12b) {
+        class Consumer12 :does(Source12a) :does(Source12b) {
             field $value :param :reader;  # generated accessor, not an explicit resolution
         }
     };

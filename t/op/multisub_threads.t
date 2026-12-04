@@ -58,7 +58,7 @@ role ThreadMultiRole {
     multi method answer($value if $value < 10) { [$base + $value, $self, __SUB__, [@_]] }
     multi method answer($value) { [$value, $self, __SUB__, [@_]] }
 }
-class ThreadMultiConsumer :implements(ThreadMultiRole) { field $prefix = 100 }
+class ThreadMultiConsumer :does(ThreadMultiRole) { field $prefix = 100 }
 
 my $method_thread = threads->create(sub {
     my $object = ThreadMultiConsumer->new;

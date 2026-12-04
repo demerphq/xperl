@@ -18,7 +18,7 @@ no warnings 'experimental::class';
         method display { ">> " . $self->to_string . " <<" }
     }
 
-    class Document :implements(Stringable) {
+    class Document :does(Stringable) {
         field $content :param;
         method to_string { "Doc($content)" }
     }
@@ -39,7 +39,7 @@ no warnings 'experimental::class';
             method to_string;
         }
 
-        class NoToString :implements(NeedsToString) {
+        class NoToString :does(NeedsToString) {
             field $x :param;
         }
         1;
@@ -54,7 +54,7 @@ no warnings 'experimental::class';
         method name;
     }
 
-    role Greeting :implements(NeedsName) {
+    role Greeting :does(NeedsName) {
         method greet { "Hello, " . $self->name }
     }
 
@@ -73,11 +73,11 @@ no warnings 'experimental::class';
             method required_method;
         }
 
-        role Outer2 :implements(Inner2) {
+        role Outer2 :does(Inner2) {
             method other { "other" }
         }
 
-        class BadClass :implements(Outer2) {
+        class BadClass :does(Outer2) {
             field $x :param;
         }
         1;
@@ -92,11 +92,11 @@ no warnings 'experimental::class';
         method id;
     }
 
-    role Trackable :implements(NeedsId) {
+    role Trackable :does(NeedsId) {
         method track { "tracking:" . $self->id }
     }
 
-    class Item :implements(Trackable) {
+    class Item :does(Trackable) {
         field $id :param;
         method id { $id }
     }
@@ -117,11 +117,11 @@ no warnings 'experimental::class';
         method label { $label }
     }
 
-    role NeedsAndUsesLabel :implements(NeedsLabel) {
+    role NeedsAndUsesLabel :does(NeedsLabel) {
         method display_label { "[" . $self->label . "]" }
     }
 
-    class Widget :implements(NeedsAndUsesLabel) :implements(HasLabel) {
+    class Widget :does(NeedsAndUsesLabel) :does(HasLabel) {
         field $x :param;
     }
 
@@ -138,7 +138,7 @@ no warnings 'experimental::class';
     }
 
     # Satisfy both
-    class Data :implements(Serializable) {
+    class Data :does(Serializable) {
         field $value :param;
         method serialize { "s:$value" }
         method deserialize { "d:$value" }
@@ -161,7 +161,7 @@ no warnings 'experimental::class';
             method beta;
         }
 
-        class OnlyAlpha :implements(NeedsBoth) {
+        class OnlyAlpha :does(NeedsBoth) {
             field $x :param;
             method alpha { "a" }
         }
@@ -177,7 +177,7 @@ no warnings 'experimental::class';
         method title;
     }
 
-    class Book :implements(NeedsTitle) {
+    class Book :does(NeedsTitle) {
         field $title :param :reader;
     }
 
@@ -191,15 +191,15 @@ no warnings 'experimental::class';
         method deep;
     }
 
-    role Level2 :implements(Level3) {
+    role Level2 :does(Level3) {
         method mid { "mid:" . $self->deep }
     }
 
-    role Level1 :implements(Level2) {
+    role Level1 :does(Level2) {
         method top { "top:" . $self->mid }
     }
 
-    class DeepClass :implements(Level1) {
+    class DeepClass :does(Level1) {
         field $x :param;
         method deep { "deep($x)" }
     }

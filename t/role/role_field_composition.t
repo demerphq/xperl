@@ -15,11 +15,11 @@ role BaseWithReaderAndParam {
     field $base :reader :param = -1;
 }
 
-class C::BaseWithReaderAndParam :implements(BaseWithReaderAndParam) {}
+class C::BaseWithReaderAndParam :does(BaseWithReaderAndParam) {}
 
-role ExtendedBaseWithReaderAndParam :implements(BaseWithReaderAndParam) {}
+role ExtendedBaseWithReaderAndParam :does(BaseWithReaderAndParam) {}
 
-class C::E::BaseWithReaderAndParam :implements(ExtendedBaseWithReaderAndParam) {}
+class C::E::BaseWithReaderAndParam :does(ExtendedBaseWithReaderAndParam) {}
 
 ok(BaseWithReaderAndParam->can('base'), '... does BaseWithReaderAndParam::base exist');
 ok(C::BaseWithReaderAndParam->can('base'), '... does C::BaseWithReaderAndParam::base exist');
@@ -46,11 +46,11 @@ is($ce->base, 20, '... got the expected values');
         ADJUST { ++$adjusted }
     }
 
-    role DiamondFieldLeft :implements(DiamondFieldBase) {
+    role DiamondFieldLeft :does(DiamondFieldBase) {
         field $left :reader :param;
     }
 
-    role DiamondFieldRight :implements(DiamondFieldBase) {
+    role DiamondFieldRight :does(DiamondFieldBase) {
         field $right :reader :param;
     }
 
@@ -59,8 +59,8 @@ is($ce->base, 20, '... got the expected values');
     }
 
     class DiamondFieldConsumer :isa(DiamondFieldParent)
-            :implements(DiamondFieldLeft)
-            :implements(DiamondFieldRight) {
+            :does(DiamondFieldLeft)
+            :does(DiamondFieldRight) {
         field $own :reader :param;
     }
 

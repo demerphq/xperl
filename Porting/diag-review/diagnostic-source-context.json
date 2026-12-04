@@ -738,7 +738,7 @@
                "name" : "S_apply_one_role",
                "references" : [
                   {
-                     "code" : "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT",
+                     "code" : "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT",
                      "line" : 1653
                   },
                   {
@@ -5444,7 +5444,7 @@
             {
                "end" : 17813,
                "kind" : "function",
-               "name" : "Perl_ck_implements",
+               "name" : "Perl_ck_does",
                "references" : [
                   {
                      "code" : "WARNING_SYNTAX_PRECEDENCE_UNPARENTHESIZED_NEGATION_WITH_OPERATOR",

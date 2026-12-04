@@ -17,7 +17,7 @@ no warnings 'experimental::class';
     role FB1 { field $x :param; }
 
     eval q{
-        class FC1 :implements(FA1) :implements(FB1) { }
+        class FC1 :does(FA1) :does(FB1) { }
     };
     like($@, qr/Field.*\$x.*conflicts/i, "field conflict detected between two roles");
     is($@->contents->[0]->code, 'ERROR_OBJECT_COMPOSITION_FAILED',
@@ -32,10 +32,10 @@ no warnings 'experimental::class';
 # Diamond field composition - no conflict (same origin)
 {
     role FBase2 { field $x :param = 42; method get_x { $x } }
-    role FLeft2 :implements(FBase2) { }
-    role FRight2 :implements(FBase2) { }
+    role FLeft2 :does(FBase2) { }
+    role FRight2 :does(FBase2) { }
 
-    class FC2 :implements(FLeft2) :implements(FRight2) { }
+    class FC2 :does(FLeft2) :does(FRight2) { }
     is(FC2->new->get_x, 42, "diamond field - no conflict, default works");
     is(FC2->new(x => 23)->get_x, 23,
        "diamond field - constructor parameter is consumed once");
@@ -45,13 +45,13 @@ no warnings 'experimental::class';
 {
     role FBaseA2 { field $x; }
     role FBaseB2 { field $x; }
-    role FLeftNested2 :implements(FBaseA2) { }
-    role FRightNested2 :implements(FBaseB2) { }
+    role FLeftNested2 :does(FBaseA2) { }
+    role FRightNested2 :does(FBaseB2) { }
 
     eval q{
         class FCNested2
-            :implements(FLeftNested2)
-            :implements(FRightNested2) { }
+            :does(FLeftNested2)
+            :does(FRightNested2) { }
     };
     like($@, qr/Field.*\$x.*conflicts/i,
          "field conflict detected through intermediate roles");
@@ -63,7 +63,7 @@ no warnings 'experimental::class';
     role FB3 { field $x :param; method m { 2 } }
 
     eval q{
-        class FC3 :implements(FA3) :implements(FB3) { }
+        class FC3 :does(FA3) :does(FB3) { }
     };
     like($@, qr/Role composition could not be completed/, "batch error header");
     like($@, qr/Field.*\$x.*conflicts/i, "field conflict in batch");
@@ -84,7 +84,7 @@ no warnings 'experimental::class';
     role FB4 { field $x :param; }
 
     eval q{
-        class FC4 :implements(FA4) :implements(FB4) {
+        class FC4 :does(FA4) :does(FB4) {
             method x { "override" }
         }
     };

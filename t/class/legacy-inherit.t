@@ -197,7 +197,7 @@ is($strict->missing, '5:autoload', 'legacy AUTOLOAD receives ordinary referent')
 role LegacyLabelRole {
     field $tag :param :reader;
 }
-class RoleLegacyPoint :isa(LegacyPoint) :implements(LegacyLabelRole) {
+class RoleLegacyPoint :isa(LegacyPoint) :does(LegacyLabelRole) {
     field $name :param;
     sub new ($class, %args) {
         my %modern;
@@ -209,7 +209,7 @@ class RoleLegacyPoint :isa(LegacyPoint) :implements(LegacyLabelRole) {
 }
 my $role = RoleLegacyPoint->new(x => 1, y => 2, name => 'point', tag => 'role');
 is($role->describe, 'Point(1, 2): point:role', 'role fields retain composition offsets');
-ok($role->implements('LegacyLabelRole'), 'legacy subclass composes role');
+ok($role->does('LegacyLabelRole'), 'legacy subclass composes role');
 my $label = $role->can('label');
 is($label->($role, 'direct'), 'point:direct', 'signatured method accepts direct public invocant');
 my $describe = $role->can('describe');

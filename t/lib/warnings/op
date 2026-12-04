@@ -1652,7 +1652,7 @@ $a = !($b isa Some::Class);
 $a = not $b isa Some::Class;
 
 my $implementation_code =
-  "#line 1 [implements]\nuse feature 'class';\n\$a = !\$b implements Some::Role;\n";
+  "#line 1 [does]\nuse feature 'class';\n\$a = !\$b does Some::Role;\n";
 eval $implementation_code;
 die $@ if $@;
 
@@ -1694,7 +1694,7 @@ eval "#line 1 [extra]\n" . '$a = !$a =~ s/x/y/';
 EXPECT
 Possible precedence problem between ! and derived class test at - line 6.
 Possible precedence problem between ! and derived class test at - line 8.
-Possible precedence problem between ! and role composition test at [implements] line 2.
+Possible precedence problem between ! and role composition test at [does] line 2.
 Possible precedence problem between ! and numeric eq (==) at [cmp] line 1.
 Possible precedence problem between ! and numeric eq (==) at [cmp] line 3.
 Possible precedence problem between ! and numeric eq (==) at [cmp] line 5.

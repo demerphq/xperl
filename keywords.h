@@ -151,7 +151,7 @@
 #define KEY_int			135
 #define KEY_ioctl		136
 #define KEY_isa			137
-#define KEY_implements		138
+#define KEY_does		138
 #define KEY_gen			139
 #define KEY_yield		140
 #define KEY_join		141
@@ -307,5 +307,5 @@
 #define KEY_y			291
 
 /* Generated from:
- * 9eb760c10fc52cb609bb237e2919292198f62766ce5f58f0ec445a5ac44f1307 regen/keywords.pl
+ * d124771b4ab49f8b7bd770a7f2289071b130ee428a5a0c18051cce5b25d1b795 regen/keywords.pl
  * ex: set ro ft=c: */

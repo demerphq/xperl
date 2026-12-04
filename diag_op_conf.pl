@@ -771,7 +771,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "reviewed",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "اختبار تركيب الدور"
           },
@@ -2639,7 +2639,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "after_and" => "phrawf cyfansoddi rolau",
             "default" => "prawf cyfansoddi rolau",
@@ -5000,7 +5000,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "feminine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "accusative" => "einen Test der Rollenkomposition",
             "dative" => "einem Test der Rollenkomposition",
@@ -7010,7 +7010,7 @@ grammatical selector fields; it is not a template parameter.
             "void_expression" => "integer subtraction (-)"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "role composition test",
             "void_expression" => "role composition test"
@@ -8633,7 +8633,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "feminine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "prueba de composición de roles",
             "indefinite" => "una prueba de composición de roles"
@@ -10523,7 +10523,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "آزمون ترکیب نقش"
           },
@@ -12270,7 +12270,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "illative" => "roolikoostamisen testiin",
             "nominative" => "roolikoostamisen testi",
@@ -14310,7 +14310,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "feminine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "test de composition de rôles",
             "indefinite" => "un test de composition de rôles"
@@ -16199,7 +16199,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "בדיקת הרכבת תפקיד"
           },
@@ -17768,7 +17768,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "nominative" => "szerepkompozíció vizsgálata"
           },
@@ -19648,7 +19648,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "accusative" => "próf á samsetningu hlutverka",
             "dative" => "prófi á samsetningu hlutverka",
@@ -21882,7 +21882,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "feminine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "test di composizione dei ruoli",
             "indefinite" => "un test di composizione dei ruoli"
@@ -23994,7 +23994,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "common"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "test op rolcompositie",
             "indefinite" => "een test op rolcompositie"
@@ -26222,7 +26222,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "neuter"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "accusative" => "test kompozycji ról",
             "genitive" => "testu kompozycji ról",
@@ -28474,7 +28474,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "feminine"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "teste de composição de papéis",
             "indefinite" => "um teste de composição de papéis"
@@ -30823,7 +30823,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "neuter"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "accusative" => "проверку композиции роли",
             "genitive" => "проверки композиции роли",
@@ -33486,7 +33486,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "neuter"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "accusative" => "проверу састављања улога",
             "genitive" => "провере састављања улога",
@@ -35582,7 +35582,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "role composition test"
           },
@@ -37101,7 +37101,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "rol bileşimi sınaması"
           },
@@ -39125,7 +39125,7 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "neuter"
           }
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "accusative" => "перевірку композиції ролі",
             "genitive" => "перевірки композиції ролі",
@@ -41278,7 +41278,7 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "implements" => {
+        "does" => {
           "forms" => {
             "default" => "角色组合测试"
           },

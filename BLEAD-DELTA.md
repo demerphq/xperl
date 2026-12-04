@@ -186,7 +186,7 @@ See [perliterator](pod/perliterator.pod), [iterator](lib/iterator.pm), and
 
 Roles let classes share fields, methods, field initializers, and `ADJUST`
 blocks. A role can also require methods from its consumers. Classes and
-other roles consume them with the experimental `:implements` attribute.
+other roles consume them with the experimental `:does` attribute.
 
 ```perl
 use feature 'class';
@@ -195,7 +195,7 @@ role Named {
     method name() { "a named object" }
 }
 
-class Person :implements(Named) {
+class Person :does(Named) {
     field $name :param;
     method name() { $name }
 }

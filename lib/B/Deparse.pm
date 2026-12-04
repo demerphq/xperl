@@ -2804,7 +2804,7 @@ my %feature_keywords = (
    signatures => 'signatures',
    any      => 'any',
    all      => 'all',
-   implements => 'class',
+   does => 'class',
    gen      => 'generator',
    multi    => 'multisub',
    yield    => 'generator',
@@ -3706,7 +3706,7 @@ sub pp_sequ { binop(@_, "equ", 14) }
 sub pp_sneu { binop(@_, "neu", 14) }
 
 sub pp_isa { binop(@_, "isa", 15) }
-sub pp_implements { binop(@_, "implements", 15) }
+sub pp_does { binop(@_, "does", 15) }
 
 sub pp_sassign { binop(@_, "=", 7, SWAP_CHILDREN) }
 sub pp_aassign { binop(@_, "=", 7, SWAP_CHILDREN | LIST_CONTEXT) }

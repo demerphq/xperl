@@ -636,7 +636,7 @@ S_maybe_add_coresub(pTHX_ HV * const stash, GV *gv,
     case KEY_await:
     case KEY_for     : case KEY_foreach: case KEY_format: case KEY_ge     :
     case KEY_given   : case KEY_goto   : case KEY_grep  : case KEY_gt     :
-    case KEY_if      : case KEY_implements: case KEY_isa    :
+    case KEY_if      : case KEY_does: case KEY_isa    :
     case KEY_last   :
     case KEY_le      : case KEY_local  : case KEY_lt    : case KEY_m      :
     case KEY_map     : case KEY_method : case KEY_my    : case KEY_multi:

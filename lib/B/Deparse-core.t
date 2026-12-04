@@ -392,7 +392,7 @@ my %not_tested = map { $_ => 1} qw(
     RefVal
     ScalarVal
     Strict
-    implements
+    does
     finally
     for
     foreach

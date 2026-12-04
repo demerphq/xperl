@@ -1191,7 +1191,7 @@ like $@, qr'^Undefined format "STDOUT" called',
  DefinedVal Int Float TRUE FALSE
     dispatch on multi
     __DATA__ __END__
-    all and any catch class cmp default defer do implements dump else elsif
+    all and any catch class cmp default defer do does dump else elsif
     eq equ eval field finally
     for foreach format ge given goto grep gt if isa last le local lt m map
     method my ne neu next no or our package print printf q qq qr qw qx
