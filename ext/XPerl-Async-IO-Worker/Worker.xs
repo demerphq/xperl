@@ -809,6 +809,15 @@ worker_step_plain(pTHX_ const worker_hstate *hs)
         && worker_still_verified(aTHX_ hs);
 }
 
+/* Whether a handle's streams support nonblocking I/O. PerlIO reports a
+ * blocking descriptor with EINVAL. */
+static bool
+worker_streams_capable(pTHX_ PerlIO *input, PerlIO *output)
+{
+    return (!input || PerlIO_nbio_capabilities(input))
+        && (!output || output == input || PerlIO_nbio_capabilities(output));
+}
+
 /* Returns the handle state for a stream handle whose identity check still
  * holds, building one from the recorded facts when no operation holds a
  * state. It returns NULL when any check fails, and _state then decides with
@@ -854,20 +863,21 @@ worker_known_state(pTHX_ SV *handle)
             return NULL;
     }
 
-    /* The mode belongs to the connection, and user code can make it
-     * blocking again without changing the descriptor. Set nonblocking mode
-     * as _state does for a new state, before the layer check requires it. */
-    flags = fcntl((int)facts->fd, F_GETFL);
-    if (flags < 0)
-        return NULL;
-    if (!(flags & O_NONBLOCK) && fcntl((int)facts->fd, F_SETFL, flags | O_NONBLOCK) < 0)
-        return NULL;
-
     /* The layers can change without a descriptor change, so check them on
-     * every operation, as _check_layers does. */
-    if ((input && !PerlIO_nbio_capabilities(input))
-            || (output && output != input && !PerlIO_nbio_capabilities(output)))
-        return NULL;
+     * every operation, as _check_layers does. The check also requires
+     * nonblocking mode. The mode belongs to the connection, and user code
+     * can make it blocking again without changing the descriptor, so when
+     * the check finds it blocking, set it as _state does for a new state
+     * and check again. */
+    if (!worker_streams_capable(aTHX_ input, output)) {
+        if (errno != EINVAL)
+            return NULL;
+        flags = fcntl((int)facts->fd, F_GETFL);
+        if (flags < 0 || (flags & O_NONBLOCK)
+                || fcntl((int)facts->fd, F_SETFL, flags | O_NONBLOCK) < 0
+                || !worker_streams_capable(aTHX_ input, output))
+            return NULL;
+    }
     if (state)
         return sv_2mortal(newRV_inc(MUTABLE_SV(state)));
 
