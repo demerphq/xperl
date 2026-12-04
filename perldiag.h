@@ -98,6 +98,7 @@ enum perl_diag_index {
     perl_diag_error_async_run_nested_idx,
     perl_diag_error_async_run_stalled_idx,
     perl_diag_error_async_run_task_required_idx,
+    perl_diag_error_async_scheduler_record_idx,
     perl_diag_error_async_scope_callback_idx,
     perl_diag_error_async_scope_closed_idx,
     perl_diag_error_async_scope_option_idx,
@@ -1792,6 +1793,7 @@ enum perl_diag_number {
     perl_diag_error_async_run_nested_number                                                    = 2871,
     perl_diag_error_async_run_stalled_number                                                   = 2872,
     perl_diag_error_async_run_task_required_number                                             = 2870,
+    perl_diag_error_async_scheduler_record_number                                              = 2894,
     perl_diag_error_async_scope_callback_number                                                = 2848,
     perl_diag_error_async_scope_closed_number                                                  = 2847,
     perl_diag_error_async_scope_option_number                                                  = 2846,
@@ -5244,7 +5246,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1690
+#define PERL_DIAG_METADATA_COUNT 1691
 
 #endif
 
@@ -21431,6 +21433,13 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_ASYNC_SCHEDULER_RECORD() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_scheduler_record_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22543,6 +22552,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ASYNC_RUN_NESTED => ERROR_ASYNC_RUN_NESTED */
 /* PERL_THROW_ERROR_ASYNC_RUN_STALLED => ERROR_ASYNC_RUN_STALLED */
 /* PERL_THROW_ERROR_ASYNC_RUN_TASK_REQUIRED => ERROR_ASYNC_RUN_TASK_REQUIRED */
+/* PERL_THROW_ERROR_ASYNC_SCHEDULER_RECORD => ERROR_ASYNC_SCHEDULER_RECORD */
 /* PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY => ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY */
 /* PERL_THROW_ERROR_ASYNC_TASK_DELAY_INVALID => ERROR_ASYNC_TASK_DELAY_INVALID */
 /* PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD => ERROR_ASYNC_TASK_GENERATOR_YIELD */
@@ -23804,7 +23814,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 9a89faf3ec3a57a7ae812cc884782ca58ff0938656628ec270b66dd464d30d49 diag_conf.pl
+ * da248344e67dff16e4ff6ed1682ad16810a7fad2f3ec9aab77533bec27b44408 diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

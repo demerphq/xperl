@@ -77,7 +77,7 @@ sub task_error ($task) {
         my $reader = XPerl::Async::IO->read($r, 1);
         await XPerl::Task->delay(0);
         $reader->cancel;
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0, 'cancelling a read removes its private readiness wait');
+        is(scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}, 0, 'cancelling a read removes its private readiness wait');
         my $again = XPerl::Async::IO->read($r, 1);
         await XPerl::Async::IO->write($w, 'y');
         return await $again;
@@ -92,7 +92,7 @@ sub task_error ($task) {
         my $b = XPerl::Async::IO->_readable($r);
         await XPerl::Task->delay(0);
         $a->cancel;
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 1, 'cancelling one watch preserves the other');
+        is(scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}, 1, 'cancelling one watch preserves the other');
         await XPerl::Async::IO->write($w, 'z');
         await $b;
         return await XPerl::Async::IO->read($r, 1);
@@ -123,7 +123,7 @@ sub task_error ($task) {
         my $ok = eval { await $reader; 1 };
         ok(!$ok, 'closing a watched handle fails the pending read');
         like("$@", qr/closed/, 'close reaches the waiter as an exception');
-        return scalar keys %{$XPerl::Task::SCHEDULER->{io}};
+        return scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)};
     };
     is(run($root->()), 0, 'close removes readiness registrations');
 }
@@ -237,11 +237,11 @@ sub task_error ($task) {
         my $reader = XPerl::Async::IO->read($r, 1, 30);
         await XPerl::Task->delay(0);
         $reader->cancel;
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{timers}}, 0, 'cancellation removes the I/O deadline too');
+        is(scalar keys %{XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)}, 0, 'cancellation removes the I/O deadline too');
         my $writer = XPerl::Async::IO->write_all($w, 'c' x (1024 * 1024));
         await XPerl::Task->delay(0);
         $writer->cancel;
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0, 'cancelling a blocked writer removes its watch');
+        is(scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}, 0, 'cancelling a blocked writer removes its watch');
         my $prefix = await XPerl::Async::IO->read($r, 1024 * 1024);
         ok(length($prefix) > 0, 'cancellation does not undo a written prefix');
         my $drain = (async sub () {

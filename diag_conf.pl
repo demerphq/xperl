@@ -21902,6 +21902,27 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
+        "ERROR_ASYNC_SCHEDULER_RECORD" => {
+          "number" => 2894,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_SCHEDULER_RECORD",
+          "macro" => "PERL_THROW_ERROR_ASYNC_SCHEDULER_RECORD",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Not a scheduler record"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_SCOPE_CALLBACK" => {
           "number" => 2848,
           "severity" => "FATAL_ERROR",
