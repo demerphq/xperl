@@ -55,7 +55,7 @@ for my $action (qw(cancel timeout)) {
             XPerl::Task::_io_submit(['done', $_], 101, $failure)
         } 1..129;
         $target = $requests[64];
-        $token = $target->{token};
+        $token = XPerl::Task::_get_token($target);
         my $contender = (async sub () {
             is(scalar(grep { $_->completed } @requests), 64,
                 'the first delivery slice lets another task run');
@@ -191,14 +191,16 @@ for my $field (qw(value dependency)) {
     my $token;
     my $root = async sub () {
         my $sibling = XPerl::Task::_io_submit(['done', 42]);
-        $token = $sibling->{token};
-        tie $sibling->{$field}, 'DeliverySlot', sub { die $failure };
+        $token = XPerl::Task::_get_token($sibling);
+        my ($has, $set, $get) = map { \&{"XPerl::Task::_${_}_$field"} } qw(has set get);
+        $has->($sibling) or $set->($sibling, undef);
+        tie ${\ $get->($sibling)}, 'DeliverySlot', sub { die $failure };
         my $ok = eval { XPerl::Task::_io_probe($handle, XPerl::Task::_READ); 1 };
         ok(!$ok && builtin::refaddr(${^ERROR_OBJ}) == builtin::refaddr($failure),
             'an interruption after release reaches the probe caller');
-        is($sibling->{state}, $field eq 'value' ? 0 : 2,
+        is(XPerl::Task::_get_state($sibling), $field eq 'value' ? 0 : 2,
             'the fault covers both sides of terminal publication');
-        untie $sibling->{$field};
+        untie ${\ $get->($sibling)};
         return 'caught';
     };
     my $ok = eval { run($root->()); 1 };
@@ -237,7 +239,7 @@ SKIP: {
     my $wait = \&XPerl::Task::Backend::Libuv::wait;
     local *XPerl::Task::Backend::Libuv::wait = sub ($self, $seconds) {
         my $events = $wait->($self, $seconds);
-        if (!$queued && grep { $_->[0] == $read->{token} && $_->[1] eq 'publish' } @$events) {
+        if (!$queued && grep { $_->[0] == XPerl::Task::_get_token($read) && $_->[1] eq 'publish' } @$events) {
             $queued = 1;
             return [(map { [-$_, 'done', undef] } 1..64), @$events];
         }

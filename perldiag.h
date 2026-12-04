@@ -109,6 +109,7 @@ enum perl_diag_index {
     perl_diag_error_async_task_generator_yield_idx,
     perl_diag_error_async_task_incomplete_idx,
     perl_diag_error_async_task_owner_idx,
+    perl_diag_error_async_task_record_idx,
     perl_diag_error_async_task_required_idx,
     perl_diag_error_async_task_step_result_idx,
     perl_diag_error_async_task_timeout_idx,
@@ -1801,6 +1802,7 @@ enum perl_diag_number {
     perl_diag_error_async_task_generator_yield_number                                          = 2855,
     perl_diag_error_async_task_incomplete_number                                               = 2857,
     perl_diag_error_async_task_owner_number                                                    = 2850,
+    perl_diag_error_async_task_record_number                                                   = 2892,
     perl_diag_error_async_task_required_number                                                 = 2810,
     perl_diag_error_async_task_step_result_number                                              = 2851,
     perl_diag_error_async_task_timeout_number                                                  = 2828,
@@ -5240,7 +5242,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1688
+#define PERL_DIAG_METADATA_COUNT 1689
 
 #endif
 
@@ -21410,6 +21412,13 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_ASYNC_TASK_RECORD() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_async_task_record_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22526,6 +22535,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ASYNC_TASK_DELAY_INVALID => ERROR_ASYNC_TASK_DELAY_INVALID */
 /* PERL_THROW_ERROR_ASYNC_TASK_GENERATOR_YIELD => ERROR_ASYNC_TASK_GENERATOR_YIELD */
 /* PERL_THROW_ERROR_ASYNC_TASK_INCOMPLETE => ERROR_ASYNC_TASK_INCOMPLETE */
+/* PERL_THROW_ERROR_ASYNC_TASK_RECORD => ERROR_ASYNC_TASK_RECORD */
 /* PERL_THROW_ERROR_ASYNC_TASK_REQUIRED => ERROR_ASYNC_TASK_REQUIRED */
 /* PERL_THROW_ERROR_ASYNC_TASK_STEP_RESULT => ERROR_ASYNC_TASK_STEP_RESULT */
 /* PERL_THROW_ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT => ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT */
@@ -23781,7 +23791,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 63168cabd8ba1cfe43cbda15cdbb0c725343c54004ceb943a08b26984f9ff3ff diag_conf.pl
+ * fe78183d63f1041cc3cc391d51f67276fe34556b6c310aea83ff62464c3f4325 diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

@@ -301,7 +301,7 @@ for my $failure (0, 1, 2) {
         $finish->(@_);
         # Capacity futures complete without a result. Intercept the first
         # wakeup before its producer can submit another native request.
-        if (!$handed_off && $state == 2 && $task->{external} && !defined $value) {
+        if (!$handed_off && $state == 2 && XPerl::Task::_get_external($task) && !defined $value) {
             $handed_off = 1;
             if ($failure == 1) { $clock_offset = 20 }
             elsif ($failure == 0) { $middle->cancel }

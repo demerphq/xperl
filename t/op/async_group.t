@@ -204,7 +204,7 @@ alarm 30;
     my $publish = \&XPerl::Task::_group_publish;
     no warnings 'redefine';
     local *XPerl::Task::_group_publish = sub ($task, $state, $value) {
-        if ($group && $task->{group} && $state == 2 && !$injected++) {
+        if ($group && XPerl::Task::_get_group($task) && $state == 2 && !$injected++) {
             $group->stop($primary);
         }
         return $publish->($task, $state, $value);
