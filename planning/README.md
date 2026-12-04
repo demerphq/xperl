@@ -1,35 +1,40 @@
 # Development planning
 
-This directory contains proposals, investigations and review tools for
-Perl-core development. Installed documentation belongs in `pod/`; generated
-HTML, model responses and temporary build output belong under the workspace
-`tmp/` directory.
+Working notes for XPerl development. Nothing here is shipped, and nothing
+outside this directory may depend on it (`t/porting/planning.t` enforces
+that). Installed documentation belongs in `pod/` or in a module's POD;
+generated output and build trees belong in the workspace `tmp/` directory.
 
-## Immediate priorities
+Keep this directory small. When work lands, move any explanation that is
+still useful into the shipped documentation and delete the note; git
+history keeps the rest.
 
-The [master TODO list](TODO.md) collects open work across all areas and
-links to the detailed notes. An item may appear both there and in its
-own note.
+## Where to start
 
-The next library additions are `Sereal`, `Sereal::Encoder`,
-`Sereal::Decoder` and `Protobuf`, requested on 2026-12-01. Start with the
-Sereal distributions, then integrate Protobuf. See the
-[serialization integration checklist](serialization-integration.md).
-Database-driver implementation remains deferred.
+- [TODO.md](TODO.md) is the single list of open work, with links to the
+  notes below.
+- [IDEAS.md](IDEAS.md) collects possible future work without a plan.
 
-For the XS statistics library, see the [XStats implementation plan](xstats.md).
+## Live notes
 
-For XPerl exceptions and diagnostics, start with:
+| Note | Covers |
+| --- | --- |
+| [async-production-plan.md](async-production-plan.md) | Open production gates for async support, and the TLS track |
+| [libuv-backend.md](libuv-backend.md) | libuv backend design and the gates before Gate B |
+| [async-database-drivers.md](async-database-drivers.md) | Deferred design for async database access |
+| [dispatch_on_todo.md](dispatch_on_todo.md) | Open and deferred dispatch/on work |
+| [perl-core-structured-errors.md](perl-core-structured-errors.md) | Remaining structured-error work |
+| [diagnostic-language-queue.md](diagnostic-language-queue.md) | Translation packs still to produce or review |
+| [diagnostic-translation-review.md](diagnostic-translation-review.md) | Proposed translation review tooling |
+| [serialization-integration.md](serialization-integration.md) | Sereal and Protobuf integration |
+| [xgraph.md](xgraph.md) | Remaining XGraph phases |
+| [types.md](types.md) | Type syntax specification (not started) |
+| [fork-substrate.md](fork-substrate.md) | Core child-process tracking (idea) |
 
-- [Perl interface](../pod/perlexcept.pod) and
-  [implementation details](../pod/perlexcephack.pod).
-- [Remaining work](perl-core-structured-errors.md) and the
-  [translation language queue](diagnostic-language-queue.md).
-- [Generated table layout](diagnostic-data-layout.md).
-- [Classification reports](diagnostic-classification.md) and
-  [producer-based review workflow](diagnostic-classification-review.md).
-- [Class browser and source-reference tools](exception-system-guide/README.md).
+## Elsewhere
 
-The registry, previous classification assignments and source-context files
-are inputs to the review tools. Previous assignments are review evidence;
-the catalog defines the current runtime classes.
+- Exceptions and diagnostics: [perlexcept](../pod/perlexcept.pod),
+  [perlexcephack](../pod/perlexcephack.pod), and the review tools in
+  [Porting/diag-review](../Porting/diag-review/README.md).
+- Generator and task internals:
+  [perlgeneratorguts](../pod/perlgeneratorguts.pod).

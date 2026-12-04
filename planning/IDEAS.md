@@ -1,73 +1,84 @@
 # Perl language and runtime ideas
 
-This file collects possible future work that is not currently part of an
-active implementation plan.
+This file collects possible future work that is not part of an active
+implementation plan. Open work that is planned belongs in
+[TODO.md](TODO.md).
 
-## Zero-argument constants in dispatch/on patterns
+## Benchmark comparison tables for AI-assisted work
 
-Allow a data-shape in a `dispatch`/`on` statement to contain zero-argument
-constant forms such as `Foo::BAR`, `DEBUG`, and `Foo::Bar::Baz()`. These
-forms should contribute their returned value to the data-shape; they must
-not become implicit bindings merely because they look like bare words.
-
-Argument-bearing calls such as `Foo($x + 1)` are deliberately deferred. If
-they are supported later, parentheses will be mandatory and their contents
-will use ordinary Perl expression rules. Before adding that extension, define
-its evaluation timing, context, side effects, and interaction with dispatch.
-
-## AI-oriented benchmark and comparison tools
-
-Develop developer-facing tools for AI-assisted Perl work that can turn
-benchmark measurements into compact, reproducible comparison tables. The
-tools should accept named implementations and scenarios, record the Perl
-revision, compiler, build mode, machine, and relevant environment, and emit
-plain text and Markdown tables with rates, relative speedups, and variability.
-They should make it easy to compare generated code, optree variants, XS and
-pure-Perl implementations, and alternative runtime strategies without each
-experiment needing to invent its own reporting format. Keep the output useful
-for both human review and later machine-assisted analysis, and ensure the
-measurement layer does not hide warm-up, compilation, or setup costs.
+XBench already measures and compares implementations. What is missing is
+output made for review: compact text and Markdown tables of rates, relative
+speedups and variability, recording the Perl revision, compiler, build mode,
+machine and relevant environment. They should make it easy to compare
+generated code, optree variants, XS and pure-Perl implementations, and
+alternative runtime strategies without each experiment inventing its own
+reporting format, and must not hide warm-up, compilation or setup costs.
 
 ## Split dynamic evaluation into compilation and execution
 
-Investigate adding experimental keywords or builtins that split Perl's
-dynamic `eval STRING` operation into two explicit stages:
+Investigate experimental builtins that split `eval STRING` into two stages:
 
 ```perl
 my $code = eval_compile $source;
 my $result = eval_execute $code;
 ```
 
-The first stage would parse and compile source text, returning a compiled
-representation suitable for later execution. The second stage would execute
-that representation, with the caller choosing when and possibly where the
-execution occurs. The final names and whether these are keywords, builtins,
-or a small wrapper pragma remain open.
-
-Research prior art in Zefram's modules, including how the compiled form is
-represented, which lexical/package context it retains, how errors are
-reported, and whether compilation and execution can be separated without
-changing Perl's existing `eval` semantics.
+The first stage parses and compiles source text and returns a compiled
+representation; the second runs it, with the caller choosing when and
+possibly where. Research prior art in Zefram's modules first: how the
+compiled form is represented, which lexical and package context it keeps,
+and how errors are reported.
 
 Questions to answer before implementation:
 
-* Does compilation capture the current hints, feature state, pad, stash, and
-  source location, or does execution supply some of them later?
-* What object or internal op-tree representation is safe to retain across
-  calls, threads, forks, and interpreter destruction?
-* How are compile-time side effects, `BEGIN` blocks, checks, and warnings
-  handled when compilation is separated from execution?
-* Which `$@`, `$!`, context, and exception-boundary rules apply to each stage?
-* Can the compiled form be executed more than once, and if so what state is
-  shared or cloned between executions?
-* How should taint, debugging, source filters, `require`, and pragmata work?
-* Can this be implemented using existing `eval_sv`, `call_sv`, and optree
-  ownership machinery rather than exposing an unstable raw optree API?
-* Is the feature useful as a foundation for schedulable or deferred code,
-  without coupling it to generators or continuations?
+* Does compilation capture the current hints, features, pad, stash and
+  source location, or does execution supply some of them?
+* What representation is safe to retain across calls, threads, forks and
+  interpreter destruction?
+* How are `BEGIN` blocks, checks and warnings handled when compilation is
+  separate from execution?
+* Which `$@`, `$!`, context and exception-boundary rules apply to each
+  stage?
+* Can the compiled form run more than once, and what state is shared or
+  cloned between runs?
+* How do taint, debugging, source filters, `require` and pragmata work?
+* Can it be built on `eval_sv`, `call_sv` and the existing optree ownership
+  rather than exposing an unstable raw optree API?
 
-The existing `eval STRING` behavior must remain unchanged outside an
-experimental feature or explicitly opted-in API. This work should begin with
-code archaeology and a small internal prototype, followed by tests for
-lexical capture, repeated execution, exceptions, cleanup, and interpreter
-threading before any public syntax is selected.
+Existing `eval STRING` behaviour must not change outside an opted-in API.
+
+## Type syntax
+
+A full specification for type annotations and named type declarations is
+in [types.md](types.md). Nothing is implemented.
+
+## Fork substrate and cooperative process supervision
+
+Track child processes in the core, underneath any fork manager, so that
+managers can cooperate instead of keeping isolated PID tables. The design
+is in [fork-substrate.md](fork-substrate.md). It now also has to fit
+`XPerl::Async::IO::Process`, which owns reaping for its own children, and
+may belong partly in the Fork-Manager repository.
+
+## Tooling for AI agents
+
+An earlier vision document proposed a set of language and library features
+aimed at AI agents writing and maintaining Perl. Structured diagnostics,
+signatures, classes, generators, dispatch/on, RNG providers and XBench have
+since shipped. The parts not started are:
+
+* a unified toolchain front end;
+* an AST/CST API over Perl source;
+* a path API and diff/patch primitives;
+* a process API beyond `XPerl::Async::IO::Process`;
+* an MCP server for the interpreter;
+* capability-based execution;
+* machine-readable project metadata.
+
+The original document is in git history as
+`planning/xperl-ai-agent-design.md`.
+
+## Release documentation for XPerl
+
+Decide whether XPerl releases need their own companion to `perldelta`, and
+which of Perl 5's release documents and processes apply to XPerl.

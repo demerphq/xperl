@@ -156,9 +156,7 @@ Load the installed or isolated drivers using `PERL5LIB` or `-I`, export
 
 The probe expects `xperl_async` databases and logins on `127.0.0.1`. It uses
 temporary tables, rolls back its test insert and interrupts its own query.
-Keep credentials outside the repository. Workspace artifacts are under
-`../tmp/async-db-research/`, including build logs, source archives and
-`probe.log`; credentials are in `../tmp/xperl-async-db/connection.env`.
+Keep credentials outside the repository.
 
 ## Implementation boundaries and next work
 

@@ -2,7 +2,7 @@
 
 The single list of open XPerl work. Keep each item short and link to the
 note that holds its details. Remove items when they land; git history
-records completed work.
+records completed work. Ideas without a plan go in [IDEAS.md](IDEAS.md).
 
 ## Async wrap-up
 
@@ -22,21 +22,65 @@ framework. Fix traps in the runtime rather than documenting them.
    descriptor and adds and removes an epoll registration. Files and TLS
    still run as async subs.
 2. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
-   async DBI, file-transport extensions.
+   async DBI ([design](async-database-drivers.md)), and file-transport
+   extensions (dup or clone of a worker-backed file, raw descriptor
+   takeover; both are rejected today).
+3. Production gates that remain open are listed in the
+   [production plan](async-production-plan.md); the libuv ones in
+   [libuv-backend.md](libuv-backend.md).
+4. `owned_by`: group handles are not owner-aware, and shared references
+   settle only while the driver idles. Decide whether a busy driver needs
+   another trigger.
+5. Layer qualification: audit `:stdio`, `:via`, scalar handles, pending
+   layers and stateful encodings (decoder finalization at EOF, expansion
+   limits, duplication mid-transform) before claiming nonblocking support
+   for them. Then trial PerlIO::utf8_strict, PerlIO::gzip,
+   PerlIO::via::gzip, IO::Async, AnyEvent and IO::Socket::SSL on an
+   installed XPerl. The native PerlIO contract allows one descriptor with a
+   read/write mask; several descriptors or an external completion source
+   need an extended contract.
+6. Stress the nonblocking PerlIO write path again. The old seeded stress
+   probe judged progress by wrapping the Perl `_perlio_write`, which
+   unlayered writes no longer call, so its check has to count what the
+   reader receives instead.
+7. ASan: `threads/t/libc.t` localtime stress failed under the threaded
+   ASan build. Check that build's `HAS_LOCALTIME_R` first; a misconfigured
+   build showed the same failure.
+
+## Generators and tasks
+
+- Decide whether `$,`, `$\`, `$;`, `$|`, locale and regex state belong to
+  each execution, then implement and document the answer. perlgenerator
+  covers only `$/`, the selected handle and hints.
+- Support or keep rejecting, across suspension: aggregate element locals,
+  `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
+  `delete local`, and owner-side glob or topic saves that overlap the error
+  roots. Remove the discard fallback afterwards.
+- Validate `ss_dup` of the reversible-local save records under
+  `CLONEf_COPY_STACKS`; ordinary thread tests do not exercise it.
+- Yield finds owner records by a linear search per live frame, quadratic
+  in distinct CVs. Measure before changing it.
+
+## Calls
+
+- Re-measure call overhead (the 2026-09 profile predates async), then try
+  fusing classical `my (...) = @_`, binding signature parameters straight
+  from the argument stack, a cheaper leaf-call frame, and method-cache
+  lookup on its own. The cases are in `t/perf/benchmarks`.
 
 ## Exceptions and diagnostics
 
 - Make structured errors easy for extensions and libraries, then convert
-  the plain-string error sites
-  ([remaining work](perl-core-structured-errors.md#structured-errors-from-extensions-and-libraries)).
-- Speed up the diagnostic report generators that `make regen` runs:
-  `class_tree.pl` and the source-reference report take minutes.
+  the remaining plain-string error sites
+  ([remaining work](perl-core-structured-errors.md)).
 - Speed up `regen/diag_pack.pl`, or change how and when it runs. The
   harness runs it through `regen.pl --tap` as part of `t/porting/regen.t`,
   and in the 2026-12-03 threaded DEBUGGING validation it ran for over
   three minutes.
+- Translations: the [language queue](diagnostic-language-queue.md) and the
+  [translation review proposal](diagnostic-translation-review.md).
 
-## Bundled modules
+## Bundled modules and libraries
 
 - Apply the "Modified for XPerl" convention to every bundled module XPerl
   has modified: `$XPERL_VERSION`, a MODIFIED FOR XPERL POD section, a
@@ -44,15 +88,23 @@ framework. Fix traps in the runtime rather than documenting them.
   them. JSON::PP and Cpanel::JSON::XS already follow it.
 - Move JSON::PP users in core tooling to Cpanel::JSON::XS or XPerl::JSON.
 - Sereal, then Protobuf ([checklist](serialization-integration.md)).
-
-## Planning upkeep
-
-- Curate this directory: retire notes whose work has landed. Show the plan
-  before deleting anything.
+- XGraph: catalog diagnostics instead of `croak("XPERL.GRAPH…")`,
+  generator integration, frozen-store sharing between ithreads
+  ([remaining phases](xgraph.md)).
+- XStats: exact scalar variance and standard deviation, consistent with
+  the exact covariance; per-object numeric formats; the cost of wider-NV
+  limb storage; adversarial tests on other NV formats and 32-bit builds,
+  sanitizer and leak runs, and XBench measurements of resampling, merge
+  and order statistics.
+- RNG fast path: set a timing target on a quiet pinned host and measure
+  `rand()` through `${^RNG}` against it; run the NV-format, RC-stack,
+  32-bit and LSan matrix; decide whether bundled providers reseed after
+  fork or thread creation.
+- dispatch/on: the [open and deferred items](dispatch_on_todo.md).
 
 ## Waiting on Yves
 
-- Push local `xperl/main` and the `xperl-cpan-ports` registry commit.
+- Push the `xperl-cpan-ports` registry commits.
 - Delete superseded branches and worktrees.
 - Accept the `perl_core_skillz` mirror changes.
 - Whether to build DBD::SQLite's `sqlite3.c` at `-O2`.
