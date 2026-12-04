@@ -580,6 +580,13 @@ handle's PerlIO layers. Files and TLS connections are unchanged.
 
 =item *
 
+Task bookkeeping no longer goes through hash lookups. The fields the
+scheduler and the I/O code read and write on every turn are kept in a C
+structure attached to the task, so a scheduler loop busy with timers runs
+about a fifth fewer instructions.
+
+=item *
+
 Case-insensitive literal alternatives such as C<foo|bar|a_word|_qux> can
 compile into a single trie again.  Characters that do not participate in
 Unicode case folding can join neighboring folded literals after the
@@ -1041,6 +1048,15 @@ XPerl::JSON: %s needs the %s backend
 C<ERROR_JSON_BACKEND_OPTION> is raised when code enables an option only
 L<Cpanel::JSON::XS> provides while L<XPerl::JSON> is using its JSON::PP
 fallback.
+
+=item *
+
+Cannot yield while a scope cleanup handler is pending
+
+C<ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED> is raised when an
+C<await>, C<cede> or generator C<yield> would suspend a scope in which C
+code has left a cleanup handler pending. Such a scope used to be reported
+as holding an unsupported localization.
 
 =item *
 
@@ -1638,6 +1654,13 @@ manager will later use a regex to expand these into links.
 [ List each fix as an =item entry ]
 
 =over 4
+
+=item *
+
+Reading C<$!> or C<$^E> as a string no longer leaves entries on the save
+stack until the enclosing scope ends. A later C<await> or C<cede> in the
+same scope failed because of them, reporting an unsupported
+localization.
 
 =item *
 
