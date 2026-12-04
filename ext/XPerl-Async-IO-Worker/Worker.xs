@@ -1260,11 +1260,13 @@ worker_step_failure(pTHX_ SV *operation, int status, int error, UV progress)
 #if defined(XPERL_WORKER_SUPPORTED) && defined(XPERL_HAVE_SIGPIPE_GUARD)
 /* Holds SIGPIPE for one attempt, as _sigpipe_guard does, without an
  * object. A write to a closed pipe then fails with EPIPE instead of
- * killing the process. A read can flush pending output, so reads hold
- * it too. */
+ * killing the process. A read holds it only when it can flush output,
+ * as worker_read_may_write decides. The caller clears raised after an
+ * attempt that failed with no error, since only a failed write raises
+ * SIGPIPE, and the release then has nothing to discard. */
 typedef struct {
     sigset_t pipe;
-    bool unblock, pending, active;
+    bool unblock, pending, active, raised;
 } worker_pipe_hold;
 
 static void
@@ -1276,7 +1278,7 @@ worker_pipe_release(pTHX_ void *data)
     if (!hold->active)
         return;
     hold->active = FALSE;
-    if (!hold->pending) {
+    if (!hold->pending && hold->raised) {
         struct timespec zero = {0, 0};
         int result;
         do { result = sigtimedwait(&hold->pipe, NULL, &zero); }
@@ -1303,6 +1305,7 @@ worker_pipe_acquire(pTHX_ worker_pipe_hold *hold)
     hold->unblock = !sigismember(&previous, SIGPIPE);
     hold->active = TRUE;
     hold->pending = TRUE;
+    hold->raised = TRUE;
     SAVEDESTRUCTOR_X(worker_pipe_release, hold);
     if (sigpending(&pending) < 0)
         return FALSE;
@@ -1311,7 +1314,7 @@ worker_pipe_acquire(pTHX_ worker_pipe_hold *hold)
 }
 #else
 /* Steps run without a SIGPIPE guard only where there is no SIGPIPE. */
-typedef struct { bool active; } worker_pipe_hold;
+typedef struct { bool active, raised; } worker_pipe_hold;
 
 static bool
 worker_pipe_acquire(pTHX_ worker_pipe_hold *hold)
@@ -1321,6 +1324,19 @@ worker_pipe_acquire(pTHX_ worker_pipe_hold *hold)
     return TRUE;
 }
 #endif
+
+/* Whether a read from stream can write. Filling a buffer first flushes
+ * output the same layers still hold, and on a terminal flushes every
+ * line-buffered handle, either of which can raise SIGPIPE. */
+static bool
+worker_read_may_write(pTHX_ PerlIO *stream)
+{
+    PerlIO *layer;
+    for (layer = stream; PerlIOValid(layer); layer = PerlIONext(layer))
+        if (PerlIOBase(layer)->flags & (PERLIO_F_WRBUF | PERLIO_F_TTY))
+            return TRUE;
+    return FALSE;
+}
 #endif
 
 MODULE = XPerl::Async::IO::Worker    PACKAGE = XPerl::Async::IO::Worker
@@ -1756,7 +1772,9 @@ _read_step(SV *task_ref)
         length = 65536;
     buffer = sv_2mortal(newSV(length + 1));
     ENTER;
-    if (!worker_pipe_acquire(aTHX_ &hold))
+    hold.active = FALSE;
+    if (PerlIOValid(stream) && worker_read_may_write(aTHX_ stream)
+            && !worker_pipe_acquire(aTHX_ &hold))
         (void)worker_call(aTHX_ WG_STEP_OS_ERROR, operation,
             sv_2mortal(newSViv(errno)), sv_2mortal(newSVuv(0)), NULL);
     if (!PerlIOValid(stream)) {
@@ -1773,6 +1791,7 @@ _read_step(SV *task_ref)
         SvCUR_set(buffer, result.transferred);
         *SvEND(buffer) = '\0';
     }
+    hold.raised = result.error != 0;
     LEAVE;
     /* Deliver consumed input before surfacing a retained stream error on
      * the next read. The result cannot carry both. */
@@ -1877,6 +1896,7 @@ _write_step(SV *task_ref)
             }
             else
                 status = PerlIO_nbio_write(stream, bytes + offset, count, &result);
+            hold.raised = result.error != 0;
             LEAVE;
             op->offset = offset + result.transferred;
             op->progress += text
@@ -1920,6 +1940,7 @@ _write_step(SV *task_ref)
         }
         else
             status = PerlIO_nbio_flush(stream, &result);
+        hold.raised = result.error != 0;
         LEAVE;
         if (status != PERLIO_NBIO_DONE) {
             if (status < 0)
