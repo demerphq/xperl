@@ -1,0 +1,592 @@
+=encoding utf8
+
+=head1 NAME
+
+perlgeneratorguts - Internals of generator and async task executions
+
+=head1 DESCRIPTION
+
+This document describes how the interpreter suspends and resumes a Perl
+call chain. Generators and async tasks share this machinery. It is written
+for someone debugging the implementation, not for someone using the
+features. For the user-facing behaviour see L<perlgenerator>, L<perlasync>
+and L<XPerl::Task>.
+
+Everything described here is internal and unstable. The structures,
+functions, save-stack records and flags can change in any release without
+notice or deprecation. Do not rely on them from XS code.
+
+The reader is assumed to know the interpreter's stacks, the save stack and
+exception handling with C<JMPENV>. See L<perlinterp> and L<perlguts>,
+in particular L<perlguts/Dynamic Scope and the Context Stack>.
+
+Most of the code lives in F<run.c>. The localization machinery is at the
+end of F<scope.c> and signal-handler locals are in F<mg.c>. The record types
+are declared in F<cop.h> and F<scope.h>.
+
+=head1 THE EXECUTION RECORD
+
+=head2 Generators and fibers
+
+A C<gen> block compiles to an anonymous CV with the C<CvGENERATOR> flag.
+When C<pp_anoncode> evaluates it, C<generator_wrap()> creates a
+C<PERL_GENERATOR> record and a callable XSUB wrapper. The wrapper's
+C<CvXSUBANY> points at the record, and C<PERL_MAGIC_ext> magic on the
+wrapper frees it. The wrapper reference is blessed into C<generator>.
+Creating it does not run the body.
+
+An async subroutine call reuses the same record. Its factory wraps the body
+with C<generator_wrap()>, reblesses the wrapper into C<XPerl::_Fiber> and
+hands it to a new task. The task driver resumes the fiber through
+C<XPerl::Task::_step>, which sets C<await_allowed> for the duration of the
+step. That flag lets the body await and cede. Otherwise a task body is
+suspended and resumed as a generator is. The rest of this document says
+"execution" for either.
+
+C<PERL_GENERATOR> holds the body CV, the saved interpreter state, the
+execution's own bindings for C<$_>, C<@_>, C<$@> and C<${^ERROR_OBJ}>, a
+saved environment of other interpreter settings, the pads and local
+bindings it owns while parked, and the values passing in and out. Its
+C<state> field is one of C<PERL_GENERATOR_NEW>, C<RUNNING>, C<YIELDED>,
+C<EXHAUSTED> or C<FAILED>.
+
+=head2 Private execution roots
+
+The first resume gives the execution its own Perl stack. It pushes a
+stackinfo of type C<PERLSI_GENERATOR> and allocates separate mark, save,
+scope and temporaries stacks, together with a scope-name array on
+DEBUGGING builds. The body is then entered through an ordinary
+C<OP_ENTERSUB>, built in the record's C<invoke> op, beneath a faked eval
+scope. Its frames therefore use the normal context stack and pad
+machinery. The bottom of the private save stack is index 0, so everything
+on that save stack belongs to the execution.
+
+This private stackinfo is the I<root> of the execution. Code that walks the
+stackinfo chain uses the C<PERLSI_GENERATOR> type to find where the
+execution ends and its resumer begins. Exception hooks have their own type,
+C<PERL_SI_EXCEPTHOOK>, and are unwound as ordinary callbacks.
+
+While the execution is parked, its stackinfo is unlinked from the
+interpreter's chain by C<S_generator_detach_stackinfo()>. It is relinked
+above the current stackinfo of whoever resumes or frees it. A parked
+execution is therefore invisible to code which walks C<PL_curstackinfo>,
+including the clone preflight described below.
+
+=head2 The swappable interpreter state
+
+F<intrpvar.h> marks the interpreter variables which belong to a running
+execution with C<PERLVARCTX> and C<PERLVARCTXI>. They include the current
+op, the value stack bounds, C<PL_curstackinfo>, the current pad, the mark,
+save, scope and temporaries stacks with their positions, C<PL_curcop>,
+C<PL_curpm>, C<PL_defgv>, C<PL_curstash>, C<PL_in_eval>,
+C<PL_localizing>, C<PL_restartop>, C<PL_sig_hold> and a few others. The
+same declarations generate C<PERL_EXECUTION_CONTEXT> in F<cop.h>, which
+C<PERL_PROCESS_STATE> wraps.
+
+C<process_state_save()> and C<process_state_restore()> copy these
+variables to and from a record. They copy pointers, not stack contents.
+Switching an execution in or out is a shallow copy plus the extra steps
+described below.
+
+The record deliberately contains no C<JMPENV>. A jump environment is an
+activation on the C stack and cannot outlive the resume that created it.
+Each resume establishes a fresh one.
+
+The experimental opcode-boundary scheduler, C<process_scheduler_run()>,
+uses the same record. It is separate from generators and tasks.
+
+=head1 RUNNING AND SUSPENDING
+
+=head2 The owning run loop
+
+C<S_generator_resume()> saves the resumer's state, installs the
+execution's state and pushes a C<JMPENV>. It then runs the body in a
+run loop it owns: C<S_runops_with_hook()> for a generator, or
+C<S_async_runops()> for a task step. Only this loop calls the boundary hook
+C<S_generator_boundary()> after each op. C<PL_runops_boundary_hook> is left
+NULL while the execution runs, so a nested run loop started by XS, C<sort>,
+a tie or any other native callback never sees the hook. The callback's
+return is not mistaken for the end of the execution.
+
+C<S_async_runops()> also intercepts C<OP_AWAIT>, C<OP_CEDE>, generator
+calls from inside a task and iteration over generator adapters. Ordinary
+op dispatch outside an execution has no added checks.
+
+=head2 Suspension
+
+C<pp_yield> calls C<generator_yield_values()>, which copies the yielded
+values into the record and sets C<yield_pending>. It then calls
+C<generator_yield_suspend()>. If C<PL_curstackinfo> is the execution's own
+stackinfo, that calls the boundary hook at once. Otherwise the yield
+was reached on another stackinfo, such as the one C<sort> pushes for its
+comparator. The request then stays pending until control returns to the
+owning loop, which suspends at its next op boundary. That is a deferred
+notification, not a suspension inside the callback. A C<cede> or C<await>
+from a task records its request the same way through
+C<async_cede()> and C<async_await()>.
+
+C<S_generator_boundary()> parks the execution in this order:
+
+=over 4
+
+=item 1.
+
+Release the initial arguments. For a task owned by an object, weaken the
+references its frames hold to that object, so that a parked task does not
+keep its owner alive.
+
+=item 2.
+
+Call C<S_generator_park_pads()>. This takes ownership of the live pads
+(L</SHARED PAD OWNERSHIP>), checks the active save stack for localizations
+which cannot cross a yield (L</Checking at yield>), records the live
+regular expression results, deactivates the local bindings
+(L</Ordered deactivation and reinstallation>), and reinstalls the
+resumer's pads.
+
+=item 3.
+
+Save the interpreter state into the record and unlink the private
+stackinfo.
+
+=item 4.
+
+C<longjmp> to the resume's jump environment with code 3, with
+C<captured> set.
+
+=back
+
+All checks in step 2 run before any binding is exchanged. If one fails, it
+throws a structured exception while the execution is still fully installed.
+Code in the body can catch it, leave the offending scope and yield again.
+The resume code drops the rejected yield's values so that they never reach
+the caller.
+
+Back in C<S_generator_resume()>, a code 3 return with C<captured> set is a
+completed suspension. It swaps the default bindings back
+(L</The binding exchange>), restores the resumer's state and returns.
+
+=head2 Resumption
+
+Resuming reverses the park. Before touching the execution's state,
+C<local_bindings_validate()> checks that the parked bindings can still be
+replayed against the current globs. If they cannot, the resume throws
+C<ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE> and the execution
+stays parked, so the caller can undo the conflict and retry. Old resume
+arguments are released next, and validation runs again because their
+destructors can change aliases. Incoming arguments stay on the resumer's
+save stack until both checks have passed. C<pads_switching> rejects
+reentry from those destructors.
+
+The resume then relinks the private stackinfo, installs the private pads,
+restores the saved state and regular expression results, and pushes a new
+C<JMPENV>. It points C<blk_eval.cur_top_env> of every eval frame on the
+private context stack at the new jump environment, because the one they
+were created under no longer exists. It then installs the default bindings
+and reinstalls the local bindings. A pending C<resume_exception>, used by
+the task driver to deliver an awaited failure, is thrown at that point. A
+normal resume pushes the resume values for the suspended C<yield>
+expression and continues at the saved op.
+
+=head2 Exceptions inside the execution
+
+An exception caught inside the body comes back to the resume's
+C<JMPENV> with code 3 and C<PL_restartop> set. The resume code continues
+the owning loop at C<PL_restartop> itself. C<je_mustcatch> is cleared on
+that jump environment so that C<docatch()> does not start a nested loop.
+A nested loop would be lost at the next suspension.
+
+An exception which escapes the body marks the execution
+C<PERL_GENERATOR_FAILED>, unwinds the private stack and rethrows in the
+resumer with C<die_unwind()>. The value rethrown is C<${^ERROR_OBJ}> when
+that holds a reference, so the canonical exception object crosses the
+boundary unchanged.
+
+=head1 THE EXECUTION ENVIRONMENT
+
+=head2 The binding exchange
+
+C<PL_defgv> is part of the execution state, but C<$_> and C<@_> are slots in
+that glob. Saving the C<PL_defgv> pointer alone isolates nothing. Each
+execution therefore owns an SV for C<$_>, an AV for C<@_> and SVs for C<$@>
+and C<${^ERROR_OBJ}>. C<S_generator_swap_environment()> exchanges these
+with the glob slots on entry and exit.
+
+We exchange the slot pointers. We do not copy values or move SV contents
+between headers. A reference taken to C<$_> inside the execution, an
+argument alias in C<@_> and a C<foreach> alias all keep pointing at the same
+SV while the execution is parked. The exchange runs no magic and calls no
+Perl code, so tied variables see no C<FETCH> or C<STORE>.
+
+The error variables of a new execution start empty. Because each switch
+swaps the current slots, a resumer gets back its own C<$@> after the
+execution parks or finishes, whichever caller that is.
+
+Two roots can share a glob slot, for example when C<$/> has been aliased to
+C<$_>. The exchanges on exit run in the reverse order of those on entry, so
+the pair remains an exact inverse in that case.
+
+=head2 Other interpreter settings
+
+C<PERL_GENERATOR_ENVIRONMENT> holds settings which live outside the
+execution stacks but which code can observe or change. The list follows
+the state that Coro keeps with each coroutine. It covers the input record
+separator (both C<GvSV> of C<*/> and C<PL_rs>), the hints hash and
+C<PL_hints>, C<PL_compiling>'s hints hash and features,
+C<PL_prevailing_version>, the selected output handle, the sort state,
+the compilation CV and pad names, C<PL_parser>, C<PL_runops> and
+C<PL_sig_local_owner>. A new execution starts with its creator's
+settings, snapshotted by C<generator_new()>. The swap assigns these
+fields directly and runs no magic.
+
+Moving the compiler, parser and sort pointers does not make an active
+native compiler or sort call suspendable. They only keep each execution's
+view of these settings consistent.
+
+=head2 Regular expression results
+
+C<$1> and similar variables read from the regexp a match op last used, not
+just from C<PL_curpm>. Two executions running the same match op would
+overwrite each other's results. At each switch the code in F<run.c> around
+C<S_execution_matches_prepare()> collects the regexps reachable from
+C<PL_curpm>, from the context stack and from saves of C<PL_curpm> on the
+save stack. It moves their current results into the outgoing side's
+record and puts them back when that side runs again. The compiled pattern
+stays shared.
+
+A yield is rejected with C<ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED>
+where this is not possible. That includes an active substitution, a yield
+from a regexp code block and a regexp from a non-core engine.
+
+=head1 SHARED PAD OWNERSHIP
+
+Perl associates a CV's activation pads with its recursion depth. Returning
+from a call restores the depth saved on entry. That assumes nested call
+lifetimes. A suspended call can outlive a call which entered before it.
+Restoring that earlier depth would let a new call reuse pad storage which
+the parked call still owns. For example, two generators made from the same
+C<gen> block share one body CV, but each needs its own lexicals.
+
+On each suspension C<S_generator_park_pads()> walks the private context
+stack. For each Perl CV with a live frame there, C<S_generator_own_pad()>
+builds a private C<PADLIST>. It moves the actual live pad AVs, the frames
+above the C<blk_sub.olddepth> recorded at entry, into that list, and gives
+the CV's own padlist fresh spare frames from C<pad_clone_frame()>.
+Lexical SVs keep their identity, so references and aliases to them stay
+valid. Frames which belong to callers below the execution root stay where
+they are.
+
+While the execution runs, each owned CV has the private padlist and depth
+installed, so ordinary calls and returns need no extra checks. Resume saves
+whatever padlist and depth are installed at that moment and suspension
+restores exactly that pair. The resumer need not be the original caller.
+A CV whose frames have all returned has its private padlist released at the
+next suspension.
+
+The lookup of the owning record for each frame is a linear search of the
+execution's list, so a yield through many distinct CVs costs more than one
+through deep recursion of a single CV.
+
+A per-CV list, attached with C<PERL_MAGIC_ext>, records the parked
+activations. C<pad_in_suspended_execution()> uses it to refuse
+C<undef &name> on a CV with parked frames. C<pad_find_suspended_frame()>
+lets string C<eval> and closure cloning find a parked activation of the
+outer CV when none is running, preferring the most recently parked one.
+Escaped lexical subs which hold a weak C<CvOUTSIDE> link to a CV whose
+private pad is being freed receive a strong link first.
+
+=head1 LOCALIZATION ACROSS SUSPENSION
+
+Swapping save-stack pointers does not undo a C<local>. The glob still holds
+the localized value after the execution parks, so the caller would see it
+and any other execution could replace it. Localizations which are active at
+a yield must therefore be put aside and reinstalled. Only some kinds can be.
+The user-facing list is in L<perlgenerator/FINISHING AND ERRORS> and
+L<perlasync/Dynamic localization>.
+
+=head2 Checking at yield
+
+C<local_bindings_check()> in F<scope.c> runs only when a yield is pending.
+It walks the whole private save stack from the top without executing any
+record. The record widths come from C<leave_scope_arg_counts>, with the
+extra payload encoded in the tags of C<SAVEt_ALLOC> and
+C<SAVEt_REGCONTEXT>. A save tag alone does not say whether its pointer
+names private state or shared storage, so the check classifies each tag
+explicitly:
+
+=over 4
+
+=item Bindings replayed at each switch
+
+C<SAVEt_SV> for a package scalar, C<SAVEt_AV> and C<SAVEt_HV> for whole
+package aggregates, and C<SAVEt_SIGLOCAL> for C<%SIG> entries. The planner
+described in the next section checks these further. A scalar whose glob
+name starts with a punctuation character is rejected, except for C<$_>,
+C<$@>, C<${^ERROR_OBJ}> and the input record separator, which have
+their own handling.
+
+=item The C<map> and C<grep> topic
+
+The C<SAVEt_GP> and C<SAVEt_GENERIC_SVREF> pair that C<SAVE_DEFSV> pushes.
+A lone C<SAVEt_GP> is a whole-glob C<local> and is rejected.
+
+=item Pointer and numeric restores
+
+C<SAVEt_BOOL>, the integer and string-length types, C<SAVEt_SPTR>,
+C<SAVEt_APTR>, C<SAVEt_HPTR>, C<SAVEt_VPTR>, C<SAVEt_PPTR>, the generic
+pointer and SV-reference types, C<SAVEt_SHARED_PVREF> and C<SAVEt_RCPV>.
+These are accepted only when the target address is one of the
+C<PERLVARCTX> variables or one of the environment settings above, checked
+by C<S_local_binding_private()>. Those targets move with the execution.
+
+=item Cleanup and bookkeeping kept for scope exit
+
+Pad clearing (C<SAVEt_CLEARSV>, C<SAVEt_CLEARPADRANGE>, C<SAVEt_PADSV>
+and its variants), freeing and mortalizing records, C<SAVEt_TMPSFLOOR>,
+C<SAVEt_COMPPAD>, C<SAVEt_OP>, C<SAVEt_STACK_POS>, C<SAVEt_ALLOC>,
+C<SAVEt_HINTS> and C<SAVEt_HINTS_HH>. Suspending a scope must not run its
+cleanup, so these simply stay on the private save stack.
+
+=item C<defer> and C<finally>
+
+C<pp_pushdefer> marks its C<SAVEt_DESTRUCTOR_X> record with
+C<SAVE_DESTRUCTOR_SUSPEND_SAFE>. A marked record stays for scope exit.
+
+=item Rejected with C<ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED>
+
+Any other C<SAVEt_DESTRUCTOR> or C<SAVEt_DESTRUCTOR_X> record. These are
+usually C callbacks from XS which must run when the scope ends. Running
+them at the yield and running them later would both be wrong.
+
+=item Rejected with C<ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED>
+
+Everything else. This includes array and hash element locals
+(C<SAVEt_AELEM>, C<SAVEt_HELEM>, C<SAVEt_DELETE>, C<SAVEt_ADELETE>), even
+on lexical aggregates, whole-glob and glob-slot locals, C<SAVEt_GVSV>,
+C<SAVEt_ITEM>, C<SAVEt_SVREF>, compiler records such as C<SAVEt_PARSER>
+and the warnings records, C<SAVEt_REGCONTEXT>, and any pointer restore
+whose target is not known to be private. A C<foreach> loop which aliases a
+reference (C<for \$x (...)>) is rejected too. The compiler records are why
+a yield or unresolved C<await> inside C<eval STRING> fails.
+
+=back
+
+Element locals retain shared aggregate storage which outside code can
+delete or resize while the execution is parked, and there is no reversible
+binding for them yet. The check does not try to prove that a lexical
+aggregate has no outside references.
+
+Only the private save stack is examined. A helper sub's locals have already
+unwound by the time control returns to a lexical C<yield> in the body. The
+resumer's locals live on a different save stack.
+
+=head2 Ordered deactivation and reinstallation
+
+C<local_bindings_park()> builds a list of the replayable bindings. It
+merges the save stack with the package C<foreach> loops on the context
+stack in the order real unwinding would visit them, newest first. Each
+entry records a word offset into the save stack rather than a pointer,
+because the save stack can be reallocated. The list is rebuilt at every
+suspension, since scopes may have ended or new locals been added.
+
+Before changing anything, the planner indexes the current glob slots in a
+small open-addressed hash. It uses that index to group aliased slots and to
+find saves it cannot replay, such as an owner-side whole-glob save which
+overlaps a planned binding. It also checks the values involved. A local
+scalar must be a plain, non-magical SV, and so must the outside scalar it
+displaced when it is first parked. An aggregate may carry only
+backreference magic, plus array-length magic for an array, and must not be
+C<@ISA>, a stash, C<%ENV> or C<%SIG>. Any failure leaves every binding in
+place.
+
+Only then does it exchange the bindings, newest first, which deactivates
+them in reverse save order. Each scalar or aggregate save is converted to
+C<SAVEt_REVSV>, with C<SAVE_REVSV_ARRAY> or C<SAVE_REVSV_HASH> in its
+tag for an aggregate. The record keeps the layout of the original save. A
+package loop exchanges its iterator slot with C<blk_loop.itersave>.
+Resumption, in C<local_bindings_resume()>, exchanges them again oldest
+first, which reinstalls them in forward order.
+
+The exchange in C<S_local_binding_exchange()> swaps the pointer in the glob
+slot with the pointer in the save record. A scalar save holds two
+references to the saved SV, the displaced slot reference and an extra
+unwind guard, while the installed SV holds one. The exchange moves those
+weights with the pointers, so neither side can be freed and no destructor or
+magic runs. An aggregate save holds one reference on each side, so its
+pointers are simply swapped.
+
+Each exchange looks up the glob's I<current> slot, as ordinary scope exit
+does. If the caller aliases two names while the execution is parked, the
+inner local becomes visible through both on resume. If the caller splits
+them, each local goes back to its own current slot. Neither case is an
+error. This matches Perl's own rule that C<local> restores through the
+current glob rather than the alias layout at entry.
+
+The default bindings and the locals can share a slot, for example when an
+ordinary name is aliased to C<*_>. On resume the defaults are installed
+first and the locals replayed over them. On suspension the locals are
+removed first and the defaults swapped last.
+
+=head2 Restoring at scope exit
+
+When a scope really ends, C<leave_scope()> handles C<SAVEt_REVSV>. For a
+scalar it puts the saved SV back in the current slot and releases the
+outgoing local. It does not call set-magic on the restored SV. The local
+never touched that SV's magic or backing state, so a restore must not
+cause a tie C<STORE>. An explicit C<local $_> is the exception and takes the
+ordinary scalar restore path. For an aggregate it frees the outgoing value
+before reinstalling the saved one, keeping the ordinary destruction order.
+
+=head2 Signal handler locals
+
+While an execution runs, C<PL_sig_local_owner> is true. A C<local $SIG{...}>
+on the real C<%SIG> then pushes C<SAVEt_SIGLOCAL> instead of an element
+save. Its record, built by C<sig_local_prepare()> in F<mg.c>, holds the
+Perl handler, the scalar binding and, where supported, the native signal
+action. Switching calls C<sig_local_exchange()> with all signals blocked by
+C<sigprocmask()>. Pending signals stay shared, and a signal can be
+delivered as soon as the mask is restored, before the rest of the switch
+completes.
+
+=head2 The discard fallback
+
+At abandonment, if C<local_bindings_validate()> finds that a parked
+binding can no longer be replayed safely, C<local_bindings_discard()> marks
+the records with C<SAVE_REVSV_DISCARD> instead. Unwinding then releases
+their references without writing to the current slots. Destructors run
+during that unwind do not see the execution's locals. This path exists for
+overlaps which the planner cannot handle. It is not used for ordinary alias
+changes.
+
+=head1 CLEANUP AND ABANDONMENT
+
+Freeing a parked execution, through the wrapper's free magic or a task's
+explicit close, runs its cleanup in C<S_generator_free()>. It installs the
+execution exactly as a resume would, including its pads, default bindings
+and local bindings. Lexical destructors and C<defer> blocks in the
+abandoned scopes therefore see the execution's environment.
+
+C<S_generator_unwind()> first points every private eval frame at the
+cleanup's own C<JMPENV> and clears its C<retop>. An exception thrown by
+cleanup code cannot then jump into a handler in the abandoned body. After
+C<dounwind()>, a fresh faked eval scope stays in place while the private
+temporaries are drained, because destructors can grow the stacks and
+create more temporaries. The stacks are freed only after that.
+
+An exception during cleanup is kept rather than merged into another
+exception. For an implicit free it is reported as a deferred
+C<WARNING_MISC_EXCEPTION_DURING_CLEANUP> warning when the caller's scope
+ends, outside the free-magic callback, so that a throwing warning hook
+cannot interrupt the wrapper's destruction. An explicit close rethrows the
+first one.
+
+During global destruction the context stacks are already being torn down.
+The execution's stackinfo is relinked so that the interpreter can reclaim
+it, its private stacks are freed, and no Perl-level unwinding runs.
+
+=head1 PROCESS EXIT
+
+=head2 Exit through private roots
+
+C<my_exit_jump()> in F<perl.c> unwinds and pops stackinfos until it reaches
+the main stack. It also stops at a C<PERLSI_GENERATOR> stackinfo. It
+unwinds the contexts and the save stack of that private root only, and jumps
+with code 2. The resume that owns the root receives the jump. It unwinds
+what remains, restores the resumer's state, releases the execution's
+arguments, values and saved settings, and calls C<my_exit_jump()> again to
+continue the exit. Nested executions repeat this one root at a time.
+
+Without the stop, the exit walk would pop into the resumer's stackinfo
+while still using the execution's private save, scope and temporaries
+stacks. The execution's resources are released before C<END> blocks run,
+even when a global still refers to the terminal wrapper. An exit raised by
+cleanup during abandonment is likewise held until the free finishes.
+
+=head2 Exit from a destructor
+
+C<S_curse()> in F<sv.c> runs C<DESTROY> inside a C<struct
+perl_destroy_boundary>, linked from C<PL_destroy_boundary>, under its own
+C<JMPENV>. The boundary records the destructor's stackinfo and save stack
+position. C<my_exit_jump()> stops at that stackinfo as well, leaves the
+save stack only down to the recorded position and jumps to the
+destructor's guard.
+
+C<S_curse()> then sets C<PL_destroy_exit_pending> instead of letting the
+exit continue. The free which called the destructor is part-way through
+C<sv_clear()>, and jumping out of it would leave the object neither freed
+nor safely alive. C<PL_sv_free_depth> counts the frees in progress in
+C<sv_free2()>. When the outermost one completes, it sees the pending flag
+and calls C<my_exit_jump()>. When no free is in progress, as when global
+destruction curses an object directly, C<S_curse()> starts the exit itself
+once the object is finished with. C<PL_sv_free_depth> is reset to zero for
+the destructor's own frees, and C<JMPENV_PUSH> restores it when it catches
+an exception, so frees abandoned by a C<die> are not counted.
+C<POSIX::_exit> remains the way to leave immediately.
+
+=head1 THREADS AND CLONING
+
+A suspended execution is not copied into a new interpreter. The
+C<generator>, C<XPerl::_Fiber> and C<XPerl::_Relay> classes define
+C<CLONE_SKIP>. The per-CV list of parked activations and the saved regexp
+results are not duplicated. A child interpreter starts with none.
+
+Cloning with C<CLONEf_COPY_STACKS> while an execution is I<running> is
+rejected by C<check_generator_stack_clone()> in F<sv.c>. It throws
+C<ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE> if a
+C<PERLSI_GENERATOR> stackinfo is on the active chain. The copied Perl frames
+would lack the native owner's C<JMPENV>, the resumer's saved state and the
+C<invoke> op that returns to it, and clearing the copied marker would not
+supply them. C<perl_clone()> and C<perl_clone_using()> run the check before
+allocating anything. The Windows emulated C<fork> runs it in
+F<win32/perlhost.h> before allocating the child's host. Ordinary thread
+creation does not copy stacks, and parked executions are detached, so
+neither is affected.
+
+C<ss_dup()> knows the two added save types. For C<SAVEt_REVSV> it takes the
+two references of a scalar record or the single reference of an aggregate
+record. For C<SAVEt_SIGLOCAL> it duplicates the record AV.
+
+=head1 NATIVE FRAMES
+
+The saved state contains Perl frames only. A C function that called back
+into Perl, such as an XSUB, a C<sort> comparator, a regexp code block, an
+overload or a tie method, has an activation on the C stack which cannot be
+parked and resumed later.
+
+For generators, a yield reached on another stackinfo is deferred until the
+native operation has returned to the owning loop, as described under
+L</Suspension>. The callback has finished by then, so a value cannot be
+sent back into it and any eval it had set up is gone. The immediate path
+in C<generator_yield_suspend()> tests stack identity only.
+
+For tasks, the line is the owning dispatcher. C<S_async_runops()> calls
+C<async_await()> and C<async_cede()> with the execution as the owner.
+A nested loop dispatches the ordinary C<pp_await> and C<pp_cede>, which pass
+no owner. Awaiting an unfinished task there throws
+C<ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED>, even when the callback runs
+on the same Perl stack. Awaiting a finished task does not suspend and
+works anywhere.
+
+=head1 REFERENCE-COUNTED STACKS
+
+On C<PERL_RC_STACK> builds the private stackinfo is pushed with a
+reference-counted value stack.
+
+An exception thrown through an XSUB leaves behind the stack split,
+C<si_stack_nonrc_base>, that C<runops_wrap()> restores for that XSUB as the
+exception passes. When the owning loop restarts the body at
+C<PL_restartop>, every frame above the restart point is gone, so the split
+is stale. C<S_generator_resume()> clears it before continuing, as
+C<docatch()> in F<pp_ctl.c> does for its own restart. A stale split would
+make a later C<runops_wrap()> appear to be the frame that evals expect to
+restart them.
+
+The exit and cleanup paths use C<rpp_obliterate_stack_to()>, which removes
+any split as it empties the stack.
+
+=head1 SEE ALSO
+
+L<perlgenerator>, L<perlasync>, L<XPerl::Task>, L<perlinterp>,
+L<perlguts>, L<perlcall>
+
+=cut

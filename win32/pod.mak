@@ -145,6 +145,7 @@ POD = perl.pod	\
 	perlform.pod	\
 	perlfunc.pod	\
 	perlgenerator.pod	\
+	perlgeneratorguts.pod	\
 	perlgit.pod	\
 	perlgov.pod	\
 	perlgpl.pod	\
@@ -351,6 +352,7 @@ MAN = perl.man	\
 	perlform.man	\
 	perlfunc.man	\
 	perlgenerator.man	\
+	perlgeneratorguts.man	\
 	perlgit.man	\
 	perlgov.man	\
 	perlgpl.man	\
@@ -557,6 +559,7 @@ HTML = perl.html	\
 	perlform.html	\
 	perlfunc.html	\
 	perlgenerator.html	\
+	perlgeneratorguts.html	\
 	perlgit.html	\
 	perlgov.html	\
 	perlgpl.html	\
@@ -763,6 +766,7 @@ TEX = perl.tex	\
 	perlform.tex	\
 	perlfunc.tex	\
 	perlgenerator.tex	\
+	perlgeneratorguts.tex	\
 	perlgit.tex	\
 	perlgov.tex	\
 	perlgpl.tex	\
