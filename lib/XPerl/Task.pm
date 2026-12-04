@@ -1196,7 +1196,8 @@ sub _io_wait ($handle, $interest, $deadline, $closed_error, $timeout_error) {
 # (1) after it has set the task's io field to park on readiness, or (2) to
 # give other tasks a turn. When the readiness arrives the driver queues the
 # task to run its step again. Like an async sub, the task does nothing
-# until the driver first runs it.
+# until the driver first runs it. The operation is an object whose
+# wait_error method gives a failed readiness wait its operation's context.
 sub _step_task ($step, $operation) {
     return _register(bless {state => 0, waiters => [], step => $step, op => $operation}, __PACKAGE__);
 }
@@ -1205,7 +1206,7 @@ sub _step_task ($step, $operation) {
 # does when an async sub waits on a separate readiness task.
 sub _io_error ($task, $error) {
     my $op = $task->{step} && $task->{op};
-    return $op && $op->{wait_error} ? $op->{wait_error}->($op, $error) : $error;
+    return $op ? $op->wait_error($error) : $error;
 }
 
 sub _io_rearm ($task) {
