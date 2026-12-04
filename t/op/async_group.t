@@ -222,20 +222,23 @@ alarm 30;
 
 {
     my @unwound;
-    my $subgroup;
+    my ($subgroup, $started);
     my $main = async sub () {
         my $group = XPerl::Task::Group->start(sub ($group) {
             $subgroup = $group->subgroup(sub ($nested) {
                 defer { push @unwound, 'nested body' }
                 $nested->spawn(sub {
                     defer { push @unwound, 'nested child' }
+                    $started = 1;
                     await XPerl::Task->delay(100);
                 });
                 await XPerl::Task->delay(100);
             });
             await XPerl::Task->delay(100);
         });
-        await XPerl::Task->delay(0.001);
+        # Stop only once the whole tree is running. A timer can expire
+        # before a busy machine gives the nested child its first turn.
+        await XPerl::Task->delay(0) until $started;
         $group->stop;
         try { await $group->join } catch ($cause, $exception) { }
         ok($subgroup->failed && eq_array([sort @unwound], ['nested body', 'nested child']),
