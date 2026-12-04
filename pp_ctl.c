@@ -7737,6 +7737,18 @@ S_docatch(pTHX_ Perl_ppaddr_t firstpp)
             PL_restartjmpenv = NULL;
             PL_op = PL_restartop;
             PL_restartop = 0;
+#ifdef PERL_RC_STACK
+            /* An exception thrown through an XSUB's callback leaves the
+             * split that runops_wrap() restores for that XSUB as it
+             * rethrows. Every frame above this restart is gone, and our
+             * loop began without a split, so the split is stale. Left in
+             * place, it would outlive the eval and make the restarted
+             * loop's runops_wrap() the frame that later evals expect to
+             * restart them, which it cannot do. */
+            assert(PL_curstackinfo->si_stack_nonrc_base
+                   <= PL_stack_sp - PL_stack_base + 1);
+            PL_curstackinfo->si_stack_nonrc_base = 0;
+#endif
             goto redo_body;
         }
         /* FALLTHROUGH */
