@@ -6899,6 +6899,9 @@ PP(pp_hslice)
                 const bool is_oa_entry = HvENTRY_INDEX(hv, svp, entry_index);
                 PERL_UNUSED_VAR(entry_index);
                 if (HvNAME_get(hv) && isGV_or_RVCV(*svp)) {
+                    /* See pp_helem(). */
+                    if (!isGV(*svp))
+                        gv_init_sv(MUTABLE_GV(*svp), hv, keysv, 0);
                     save_gp(MUTABLE_GV(*svp), !(PL_op->op_flags & OPf_SPECIAL));
                     if (was_linear || is_oa_entry) {
                         HE *he = hv_fetch_ent(hv, keysv, 0, 0);

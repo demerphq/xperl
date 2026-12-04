@@ -4488,6 +4488,11 @@ PP(pp_helem)
             {
                 is_oa_entry = HvENTRY_INDEX(hv, svp, entry_index);
                 PERL_UNUSED_VAR(entry_index);
+                /* save_gp() can only upgrade a reference to the sub this
+                 * entry names. A reference to any other sub needs the
+                 * entry's name to become a glob that holds it. */
+                if (!isGV(*svp))
+                    gv_init_sv(MUTABLE_GV(*svp), hv, keysv, 0);
                 save_gp(MUTABLE_GV(*svp), !(PL_op->op_flags & OPf_SPECIAL));
                 if (was_linear || is_oa_entry) {
                     HE *he = hv_fetch_ent(hv, keysv, 0, 0);
@@ -4946,6 +4951,10 @@ PP(pp_multideref)
                                     const bool is_oa_entry =
                                         HvENTRY_INDEX(hv, svp, entry_index);
                                     PERL_UNUSED_VAR(entry_index);
+                                    /* See pp_helem(). */
+                                    if (!isGV(sv))
+                                        gv_init_sv(MUTABLE_GV(sv), hv,
+                                                   keysv, 0);
                                     save_gp(MUTABLE_GV(sv),
                                         !(PL_op->op_flags & OPf_SPECIAL));
                                     if (was_linear || is_oa_entry) {
