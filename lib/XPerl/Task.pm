@@ -2050,4 +2050,166 @@ Ordinary C<eval BLOCK> can span a wait. C<eval STRING> currently retains
 compiler save entries which are not isolated, so an unresolved wait there
 is rejected by the localization guard.
 
+=head1 EVENT BACKEND INTERFACE
+
+This section describes the private interface between the default driver
+and its event backends. It is for debugging. Direct use is unsupported.
+The interface is unstable and has no backward-compatibility guarantees.
+See L<XPerl::Task::Backend::Libuv> and L<XPerl::Task::Backend::Poll> for
+the two shipped backends.
+
+=head2 Ownership
+
+The driver keeps the ready queue, deadlines, cancellation, exceptions and
+the decision to resume a task. Only the driver resumes Perl code. It
+creates a backend when a run first registers I/O, and closes it when that
+run ends. A timer-only run does not create one. At run entry the driver
+reuses a facade for an existing native service which still has retirement
+work, without creating a new service. A backend belongs to one interpreter.
+
+Each registration gets a fresh token for the life of the run. A backend
+may support readiness, completion or both. A readiness backend implements
+C<watch>, and a completion backend implements C<submit>. Registering an
+operation which the backend cannot accept fails that task.
+
+=head2 Methods
+
+=over 4
+
+=item C<watch($token, $handle, $interest)>
+
+Registers interest in reading, writing or both. Optional. Readiness
+registrations are logically one-shot, although a native watcher may serve
+later tokens.
+
+=item C<submit($token, $request)>
+
+Starts a backend-specific operation. Optional. Submission must not call
+the scheduler or settle tasks. A backend queues immediate completions and
+returns them from C<wait>.
+
+=item C<wait($seconds)>
+
+Returns a batch of event records. A zero timeout must not block, and an
+undefined timeout permits an indefinite wait. An undefined return reports
+an OS wait failure through C<$!>. The driver retries an interrupted wait.
+A backend may throw an exception for other failures.
+
+=item C<release($token, $reason)>
+
+Removes logical interest. An unknown or already released token is
+harmless. Registration may throw after partial initialization, so
+C<release> must tolerate that case too.
+
+=item C<close()>
+
+Ends this run's association with the backend. The driver calls it after
+retiring the run's registrations. A failure is reported as a cleanup
+failure of the run.
+
+=item C<needs_pump()>
+
+Optional. Returns true when physical work or close callbacks need service
+even though no task is waiting on the backend.
+
+=item C<prepare_expiry(\@tokens)>
+
+Optional. Withdraws the operations in a due timeout batch before the
+driver settles them. See L</Timeout preparation>.
+
+=item C<publish($task, $token, $payload)>
+
+Optional. Atomically commits reserved input together with the task's
+result and the notification of its waiters. The driver calls it for a
+C<publish> record.
+
+=back
+
+=head2 Event records
+
+C<wait> returns a fresh array reference of records. The backend must not
+modify that array after returning it. An empty array means no events.
+Each record is one of:
+
+    [$token, 'ready']
+    [$token, 'done',    $value]
+    [$token, 'error',   $exception]
+    [$token, 'publish', $payload]
+
+Readiness tokens accept C<ready> or C<error>. Submitted operations accept
+C<done>, C<error> or C<publish>. Any other combination fails the run.
+Records for retired tokens are ignored, and the first accepted terminal
+record for a token wins.
+
+=head2 Delivery slices
+
+The driver keeps the returned batch as a snapshot and examines at most 64
+rows, C<_IO_DELIVERY_ROWS>, on an ordinary turn. Stale and duplicate rows
+count toward that limit, so a cancelled batch cannot monopolize a turn.
+Due timers are checked before each slice, and a ready task can run between
+slices. Live rows keep their returned order.
+
+A queued row is not a terminal result. Expiry or cancellation can retire
+its token before its slice is delivered. Native read bytes stay unconsumed
+until C<publish> accepts them.
+
+The driver drains the snapshot before polling again, because a native
+provider could otherwise return the same unacknowledged rows repeatedly.
+New native arrivals wait while an older snapshot drains. The driver clears
+handled slots as it goes, so payloads are freed during delivery rather
+than all at the end.
+
+An explicit zero-time probe is synchronous and is not limited to one slice.
+It drains outstanding rows, takes a fresh zero-time snapshot for its newly
+registered handle, and drains that too before returning.
+
+If an exception interrupts a claimed row before its task settles, the run
+fails. A one-shot producer cannot be required to return that row again.
+An exception after a successful C<publish> does not undo the committed
+result. When ordinary settlement is interrupted after its token was
+removed, the driver keeps the task and retries the release during run
+cleanup. A native backend therefore keeps the native identity until
+retirement is safe.
+
+=head2 Release reasons
+
+The driver passes C<delivered> after a successful or failed delivery,
+C<cancelled> when it withdraws interest, including timeout and run
+teardown, and C<rejected> when C<watch> or C<submit> throws. Delivery does
+not request cancellation. Rejection requires cleaning up any partial
+initialization. Cancellation may request best-effort native cancellation,
+but it does not permit freeing storage that native work still uses.
+
+The driver retires a token before it calls C<release>, so a late result
+cannot wake another task. A native backend still owns the request, its
+buffers and handles until the operating system has finished with them. If
+C<release> throws, the driver still wakes the waiters. A successful
+operation then fails with the cleanup exception, and a failed operation
+keeps its original exception.
+
+=head2 Timeout preparation
+
+Before settling due deadlines, the driver passes C<prepare_expiry> the
+tokens of the whole batch observed at that clock reading. A backend which
+needs final timeout metadata must withdraw all of those operations before
+it pumps a shared native loop. It may then collect native-only callbacks,
+but it must not run Perl continuations. Polling the driver during
+preparation is rejected.
+
+The method returns undef when no exception needs replacing. Otherwise it
+returns a hash reference mapping due tokens to final timeout exceptions.
+The driver rejects a foreign token or an undefined exception, and installs
+the complete map before it settles any task in the batch. A task which was
+cancelled during preparation keeps its own result.
+
+A preparation failure is fatal to the run, even when a probe's caller
+catches it. The driver records the original error, rejects further native
+admission and cleans up before reporting it.
+
+=head2 Testing
+
+Tests replace C<XPerl::Task::_new_backend>, C<_now> and C<_sleep> to drive
+the scheduler with a fake backend and clock. A test completion backend can
+return queued C<done> records from C<wait> without watching a handle.
+
 =cut
