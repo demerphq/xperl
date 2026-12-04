@@ -5,7 +5,7 @@ BEGIN {
     require './test.pl';
     set_up_inc(  qw(. ../lib) );
 }
-plan tests => 319;
+plan tests => 325;
 
 my $list_assignment_supported = 1;
 
@@ -707,6 +707,23 @@ is($@, "");
 	}
 	::ok(f1() eq "f1", "localised sub restored");
 	::ok(f2() eq "f2", "localised sub restored");
+
+	# A stash entry can also hold a reference to a sub of another name,
+	# which localisation must make into a glob without renaming the sub.
+	sub f5 { "f5" }
+	require B;
+	for my $how (qw(multideref helem slice)) {
+		$Other::{g1} = \&f5;
+		{
+			if ($how eq 'multideref') { local $Other::{g1} }
+			elsif ($how eq 'helem')   { local $Other::{${\"g1"}} }
+			else                      { local @Other::{qw/ g1 /} }
+		}
+		::ok(g1() eq "f5", "foreign subref in stash restored after $how");
+		::is(B::svref_2object(\&f5)->GV->NAME, "f5",
+		     "and keeps its own name");
+		delete $Other::{g1};
+	}
 }
 
 # Localising unicode keys (bug #38815)
