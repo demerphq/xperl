@@ -160,7 +160,7 @@ for my $kind (qw(bytes eof error)) {
     ok(!$ok && $injected && $error->has_diagnostic('ERROR_ASYNC_IO_FAILURE',
         message => 'Injected idle cleanup failure'),
         'failure after idle cancellation preserves the original exception');
-    ok($client->{state}{closed}, 'interrupted idle cleanup closes the connection before reuse');
+    ok($client->{state}->closed, 'interrupted idle cleanup closes the connection before reuse');
     $server->close;
     retired('idle cleanup failure');
 }
@@ -234,7 +234,7 @@ for my $bad (undef, [], "\x{100}", 'x' x 65537) {
     ok(!$ok && $injected && $error->has_diagnostic('ERROR_ASYNC_IO_FAILURE',
         message => 'Native input has an invalid byte result'),
         'invalid native input fails before it becomes BIO data or wire EOF');
-    ok($client->{state}{closed}, 'invalid input closes the connection before any retry');
+    ok($client->{state}->closed, 'invalid input closes the connection before any retry');
     $server->close;
     retired('invalid input');
 }
@@ -259,7 +259,7 @@ for my $bad (undef, [], "\x{100}", 'x' x 65537) {
         message => 'Injected input handoff failure'),
         'the native task owns its prefix through an interrupted BIO handoff');
     $ok = eval { run($client->read(100, 5)); 1 };
-    ok(!$ok && $client->{state}{closed}, 'a failed handoff cannot replay the input');
+    ok(!$ok && $client->{state}->closed, 'a failed handoff cannot replay the input');
     $server->close;
     retired('interrupted handoff');
 }

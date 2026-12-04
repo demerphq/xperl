@@ -2406,6 +2406,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_ASYNC_GROUP_CONTEXT",                                                 2842,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_GROUP_FACTORY",                                                 2845,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_IO_FAILURE",                                                    2813,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   77,   5,   77,  FALSE, FALSE, "XPerl::Diagnostic::Error::IO::Async",                                       "XPerl::Diagnostic::Error::IO::Async",                                       "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ASYNC_IO_HANDLE_STATE",                                               2891,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Async",                                           "XPerl::Diagnostic::Error::Async",                                           "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_IO_LIBUV",                                                      2822,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   77,   7,   77,  FALSE, FALSE, "XPerl::Diagnostic::Error::IO::Async::Libuv",                                "XPerl::Diagnostic::Error::IO::Async::Libuv",                                "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_IO_LIBUV_PROTOCOL",                                             2823,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   82,   1,   82,  FALSE, FALSE, "XPerl::Diagnostic::Error::IO::LibuvProtocol",                               "XPerl::Diagnostic::Error::IO::LibuvProtocol",                               "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ASYNC_IO_LIMIT",                                                      2824,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   62,   8,   62,  FALSE, FALSE, "XPerl::Diagnostic::Error::IO::Async::Limit",                                "XPerl::Diagnostic::Error::IO::Async::Limit",                                "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13003,6 +13004,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2890 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2891 = {
+    2891, "ERROR_ASYNC_IO_HANDLE_STATE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -14254,6 +14260,7 @@ static const char perl_diag_template_text_019ed70a[] = "Not a GLOB reference";
 static const char perl_diag_template_text_eb6443d1[] = "Not a reference given to mod2fname";
 static const char perl_diag_template_text_8cf2c73a[] = "Not a subroutine reference";
 static const char perl_diag_template_text_ff7dc26e[] = "Not an %1$s reference";
+static const char perl_diag_template_text_0cfecf75[] = "Not an I/O handle state";
 static const char perl_diag_template_text_97df6ea6[] = "Not an I/O step operation";
 static const char perl_diag_template_text_9290f311[] = "Not an XSUB reference";
 static const char perl_diag_template_text_cd0628c6[] = "Not array reference given to mod2fname";
@@ -18338,6 +18345,7 @@ enum {
     perl_diag_template_start_en_2888,
     perl_diag_template_start_en_2889,
     perl_diag_template_start_en_2890,
+    perl_diag_template_start_en_2891,
     perl_diag_template_end_en,
 };
 
@@ -20347,6 +20355,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_libuv_reset_running_number,                                           UINT64_C(         0), perl_diag_template_text_2bc20e3b,  0,   0 },
     { perl_diag_error_async_libuv_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_afb2943d,  1,   1 },
     { perl_diag_error_async_io_step_operation_number,                                             UINT64_C(         0), perl_diag_template_text_97df6ea6,  0,   0 },
+    { perl_diag_error_async_io_handle_state_number,                                               UINT64_C(         0), perl_diag_template_text_0cfecf75,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22036,6 +22045,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2888, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2889, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2890, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2891, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -22601,6 +22611,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2882, &perl_diagpack_schema_2883, &perl_diagpack_schema_2884,
     &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
     &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
+    &perl_diagpack_schema_2891,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -22729,7 +22740,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 38ae9fd4838bb3be904ef98a4f7554158b978f01707c75bf8a4fe6f947d9b5e4 diag_conf.pl
+ * 5b77085806bbdd2ebcc123466ce6488255aba5323868707e31e9a46c4f08c48b diag_conf.pl
  * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
  * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
  * ex: set ro ft=c: */

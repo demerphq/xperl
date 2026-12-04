@@ -20574,6 +20574,27 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::IO::Async"
         },
+        "ERROR_ASYNC_IO_HANDLE_STATE" => {
+          "number" => 2891,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_HANDLE_STATE",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_HANDLE_STATE",
+          "source_files" => [
+            "ext/XPerl-Async-IO-Worker/Worker.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Not an I/O handle state"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_IO_LIBUV" => {
           "number" => 2822,
           "severity" => "FATAL_ERROR",

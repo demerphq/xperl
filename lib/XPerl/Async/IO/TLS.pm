@@ -119,7 +119,7 @@ sub _abandon ($state) {
 # OpenSSL uses memory BIOs, never the real socket. The virtual handle only
 # collects ciphertext. A transport task handles readiness for both directions,
 # so socket backpressure cannot stop the SSL reader from processing input.
-sub _active ($state) { return $state->{reader} || $state->{writer} }
+sub _active ($state) { return $state->reader || $state->writer }
 
 sub _map_error ($failure, $operation, $transferred) {
     return XPerl::Async::IO::_operation_error($failure, $operation, $transferred);
@@ -137,7 +137,7 @@ sub _caught () {
 sub _engine ($state, $action, $operation = 'TLS transport', $transferred = 0) {
     local $@;
     local ${^ERROR_OBJ};
-    die _transport_error($state, $operation, $transferred) if $state->{closed};
+    die _transport_error($state, $operation, $transferred) if $state->closed;
     ++$state->{engine_depth};
     my $result;
     my $ok = eval { $result = $action->(); 1 };
@@ -251,7 +251,7 @@ sub _checkpoint ($state, $operation, $transferred) {
 # instead of waiting behind that writer's socket backpressure.
 sub _finish_output ($state, $direction, $deadline, $operation, $transferred = 0) {
     my $other = $direction eq 'reader' ? 'writer' : 'reader';
-    while (!$state->{$other} && length($state->{out})) {
+    while (!$state->claim($other) && length($state->{out})) {
         _flush($state, _output_target($state), $deadline, $operation, $transferred);
     }
 }
@@ -270,7 +270,7 @@ sub _notify ($state) {
 }
 
 sub _changed ($state) {
-    if (!_active($state) && !$state->{closed} && $state->{completion_read}) {
+    if (!_active($state) && !$state->closed && $state->{completion_read}) {
         # The last operation already has its result. If idle cleanup fails,
         # close now rather than carrying a half-cancelled read into reuse.
         local $@;
@@ -351,12 +351,12 @@ sub _after_ssl ($state, $attempt, $direction) {
 }
 
 sub _close ($state, $failure = undef) {
-    return 1 if $state->{closed};
+    return 1 if $state->closed;
     if ($state->{engine_depth}) {
         $state->{close_requested} = $failure // XPerl::Async::IO::_error('TLS', 'TLS connection closed');
         return 1;
     }
-    $state->{closed} = 1;
+    $state->set_closed(1);
     $state->{failure} = $failure // XPerl::Async::IO::_error('TLS', 'TLS connection closed');
     local $@;
     local ${^ERROR_OBJ};
@@ -490,7 +490,7 @@ async sub _observe_completion ($state, $source) {
     eval { await $source };
     # Only wake the pump. It retains the result until the input is fed to
     # the BIO or the completed output is accounted for.
-    _changed($state) unless $state->{closed};
+    _changed($state) unless $state->closed;
     return;
 }
 
@@ -534,9 +534,9 @@ sub _drive_once ($state, $operation = 'TLS transport', $transferred = 0) {
 }
 
 sub _completion_owner ($state) {
-    die _transport_error($state, 'TLS transport', 0) if $state->{closed};
+    die _transport_error($state, 'TLS transport', 0) if $state->closed;
     my $stream = $state->{completion_stream} //= _completion_stream($state);
-    if ($state->{closed}) {
+    if ($state->closed) {
         _close_completion($state);
         die _transport_error($state, 'TLS transport', 0);
     }
@@ -551,7 +551,7 @@ sub _start_input ($state, $length) {
     my $read = XPerl::Task::Backend::Libuv::read_task($stream, $length);
     $state->{completion_read} = $read;
     $state->{completion_read_size} = $length;
-    if ($state->{closed}) {
+    if ($state->closed) {
         _close_completion($state);
         die _transport_error($state, 'TLS transport', 0);
     }
@@ -565,7 +565,7 @@ sub _start_completion ($state) {
     my $write = XPerl::Task::Backend::Libuv::write_task($stream, $state->{out});
     $state->{completion_write} = $write;
     $state->{completion_size} = $size;
-    if ($state->{closed}) {
+    if ($state->closed) {
         _close_completion($state);
         die _transport_error($state, 'TLS transport', 0);
     }
@@ -574,7 +574,7 @@ sub _start_completion ($state) {
 }
 
 sub _drive_core ($state) {
-    return if $state->{closed};
+    return if $state->closed;
     XPerl::Async::IO::_check($state, 'TLS transport', 0, 1);
     # Each SSL call already drained its pending output before returning.
     my $stamp = $state->{generation};
@@ -610,7 +610,7 @@ sub _drive_core ($state) {
     # SSL calls and raw feeds update this count. A writer which made progress
     # need not probe input unless an application reader is active too.
     my $input = $state->{input};
-    if ((!$wrote || $state->{reader}) && !$state->{wire_eof} && $state->{rbio} && $input < _INPUT_LIMIT) {
+    if ((!$wrote || $state->reader) && !$state->{wire_eof} && $state->{rbio} && $input < _INPUT_LIMIT) {
         my $room = _INPUT_LIMIT - $input;
         my $read = $state->{completion_read};
         # A full plaintext record grows when TLS adds its framing. Leave room
@@ -641,7 +641,7 @@ sub _drive_core ($state) {
 }
 
 sub _start_pump ($state) {
-    return if $state->{closed};
+    return if $state->closed;
     my $pump = $state->{pump};
     return if $pump && !$pump->completed && !$pump->failed;
     $state->{pump} = _pump($state);
@@ -655,11 +655,11 @@ async sub _pump ($state) {
     my $finished = 0;
     defer {
         delete $state->{pump_wait};
-        _close($state) if !$finished && !$state->{closed} && _active($state);
+        _close($state) if !$finished && !$state->closed && _active($state);
     }
     my $ok = eval {
         my $turns = 0;
-        while (!$state->{closed} && _active($state)) {
+        while (!$state->closed && _active($state)) {
             if (_drive_once($state)) {
                 if (++$turns == _TURN_STEPS) {
                     cede;
@@ -691,15 +691,15 @@ async sub _pump ($state) {
         }
         1;
     };
-    _close($state, _caught()) if !$ok && !$state->{closed};
+    _close($state, _caught()) if !$ok && !$state->closed;
     $finished = 1;
     return;
 }
 
 sub _wait_change ($state, $stamp, $deadline, $operation, $transferred = 0) {
-    die _transport_error($state, $operation, $transferred) if $state->{closed};
+    die _transport_error($state, $operation, $transferred) if $state->closed;
     _checkpoint($state, $operation, $transferred);
-    die _transport_error($state, $operation, $transferred) if $state->{closed};
+    die _transport_error($state, $operation, $transferred) if $state->closed;
     return if $stamp != $state->{generation};
     my $future = XPerl::Task::_pending($deadline,
         XPerl::Async::IO::_timeout_error($operation, $transferred, 'TLS I/O timed out'));
@@ -713,7 +713,7 @@ sub _wait_change ($state, $stamp, $deadline, $operation, $transferred = 0) {
     my $ok = eval { await $future; 1 };
     # Progress can queue a wakeup before the pump discovers a failure.
     # Preserve that failure even when the earlier wakeup succeeded.
-    die _transport_error($state, $operation, $transferred) if $state->{closed};
+    die _transport_error($state, $operation, $transferred) if $state->closed;
     die ${^ERROR_OBJ} // $@ unless $ok;
 }
 
@@ -726,7 +726,7 @@ sub _wait_ssl ($state, $attempt, $stamp, $deadline, $operation, $transferred = 0
 }
 
 sub _flush ($state, $target, $deadline, $operation, $transferred = 0) {
-    die _transport_error($state, $operation, $transferred) if $state->{closed};
+    die _transport_error($state, $operation, $transferred) if $state->closed;
     while ($state->{sent} < $target) {
         my $stamp = $state->{generation};
         _drive_once($state, $operation, $transferred);
@@ -742,7 +742,7 @@ sub _access ($state, $direction, $deadline, $operation, $transferred = 0) {
         _drive_once($state, $operation, $transferred);
         _wait_change($state, $stamp, $deadline, $operation, $transferred);
     }
-    die _transport_error($state, $operation, $transferred) if $state->{closed};
+    die _transport_error($state, $operation, $transferred) if $state->closed;
     die XPerl::Async::IO::_error($operation, 'TLS session has ended', 0, $transferred) if $state->{ssl_ended};
 }
 
@@ -754,15 +754,17 @@ async sub _upgrade ($state, $options, $clock) {
         unless $state->{socket} && defined CORE::getpeername($state->{handle});
     die XPerl::Async::IO::_error('TLS handshake', 'A raw I/O operation is active')
         if XPerl::Async::IO::_active($state);
-    $state->{tls} = $state->{reader} = $state->{writer} = 1;
+    $state->set_tls(1);
+    $state->set_reader(1);
+    $state->set_writer(1);
     $state->{generation} = $state->{sent} = $state->{input} = 0;
     $state->{out} = '';
     $state->{waiters} = {};
     $state->{clocks}{'TLS handshake'} = $clock;
     my $ready = 0;
     defer {
-        delete $state->{reader};
-        delete $state->{writer};
+        $state->set_reader(undef);
+        $state->set_writer(undef);
         _abandon($state) unless $ready;
         _changed($state);
         delete $state->{clocks}{'TLS handshake'};
@@ -799,8 +801,8 @@ async sub _upgrade ($state, $options, $clock) {
 sub _claim ($self, $direction, $operation) {
     my $state = $self->{state};
     XPerl::Async::IO::_check($state, $operation, 0, 1);
-    die XPerl::Async::IO::_error($operation, "Another TLS $direction operation is active") if $state->{$direction};
-    $state->{$direction} = 1;
+    die XPerl::Async::IO::_error($operation, "Another TLS $direction operation is active") if $state->claim($direction);
+    $state->set_claim($direction, 1);
     _changed($state);
     return $state;
 }
@@ -817,7 +819,7 @@ async sub _read ($self, $length, $clock) {
     $state->{clocks}{'TLS read'} = $clock;
     my $done = 0;
     defer {
-        delete $state->{reader};
+        $state->set_reader(undef);
         delete $state->{clocks}{'TLS read'};
         _abandon($state) unless $done;
         _changed($state);
@@ -857,7 +859,7 @@ async sub _write ($self, $bytes, $clock, $all) {
     $state->{clocks}{'TLS write'} = $clock;
     my ($done, $written) = (0, 0);
     defer {
-        delete $state->{writer};
+        $state->set_writer(undef);
         delete $state->{clocks}{'TLS write'};
         _abandon($state) unless $done;
         _changed($state);
@@ -899,12 +901,13 @@ async sub _shutdown ($self, $clock) {
     my $state = $self->{state};
     XPerl::Async::IO::_check($state, 'TLS shutdown', 0, 1);
     die XPerl::Async::IO::_error('TLS shutdown', 'A TLS I/O operation is active')
-        if $state->{reader} || $state->{writer};
-    $state->{reader} = $state->{writer} = 1;
+        if $state->reader || $state->writer;
+    $state->set_reader(1);
+    $state->set_writer(1);
     $state->{clocks}{'TLS shutdown'} = $clock;
     defer {
-        delete $state->{reader};
-        delete $state->{writer};
+        $state->set_reader(undef);
+        $state->set_writer(undef);
         delete $state->{clocks}{'TLS shutdown'};
         _abandon($state);
     }
@@ -960,7 +963,7 @@ sub TIEHANDLE ($class, $state) {
 # never supplies input, so the library's separate record buffer stays empty.
 sub READ ($self, @) {
     my $state = $self->{state};
-    return 0 if !$state || $state->{wire_eof} || $state->{closed};
+    return 0 if !$state || $state->{wire_eof} || $state->closed;
     $! = Errno::EAGAIN();
     return undef;
 }
@@ -968,7 +971,7 @@ sub READ ($self, @) {
 # the library's private buffer, outside the driver's accounting.
 sub WRITE ($self, $bytes, $length, $offset = 0) {
     my $state = $self->{state};
-    if (!$state || $state->{closed}) { $! = Errno::EPIPE(); return undef }
+    if (!$state || $state->closed) { $! = Errno::EPIPE(); return undef }
     XPerl::Async::IO::TLS::_append_output($state, substr($bytes, $offset, $length));
     return $length;
 }
