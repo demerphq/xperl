@@ -176,8 +176,17 @@ unwound through the call, but it was reverted. It left the object with no
 references and its sv_clear() unfinished, so the object was never freed.
 With `PERL_DESTRUCT_LEVEL=2` that leaked scalars, and the leak report then
 failed an assertion because the shared string table was already gone. The
-generator exit tests hit it through a wrapper whose cleanup exits. A
-redo must leave the object for global destruction to free.
+generator exit tests hit it through a wrapper whose cleanup exits.
+
+The underlying problem was wider: exit() longjmps out of sv_clear() and
+sv_free2(), abandoning whatever they were part-way through freeing. Blead
+hid the resulting leak because the second DESTROY exited again and cut
+global destruction short. Now curse() calls the destructor inside a
+boundary that my_exit_jump() unwinds only as far as, and the exit waits
+until the outermost free in progress is complete (PL_sv_free_depth,
+which JMPENV restores when an exception lands). `POSIX::_exit` remains
+the way to leave at once. `t/op/destroy_exit.t` covers the cases,
+including a leak check at `PERL_DESTRUCT_LEVEL=2`.
 
 ## Current glob aliases and remaining overlaps
 
