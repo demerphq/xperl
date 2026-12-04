@@ -171,6 +171,23 @@ subtest 'unbuffered descriptors and rejected transforms' => sub {
         'regular files are rejected even with O_NONBLOCK');
 };
 
+subtest 'a checked descriptor is checked again after it changes' => sub {
+    require POSIX;
+    my ($reader, $writer) = pipes();
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ, 'the pipe qualifies');
+    IO::Handle::blocking($reader, 1);
+    is(XS::APItest::perlio_nbio_capabilities($reader), 0,
+        'a blocking mode is noticed after a check');
+    IO::Handle::blocking($reader, 0);
+    is(XS::APItest::perlio_nbio_capabilities($reader), READ, 'nonblocking again');
+
+    open(my $file, '+>', undef) or die "temporary file: $!";
+    IO::Handle::blocking($file, 0);
+    defined POSIX::dup2(fileno($file), fileno($reader)) or die "dup2: $!";
+    is(XS::APItest::perlio_nbio_capabilities($reader), 0,
+        'a regular file put in place of the pipe is rejected');
+};
+
 subtest 'capability registration is explicit and replaceable' => sub {
     my ($reader, $writer) = pipes();
     XS::APItest::perlio_nbio_passthrough($reader);
