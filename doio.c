@@ -227,9 +227,10 @@ Perl_PerlLIO_dup2_cloexec(pTHX_ int oldfd, int newfd)
      * to extend it, so for the time being this just isn't available on
      * PERL_IMPLICIT_SYS builds.
      */
+    /* Count the replaced descriptor, as PerlLIO_dup2 does. */
     DO_ONEOPEN_EXPERIMENTING_CLOEXEC(
         PL_strategy_dup2,
-        dup3(oldfd, newfd, O_CLOEXEC),
+        (PL_fd_generation++, dup3(oldfd, newfd, O_CLOEXEC)),
         PerlLIO_dup2(oldfd, newfd));
 #else
     DO_ONEOPEN_THEN_CLOEXEC(PerlLIO_dup2(oldfd, newfd));
