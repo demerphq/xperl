@@ -2672,7 +2672,12 @@ _new_state(SV *fields)
     sv_bless(ref, worker_stash(aTHX_ WS_STASH_STATE));
     PUSHs(ref);
 
-MODULE = XPerl::Async::IO::Worker    PACKAGE = XPerl::Async::IO::HandleState
+MODULE = XPerl::Async::IO::Worker    PACKAGE = XPerl::Async::IO::Worker::HandleState
+
+# XPerl::Async::IO aliases these into XPerl::Async::IO::HandleState when its
+# states use this structure. Defining them there directly would let a late
+# load, for another service, replace the accessors of plain hash states.
+
 
 SV *
 closed(SV *self)
