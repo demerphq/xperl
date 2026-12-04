@@ -946,6 +946,13 @@ any control transfer beyond exiting the method.  The exception will be
 reported to C<STDERR> as a warning, marked "(in cleanup)", and Perl will
 continue with whatever it was doing before.
 
+If your C<DESTROY> method calls C<exit>, the method stops there, but the
+program does not exit until Perl has finished freeing whatever was being
+freed when it called the method. Other destructors that this triggers
+still run, each once. Code after the statement that freed the object
+does not run, and C<END> blocks run as for any other C<exit>. Use
+L<C<POSIX::_exit>|POSIX/C<_exit>> to leave at once.
+
 Because C<DESTROY> methods can be called at any time, you should localize
 any global status variables that might be set by anything you do in
 your C<DESTROY> method.  If you are in doubt about a particular status
