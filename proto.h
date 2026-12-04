@@ -11620,6 +11620,16 @@ Perl_task_data(pTHX_ HV *hv)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV struct xperl_sched_data *
+Perl_task_scheduler_data(pTHX_ HV *hv)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_TASK_SCHEDULER_DATA    \
+    STMT_START { Perl_assert_aTHX; assert(hv);         \
+                 assert(SvTYPE(hv) == SVt_PVHV);       \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV OP *
 Perl_tied_method(pTHX_ SV *methname, SV **mark, SV * const sv, const MAGIC * const mg, const U32 flags, U32 argc, ...)
         Perl_attribute_nonnull_aTHX

@@ -121,6 +121,20 @@
 #   undef SAVE_REVSV_HASH
 #   undef SAVEt_REVSV
 #   undef SAVEt_SIGLOCAL
+#   undef SC
+#   undef SC_ARRAY
+#   undef SC_DEFINED
+#   undef SC_DELETE
+#   undef SC_EXISTS
+#   undef SC_GET
+#   undef SC_IV
+#   undef SC_LVALUE
+#   undef SC_MAP
+#   undef SC_SET_IV
+#   undef SC_SLOT_LIST
+#   undef SC_STORE
+#   undef SC_TRUE
+#   undef SD_GET
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
@@ -130,6 +144,7 @@
 #   undef SvVMAGICAL_on
 #   undef TASK_CLEAR_HELD_FIELD
 #   undef TASK_DATA_FIND
+#   undef TASK_SCHED_FIND
 #   undef TC_ARRAY
 #   undef TC_DEFINED
 #   undef TC_DELETE
@@ -2207,6 +2222,7 @@
 #   define sv_magicext_mglob(a)                 Perl_sv_magicext_mglob(aTHX_ a)
 #   define sv_only_taint_gmagic                 Perl_sv_only_taint_gmagic
 #   define task_data(a)                         Perl_task_data(aTHX_ a)
+#   define task_scheduler_data(a)               Perl_task_scheduler_data(aTHX_ a)
 #   define utf16_to_utf8_base(a,b,c,d,e,f)      Perl_utf16_to_utf8_base(aTHX_ a,b,c,d,e,f)
 #   define utf8_to_utf16_base(a,b,c,d,e,f)      Perl_utf8_to_utf16_base(aTHX_ a,b,c,d,e,f)
 #   define validate_proto(a,b,c,d)              Perl_validate_proto(aTHX_ a,b,c,d)

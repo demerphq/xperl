@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 236aeb3e1b2bd2af3453a409018d0ba185f0f55a9c7ba07f3e23307af875c87b */
+/* Language-scoped rendered data SHA-256: a1e582371f2a80cd271bb9c52e6f68a165d63d97b6971b34163f71e39af4bcfc */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -2140,6 +2140,7 @@ static const char perl_diag_template_text_2ce771f1[] = "Non-string passed as bit
 static const char perl_diag_template_text_19096ec2[] = "Not a %1$s reference";
 static const char perl_diag_template_text_019ed70a[] = "Not a GLOB reference";
 static const char perl_diag_template_text_eb6443d1[] = "Not a reference given to mod2fname";
+static const char perl_diag_template_text_935bff3e[] = "Not a scheduler record";
 static const char perl_diag_template_text_8cf2c73a[] = "Not a subroutine reference";
 static const char perl_diag_template_text_5b7e0547[] = "Not a task record";
 static const char perl_diag_template_text_ff7dc26e[] = "Not an %1$s reference";
@@ -5489,6 +5490,7 @@ enum {
     perl_diag_template_start_en_2891,
     perl_diag_template_start_en_2892,
     perl_diag_template_start_en_2893,
+    perl_diag_template_start_en_2894,
     perl_diag_template_end_en,
 };
 
@@ -7501,6 +7503,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_io_handle_state_number,                                               UINT64_C(         0), perl_diag_template_text_0cfecf75,  0,   0 },
     { perl_diag_error_async_task_record_number,                                                   UINT64_C(         0), perl_diag_template_text_5b7e0547,  0,   0 },
     { perl_diag_error_iterator_generator_cleanup_unsupported_number,                              UINT64_C(         0), perl_diag_template_text_a17cae1e,  0,   0 },
+    { perl_diag_error_async_scheduler_record_number,                                              UINT64_C(         0), perl_diag_template_text_935bff3e,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9193,6 +9196,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2891, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2892, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2893, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2894, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18062,6 +18066,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2893 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2894 = {
+    2894, "ERROR_ASYNC_SCHEDULER_RECORD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18626,6 +18635,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
     &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
     &perl_diagpack_schema_2891, &perl_diagpack_schema_2892, &perl_diagpack_schema_2893,
+    &perl_diagpack_schema_2894,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

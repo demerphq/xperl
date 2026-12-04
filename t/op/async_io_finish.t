@@ -92,7 +92,7 @@ for my $operation ('finish', 'close') {
                 ? 'ERROR_ASYNC_IO_TIMEOUT' : 'ERROR_ASYNC_TASK_CANCELLED'),
                 "$operation/$ending: the expected failure is delivered");
             ok(defined fileno($writer), "$operation/$ending: the handle remains open");
-            is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0,
+            is(scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}, 0,
                 "$operation/$ending: readiness registration is released");
             $ok = eval { await XPerl::Async::IO->write_bytes($writer, 'x', 0); 1 };
             ok(!$ok && XPerl::Async::IO::_details(${^ERROR_OBJ})->{errno} == EBUSY,

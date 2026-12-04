@@ -1804,8 +1804,10 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
      * return to Perl on interruption instead. No callbacks run here. */
     scheduler = get_sv("XPerl::Task::SCHEDULER", 0);
     if (scheduler && SvROK(scheduler) && SvTYPE(SvRV(scheduler)) == SVt_PVHV) {
-        SV **current = hv_fetchs(MUTABLE_HV(SvRV(scheduler)), "epoch", 0);
-        changed = !current || !SvIOK(*current) || SvUV(*current) != epoch;
+        const struct xperl_sched_data * const data
+            = Perl_task_scheduler_data(aTHX_ MUTABLE_HV(SvRV(scheduler)));
+        SV * const current = data ? SD_GET(data, epoch) : NULL;
+        changed = !current || !SvIOK(current) || SvUV(current) != epoch;
     }
     sigfillset(&blocked);
     mask_error = pthread_sigmask(SIG_BLOCK, &blocked, &previous);

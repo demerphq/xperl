@@ -41,7 +41,7 @@ PERL
     my $root = async sub () {
         my $read = XPerl::Async::IO->read($reader, 3);
         await XPerl::Task->delay(0);
-        isa_ok($XPerl::Task::SCHEDULER->{backend}, 'XPerl::Task::Backend::Libuv');
+        isa_ok(XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER), 'XPerl::Task::Backend::Libuv');
         await XPerl::Async::IO->write_all($writer, 'abc');
         return await $read;
     };
@@ -214,7 +214,7 @@ SKIP: {
         my @reads = map { XPerl::Async::IO->read($_, 1) } @readers;
         await XPerl::Task->delay(0);
         is(scalar(grep { $_->failed } @reads), 0, 'public watches are not limited by the stream experiment');
-        is(scalar(keys %{$XPerl::Task::SCHEDULER->{io}}), scalar(@reads), 'all public reads retain their watches');
+        is(scalar(keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}), scalar(@reads), 'all public reads retain their watches');
         return 1;
     };
     ok(run($root->()), 'root completion cancels a large batch of public reads');
@@ -348,7 +348,7 @@ my $root = async sub () {
     XPerl::Task::_io_wait($r, 1, undef, 'closed', undef);
     XPerl::Async::IO::UV::_pump(0);
     ualarm(100000);
-    XPerl::Async::IO::UV::_wait_events(5, $XPerl::Task::SCHEDULER->{epoch}, XPerl::Task::_now() - 1);
+    XPerl::Async::IO::UV::_wait_events(5, XPerl::Task::_sched_get_epoch($XPerl::Task::SCHEDULER), XPerl::Task::_now() - 1);
     ualarm(0);
     return !$rescued;
 };
@@ -365,7 +365,7 @@ pipe(my $r, my $w) or die $!;
 my $root = async sub () {
     my $read = XPerl::Async::IO->read($r, 1);
     await XPerl::Task->delay(0);
-    my $fallback = $XPerl::Task::SCHEDULER->{backend}->isa('XPerl::Task::Backend::Poll');
+    my $fallback = XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER)->isa('XPerl::Task::Backend::Poll');
     $read->cancel;
     return $fallback;
 };

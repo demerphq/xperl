@@ -373,7 +373,7 @@ no warnings qw(experimental::builtin redefine);
         'partial preparation failure releases due, future and probe registrations');
     is($backend->{waits}, 1, 'cleanup does not pump a partially withdrawn batch');
     is($backend->{closed}, 1, 'partial preparation failure closes the facade once');
-    my $later = async sub () { return !keys %{$XPerl::Task::SCHEDULER->{io}} };
+    my $later = async sub () { return !keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)} };
     ok(run($later->()), 'a new run starts without the prior fatal backend error');
 }
 
@@ -400,8 +400,8 @@ no warnings qw(experimental::builtin redefine);
             my $ok = eval { await $task; 1 };
             push @errors, $ok ? undef : $@;
         }
-        return [@errors, await $last, scalar(keys %{$XPerl::Task::SCHEDULER->{io}}),
-            scalar(keys %{$XPerl::Task::SCHEDULER->{timers}})];
+        return [@errors, await $last, scalar(keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}),
+            scalar(keys %{XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)})];
     };
     my $results = run($root->());
     ok($results->[0] == $retirement, 'retirement failure reaches a waiter on a successful request');
@@ -429,7 +429,11 @@ no warnings qw(experimental::builtin redefine);
     my $release = \&CompletionBackend::release;
     local *CompletionBackend::release = sub (@args) { ++$releases; $release->(@args) };
     local *CompletionBackend::prepare_expiry = sub ($self, $tokens) {
-        my $sizes = sub { join(',', map { scalar keys %{$XPerl::Task::SCHEDULER->{$_}} } qw(tasks io timers)) };
+        my $sizes = sub {
+            my $scheduler = $XPerl::Task::SCHEDULER;
+            join(',', map { scalar keys %$_ } XPerl::Task::_sched_get_tasks($scheduler),
+                XPerl::Task::_sched_get_io($scheduler), XPerl::Task::_sched_get_timers($scheduler));
+        };
         my $before = join(',', $watches, $submits, $releases, $waits, $sizes->());
         my $ok = eval { XPerl::Task::_io_probe($fh, XPerl::Task::_READ); 1 };
         $blocked = !$ok && $@ =~ /during deadline preparation/;
@@ -682,8 +686,8 @@ SKIP: {
         # Cancelling a timer retires its task and timer registrations.
         my $id = builtin::refaddr($future[3]);
         $future[3]->cancel;
-        ok($future[3]->failed && !exists $XPerl::Task::SCHEDULER->{tasks}{$id}
-            && !exists $XPerl::Task::SCHEDULER->{timers}{$id},
+        ok($future[3]->failed && !exists XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER)->{$id}
+            && !exists XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)->{$id},
             'cancelling a timer retires its registrations');
 
         my $created;
