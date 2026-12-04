@@ -14,7 +14,7 @@ For a brief summary of how this fork differs from mainline Perl, see
 The principal differences include:
 
   * experimental generators with cooperative resumable execution;
-  * experimental classes, roles, and the `implements` keyword;
+  * experimental classes, roles, and the `does` keyword;
   * class-object support in Data::Dumper;
   * bundled Cpanel::JSON::XS and Tensor-XS distributions.
 

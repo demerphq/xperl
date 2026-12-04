@@ -361,7 +361,7 @@ Perl_sv_does_sv(pTHX_ SV *sv, SV *namesv, U32 flags)
 
     /* A class remains a DOES match for its ordinary inheritance
      * relationships, including UNIVERSAL, even when it supplies the
-     * class-system implements() hook for role composition. */
+     * class-system does() hook for role composition. */
     if (sv_derived_from_sv(sv, namesv, 0)) {
         HV *target_stash = gv_stashsv(namesv, 0);
         if (!target_stash || !HvSTASH_IS_ROLE(target_stash)) {
@@ -371,7 +371,7 @@ Perl_sv_does_sv(pTHX_ SV *sv, SV *namesv, U32 flags)
     }
 
     /* A class-system class or any other package may provide the new nominal
-     * implements() hook.  Let it define the relationship, while retaining
+     * does() hook.  Let it define the relationship, while retaining
      * the historical DOES() fallback for invocants without that hook. */
     {
         HV *objstash = NULL;
@@ -381,17 +381,17 @@ Perl_sv_does_sv(pTHX_ SV *sv, SV *namesv, U32 flags)
             objstash = gv_stashsv(sv, 0);
 
         if (objstash) {
-            SV *implname = newSVpvs("implements");
-            sv_2mortal(implname);
-            GV *implgv = gv_fetchmethod_sv_flags(objstash, implname, 0);
+            SV *does_name = newSVpvs("does");
+            sv_2mortal(does_name);
+            GV *does_gv = gv_fetchmethod_sv_flags(objstash, does_name, 0);
 
-            if (implgv && isGV(implgv) && GvCV(implgv)) {
+            if (does_gv && isGV(does_gv) && GvCV(does_gv)) {
                 PUSHMARK(SP);
                 EXTEND(SP, 2);
                 PUSHs(sv);
                 PUSHs(namesv);
                 PUTBACK;
-                call_sv((SV *)GvCV(implgv), G_SCALAR);
+                call_sv((SV *)GvCV(does_gv), G_SCALAR);
                 SPAGAIN;
 
                 does_it = SvTRUE_NN(POPs);
@@ -449,19 +449,19 @@ Perl_sv_does_pvn(pTHX_ SV *sv, const char *const name, const STRLEN len, U32 fla
 }
 
 /*
-=for apidoc sv_implements_role_sv
+=for apidoc sv_does_role_sv
 
 Nominal role composition check.  Returns TRUE if C<sv> (an object instance
-or class name) declared C<:implements(namesv)>, directly or transitively
+or class name) declared C<:does(namesv)>, directly or transitively
 through another composed role.
 
 =cut
 */
 
 bool
-Perl_sv_implements_role_sv(pTHX_ SV *sv, SV *namesv)
+Perl_sv_does_role_sv(pTHX_ SV *sv, SV *namesv)
 {
-    PERL_ARGS_ASSERT_SV_IMPLEMENTS_ROLE_SV;
+    PERL_ARGS_ASSERT_SV_DOES_ROLE_SV;
 
     HV *objstash = NULL;
 

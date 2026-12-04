@@ -826,34 +826,34 @@ XS(XS_builtin_load_module)
     XSRETURN(1);
 }
 
-XS(XS_builtin_package_implements);
+XS(XS_builtin_package_does);
 XS(XS_builtin_class_object_to_hash);
 XS(XS_builtin_class_object_from_hash);
 
 /*
 =for apidoc_section $SV
-=for apidoc builtin_package_implements
+=for apidoc builtin_package_does
 
-Returns TRUE if a package or object implements the specified role without
+Returns TRUE if a package or object has composed the specified role, without
 dispatching an overridable method.
 
 =cut
 */
 bool
-Perl_builtin_package_implements(pTHX_ SV *package_or_object, SV *role)
+Perl_builtin_package_does(pTHX_ SV *package_or_object, SV *role)
 {
-    PERL_ARGS_ASSERT_BUILTIN_PACKAGE_IMPLEMENTS;
-    return sv_implements_role_sv(package_or_object, role);
+    PERL_ARGS_ASSERT_BUILTIN_PACKAGE_DOES;
+    return sv_does_role_sv(package_or_object, role);
 }
 
-XS(XS_builtin_package_implements)
+XS(XS_builtin_package_does)
 {
     dXSARGS;
 
     if (items != 2)
         croak_xs_usage(cv, "package-or-object, role");
 
-    if (builtin_package_implements(ST(0), ST(1)))
+    if (builtin_package_does(ST(0), ST(1)))
         XSRETURN_YES;
 
     XSRETURN_NO;
@@ -1074,7 +1074,7 @@ static const struct BuiltinFuncDescriptor builtins[] = {
 
     { "load_module", NO_BUNDLE, true, &XS_builtin_load_module, &ck_builtin_func1, 0 },
 
-    { "package_implements", NO_BUNDLE, true, &XS_builtin_package_implements, NULL, 0 },
+    { "package_does", NO_BUNDLE, true, &XS_builtin_package_does, NULL, 0 },
     { "is_class_object", NO_BUNDLE, true, &XS_builtin_is_class_object, NULL, 0 },
     { "class_object_to_hash", NO_BUNDLE, true, &XS_builtin_class_object_to_hash, NULL, 0 },
     { "class_object_from_hash", NO_BUNDLE, true, &XS_builtin_class_object_from_hash, NULL, 0 },

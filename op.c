@@ -17797,9 +17797,9 @@ Perl_ck_isa(pTHX_ OP *o)
 }
 
 OP *
-Perl_ck_implements(pTHX_ OP *o)
+Perl_ck_does(pTHX_ OP *o)
 {
-    PERL_ARGS_ASSERT_CK_IMPLEMENTS;
+    PERL_ARGS_ASSERT_CK_DOES;
 
     OP *const roleop = cBINOPo->op_last;
     if(roleop->op_type == OP_CONST && roleop->op_private & OPpCONST_BARE)

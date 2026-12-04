@@ -563,7 +563,7 @@ EXTCONST char* const PL_op_name[] INIT({
 	"lvavref",
 	"anonconst",
 	"isa",
-	"implements",
+	"does",
 	"cmpchain_and",
 	"cmpchain_dup",
 	"entertrycatch",
@@ -1474,7 +1474,7 @@ INIT({
 	Perl_pp_lvavref,
 	Perl_pp_anonconst,
 	Perl_pp_isa,
-	Perl_pp_implements,
+	Perl_pp_does,
 	Perl_pp_cmpchain_and,
 	Perl_pp_cmpchain_dup,
 	Perl_pp_entertrycatch,
@@ -1927,7 +1927,7 @@ INIT({
 	Perl_ck_null,		/* lvavref */
 	Perl_ck_null,		/* anonconst */
 	Perl_ck_isa,		/* isa */
-	Perl_ck_implements,	/* implements */
+	Perl_ck_does,		/* does */
 	Perl_ck_null,		/* cmpchain_and */
 	Perl_ck_null,		/* cmpchain_dup */
 	Perl_ck_trycatch,	/* entertrycatch */
@@ -2398,7 +2398,7 @@ EXTCONST U32 PL_opargs[] INIT({
 	0x00000b40,	/* lvavref */
 	0x00000144,	/* anonconst */
 	0x00000204,	/* isa */
-	0x00001204,	/* implements */
+	0x00001204,	/* does */
 	0x00000300,	/* cmpchain_and */
 	0x00000100,	/* cmpchain_dup */
 	0x00000300,	/* entertrycatch */
@@ -3206,7 +3206,7 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
       17, /* lvavref */
        0, /* anonconst */
       13, /* isa */
-      13, /* implements */
+      13, /* does */
        0, /* cmpchain_and */
        0, /* cmpchain_dup */
        0, /* entertrycatch */
@@ -3260,7 +3260,7 @@ EXTCONST U16  PL_op_private_bitdefs[] INIT( {
     0x0bfe, 0x0694, 0x1df0, 0x6a2c, 0x63e8, 0x4cc5, /* const */
     0x473c, 0x5379, /* gvsv */
     0x1c55, /* gv */
-    0x0067, /* gelem, lt, i_lt, gt, i_gt, le, i_le, ge, i_ge, eq, i_eq, ne, i_ne, equ, i_equ, neu, i_neu, ncmp, i_ncmp, slt, sgt, sle, sge, seq, sne, sequ, sneu, scmp, smartmatch, lslice, xor, isa, implements */
+    0x0067, /* gelem, lt, i_lt, gt, i_gt, le, i_le, ge, i_ge, eq, i_eq, ne, i_ne, equ, i_equ, neu, i_neu, ncmp, i_ncmp, slt, sgt, sle, sge, seq, sne, sequ, sneu, scmp, smartmatch, lslice, xor, isa, does */
     0x473c, 0x68d8, 0x0977, /* padsv */
     0x473c, 0x68d8, 0x0003, /* padsv_store, lvavref */
     0x473c, 0x68d8, 0x08b4, 0x482c, 0x66a9, /* padav */
@@ -3769,7 +3769,7 @@ EXTCONST U8 PL_op_private_valid[] INIT( {
     /* LVAVREF    */ (OPpARG1_MASK|OPpPAD_STATE|OPpLVAL_INTRO),
     /* ANONCONST  */ (OPpARG1_MASK),
     /* ISA        */ (OPpARG2_MASK),
-    /* IMPLEMENTS */ (OPpARG2_MASK),
+    /* DOES       */ (OPpARG2_MASK),
     /* CMPCHAIN_AND */ (OPpARG1_MASK),
     /* CMPCHAIN_DUP */ (OPpARG1_MASK),
     /* ENTERTRYCATCH */ (OPpARG1_MASK),

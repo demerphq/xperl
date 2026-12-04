@@ -506,7 +506,7 @@ $META = {
     "i_predec",
     "i_preinc",
     "i_subtract",
-    "implements",
+    "does",
     "is_bool",
     "is_weak",
     "isa",
@@ -801,6 +801,7 @@ $META = {
     "dispatchfail",
     "divide",
     "do_block",
+    "does",
     "dofile",
     "dor",
     "dorassign",
@@ -928,7 +929,6 @@ $META = {
     "i_predec",
     "i_preinc",
     "i_subtract",
-    "implements",
     "index",
     "initfield",
     "int",
@@ -1252,6 +1252,7 @@ $META = {
     "dispatchcoerce",
     "dispatchfail",
     "divide",
+    "does",
     "dofile",
     "dor",
     "dorassign",
@@ -1379,7 +1380,6 @@ $META = {
     "i_predec",
     "i_preinc",
     "i_subtract",
-    "implements",
     "index",
     "initfield",
     "int",
@@ -39170,6 +39170,57 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Object::Composition"
         },
+        "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" => {
+          "number" => 1217,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT",
+          "macro" => "PERL_THROW_ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT",
+          "source_files" => [
+            "class.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:object_role_field"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "أحرف غير متوقعة أثناء تحليل السمة :does: %{arg1}",
+              "cy" => "Nodau annisgwyl wrth ddosrannu'r priodoledd :does: %{arg1}",
+              "de" => "Unerwartete Zeichen beim Parsen des Attributs :does: %{arg1}",
+              "en" => "Unexpected characters while parsing :does attribute: %{arg1}",
+              "es" => "Caracteres inesperados al analizar el atributo :does: %{arg1}",
+              "fa" => "هنگام تجزیهٔ ویژگی :does، نویسه\N{ZERO WIDTH NON-JOINER}های غیرمنتظره\N{ZERO WIDTH NON-JOINER}ای دیده شد: %{arg1}",
+              "fi" => "Odottamattomia merkkejä jäsennettäessä :does-attribuuttia: %{arg1}",
+              "fr" => "Caractères inattendus lors de l'analyse de l'attribut :does : %{arg1}",
+              "he" => "תווים בלתי צפויים בעת ניתוח התכונה :does: %{arg1}",
+              "hu" => "Váratlan karakterek a :does attribútum elemzésekor: %{arg1}",
+              "is" => "Óvæntir stafir við þáttun :does-eiginleika: %{arg1}",
+              "it" => "Caratteri inattesi durante l'analisi dell'attributo :does: %{arg1}",
+              "nl" => "Onverwachte tekens bij verwerken van attribuut :does: %{arg1}",
+              "pl" => "Nieoczekiwane znaki podczas analizowania atrybutu :does: %{arg1}",
+              "pt" => "Caracteres inesperados ao analisar o atributo :does: %{arg1}",
+              "ru" => "Неожиданные символы при разборе атрибута :does: %{arg1}",
+              "sr" => "Неочекивани знакови при рашчлањивању атрибута :does: %{arg1}",
+              "tlh" => ":does attribute chovtaHvIS cha'logh mu' tu'lu': %{arg1}",
+              "tr" => ":does niteliği ayrıştırılırken beklenmeyen karakterler: %{arg1}",
+              "uk" => "Неочікувані символи під час розбору атрибута :does: %{arg1}",
+              "zh" => "解析 :does 属性时遇到意外字符：%{arg1}"
+            },
+            "args" => [
+              {
+                "name" => "arg1",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Composition"
+        },
         "ERROR_OBJECT_COMPOSITION_FAILED" => {
           "number" => 2483,
           "severity" => "FATAL_ERROR",
@@ -39303,57 +39354,6 @@ $CONF = {
                 "type" => "ptr"
               }
             ]
-          },
-          "class" => "XPerl::Diagnostic::Error::Object::Composition"
-        },
-        "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" => {
-          "number" => 1217,
-          "severity" => "FATAL_ERROR",
-          "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT",
-          "macro" => "PERL_THROW_ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT",
-          "source_files" => [
-            "class.c"
-          ],
-          "tags" => [
-            "condition:invalid_syntax_value_state",
-            "subject:object_role_field"
-          ],
-          "message" => {
-            "templates" => {
-              "ar" => "أحرف غير متوقعة أثناء تحليل السمة :implements: %{arg1}",
-              "cy" => "Nodau annisgwyl wrth ddosrannu'r priodoledd :implements: %{arg1}",
-              "de" => "Unerwartete Zeichen beim Parsen des Attributs :implements: %{arg1}",
-              "en" => "Unexpected characters while parsing :implements attribute: %{arg1}",
-              "es" => "Caracteres inesperados al analizar el atributo :implements: %{arg1}",
-              "fa" => "هنگام تجزیهٔ ویژگی :implements، نویسه\N{ZERO WIDTH NON-JOINER}های غیرمنتظره\N{ZERO WIDTH NON-JOINER}ای دیده شد: %{arg1}",
-              "fi" => "Odottamattomia merkkejä jäsennettäessä :implements-attribuuttia: %{arg1}",
-              "fr" => "Caractères inattendus lors de l'analyse de l'attribut :implements : %{arg1}",
-              "he" => "תווים בלתי צפויים בעת ניתוח התכונה :implements: %{arg1}",
-              "hu" => "Váratlan karakterek a :implements attribútum elemzésekor: %{arg1}",
-              "is" => "Óvæntir stafir við þáttun :implements-eiginleika: %{arg1}",
-              "it" => "Caratteri inattesi durante l'analisi dell'attributo :implements: %{arg1}",
-              "nl" => "Onverwachte tekens bij verwerken van attribuut :implements: %{arg1}",
-              "pl" => "Nieoczekiwane znaki podczas analizowania atrybutu :implements: %{arg1}",
-              "pt" => "Caracteres inesperados ao analisar o atributo :implements: %{arg1}",
-              "ru" => "Неожиданные символы при разборе атрибута :implements: %{arg1}",
-              "sr" => "Неочекивани знакови при рашчлањивању атрибута :implements: %{arg1}",
-              "tlh" => ":implements attribute chovtaHvIS cha'logh mu' tu'lu': %{arg1}",
-              "tr" => ":implements niteliği ayrıştırılırken beklenmeyen karakterler: %{arg1}",
-              "uk" => "Неочікувані символи під час розбору атрибута :implements: %{arg1}",
-              "zh" => "解析 :implements 属性时遇到意外字符：%{arg1}"
-            },
-            "args" => [
-              {
-                "name" => "arg1",
-                "type" => "text",
-                "format_str" => "s"
-              }
-            ]
-          },
-          "counts_as_error" => 1,
-          "emit" => {
-            "api" => "CROAK"
           },
           "class" => "XPerl::Diagnostic::Error::Object::Composition"
         },
@@ -40263,27 +40263,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "ar" => "تتطلب سمة :implements دورًا، لكن %{role} ليس دورًا",
-              "cy" => "Mae'r briodoledd :implements yn gofyn am rôl ond nid yw %{role} yn rôl",
-              "de" => "Das Attribut :implements erfordert eine Rolle; %{role} ist keine",
-              "en" => ":implements attribute requires a role but %{role} is not one",
-              "es" => "El atributo :implements requiere un rol, pero %{role} no lo es",
-              "fa" => "ویژگی :implements به یک نقش نیاز دارد، اما %{role} نقش نیست",
-              "fi" => ":implements-attribuutti edellyttää roolia, mutta %{role} ei ole rooli",
-              "fr" => "L'attribut :implements nécessite un rôle, mais %{role} n'en est pas un",
-              "he" => "התכונה :implements דורשת תפקיד, אך %{role} אינו תפקיד",
-              "hu" => "A :implements attribútum szerepet követel meg, de %{role} nem szerep",
-              "is" => ":implements-eigindið krefst hlutverks, en %{role} er ekki hlutverk",
-              "it" => "L'attributo :implements richiede un ruolo, ma %{role} non lo è",
-              "nl" => "Attribuut :implements vereist een rol, maar %{role} is geen rol",
-              "pl" => "Atrybut :implements wymaga roli, ale %{role} nią nie jest",
-              "pt" => "O atributo :implements exige um papel, mas %{role} não é um papel",
-              "ru" => "Атрибут :implements требует роль, но %{role} ролью не является",
-              "sr" => "Атрибут :implements захтева улогу, али %{role} није улога",
-              "tlh" => ":implements attribute vaj role Dapo'lu' net poQ, 'ach %{role} role 'oHbe'.",
-              "tr" => ":implements niteliği bir rol gerektiriyor, ancak %{role} bir rol değil",
-              "uk" => "Атрибут :implements вимагає ролі, але %{role} не є роллю",
-              "zh" => ":implements 属性要求提供一个角色，但 %{role} 不是角色"
+              "ar" => "تتطلب سمة :does دورًا، لكن %{role} ليس دورًا",
+              "cy" => "Mae'r briodoledd :does yn gofyn am rôl ond nid yw %{role} yn rôl",
+              "de" => "Das Attribut :does erfordert eine Rolle; %{role} ist keine",
+              "en" => ":does attribute requires a role but %{role} is not one",
+              "es" => "El atributo :does requiere un rol, pero %{role} no lo es",
+              "fa" => "ویژگی :does به یک نقش نیاز دارد، اما %{role} نقش نیست",
+              "fi" => ":does-attribuutti edellyttää roolia, mutta %{role} ei ole rooli",
+              "fr" => "L'attribut :does nécessite un rôle, mais %{role} n'en est pas un",
+              "he" => "התכונה :does דורשת תפקיד, אך %{role} אינו תפקיד",
+              "hu" => "A :does attribútum szerepet követel meg, de %{role} nem szerep",
+              "is" => ":does-eigindið krefst hlutverks, en %{role} er ekki hlutverk",
+              "it" => "L'attributo :does richiede un ruolo, ma %{role} non lo è",
+              "nl" => "Attribuut :does vereist een rol, maar %{role} is geen rol",
+              "pl" => "Atrybut :does wymaga roli, ale %{role} nią nie jest",
+              "pt" => "O atributo :does exige um papel, mas %{role} não é um papel",
+              "ru" => "Атрибут :does требует роль, но %{role} ролью не является",
+              "sr" => "Атрибут :does захтева улогу, али %{role} није улога",
+              "tlh" => ":does attribute vaj role Dapo'lu' net poQ, 'ach %{role} role 'oHbe'.",
+              "tr" => ":does niteliği bir rol gerektiriyor, ancak %{role} bir rol değil",
+              "uk" => "Атрибут :does вимагає ролі, але %{role} не є роллю",
+              "zh" => ":does 属性要求提供一个角色，但 %{role} 不是角色"
             },
             "args" => [
               {
@@ -105656,7 +105656,7 @@ $CONF = {
                 "i_lt",
                 "i_ne",
                 "i_neu",
-                "implements",
+                "does",
                 "isa",
                 "le",
                 "lt",
@@ -119908,16 +119908,16 @@ $CONF = {
       {
         "code" => "PERLDIAG_1055",
         "headings" => [
-          "Unexpected characters while parsing :implements attribute: %s\n\n"
+          "Unexpected characters while parsing :does attribute: %s\n\n"
         ],
-        "text" => "(F) A C<:implements> attribute must contain a comma-separated list of role names.\n\n"
+        "text" => "(F) A C<:does> attribute must contain a comma-separated list of role names.\n\n"
       },
       {
         "code" => "PERLDIAG_1056",
         "headings" => [
-          ":implements attribute requires a role but \"%s\" is not one\n\n"
+          ":does attribute requires a role but \"%s\" is not one\n\n"
         ],
-        "text" => "(F) A C<:implements> attribute named something that is not a declared role.\n\n"
+        "text" => "(F) A C<:does> attribute named something that is not a declared role.\n\n"
       },
       {
         "code" => "PERLDIAG_1057",

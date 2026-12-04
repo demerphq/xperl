@@ -1077,7 +1077,7 @@ dp	|OP *	|build_method_invocation_arguments			\
 Rdp	|OP *	|build_range	|I32 flags				\
 				|NN OP *lhs				\
 				|NN OP *rhs
-Adp	|bool	|builtin_package_implements				\
+Adp	|bool	|builtin_package_does					\
 				|NN SV *package_or_object		\
 				|NN SV *role
 EXp	|const char *|byte_dump_string_ 				\
@@ -4089,6 +4089,8 @@ ARdp	|bool	|sv_does_pvn	|NN SV *sv				\
 				|NN const char * const name		\
 				|const STRLEN len			\
 				|U32 flags
+ARdp	|bool	|sv_does_role_sv|NN SV *sv				\
+				|NN SV *namesv
 ARdp	|bool	|sv_does_sv	|NN SV *sv				\
 				|NN SV *namesv				\
 				|U32 flags
@@ -4118,9 +4120,6 @@ Cdp	|char * |sv_grow	|NN SV * const sv			\
 				|STRLEN newlen
 Cdp	|char * |sv_grow_fresh	|NN SV * const sv			\
 				|STRLEN newlen
-ARdp	|bool	|sv_implements_role_sv					\
-				|NN SV *sv				\
-				|NN SV *namesv
 Adp	|void	|sv_inc 	|NULLOK SV * const sv
 Adp	|void	|sv_inc_nomg	|NULLOK SV * const sv
 Admp	|void	|sv_insert	|NN SV * const bigstr			\

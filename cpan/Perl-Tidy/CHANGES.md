@@ -1,5 +1,10 @@
 # Perltidy Change Log
 
+## 2026 08 26.07
+
+   - Recognize infix does membership in place of implements, following
+     the XPerl rename of role composition and membership to does.
+
 ## 2026 08 26.06
 
    - Keep methods in separate role namespaces, so independent roles can

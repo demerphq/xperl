@@ -598,7 +598,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 4: /* 42 tokens of length 4 */
+    case 4: /* 43 tokens of length 4 */
       switch (name[0])
       {
         case 'I':
@@ -642,14 +642,29 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
 
         case 'd':
-          if (name[1] == 'u' &&
-              name[2] == 'm' &&
-              name[3] == 'p')
-          {                                       /* dump             */
-            return -KEY_dump;
-          }
+          switch (name[1])
+          {
+            case 'o':
+              if (name[2] == 'e' &&
+                  name[3] == 's')
+              {                                   /* does             */
+                return (all_keywords || FEATURE_CLASS_IS_ENABLED ? -KEY_does : 0);
+              }
 
-          goto unknown;
+              goto unknown;
+
+            case 'u':
+              if (name[2] == 'm' &&
+                  name[3] == 'p')
+              {                                   /* dump             */
+                return -KEY_dump;
+              }
+
+              goto unknown;
+
+            default:
+              goto unknown;
+          }
 
         case 'e':
           switch (name[1])
@@ -3353,7 +3368,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 10: /* 11 tokens of length 10 */
+    case 10: /* 10 tokens of length 10 */
       switch (name[0])
       {
         case 'D':
@@ -3464,22 +3479,6 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               default:
                 goto unknown;
             }
-          }
-
-          goto unknown;
-
-        case 'i':
-          if (name[1] == 'm' &&
-              name[2] == 'p' &&
-              name[3] == 'l' &&
-              name[4] == 'e' &&
-              name[5] == 'm' &&
-              name[6] == 'e' &&
-              name[7] == 'n' &&
-              name[8] == 't' &&
-              name[9] == 's')
-          {                                       /* implements       */
-            return (all_keywords || FEATURE_CLASS_IS_ENABLED ? -KEY_implements : 0);
           }
 
           goto unknown;
@@ -3902,5 +3901,5 @@ unknown:
 }
 
 /* Generated from:
- * 9eb760c10fc52cb609bb237e2919292198f62766ce5f58f0ec445a5ac44f1307 regen/keywords.pl
+ * d124771b4ab49f8b7bd770a7f2289071b130ee428a5a0c18051cce5b25d1b795 regen/keywords.pl
  * ex: set ro ft=c: */

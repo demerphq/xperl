@@ -7878,13 +7878,13 @@ enough to figure out what you really meant.
 optional trailing version number as the value for a C<class> C<:isa>
 attribute.  This confused the parser.
 
-=item Unexpected characters while parsing :implements attribute: %s
+=item Unexpected characters while parsing :does attribute: %s
 
-(F) A C<:implements> attribute must contain a comma-separated list of role names.
+(F) A C<:does> attribute must contain a comma-separated list of role names.
 
-=item :implements attribute requires a role but "%s" is not one
+=item :does attribute requires a role but "%s" is not one
 
-(F) A C<:implements> attribute named something that is not a declared role.
+(F) A C<:does> attribute named something that is not a declared role.
 
 =item Unexpected exit %u
 

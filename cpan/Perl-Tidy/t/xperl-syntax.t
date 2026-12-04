@@ -53,11 +53,11 @@ SOURCE
 use xperl;
 role First {method same() {return 1}}
 role Second {method same() {return 2}}
-role Combined :implements(First) {method required;}
-class Consumer :implements(Combined) {method required() {return 3}}
+role Combined :does(First) {method required;}
+class Consumer :does(Combined) {method required() {return 3}}
 my $object = Consumer->new;
-my $member = $object implements First;
-my $composed = $object implements Combined;
+my $member = $object does First;
+my $composed = $object does Combined;
 SOURCE
     [ 'role versions and async methods', <<'SOURCE' ],
 use xperl;
@@ -141,10 +141,10 @@ my $g = gen {yield /foo/; yield $x ? 1 : 2; yield ();};
 SOURCE
     [ 'ordinary calls and keys', <<'SOURCE' ],
 async($x); gen($x); defer($x); await($x); yield($x);
-role($x); implements($x);
+role($x); does($x);
 $object->async($x); $object->gen($x); $object->defer($x);
 $object->await($x); $object->yield($x);
-$object->role($x); $object->implements($x);
+$object->role($x); $object->does($x);
 my %names = (async => 1, gen => 2, defer => 3, await => 4, yield => 5);
 SOURCE
     [ 'declared ordinary functions retain their prototypes', <<'SOURCE' ],

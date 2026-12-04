@@ -77,12 +77,12 @@
 #   undef KEY_await
 #   undef KEY_DefinedVal
 #   undef KEY_dispatch
+#   undef KEY_does
 #   undef KEY_equ
 #   undef KEY_FALSE
 #   undef KEY_Float
 #   undef KEY_FloatStr
 #   undef KEY_gen
-#   undef KEY_implements
 #   undef KEY_Int
 #   undef KEY_IntStr
 #   undef KEY_multi
@@ -284,7 +284,7 @@
 # define block_end(a,b)                         Perl_block_end(aTHX_ a,b)
 # define block_gimme()                          Perl_block_gimme(aTHX)
 # define block_start(a)                         Perl_block_start(aTHX_ a)
-# define builtin_package_implements(a,b)        Perl_builtin_package_implements(aTHX_ a,b)
+# define builtin_package_does(a,b)              Perl_builtin_package_does(aTHX_ a,b)
 # define bytes_cmp_utf8(a,b,c,d)                Perl_bytes_cmp_utf8(aTHX_ a,b,c,d)
 # define bytes_from_utf8(a,b,c)                 Perl_bytes_from_utf8(aTHX_ a,b,c)
 # define bytes_to_utf8(a,b)                     Perl_bytes_to_utf8(aTHX_ a,b)
@@ -904,6 +904,7 @@
 # define sv_does(a,b)                           Perl_sv_does(aTHX_ a,b)
 # define sv_does_pv(a,b,c)                      Perl_sv_does_pv(aTHX_ a,b,c)
 # define sv_does_pvn(a,b,c,d)                   Perl_sv_does_pvn(aTHX_ a,b,c,d)
+# define sv_does_role_sv(a,b)                   Perl_sv_does_role_sv(aTHX_ a,b)
 # define sv_does_sv(a,b,c)                      Perl_sv_does_sv(aTHX_ a,b,c)
 # define sv_dump(a)                             Perl_sv_dump(aTHX_ a)
 # define sv_dump_depth(a,b)                     Perl_sv_dump_depth(aTHX_ a,b)
@@ -914,7 +915,6 @@
 # define sv_gets(a,b,c)                         Perl_sv_gets(aTHX_ a,b,c)
 # define sv_grow(a,b)                           Perl_sv_grow(aTHX_ a,b)
 # define sv_grow_fresh(a,b)                     Perl_sv_grow_fresh(aTHX_ a,b)
-# define sv_implements_role_sv(a,b)             Perl_sv_implements_role_sv(aTHX_ a,b)
 # define sv_inc(a)                              Perl_sv_inc(aTHX_ a)
 # define sv_inc_nomg(a)                         Perl_sv_inc_nomg(aTHX_ a)
 # define sv_insert_flags(a,b,c,d,e,f)           Perl_sv_insert_flags(aTHX_ a,b,c,d,e,f)
@@ -1561,6 +1561,7 @@
 #     define ck_concat(a)                       Perl_ck_concat(aTHX_ a)
 #     define ck_defined(a)                      Perl_ck_defined(aTHX_ a)
 #     define ck_delete(a)                       Perl_ck_delete(aTHX_ a)
+#     define ck_does(a)                         Perl_ck_does(aTHX_ a)
 #     define ck_each(a)                         Perl_ck_each(aTHX_ a)
 #     define ck_eof(a)                          Perl_ck_eof(aTHX_ a)
 #     define ck_eval(a)                         Perl_ck_eval(aTHX_ a)
@@ -1571,7 +1572,6 @@
 #     define ck_glob(a)                         Perl_ck_glob(aTHX_ a)
 #     define ck_grep(a)                         Perl_ck_grep(aTHX_ a)
 #     define ck_helemexistsor(a)                Perl_ck_helemexistsor(aTHX_ a)
-#     define ck_implements(a)                   Perl_ck_implements(aTHX_ a)
 #     define ck_index(a)                        Perl_ck_index(aTHX_ a)
 #     define ck_isa(a)                          Perl_ck_isa(aTHX_ a)
 #     define ck_join(a)                         Perl_ck_join(aTHX_ a)

@@ -28,13 +28,13 @@ our @KEYWORDS = qw(
     getnetbyname getnetent getpeername getpgrp getppid getpriority
     getprotobyname getprotobynumber getprotoent getpwent getpwnam getpwuid
     getservbyname getservbyport getservent getsockname getsockopt given glob
-    gmtime goto grep gt hex if implements index indexed inf INIT int Int
+    gmtime goto grep gt hex if does index indexed inf INIT int Int
     IntStr ioctl is_bool is_class_object is_tainted is_weak isa join
     jumphash_integer jumphash_string keys kill last lc lcfirst le length
     link listen load_module local localtime lock log lstat lt m map method
     mkdir msgctl msgget msgrcv msgsnd my nan ne neu next no not
     Num NumEq NumStr ObjectVal oct on open opendir or ord
-    ordinal_plural_form our pack package package_implements pipe pop pos
+    ordinal_plural_form our pack package package_does pipe pop pos
     print printf prototype push q qq qr quotemeta qw qx rand rand_bytes read
     readdir readline readlink readpipe recv redo ref refaddr reftype RefVal
     rename require reset return reverse rewinddir rindex rmdir role s say

@@ -678,9 +678,9 @@ enum perl_diag_index {
     perl_diag_error_object_bless_native_object_forbidden_idx,
     perl_diag_error_object_bless_reference_required_idx,
     perl_diag_error_object_composition_direct_role_limit_exceeded_idx,
+    perl_diag_error_object_composition_does_attribute_trailing_text_idx,
     perl_diag_error_object_composition_failed_idx,
     perl_diag_error_object_composition_field_provider_conflict_idx,
-    perl_diag_error_object_composition_implements_attribute_trailing_text_idx,
     perl_diag_error_object_composition_inheritance_c3_hierarchy_inconsistent_idx,
     perl_diag_error_object_composition_inheritance_c3_merge_result_context_idx,
     perl_diag_error_object_composition_inheritance_c3_parent_conflict_context_idx,
@@ -2373,9 +2373,9 @@ enum perl_diag_number {
     perl_diag_error_object_bless_native_object_forbidden_number                                = 1039,
     perl_diag_error_object_bless_reference_required_number                                     = 1040,
     perl_diag_error_object_composition_direct_role_limit_exceeded_number                       = 1216,
+    perl_diag_error_object_composition_does_attribute_trailing_text_number                     = 1217,
     perl_diag_error_object_composition_failed_number                                           = 2483,
     perl_diag_error_object_composition_field_provider_conflict_number                          = 2455,
-    perl_diag_error_object_composition_implements_attribute_trailing_text_number               = 1217,
     perl_diag_error_object_composition_inheritance_c3_hierarchy_inconsistent_number            = 2515,
     perl_diag_error_object_composition_inheritance_c3_merge_result_context_number              = 2516,
     perl_diag_error_object_composition_inheritance_c3_parent_conflict_context_number           = 2517,
@@ -6790,9 +6790,9 @@ enum perl_diag_selector_domain_id {
         ma_arg1 \
     )
 
-#define PERL_THROW_ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT(ma_arg1) \
+#define PERL_THROW_ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT(ma_arg1) \
     Perl_throw_croak_1_1166( \
-        aTHX_ perl_diag_error_object_composition_implements_attribute_trailing_text_idx, \
+        aTHX_ perl_diag_error_object_composition_does_attribute_trailing_text_idx, \
         __FILE__, \
         __LINE__, \
         "%s", \
@@ -22845,7 +22845,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_OBJECT_BLESS_NATIVE_OBJECT_FORBIDDEN => ERROR_OBJECT_BLESS_NATIVE_OBJECT_FORBIDDEN */
 /* PERL_THROW_ERROR_OBJECT_BLESS_REFERENCE_REQUIRED => ERROR_OBJECT_BLESS_REFERENCE_REQUIRED */
 /* PERL_THROW_ERROR_OBJECT_COMPOSITION_DIRECT_ROLE_LIMIT_EXCEEDED => ERROR_OBJECT_COMPOSITION_DIRECT_ROLE_LIMIT_EXCEEDED */
-/* PERL_THROW_ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT => ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT */
+/* PERL_THROW_ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT => ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT */
 /* PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_ATTRIBUTE_TRAILING_TEXT => ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_ATTRIBUTE_TRAILING_TEXT */
 /* PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_CHANGE_ANONYMOUS_STASH => ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_CHANGE_ANONYMOUS_STASH */
 /* PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_ANONYMOUS_STASH => ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_ANONYMOUS_STASH */
@@ -23811,7 +23811,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * f62aa8f26a110936c158e1f184ce14d844668e4135c7be0171cf3ce534b53569 diag_conf.pl
- * e15fd9453eb4f03822a0fc534f06efaf6d49bee47b89a79c86e92aad731f70b8 diag_op_conf.pl
- * 06492de1de7a5147ef1a967de832556029a0dc483bfbb74eac83584704656c5d regen/opcodes
+ * a88398b49ae5132fd6715c5fd22dcc9a4bff54b7767c35ed4b8a2ff337722ac3 diag_conf.pl
+ * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
+ * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

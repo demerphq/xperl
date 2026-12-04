@@ -15,11 +15,11 @@ use v5.42;
 use feature 'class';
 no warnings;
 role Shared { method value { 17 } }
-eval q{class Consumer :implements(Shared) {}; 1 } or die $@;
+eval q{class Consumer :does(Shared) {}; 1 } or die $@;
 my $old = Consumer->new;
 my $old_method = Consumer->can('value');
 delete $main::{'Consumer::'};
-eval q{class Consumer :implements(Shared) {}; 1 } or die $@;
+eval q{class Consumer :does(Shared) {}; 1 } or die $@;
 my $new = Consumer->new;
 my $new_method = Consumer->can('value');
 print 'old-old=', $old_method->($old), "\n";
@@ -39,13 +39,13 @@ use feature 'class';
 no warnings;
 use Scalar::Util qw(weaken);
 role Shared { method value { 17 } }
-eval q{class Consumer :implements(Shared) {}; 1 } or die $@;
+eval q{class Consumer :does(Shared) {}; 1 } or die $@;
 my $method = Consumer->can('value');
 my $stash = do { no strict 'refs'; \%{'Consumer::'} };
 weaken($stash);
 delete $main::{'Consumer::'};
 print defined($stash) ? "retained\n" : "released\n";
-eval q{class Consumer :implements(Shared) {}; 1 } or die $@;
+eval q{class Consumer :does(Shared) {}; 1 } or die $@;
 my $ok = eval { $method->(Consumer->new); 1 };
 print $ok ? "accepted\n" : "rejected\n";
 CODE
@@ -92,11 +92,11 @@ no warnings;
 use threads;
 class Root { field $base = 41; method base { $base } }
 role Shared { field $value = 17; method value { $value } }
-eval q{class Consumer :isa(Root) :implements(Shared) {}; 1 } or die $@;
+eval q{class Consumer :isa(Root) :does(Shared) {}; 1 } or die $@;
 my $old = Consumer->new;
 my $old_method = Consumer->can('value');
 delete $main::{'Consumer::'};
-eval q{class Consumer :isa(Root) :implements(Shared) {}; 1 } or die $@;
+eval q{class Consumer :isa(Root) :does(Shared) {}; 1 } or die $@;
 my $new = Consumer->new;
 my $new_method = Consumer->can('value');
 my $result = threads->create(sub {

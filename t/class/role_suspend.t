@@ -23,8 +23,8 @@ role WaitingRole {
     }
 }
 class WaitingBase { field $padding = 999 }
-class WaitingLeft :implements(WaitingRole) {}
-class WaitingRight :isa(WaitingBase) :implements(WaitingRole) {}
+class WaitingLeft :does(WaitingRole) {}
+class WaitingRight :isa(WaitingBase) :does(WaitingRole) {}
 
 async sub read_role($object, $depth) {
     return $object->read_after_wait($depth);
@@ -47,7 +47,7 @@ role WaitingFieldlessRole {
         return $self;
     }
 }
-class WaitingFieldless :implements(WaitingFieldlessRole) {}
+class WaitingFieldless :does(WaitingFieldlessRole) {}
 async sub read_fieldless($object) { return $object->wait_for_self(2) }
 my $object = WaitingFieldless->new;
 is(run(read_fieldless($object)), $object,

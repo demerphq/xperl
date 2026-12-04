@@ -952,15 +952,15 @@ XS(injected_constructor)
     XSRETURN(1);
 }
 
-XS(class_implements);
-XS(class_implements)
+XS(class_does);
+XS(class_does)
 {
     dXSARGS;
 
     if (items != 2)
         croak_xs_usage(cv, "invocant, role");
 
-    if (builtin_package_implements(ST(0), ST(1)))
+    if (builtin_package_does(ST(0), ST(1)))
         XSRETURN_YES;
 
     XSRETURN_NO;
@@ -1409,12 +1409,12 @@ Perl_class_setup_stash(pTHX_ HV *stash)
      * deliberately installed here rather than in UNIVERSAL: ordinary Perl
      * packages must remain free to use their existing DOES() fallback. */
     {
-        SV *implname = Perl_newSVpvf(aTHX_ "%s::implements", classname);
-        SAVEFREESV(implname);
+        SV *does_name = Perl_newSVpvf(aTHX_ "%s::does", classname);
+        SAVEFREESV(does_name);
 
-        CV *implcv = newXS_flags(SvPV_nolen(implname), class_implements,
+        CV *does_cv = newXS_flags(SvPV_nolen(does_name), class_does,
                                  __FILE__, NULL, nameflags);
-        CvSTASH_set(implcv, stash);
+        CvSTASH_set(does_cv, stash);
     }
 
     struct xpvhv_aux *aux = HvAUX(stash);
@@ -1650,7 +1650,7 @@ S_apply_one_role(pTHX_ struct xpvhv_aux *aux, SV *namesv)
     SV *rolename = sv_newmortal(), *rolever = sv_newmortal();
     const char *end = split_package_ver(namesv, rolename, rolever);
     if(*end)
-        PERL_THROW_ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT(end);
+        PERL_THROW_ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT(end);
 
     HV *rolestash = gv_stashsv(rolename, 0);
     if (!rolestash) {
@@ -1670,12 +1670,12 @@ S_apply_one_role(pTHX_ struct xpvhv_aux *aux, SV *namesv)
 }
 
 static void
-apply_class_attribute_implements(pTHX_ HV *stash, SV *value)
+apply_class_attribute_does(pTHX_ HV *stash, SV *value)
 {
     assert(HvSTASH_IS_CLASS_OR_ROLE(stash));
     struct xpvhv_aux *aux = HvAUX(stash);
 
-    /* Support comma-separated list: :implements(R1, R2, R3) */
+    /* Support comma-separated list: :does(R1, R2, R3) */
     const char *p   = SvPVX(value);
     const char *end = p + SvCUR(value);
 
@@ -1714,9 +1714,9 @@ static struct {
       .requires_value = true,
       .apply          = &apply_class_attribute_isa,
     },
-    { .name           = "implements",
+    { .name           = "does",
       .requires_value = true,
-      .apply          = &apply_class_attribute_implements,
+      .apply          = &apply_class_attribute_does,
     },
     { NULL, false, NULL }
 };
@@ -1988,7 +1988,7 @@ S_collect_role_closure(pTHX_ AV *pending, AV *seen, AV *roles)
 
         /* Mark the role before descending so malformed cycles cannot make
          * this recurse forever.  Role-cycle diagnostics are handled when
-         * the :implements attribute is applied. */
+         * the :does attribute is applied. */
         av_push(seen, SvREFCNT_inc((SV *)rolestash));
 
         struct xpvhv_aux *roleaux = HvAUX(rolestash);
@@ -3287,12 +3287,12 @@ Perl_role_setup_stash(pTHX_ HV *stash)
     {
         char *rolename = HvNAME(stash);
         U32 nameflags = HvNAMEUTF8(stash) ? SVf_UTF8 : 0;
-        SV *implname = Perl_newSVpvf(aTHX_ "%s::implements", rolename);
-        SAVEFREESV(implname);
+        SV *does_name = Perl_newSVpvf(aTHX_ "%s::does", rolename);
+        SAVEFREESV(does_name);
 
-        CV *implcv = newXS_flags(SvPV_nolen(implname), class_implements,
+        CV *does_cv = newXS_flags(SvPV_nolen(does_name), class_does,
                                  __FILE__, NULL, nameflags);
-        CvSTASH_set(implcv, stash);
+        CvSTASH_set(does_cv, stash);
     }
 
     struct xpvhv_aux *aux = HvAUX(stash);

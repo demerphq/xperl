@@ -807,11 +807,11 @@ Perl_build_range(pTHX_ I32 flags, OP *lhs, OP *rhs)
     } STMT_END
 
 PERL_CALLCONV bool
-Perl_builtin_package_implements(pTHX_ SV *package_or_object, SV *role)
+Perl_builtin_package_does(pTHX_ SV *package_or_object, SV *role)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
-#define PERL_ARGS_ASSERT_BUILTIN_PACKAGE_IMPLEMENTS \
+#define PERL_ARGS_ASSERT_BUILTIN_PACKAGE_DOES   \
     STMT_START { Perl_assert_aTHX; assert(package_or_object); assert(role);  \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                        \
     } STMT_END
@@ -10248,6 +10248,17 @@ Perl_sv_does_pvn(pTHX_ SV *sv, const char * const name, const STRLEN len, U32 fl
     } STMT_END
 
 PERL_CALLCONV bool
+Perl_sv_does_role_sv(pTHX_ SV *sv, SV *namesv)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+#define PERL_ARGS_ASSERT_SV_DOES_ROLE_SV        \
+    STMT_START { Perl_assert_aTHX; assert(sv); assert(namesv);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+PERL_CALLCONV bool
 Perl_sv_does_sv(pTHX_ SV *sv, SV *namesv, U32 flags)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -10360,17 +10371,6 @@ Perl_sv_grow_fresh(pTHX_ SV * const sv, STRLEN newlen)
 #define PERL_ARGS_ASSERT_SV_GROW_FRESH          \
     STMT_START { Perl_assert_aTHX; assert(sv);         \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
-PERL_CALLCONV bool
-Perl_sv_implements_role_sv(pTHX_ SV *sv, SV *namesv)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
-        __attribute__warn_unused_result__;
-#define PERL_ARGS_ASSERT_SV_IMPLEMENTS_ROLE_SV  \
-    STMT_START { Perl_assert_aTHX; assert(sv); assert(namesv);  \
-                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
 PERL_CALLCONV void
@@ -13519,6 +13519,17 @@ Perl_ck_delete(pTHX_ OP *o)
     } STMT_END
 
 PERL_CALLCONV OP *
+Perl_ck_does(pTHX_ OP *o)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__
+        __attribute__visibility__("hidden");
+# define PERL_ARGS_ASSERT_CK_DOES               \
+     STMT_START { Perl_assert_aTHX; assert(o);          \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV OP *
 Perl_ck_each(pTHX_ OP *o)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -13624,17 +13635,6 @@ Perl_ck_helemexistsor(pTHX_ OP *o)
         __attribute__warn_unused_result__
         __attribute__visibility__("hidden");
 # define PERL_ARGS_ASSERT_CK_HELEMEXISTSOR      \
-     STMT_START { Perl_assert_aTHX; assert(o);          \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
-PERL_CALLCONV OP *
-Perl_ck_implements(pTHX_ OP *o)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        __attribute__warn_unused_result__
-        __attribute__visibility__("hidden");
-# define PERL_ARGS_ASSERT_CK_IMPLEMENTS         \
      STMT_START { Perl_assert_aTHX; assert(o);          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END

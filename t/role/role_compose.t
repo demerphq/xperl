@@ -17,7 +17,7 @@ no warnings 'experimental::class';
         method greet { "hello" }
     }
 
-    class Greeter :implements(Greetable) {
+    class Greeter :does(Greetable) {
         field $name :param;
         method name { $name }
     }
@@ -36,7 +36,7 @@ no warnings 'experimental::class';
         method pos { $self->x . "," . $self->y }
     }
 
-    class Sprite :implements(Positioned) {
+    class Sprite :does(Positioned) {
         field $name :param;
         method name { $name }
     }
@@ -58,7 +58,7 @@ no warnings 'experimental::class';
         method swim { "swimming" }
     }
 
-    class Duck :implements(CanFly) :implements(CanSwim) {
+    class Duck :does(CanFly) :does(CanSwim) {
         field $name :param;
         method name { $name }
     }
@@ -79,7 +79,7 @@ no warnings 'experimental::class';
         role Conflict1 { method clash { "c1" } }
         role Conflict2 { method clash { "c2" } }
 
-        class Conflicted :implements(Conflict1) :implements(Conflict2) {
+        class Conflicted :does(Conflict1) :does(Conflict2) {
             field $x :param;
         }
         1;
@@ -93,15 +93,15 @@ no warnings 'experimental::class';
         method shared { "shared" }
     }
 
-    role LeftPath :implements(SharedRole) {
+    role LeftPath :does(SharedRole) {
         method left { "left" }
     }
 
-    role RightPath :implements(SharedRole) {
+    role RightPath :does(SharedRole) {
         method right { "right" }
     }
 
-    class DiamondClass :implements(LeftPath) :implements(RightPath) {
+    class DiamondClass :does(LeftPath) :does(RightPath) {
         field $x :param;
     }
 
@@ -118,15 +118,15 @@ no warnings 'experimental::class';
         method m { "origin" }
     }
 
-    role Via1 :implements(Origin) {
+    role Via1 :does(Origin) {
         method v1 { "v1" }
     }
 
-    role Via2 :implements(Origin) {
+    role Via2 :does(Origin) {
         method v2 { "v2" }
     }
 
-    class DiamondOK :implements(Via1) :implements(Via2) {
+    class DiamondOK :does(Via1) :does(Via2) {
         field $x :param;
     }
 
@@ -142,11 +142,11 @@ no warnings 'experimental::class';
         method base { "base" }
     }
 
-    role Middle :implements(Base1) {
+    role Middle :does(Base1) {
         method middle { "middle" }
     }
 
-    class Consumer :implements(Middle) {
+    class Consumer :does(Middle) {
         field $x :param;
     }
 
@@ -171,7 +171,7 @@ no warnings 'experimental::class';
         }
     }
 
-    class AdjustConsumer :implements(WithAdjust1) :implements(WithAdjust2) {
+    class AdjustConsumer :does(WithAdjust1) :does(WithAdjust2) {
         ADJUST {
             push @order, "class_adjust";
         }
@@ -190,7 +190,7 @@ no warnings 'experimental::class';
         ADJUST { $initialized = 1 }
     }
 
-    class Widget :implements(Initializable) {
+    class Widget :does(Initializable) {
         field $label :param;
         method label { $label }
     }
@@ -207,9 +207,9 @@ no warnings 'experimental::class';
     role AdjustBase {
         ADJUST { ++$adjusted }
     }
-    role AdjustLeft :implements(AdjustBase) { }
-    role AdjustRight :implements(AdjustBase) { }
-    class AdjustDiamond :implements(AdjustLeft) :implements(AdjustRight) { }
+    role AdjustLeft :does(AdjustBase) { }
+    role AdjustRight :does(AdjustBase) { }
+    class AdjustDiamond :does(AdjustLeft) :does(AdjustRight) { }
 
     AdjustDiamond->new;
     is($adjusted, 1, 'diamond: shared ADJUST block runs once');
@@ -221,11 +221,11 @@ no warnings 'experimental::class';
         method log { "logged" }
     }
 
-    role Auditable :implements(Loggable) {
+    role Auditable :does(Loggable) {
         method audit { "audited: " . $self->log }
     }
 
-    class Service :implements(Auditable) {
+    class Service :does(Auditable) {
         field $name :param;
         method name { $name }
     }
