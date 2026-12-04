@@ -100601,14 +100601,16 @@ $CONF = {
           "severity" => "WARNING",
           "kind" => "CORE_RUNTIME",
           "code" => "WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO",
-          "macro" => "PERL_WARN_WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO",
+          "macro" => "PERL_FORMAT_WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO",
           "source_files" => [
             "perl.c"
           ],
           "tags" => [
             "condition:corruption_invariant",
+            "delivery:format_only",
             "subject:memory_allocation_lifetime"
           ],
+          "is_render" => 1,
           "message" => {
             "templates" => {
               "ar" => "عداد تخصيص SV عند الإنهاء: %{arg1}\n",
@@ -100643,10 +100645,8 @@ $CONF = {
           },
           "counts_as_error" => 0,
           "emit" => {
-            "api" => "CK_WARNER_D",
-            "warning_categories" => [
-              "WARN_INTERNAL"
-            ]
+            "api" => "RENDER",
+            "format_macro" => "PERL_DIAG_FORMAT_WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO"
           }
         },
         "WARNING_SEVERE_INTERNAL_DESTRUCTION_SCOPE_STACK_UNBALANCED" => {
