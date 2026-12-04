@@ -1484,8 +1484,12 @@ perl_destruct(pTHXx)
         }
     }
 
-    if (PL_sv_count != 0)
-        PERL_WARN_WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO((long)PL_sv_count);
+    /* The string table is gone, so as for its own report above, print the
+     * count directly rather than build a diagnostic. */
+    if (PL_sv_count != 0 && ckWARN_d(WARN_INTERNAL))
+        PerlIO_printf(Perl_error_log,
+            PERL_DIAG_FORMAT_WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO,
+            (long)PL_sv_count);
 
 #ifdef DEBUG_LEAKING_SCALARS
     if (PL_sv_count != 0) {
