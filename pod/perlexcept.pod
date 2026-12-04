@@ -9,7 +9,7 @@ version of XPerl. It covers catching errors, inspecting diagnostics, hooks,
 rendering, and diagnostic language packs. These interfaces are under
 development. They are not interfaces provided by an ordinary Perl release.
 
-L<perlexcephack> describes the implementation, catalog, generated code, and
+L<perlexceptguts> describes the implementation, catalog, generated code, and
 extension contracts. L<perldiag> remains the reference for individual core
 diagnostic messages. The module manuals provide details of individual
 operations: L<XPerl::Exception>, L<XPerl::Diagnostic>, L<XPerl::DiagGroup>,
@@ -330,7 +330,7 @@ immediately and is not captured by this mechanism.
 
 Protected hook boundaries are implementation details, not extra visible
 C<eval> frames. See L<perlvar/%SIG> for hook context restrictions and
-L<perlexcephack/Protected hook boundaries> for their implementation.
+L<perlexceptguts/Protected hook boundaries> for their implementation.
 
 =head1 RENDERING
 
@@ -492,7 +492,7 @@ the builtin query table.
 Diagnostic template rendering currently uses the selected pack's own plural
 callbacks and configured rules. The builtin query table is an independent
 CLDR-derived facility. See L<builtin/cardinal_plural_form> and
-L<perlexcephack/INTEGER PLURAL DATA>.
+L<perlexceptguts/INTEGER PLURAL DATA>.
 
 =head1 CURRENT LIMITS
 
@@ -515,7 +515,7 @@ view need not remove all other references to a value.
 
 =head1 SEE ALSO
 
-L<perlexcephack>, L<perldiag>, L<perlvar>, L<perlsyn>, L<warnings>,
+L<perlexceptguts>, L<perldiag>, L<perlvar>, L<perlsyn>, L<warnings>,
 L<builtin>, L<XPerl::Exception>, L<XPerl::Diagnostic>,
 L<XPerl::DiagGroup>, L<XPerl::DiagPack>, L<diagpack>.
 

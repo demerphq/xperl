@@ -1,6 +1,6 @@
 =head1 NAME
 
-perlexcephack - Internals of structured exceptions and diagnostic rendering
+perlexceptguts - Internals of structured exceptions and diagnostic rendering
 
 =head1 DESCRIPTION
 

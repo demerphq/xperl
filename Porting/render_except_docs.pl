@@ -17,7 +17,7 @@ my $root = File::Spec->catdir($FindBin::Bin, '..');
 my $assets = File::Spec->catdir($FindBin::Bin, 'exception-docs');
 my %pages = (
     (map { $_ => "pod/$_.pod" }
-        qw(perlexcept perlexcephack perldiag perlvar perlsyn perlguts
+        qw(perlexcept perlexceptguts perldiag perlvar perlsyn perlguts
            perlinterp perlhack perlhacktips)),
     (map { $_ => 'lib/' . s{::}{/}gr . '.pm' }
         qw(XPerl::Exception XPerl::Diagnostic XPerl::DiagGroup
@@ -105,7 +105,7 @@ for my $name (sort keys %captions) {
 
 my $nav = '<nav aria-label="Manuals"><a href="index.html">Exception docs</a>'
     . '<a href="perlexcept.html">Perl programs</a>'
-    . '<a href="perlexcephack.html">Internals</a></nav>';
+    . '<a href="perlexceptguts.html">Internals</a></nav>';
 for my $name (sort keys %pages) {
     my $source = $pages{$name};
     my $title = escape_html($name);
@@ -144,7 +144,7 @@ my $index = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     . '<div class="manuals"><article><h2><a href="perlexcept.html">'
     . 'Writing Perl programs</a></h2><p>Catch and inspect exceptions, use '
     . 'hooks, select languages, and choose text or structured output.</p></article>'
-    . '<article><h2><a href="perlexcephack.html">Working on the internals</a>'
+    . '<article><h2><a href="perlexceptguts.html">Working on the internals</a>'
     . '</h2><p>Catalogs, capture, ownership, delivery, engine contracts, '
     . 'fallback, generated data, and verification.</p></article></div>'
     . '<h2>Reference pages</h2><ul>';
