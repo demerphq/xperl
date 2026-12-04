@@ -1212,7 +1212,9 @@ _handle_valid(record)
     SvPVCLEAR(PL_statname);
     PL_laststatval = PerlLIO_fstat(fd, &PL_statcache);
     if (PL_laststatval < 0) XSRETURN_NO;
-    if ((NV)PL_statcache.st_dev < 0 || (NV)PL_statcache.st_ino < 0) XSRETURN_NO;
+    /* A signed st_dev may be negative, as macOS reports for sockets. The
+     * stored copy came from stat() and converts to the same UV. */
+    if ((NV)PL_statcache.st_ino < 0) XSRETURN_NO;
     if ((UV)PL_statcache.st_dev == SvUV(numbers[1])
         && (UV)PL_statcache.st_ino == SvUV(numbers[2])) XSRETURN_YES;
     XSRETURN_NO;
