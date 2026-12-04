@@ -8397,6 +8397,7 @@ t/op/generator_root_validation.t	Generator retained root validation
 t/op/generator_sig_local.t		Generator signal localization
 t/op/generator_topic_alias.t		Generator map and grep topic aliases
 t/op/generator_topic_local.t		Generator explicit topic localization
+t/op/generator_xs_catch.t		Generator catches of exceptions from XSUB callbacks
 t/op/getpid.t				See if $$ and getppid work with threads
 t/op/getppid.t				See if getppid works
 t/op/gh13170-die-destroy-recursion.t	Test die/DESTROY/recursion bug
