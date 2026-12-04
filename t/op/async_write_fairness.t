@@ -86,7 +86,7 @@ sub exercise ($mode, $length = 2 * 1024 * 1024) {
                 $write_task->cancel;
             }
             elsif ($mode eq 'claim') {
-                $claimed = XPerl::Async::IO::_state($writer)->{writer};
+                $claimed = XPerl::Async::IO::_state($writer)->writer;
                 my $ok = eval { await XPerl::Async::IO->write($writer, 'other'); 1 };
                 $contender_error = ${^ERROR_OBJ} unless $ok;
             }
@@ -99,7 +99,7 @@ sub exercise ($mode, $length = 2 * 1024 * 1024) {
     my ($value, $exception) = @{run($root->())};
     ok($received eq substr($payload, 0, length($received)), "$mode: exact bytes reach the peer");
     is(scalar @delays, 0, "$mode: no scheduling timer is created");
-    ok(!XPerl::Async::IO::_state($writer)->{writer}, "$mode: the writer claim is released");
+    ok(!XPerl::Async::IO::_state($writer)->writer, "$mode: the writer claim is released");
     XPerl::Async::IO->close_now($_) for ($reader, $writer);
     return {value => $value, exception => $exception, observed => $observed,
         transferred => length($received), calls => $calls,

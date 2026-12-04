@@ -83,14 +83,37 @@ isa_ok($@, 'XPerl::Exception');
 is($@->contents->[0]->code, 'ERROR_ASYNC_TASK_CANCELLED', 'default cancellation is a task diagnostic');
 ok(!XPerl::Async::IO::_diagnostic($@), 'task cancellation is not recast as an I/O failure');
 
-# Step operations are C structures, read through accessors that check
-# what they are given.
-my $op = XPerl::Async::IO::Worker::_read_op({}, 5, undef, 0, 'read');
-isa_ok($op, 'XPerl::Async::IO::StepOp');
-is($op->operation, 'read', 'a step operation keeps its name');
-is($op->progress, 0, 'a new step operation has made no progress');
-ok(!eval { XPerl::Async::IO::StepOp::operation({}); 1 }, 'a hash is not a step operation');
-ok(${^ERROR_OBJ} && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_STEP_OPERATION'),
-    'the accessor reports a catalog diagnostic');
+# With the worker extension, step operations and the fields the steps
+# use in a handle state are C structures, read through accessors that
+# check what they are given.
+SKIP: {
+    skip('the worker extension is unavailable', 13)
+        unless XPerl::Async::IO::_perlio_available();
+    my $op = XPerl::Async::IO::Worker::_read_op({}, 5, undef, 0, 'read');
+    isa_ok($op, 'XPerl::Async::IO::StepOp');
+    is($op->operation, 'read', 'a step operation keeps its name');
+    is($op->progress, 0, 'a new step operation has made no progress');
+    ok(!eval { XPerl::Async::IO::StepOp::operation({}); 1 }, 'a hash is not a step operation');
+    ok(${^ERROR_OBJ} && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_STEP_OPERATION'),
+        'the operation accessor reports a catalog diagnostic');
+
+    pipe(my $reader, my $writer) or die "pipe: $!";
+    my $state = XPerl::Async::IO::_state($reader);
+    isa_ok($state, 'XPerl::Async::IO::HandleState');
+    ok(!$state->closed && !$state->claim('reader'), 'a new state is open and unclaimed');
+    $state->set_claim('reader', 1);
+    is($state->reader, 1, 'a claim is recorded');
+    {
+        my $holder = {};
+        $state->set_weak_claim('writer', $holder);
+        is($state->writer, $holder, 'a weak claim names its holder');
+    }
+    ok(!defined $state->writer, 'a weak claim lapses with its holder');
+    $state->set_reader(undef);
+    ok(!defined $state->reader, 'an undefined value releases a claim');
+    ok(!eval { XPerl::Async::IO::HandleState::closed({}); 1 }, 'a hash is not a handle state');
+    ok(${^ERROR_OBJ} && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_HANDLE_STATE'),
+        'the state accessor reports a catalog diagnostic');
+}
 
 done_testing();
