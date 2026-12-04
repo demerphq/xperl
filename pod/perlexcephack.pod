@@ -686,14 +686,155 @@ involved, test its semantic input, matching case, exact-number precedence,
 and English fallback. An output string alone cannot prove that the retained
 parameter schema or ownership is correct.
 
+=head1 GENERATED TABLE LAYOUT
+
+F<regen/diag.pl> writes core metadata and the permanent English catalog to
+F<perldiag_data.inc>, and identifiers and capture macros to F<perldiag.h>.
+F<regen/diag_pack.pm> uses the same table writers to emit each language
+pack. The structs shared by core and packs are declared in F<diagpack.h>.
+The table-driven matcher, C<Perl_diag_template_case_find()>, is in
+F<diag_template_match.h>, and F<pp_ctl.c> owns lookup and rendering.
+
+This section describes the current layout to help you read generated
+output and debug lookups. It is not a stable interface. Table names,
+field order and numbering can change whenever the generator changes.
+
+=head2 Identifiers
+
+Each diagnostic has two generated numbers. C<perl_diag_I<code>_idx> is a
+one-based index into the core metadata, assigned implicitly in code order.
+It changes when diagnostics are added. C<perl_diag_I<code>_number> is the
+explicit, stable catalog number. Language tables identify a template's
+owner by this number, never by the core index, so a pack does not depend
+on the order or length of the core metadata.
+
+Index zero is reserved in the metadata, parameter and template tables and
+means "no entry". C<perl_diag_template_no_template> is that zero offset.
+Each language also has a symbolic first-case offset,
+C<perl_diag_template_start_I<language>_I<number>>.
+
+=head2 How the tables connect
+
+Arrows show pointers or indexed lookups. Shared tables are emitted once.
+Language tables are emitted once for each language.
+
+    CLASS REGISTRY
+
+    diag_conf.pl classes + regen/warnings_data.pm
+        |  regen/diag_classes.pm validates parents and leaf restrictions
+        v
+    perl_diag_class_registry[]
+        { name, parent, leaf_only, warning_category_plus_one }
+
+    SHARED PARAMETER DATA
+
+    perl_diag_metadata[_idx]
+        |
+        +-- param offset/count --> perl_diag_param_ids[span]
+        |                              |
+        |                              +--> perl_diag_param_metadata[id]
+        |                                       { name, type }
+        |
+        +-- input offset --> perl_diag_param_input_ranges[per param]
+                                 |
+                                 +--> perl_diag_input_metadata[span]
+                                          { name, type }
+
+    LANGUAGE DATA
+
+    engine --> catalog for one language
+        |
+        v
+    catalog.schemas[row] --> { diagnostic_number, code, param_ids }
+        |  look up by stable number
+        v
+    perl_diag_templates_<language>[row]
+        { selector_count, stored_param_count, word_group,
+          first_case, selectors }
+              |                              |
+              v                              v
+    perl_diag_template_cases_<language>    shared selector descriptors
+        { diagnostic_number,                   |
+          selector_pattern,                    v
+          positional_template,             perl_diag_selector_domains
+          arg_count,
+          argument_index_offset }
+              |               |
+              v               v
+    template text      perl_diag_template_argument_indices_<language>
+    "Error in %1$s"        [canonical source index for each display slot]
+
+C<perl_diag_class_registry> holds the class hierarchy and maps a warning
+category to its canonical class. Its category field stores the category
+plus one, so zero means "no category" and C<WARN_ALL> remains
+representable.
+
+C<perl_diag_metadata> has one row per diagnostic, indexed by C<_idx>. It
+holds identity, severity and classification fields, plus offsets into the
+parameter tables. C<perl_diag_param_metadata> holds each distinct
+C<{ name, type }> pair once, and C<perl_diag_param_ids> holds the packed
+lists of pair IDs. C<perl_diag_param_input_ranges> and
+C<perl_diag_input_metadata> describe the raw macro inputs behind each
+captured parameter in the same way.
+
+Only English is built into F<perldiag_data.inc>. Its tables use the
+language suffix C<en>, and C<perl_diagpack_builtin_engines> lists the
+permanent English engine followed by a null terminator. Every other
+language lives in an ordinary XS extension with the same table layout.
+
+A catalog resolves the stable number to its own local row through
+C<schemas>. Registration checks those schemas against the core metadata.
+A diagnostic with no row in a pack is a valid miss, and rendering falls
+back to English.
+
+C<perl_diag_template_cases_I<language>> groups cases by diagnostic number,
+with null rows at the start and end. Matching scans from C<first_case>
+while rows belong to that number, and the first matching case wins. Each
+case has its own count of displayed arguments and an offset into the
+language's projection stream. The projection maps each display slot to a
+canonical parameter index, so a translation can reorder or omit displayed
+values without changing the producer. Offset zero is an empty projection.
+
+Template text is stored as UTF-8 C<static const char> arrays named
+C<perl_diag_template_text_I<hash>>. The name uses the first eight hex
+digits of the text's SHA-256, extended where prefixes collide. Each catalog
+output interns its own strings, so a pack never refers to text in another
+shared object.
+
+The operation-word tables for L</Selectors and grammatical vocabulary>
+hang off a template's nonzero C<word_group>. Group zero means the template
+has no word bindings.
+
+=head2 Packing
+
+Parameter pairs are numbered in diagnostic-number order. Parameter-ID lists
+are packed longest first, with ties in diagnostic-number order. Each list
+reuses the first identical contiguous span already in the stream, or is
+appended. The raw-input rows, input ranges, projection streams and word
+maps use the same span sharing. The generator interns pairs as temporary
+IDs while it packs and emits the selected rows directly, so runtime
+inspection needs no extra lookup table.
+
+=head2 Accepted storage trade-offs
+
+Some duplication is deliberate. Each language's template rows repeat the
+shared selector pointer, selector count and stored-parameter count, even
+though only C<first_case> varies by language. Each case stores its own
+displayed-argument count, and the U32 projection offset uses padding that
+already exists in the 64-bit case struct. Keeping the language tables
+separate lets each pack be built and registered on its own. Further
+compression would be a separate optimization rather than unfinished work.
+
 =head1 REGENERATION AND VERIFICATION
 
 Regenerate catalog outputs with the environment Perl:
 
     perl regen/diag.pl
+    perl regen/diag_pack.pl
 
-Do not edit generated capture headers, tables, pack XS data, or
-F<pod/perldiag.pod> directly. An ordinary catalog regeneration uses the
+The second command regenerates the bundled language packs from the
+updated catalog. C<make regen> runs both. Do not edit generated capture
+headers, tables, pack XS data, or F<pod/perldiag.pod> directly. An ordinary catalog regeneration uses the
 retained local plural data and does not update its upstream release.
 Follow F<lib/unicore/cldr/README.perl> for a deliberate CLDR import.
 
@@ -739,6 +880,85 @@ include debugging and threaded builds. Run leak checks with
 C<PERL_DESTRUCT_LEVEL=2>; ptrace-restricted LSan runs are not valid leak
 evidence. Unsigned-boundary arithmetic needs platform-appropriate tests;
 a simulated 32-bit limit does not replace running a 32-bit Perl.
+
+=head1 LANGUAGE PACKS
+
+=head2 Adding a language pack
+
+A language pack needs translated sentences, operation vocabulary and
+grammatical forms, not just plural rules. The builtin cardinal and ordinal
+queries cover many more languages than the installed packs, and they do
+not imply that a pack exists. Pack codes are two or three lowercase
+letters, for example C<sr> or C<tlh>.
+
+=over 4
+
+=item 1.
+
+Inspect the sentences and operation-word bindings that will use the
+language before choosing its forms. Keep complete phrases and grammatical
+choices in the language data, and avoid copying English case structure or
+adding templates for a single opcode.
+
+=item 2.
+
+Add the language under C<languages> in F<diag_conf.pl> with its
+C<cardinal> and C<ordinal> rule names. Check the retained CLDR rules for
+the language independently. Reuse an existing C<plural_rules> entry only
+when its mappings agree, not just its category names. See the
+LANGUAGE RULES section of the F<diag_conf.pl> POD.
+
+=item 3.
+
+Translate the vocabulary in F<diag_op_conf.pl> before the sentences that
+use it. Use the shared translation commands in F<regen/diag.pl> for
+export, translation, repair, review and import: C<MAKE_TRANS_TABLE>,
+C<LOAD_TRANS_TABLE>, and the optional driver modes C<--translate>,
+C<--repair-translations>, C<--review-translations> and
+C<--audit-translations>, with C<--vocabulary> for operation words. The
+driver records provenance in F<regen/diag_translation_provenance.json>.
+Keep worksheets and checkpoints outside the source tree.
+
+=item 4.
+
+Regenerate. C<perl regen/diag_pack.pl> writes
+F<ext/XPerl-DiagPack-I<XX>/>, where I<XX> is the uppercase code. The
+directory contains F<I<XX>.pm>, F<I<XX>.xs>, F<I<XX>_data.inc> and
+F<Makefile.PL>, all generated. Add the four files to F<MANIFEST> and
+the directory to the core file list in F<Porting/Maintainers.pl>. Raise
+the generated-file count in F<t/porting/regen.t> by four.
+
+=item 5.
+
+Add the code to the C<@languages> list in F<t/op/xperl_diagpacks.t>.
+F<t/porting/diag_words.t> expects specific grammatical rules for each
+language in its operation-word checks, so add the new language there
+unless the default applies. A pack may also carry its own rendering test
+under F<t/>.
+
+=item 6.
+
+Audit coverage, stale provenance and word dependencies. Check runtime
+messages, the structured record, hooks and JSON output. Record
+machine-drafted translations as drafts. Native linguistic review is a
+separate step.
+
+=back
+
+A new F<ext/> directory is found when Configure discovers extensions. In a
+build tree that is already configured, F<config.sh> holds the lists from
+the earlier discovery. Add the new extension to C<dynamic_ext> (or the
+list it belongs in), C<extensions> and C<known_extensions>, keeping the
+three consistent, or reconfigure from scratch. C<Configure -S> reuses the
+supplied settings and does not rediscover extensions. After rebuilding,
+run F<lib/Config/Extensions.t>, F<t/porting/FindExt.t>,
+F<t/porting/maintainers.t>, F<t/porting/diag_words.t>,
+F<t/porting/regen.t> and the pack tests.
+
+For right-to-left languages such as Arabic and Persian, review the
+mixed-direction display in terminals and HTML. Correct Unicode storage does
+not guarantee the intended visual order of punctuation, paths and embedded
+source syntax.
 
 =head1 ILLUSTRATED MANUALS
 
