@@ -3353,6 +3353,9 @@ S_task_owner_free(pTHX_ SV *sv, MAGIC *mg)
         /* Freeing happens inside ordinary code. Leave its error state alone. */
         save_scalar(PL_errgv);
         save_scalar(PL_errorobjgv);
+        /* The interrupted code may be using a reference-counted stack, so
+         * call on a stack of our own, as magic_methcall does. */
+        PUSHSTACKi(PERLSI_MAGIC);
         PUSHMARK(SP);
         for (i = 0; i <= AvFILLp(tasks); i++) {
             SV * const entry = AvARRAY(tasks)[i];
@@ -3361,6 +3364,7 @@ S_task_owner_free(pTHX_ SV *sv, MAGIC *mg)
         }
         PUTBACK;
         call_pv("XPerl::Task::_owner_freed", G_DISCARD | G_EVAL);
+        POPSTACK;
         FREETMPS;
         LEAVE;
     }
