@@ -163,13 +163,13 @@ APItest_transport_wait(pTHX_ PerlIO *f)
 {
     PERL_UNUSED_CONTEXT;
     return APItest_transport_target >= 0
-        ? APItest_transport_target : PerlIOUnix_fileno(aTHX_ f);
+        ? APItest_transport_target : PerlIO_unix.Fileno(aTHX_ f);
 }
 
 static SSize_t
 APItest_transport_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
 {
-    SSize_t result = PerlIOUnix_read(aTHX_ f, buffer, count);
+    SSize_t result = PerlIO_unix.Read(aTHX_ f, buffer, count);
     if (APItest_transport_after_read >= 0) {
         APItest_transport_target = APItest_transport_after_read;
         APItest_transport_after_read = -1;
