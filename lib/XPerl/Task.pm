@@ -348,17 +348,20 @@ sub delay ($class, $seconds) {
 }
 
 # The core provides _now on its monotonic clock where the platform has one.
+# Elsewhere the clock is chosen on first use, not as this module loads.
 unless (defined &_now) {
-    my $clock = do {
-        local $@;
-        local ${^ERROR_OBJ};
-        require Time::HiRes;
-        my $id = eval { Time::HiRes::CLOCK_MONOTONIC() };
-        defined $id && eval { Time::HiRes::clock_gettime($id) >= 0 }
-            ? sub { Time::HiRes::clock_gettime($id) }
-            : \&Time::HiRes::time;
+    *_now = sub () {
+        state $clock = do {
+            local $@;
+            local ${^ERROR_OBJ};
+            require Time::HiRes;
+            my $id = eval { Time::HiRes::CLOCK_MONOTONIC() };
+            defined $id && eval { Time::HiRes::clock_gettime($id) >= 0 }
+                ? sub { Time::HiRes::clock_gettime($id) }
+                : \&Time::HiRes::time;
+        };
+        return $clock->();
     };
-    *_now = sub () { return $clock->() };
 }
 
 sub _sleep ($seconds) {
