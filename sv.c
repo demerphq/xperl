@@ -8345,48 +8345,6 @@ Perl_sv_clear(pTHX_ SV *const orig_sv)
 /* This routine curses the sv itself, not the object referenced by sv. So
    sv does not have to be ROK. */
 
-/* A destructor call in curse() that ends with exit() never returns to
- * curse(). This records what curse() still has to undo in that case. */
-struct curse_call {
-    SV *sv;
-    SV *tmpref;
-    bool check_refcnt;
-    bool returned;
-};
-
-/* Runs when curse() leaves the scope around a destructor call. After a
- * normal return curse() does the cleanup itself. When exit() unwinds
- * through the call instead, release the reference passed to DESTROY and
- * curse an object that nothing else holds. Otherwise that reference would
- * keep the object blessed and global destruction would call DESTROY a
- * second time, after END blocks have run, and another exit() from it would
- * replace the status they set. */
-static void
-S_curse_unwound(pTHX_ void *arg)
-{
-    struct curse_call *call = (struct curse_call *)arg;
-
-    if (!call->returned) {
-        SV * const sv = call->sv;
-        SV * const tmpref = call->tmpref;
-
-        if (SvREFCNT(tmpref) < 2) {
-            SvREFCNT(sv)--;
-            SvRV_set(tmpref, NULL);
-            SvROK_off(tmpref);
-        }
-        SvREFCNT_dec_NN(tmpref);
-
-        if (SvOBJECT(sv) && (!call->check_refcnt || !SvREFCNT(sv))) {
-            HV * const stash = SvSTASH(sv);
-            SvOBJECT_off(sv);
-            SvSTASH_set(sv, 0);
-            SvREFCNT_dec(stash);
-        }
-    }
-    Safefree(call);
-}
-
 static bool
 S_curse(pTHX_ SV * const sv, const bool check_refcnt)
 {
@@ -8466,15 +8424,8 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                )
             {
                 SV* const tmpref = newRV(sv);
-                struct curse_call *call;
                 SvREADONLY_on(tmpref); /* DESTROY() could be naughty */
                 ENTER;
-                Newx(call, 1, struct curse_call);
-                call->sv = sv;
-                call->tmpref = tmpref;
-                call->check_refcnt = check_refcnt;
-                call->returned = FALSE;
-                SAVEDESTRUCTOR_X(S_curse_unwound, call);
                 PUSHSTACKi(PERLSI_DESTROY);
                 EXTEND(SP, 2);
                 PUSHMARK(SP);
@@ -8484,7 +8435,6 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                             G_DISCARD|G_EVAL|G_KEEPERR|G_VOID);
                 POPSTACK;
                 SPAGAIN;
-                call->returned = TRUE;
                 LEAVE;
                 if(SvREFCNT(tmpref) < 2) {
                     /* tmpref is not kept alive! */
