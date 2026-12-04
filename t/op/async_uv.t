@@ -66,7 +66,7 @@ my $main = async sub () {
     my ($row) = @{XPerl::Task::Backend::Libuv::_events()};
     die "expected the first read observation\n" unless $row && $row->[2] eq 'a';
     my $accepted = eval {
-        XPerl::Task::Backend::Libuv::_publish_read($backend, $reads[0], $reads[0]{token}, $row->[0], 'x');
+        XPerl::Task::Backend::Libuv::_publish_read($backend, $reads[0], XPerl::Task::_get_token($reads[0]), $row->[0], 'x');
         1;
     };
     die "invalid observation was accepted\n" if $accepted || $reads[0]->completed;
@@ -111,7 +111,7 @@ local *XPerl::Task::Backend::Libuv::_publish_read = sub ($backend, $task, $token
     tie my $input, 'TaintedNativeReadInput', sub { $bytes };
     my $accepted = $publish->($backend, $task, $token, $id, $input);
     die "result lost taint\n" unless builtin::is_tainted($task->result);
-    die "state inherited input taint\n" if builtin::is_tainted($task->{state});
+    die "state inherited input taint\n" if builtin::is_tainted(XPerl::Task::_get_state($task));
     die "epoch inherited input taint\n" if builtin::is_tainted($XPerl::Task::SCHEDULER->{epoch});
     return $accepted;
 };

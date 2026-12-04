@@ -127,7 +127,7 @@ for my $yield_first (0, 1) {
         my $sibling = (async sub () { return await $source })->();
         cede;
         cede;
-        is(scalar(grep { defined } @{$source->{waiters}}), 2,
+        is(scalar(grep { defined } @{XPerl::Task::_get_waiters($source)}), 2,
             'both the timeout race and sibling have subscribed');
         $observer->cancel;
         ok($observer->failed, 'a pending timeout observer can be cancelled');
@@ -156,7 +156,7 @@ for my $yield_first (0, 1) {
     {
         no warnings 'redefine';
         local *XPerl::Task::cancel = sub ($task, @args) {
-            if ($armed && exists $task->{timeout_error}) {
+            if ($armed && XPerl::Task::_has_timeout_error($task)) {
                 $armed = 0;
                 $owned_timer = $task;
                 die $failure;
@@ -189,7 +189,7 @@ for my $yield_first (0, 1) {
     {
         no warnings 'redefine';
         local *XPerl::Task::_retire_private = sub ($task) {
-            if ($armed && exists $task->{timeout_error} && $task->{state} < 2) {
+            if ($armed && XPerl::Task::_has_timeout_error($task) && XPerl::Task::_get_state($task) < 2) {
                 $armed = 0;
                 die $failure;
             }

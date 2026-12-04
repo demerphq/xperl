@@ -66,7 +66,7 @@ my $main = async sub () {
     tie my $input, 'TaintedPublicationInput';
     XPerl::Task::Resolver::_publish($owner, 2, $input) or die "publication failed\n";
     die "result lost taint\n" unless builtin::is_tainted($task->result);
-    die "state inherited input taint\n" if builtin::is_tainted($task->{state});
+    die "state inherited input taint\n" if builtin::is_tainted(XPerl::Task::_get_state($task));
     die "epoch inherited input taint\n" if builtin::is_tainted($XPerl::Task::SCHEDULER->{epoch});
     my ($next, $producer) = XPerl::Task->deferred;
     $producer->resolve(42) or die "subsequent publication failed\n";
@@ -364,7 +364,7 @@ PERL
     ok($resolver->reject('retry failure'), 'the producer can choose the opposite outcome');
     eval { $task->result };
     like("$@", qr/retry failure/, 'retry publishes only its own outcome');
-    ok(!exists $task->{value}, 'an interrupted success leaves no payload on the failed task');
+    ok(!XPerl::Task::_has_value($task), 'an interrupted success leaves no payload on the failed task');
 }
 
 {

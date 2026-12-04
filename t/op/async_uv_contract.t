@@ -76,7 +76,7 @@ ok(defined XPerl::Async::IO::UV::_wait_events($maximum, 0, XPerl::Task::_now() -
 my $root = async sub () {
     my $first = XPerl::Task::Backend::Libuv::read_task($stream, $length, 1e30);
     is($length->{calls}, 1, 'read length conversion uses one immutable snapshot');
-    ok($first->{deadline} > 1e29, 'large finite timeouts retain their scheduler deadline');
+    ok(XPerl::Task::_get_deadline($first) > 1e29, 'large finite timeouts retain their scheduler deadline');
     my $second = XPerl::Task::Backend::Libuv::read_task($stream, 1);
     rejected(sub { $second->result }, 'read', 'a busy read direction reports known zero');
     syswrite($peer, 'abc') == 3 or die $!;
