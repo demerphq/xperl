@@ -354,7 +354,8 @@ it remains in scope. The execution can catch the exception and leave that
 scope before retrying. Native regex callbacks cannot suspend their C stack.
 Cleanup invoked from such a callback can unwind an abandoned generator.
 Extension engines retain their usual nested-callback behavior during cleanup.
-Regex value-magic annotations are not isolated by this prototype.
+Value-magic annotations on a regex are not saved with each execution,
+which is why such a match must leave scope before suspending.
 The iteration cursor of C<each %+> or C<each %-> is shared. Collect
 C<keys %+> or C<keys %-> before suspending if iteration must span a yield.
 
@@ -372,10 +373,9 @@ and flags move with the handler. An ordinary assignment remains global;
 creating a generator does not copy C<%SIG>. Its key order and iterator
 position are not preserved across generator switches.
 
-The prototype does not support suspension across C<local %SIG>,
-C<local *SIG>, tied signal localizations or every form of
-C<delete local $SIG{...}>. To suspend with a signal key absent, use
-C<local $SIG{...}; delete $SIG{...};>.
+A generator cannot suspend while C<local %SIG>, C<local *SIG>, a tied
+signal localization or C<delete local $SIG{...}> is in scope. To
+suspend with a signal key absent, use C<local $SIG{...}; delete $SIG{...};>.
 
 Ordinary package scalar locals, whole-array and whole-hash locals, and
 package C<foreach> iterator bindings are restored to the caller on yield.
