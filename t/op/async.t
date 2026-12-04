@@ -143,6 +143,40 @@ is(run(recover()), 'recovered', 'a caught task failure permits further awaits');
     is(run(unsafe_local()), 6, 'caught rejection permits a later supported wait');
 }
 
+# Reading $! as a string once left cleanup records on the save stack,
+# so a later await in the same scope was refused.
+{
+    async sub errno_then_wait () {
+        open(my $fh, '<', '/nonexistent/async-errno') and die 'opened';
+        my $text = "$!";
+        my $value = await answer(1);
+        return length($text) ? $value : 0;
+    }
+    is(run(errno_then_wait()), 2, 'reading $! as a string does not block a later await');
+}
+
+# A C cleanup pending in the awaiting scope cannot be suspended. It is
+# reported as such, not as a localization, and runs when its scope ends.
+SKIP: {
+    skip 'requires XS::APItest', 3
+        unless eval { require XS::APItest; 1 };
+    my $ran = 0;
+    async sub cleanup_then_wait () {
+        my $caught;
+        {
+            XS::APItest::savestack::leave_pending_cleanup(\$ran);
+            eval { await answer(2) };
+            $caught = ${^ERROR_OBJ};
+            is($ran, 0, 'a refused await leaves the cleanup pending');
+        }
+        ok($caught && $caught->has_diagnostic('ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED'),
+            'await reports a pending C cleanup handler');
+        return await answer(3);
+    }
+    run(cleanup_then_wait());
+    is($ran, 1, 'the cleanup runs once its scope ends');
+}
+
 {
     async sub native_sort () {
         my @sorted = sort {

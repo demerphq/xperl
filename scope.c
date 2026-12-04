@@ -2695,8 +2695,10 @@ Perl_local_bindings_check(pTHX_ I32 top, GV *rsgv)
             break;
         case SAVEt_DESTRUCTOR_X:
             if (!(args[2].any_uv & SAVE_DESTRUCTOR_SUSPEND_SAFE))
-                goto unsupported;
+                goto cleanup_unsupported;
             break;
+        case SAVEt_DESTRUCTOR:
+            goto cleanup_unsupported;
         default:
             /* In particular, element, glob-slot and saved-value records
              * restore shared storage which we cannot yet deactivate. */
@@ -2707,6 +2709,11 @@ Perl_local_bindings_check(pTHX_ I32 top, GV *rsgv)
 
   unsupported:
     PERL_THROW_ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED();
+
+    /* A C callback, usually from XS, that must run when the scope ends.
+     * Running it now or later would both be wrong. */
+  cleanup_unsupported:
+    PERL_THROW_ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED();
 }
 
 /* Rebuild the slot index from current globs. Parked records keep offsets,

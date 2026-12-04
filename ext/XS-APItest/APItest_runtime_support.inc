@@ -199,6 +199,14 @@ signal_thread_start(void *arg) {
 #  define hwm_checks_enabled() false
 #endif
 
+/* Counts runs of a cleanup that leave_pending_cleanup() registers. */
+static void
+pending_cleanup_run(pTHX_ void *counter)
+{
+    sv_inc(MUTABLE_SV(counter));
+    SvREFCNT_dec_NN(MUTABLE_SV(counter));
+}
+
 /*
  * Local variables:
  * mode: c
