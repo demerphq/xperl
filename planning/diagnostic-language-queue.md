@@ -3,7 +3,7 @@
 The bundled packs under `ext/XPerl-DiagPack-*` are `ar cy de en es fa fi fr
 he hu is it nl pl pt ru sr tlh tr uk zh`. Serbian (`sr`) uses Cyrillic and
 Mandarin Chinese (`zh`) uses Simplified Chinese. To add a pack, follow
-"Adding a language pack" in [perlexcephack](../pod/perlexcephack.pod).
+"Adding a language pack" in [perlexceptguts](../pod/perlexceptguts.pod).
 
 ## Pending native review
 
