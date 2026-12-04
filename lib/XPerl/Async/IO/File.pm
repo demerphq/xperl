@@ -158,8 +158,8 @@ sub _align_output ($class, $state, $deadline, $operation) {
 
 async sub _position_task ($state, $offset, $whence, $deadline, $operation) {
     XPerl::Async::IO::_claim($state, 'reader', $operation);
-    $state->{writer} = 1;
-    defer { delete $state->{reader}; delete $state->{writer} }
+    $state->set_writer(1);
+    defer { $state->set_reader(undef); $state->set_writer(undef) }
     if ($operation eq 'seek' && $whence == 2) {
         my $request = 0;
         while (1) {

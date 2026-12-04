@@ -55,7 +55,7 @@ sub _check_deadline ($deadline, $probe, $attempt, $operation) {
 
 async sub _receive ($state, $limit, $deadline, $probe) {
     XPerl::Async::IO::_claim($state, 'reader', 'udp_receive');
-    defer { delete $state->{reader} }
+    defer { $state->set_reader(undef) }
     my $attempt = 0;
     my $remaining = _ATTEMPTS_PER_TURN;
     while (1) {
@@ -89,7 +89,7 @@ async sub _receive ($state, $limit, $deadline, $probe) {
 
 async sub _send ($state, $bytes, $address, $deadline, $probe) {
     XPerl::Async::IO::_claim($state, 'writer', 'udp_send');
-    defer { delete $state->{writer} }
+    defer { $state->set_writer(undef) }
     my $attempt = 0;
     my $remaining = _ATTEMPTS_PER_TURN;
     while (1) {
