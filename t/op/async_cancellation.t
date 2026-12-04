@@ -132,7 +132,8 @@ no warnings qw(experimental::builtin experimental::defer);
     my $request_failure;
     my $root = async sub () {
         $source = XPerl::Task::CancellationSource->new;
-        local $XPerl::Task::SCHEDULER->{backend_error} = $failure;
+        XPerl::Task::_sched_set_backend_error($XPerl::Task::SCHEDULER, $failure);
+        defer { XPerl::Task::_sched_delete_backend_error($XPerl::Task::SCHEDULER) }
         try { $source->request('must not report success') }
         catch ($cause, $exception) { $request_failure = $exception }
         return 'driver finished';

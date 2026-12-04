@@ -55,8 +55,9 @@ my $main = async sub () {
         push @reads, XPerl::Task::Backend::Libuv::read_task($stream, 1, 60);
     }
     my $run = $XPerl::Task::SCHEDULER;
-    my $backend = $run->{backend};
-    my @maps = (@{$run}{qw(io timers)}, @{$backend}{qw(tokens requests)});
+    my $backend = XPerl::Task::_sched_get_backend($run);
+    my @maps = (XPerl::Task::_sched_get_io($run), XPerl::Task::_sched_get_timers($run),
+        @{$backend}{qw(tokens requests)});
     for my $map (@maps) {
         die "expected two compact entries\n"
             unless keys(%$map) == 2 && hash_storage_info($map)->{linear};
@@ -112,7 +113,7 @@ local *XPerl::Task::Backend::Libuv::_publish_read = sub ($backend, $task, $token
     my $accepted = $publish->($backend, $task, $token, $id, $input);
     die "result lost taint\n" unless builtin::is_tainted($task->result);
     die "state inherited input taint\n" if builtin::is_tainted(XPerl::Task::_get_state($task));
-    die "epoch inherited input taint\n" if builtin::is_tainted($XPerl::Task::SCHEDULER->{epoch});
+    die "epoch inherited input taint\n" if builtin::is_tainted(XPerl::Task::_sched_get_epoch($XPerl::Task::SCHEDULER));
     return $accepted;
 };
 print run(XPerl::Task::Backend::Libuv::read_task($stream, 3));
@@ -185,12 +186,12 @@ for my $phase (qw(before after cancel fetch_throw)) {
             is(builtin::refaddr(await $b), builtin::refaddr($exception),
                 "$phase failure reaches the second observer unchanged");
         }
-        my $facade = $XPerl::Task::SCHEDULER->{backend};
+        my $facade = XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER);
         is(scalar(keys %{$facade->{tokens}}) + scalar(keys %{$facade->{requests}}), 0,
             "$phase publication retires both facade registrations");
-        is(scalar(keys %{$XPerl::Task::SCHEDULER->{io}}), 0,
+        is(scalar(keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}), 0,
             "$phase publication retires the run's read token");
-        ok(!exists $XPerl::Task::SCHEDULER->{timers}{builtin::refaddr($read)},
+        ok(!exists XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)->{builtin::refaddr($read)},
             "$phase publication retires the read deadline");
     };
     run($main->());
@@ -235,7 +236,10 @@ for my $phase (qw(before after cancel fetch_throw)) {
     my $task = XPerl::Task::Backend::Libuv::read_task($stream, 5);
     {
         local *XPerl::Task::Backend::Libuv::_publish_read = sub {
-            local $XPerl::Task::SCHEDULER->{backend_error} = $failure;
+            use feature q(defer);
+            no warnings q(experimental::defer);
+            XPerl::Task::_sched_set_backend_error($XPerl::Task::SCHEDULER, $failure);
+            defer { XPerl::Task::_sched_delete_backend_error($XPerl::Task::SCHEDULER) }
             return $publish->(@_);
         };
         my $ok = eval { run($task); 1 };

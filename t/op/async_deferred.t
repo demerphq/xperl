@@ -28,7 +28,7 @@ no warnings 'experimental::builtin';
 use Hash::Util qw(hash_storage_info);
 my $main = async sub () {
     my ($task, $owner) = XPerl::Task->deferred;
-    my $registered = $XPerl::Task::SCHEDULER->{tasks};
+    my $registered = XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER);
     for my $map ($owner, $registered) {
         die "expected two compact entries\n"
             unless keys(%$map) == 2 && hash_storage_info($map)->{linear};
@@ -67,7 +67,7 @@ my $main = async sub () {
     XPerl::Task::Resolver::_publish($owner, 2, $input) or die "publication failed\n";
     die "result lost taint\n" unless builtin::is_tainted($task->result);
     die "state inherited input taint\n" if builtin::is_tainted(XPerl::Task::_get_state($task));
-    die "epoch inherited input taint\n" if builtin::is_tainted($XPerl::Task::SCHEDULER->{epoch});
+    die "epoch inherited input taint\n" if builtin::is_tainted(XPerl::Task::_sched_get_epoch($XPerl::Task::SCHEDULER));
     my ($next, $producer) = XPerl::Task->deferred;
     $producer->resolve(42) or die "subsequent publication failed\n";
     die "wrong result\n" unless await $task eq 'abc' && await $next == 42;
@@ -217,9 +217,9 @@ PERL
 {
     my ($source, $producer) = XPerl::Task->deferred;
     # A run failure belongs to its own work, not to an unrelated result.
-    local $XPerl::Task::SCHEDULER = {
+    local $XPerl::Task::SCHEDULER = XPerl::Task::_sched_new(
         tasks => {}, backend_error => bless({}, 'UnrelatedBackendFailure'),
-    };
+    );
     ok($producer->resolve('separate'), 'an unrelated run can publish a result');
     is($source->result, 'separate', 'that run does not substitute its backend error');
 }
@@ -307,10 +307,10 @@ PERL
 
 {
     my $main = async sub () {
-        my $count = keys %{$XPerl::Task::SCHEDULER->{tasks}};
+        my $count = keys %{XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER)};
         my $ok = eval { my ($bad, $owner) = XPerl::Task->resolved->deferred; 1 };
         ok(!$ok, 'deferred on an object rejects an invalid class');
-        is(scalar(keys %{$XPerl::Task::SCHEDULER->{tasks}}), $count,
+        is(scalar(keys %{XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER)}), $count,
             'failed construction does not register an ownerless result');
     };
     run($main->());

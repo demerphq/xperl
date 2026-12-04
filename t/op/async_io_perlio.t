@@ -206,7 +206,7 @@ for my $ending ('timeout', 'cancel') {
             "$ending ends the writer through the normal diagnostic framework");
         is($exception->find_diagnostic('ERROR_ASYNC_IO_TIMEOUT')->transferred, 4,
             'a drain timeout reports input accepted into the layer') if $ending eq 'timeout';
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{io}}, 0,
+        is(scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}, 0,
             "$ending removes the private readiness wait");
         my $receive = (async sub () {
             my $bytes = '';

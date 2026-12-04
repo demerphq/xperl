@@ -57,7 +57,7 @@ my $work = async sub () {
         die 'writer completed before backpressure' if $write->completed || $write->failed;
         my $pending = $state->{completion_write};
         $native_id = $pending && defined XPerl::Task::_get_token($pending)
-            ? $XPerl::Task::SCHEDULER->{backend}{tokens}{XPerl::Task::_get_token($pending)} : undef;
+            ? XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER)->{tokens}{XPerl::Task::_get_token($pending)} : undef;
         $physical = defined $native_id ? XPerl::Task::Backend::Libuv::_observe_write($native_id) : undef;
         last if $physical && !$physical->[0] && $physical->[3];
         await XPerl::Task->delay(0);
@@ -128,7 +128,7 @@ for my $case (qw(cancel timeout replacement native_failure)) {
             die 'writer ended before the lifecycle probe' if $write->completed || $write->failed;
             my $pending = $client->{state}{completion_write};
             my $id = $pending && defined XPerl::Task::_get_token($pending)
-                ? $XPerl::Task::SCHEDULER->{backend}{tokens}{XPerl::Task::_get_token($pending)} : undef;
+                ? XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER)->{tokens}{XPerl::Task::_get_token($pending)} : undef;
             my $row = defined $id ? XPerl::Task::Backend::Libuv::_observe_write($id) : undef;
             last if $row && !$row->[0] && $row->[3];
             await XPerl::Task->delay(0);

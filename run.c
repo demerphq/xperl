@@ -1741,6 +1741,47 @@ Perl_task_data(pTHX_ HV *hv)
     return S_tc_data_find(hv);
 }
 
+/* The structure xperl_task_data.h describes for a running scheduler, or
+ * NULL when hv is not one. */
+struct xperl_sched_data *
+Perl_task_scheduler_data(pTHX_ HV *hv)
+{
+    PERL_ARGS_ASSERT_TASK_SCHEDULER_DATA;
+    PERL_UNUSED_CONTEXT;
+    return S_sc_data_find(hv);
+}
+
+/* A running scheduler's field, as hv_fetchs would give a hash entry: its
+ * slot, or NULL when the field is absent or hv is not a scheduler. */
+static SV **
+S_task_sched_slot(pTHX_ HV *scheduler, sc_slot_index index)
+{
+    sc_data * const data = S_sc_data_find(scheduler);
+    PERL_UNUSED_CONTEXT;
+    return data && data->slot[index] ? &data->slot[index] : NULL;
+}
+
+/* The checks S_task_group_number and S_task_collection_array make on a
+ * hash entry, for a scheduler field. */
+static SV *
+S_task_sched_number(pTHX_ HV *scheduler, sc_slot_index index)
+{
+    SV ** const slot = S_task_sched_slot(aTHX_ scheduler, index);
+    return slot && !SvMAGICAL(*slot) && SvIOK(*slot) && !SvREADONLY(*slot)
+        && !SvROK(*slot) && !SvOOK(*slot) ? *slot : NULL;
+}
+
+static AV *
+S_task_sched_array(pTHX_ HV *scheduler, sc_slot_index index)
+{
+    SV ** const slot = S_task_sched_slot(aTHX_ scheduler, index);
+    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
+        || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
+        || SvREADONLY(SvRV(*slot)))
+        return NULL;
+    return MUTABLE_AV(SvRV(*slot));
+}
+
 static HV *
 S_async_task_fields(pTHX_ SV *task)
 {
@@ -1970,7 +2011,7 @@ S_task_channel_prepare_notice(pTHX_ SV *channel, bool reserve_task_notice,
     scheduler = MUTABLE_HV(SvRV(active));
     if (!S_task_channel_scheduler_id(aTHX_ scheduler, &scheduler_id))
         return NULL;
-    slot = hv_fetchs(scheduler, "closing", 0);
+    slot = S_task_sched_slot(aTHX_ scheduler, SCS_closing);
     if (slot && SvTRUE(*slot))
         return NULL;
     slot = hv_fetchs(MUTABLE_HV(SvRV(channel)), "pump_queued", 0);
@@ -1978,11 +2019,11 @@ S_task_channel_prepare_notice(pTHX_ SV *channel, bool reserve_task_notice,
         return NULL;
     if (SvIOK(*slot) && SvUV(*slot) == scheduler_id)
         return NULL;
-    slot = hv_fetchs(scheduler, "epoch", 0);
+    slot = S_task_sched_slot(aTHX_ scheduler, SCS_epoch);
     if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot))
         return NULL;
     *scheduler_out = scheduler;
-    slot = hv_fetchs(scheduler, "ready", 0);
+    slot = S_task_sched_slot(aTHX_ scheduler, SCS_ready);
     if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
         || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvREADONLY(SvRV(*slot)))
         return NULL;
@@ -2002,8 +2043,8 @@ S_task_channel_queue_notice(pTHX_ HV *channel_fields, HV *scheduler,
 {
     SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
     SV **queued = hv_fetchs(channel_fields, "pump_queued", 0);
-    SV **epoch = hv_fetchs(scheduler, "epoch", 0);
-    SV **closing = hv_fetchs(scheduler, "closing", 0);
+    SV **epoch = S_task_sched_slot(aTHX_ scheduler, SCS_epoch);
+    SV **closing = S_task_sched_slot(aTHX_ scheduler, SCS_closing);
     UV scheduler_id;
     UV next;
     if (!active || !SvROK(active) || SvRV(active) != (SV *)scheduler
@@ -2062,9 +2103,9 @@ S_task_channel_publish_validate(pTHX_ void *data, SV *payload, bool success)
         SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
         SV **queued = hv_fetchs(commit->channel_fields, "pump_queued", 0);
         SV **ready_ref = commit->scheduler
-            ? hv_fetchs(commit->scheduler, "ready", 0) : NULL;
+            ? S_task_sched_slot(aTHX_ commit->scheduler, SCS_ready) : NULL;
         SV **closing = commit->scheduler
-            ? hv_fetchs(commit->scheduler, "closing", 0) : NULL;
+            ? S_task_sched_slot(aTHX_ commit->scheduler, SCS_closing) : NULL;
         UV scheduler_id = 0;
         if (!active || !SvROK(active) || SvRV(active) != (SV *)commit->scheduler
             || !S_task_channel_scheduler_id(aTHX_ commit->scheduler, &scheduler_id)
@@ -2620,12 +2661,12 @@ S_task_group_prepare_notice(pTHX_ HV *fields, task_group_notice *notice)
     if (!active || !SvROK(active) || SvTYPE(SvRV(active)) != SVt_PVHV)
         return FALSE;
     notice->scheduler = MUTABLE_HV(SvRV(active));
-    slot = hv_fetchs(notice->scheduler, "closing", 0);
+    slot = S_task_sched_slot(aTHX_ notice->scheduler, SCS_closing);
     if (slot && SvTRUE(*slot))
         return FALSE;
     notice->group = S_tc_data_find(fields);
-    notice->epoch = S_task_group_number(aTHX_ notice->scheduler, STR_WITH_LEN("epoch"));
-    slot = hv_fetchs(notice->scheduler, "ready", 0);
+    notice->epoch = S_task_sched_number(aTHX_ notice->scheduler, SCS_epoch);
+    slot = S_task_sched_slot(aTHX_ notice->scheduler, SCS_ready);
     if (!notice->group || !notice->epoch || !slot || !SvROK(*slot)
         || SvTYPE(SvRV(*slot)) != SVt_PVAV || SvMAGICAL(SvRV(*slot))
         || SvREADONLY(SvRV(*slot)))
@@ -2968,7 +3009,7 @@ static XS(S_task_queue_collection)
             croak_xs_usage(cv, usage);
         scheduler = MUTABLE_HV(SvRV(active));
     }
-    ready = S_task_collection_array(aTHX_ scheduler, STR_WITH_LEN("ready"));
+    ready = S_task_sched_array(aTHX_ scheduler, SCS_ready);
     if (!ready)
         croak_xs_usage(cv, usage);
     record = newAV();
