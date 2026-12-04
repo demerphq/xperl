@@ -523,19 +523,18 @@ POSIXU[\d]
 EXACTFU <cd>
 %MATCHED%
 ---
-# GH #25127: the optimizer does not yet use CURLYN or CURLYM for some
-# of these.
-TODO: GH #25127: CURLYN
-%MATCHED%
----
-TODO: GH #25127: CURLYN
+CURLYN
 %MATCHED%
 ---
 CURLYN
 %MATCHED%
 ---
-TODO: GH #25127: CURLYM
+CURLYN
 %MATCHED%
 ---
 CURLYM
+%MATCHED%
+---
+# Folded literals in a repeat around (?1) still block CURLYM.
+TODO: GH #25127: CURLYM
 %MATCHED%
