@@ -9,8 +9,7 @@ records completed work.
 Goal: async support better in every way than Perl 5 plus any event
 framework. Fix traps in the runtime rather than documenting them.
 
-1. Directory-handle leak ownership: fix rather than document.
-2. Task overhead. Judge speed on an unthreaded `-O3` build. At dba1d5f860
+1. Task overhead. Judge speed on an unthreaded `-O3` build. At dba1d5f860
    (2026-12-03), compared with c030106845: awaiting an async sub that
    returns at once costs 11.5 µs (was 23), `delay(0)` 5.5 µs (21), a read
    with data waiting 15 µs (41), a write with room 19 µs (49), and a pipe
@@ -22,7 +21,7 @@ framework. Fix traps in the runtime rather than documenting them.
    (`_read_request`, `_state`, `_check_layers`). Each park also dups the
    descriptor and adds and removes an epoll registration. Files and TLS
    still run as async subs.
-3. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
+2. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
 ## Exceptions and diagnostics
