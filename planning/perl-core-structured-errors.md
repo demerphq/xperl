@@ -4,14 +4,10 @@ The implemented interfaces are documented in [perlexcept](../pod/perlexcept.pod)
 and [perlexcephack](../pod/perlexcephack.pod). This file records unresolved
 work, not a history of completed migrations or validation runs.
 
-Use [X modules as consumers](exception-module-dogfooding.md) to explore a
-reusable module layer for defining diagnostics, constructing exceptions and
-adding context. Those notes are proposals, not an extension API contract.
-
 ## Classification and numbering
 
 Review names and class boundaries against producer contracts using the
-[classification review workflow](diagnostic-classification-review.md).
+[classification review workflow](../Porting/diag-review/classification-review.md).
 Cross-batch reconciliation, proposal display, approval tracking and mechanical
 application need separate work before independent recommendations can become
 a coherent migration.
@@ -96,15 +92,19 @@ usefulness of exposed `type` metadata before treating them as stable.
 
 ## Structured errors from extensions and libraries
 
-Requested 2026-12-02. Review how errors are raised across XPerl's own
-libraries and extensions, and make structured errors easy enough that
-nobody reaches for a plain string.
+Make structured errors easy enough in XPerl's own libraries and extensions
+that nobody reaches for a plain string.
 
-- Inventory plain `die 'text'` and `croak("...")` sites in XPerl-owned code.
-  A first count found 18 in `lib/XPerl/Task.pm`, 2 in
-  `lib/XPerl/Async/IO.pm` and 17 `croak("...")` calls in `ext/XPerl-*` XS.
-  The scheduler's "Cannot cancel a running task" was one. That condition
-  is gone now, but others reach user code the same way.
+- Convert the remaining plain-string sites. A count on 2026-12-04 found
+  none left in `lib/XPerl/Task.pm`, `lib/XPerl/Async/IO.pm` or the
+  `ext/XPerl-*` XS. The remaining sites are `lib/XPerl/REPL/Render.pm` (5
+  `die`), `lib/XPerl/REPL/Evaluator.pm` (2), `lib/XPerl/Diagnostic/Catalog.pm`
+  (2 argument checks), `lib/XPerl/Async/IO/Process.pm:98` (in the child
+  process), and the bundled X modules. In `dist/XGraph`, 24 XS and C sites
+  call `croak("XPERL.GRAPH...")` and 29 Perl sites croak with an
+  `XPERL.GRAPH.*` string. `dist/XStats` has 16 `croak("XStats: ...")`
+  calls in its XS and plain `die` checks in `XStats::Full`, alongside the
+  two conditions it already defines through the catalog.
 - Measure what adding one diagnostic costs today: a `diag_conf.pl` entry,
   regeneration, an allow-list entry in `pp_ctl.c` before
   `XPerl::Exception->_from_code` accepts the code, and the reserved
@@ -117,8 +117,16 @@ nobody reaches for a plain string.
   modules can declare their diagnostics with `XPerl::Diagnostic::Catalog`
   in their own namespace, and whether `_from_code` needs an allow-list at
   all once codes come from catalogs.
-- Convert the inventoried sites once the paths exist, with tests that
-  inspect the diagnostic rather than the message text.
+- Add an explicit-location catalog builder. XStats and XBench both call the
+  private `_capture` with a file, line and wrapper depth to report the
+  public caller's location.
+- `XPerl::Diagnostic::Catalog` is experimental. XStats and XBench are its two
+  real clients. Before it becomes a general extension contract, validate
+  callback context, translated definitions, interpreter cloning,
+  destruction, and the cost on the normal successful path. Numerical loops
+  must not pay for catalog support on each observation.
+- Convert the sites above once the paths exist, with tests that inspect the
+  diagnostic rather than the message text.
 
 ## Validation coverage
 
