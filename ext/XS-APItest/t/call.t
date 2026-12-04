@@ -11,7 +11,7 @@ use strict;
 
 BEGIN {
     require '../../t/test.pl';
-    plan(547);
+    plan(549);
     use_ok('XS::APItest')
 };
 use Config;
@@ -392,6 +392,83 @@ eval { my @a = sort f 2, 1;  $x++};
 print "x=$x\n";
 EOF
 }
+
+# Catching an exception thrown through a callback leaves the eval running
+# in a loop that cannot restart a later eval itself. A second exception
+# caught there must still resume after its eval, not end the program.
+fresh_perl_is(<<'EOF', "a b end", { switches => ['-I../../lib'] },
+use XS::APItest;
+
+my @seen;
+call_sv(sub {
+    eval { call_sv(sub { die "a\n" }, G_SCALAR) };
+    push @seen, $@;
+    eval { die "b\n" };
+    push @seen, $@;
+    1;
+}, G_SCALAR);
+chomp @seen;
+print "@seen end\n";
+EOF
+    'a second eval after a callback exception resumes in its caller');
+
+# The same through the other places that restart an eval: the main
+# program, call_sv() with G_EVAL, a loop, try/catch and a sort block.
+fresh_perl_is(<<'EOF', "a b c d|a b c|a1 m a2 m|a b|2 1 2 3 end",
+use XS::APItest;
+use feature 'try';
+no warnings;
+
+my (@out, @x);
+sub done { chomp @x; push @out, "@x"; @x = () }
+
+eval { call_sv(sub { die "a\n" }, G_SCALAR) };
+push @x, $@;
+eval { die "b\n" };
+push @x, $@;
+eval { call_sv(sub { eval { die "c\n" }; push @x, $@; die "d\n" }, G_SCALAR) };
+push @x, $@;
+done();
+
+call_sv(sub {
+    eval { call_sv(sub { die "a\n" }, G_SCALAR) };
+    push @x, $@;
+    call_sv(sub { eval { die "b\n" }; push @x, $@; 1 }, G_SCALAR);
+    eval { die "c\n" };
+    push @x, $@;
+    1;
+}, G_EVAL|G_SCALAR);
+done();
+
+for my $i (1, 2) {
+    eval { call_sv(sub { die "a$i\n" }, G_SCALAR) };
+    push @x, $@;
+    eval { my @l = map { die "m\n" if $_ == 2; $_ } 1 .. 3 };
+    push @x, $@;
+}
+done();
+
+call_sv(sub {
+    try { call_sv(sub { die "a\n" }, G_SCALAR) } catch ($e) { push @x, $e }
+    try { die "b\n" } catch ($e) { push @x, $e }
+    1;
+}, G_SCALAR);
+done();
+
+my $caught = 0;
+my @sorted = sort {
+    eval { call_sv(sub { die "s\n" }, G_SCALAR) };
+    $caught = 1 if $@ eq "s\n";
+    eval { die "t\n" };
+    $caught++ if $@ eq "t\n";
+    $a <=> $b;
+} 3, 1, 2;
+push @out, "$caught @sorted";
+
+print join('|', @out), " end\n";
+EOF
+    { switches => ['-I../../lib'] },
+    'evals resume after callback exceptions wherever they restart');
 
 fresh_perl_like('use XS::APItest;'
               .'XS::APItest::XSUB::test_mismatch_xs_handshake_api_ver("Dog");'
