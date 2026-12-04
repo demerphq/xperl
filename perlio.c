@@ -2841,6 +2841,10 @@ typedef struct {
     struct _PerlIO base;        /* The generic part */
     int fd;                     /* UNIX like file descriptor */
     int oflags;                 /* open/fcntl flags */
+    U32 nbio_generation;        /* PL_fd_generation when fd was a stream */
+    bool nbio_stream;           /* nbio_generation is valid */
+    bool nbio_mode_ok;          /* this nbio call found fd nonblocking */
+    bool nbio_mode_fresh;       /* nbio_mode_ok covers the next read or write */
 } PerlIOUnix;
 
 static void
@@ -2985,6 +2989,7 @@ PerlIOUnix_setfd(pTHX_ PerlIO *f, int fd, int imode)
 #endif
     s->fd = fd;
     s->oflags = imode;
+    s->nbio_stream = FALSE;
     PerlIOUnix_refcnt_inc(fd);
     PERL_UNUSED_CONTEXT;
 }
@@ -3172,12 +3177,28 @@ S_perlio_nbio_wait_fd(pTHX_ PerlIO *f)
 }
 
 
+/* Whether fd, the readiness descriptor of the bottom layer, is a
+ * nonblocking pipe or stream socket. The mode can change at any time, so
+ * it is checked on every call. What the descriptor refers to changes only
+ * when it is closed or replaced, which the core counts, so a unix layer
+ * keeps that answer until the count moves. */
 static bool
-S_perlio_nbio_wait_valid(pTHX_ int fd)
+S_perlio_nbio_wait_valid(pTHX_ PerlIO *bottom, int fd)
 {
     Stat_t identity;
+    PerlIOUnix *unix_layer = NULL;
     PERL_UNUSED_CONTEXT;
-    if (fd < 0 || !S_perlio_nbio_nonblocking(fd) || PerlLIO_fstat(fd, &identity) < 0)
+    if (fd < 0 || !S_perlio_nbio_nonblocking(fd))
+        return 0;
+#ifndef PERL_IMPLICIT_SYS
+    if (PerlIOBase(bottom)->tab == &PerlIO_unix) {
+        unix_layer = PerlIOSelf(bottom, PerlIOUnix);
+        if (unix_layer->nbio_stream && unix_layer->fd == fd
+                && unix_layer->nbio_generation == PL_fd_generation)
+            return TRUE;
+    }
+#endif
+    if (PerlLIO_fstat(fd, &identity) < 0)
         return 0;
     if (S_ISSOCK(identity.st_mode)) {
 #ifdef HAS_SOCKET
@@ -3186,13 +3207,50 @@ S_perlio_nbio_wait_valid(pTHX_ int fd)
         if (PerlSock_getsockopt(fd, SOL_SOCKET, SO_TYPE, (char *)&type, &length) < 0)
             return 0;
         if (type == SOCK_STREAM)
-            return TRUE;
+            goto stream;
 #endif
     }
     else if (S_ISFIFO(identity.st_mode))
-        return TRUE;
+        goto stream;
     SETERRNO(ENOSYS, 0);
     return 0;
+
+  stream:
+    if (unix_layer) {
+        unix_layer->nbio_generation = PL_fd_generation;
+        unix_layer->nbio_stream = TRUE;
+    }
+    return TRUE;
+}
+
+/* Whether the next read or write on the unix layer f can rely on the
+ * check made when this call started. Only the first one can. */
+static bool
+S_perlio_nbio_mode_fresh(pTHX_ PerlIO *f)
+{
+    PerlIOUnix * const s = PerlIOSelf(f, PerlIOUnix);
+    const bool fresh = s->nbio_mode_fresh;
+    PERL_UNUSED_CONTEXT;
+    s->nbio_mode_fresh = FALSE;
+    return fresh;
+}
+
+/* Whether this call has already found fd, the descriptor of the unix
+ * layer bottom, to be a nonblocking stream. */
+static bool
+S_perlio_nbio_checked(pTHX_ PerlIO *bottom, int fd)
+{
+#ifndef PERL_IMPLICIT_SYS
+    if (PerlIOBase(bottom)->tab == &PerlIO_unix) {
+        const PerlIOUnix * const s = PerlIOSelf(bottom, PerlIOUnix);
+        return s->nbio_mode_ok && s->nbio_stream && s->fd == fd
+            && s->nbio_generation == PL_fd_generation;
+    }
+#else
+    PERL_UNUSED_ARG(bottom);
+    PERL_UNUSED_ARG(fd);
+#endif
+    return FALSE;
 }
 
 /*
@@ -3268,7 +3326,35 @@ Perl_PerlIO_nbio_capabilities(pTHX_ PerlIO *f)
         return 0;
     }
     fd = S_perlio_nbio_wait_fd(aTHX_ bottom);
-    return S_perlio_nbio_wait_valid(aTHX_ fd) ? capabilities : 0;
+    return S_perlio_nbio_wait_valid(aTHX_ bottom, fd) ? capabilities : 0;
+}
+
+/* Starts a call on f, which S_perlio_nbio_start has just found
+ * nonblocking. When every layer is a builtin one, no Perl code runs before
+ * the unix layer's first read or write, so that system call relies on the
+ * same check. Another thread or process sharing the open file description
+ * can still change the mode, so any later system call in the call checks
+ * it again. The check also stands for the readiness wait at the end of the
+ * call. A signal handler can change the mode, so PerlIOUnix_read and
+ * PerlIOUnix_write forget the check before they run one. */
+static void
+S_perlio_nbio_enter(pTHX_ PerlIO *f)
+{
+    PerlIO *layer;
+    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    for (layer = f; PerlIOValid(layer); layer = PerlIONext(layer)) {
+        const PerlIO_funcs * const tab = PerlIOBase(layer)->tab;
+        if (tab == &PerlIO_unix) {
+            if (!PerlIOValid(PerlIONext(layer))) {
+                PerlIOUnix * const s = PerlIOSelf(layer, PerlIOUnix);
+                s->nbio_mode_ok = TRUE;
+                s->nbio_mode_fresh = TRUE;
+            }
+            return;
+        }
+        if (tab != &PerlIO_perlio && tab != &PerlIO_crlf)
+            return;
+    }
 }
 
 static void
@@ -3280,6 +3366,11 @@ S_perlio_nbio_leave(pTHX_ void *stream)
     PerlIO_busy(f) &= ~PERLIO_NBIO_ACTIVE;
     while (PerlIOValid(f)) {
         PerlIOl *layer = *f;
+        if (layer->tab == &PerlIO_unix) {
+            PerlIOUnix * const s = PerlIOSelf(f, PerlIOUnix);
+            s->nbio_mode_ok = FALSE;
+            s->nbio_mode_fresh = FALSE;
+        }
         if (layer->flags & PERLIO_F_CLEARED) {
             *f = layer->next;
             Safefree(layer);
@@ -3363,7 +3454,8 @@ S_perlio_nbio_result(pTHX_ PerlIO *f, PerlIO_nbio_result *result,
         return reading ? PERLIO_NBIO_PROGRESS : PERLIO_NBIO_DONE;
     if (events && bottom) {
         fd = S_perlio_nbio_wait_fd(aTHX_ bottom);
-        if (!S_perlio_nbio_wait_valid(aTHX_ fd)) {
+        if (!S_perlio_nbio_checked(aTHX_ bottom, fd)
+                && !S_perlio_nbio_wait_valid(aTHX_ bottom, fd)) {
             result->error = errno ? errno : EBADF;
             return PERLIO_NBIO_ERROR;
         }
@@ -3432,7 +3524,7 @@ Perl_PerlIO_nbio_read(pTHX_ PerlIO *f, void *buffer, Size_t count,
         count = PERLIO_NBIO_MAX;
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     SETERRNO(0, 0);
     transferred = PerlIO_read(f, buffer, count);
     saved_errno = errno;
@@ -3496,7 +3588,7 @@ Perl_PerlIO_nbio_read_sv(pTHX_ PerlIO *f, SV *buffer, Size_t count,
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
     SAVEFREESV(SvREFCNT_inc_simple_NN(buffer));
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     scratch = newSV(count + UTF8_MAXBYTES + 1);
     SAVEFREESV(scratch);
     bytes = SvPVX(scratch);
@@ -3600,7 +3692,7 @@ Perl_PerlIO_nbio_write(pTHX_ PerlIO *f, const void *buffer, Size_t count,
         count = PERLIO_NBIO_MAX;
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     SETERRNO(0, 0);
     transferred = PerlIO_write(f, buffer, count);
     saved_errno = errno;
@@ -3644,7 +3736,7 @@ Perl_PerlIO_nbio_seek(pTHX_ PerlIO *f, Off_t offset, int whence,
         return status;
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     SETERRNO(0, 0);
     code = PerlIO_seek(f, offset, whence);
     saved_errno = errno;
@@ -3663,7 +3755,7 @@ Perl_PerlIO_nbio_tell(pTHX_ PerlIO *f, Off_t *position, PerlIO_nbio_result *resu
         return status;
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     SETERRNO(0, 0);
     value = PerlIO_tell(f);
     saved_errno = errno;
@@ -3686,7 +3778,7 @@ Perl_PerlIO_nbio_flush(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
         return status;
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     SETERRNO(0, 0);
     code = PerlIO_flush(f);
     saved_errno = errno;
@@ -3727,7 +3819,7 @@ Perl_PerlIO_nbio_finish(pTHX_ PerlIO *f, PerlIO_nbio_result *result)
         return status;
     ENTER;
     SAVEDESTRUCTOR_X(S_perlio_nbio_leave, f);
-    PerlIO_busy(f) |= PERLIO_NBIO_ACTIVE;
+    S_perlio_nbio_enter(aTHX_ f);
     SETERRNO(0, 0);
     for (layer = f; PerlIOValid(layer); layer = PerlIONext(layer)) {
         if (PerlIOBase(layer)->flags & PERLIO_F_NBIO_FINISHED)
@@ -3762,7 +3854,8 @@ PerlIOUnix_read(pTHX_ PerlIO *f, void *vbuf, Size_t count)
         return 0;
     }
     while (1) {
-        if (PerlIO_nbio_active(f) && !S_perlio_nbio_nonblocking(fd)) {
+        if (PerlIO_nbio_active(f) && !S_perlio_nbio_mode_fresh(aTHX_ f)
+                && !S_perlio_nbio_nonblocking(fd)) {
             PerlIOBase(f)->flags |= PERLIO_F_ERROR;
             PerlIO_save_errno(f);
             return -1;
@@ -3783,7 +3876,8 @@ PerlIOUnix_read(pTHX_ PerlIO *f, void *vbuf, Size_t count)
             }
             return len;
         }
-        /* EINTR */
+        /* EINTR. A signal handler can change the mode. */
+        PerlIOSelf(f, PerlIOUnix)->nbio_mode_ok = FALSE;
         if (PL_sig_pending && S_perlio_async_run(aTHX_ f))
             return -1;
     }
@@ -3798,7 +3892,8 @@ PerlIOUnix_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
         return -1;
     fd = PerlIOSelf(f, PerlIOUnix)->fd;
     while (1) {
-        if (PerlIO_nbio_active(f) && !S_perlio_nbio_nonblocking(fd)) {
+        if (PerlIO_nbio_active(f) && !S_perlio_nbio_mode_fresh(aTHX_ f)
+                && !S_perlio_nbio_nonblocking(fd)) {
             PerlIOBase(f)->flags |= PERLIO_F_ERROR;
             PerlIO_save_errno(f);
             return -1;
@@ -3815,7 +3910,8 @@ PerlIOUnix_write(pTHX_ PerlIO *f, const void *vbuf, Size_t count)
             }
             return len;
         }
-        /* EINTR */
+        /* EINTR. A signal handler can change the mode. */
+        PerlIOSelf(f, PerlIOUnix)->nbio_mode_ok = FALSE;
         if (PL_sig_pending && S_perlio_async_run(aTHX_ f))
             return -1;
     }
