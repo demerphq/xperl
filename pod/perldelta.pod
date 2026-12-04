@@ -1007,6 +1007,11 @@ catalog, generated interfaces, ownership, delivery, and language-engine
 internals. F<Porting/render_except_docs.pl> generates illustrated HTML
 versions from the manuals and their diagram sources.
 
+L<perlgeneratorguts> explains how generators and async tasks run on private
+execution roots: suspension and resumption, the per-execution bindings,
+shared pads, which localizations survive a suspension, cleanup, exit,
+thread cloning and reference-counted stacks.
+
 XXX Changes which create B<new> files in F<pod/> go here.
 
 =head3 L<XXX>
