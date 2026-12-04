@@ -169,9 +169,15 @@ exit 23, then a deferred warning hook requests exit 37. `END` sees 37,
 while the process returns 23. The cause, shared with blead, was that
 curse() never released the reference it passes to DESTROY when the call
 exits. The object stayed blessed, and global destruction called its
-DESTROY again after `END`. curse() now releases the reference and curses
-the object when exit unwinds through the call, so `END` keeps the final
-say. `t/op/destroy_exit.t` covers the cases.
+DESTROY again after `END`.
+
+A fix (13cd3d7b5d) released the reference and cursed the object when exit
+unwound through the call, but it was reverted. It left the object with no
+references and its sv_clear() unfinished, so the object was never freed.
+With `PERL_DESTRUCT_LEVEL=2` that leaked scalars, and the leak report then
+failed an assertion because the shared string table was already gone. The
+generator exit tests hit it through a wrapper whose cleanup exits. A
+redo must leave the object for global destruction to free.
 
 ## Current glob aliases and remaining overlaps
 

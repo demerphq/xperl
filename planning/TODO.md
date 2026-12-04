@@ -21,7 +21,10 @@ framework. Fix traps in the runtime rather than documenting them.
    (`_read_request`, `_state`, `_check_layers`). Each park also dups the
    descriptor and adds and removes an epoll registration. Files and TLS
    still run as async subs.
-2. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
+2. Exit from DESTROY: redo the curse() fix so that the object is freed
+   at global destruction, including a generator wrapper whose cleanup
+   exits ([notes](execution-context-hardening.md)).
+3. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
 ## Exceptions and diagnostics
