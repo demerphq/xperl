@@ -5654,10 +5654,18 @@ Perl_my_exit_jump(pTHX)
         PL_e_script = NULL;
     }
 
+    struct perl_destroy_boundary * const boundary = PL_destroy_boundary;
+
+    /* This exit is now under way, so nothing waits to start it. */
+    PL_destroy_exit_pending = FALSE;
+
     /* Each generator owns its save and scope stacks. Its native owner must
-     * restore the caller before exit can unwind below that private root. */
+     * restore the caller before exit can unwind below that private root.
+     * A destructor call is a root too: its caller is part-way through
+     * freeing something, which must finish first. See curse(). */
     while (PL_curstack != PL_mainstack
-           && PL_curstackinfo->si_type != PERLSI_GENERATOR) {
+           && PL_curstackinfo->si_type != PERLSI_GENERATOR
+           && !(boundary && PL_curstackinfo == boundary->si)) {
         dounwind(-1);
         rpp_obliterate_stack_to(0);
         POPSTACK;
@@ -5666,7 +5674,10 @@ Perl_my_exit_jump(pTHX)
         dounwind(-1);
     }
     rpp_obliterate_stack_to(0);
-    LEAVE_SCOPE(0);
+    if (boundary && PL_curstackinfo == boundary->si)
+        LEAVE_SCOPE(boundary->savestack_ix);
+    else
+        LEAVE_SCOPE(0);
 
     JMPENV_JUMP(2);
 }

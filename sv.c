@@ -8345,6 +8345,16 @@ Perl_sv_clear(pTHX_ SV *const orig_sv)
 /* This routine curses the sv itself, not the object referenced by sv. So
    sv does not have to be ROK. */
 
+/* An exit() from a destructor waits for the free that called it. When no
+ * free is in progress, as when global destruction curses an object
+ * directly, the object is now done with and the exit can go ahead. */
+static void
+S_curse_exit_waiting(pTHX)
+{
+    if (UNLIKELY(PL_destroy_exit_pending) && !PL_sv_free_depth)
+        my_exit_jump();
+}
+
 static bool
 S_curse(pTHX_ SV * const sv, const bool check_refcnt)
 {
@@ -8424,16 +8434,52 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                )
             {
                 SV* const tmpref = newRV(sv);
+                struct perl_destroy_boundary boundary;
+                HV * const old_curstash = PL_curstash;
+                const I32 old_free_depth = PL_sv_free_depth;
+                I32 old_scopestack_ix;
+                int ret;
+                dJMPENV;
+
                 SvREADONLY_on(tmpref); /* DESTROY() could be naughty */
                 ENTER;
+                old_scopestack_ix = PL_scopestack_ix;
                 PUSHSTACKi(PERLSI_DESTROY);
-                EXTEND(SP, 2);
-                PUSHMARK(SP);
-                PUSHs(tmpref);
-                PUTBACK;
-                call_sv(MUTABLE_SV(destructor),
-                            G_DISCARD|G_EVAL|G_KEEPERR|G_VOID);
+
+                /* An exit() from the destructor stops it, but the free
+                 * that called it is part-way through and cannot be
+                 * abandoned. my_exit_jump() unwinds only to this
+                 * boundary, and the exit waits until the outermost free
+                 * in progress is complete. Frees inside the destructor
+                 * are counted afresh. */
+                boundary.prev = PL_destroy_boundary;
+                boundary.si = PL_curstackinfo;
+                boundary.savestack_ix = PL_savestack_ix;
+                PL_destroy_boundary = &boundary;
+                PL_sv_free_depth = 0;
+
+                JMPENV_PUSH(ret);
+                if (ret == 0) {
+                    EXTEND(SP, 2);
+                    PUSHMARK(SP);
+                    PUSHs(tmpref);
+                    PUTBACK;
+                    call_sv(MUTABLE_SV(destructor),
+                                G_DISCARD|G_EVAL|G_KEEPERR|G_VOID);
+                }
+                JMPENV_POP;
+
+                PL_destroy_boundary = boundary.prev;
+                PL_sv_free_depth = old_free_depth;
+                if (ret == 2) {
+                    /* call_sv() reset the package for the exit. */
+                    PL_curstash = old_curstash;
+                    PL_scopestack_ix = old_scopestack_ix;
+                    PL_destroy_exit_pending = TRUE;
+                }
                 POPSTACK;
+                if (ret && ret != 2)
+                    JMPENV_JUMP(ret);
                 SPAGAIN;
                 LEAVE;
                 if(SvREFCNT(tmpref) < 2) {
@@ -8445,21 +8491,25 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                 SvREFCNT_dec_NN(tmpref);
             }
           }
-        } while (SvOBJECT(sv) && SvSTASH(sv) != stash);
+        } while (SvOBJECT(sv) && SvSTASH(sv) != stash
+                 && !PL_destroy_exit_pending);
 
 
         if (check_refcnt && SvREFCNT(sv)) {
-            if (PL_in_clean_objs)
+            /* An exit the destructor asked for goes ahead instead. */
+            if (PL_in_clean_objs && !PL_destroy_exit_pending)
                 PERL_THROW_ERROR_OBJECT_DESTRUCTION_GLOBAL_RESURRECTION_FORBIDDEN(HvNAME_HEK(stash));
             /* DESTROY gave object new lease on life */
+            S_curse_exit_waiting(aTHX);
             return FALSE;
         }
     }
 
     class_release(sv, TRUE);
     if(check_refcnt && SvREFCNT(sv)) {
-        if(PL_in_clean_objs && SvOBJECT(sv))
+        if (PL_in_clean_objs && SvOBJECT(sv) && !PL_destroy_exit_pending)
             PERL_THROW_ERROR_OBJECT_DESTRUCTION_GLOBAL_RESURRECTION_FORBIDDEN(HvNAME_HEK(SvSTASH(sv)));
+        S_curse_exit_waiting(aTHX);
         return FALSE;
     }
 
@@ -8471,6 +8521,7 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
         SvSTASH_set(sv,0);	/* SvREFCNT_dec may try to read this */
         SvREFCNT_dec(stash); /* possibly of changed persuasion */
     }
+    S_curse_exit_waiting(aTHX);
     return TRUE;
 }
 
@@ -8537,9 +8588,14 @@ Perl_sv_free2(pTHX_ SV *const sv, const U32 rc)
             return;
         }
 #endif
+        PL_sv_free_depth++;
         sv_clear(sv);
         if (! SvREFCNT(sv)) /* may have have been resurrected */
             del_SV(sv);
+        /* A destructor that called exit() left it until this free was
+         * complete. See curse(). */
+        if (!--PL_sv_free_depth && UNLIKELY(PL_destroy_exit_pending))
+            my_exit_jump();
         return;
     }
 
@@ -17661,6 +17717,10 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_generation	= proto_perl->Igeneration;
 
     PL_in_clean_objs	= proto_perl->Iin_clean_objs;
+    /* A new thread has no frees or destructor calls in progress. */
+    PL_sv_free_depth	= 0;
+    PL_destroy_boundary	= NULL;
+    PL_destroy_exit_pending = FALSE;
     PL_in_clean_all	= proto_perl->Iin_clean_all;
 
     PL_delaymagic_uid	= proto_perl->Idelaymagic_uid;

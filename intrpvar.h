@@ -687,6 +687,12 @@ PERLVARI(I, generation,	int,	100)	/* scan sequence# for OP_AASSIGN
 PERLVAR(I, unicode, U32)	/* Unicode features: $ENV{PERL_UNICODE} or -C */
 
 PERLVARI(I, in_clean_objs,bool,    FALSE)	/* from sv.c */
+/* Frees in progress since the innermost destructor call, the innermost
+ * such call, and whether an exit() from a destructor still waits for the
+ * free that called it to finish. See curse() in sv.c. */
+PERLVARI(I, sv_free_depth, I32,    0)
+PERLVARI(I, destroy_boundary, struct perl_destroy_boundary *, NULL)
+PERLVARI(I, destroy_exit_pending, bool, FALSE)
 PERLVARI(I, in_clean_all, bool,    FALSE)	/* ptrs to freed SVs now legal */
 PERLVAR(I, nomemok,	bool)		/* let malloc context handle nomem */
 PERLVARI(I, savebegin,	bool,	FALSE)	/* save BEGINs for compiler	*/

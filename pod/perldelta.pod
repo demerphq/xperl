@@ -1676,6 +1676,16 @@ localization.
 
 =item *
 
+An C<exit> from a C<DESTROY> method now waits until Perl has finished
+freeing whatever it was freeing when it called the method. Previously the
+exit abandoned that work part-way through, leaking memory, and left the
+object alive, so global destruction called its C<DESTROY> again after the
+C<END> blocks had run, and a second C<exit> replaced the exit status they
+had set. Each destructor now runs once, and C<END> keeps the final say.
+L<C<POSIX::_exit>|POSIX/C<_exit>> still leaves at once.
+
+=item *
+
 Unreading a newline into a C<:crlf> layer, as C<ungetc> and an
 C<:encoding> layer above it do, now restores the bytes it was read from.
 It previously always wrote back a CRLF pair, so after a lone LF C<tell>
