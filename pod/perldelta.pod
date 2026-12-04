@@ -581,9 +581,12 @@ handle's PerlIO layers. Files and TLS connections are unchanged.
 =item *
 
 Task bookkeeping no longer goes through hash lookups. The fields the
-scheduler and the I/O code read and write on every turn are kept in a C
-structure attached to the task, so a scheduler loop busy with timers runs
-about a fifth fewer instructions.
+scheduler and the I/O code read and write on every turn are kept in C
+structures attached to each task, to the scheduler and to each handle's
+I/O state. The driver also no longer copies the magic of C<$@> and
+C<${^ERROR_OBJ}> around every task step while both are clear. A pipe
+round trip between two tasks runs about two fifths fewer instructions,
+and about a quarter fewer with a thousand idle timers.
 
 =item *
 
