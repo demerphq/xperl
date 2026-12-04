@@ -418,7 +418,7 @@ CHILD
 }
 
 SKIP: {
-    skip 'requires native SIGPIPE protection', 2 unless eval {
+    skip 'requires native SIGPIPE protection', 3 unless eval {
         require XPerl::Async::IO::Worker;
         XPerl::Async::IO::Worker::_sigpipe_available();
     };
@@ -443,6 +443,29 @@ print $pending->ismember(SIGPIPE) ? ':pending' : ':lost';
 print $mask->ismember(SIGPIPE) ? ':blocked' : ':unblocked';
 $SIG{PIPE} = 'IGNORE';
 POSIX::sigprocmask(SIG_UNBLOCK, $set);
+CHILD
+
+    fresh_perl_is(<<'CHILD', 'failed:clear:unblocked', {}, 'a pipe write discards the SIGPIPE it raises');
+use async;
+use XPerl::Async::IO;
+use POSIX qw(SIGPIPE SIG_BLOCK SIG_UNBLOCK);
+no warnings 'experimental::builtin';
+$| = 1;
+$SIG{PIPE} = 'DEFAULT';
+POSIX::sigprocmask(SIG_UNBLOCK, POSIX::SigSet->new(SIGPIPE));
+pipe(my $r, my $w) or die $!;
+# The first write checks the handle, so the second runs natively.
+run(XPerl::Async::IO->write($w, 'a'));
+close $r;
+my $ok = eval { run(XPerl::Async::IO->write($w, 'x')); 1 };
+print !$ok && ref($@) && XPerl::Async::IO::_details($@)->{errno} ? 'failed' : 'wrong';
+my $pending = POSIX::SigSet->new;
+POSIX::sigpending($pending);
+print $pending->ismember(SIGPIPE) ? ':pending' : ':clear';
+my $mask = POSIX::SigSet->new;
+POSIX::sigprocmask(SIG_BLOCK, POSIX::SigSet->new, $mask);
+print $mask->ismember(SIGPIPE) ? ':blocked' : ':unblocked';
+$SIG{PIPE} = 'IGNORE';
 CHILD
 
     fresh_perl_is(<<'CHILD', 'same:unblocked:clear', {}, 'an exception during write cleanup does not leak the signal mask');
