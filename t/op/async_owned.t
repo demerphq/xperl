@@ -42,7 +42,8 @@ class Conn {
 
 sub reset_log () { @log = (); $destroyed = 0 }
 
-{
+SKIP: {
+    skip('requires POSIX pipes', 4) if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
     reset_log();
     pipe(my $r, my $w) or die $!;
     my $reader;
@@ -61,7 +62,8 @@ sub reset_log () { @log = (); $destroyed = 0 }
     is("@log", 'loop cleanup', 'the cancelled task unwinds without resuming');
 }
 
-{
+SKIP: {
+    skip('requires POSIX pipes', 3) if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
     reset_log();
     pipe(my $r, my $w) or die $!;
     $w->autoflush(1);
@@ -103,7 +105,8 @@ class Nested {
     method DESTROY { ++$main::destroyed }
 }
 
-{
+SKIP: {
+    skip('requires POSIX pipes', 3) if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
     reset_log();
     pipe(my $r, my $w) or die $!;
     my $root = async sub () {
