@@ -97,8 +97,8 @@ role MultiRole {
 
 role PrefixRole { field $prefix = 100 }
 
-class RoleConsumerA :implements(MultiRole) { field $prefix = 100 }
-class RoleConsumerB :implements(PrefixRole, MultiRole) { field $extra = 300 }
+class RoleConsumerA :does(MultiRole) { field $prefix = 100 }
+class RoleConsumerB :does(PrefixRole, MultiRole) { field $extra = 300 }
 
 for my $class ('RoleConsumerA', 'RoleConsumerB') {
     my $consumer = $class->new;

@@ -32,7 +32,7 @@ builtin - Perl pragma to import built-in utility functions
         load_module
         cardinal_plural_form ordinal_plural_form
         get_diagnostic_data
-        package_implements
+        package_does
         is_class_object class_object_to_hash class_object_from_hash
     );
 
@@ -777,13 +777,13 @@ Known languages with no explicit ordinal rule use the CLDR default C<other>.
 Both functions implement integer rules from the retained CLDR 49 definitions.
 They do not provide a general CLDR or MF2 implementation.
 
-=head2 package_implements
+=head2 package_does
 
-    package_implements($package_or_object, $role)
+    package_does($package_or_object, $role)
 
 This experimental builtin performs the core role-composition check without
-dispatching the object's C<implements> or C<DOES> methods.  It is the
-authoritative implementation used by the default C<implements> method of
+dispatching the object's C<does> or C<DOES> methods.  It is the
+authoritative implementation used by the default C<does> method of
 classes and roles declared with the class feature.
 
 =head2 is_class_object

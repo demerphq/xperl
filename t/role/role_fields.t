@@ -18,7 +18,7 @@ no warnings 'experimental::class';
         method name { $name }
     }
 
-    class Person :implements(HasName) {
+    class Person :does(HasName) {
         field $age :param;
         method age { $age }
     }
@@ -40,7 +40,7 @@ no warnings 'experimental::class';
         method y { $y }
     }
 
-    class Point :implements(HasX) :implements(HasY) {
+    class Point :does(HasX) :does(HasY) {
         method to_string { $self->x . "," . $self->y }
     }
 
@@ -58,7 +58,7 @@ no warnings 'experimental::class';
         method increment { $count++ }
     }
 
-    class Counter :implements(HasCount) {
+    class Counter :does(HasCount) {
         field $label :param;
         method label { $label }
     }
@@ -77,7 +77,7 @@ no warnings 'experimental::class';
         method config { $config }
     }
 
-    class App :implements(Configurable) {
+    class App :does(Configurable) {
         field $name :param;
         method name { $name }
     }
@@ -95,7 +95,7 @@ no warnings 'experimental::class';
         field $title :param :reader;
     }
 
-    class Book :implements(HasTitle) {
+    class Book :does(HasTitle) {
         field $pages :param :reader;
     }
 
@@ -116,7 +116,7 @@ no warnings 'experimental::class';
         method id { $id }
     }
 
-    class Child :isa(Base) :implements(Describable) {
+    class Child :isa(Base) :does(Describable) {
         field $name :param;
         method name { $name }
     }
@@ -139,12 +139,12 @@ no warnings 'experimental::class';
         method version { $version }
     }
 
-    class GrandParent :implements(Tagged) {
+    class GrandParent :does(Tagged) {
         field $gp :param;
         method gp { $gp }
     }
 
-    class Parent :isa(GrandParent) :implements(Versioned) {
+    class Parent :isa(GrandParent) :does(Versioned) {
         field $p :param;
         method p { $p }
     }
@@ -171,12 +171,12 @@ no warnings 'experimental::class';
         method doubled { $value * 2 }
     }
 
-    class IntHolder :implements(HasValue) {
+    class IntHolder :does(HasValue) {
         field $label :param;
         method label { $label }
     }
 
-    class FloatHolder :implements(HasValue) {
+    class FloatHolder :does(HasValue) {
         field $precision :param;
         method precision { $precision }
     }
@@ -207,7 +207,7 @@ no warnings 'experimental::class';
         }
     }
 
-    class Record :implements(Timestamped) {
+    class Record :does(Timestamped) {
         field $data :param;
         method data { $data }
     }
@@ -233,7 +233,7 @@ no warnings 'experimental::class';
         method area   { $area }
     }
 
-    class Window :implements(Rect) {
+    class Window :does(Rect) {
         field $title :param;
         method title { $title }
     }
@@ -253,7 +253,7 @@ no warnings 'experimental::class';
         method sum { $a + $b }
     }
 
-    class Minimal :implements(FullRole) { }
+    class Minimal :does(FullRole) { }
 
     my $m = Minimal->new(a => 3, b => 7);
     is($m->sum, 10, 'class with no own fields, only role fields');
@@ -286,7 +286,7 @@ no warnings 'experimental::class';
         method pixels { $pixels }
     }
 
-    class Canvas :implements(Color) :implements(Size) {
+    class Canvas :does(Color) :does(Size) {
         field $name :param;
         method name { $name }
     }

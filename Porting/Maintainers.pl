@@ -1072,7 +1072,7 @@ our %Modules = (
         # Local fork release, not a published CPAN archive. The ports registry
         # has no patch set for this release.
         'MAINTAINER' => 'SHANCOCK',
-        'SYNCINFO'   => 'perltidy/ 20260826.06 at 4d211d3b, 2026-11-28',
+        'SYNCINFO'   => 'perltidy/ 20260826.07 at 69bda9ca, 2026-12-04',
         'FILES'      => q[cpan/Perl-Tidy],
         'BUGS'       => 'https://github.com/perltidy/perltidy/issues',
         'EXCLUDED'   => [
