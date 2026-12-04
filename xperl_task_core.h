@@ -528,7 +528,11 @@ S_tc_bump_epoch(pTHX_ HV *scheduler)
  * to XSUBs, such as the libuv facade's queries, and call_sv costs more
  * than they do. An XSUB is called directly, as pp_entersub would call it,
  * under a scalar-context op as call_sv provides, keeping only the last
- * value it returns. Returns the number of values left, 0 or 1. */
+ * value it returns. Returns the number of values left, 0 or 1.
+ *
+ * A reference-counted stack needs the wrapping pp_entersub gives an XSUB,
+ * so there the direct call is made only while the stack is not counted, as
+ * inside another XSUB. The driver also runs between ops, where it is. */
 static I32
 S_tc_call_scalar(pTHX_ SV *callee)
 {
@@ -537,7 +541,11 @@ S_tc_call_scalar(pTHX_ SV *callee)
         cv = GvCV((GV *)callee);
     else if (callee && SvTYPE(callee) == SVt_PVCV)
         cv = (CV *)callee;
-    if (cv && CvISXSUB(cv)) {
+    if (cv && CvISXSUB(cv)
+#ifdef PERL_RC_STACK
+        && !rpp_stack_is_rc()
+#endif
+        ) {
         dSP;
         const SSize_t base = TOPMARK;
         OP * const caller_op = PL_op;
