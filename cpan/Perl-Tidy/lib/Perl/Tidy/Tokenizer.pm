@@ -155,6 +155,7 @@ my (
     %is_zero_continuation_block_type,
     %is_keyword,
     %is_TERM_keyword,
+    %is_infix_word_operator,
     %is_OPERATOR_keyword,
     %is_my_our_state,
     %is_package,
@@ -445,6 +446,7 @@ sub check_options {
     }
 
     # Make 'dispatch' and 'on' keywords ONLY if explicitly requested; c649.
+    # --use-feature=xperl requests them too, since dispatch is XPerl syntax.
     # Otherwise, the formatter would put a space between a function name
     # and its opening paren. The Formatter module will check for these
     # words used in dispatch syntax and convert them to keywords later,
@@ -453,7 +455,9 @@ sub check_options {
         delete $is_keyword{$word};
         delete $is_zero_continuation_block_type{$word};
     }
-    if ( $use_feature{'dispatch'} ) {
+    if ( $use_feature{'dispatch'}
+        || ( $use_feature{'xperl'} && !$use_feature{'nodispatch'} ) )
+    {
         foreach my $word (qw( dispatch on )) {
             $is_keyword{$word}                      = 1;
             $is_zero_continuation_block_type{$word} = 1;
@@ -491,6 +495,7 @@ sub check_options {
     # with older uses.
     $is_package{'class'} = $use_feature_class;
     $is_package{'role'}  = $use_feature_class && !$use_feature{'noxperl'};
+    $is_infix_word_operator{'does'} = !$use_feature{'noxperl'};
 
     # 'method' - treated like sub using the sub-alias-list option
     # Note: we must not set 'method' to be a keyword to avoid problems
@@ -2875,13 +2880,15 @@ EOM
         #    }
         my $next_char = EMPTY_STRING;
         if ( $input_line =~ m/\s*(\S)/gcx ) { $next_char = $1 }
-        if ( !$next_char || $next_char eq '#' ) {
+
+        # Test for the empty string, not truth, since "0" is a character too.
+        if ( $next_char eq EMPTY_STRING || $next_char eq '#' ) {
             ( $next_char, my $i_next_uu ) =
               $self->find_next_nonblank_token( $max_token_index,
                 $rtokens, $max_token_index );
         }
 
-        if ( !$next_char ) {
+        if ( !defined($next_char) || $next_char eq EMPTY_STRING ) {
 
             # out of characters - give up
             return;
@@ -2951,12 +2958,14 @@ EOM
         # TEST 3: look for valid characters after NAME
         my $next_char = EMPTY_STRING;
         if ( $input_line =~ m/\s*(\S)/gcx ) { $next_char = $1 }
-        if ( !$next_char || $next_char eq '#' ) {
+
+        # Test for the empty string, not truth: a VERSION such as 0.1 gives "0".
+        if ( $next_char eq EMPTY_STRING || $next_char eq '#' ) {
             ( $next_char, my $i_next_uu ) =
               $self->find_next_nonblank_token( $max_token_index,
                 $rtokens, $max_token_index );
         }
-        if ( !$next_char ) {
+        if ( !defined($next_char) || $next_char eq EMPTY_STRING ) {
 
             # out of characters - give up
             return;
@@ -4731,6 +4740,16 @@ EOM
               ( $expecting == OPERATOR )
               ? EMPTY_STRING
               : $tok;
+
+            # A guard in a dispatch pattern, as in 'on (_ if $x)', is a
+            # statement modifier inside the pattern's parens. It must not
+            # claim the next paren, which belongs to the following clause.
+            if (   $want_paren
+                && $paren_depth > 0
+                && ( $rparen_type->[$paren_depth] // EMPTY_STRING ) eq 'on' )
+            {
+                $want_paren = EMPTY_STRING;
+            }
         }
 
         # Catch unexpected keywords (c517, c613).
@@ -5424,11 +5443,27 @@ EOM
             $i = $i_next;
         }
 
-        elsif ( !$use_feature{'noxperl'}
-            && $tok_kw eq 'does'
+        # Infix word operators: undef-aware string equality, and XPerl role
+        # membership. Elsewhere these words keep their ordinary meaning.
+        elsif ($is_infix_word_operator{$tok_kw}
             && $expecting == OPERATOR )
         {
             $type = 'k';
+        }
+
+        # A dispatch with a named subject, dispatch my $value (EXPR) {...}.
+        # As with 'foreach my $x (...)', the paren after the variable takes
+        # its type from the keyword, so the block is still seen as dispatch().
+        elsif (!$use_feature{'noxperl'}
+            && !$use_feature{'nodispatch'}
+            && $tok_kw eq 'dispatch'
+            && $expecting != OPERATOR
+            && $is_my_our_state{$next_nonblank_token}
+            && join( EMPTY_STRING, @{$rtokens}[ $i_next .. $max_token_index ] )
+            =~ /^(?:my|our|state)\s+\$\w+\s*\(/ )
+        {
+            $type       = 'k';
+            $want_paren = 'dispatch';
         }
 
         # Only treat async as a declaration prefix in declaration syntax.
@@ -12005,7 +12040,7 @@ BEGIN {
     $can_start_digraph{$_} = 1 for @q;
 
     my @trigraphs =
-      qw( ... **= <<= >>= &&= ||= //= <=> !~~ &.= |.= ^.= <<~ ^^= );
+      qw( ... **= <<= >>= &&= ||= //= <=> !~~ &.= |.= ^.= <<~ ^^= === !== );
     $is_trigraph{$_} = 1 for @trigraphs;
 
     my @tetragraphs = qw( <<>> );
@@ -12111,6 +12146,11 @@ BEGIN {
     @q = qw( and or xor eq ne ge gt le lt if unless for foreach while until );
 
     $is_OPERATOR_keyword{$_} = 1 for @q;
+
+    # Infix words, recognized only where an operator is expected. The XPerl
+    # operator does is configured with --use-feature.
+    @q = qw( equ neu );
+    $is_infix_word_operator{$_} = 1 for @q;
 
     # Keywords which are omitted from the above TERM or OPERATOR lists.
     # Note that 'cmp' is here since it can be re-defined by File::Compare.
@@ -12267,7 +12307,7 @@ BEGIN {
     my @value_requestor_type = qw#
       L { ( [ ~ !~ =~ ; . .. ... A : && ! || // = + - x
       **= += -= .= /= *= %= x= &= |= ^= <<= >>= &&= ||= //=
-      <= >= == != => > < % * / ? & | ** <=> ~~ !~~ <<~
+      <= >= == != === !== => > < % * / ? & | ** <=> ~~ !~~ <<~
       f F pp mm Y p m U J G j >> << ^ t
       ~. ^. |. &. ^.= |.= &.= ^^
       #;
@@ -12294,7 +12334,7 @@ BEGIN {
     my @binary_ops = qw#
       !~ =~ . .. : && || // = + - x
       **= += -= .= /= *= %= x= &= |= ^= <<= >>= &&= ||= //=
-      <= >= == != > < % * / ? & | ** <=> ~~ !~~ <<~
+      <= >= == != === !== > < % * / ? & | ** <=> ~~ !~~ <<~
       >> << ^
       ^. |. &. ^.= |.= &.= ^^
       #;
@@ -12307,7 +12347,7 @@ BEGIN {
     $is_binary_or_unary_operator_type{$_} = 1 for ( @binary_ops, @unary_ops );
 
     # added xor ge gt le lt ( git #206 )
-    my @binary_keywords = qw( and or err eq ne cmp xor ge gt le lt );
+    my @binary_keywords = qw( and or err eq ne cmp xor ge gt le lt equ neu );
     $is_binary_keyword{$_} = 1 for @binary_keywords;
 
     $is_binary_or_unary_keyword{$_} = 1 for ( @binary_keywords, 'not' );

@@ -9,7 +9,7 @@ package Perl::Tidy::Logger;
 
 use strict;
 use warnings;
-our $VERSION = '20260826.07';
+our $VERSION = '20260826.08';
 use Carp;
 use English qw( -no_match_vars );
 

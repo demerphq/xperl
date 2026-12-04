@@ -17,7 +17,7 @@ package Perl::Tidy::FileWriter;
 
 use strict;
 use warnings;
-our $VERSION = '20260826.07';
+our $VERSION = '20260826.08';
 use Carp;
 
 use constant DEVEL_MODE   => 0;

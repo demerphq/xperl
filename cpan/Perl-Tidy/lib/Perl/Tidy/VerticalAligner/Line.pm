@@ -11,7 +11,7 @@ package Perl::Tidy::VerticalAligner::Line;
 use strict;
 use warnings;
 
-our $VERSION = '20260826.07';
+our $VERSION = '20260826.08';
 use English qw( -no_match_vars );
 
 {
