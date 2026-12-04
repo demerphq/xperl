@@ -56,7 +56,7 @@ Serialization settings apply to ordinary
 exception delivery. C<PERL_BADLANG> and the initialization API's warning
 control retain their existing behavior.
 
-See L<perlexcept> for the complete Perl-facing guide and L<perlexcephack>
+See L<perlexcept> for the complete Perl-facing guide and L<perlexceptguts>
 for the core implementation.
 
 The constructor and mutation methods are currently private to the core

@@ -34,7 +34,7 @@ history keeps the rest.
 ## Elsewhere
 
 - Exceptions and diagnostics: [perlexcept](../pod/perlexcept.pod),
-  [perlexcephack](../pod/perlexcephack.pod), and the review tools in
+  [perlexceptguts](../pod/perlexceptguts.pod), and the review tools in
   [Porting/diag-review](../Porting/diag-review/README.md).
 - Generator and task internals:
   [perlgeneratorguts](../pod/perlgeneratorguts.pod).

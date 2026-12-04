@@ -135,8 +135,8 @@ POD = perl.pod	\
 	perldtrace.pod	\
 	perlebcdic.pod	\
 	perlembed.pod	\
-	perlexcephack.pod	\
 	perlexcept.pod	\
+	perlexceptguts.pod	\
 	perlexperiment.pod	\
 	perlfilter.pod	\
 	perlfork.pod	\
@@ -340,8 +340,8 @@ MAN = perl.man	\
 	perldtrace.man	\
 	perlebcdic.man	\
 	perlembed.man	\
-	perlexcephack.man	\
 	perlexcept.man	\
+	perlexceptguts.man	\
 	perlexperiment.man	\
 	perlfilter.man	\
 	perlfork.man	\
@@ -545,8 +545,8 @@ HTML = perl.html	\
 	perldtrace.html	\
 	perlebcdic.html	\
 	perlembed.html	\
-	perlexcephack.html	\
 	perlexcept.html	\
+	perlexceptguts.html	\
 	perlexperiment.html	\
 	perlfilter.html	\
 	perlfork.html	\
@@ -750,8 +750,8 @@ TEX = perl.tex	\
 	perldtrace.tex	\
 	perlebcdic.tex	\
 	perlembed.tex	\
-	perlexcephack.tex	\
 	perlexcept.tex	\
+	perlexceptguts.tex	\
 	perlexperiment.tex	\
 	perlfilter.tex	\
 	perlfork.tex	\

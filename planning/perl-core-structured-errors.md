@@ -1,7 +1,7 @@
 # XPerl exceptions and diagnostics: remaining work
 
 The implemented interfaces are documented in [perlexcept](../pod/perlexcept.pod)
-and [perlexcephack](../pod/perlexcephack.pod). This file records unresolved
+and [perlexceptguts](../pod/perlexceptguts.pod). This file records unresolved
 work, not a history of completed migrations or validation runs.
 
 ## Classification and numbering

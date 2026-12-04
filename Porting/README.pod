@@ -629,7 +629,7 @@ Steering Council.
 
 =head2 F<render_except_docs.pl>
 
-Generates illustrated HTML versions of L<perlexcept> and L<perlexcephack>,
+Generates illustrated HTML versions of L<perlexcept> and L<perlexceptguts>,
 with local reference pages. Reads the manuals' POD and Graphviz sources in
 F<Porting/exception-docs/>. Requires Pod::Simple::XHTML and Graphviz C<dot>:
 
