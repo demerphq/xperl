@@ -180,6 +180,77 @@ use xperl;
 my $v = gen { yield 3 }
   ->();
 EXPECTED
+    [ 'identity and undef-aware string operators', <<'SOURCE', <<'EXPECTED' ],
+use xperl;
+my ($p, $q) = (1, 2);
+my $same = $p===$q; my $diff = $p!==$q;
+my $text = $p equ $q; my $other = $p neu $q;
+SOURCE
+use xperl;
+my ( $p, $q ) = ( 1, 2 );
+my $same  = $p === $q;
+my $diff  = $p !== $q;
+my $text  = $p equ $q;
+my $other = $p neu $q;
+EXPECTED
+    [ 'dispatch with a named subject', <<'SOURCE', <<'EXPECTED' ],
+use xperl;
+sub classify($record) {
+    dispatch my $value ($record->{value}) {on (1) {return "one"} on (_) {return "other: $value"}}
+    my $after = 1;
+    return $after;
+}
+SOURCE
+use xperl;
+
+sub classify($record) {
+    dispatch my $value ( $record->{value} ) {
+        on (1) { return "one" }
+        on (_) { return "other: $value" }
+    }
+    my $after = 1;
+    return $after;
+}
+EXPECTED
+    [ 'guarded clauses keep the next clause', <<'SOURCE', <<'EXPECTED' ],
+use xperl;
+my $v = 1;
+dispatch ($v) {on (_ if $v > 5) {say "big"} on (-1) {say "neg"} on (undef if !$v) {say "none"} on (2) {say "two"}}
+SOURCE
+use xperl;
+my $v = 1;
+dispatch ($v) {
+    on ( _ if $v > 5 )  { say "big" }
+    on (-1)             { say "neg" }
+    on ( undef if !$v ) { say "none" }
+    on (2)              { say "two" }
+}
+EXPECTED
+    [ 'class and role versions below one', <<'SOURCE', <<'EXPECTED' ],
+use xperl;
+class Point 0.1 {
+    field $x :param;
+    method x() {return $x}
+}
+my $point = Point->new(x => 1);
+role Shape 0.2 {
+    method area;
+}
+my $after = 2;
+SOURCE
+use xperl;
+
+class Point 0.1 {
+    field $x : param;
+    method x() { return $x }
+}
+my $point = Point->new( x => 1 );
+
+role Shape 0.2 {
+    method area;
+}
+my $after = 2;
+EXPECTED
 );
 
 for my $case (@cases) {
@@ -221,5 +292,11 @@ my ( $reenabled, undef, $reenabled_errors ) =
   format_source( 'defer { cleanup(); } work();', '-uf=xperl' );
 is( $reenabled, 0, 'XPerl recognition can be reenabled in the same process' );
 is( $reenabled_errors, '', 'reenabled syntax has no diagnostics' );
+
+my ( $named, undef, $named_errors ) = format_source(
+    'dispatch my $v ($x) {on (1) {one()} on (_) {other($v)}} after();',
+    '-uf=xperl' );
+is( $named, 0, 'named dispatch subject is accepted with -uf=xperl' );
+is( $named_errors, '', 'named dispatch subject has no diagnostics with -uf=xperl' );
 
 done_testing();

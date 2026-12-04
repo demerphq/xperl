@@ -79,7 +79,7 @@ use constant SEMICOLON    => q{;};
 use Carp;
 use English    qw( -no_match_vars );
 use List::Util qw( min max first );    # min, max first are in Perl 5.8
-our $VERSION = '20260826.07';
+our $VERSION = '20260826.08';
 
 # List of hash keys to prevent -duk from listing them.
 # 'Unicode::Collate::Locale' is in the data for scan_unique_keys
@@ -882,7 +882,7 @@ BEGIN {
     my @binops = qw#
       !~ =~ . .. : && || // = + - x
       **= += -= .= /= *= %= x= &= |= ^= <<= >>= &&= ||= //=
-      <= >= == != > < % * / ? & | ** <=> ~~ !~~
+      <= >= == != === !== > < % * / ? & | ** <=> ~~ !~~
       >> << ^
       ^. |. &. ^.= |.= &.= ^^
       and or xor err
@@ -5083,7 +5083,7 @@ sub initialize_whitespace_hashes {
     my @spaces_both_sides = qw#
       + - * / % ? = . : x < > | & ^ .. << >> ** && .. || // => += -=
       .= %= x= &= |= ^= *= <> <= >= == =~ !~ /= != ... <<= >>= ~~ !~~
-      **= &&= ||= //= <=> A k f w F n C Y U G v P S ^^
+      **= &&= ||= //= <=> A k f w F n C Y U G v P S ^^ === !==
       #;
 
     my @spaces_left_side = qw< t ! ~ m p { >;
@@ -6153,7 +6153,7 @@ EOM
         };
         $is_digraph{$_} = 1 for @q;
 
-        @q = qw( ... **= <<= >>= &&= ||= //= <=> !~~ &.= |.= ^.= <<~ );
+        @q = qw( ... **= <<= >>= &&= ||= //= <=> !~~ &.= |.= ^.= <<~ === !== );
         $is_trigraph{$_} = 1 for @q;
 
         # These are used as a speedup filters for sub is_essential_whitespace.
@@ -6751,7 +6751,7 @@ EOM
 
         # make these a little weaker than nominal so that they get
         # favored for end-of-line characters
-        @q                       = qw< != == =~ !~ ~~ !~~ >;
+        @q                       = qw< != == === !== =~ !~ ~~ !~~ >;
         $left_bond_strength{$_}  = STRONG                         for @q;
         $right_bond_strength{$_} = ( 0.9 * NOMINAL + 0.1 * WEAK ) for @q;
 
@@ -6846,13 +6846,13 @@ EOM
         $left_bond_strength{'err'} = VERY_WEAK - 0.02;
         $left_bond_strength{'xor'} = VERY_WEAK - 0.01;
 
-        @q = qw( ne eq );
+        @q = qw( ne eq neu equ );
         $left_bond_strength{$_} = NOMINAL for @q;
 
         @q = qw( lt gt le ge );
         $left_bond_strength{$_} = ( 0.9 * NOMINAL + 0.1 * STRONG ) for @q;
 
-        @q = qw( and or err xor ne eq );
+        @q = qw( and or err xor ne eq neu equ );
         $right_bond_strength{$_} = NOMINAL for @q;
 
         $right_bond_strength{'{'} = WEAK;
@@ -16479,7 +16479,7 @@ sub dump_mixed_call_parens {
 
     my %skip_keywords;
     my @q = qw( my our local state
-      and cmp continue do else elsif eq ge gt le lt ne not or xor );
+      and cmp continue do else elsif eq ge gt le lt ne not or xor equ neu );
     $skip_keywords{$_} = 1 for @q;
 
     my %is_brace_or_semicolon;
@@ -39180,14 +39180,14 @@ EOM
         # Setup filters for detecting very poor breaks to ignore.
         # b1097: old breaks after type 'L' and before 'R' are poor
         # b1450: old breaks at 'eq' and related operators are poor
-        my @q = qw( == <= >= != );
+        my @q = qw( == <= >= != === !== );
 
         $poor_types{$_}       = 1 for @q;
         $poor_next_types{$_}  = 1 for @q;
         $poor_types{'L'}      = 1;
         $poor_next_types{'R'} = 1;
 
-        @q                      = qw( eq ne le ge lt gt );
+        @q                      = qw( eq ne le ge lt gt equ neu );
         $poor_keywords{$_}      = 1 for @q;
         $poor_next_keywords{$_} = 1 for @q;
     } ## end BEGIN
@@ -45657,14 +45657,14 @@ sub xlp_tweak {
         my @q = qw{
           x / : % . | ^ < = > || >= != *= => !~ == && |= .= -= =~ += <=
           %= ^= x= ~~ ** << /= &= // >> &. |. ^.
-          **= <<= >>= &&= ||= //= <=> !~~ &.= |.= ^.= <<~
+          **= <<= >>= &&= ||= //= <=> !~~ &.= |.= ^.= <<~ === !==
         };
         push @q, COMMA;
         $is_binary_type{$_} = 1 for @q;
 
         # Token keywords which prevent using leading word as a container name
         $is_binary_keyword{$_} = 1
-          for qw( and or err eq ne cmp xor ge gt le lt );
+          for qw( and or err eq ne cmp xor ge gt le lt equ neu );
 
         # Some common function calls whose args can be aligned.  These do not
         # give good alignments if the lengths differ significantly.
