@@ -38,6 +38,7 @@ struct jmpenv {
     bool		je_mustcatch;	/* longjmp()s must be caught locally */
     U16                 je_old_delaymagic; /* saved PL_delaymagic */
     SSize_t             je_old_stack_hwm;
+    I32                 je_old_sv_free_depth; /* restored when caught */
 };
 
 MSVC_DIAG_RESTORE
@@ -75,6 +76,7 @@ typedef struct jmpenv JMPENV;
         PL_start_env.je_ret = -1;		\
         PL_start_env.je_mustcatch = TRUE;	\
         PL_start_env.je_old_delaymagic = 0;	\
+        PL_start_env.je_old_sv_free_depth = 0;	\
         JE_OLD_STACK_HWM_zero;                  \
     } STMT_END
 
@@ -124,6 +126,7 @@ typedef struct jmpenv JMPENV;
                 i,  SAFE_FUNCTION__, __FILE__, __LINE__);               \
         });                                                             \
         cur_env.je_prev = PL_top_env;					\
+        cur_env.je_old_sv_free_depth = PL_sv_free_depth;		\
         JE_OLD_STACK_HWM_save(cur_env);                                 \
         /* setjmp() is callable in limited contexts which does not */	\
         /* include assignment, so switch() instead */			\
@@ -135,6 +138,8 @@ typedef struct jmpenv JMPENV;
         default: PERL_PANIC_ERROR_INTERNAL_STACK_JUMP_SETJMP_RESULT_INVALID(); \
         }								\
         JE_OLD_STACK_HWM_restore(cur_env);                              \
+        /* An exception caught here left any frees begun above us */	\
+        PL_sv_free_depth = cur_env.je_old_sv_free_depth;		\
         PL_top_env = &cur_env;						\
         cur_env.je_mustcatch = FALSE;					\
         cur_env.je_old_delaymagic = PL_delaymagic;			\
@@ -1415,6 +1420,15 @@ Use this typedef to declare variables that are to hold C<struct stackinfo>.
 =cut
 */
 typedef struct stackinfo PERL_SI;
+
+/* curse() calls a destructor inside one of these. An exit() from the
+ * destructor unwinds only to here, so that the free that called it can
+ * finish, and is then carried out when that free is complete. */
+struct perl_destroy_boundary {
+    struct perl_destroy_boundary *prev;
+    PERL_SI *		si;		/* the destructor's stackinfo */
+    I32			savestack_ix;	/* the save stack on entry */
+};
 
 /* The fields marked PERLVARCTX in intrpvar.h form the swappable execution
  * record.  Keep this generated from the same declarations as the
