@@ -1191,6 +1191,12 @@ if (_perlio_available()) {
     *_registered_state = \&XPerl::Async::IO::Worker::_registered_state;
     *_register_state = \&XPerl::Async::IO::Worker::_register_state;
     *_forget = \&XPerl::Async::IO::Worker::_forget_state;
+    # The extension keeps its state accessors in its own package, so loading
+    # it for another service cannot replace those of hash states.
+    my $accessors = \%XPerl::Async::IO::Worker::HandleState::;
+    for my $name (grep { defined &{"XPerl::Async::IO::Worker::HandleState::$_"} } keys %$accessors) {
+        *{"XPerl::Async::IO::HandleState::$name"} = \&{"XPerl::Async::IO::Worker::HandleState::$name"};
+    }
 }
 else {
     _hash_state_accessors();
