@@ -6558,7 +6558,9 @@ C<async sub>, C<async method>, C<gen>, C<yield>, C<await>, C<defer> and
 C<role> by default, including async multi declarations and infix
 C<does> tests. A C<gen> block is an expression,
 while a C<defer> block ends a statement without a semicolon. Ordinary calls,
-method names and hash keys can use these names too. Use
+method names and hash keys can use these names too. This setting also formats
+C<dispatch> and C<on> as keywords, as B<--use-feature='dispatch'> does,
+unless B<nodispatch> is given. Use
 B<--use-feature='noxperl'> to disable these rules for older code with
 conflicting syntax.
 

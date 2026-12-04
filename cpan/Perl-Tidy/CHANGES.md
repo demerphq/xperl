@@ -1,5 +1,24 @@
 # Perltidy Change Log
 
+## 2026 08 26.08
+
+   - Tokenize the === and !== operators as single operators. They were
+     split into == and =, which changed the meaning of the code.
+
+   - Recognize the equ and neu infix operators, which produced
+     "found bareword where operator expected" errors.
+
+   - Recognize dispatch with a named subject, dispatch my $x (EXPR) {...}.
+
+   - Keep a guard in a dispatch clause, as in on (_ if $x) {...}, from
+     changing how the next clause is formatted.
+
+   - Recognize class and role declarations whose VERSION begins with 0,
+     as in class Point 0.1 {...}. The next statement was joined to the
+     closing brace.
+
+   - --use-feature=xperl now also enables dispatch keyword formatting.
+
 ## 2026 08 26.07
 
    - Recognize infix does membership in place of implements, following
