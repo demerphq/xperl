@@ -112,11 +112,11 @@ class Nested {
             my $nested = Nested->new(fh => $r);
             $nested->start;
             await XPerl::Task->delay(0.01);
-            $pending_io = keys %{$XPerl::Task::SCHEDULER->{io}};
+            $pending_io = keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)};
         }
         is($destroyed, 1, 'copies of $self and awaited method calls do not keep the owner');
         await XPerl::Task->delay(0);
-        is(scalar(keys %{$XPerl::Task::SCHEDULER->{io}}), $pending_io - 1,
+        is(scalar(keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)}), $pending_io - 1,
             'I/O started on behalf of the owner is cancelled with it');
         return 1;
     };

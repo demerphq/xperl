@@ -32,7 +32,7 @@ use XPerl::Task ();
         cede;
         $producer->resolve(undef);
         my $value = await $observer;
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{timers}}, 0,
+        is(scalar keys %{XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)}, 0,
             'successful observation retires its private timer before the root ends');
         return $value;
     })->();
@@ -50,7 +50,7 @@ use XPerl::Task ();
         try { await $observer } catch ($cause, $exception) { $caught = $exception }
         ok($caught && $caught->has_diagnostic('ERROR_ASYNC_TASK_TIMEOUT'),
             'the driver observes expiry of a private deadline');
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{timers}}, 0,
+        is(scalar keys %{XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)}, 0,
             'expiry retires the private timer before the root ends');
         ok(!$source->completed && !$source->failed, 'expiry preserves the borrowed source');
         $producer->resolve('after expiry');
@@ -131,7 +131,7 @@ for my $yield_first (0, 1) {
             'both the timeout race and sibling have subscribed');
         $observer->cancel;
         ok($observer->failed, 'a pending timeout observer can be cancelled');
-        is(scalar keys %{$XPerl::Task::SCHEDULER->{timers}}, 0,
+        is(scalar keys %{XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)}, 0,
             'cancelling an observer retires its private timer');
         ok(!$source->completed && !$source->failed, 'cancellation preserves the borrowed source');
         $producer->resolve('sibling');
@@ -204,7 +204,7 @@ for my $yield_first (0, 1) {
             try { await $observer } catch ($cause, $exception) { $caught = $exception }
             is(refaddr($caught), refaddr($failure),
                 'interrupted cleanup dispatch preserves its exception');
-            is(scalar keys %{$XPerl::Task::SCHEDULER->{timers}}, 0,
+            is(scalar keys %{XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)}, 0,
                 'fallback retires a timer when its primary cleanup cannot start');
             return 'recovered with no private resources';
         })->());

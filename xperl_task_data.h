@@ -50,6 +50,38 @@ struct xperl_task_data {
 };
 typedef struct xperl_task_data tc_data;
 
+/* The structure attached to the hash of a running scheduler, which
+ * XPerl::Task::_sched_new makes. It holds the fields the core reads on
+ * every turn. Extensions find it with Perl_task_scheduler_data. */
+#define SC_SLOT_LIST(X) \
+    X(backend) \
+    X(backend_error) \
+    X(closing) \
+    X(current) \
+    X(epoch) \
+    X(interrupted_io) \
+    X(io) \
+    X(io_batches) \
+    X(io_scan_remaining) \
+    X(next_token) \
+    X(preparing_expiry) \
+    X(ready) \
+    X(root) \
+    X(tasks) \
+    X(timer_hint) \
+    X(timers)
+
+#define SC_SLOT_ENUM(name) SCS_##name,
+typedef enum { SC_SLOT_LIST(SC_SLOT_ENUM) SCS_COUNT } sc_slot_index;
+#undef SC_SLOT_ENUM
+
+struct xperl_sched_data {
+    SV *slot[SCS_COUNT];
+};
+typedef struct xperl_sched_data sc_data;
+
+#define SD_GET(data, name)    ((data)->slot[SCS_##name])
+
 #define TD_GET(data, name)    ((data)->slot[TCS_##name])
 #define TD_HAS(data, name)    ((data)->slot[TCS_##name] != NULL)
 #define TD_FLAG(data, name)   cBOOL((data)->flags & TCF_##name)

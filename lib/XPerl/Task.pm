@@ -68,9 +68,9 @@ sub _owner_freed (@tasks) {
     for my $task (@tasks) {
         next if _get_state($task) >= 2;
         _set_owner_gone($task, 1);
-        next unless $SCHEDULER && !$SCHEDULER->{closing};
-        push @{$SCHEDULER->{ready}}, [$task, 'orphan'];
-        ++$SCHEDULER->{epoch};
+        next unless $SCHEDULER && !_sched_get_closing($SCHEDULER);
+        push @{_sched_get_ready($SCHEDULER)}, [$task, 'orphan'];
+        _bump_epoch();
     }
 }
 
@@ -335,7 +335,7 @@ sub _activate_collection ($task) {
     $data->{cursor} = $end;
     return if _get_state($task) >= 2;
     if ($end < @$inputs) {
-        push @{$SCHEDULER->{ready}}, [$task, 'collection'];
+        push @{_sched_get_ready($SCHEDULER)}, [$task, 'collection'];
     } else {
         $data->{enrolled} = 1;
         _settle_collection($task, $data);
@@ -434,17 +434,17 @@ sub _existing_backend () {
 # native I/O registrations to the _pp versions below.
 sub _enqueue_pp ($task) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    return if $SCHEDULER->{closing};
+    return if _sched_get_closing($SCHEDULER);
     return if _get_state($task) >= 2 || _get_queued($task);
-    ++$SCHEDULER->{epoch};
+    _bump_epoch();
     my $event_task = _has_io($task) || _has_request($task);
     if ($event_task) {
-        die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-        die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY') if $SCHEDULER->{preparing_expiry};
+        die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
+        die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY') if _sched_get_preparing_expiry($SCHEDULER);
     }
-    $SCHEDULER->{tasks}{refaddr($task)} = $task;
+    _sched_get_tasks($SCHEDULER)->{refaddr($task)} = $task;
     if (_get_state($task) >= 2) {
-        delete $SCHEDULER->{tasks}{refaddr($task)};
+        delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
         return;
     }
     if (my $collection = _get_collection($task)) {
@@ -469,7 +469,7 @@ sub _enqueue_pp ($task) {
         return;
     }
     if (_get_external($task)) {
-        $SCHEDULER->{timers}{refaddr($task)} = $task if _has_deadline($task);
+        _sched_get_timers($SCHEDULER)->{refaddr($task)} = $task if _has_deadline($task);
         return;
     }
     if ($event_task) {
@@ -485,20 +485,24 @@ sub _enqueue_pp ($task) {
         local $@;
         local ${^ERROR_OBJ};
         my $ok = eval {
-            my $backend = $SCHEDULER->{backend} //= _new_backend();
-            die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-            my $token = ++$SCHEDULER->{next_token};
+            my $backend = _sched_get_backend($SCHEDULER) // do {
+                _sched_set_backend($SCHEDULER, _new_backend());
+                _sched_get_backend($SCHEDULER);
+            };
+            die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
+            my $token = (_sched_get_next_token($SCHEDULER) // 0) + 1;
+            _sched_set_next_token($SCHEDULER, $token);
             _set_token($task, $token);
-            $SCHEDULER->{io}{$token} = $task;
-            $SCHEDULER->{timers}{refaddr($task)} = $task if _has_deadline($task);
+            _sched_get_io($SCHEDULER)->{$token} = $task;
+            _sched_get_timers($SCHEDULER)->{refaddr($task)} = $task if _has_deadline($task);
             if (my $io = _get_io($task)) {
                 die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED') unless $backend->can('watch');
-                die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+                die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
                 $backend->watch($token, $io->{handle}, $io->{interest});
             }
             else {
                 die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED') unless $backend->can('submit');
-                die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+                die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
                 $backend->submit($token, _get_request($task));
             }
             1;
@@ -507,16 +511,23 @@ sub _enqueue_pp ($task) {
         return;
     }
     if (_has_deadline($task)) {
-        $SCHEDULER->{timers}{refaddr($task)} = $task;
+        _sched_get_timers($SCHEDULER)->{refaddr($task)} = $task;
         return;
     }
     _queue_runnable($task);
 }
 
+# The interrupted I/O map of the running scheduler, made when first needed.
+sub _interrupted_io () {
+    _sched_set_interrupted_io($SCHEDULER, {}) unless _sched_get_interrupted_io($SCHEDULER);
+    return _sched_get_interrupted_io($SCHEDULER);
+}
+
 sub _poison_driver ($failure) {
     return $failure unless $SCHEDULER;
-    $SCHEDULER->{backend_error} //= $failure;
-    return $SCHEDULER->{backend_error};
+    _sched_set_backend_error($SCHEDULER, $failure)
+        unless defined _sched_get_backend_error($SCHEDULER);
+    return _sched_get_backend_error($SCHEDULER);
 }
 
 sub _has_live_waiters ($task) {
@@ -586,7 +597,7 @@ sub _wake_pp ($task) {
                 my $current_delivered = defined $current
                     && _get_state($current) >= 2;
                 if (!$current_delivered && defined $current) {
-                    for my $ready (@{$SCHEDULER ? $SCHEDULER->{ready} // [] : []}) {
+                    for my $ready (@{$SCHEDULER ? _sched_get_ready($SCHEDULER) // [] : []}) {
                         if (refaddr($ready) == refaddr($current)) {
                             $current_delivered = 1;
                             last;
@@ -624,24 +635,24 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
     local $task->{settling} = $grouped ? 0 : 1;
     return 0 if _get_state($task) >= 2;
     if ($SCHEDULER) {
-        ++$SCHEDULER->{epoch};
+        _bump_epoch();
         # A caught exception can interrupt settlement after the terminal
         # state is stored but before the timer is removed. The next poll
         # must visit that entry to retire it.
-        delete $SCHEDULER->{timer_hint} if $SCHEDULER->{timer_hint}
+        _sched_delete_timer_hint($SCHEDULER) if _sched_get_timer_hint($SCHEDULER)
             && _has_deadline($task)
-            && exists $SCHEDULER->{timers}{refaddr($task)};
+            && exists _sched_get_timers($SCHEDULER)->{refaddr($task)};
     }
     if (defined(my $token = _delete_token($task))) {
         # A late completion can arrive after cancellation or timeout.
         # Retire the token before telling the backend to release its interest.
-        delete $SCHEDULER->{io}{$token};
+        delete _sched_get_io($SCHEDULER)->{$token};
         local $@;
         local ${^ERROR_OBJ};
-        my $retired = eval { $SCHEDULER->{backend}->release($token, $release); 1 };
+        my $retired = eval { _sched_get_backend($SCHEDULER)->release($token, $release); 1 };
         # Release can throw before native retirement. Cleanup owns a retry
         # even when this task becomes terminal before the run ends.
-        $SCHEDULER->{interrupted_io}{$token} = $task unless $retired;
+        _interrupted_io()->{$token} = $task unless $retired;
         if (!$retired && $state == 2) {
             # An operation that already failed keeps its original exception.
             # In either case its waiters must still get a terminal result.
@@ -649,10 +660,10 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
             $state = 3;
         }
     }
-    if ($state == 2 && $SCHEDULER && exists $SCHEDULER->{backend_error}
-        && exists $SCHEDULER->{tasks}{refaddr($task)}) {
+    if ($state == 2 && $SCHEDULER && _sched_has_backend_error($SCHEDULER)
+        && exists _sched_get_tasks($SCHEDULER)->{refaddr($task)}) {
         $state = 3;
-        $value = $SCHEDULER->{backend_error};
+        $value = _sched_get_backend_error($SCHEDULER);
     }
     # Releasing native interest can fail. Publish the result only after
     # that decision, so observers cannot see success followed by failure.
@@ -682,8 +693,8 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
             _delete_request($task);
             _wake($task);
             if ($SCHEDULER) {
-                delete $SCHEDULER->{tasks}{refaddr($task)};
-                delete $SCHEDULER->{timers}{refaddr($task)};
+                delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+                delete _sched_get_timers($SCHEDULER)->{refaddr($task)};
             }
             1;
         };
@@ -702,9 +713,9 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
 
             # Retire driver ownership after terminal publication. Keep a
             # timer entry for the next sweep when no observer handoff failed.
-            delete $SCHEDULER->{tasks}{refaddr($task)};
-            delete $SCHEDULER->{timers}{refaddr($task)}
-                if exists $SCHEDULER->{backend_error};
+            delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+            delete _sched_get_timers($SCHEDULER)->{refaddr($task)}
+                if _sched_has_backend_error($SCHEDULER);
             my $dependency = _delete_dependency($task);
             if (defined $dependency && _get_state($dependency) < 2) {
                 _set_stale_waiters($dependency, _get_stale_waiters($dependency) + 1);
@@ -954,7 +965,7 @@ sub _wait_pp ($task, $dependency) {
 }
 
 sub _drive_pp ($task) {
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
     # Native publication queues notifications alongside ordinary tasks, so
     # observers run in the driver rather than inside a producer's call.
     if (ref($task) eq 'ARRAY') {
@@ -987,11 +998,18 @@ sub _drive_pp ($task) {
     local ${^ERROR_OBJ};
     my $ok = do {
         local $task->{running} = 1;
-        local $SCHEDULER->{current} = $task;
+        # Make the task current until this block ends, as local would.
+        my ($had_current, $outer_current)
+            = (_sched_has_current($SCHEDULER), _sched_get_current($SCHEDULER));
+        _sched_set_current($SCHEDULER, $task);
+        defer {
+            $had_current ? _sched_set_current($SCHEDULER, $outer_current)
+                : _sched_delete_current($SCHEDULER);
+        }
         eval {
             my $args = _delete_args($task) // [_delete_resume_value($task)];
             $packet = _step(_get_fiber($task), $args, _delete_resume_error($task), undef);
-            die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+            die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
             if ($packet->[0] == 0) {
                 _finish($task, 2, $packet->[1]);
             }
@@ -1042,10 +1060,11 @@ sub _drive_channel ($channel) {
 # delay its destruction. A hint becomes usable after batch settlement has
 # finished. Cancellation and signal-driven changes can invalidate it first.
 sub _timer_candidates ($now, $due) {
-    my $timers = $SCHEDULER->{timers};
-    my $epoch = $SCHEDULER->{epoch};
-    my $old = $SCHEDULER->{timer_hint};
-    my $hint = $SCHEDULER->{timer_hint} = {};
+    my $timers = _sched_get_timers($SCHEDULER);
+    my $epoch = _sched_get_epoch($SCHEDULER);
+    my $old = _sched_get_timer_hint($SCHEDULER);
+    my $hint = {};
+    _sched_set_timer_hint($SCHEDULER, $hint);
     my $prefix = $old && $old->{complete} ? $old->{prefix} : undef;
     my $after = $prefix && $prefix->{earliest} > $now
         ? _timer_after($timers, $prefix->{anchor}, $prefix->{id}) : undef;
@@ -1079,13 +1098,13 @@ sub _timer_candidates ($now, $due) {
     } elsif (defined $after) {
         $hint->{prefix} = $prefix;
     }
-    return if $SCHEDULER->{epoch} != $epoch;
+    return if _sched_get_epoch($SCHEDULER) != $epoch;
     return $hint;
 }
 
 sub _poll_timers_pp () {
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-    my $count = keys %{$SCHEDULER->{timers}};
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
+    my $count = keys %{_sched_get_timers($SCHEDULER)};
     return unless $count;
     my $now = _now();
     my @due;
@@ -1094,10 +1113,10 @@ sub _poll_timers_pp () {
     if ($count >= 64) {
         $hint = _timer_candidates($now, \@due);
     } else {
-        for my $id (keys %{$SCHEDULER->{timers}}) {
-            my $task = $SCHEDULER->{timers}{$id} or next;
+        for my $id (keys %{_sched_get_timers($SCHEDULER)}) {
+            my $task = _sched_get_timers($SCHEDULER)->{$id} or next;
             if (_get_state($task) >= 2) {
-                delete $SCHEDULER->{timers}{$id};
+                delete _sched_get_timers($SCHEDULER)->{$id};
             }
             elsif (_get_deadline($task) <= $now) {
                 push @due, $task;
@@ -1109,13 +1128,19 @@ sub _poll_timers_pp () {
         return;
     }
     my @tokens = map { _get_token($_) } grep { _has_token($_) } @due;
-    my $backend = $SCHEDULER->{backend};
+    my $backend = _sched_get_backend($SCHEDULER);
     my @old_errors;
     if (@tokens && $backend && $backend->can('prepare_expiry')) {
         my %original_due = map { _has_token($_) ? (_get_token($_) => $_) : () } @due;
         # A shared loop can advance sibling requests. Withdraw the complete
         # observed due batch before harvesting progress or publishing errors.
-        local $SCHEDULER->{preparing_expiry} = 1;
+        my ($had_preparing, $outer_preparing) = (_sched_has_preparing_expiry($SCHEDULER),
+            _sched_get_preparing_expiry($SCHEDULER));
+        _sched_set_preparing_expiry($SCHEDULER, 1);
+        defer {
+            $had_preparing ? _sched_set_preparing_expiry($SCHEDULER, $outer_preparing)
+                : _sched_delete_preparing_expiry($SCHEDULER);
+        }
         local $@;
         local ${^ERROR_OBJ};
         my $ok = eval {
@@ -1149,13 +1174,13 @@ sub _poll_timers_pp () {
         unless ($ok) {
             # A probe can run inside a user eval. Catching this failure must
             # not resume a run whose native batch was only partly withdrawn.
-            $SCHEDULER->{backend_error} = ${^ERROR_OBJ} // $@;
-            die $SCHEDULER->{backend_error};
+            _sched_set_backend_error($SCHEDULER, ${^ERROR_OBJ} // $@);
+            die _sched_get_backend_error($SCHEDULER);
         }
     }
     for my $task (@due) {
         next if _get_state($task) >= 2;
-        delete $SCHEDULER->{timers}{refaddr($task)};
+        delete _sched_get_timers($SCHEDULER)->{refaddr($task)};
         if (my $io = _get_io($task)) {
             _finish($task, 3, $io->{timeout_error});
         }
@@ -1212,18 +1237,18 @@ sub _io_error ($task, $error) {
 
 sub _io_rearm ($task) {
     my $token = _delete_token($task);
-    delete $SCHEDULER->{io}{$token};
+    delete _sched_get_io($SCHEDULER)->{$token};
     _delete_io($task);
     # The deadline bounds the wait. Readiness ends that wait, as it settled
     # a separate readiness task, and parking again restores the deadline.
-    delete $SCHEDULER->{timers}{refaddr($task)};
+    delete _sched_get_timers($SCHEDULER)->{refaddr($task)};
     _delete_deadline($task);
     _delete_timeout_error($task);
     local $@;
     local ${^ERROR_OBJ};
-    my $retired = eval { $SCHEDULER->{backend}->release($token, 'delivered'); 1 };
+    my $retired = eval { _sched_get_backend($SCHEDULER)->release($token, 'delivered'); 1 };
     unless ($retired) {
-        $SCHEDULER->{interrupted_io}{$token} = $task;
+        _interrupted_io()->{$token} = $task;
         _finish($task, 3, ${^ERROR_OBJ} // $@);
         return;
     }
@@ -1245,7 +1270,7 @@ sub _io_submit ($request, $deadline = undef, $timeout_error = undef) {
 
 sub _io_closed ($handle) {
     return unless $SCHEDULER;
-    my @watching = values %{$SCHEDULER->{io}};
+    my @watching = values %{_sched_get_io($SCHEDULER)};
     for my $task (@watching) {
         my $io = _get_io($task) or next;
         _finish($task, 3, _io_closed_error($io)) if refaddr($io->{handle}) == refaddr($handle);
@@ -1268,10 +1293,10 @@ sub _io_valid ($io) {
 # is not a terminal result: cancellation and deadlines can win before its
 # slice. Count stale rows too, so a cancelled batch cannot monopolize a turn.
 sub _deliver_io_events () {
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
     # Ordered hashes preserve arrival order. Identity keys let a probe
     # remove its snapshot without shifting a newer one into its place.
-    my $batches = $SCHEDULER->{io_batches};
+    my $batches = _sched_get_io_batches($SCHEDULER);
     my ($batch) = values %$batches;
     return unless $batch;
     local $@;
@@ -1288,39 +1313,40 @@ sub _deliver_io_events () {
     if ($frame->{settling}) {
         # Ordinary settlement can unwind after removing the token but
         # before notifying waiters. Keep ownership through run cleanup.
-        $SCHEDULER->{interrupted_io}{$frame->{token}} = $task;
+        _interrupted_io()->{$frame->{token}} = $task;
     }
     my $checked = eval {
         my $claimed = $batch->{next} < $batch->{end} ? $batch->{next} : $batch->{end};
         for my $index (0..$claimed - 1) {
             my $row = $batch->{events}[$index];
             next unless defined $row;
-            my $task = $SCHEDULER->{io}{$row->[0]};
+            my $task = _sched_get_io($SCHEDULER)->{$row->[0]};
             if ($task && _get_state($task) < 2) { $lost = 1; last }
         }
         1;
     };
-    $SCHEDULER->{backend_error} //= $error if !$checked || $lost;
-    die $SCHEDULER->{backend_error} // $error;
+    _sched_set_backend_error($SCHEDULER, $error)
+        if (!$checked || $lost) && !defined _sched_get_backend_error($SCHEDULER);
+    die _sched_get_backend_error($SCHEDULER) // $error;
 }
 
 sub _deliver_io_slice ($batch, $frame) {
-    my $batches = $SCHEDULER->{io_batches};
+    my $batches = _sched_get_io_batches($SCHEDULER);
     my $id = refaddr($batch);
     _poll_timers();
     # A release callback can run a synchronous probe. It may drain this
     # snapshot and collect another one before control returns here.
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
     return unless exists $batches->{$id};
     for (1.._IO_DELIVERY_ROWS) {
-        last if _get_state($SCHEDULER->{root}) >= 2;
+        last if _get_state(_sched_get_root($SCHEDULER)) >= 2;
         # Advance before callbacks so a nested probe cannot replay a row.
         my $index = $batch->{next}++;
         last if $index >= $batch->{end};
         my $event = $batch->{events}[$index];
-        die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+        die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
         my ($token, $kind, $value) = @$event;
-        my $task = $SCHEDULER->{io}{$token};
+        my $task = _sched_get_io($SCHEDULER)->{$token};
         unless ($task) {
             delete $batch->{events}[$index];
             next;
@@ -1342,7 +1368,7 @@ sub _deliver_io_slice ($batch, $frame) {
             local $@;
             local ${^ERROR_OBJ};
             my $ok = eval {
-                $SCHEDULER->{backend}->publish($task, $token, $value);
+                _sched_get_backend($SCHEDULER)->publish($task, $token, $value);
                 1;
             };
             unless ($ok) {
@@ -1370,7 +1396,7 @@ sub _deliver_io_slice ($batch, $frame) {
     }
     # Retire by identity. A nested probe may already have replaced the head.
     delete $batches->{$id} if $batch->{next} >= $batch->{end};
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
 }
 
 # Checking every parked handle is the expensive part of a turn with many
@@ -1395,15 +1421,15 @@ sub _io_sweep_due () {
 
 sub _poll_io ($timeout, $probe = 0, $validate = 1) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    local $SCHEDULER->{wait_epoch} = $SCHEDULER->{epoch} // 0;
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_CLOSING') if $SCHEDULER->{closing};
-    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_DURING_EXPIRY') if $SCHEDULER->{preparing_expiry};
-    return 0 if _get_state($SCHEDULER->{root}) >= 2;
+    local $SCHEDULER->{wait_epoch} = _sched_get_epoch($SCHEDULER) // 0;
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
+    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_CLOSING') if _sched_get_closing($SCHEDULER);
+    die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_DURING_EXPIRY') if _sched_get_preparing_expiry($SCHEDULER);
+    return 0 if _get_state(_sched_get_root($SCHEDULER)) >= 2;
     if ($validate) {
-        my @waiting = values %{$SCHEDULER->{io}};
+        my @waiting = values %{_sched_get_io($SCHEDULER)};
         for my $task (@waiting) {
-            die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+            die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
             my $io = _get_io($task) or next;
             unless (_io_valid($io)) {
                 _finish($task, 3, _io_closed_error($io));
@@ -1412,30 +1438,30 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
         }
     }
     if ($probe) {
-        _deliver_io_events() while keys(%{$SCHEDULER->{io_batches}}) && _get_state($SCHEDULER->{root}) < 2;
-        return 0 if _get_state($SCHEDULER->{root}) >= 2;
+        _deliver_io_events() while keys(%{_sched_get_io_batches($SCHEDULER)}) && _get_state(_sched_get_root($SCHEDULER)) < 2;
+        return 0 if _get_state(_sched_get_root($SCHEDULER)) >= 2;
     }
-    elsif (keys %{$SCHEDULER->{io_batches}}) {
+    elsif (keys %{_sched_get_io_batches($SCHEDULER)}) {
         _deliver_io_events();
-        die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+        die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
         return 0;
     }
-    my $waiting = keys %{$SCHEDULER->{io}} || _backend_pending();
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    my $waiting = keys %{_sched_get_io($SCHEDULER)} || _backend_pending();
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
     return 0 unless $waiting;
-    $timeout = 0 if @{$SCHEDULER->{ready}};
+    $timeout = 0 if @{_sched_get_ready($SCHEDULER)};
     if (!defined $timeout || $timeout > 0) {
         # A signal handler may have added a timer since the driver chose
         # its delay. The native wait checks the epoch again at entry.
         my $now = _now();
-        for my $task (values %{$SCHEDULER->{timers}}) {
+        for my $task (values %{_sched_get_timers($SCHEDULER)}) {
             my $delay = _get_deadline($task) - $now;
             $delay = 0 if $delay < 0;
             $timeout = $delay if !defined $timeout || $delay < $timeout;
         }
     }
-    my $events = $SCHEDULER->{backend}->wait($timeout);
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    my $events = _sched_get_backend($SCHEDULER)->wait($timeout);
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
     if (!defined $events) {
         my $errno = 0 + $!;
         require Errno;
@@ -1450,16 +1476,16 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
     # is queued could collect the same unacknowledged native rows repeatedly.
     unless (@$events) {
         _poll_timers();
-        die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+        die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
         return 0;
     }
     my $batch = {events => $events, next => 0, end => scalar @$events};
-    $SCHEDULER->{io_batches}{refaddr($batch)} = $batch;
+    _sched_get_io_batches($SCHEDULER)->{refaddr($batch)} = $batch;
     _deliver_io_events();
     if ($probe) {
-        _deliver_io_events() while keys(%{$SCHEDULER->{io_batches}}) && _get_state($SCHEDULER->{root}) < 2;
+        _deliver_io_events() while keys(%{_sched_get_io_batches($SCHEDULER)}) && _get_state(_sched_get_root($SCHEDULER)) < 2;
     }
-    die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
+    die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
     return 0;
 }
 
@@ -1490,38 +1516,38 @@ sub _run ($root) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     local $@;
     local ${^ERROR_OBJ};
-    local $SCHEDULER = {id => ++$next_scheduler_id, root => $root,
-        ready => [], tasks => {}, timers => {}, io => {}, io_batches => {}, epoch => 0};
+    local $SCHEDULER = _sched_new(id => ++$next_scheduler_id, root => $root,
+        ready => [], tasks => {}, timers => {}, io => {}, io_batches => {}, epoch => 0);
     my $ok = eval {
-        $SCHEDULER->{backend} = _existing_backend();
+        _sched_set_backend($SCHEDULER, _existing_backend());
         _enqueue($root);
         while (_get_state($root) < 2) {
             # The core runs turns while a task is ready. Each delivers
             # signals, finishes due timers, pumps I/O and runs one task.
             last unless _run_ready($root);
-            my $idle_epoch = $SCHEDULER->{epoch};
-            if (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{timers}} || keys %{$SCHEDULER->{io}} || _backend_pending()) {
+            my $idle_epoch = _sched_get_epoch($SCHEDULER);
+            if (keys(%{_sched_get_io_batches($SCHEDULER)}) || keys %{_sched_get_timers($SCHEDULER)} || keys %{_sched_get_io($SCHEDULER)} || _backend_pending()) {
                 my $next;
-                for my $task (values %{$SCHEDULER->{timers}}) {
+                for my $task (values %{_sched_get_timers($SCHEDULER)}) {
                     $next = _get_deadline($task)
                         if !defined $next || _get_deadline($task) < $next;
                 }
                 my $delay = defined $next ? $next - _now() : undef;
                 $delay = 0 if defined $delay && $delay < 0;
-                if (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{io}} || _backend_pending()) {
+                if (keys(%{_sched_get_io_batches($SCHEDULER)}) || keys %{_sched_get_io($SCHEDULER)} || _backend_pending()) {
                     _owner_settle_due();
                     # A pending handler may publish a result: run it before deciding.
                     _dispatch_signals();
-                    next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
+                    next if @{_sched_get_ready($SCHEDULER)} || _sched_get_epoch($SCHEDULER) != $idle_epoch;
                     _poll_io($delay, 0,
-                        ref($SCHEDULER->{backend}) ne 'XPerl::Task::Backend::Libuv'
+                        ref(_sched_get_backend($SCHEDULER)) ne 'XPerl::Task::Backend::Libuv'
                             || _io_sweep_due());
                 }
                 elsif (defined $delay && $delay > 0) {
                     _owner_settle_due();
                     # A pending handler may publish a result: run it before deciding.
                     _dispatch_signals();
-                    next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
+                    next if @{_sched_get_ready($SCHEDULER)} || _sched_get_epoch($SCHEDULER) != $idle_epoch;
                     local $SCHEDULER->{wait_epoch} = $idle_epoch;
                     local $SCHEDULER->{wait_until} = $next;
                     _sleep($delay);
@@ -1531,22 +1557,22 @@ sub _run ($root) {
                 _owner_settle_due(1);
                 # A pending handler may publish a result: run it before deciding.
                 _dispatch_signals();
-                next if @{$SCHEDULER->{ready}} || $SCHEDULER->{epoch} != $idle_epoch;
+                next if @{_sched_get_ready($SCHEDULER)} || _sched_get_epoch($SCHEDULER) != $idle_epoch;
                 die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_STALLED');
             }
         }
         1;
     };
-    my $error = exists $SCHEDULER->{backend_error} ? $SCHEDULER->{backend_error}
+    my $error = _sched_has_backend_error($SCHEDULER) ? _sched_get_backend_error($SCHEDULER)
         : !$ok ? (${^ERROR_OBJ} // $@)
         : _get_state($root) == 3 ? _get_error($root) : undef;
     # The default driver owns tasks it starts. Unfinished tasks unwind when
     # the root finishes, rather than retaining an abandoned execution stack.
     my $cleanup_failure;
-    $SCHEDULER->{closing} = 1;
+    _sched_set_closing($SCHEDULER, 1);
     # Unwinding an I/O operation also cancels its private readiness task.
     # Own the snapshot rather than iterating aliases to removable hash slots.
-    my @unfinished = values %{$SCHEDULER->{tasks}};
+    my @unfinished = values %{_sched_get_tasks($SCHEDULER)};
     for my $task (@unfinished) {
         if (_get_state($task) >= 2) {
             delete $task->{notifying_waiters};
@@ -1575,29 +1601,29 @@ sub _run ($root) {
     }
     # A signal can interrupt settlement after its terminal state is stored.
     # Finish retiring those registrations even though cancel now skips them.
-    if (my $interrupted = delete $SCHEDULER->{interrupted_io}) {
+    if (my $interrupted = _sched_delete_interrupted_io($SCHEDULER)) {
         for my $token (keys %$interrupted) {
             my $task = $interrupted->{$token};
             my $cleaned = eval {
-                $SCHEDULER->{backend}->release($token, 'cancelled');
+                _sched_get_backend($SCHEDULER)->release($token, 'cancelled');
                 _delete_io($task);
                 _delete_request($task);
                 _delete_waiters($task);
-                delete $SCHEDULER->{io}{$token};
-                delete $SCHEDULER->{tasks}{refaddr($task)};
-                delete $SCHEDULER->{timers}{refaddr($task)};
+                delete _sched_get_io($SCHEDULER)->{$token};
+                delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+                delete _sched_get_timers($SCHEDULER)->{refaddr($task)};
                 1;
             };
             $cleanup_failure //= ${^ERROR_OBJ} // $@ unless $cleaned;
         }
     }
-    my $discarded = eval { delete $SCHEDULER->{io_batches}; 1 };
+    my $discarded = eval { _sched_delete_io_batches($SCHEDULER); 1 };
     $cleanup_failure //= ${^ERROR_OBJ} // $@ unless $discarded;
-    if (my $backend = delete $SCHEDULER->{backend}) {
+    if (my $backend = _sched_delete_backend($SCHEDULER)) {
         my $closed = eval { $backend->close; 1 };
         $cleanup_failure //= ${^ERROR_OBJ} // $@ unless $closed;
     }
-    $error = $SCHEDULER->{backend_error} if !defined $error && exists $SCHEDULER->{backend_error};
+    $error = _sched_get_backend_error($SCHEDULER) if !defined $error && _sched_has_backend_error($SCHEDULER);
     _propagate($error) if defined $error;
     _propagate($cleanup_failure) if defined $cleanup_failure;
     return $root->result;

@@ -11,6 +11,9 @@
 #ifndef TASK_DATA_FIND
 #  define TASK_DATA_FIND(hv) Perl_task_data(aTHX_ (hv))
 #endif
+#ifndef TASK_SCHED_FIND
+#  define TASK_SCHED_FIND(hv) Perl_task_scheduler_data(aTHX_ (hv))
+#endif
 
 /* FieldHash identity metadata, weak-reference bookkeeping and extension
  * data without access callbacks, such as the identity facts the async I/O
@@ -139,6 +142,7 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
                task_state_publication *publication, bool retire_collection)
 {
     HV *fields, *scheduler = NULL, *registry = NULL;
+    sc_data *sched = NULL;
     HV *interests = NULL, *timers = NULL;
     tc_data *data;
     AV *ready = NULL;
@@ -177,44 +181,42 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
         SV *active = get_sv("XPerl::Task::SCHEDULER", 0);
         if (active && SvROK(active) && SvTYPE(SvRV(active)) == SVt_PVHV
             && !SvMAGICAL(SvRV(active))) {
-            scheduler = MUTABLE_HV(SvRV(active));
-            slot = hv_fetchs(scheduler, "tasks", 0);
-            if (slot && SvROK(*slot) && SvTYPE(SvRV(*slot)) == SVt_PVHV
-                && !SvMAGICAL(SvRV(*slot)))
-                registry = MUTABLE_HV(SvRV(*slot));
+            sched = TASK_SCHED_FIND(MUTABLE_HV(SvRV(active)));
+            if (sched) {
+                SV * const tasks = SD_GET(sched, tasks);
+                scheduler = MUTABLE_HV(SvRV(active));
+                if (tasks && SvROK(tasks) && SvTYPE(SvRV(tasks)) == SVt_PVHV
+                    && !SvMAGICAL(SvRV(tasks)))
+                    registry = MUTABLE_HV(SvRV(tasks));
+            }
         }
     }
     registered = registry && hv_exists(registry, key_bytes, key_length);
-    if (registered && outcome == 2) {
-        slot = hv_fetchs(scheduler, "backend_error", 0);
-        if (slot) {
-            payload = sv_mortalcopy(*slot);
-            outcome = 3;
-        }
+    if (registered && outcome == 2 && SD_GET(sched, backend_error)) {
+        payload = sv_mortalcopy(SD_GET(sched, backend_error));
+        outcome = 3;
     }
     if (registered) {
-        slot = hv_fetchs(scheduler, "epoch", 0);
-        if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot)
-            || SvROK(*slot) || SvOOK(*slot))
+        epoch = SD_GET(sched, epoch);
+        if (!epoch || SvMAGICAL(epoch) || !SvIOK(epoch) || SvREADONLY(epoch)
+            || SvROK(epoch) || SvOOK(epoch))
             croak_xs_usage(cv, usage);
-        epoch = *slot;
     }
     slot = &TD_GET(data, waiters);
     if (scheduler && *slot && SvROK(*slot) && SvTYPE(SvRV(*slot)) == SVt_PVAV
         && AvFILLp(MUTABLE_AV(SvRV(*slot))) >= 0) {
         AV *record;
-        slot = hv_fetchs(scheduler, "ready", 0);
-        if (!slot || !SvROK(*slot) || SvTYPE(SvRV(*slot)) != SVt_PVAV
-            || SvMAGICAL(SvRV(*slot)))
+        SV * const queue = SD_GET(sched, ready);
+        if (!queue || !SvROK(queue) || SvTYPE(SvRV(queue)) != SVt_PVAV
+            || SvMAGICAL(SvRV(queue)))
             croak_xs_usage(cv, usage);
-        ready = MUTABLE_AV(SvRV(*slot));
+        ready = MUTABLE_AV(SvRV(queue));
         if (SvREADONLY(ready))
             croak_xs_usage(cv, usage);
-        slot = hv_fetchs(scheduler, "epoch", 0);
-        if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot)
-            || SvROK(*slot) || SvOOK(*slot))
+        epoch = SD_GET(sched, epoch);
+        if (!epoch || SvMAGICAL(epoch) || !SvIOK(epoch) || SvREADONLY(epoch)
+            || SvROK(epoch) || SvOOK(epoch))
             croak_xs_usage(cv, usage);
-        epoch = *slot;
         record = newAV();
         notice = sv_2mortal(newRV_noinc(MUTABLE_SV(record)));
         av_push(record, newSVsv(task));
@@ -236,8 +238,8 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     if (io) {
         if (!registered || SvREADONLY(registry) || SvREADONLY(fields))
             croak_xs_usage(cv, usage);
-        interests = S_task_plain_map(aTHX_ scheduler, STR_WITH_LEN("io"));
-        timers = S_task_plain_map(aTHX_ scheduler, STR_WITH_LEN("timers"));
+        interests = S_task_plain_ref_map(aTHX_ SD_GET(sched, io));
+        timers = S_task_plain_ref_map(aTHX_ SD_GET(sched, timers));
         if (!interests || !timers)
             croak_xs_usage(cv, usage);
         S_task_prepare_deletes(aTHX_ interests, 1);
@@ -261,10 +263,9 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     }
 
     if (io) {
-        SV **entry;
+        SV * const backend = SD_GET(sched, backend);
         token_bytes = SvPV(io->token, token_length);
-        entry = hv_fetchs(scheduler, "backend", 0);
-        if (!entry || !SvROK(*entry) || SvRV(*entry) != SvRV(io->backend))
+        if (!backend || !SvROK(backend) || SvRV(backend) != SvRV(io->backend))
             croak_xs_usage(cv, usage);
         SV **interest = hv_fetch(interests, token_bytes, token_length, 0);
         SV * const token = TD_GET(data, token);

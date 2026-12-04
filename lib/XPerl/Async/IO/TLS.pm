@@ -431,7 +431,10 @@ sub _completion_stream ($state) {
 sub _completion_reads ($state) {
     return 0 unless XPerl::Task::_native_backend();
     return 0 unless XPerl::Async::IO::UV::_identity_supported();
-    my $backend = $XPerl::Task::SCHEDULER->{backend} //= XPerl::Task::_new_backend();
+    my $backend = XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER) // do {
+        XPerl::Task::_sched_set_backend($XPerl::Task::SCHEDULER, XPerl::Task::_new_backend());
+        XPerl::Task::_sched_get_backend($XPerl::Task::SCHEDULER);
+    };
     return 0 unless blessed($backend) && $backend->isa('XPerl::Task::Backend::Libuv');
     my $family = _completion_family($state);
     return 0 unless $family == Socket::AF_INET() || $family == Socket::AF_INET6()

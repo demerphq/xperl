@@ -14,7 +14,7 @@ my %writers;
 
 sub new ($class, $stream, @options) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_WRITER_CONTEXT')
-        unless $XPerl::Task::SCHEDULER && !$XPerl::Task::SCHEDULER->{closing};
+        unless $XPerl::Task::SCHEDULER && !XPerl::Task::_sched_get_closing($XPerl::Task::SCHEDULER);
     die XPerl::Exception->_from_code('ERROR_ASYNC_CHANNEL_OPTION', option => 'options')
         if @options % 2;
     my %options = @options;

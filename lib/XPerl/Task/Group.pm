@@ -18,7 +18,7 @@ sub _callback ($callback) {
 sub _run_context ($self = undef) {
     my $scheduler = $XPerl::Task::SCHEDULER;
     die XPerl::Exception->_from_code('ERROR_ASYNC_GROUP_CONTEXT')
-        unless $scheduler && !$scheduler->{closing}
+        unless $scheduler && !XPerl::Task::_sched_get_closing($scheduler)
             && (!$self || $self->{run_id} == $scheduler->{id});
     return $scheduler;
 }
