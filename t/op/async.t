@@ -528,6 +528,25 @@ SKIP: {
 }
 
 {
+    # The driver keeps a caller's clear error variables without copying
+    # them, so check they come back clear after steps that set them,
+    # including a step task that dies outside any async sub.
+    async sub leave_errors () {
+        eval { die "left behind\n" };
+        await XPerl::Task->delay(0);
+        eval { die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED') };
+        eval { await XPerl::Task::_step_task(sub ($task) { die "step died\n" }, 'test') };
+        return 'done';
+    }
+    eval { 1 };
+    is(run(leave_errors()), 'done', 'a task can leave its error variables set');
+    is($@, '', 'the driver leaves a clear $@ empty');
+    ok(!defined ${^ERROR_OBJ}, 'the driver leaves a clear ${^ERROR_OBJ} undefined');
+    my $error = eval { run(fail_with("task failure\n")); 1 } ? undef : $@;
+    is($error, "task failure\n", 'a failure still reaches a clear caller');
+}
+
+{
     my $program = <<'PROG';
 use async;
 async sub example ($value) { return await XPerl::Task->resolved($value) }

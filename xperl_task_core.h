@@ -1028,6 +1028,40 @@ static XS(S_tc_drive_body)
 
 static bool S_tc_backend_is_libuv(pTHX_ SV *backend);
 
+/* Restores the error variables S_tc_save_errors found clear. */
+static void
+S_tc_clear_errors(pTHX_ void *unused)
+{
+    PERL_UNUSED_ARG(unused);
+    CLEAR_ERRSV();
+    if (SvOK(PERL_ERROR_OBJ))
+        PERL_CLEAR_ERROR_OBJ();
+}
+
+/* Localizes $@ and ${^ERROR_OBJ} around a call that catches its own
+ * exception, as local would, until the enclosing LEAVE. Localizing a
+ * variable with magic copies the magic to a new scalar and runs its set
+ * magic, both on entry and on restore. The scheduler calls this before
+ * every task step, and the variables are almost always clear, so in that
+ * case it leaves the scalars in place: it undefines $@, which needs no set
+ * magic while ${^ERROR_OBJ} is undefined, and clears both again at LEAVE.
+ * That is what restoring them would do. */
+static void
+S_tc_save_errors(pTHX)
+{
+    SV * const errsv = GvSV(PL_errgv);
+    SV * const object = GvSV(PL_errorobjgv);
+    if (errsv && (!object || !SvOK(object)) && SvPOK(errsv) && !SvCUR(errsv)
+        && !(SvFLAGS(errsv) & (SVf_ROK | SVf_IOK | SVf_NOK | SVf_READONLY))
+        && !(TAINTING_get && SvTAINTED(errsv))) {
+        SvOK_off(errsv);
+        SAVEDESTRUCTOR_X(S_tc_clear_errors, NULL);
+        return;
+    }
+    save_scalar(PL_errgv);
+    save_scalar(PL_errorobjgv);
+}
+
 /* Calls a sub and catches its exception. Returns the result, or NULL with
  * the exception in *failure. */
 static SV *
@@ -1039,8 +1073,7 @@ S_tc_call_eval(pTHX_ tc_gv_index name, SV *first, SV *second, SV *third,
     I32 count;
     ENTER;
     SAVETMPS;
-    save_scalar(PL_errgv);
-    save_scalar(PL_errorobjgv);
+    S_tc_save_errors(aTHX);
     PUSHMARK(SP);
     EXTEND(SP, 3);
     if (first)
@@ -1211,8 +1244,7 @@ S_tc_step(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     SV *value = &PL_sv_undef;
     IV next = -1;
     ENTER;
-    save_scalar(PL_errgv);
-    save_scalar(PL_errorobjgv);
+    S_tc_save_errors(aTHX);
     {
         dSP;
         I32 count;
@@ -1295,8 +1327,7 @@ S_tc_drive(pTHX_ SV *task_ref)
         return;
     }
     ENTER;
-    save_scalar(PL_errgv);
-    save_scalar(PL_errorobjgv);
+    S_tc_save_errors(aTHX);
     S_tc_local_set(aTHX_ &running, task, STR_WITH_LEN("running"), &PL_sv_yes);
     /* Localize the current task as Perl's local would. The body's
      * statement boundaries can free mortals made here, so the scheduler is
