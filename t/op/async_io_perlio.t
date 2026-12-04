@@ -124,22 +124,6 @@ SKIP: {
     XPerl::Async::IO->close_now($_) for ($writer, $reader);
 }
 
-SKIP: {
-    skip('requires Unix socketpair and the TLS adapter', 4)
-        unless $Config::Config{d_sockpair} && eval { require XPerl::Async::IO::TLS; 1 };
-    socketpair(my $local, my $peer, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die $!;
-    my $upgrade = XPerl::Async::IO::TLS->client($local, 'localhost', {}, 0);
-    syswrite($peer, 'abc') == 3 or die $!;
-    is(run(XPerl::Async::IO->read_bytes($local, 1, 0)), 'a', 'input can arrive after a TLS task is created');
-    my $ok = eval { XPerl::Async::IO::TLS->client($local, 'localhost', {}, 0); 1 };
-    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
-        'TLS task creation rejects existing read-ahead');
-    $ok = eval { run($upgrade); 1 };
-    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
-        'a deferred TLS upgrade rechecks read-ahead before taking ownership');
-    is(run(XPerl::Async::IO->read_bytes($local, 2, 0)), 'bc', 'rejected TLS takeover leaves the stream usable');
-    XPerl::Async::IO->close_now($_) for ($local, $peer);
-}
 
 SKIP: {
     skip('requires native UTF-8 codec on ASCII', 3)

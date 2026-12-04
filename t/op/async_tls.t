@@ -770,4 +770,25 @@ for my $background (0, 1) {
 }
 
 alarm 0;
+
+# TLS takes over a stream only while no layer holds input it has read
+# ahead. These use TLS objects, so they live here with the other TLS tests.
+SKIP: {
+    require Config;
+    skip('requires Unix socketpair', 4) unless $Config::Config{d_sockpair};
+    socketpair(my $local, my $peer, Socket::AF_UNIX(), Socket::SOCK_STREAM(), Socket::PF_UNSPEC())
+        or die $!;
+    my $upgrade = XPerl::Async::IO::TLS->client($local, 'localhost', {}, 0);
+    syswrite($peer, 'abc') == 3 or die $!;
+    is(run(XPerl::Async::IO->read_bytes($local, 1, 0)), 'a', 'input can arrive after a TLS task is created');
+    my $ok = eval { XPerl::Async::IO::TLS->client($local, 'localhost', {}, 0); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+        'TLS task creation rejects existing read-ahead');
+    $ok = eval { run($upgrade); 1 };
+    ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_FAILURE'),
+        'a deferred TLS upgrade rechecks read-ahead before taking ownership');
+    is(run(XPerl::Async::IO->read_bytes($local, 2, 0)), 'bc', 'rejected TLS takeover leaves the stream usable');
+    XPerl::Async::IO->close_now($_) for ($local, $peer);
+}
+
 done_testing();
