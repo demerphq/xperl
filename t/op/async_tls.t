@@ -251,7 +251,9 @@ SKIP: {
     my ($raw_client, $raw_server) = pair();
     setsockopt($raw_client, SOL_SOCKET, SO_SNDBUF, pack('i', 4096)) or die $!;
     my $pair = run(connect_pair($raw_client, $raw_server));
-    my $error = failure($pair->[0]->write_all('x' x 1000000, .01));
+    # No one reads, so the write stalls once the socket buffer is full. The
+    # timeout must still leave time for the first write on a busy machine.
+    my $error = failure($pair->[0]->write_all('x' x 1000000, .25));
     isa_ok($error, 'XPerl::Exception');
     ok(XPerl::Async::IO::_details($error)->{transferred} > 0 && XPerl::Async::IO::_details($error)->{transferred} < 1000000,
         'a write timeout reports known accepted bytes');
