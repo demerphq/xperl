@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 7a52677441717a01172a2600553e069040c68cc6313662209778f7447fefb0ad */
+/* Language-scoped rendered data SHA-256: 29b1ddc9de8b2db972606a24b952c4ea46aa2de4820873d5658696c082d86b84 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -2141,6 +2141,7 @@ static const char perl_diag_template_text_019ed70a[] = "Not a GLOB reference";
 static const char perl_diag_template_text_eb6443d1[] = "Not a reference given to mod2fname";
 static const char perl_diag_template_text_8cf2c73a[] = "Not a subroutine reference";
 static const char perl_diag_template_text_ff7dc26e[] = "Not an %1$s reference";
+static const char perl_diag_template_text_97df6ea6[] = "Not an I/O step operation";
 static const char perl_diag_template_text_9290f311[] = "Not an XSUB reference";
 static const char perl_diag_template_text_cd0628c6[] = "Not array reference given to mod2fname";
 static const char perl_diag_template_text_1cf5ebc1[] = "Not enough arguments for %1$s";
@@ -5481,6 +5482,7 @@ enum {
     perl_diag_template_start_en_2887,
     perl_diag_template_start_en_2888,
     perl_diag_template_start_en_2889,
+    perl_diag_template_start_en_2890,
     perl_diag_template_end_en,
 };
 
@@ -7489,6 +7491,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_libuv_wait_invalid_number,                                            UINT64_C(         0), perl_diag_template_text_3afcbbac,  0,   0 },
     { perl_diag_error_async_libuv_reset_running_number,                                           UINT64_C(         0), perl_diag_template_text_2bc20e3b,  0,   0 },
     { perl_diag_error_async_libuv_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_afb2943d,  1,   1 },
+    { perl_diag_error_async_io_step_operation_number,                                             UINT64_C(         0), perl_diag_template_text_97df6ea6,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9177,6 +9180,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2887, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2888, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2889, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2890, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18026,6 +18030,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2889 = {
     perl_diagpack_param_schema_ids + 306, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2890 = {
+    2890, "ERROR_ASYNC_IO_STEP_OPERATION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18588,7 +18597,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2879, &perl_diagpack_schema_2880, &perl_diagpack_schema_2881,
     &perl_diagpack_schema_2882, &perl_diagpack_schema_2883, &perl_diagpack_schema_2884,
     &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
-    &perl_diagpack_schema_2888, &perl_diagpack_schema_2889,
+    &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
