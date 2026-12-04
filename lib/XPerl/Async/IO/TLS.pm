@@ -364,7 +364,7 @@ sub _close ($state, $failure = undef) {
     my $cleanup_error = $retired ? undef : _caught();
     XPerl::Async::IO::_forget($state);
     my $identified = eval {
-        XPerl::Task::_io_closed($state->{handle}) if XPerl::Task::_io_valid($state);
+        XPerl::Task::_io_closed($state->handle) if XPerl::Task::_io_valid($state->io_record);
         1;
     };
     $cleanup_error //= _caught() unless $identified;
@@ -386,7 +386,7 @@ sub _close ($state, $failure = undef) {
     # a native duplicate can keep the old socket alive after replacement.
     my $closed = 1;
     $identified = eval {
-        $closed = CORE::close($state->{handle}) if XPerl::Task::_io_valid($state);
+        $closed = CORE::close($state->handle) if XPerl::Task::_io_valid($state->io_record);
         1;
     };
     $cleanup_error //= _caught() unless $identified;
@@ -416,16 +416,16 @@ sub _wire_read ($state, $length) {
         return (undef, '', EAGAIN);
     }
     my $bytes = '';
-    my $count = CORE::sysread($state->{handle}, $bytes, $length);
+    my $count = CORE::sysread($state->handle, $bytes, $length);
     return ($count, $bytes, defined $count ? 0 : XPerl::Async::IO::_errno());
 }
 
 # Choose once at upgrade. Keep that transport as capacity changes, so raw
 # input and native read-ahead never disagree about the next ciphertext byte.
 sub _completion_stream ($state) {
-    XPerl::Async::IO::_check_layers($state->{handle}, 0);
-    return XPerl::Task::Backend::Libuv::try_adopt_duplicate($state->{handle}, 0,
-        [@{$state}{qw(fd device inode)}]);
+    XPerl::Async::IO::_check_layers($state->handle, 0);
+    return XPerl::Task::Backend::Libuv::try_adopt_duplicate($state->handle, 0,
+        [$state->fd, $state->device, $state->inode]);
 }
 
 sub _completion_reads ($state) {
@@ -443,7 +443,7 @@ sub _completion_reads ($state) {
 }
 
 sub _completion_family ($state) {
-    my $address = CORE::getpeername($state->{handle});
+    my $address = CORE::getpeername($state->handle);
     die XPerl::Async::IO::_os_error('TLS handshake', XPerl::Async::IO::_errno()) unless defined $address;
     return Socket::sockaddr_family($address);
 }
@@ -675,7 +675,7 @@ async sub _pump ($state) {
                 && $state->{rbio} && !$state->{wire_eof} && $state->{input} < _INPUT_LIMIT;
             my $error = XPerl::Async::IO::_error('TLS transport', 'TLS connection closed');
             my $wait = $mask || $state->{completion_write} || $state->{completion_read}
-                ? XPerl::Task::_io_wait($state->{handle}, $mask, undef, $error, $error)
+                ? XPerl::Task::_io_wait($state->handle, $mask, undef, $error, $error)
                 : XPerl::Task::_pending();
             $state->{pump_wait} = $wait;
             $state->{pump_generation} = $state->{generation};
@@ -752,9 +752,9 @@ sub _access ($state, $direction, $deadline, $operation, $transferred = 0) {
 async sub _upgrade ($state, $options, $clock) {
     my $deadline = $clock->{deadline};
     XPerl::Async::IO::_check($state, 'TLS handshake');
-    XPerl::Async::IO::_check_layers($state->{handle}, 0);
+    XPerl::Async::IO::_check_layers($state->handle, 0);
     die XPerl::Async::IO::_error('TLS handshake', 'A connected stream socket is required')
-        unless $state->{socket} && defined CORE::getpeername($state->{handle});
+        unless $state->socket && defined CORE::getpeername($state->handle);
     die XPerl::Async::IO::_error('TLS handshake', 'A raw I/O operation is active')
         if XPerl::Async::IO::_active($state);
     $state->set_tls(1);
@@ -780,7 +780,7 @@ async sub _upgrade ($state, $options, $clock) {
         die _map_error(_caught(), 'TLS handshake', 0) unless $ok;
     }
     XPerl::Async::IO::_check($state, 'TLS handshake', 0, 1);
-    XPerl::Async::IO::_check_layers($state->{handle}, 0);
+    XPerl::Async::IO::_check_layers($state->handle, 0);
     my $transport = XPerl::Async::IO::TLS::Transport->new($state);
     $options->{SSL_usebio} = 1;
     $options->{SSL_keepSocketOnError} = 0;
@@ -980,7 +980,7 @@ sub WRITE ($self, $bytes, $length, $offset = 0) {
 }
 sub FILENO ($self) {
     my $state = $self->{state};
-    return $state ? CORE::fileno($state->{handle}) : undef;
+    return $state ? CORE::fileno($state->handle) : undef;
 }
 sub CLOSE ($self) { return 1 }
 sub BINMODE ($self, @) { return 1 }

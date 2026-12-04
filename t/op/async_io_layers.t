@@ -16,7 +16,7 @@ use Socket qw(AF_INET SOCK_STREAM SOCK_DGRAM);
     my $state;
     ok(eval { $state = XPerl::Async::IO::_state($socket); 1 },
         'a raw socket is usable with the platform default buffering layers');
-    ok($state->{socket}, 'raw stream sockets are classified as sockets on every platform');
+    ok($state->socket, 'raw stream sockets are classified as sockets on every platform');
     my $ok = eval { XPerl::Async::IO::_state($socket, SOCK_DGRAM); 1 };
     ok(!$ok, 'a stream socket cannot enter the datagram API');
 }
@@ -25,7 +25,7 @@ use Socket qw(AF_INET SOCK_STREAM SOCK_DGRAM);
     socket(my $socket, AF_INET, SOCK_DGRAM, 0) or die $!;
     binmode($socket, ':raw') or die $!;
     my $state = XPerl::Async::IO::_state($socket, SOCK_DGRAM);
-    ok($state->{socket}, 'raw datagram sockets are classified without relying on stat socket bits');
+    ok($state->socket, 'raw datagram sockets are classified without relying on stat socket bits');
     my $ok = eval { XPerl::Async::IO::_state($socket); 1 };
     ok(!$ok, 'a cached datagram state cannot enter the stream API');
 }

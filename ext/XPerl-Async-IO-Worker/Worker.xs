@@ -15,7 +15,6 @@ typedef PerlIO *OutputStream;
  * level. Calls go through the GV, so a local replacement takes effect. */
 #define WORKER_GV_LIST(X) \
     X(WG_NOW, "XPerl::Task::_now", SVt_PVCV) \
-    X(WG_HANDLES, "XPerl::Async::IO::handles", SVt_PVHV) \
     X(WG_NEW_STEP, "XPerl::Task::_new_step", SVt_PVCV) \
     X(WG_READ_STEP, "XPerl::Async::IO::Worker::_read_step", SVt_PVCV) \
     X(WG_WRITE_BURST, "XPerl::Async::IO::_WRITE_BURST", SVt_PVCV) \
@@ -451,16 +450,16 @@ worker_perlio_result(pTHX_ int status, const PerlIO_nbio_result *result, SV *dat
  * general path. Each attempt runs the whole layer stack through the
  * nonblocking PerlIO API. */
 #define WK(key) worker_key(aTHX_ WK_##key)
-#define WS_FETCH(hv, key) worker_fetch(aTHX_ (hv), WK(key))
 #define WS_STORE(hv, key, value) (void)hv_store_ent((hv), WK(key), (value), 0)
-#define WS_DELETE(hv, key) (void)hv_delete_ent((hv), WK(key), G_DISCARD, 0)
 
+/* Removes a field from a hash, returning its value to the caller to own. */
 static SV *
-worker_fetch(pTHX_ HV *hv, SV *key)
+worker_take(pTHX_ HV *hv, SV *key)
 {
-    HE * const entry = hv_fetch_ent(hv, key, 0, 0);
-    return entry ? HeVAL(entry) : &PL_sv_undef;
+    SV * const value = hv_delete_ent(hv, key, 0, 0);
+    return value ? SvREFCNT_inc_simple_NN(value) : newSV(0);
 }
+#define WS_DELETE(hv, key) (void)hv_delete_ent((hv), WK(key), G_DISCARD, 0)
 
 /* Calls a Perl sub in scalar context with up to four arguments. Most of
  * the subs called here are the core's XSUBs, such as the clock and task
@@ -504,55 +503,164 @@ worker_call(pTHX_ worker_gv_index name, SV *a, SV *b, SV *c, SV *d)
     return result;
 }
 
-/* What the steps read and change in a handle state on every attempt. The
- * state stays a hash, so Perl code can keep its own fields there, but
- * these live in a C structure in magic on it. Perl reads and changes them
- * through the XPerl::Async::IO::HandleState accessors. The identity fields
- * never change once the state is built, so the hash keeps them too, for
- * Perl code and the readiness checks that read them by name. */
+/* A handle state's fields live in a C structure in magic on it, so a step
+ * building or checking a state touches no hash keys. The state stays a
+ * hash so Perl code can keep its own fields there. Perl reads and changes
+ * these through the XPerl::Async::IO::HandleState accessors. */
 #define WHS_CLOSING  0x01
 #define WHS_CLOSED   0x02
 #define WHS_TLS      0x04
 #define WHS_FILE     0x08  /* a worker-backed file, not a stream */
 #define WHS_VERIFIED 0x10  /* verified holds a descriptor generation */
+#define WHS_SOCKET   0x20
 
 typedef struct {
-    SV *key;          /* the registry key */
+    SV *key;          /* the IO's address, as Perl's registry keys it */
     SV *handle;
     SV *device;
     SV *inode;
+    SV *file;         /* a worker-backed file's generation, or undef */
+    SV *notification; /* a worker-backed file's notification descriptor */
     SV *reader;       /* a claim: 1, or a weak reference to a step task */
     SV *writer;
+    IO *io;           /* the IO this state is registered on, or NULL */
     IV fd;
     UV verified;      /* the generation of the last identity check */
     NV verified_until;
     U32 flags;
 } worker_hstate;
 
-/* Removes the state from the registry as it is freed, unless another
- * state for the handle has replaced it. Weak references to the state are
- * cleared before its magic is freed, so its own entry is undefined. */
+static int worker_hstate_free(pTHX_ SV *holder, MAGIC *magic);
+#ifdef USE_ITHREADS
+static int worker_hstate_dup(pTHX_ MAGIC *magic, CLONE_PARAMS *parameters);
+#endif
+
+static MGVTBL worker_hstate_magic = {
+    0, 0, 0, 0, worker_hstate_free, 0,
+#ifdef USE_ITHREADS
+    worker_hstate_dup,
+#else
+    0,
+#endif
+    0
+};
+
+static worker_hstate *
+worker_hstate_of(HV *state)
+{
+    MAGIC *magic;
+    for (magic = SvMAGIC(state); magic; magic = magic->mg_moremagic)
+        if (magic->mg_virtual == &worker_hstate_magic && magic->mg_ptr)
+            return (worker_hstate *)magic->mg_ptr;
+    return NULL;
+}
+
+/* The registry. Operations on the same handle share one state, whose
+ * claims keep them from overlapping, so each IO records its live state
+ * in magic. Neither holds a reference to the other: freeing the state
+ * clears the IO's pointer to it, and freeing the IO clears the state's
+ * pointer back. A new thread starts with no states registered, as
+ * XPerl::Async::IO's CLONE empties its own registry. */
+static int
+worker_registry_free(pTHX_ SV *io, MAGIC *magic)
+{
+    HV * const state = (HV *)magic->mg_ptr;
+    PERL_UNUSED_CONTEXT;
+    magic->mg_ptr = NULL;
+    if (state) {
+        worker_hstate * const hs = worker_hstate_of(state);
+        if (hs && hs->io == (IO *)io)
+            hs->io = NULL;
+    }
+    return 0;
+}
+
+#ifdef USE_ITHREADS
+static int
+worker_registry_dup(pTHX_ MAGIC *magic, CLONE_PARAMS *parameters)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(parameters);
+    magic->mg_ptr = NULL;
+    return 0;
+}
+#endif
+
+static MGVTBL worker_registry_magic = {
+    0, 0, 0, 0, worker_registry_free, 0,
+#ifdef USE_ITHREADS
+    worker_registry_dup,
+#else
+    0,
+#endif
+    0
+};
+
+static MAGIC *
+worker_registry_find(pTHX_ IO *io)
+{
+    return io ? mg_findext((SV *)io, PERL_MAGIC_ext, &worker_registry_magic) : NULL;
+}
+
+/* The state registered on io, or NULL. */
+static HV *
+worker_registered(pTHX_ IO *io)
+{
+    MAGIC * const magic = worker_registry_find(aTHX_ io);
+    return magic ? (HV *)magic->mg_ptr : NULL;
+}
+
+/* Removes a state from the registry, unless another state for its handle
+ * has replaced it. */
+static void
+worker_forget(pTHX_ HV *state, worker_hstate *hs)
+{
+    if (hs->io) {
+        MAGIC * const magic = worker_registry_find(aTHX_ hs->io);
+        if (magic && magic->mg_ptr == (char *)state)
+            magic->mg_ptr = NULL;
+        hs->io = NULL;
+    }
+}
+
+/* Makes state the one registered on io, replacing any other. */
+static void
+worker_register(pTHX_ IO *io, HV *state, worker_hstate *hs)
+{
+    MAGIC *magic = worker_registry_find(aTHX_ io);
+    if (!magic) {
+        magic = sv_magicext((SV *)io, NULL, PERL_MAGIC_ext,
+            &worker_registry_magic, NULL, 0);
+#ifdef USE_ITHREADS
+        magic->mg_flags |= MGf_DUP;
+#endif
+    }
+    else if (magic->mg_ptr && magic->mg_ptr != (char *)state) {
+        worker_hstate * const replaced = worker_hstate_of((HV *)magic->mg_ptr);
+        if (replaced && replaced->io == io)
+            replaced->io = NULL;
+    }
+    if (hs->io != io)
+        worker_forget(aTHX_ state, hs);
+    magic->mg_ptr = (char *)state;
+    hs->io = io;
+}
+
+/* Removes the state from the registry as it is freed. */
 static int
 worker_hstate_free(pTHX_ SV *holder, MAGIC *magic)
 {
-    dMY_CXT;
     worker_hstate * const hs = (worker_hstate *)magic->mg_ptr;
     magic->mg_ptr = NULL;
     if (!hs)
         return 0;
-    if (hs->key && PL_phase != PERL_PHASE_DESTRUCT) {
-        GV * const gv = worker_owned(aTHX) && !MY_CXT.closed
-            ? worker_gv(aTHX_ WG_HANDLES)
-            : gv_fetchpv("XPerl::Async::IO::handles", 0, SVt_PVHV);
-        HV * const handles = gv ? GvHV(gv) : NULL;
-        HE * const entry = handles ? hv_fetch_ent(handles, hs->key, 0, 0) : NULL;
-        if (entry && (!SvROK(HeVAL(entry)) || SvRV(HeVAL(entry)) == holder))
-            (void)hv_delete_ent(handles, hs->key, G_DISCARD, 0);
-    }
+    worker_forget(aTHX_ MUTABLE_HV(holder), hs);
     SvREFCNT_dec(hs->key);
     SvREFCNT_dec(hs->handle);
     SvREFCNT_dec(hs->device);
     SvREFCNT_dec(hs->inode);
+    SvREFCNT_dec(hs->file);
+    SvREFCNT_dec(hs->notification);
     SvREFCNT_dec(hs->reader);
     SvREFCNT_dec(hs->writer);
     Safefree(hs);
@@ -573,37 +681,34 @@ worker_hstate_dup(pTHX_ MAGIC *magic, CLONE_PARAMS *parameters)
     hs->handle = sv_dup_inc(from->handle, parameters);
     hs->device = sv_dup_inc(from->device, parameters);
     hs->inode = sv_dup_inc(from->inode, parameters);
+    hs->file = sv_dup_inc(from->file, parameters);
+    hs->notification = sv_dup_inc(from->notification, parameters);
     hs->reader = sv_dup_inc(from->reader, parameters);
     hs->writer = sv_dup_inc(from->writer, parameters);
+    hs->io = NULL;
     magic->mg_ptr = (char *)hs;
     return 0;
 }
 #endif
 
-static MGVTBL worker_hstate_magic = {
-    0, 0, 0, 0, worker_hstate_free, 0,
-#ifdef USE_ITHREADS
-    worker_hstate_dup,
-#else
-    0,
-#endif
-    0
-};
-
 /* Gives a state hash its structure. The magic needs no hooks on access,
  * so the hash is not marked magical, and fetches from it keep the plain
- * path. Takes copies of the SVs it is given. */
+ * path. Takes ownership of the SVs it is given; file and notification
+ * may be NULL. */
 static worker_hstate *
 worker_hstate_attach(pTHX_ HV *state, SV *key, SV *handle, IV fd,
-                     SV *device, SV *inode, U32 flags)
+                     SV *device, SV *inode, SV *file, SV *notification,
+                     U32 flags)
 {
     worker_hstate *hs;
     MAGIC *magic;
     Newxz(hs, 1, worker_hstate);
-    hs->key = newSVsv(key);
-    hs->handle = newSVsv(handle);
-    hs->device = newSVsv(device);
-    hs->inode = newSVsv(inode);
+    hs->key = key;
+    hs->handle = handle;
+    hs->device = device;
+    hs->inode = inode;
+    hs->file = file ? file : newSV(0);
+    hs->notification = notification ? notification : newSV(0);
     hs->fd = fd;
     hs->flags = flags;
     magic = sv_magicext(MUTABLE_SV(state), NULL, PERL_MAGIC_ext,
@@ -620,13 +725,9 @@ worker_hstate_attach(pTHX_ HV *state, SV *key, SV *handle, IV fd,
 static worker_hstate *
 worker_hstate_find(pTHX_ SV *ref)
 {
-    if (SvROK(ref) && SvTYPE(SvRV(ref)) == SVt_PVHV) {
-        MAGIC *magic;
-        for (magic = SvMAGIC(SvRV(ref)); magic; magic = magic->mg_moremagic)
-            if (magic->mg_virtual == &worker_hstate_magic && magic->mg_ptr)
-                return (worker_hstate *)magic->mg_ptr;
-    }
-    return NULL;
+    PERL_UNUSED_CONTEXT;
+    return SvROK(ref) && SvTYPE(SvRV(ref)) == SVt_PVHV
+        ? worker_hstate_of(MUTABLE_HV(SvRV(ref))) : NULL;
 }
 
 static worker_hstate *
@@ -720,9 +821,8 @@ worker_known_state(pTHX_ SV *handle)
     IO *io;
     worker_identity *facts;
     PerlIO *input, *output, *stream;
-    HV *handles, *state;
-    HE *entry;
-    SV *key, *ref, *weak;
+    HV *state;
+    SV *ref;
     NV now = 0;
     int flags;
 
@@ -740,14 +840,9 @@ worker_known_state(pTHX_ SV *handle)
 
     /* Confirm the descriptor is the one checked before touching it. A live
      * state carries its own check, which _check repeats on each attempt. */
-    handles = GvHV(worker_gv(aTHX_ WG_HANDLES));
-    if (!handles)
-        return NULL;
-    key = sv_2mortal(newSVuv(PTR2UV(io)));
-    entry = hv_fetch_ent(handles, key, 0, 0);
-    state = entry && SvROK(HeVAL(entry)) ? MUTABLE_HV(SvRV(HeVAL(entry))) : NULL;
+    state = worker_registered(aTHX_ io);
     if (state) {
-        worker_hstate * const live = worker_hstate_find(aTHX_ HeVAL(entry));
+        worker_hstate * const live = worker_hstate_of(state);
         if (!live || !worker_step_plain(aTHX_ live))
             return NULL;
     }
@@ -776,32 +871,22 @@ worker_known_state(pTHX_ SV *handle)
     if (state)
         return sv_2mortal(newRV_inc(MUTABLE_SV(state)));
 
-    /* The layout matches the state _state builds for a socket or pipe. */
+    /* The fields match the state _state builds for a socket or pipe. The
+     * registry does not hold the state, so it still ends with the
+     * operations that use it. */
     state = newHV();
-    WS_STORE(state, key, newSVsv(key));
-    WS_STORE(state, handle, newSVsv(handle));
-    WS_STORE(state, fd, newSViv(facts->fd));
-    WS_STORE(state, device, newSVuv(facts->device));
-    WS_STORE(state, inode, newSVuv(facts->inode));
-    WS_STORE(state, socket, newSViv(facts->socket ? 1 : 0));
-    WS_STORE(state, file, newSV(0));
-    WS_STORE(state, notification_fd, newSV(0));
     {
-        worker_hstate * const hs = worker_hstate_attach(aTHX_ state, key, handle,
-            facts->fd, sv_2mortal(newSVuv(facts->device)),
-            sv_2mortal(newSVuv(facts->inode)), WHS_VERIFIED);
+        worker_hstate * const hs = worker_hstate_attach(aTHX_ state,
+            newSVuv(PTR2UV(io)), newSVsv(handle), facts->fd,
+            newSVuv(facts->device), newSVuv(facts->inode), NULL, NULL,
+            WHS_VERIFIED | (facts->socket ? WHS_SOCKET : 0));
         hs->verified = PL_fd_generation;
         hs->verified_until = now + 1;
+        worker_register(aTHX_ io, state, hs);
     }
     facts->until = now + 1;
     ref = sv_2mortal(newRV_noinc(MUTABLE_SV(state)));
     sv_bless(ref, worker_stash(aTHX_ WS_STASH_STATE));
-
-    /* The registry holds states weakly, so the state still ends with the
-     * operations that use it. */
-    weak = newSVsv(ref);
-    sv_rvweaken(weak);
-    (void)hv_store_ent(handles, key, weak, 0);
     return ref;
 #else
     PERL_UNUSED_ARG(handle);
@@ -2474,20 +2559,65 @@ _write_op(SV *state, SV *bytes, SV *deadline, bool all, bool probe, bool text, S
     op->burst = op->remaining = burst;
     PUSHs(ref);
 
+SV *
+_registered_state(SV *io_ref)
+  CODE:
+    /* The live state for an IO, as %XPerl::Async::IO::handles gives it
+     * without the extension. */
+    HV *state;
+    if (!SvROK(io_ref) || SvTYPE(SvRV(io_ref)) != SVt_PVIO)
+        PERL_THROW_ERROR_ASYNC_IO_HANDLE_STATE();
+    state = worker_registered(aTHX_ (IO *)SvRV(io_ref));
+    if (!state)
+        XSRETURN_UNDEF;
+    RETVAL = newRV_inc(MUTABLE_SV(state));
+  OUTPUT:
+    RETVAL
+
+void
+_register_state(SV *io_ref, SV *state_ref)
+  CODE:
+    worker_hstate * const hs = worker_hstate_get(aTHX_ state_ref);
+    if (!SvROK(io_ref) || SvTYPE(SvRV(io_ref)) != SVt_PVIO)
+        PERL_THROW_ERROR_ASYNC_IO_HANDLE_STATE();
+    worker_register(aTHX_ (IO *)SvRV(io_ref), MUTABLE_HV(SvRV(state_ref)), hs);
+
+void
+_forget_state(SV *state_ref)
+  CODE:
+    /* A closed state leaves the registry before it is freed, so the next
+     * operation on the handle checks it afresh. */
+    worker_hstate * const hs = worker_hstate_get(aTHX_ state_ref);
+    worker_forget(aTHX_ MUTABLE_HV(SvRV(state_ref)), hs);
+
 void
 _new_state(SV *fields)
   PPCODE:
-    /* Blesses the hash _state built into a handle state, and gives it the
-     * structure the steps read. */
+    /* Blesses the hash _state built into a handle state, moving its fields
+     * into the structure the steps read. */
     HV *state;
-    SV *ref;
+    SV *ref, *file;
+    U32 flags;
     if (!SvROK(fields) || SvTYPE(SvRV(fields)) != SVt_PVHV || SvOBJECT(SvRV(fields)))
         PERL_THROW_ERROR_ASYNC_IO_HANDLE_STATE();
     state = MUTABLE_HV(SvRV(fields));
-    (void)worker_hstate_attach(aTHX_ state, WS_FETCH(state, key),
-        WS_FETCH(state, handle), SvIV(WS_FETCH(state, fd)),
-        WS_FETCH(state, device), WS_FETCH(state, inode),
-        SvTRUE(WS_FETCH(state, file)) ? WHS_FILE : 0);
+    file = worker_take(aTHX_ state, WK(file));
+    flags = (SvTRUE(file) ? WHS_FILE : 0);
+    {
+        SV * const socket = worker_take(aTHX_ state, WK(socket));
+        if (SvTRUE(socket))
+            flags |= WHS_SOCKET;
+        SvREFCNT_dec_NN(socket);
+    }
+    {
+        SV * const fd = worker_take(aTHX_ state, WK(fd));
+        const IV number = SvIV(fd);
+        SvREFCNT_dec_NN(fd);
+        (void)worker_hstate_attach(aTHX_ state, worker_take(aTHX_ state, WK(key)),
+            worker_take(aTHX_ state, WK(handle)), number,
+            worker_take(aTHX_ state, WK(device)), worker_take(aTHX_ state, WK(inode)),
+            file, worker_take(aTHX_ state, WK(notification_fd)), flags);
+    }
     ref = sv_2mortal(newRV_inc(MUTABLE_SV(state)));
     sv_bless(ref, worker_stash(aTHX_ WS_STASH_STATE));
     PUSHs(ref);
@@ -2503,6 +2633,14 @@ closed(SV *self)
     writer = 4
     verified = 5
     verified_until = 6
+    handle = 7
+    key = 8
+    fd = 9
+    device = 10
+    inode = 11
+    socket = 12
+    file = 13
+    notification_fd = 14
   CODE:
     worker_hstate * const hs = worker_hstate_get(aTHX_ self);
     switch (ix) {
@@ -2524,8 +2662,32 @@ closed(SV *self)
     case 5:
         RETVAL = hs->flags & WHS_VERIFIED ? sv_2mortal(newSVuv(hs->verified)) : &PL_sv_undef;
         break;
-    default:
+    case 6:
         RETVAL = hs->flags & WHS_VERIFIED ? sv_2mortal(newSVnv(hs->verified_until)) : &PL_sv_undef;
+        break;
+    case 7:
+        RETVAL = sv_mortalcopy(hs->handle);
+        break;
+    case 8:
+        RETVAL = sv_mortalcopy(hs->key);
+        break;
+    case 9:
+        RETVAL = sv_2mortal(newSViv(hs->fd));
+        break;
+    case 10:
+        RETVAL = sv_mortalcopy(hs->device);
+        break;
+    case 11:
+        RETVAL = sv_mortalcopy(hs->inode);
+        break;
+    case 12:
+        RETVAL = boolSV(hs->flags & WHS_SOCKET);
+        break;
+    case 13:
+        RETVAL = sv_mortalcopy(hs->file);
+        break;
+    default:
+        RETVAL = sv_mortalcopy(hs->notification);
         break;
     }
     SvREFCNT_inc_simple_void_NN(RETVAL);

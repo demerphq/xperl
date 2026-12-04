@@ -16,7 +16,7 @@ local *XPerl::Task::_new_backend = sub { XPerl::Task::Backend::Libuv->new };
 local *XPerl::Async::IO::TLS::_completion_reads = sub ($state) { 1 };
 local *XPerl::Async::IO::TLS::_completion_stream = sub ($state) {
     die 'submission inside the SSL engine' if $state->{engine_depth};
-    return XPerl::Task::Backend::Libuv::adopt_duplicate($state->{handle});
+    return XPerl::Task::Backend::Libuv::adopt_duplicate($state->handle);
 };
 my $result = do './op/async_tls.t';
 die ${^ERROR_OBJ} // $@ unless $result;
