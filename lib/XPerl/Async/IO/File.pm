@@ -101,14 +101,14 @@ async sub _request ($service, $snapshot, $flags, $permissions, $layers, $deadlin
 }
 
 sub _close_owned ($class, $state, $deadline) {
-    my $info = XPerl::Async::IO::Worker::_file_info($state->{handle});
+    my $info = XPerl::Async::IO::Worker::_file_info($state->handle);
     XPerl::Async::IO::_finish_perlio($state, $deadline, 'close') unless $info->{phase};
     my $failure;
     while (1) {
-        my $result = XPerl::Async::IO::Worker::_file_close($state->{handle});
+        my $result = XPerl::Async::IO::Worker::_file_close($state->handle);
         last if $result->{status} == XPerl::Async::IO::_NBIO_DONE();
         if ($result->{status} < 0) {
-            my $info = XPerl::Async::IO::Worker::_file_info($state->{handle});
+            my $info = XPerl::Async::IO::Worker::_file_info($state->handle);
             XPerl::Async::IO::_perlio_failure($result, 'close', 0) unless $info && $info->{phase} == 2;
             $failure = XPerl::Async::IO::_os_error('close', $result->{error});
             last;
@@ -139,7 +139,7 @@ sub _position ($class, $handle, $offset, $whence, $timeout, $operation) {
         return 1;
     }) if XPerl::Async::IO::_memory_handle($handle);
     my $state = XPerl::Async::IO::_state($handle, Socket::SOCK_STREAM(), 1);
-    die _error($operation, 'A worker-backed regular file is required') unless $state->{file};
+    die _error($operation, 'A worker-backed regular file is required') unless $state->file;
     return _position_task($state, 0 + $offset, 0 + $whence,
         XPerl::Async::IO::_deadline($timeout), $operation);
 }
@@ -148,7 +148,7 @@ sub _align_output ($class, $state, $deadline, $operation) {
     while (1) {
         XPerl::Async::IO::_check($state, $operation);
         my $result = XPerl::Async::IO::_perlio_call($operation, 0, sub {
-            return XPerl::Async::IO::Worker::_perlio_seek($state->{handle}, 0, 1);
+            return XPerl::Async::IO::Worker::_perlio_seek($state->handle, 0, 1);
         });
         return if $result->{status} == XPerl::Async::IO::_NBIO_DONE();
         XPerl::Async::IO::_perlio_failure($result, $operation, 0);
@@ -164,7 +164,7 @@ async sub _position_task ($state, $offset, $whence, $deadline, $operation) {
         my $request = 0;
         while (1) {
             XPerl::Async::IO::_check($state, $operation);
-            my $result = XPerl::Async::IO::Worker::_file_end($state->{handle}, $offset, $request);
+            my $result = XPerl::Async::IO::Worker::_file_end($state->handle, $offset, $request);
             $request = $result->{request};
             if ($result->{status} == XPerl::Async::IO::_NBIO_DONE()) {
                 $offset = $result->{position};
@@ -179,8 +179,8 @@ async sub _position_task ($state, $offset, $whence, $deadline, $operation) {
         XPerl::Async::IO::_check($state, $operation);
         my $result = XPerl::Async::IO::_perlio_call($operation, 0, sub {
             return $operation eq 'tell'
-                ? XPerl::Async::IO::Worker::_perlio_tell($state->{handle})
-                : XPerl::Async::IO::Worker::_perlio_seek($state->{handle}, $offset, $whence);
+                ? XPerl::Async::IO::Worker::_perlio_tell($state->handle)
+                : XPerl::Async::IO::Worker::_perlio_seek($state->handle, $offset, $whence);
         });
         if ($result->{status} == XPerl::Async::IO::_NBIO_DONE()) {
             return $operation eq 'tell' ? $result->{position} : 1;
