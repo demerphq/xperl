@@ -22177,6 +22177,28 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Async"
         },
+        "ERROR_ASYNC_TASK_RECORD" => {
+          "number" => 2892,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_TASK_RECORD",
+          "macro" => "PERL_THROW_ERROR_ASYNC_TASK_RECORD",
+          "source_files" => [
+            "ext/XPerl-Async-IO-Worker/Worker.xs",
+            "xperl_task_core.h"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Not a task record"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_TASK_REQUIRED" => {
           "number" => 2810,
           "severity" => "FATAL_ERROR",
@@ -38877,7 +38899,8 @@ $CONF = {
           "code" => "ERROR_OBJECT_BLESS_INVALID_CLASS_NAME_REFERENCE",
           "macro" => "PERL_THROW_ERROR_OBJECT_BLESS_INVALID_CLASS_NAME_REFERENCE",
           "source_files" => [
-            "pp.c"
+            "pp.c",
+            "xperl_task_core.h"
           ],
           "tags" => [
             "condition:invalid_syntax_value_state",

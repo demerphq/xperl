@@ -31,33 +31,32 @@ sub _start ($class, $callback, $args, $parent = undef) {
     my $scheduler = _run_context();
     _callback($callback);
     my $report = {cleanup_failures => []};
-    my $task = bless {
+    my $task = XPerl::Task::_task_new('XPerl::Task',
         state => 0, queued => 0, waiters => [], external => 1,
         group => {members => {}, remaining => 0, open => 1,
             body_done => 0, body_value => undef, failed => 0, failure => undef,
-            report => $report},
-    }, 'XPerl::Task';
+            report => $report});
     my $self = bless {task => $task, run_id => $scheduler->{id}, report => $report}, $class;
     try {
         my $source = XPerl::Task::CancellationSource->new;
-        $self->{source} = $task->{group}{source} = $source;
-        $task->{group}{cancel_task} = $source->token->{task};
+        $self->{source} = XPerl::Task::_get_group($task)->{source} = $source;
+        XPerl::Task::_get_group($task)->{cancel_task} = $source->token->{task};
         XPerl::Task::_group_admit($parent, $task, 0) if $parent;
         XPerl::Task::_register($task);
         _spawn($self, $callback, [$self, @$args], 1);
         return $self;
     }
     catch ($cause, $exception) {
-        XPerl::Task::_retire_private($task, $exception) if $task->{state} < 2;
+        XPerl::Task::_retire_private($task, $exception) if XPerl::Task::_get_state($task) < 2;
         XPerl::Task::_propagate($exception);
     }
 }
 
 sub _open ($self) {
     _run_context($self);
-    my $data = $self->{task}{group};
+    my $data = XPerl::Task::_get_group($self->{task});
     die XPerl::Exception->_from_code('ERROR_ASYNC_GROUP_CLOSED')
-        unless $data && $data->{open} && $data->{cancel_task}{state} < 2;
+        unless $data && $data->{open} && XPerl::Task::_get_state($data->{cancel_task}) < 2;
     return $data;
 }
 
@@ -72,17 +71,16 @@ sub _spawn ($self, $callback, $args, $body) {
         my ($code, $arguments) = @_;
         return scalar $code->(@$arguments);
     };
-    my $member = bless {
+    my $member = XPerl::Task::_task_new('XPerl::Task',
         state => 0, queued => 0, waiters => [], fiber => $fiber,
-        args => [$callback, $args],
-    }, 'XPerl::Task';
+        args => [$callback, $args]);
     try {
         XPerl::Task::_group_admit($self->{task}, $member, $body);
         XPerl::Task::_register($member);
         return $member;
     }
     catch ($cause, $exception) {
-        XPerl::Task::_retire_private($member, $exception) if $member->{state} < 2;
+        XPerl::Task::_retire_private($member, $exception) if XPerl::Task::_get_state($member) < 2;
         XPerl::Task::_propagate($exception);
     }
 }
@@ -114,19 +112,19 @@ async sub _join ($task) { return await $task }
 sub token ($self) { return $self->{source}->token }
 
 sub request_cancel ($self, $reason = undef) {
-    return 0 if $self->{task}{state} >= 2;
+    return 0 if XPerl::Task::_get_state($self->{task}) >= 2;
     _run_context($self);
     return _request($self->{task}, $reason);
 }
 
 sub _request ($task, $reason) {
-    my $data = $task->{group} or return 0;
+    my $data = XPerl::Task::_get_group($task) or return 0;
     my $source = $data->{source} or return 0;
-    return 0 if $data->{cancel_task}{state} == 3;
+    return 0 if XPerl::Task::_get_state($data->{cancel_task}) == 3;
     my $accepted = $source->request($reason);
     my $first = $source->token->reason;
     for my $member (values %{$data->{members}}) {
-        _request($member, $first) if $member->{group};
+        _request($member, $first) if XPerl::Task::_get_group($member);
     }
     return $accepted;
 }
@@ -143,7 +141,7 @@ sub shutdown ($self, $grace, $reason = undef) {
 
 async sub _shutdown ($self, $deadline, $reason, $timeout) {
     my $task = $self->{task};
-    return await $task if $task->{state} >= 2;
+    return await $task if XPerl::Task::_get_state($task) >= 2;
     my $owned = [];
     defer { XPerl::Task::_retire_owned($owned) }
     defer { XPerl::Task::_retire_owned($owned) }
@@ -152,7 +150,7 @@ async sub _shutdown ($self, $deadline, $reason, $timeout) {
     });
     try { return await $observer }
     catch ($cause, $exception) {
-        return await $task if $task->{state} >= 2;
+        return await $task if XPerl::Task::_get_state($task) >= 2;
         XPerl::Task::_propagate($exception)
             unless $exception->has_diagnostic('ERROR_ASYNC_TASK_TIMEOUT');
     }
@@ -161,7 +159,7 @@ async sub _shutdown ($self, $deadline, $reason, $timeout) {
 }
 
 sub stop ($self, $reason = undef) {
-    return 0 if $self->{task}{state} >= 2;
+    return 0 if XPerl::Task::_get_state($self->{task}) >= 2;
     _run_context($self);
     $reason //= XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
     return XPerl::Task::_group_stop($self->{task}, $reason);
@@ -172,7 +170,7 @@ sub failed ($self) { return $self->{task}->failed }
 sub cleanup_failures ($self) { return [@{$self->{report}{cleanup_failures}}] }
 
 sub _drive ($task) {
-    my $data = $task->{group} or return;
+    my $data = XPerl::Task::_get_group($task) or return;
     if ($data->{failed}) {
         _cancel($task, $data->{failure});
     } elsif (!$data->{open} && !$data->{remaining}) {
@@ -183,16 +181,16 @@ sub _drive ($task) {
 }
 
 sub _cancel ($task, $reason) {
-    my $data = $task->{group} or return;
+    my $data = XPerl::Task::_get_group($task) or return;
     XPerl::Task::_group_stop($task, $reason);
     my $primary = $data->{failure};
     _request($task, $primary);
     for my $member (values %{$data->{members}}) {
-        next if $member->{state} >= 2;
+        next if XPerl::Task::_get_state($member) >= 2;
         try { $member->cancel($primary) }
         catch ($cause, $exception) {
             push @{$data->{report}{cleanup_failures}}, $exception;
-            XPerl::Task::_retire_private($member, $primary) if $member->{state} < 2;
+            XPerl::Task::_retire_private($member, $primary) if XPerl::Task::_get_state($member) < 2;
         }
     }
     unless ($data->{remaining}) {
@@ -204,7 +202,7 @@ sub _cancel ($task, $reason) {
 
 sub _retire_request ($data) {
     my $request = $data->{cancel_task};
-    XPerl::Task::_retire_private($request) if $request && $request->{state} < 2;
+    XPerl::Task::_retire_private($request) if $request && XPerl::Task::_get_state($request) < 2;
 }
 
 sub CLONE_SKIP { return 1 }

@@ -128,14 +128,18 @@
 #   undef SvVMAGICAL
 #   undef SvVMAGICAL_off
 #   undef SvVMAGICAL_on
+#   undef TASK_CLEAR_HELD_FIELD
+#   undef TASK_DATA_FIND
 #   undef TC_ARRAY
 #   undef TC_DEFINED
 #   undef TC_DELETE
 #   undef TC_DELETE_FLAGS
 #   undef TC_EXISTS
+#   undef TC_FLAG_LIST
 #   undef TC_GET
 #   undef TC_GV_LIST
 #   undef TC_HOLD_SIGNALS
+#   undef TC_INT_LIST
 #   undef TC_IV
 #   undef TC_KEY
 #   undef TC_KEY_LIST
@@ -143,8 +147,19 @@
 #   undef TC_NATIVE_CLOCK
 #   undef TC_SET_IV
 #   undef TC_SLOT
+#   undef TC_SLOT_LIST
 #   undef TC_STORE
 #   undef TC_TRUE
+#   undef TD
+#   undef TD_DEFINED
+#   undef TD_DELETE
+#   undef TD_FLAG
+#   undef TD_FLAG_SET
+#   undef TD_GET
+#   undef TD_HAS
+#   undef TD_LVALUE
+#   undef TD_SET
+#   undef TD_TRUE
 #   undef UNI_DISPLAY_TR_
 #   undef XPERL
 #   if !defined(PERL_EXT)
@@ -2191,6 +2206,7 @@
 #   define skipspace_flags(a,b)                 Perl_skipspace_flags(aTHX_ a,b)
 #   define sv_magicext_mglob(a)                 Perl_sv_magicext_mglob(aTHX_ a)
 #   define sv_only_taint_gmagic                 Perl_sv_only_taint_gmagic
+#   define task_data(a)                         Perl_task_data(aTHX_ a)
 #   define utf16_to_utf8_base(a,b,c,d,e,f)      Perl_utf16_to_utf8_base(aTHX_ a,b,c,d,e,f)
 #   define utf8_to_utf16_base(a,b,c,d,e,f)      Perl_utf8_to_utf16_base(aTHX_ a,b,c,d,e,f)
 #   define validate_proto(a,b,c,d)              Perl_validate_proto(aTHX_ a,b,c,d)

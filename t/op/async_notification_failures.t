@@ -64,12 +64,13 @@ is(run(catch_normal_failure()), 'recovered',
     };
     my $cancel_with_tied_fetch = async sub () {
         $source = XPerl::Task->delay(1000);
-        tie $source->{error}, 'FailOnSecondFetch', $failure;
+        XPerl::Task::_has_error($source) or XPerl::Task::_set_error($source, undef);
+        tie ${\ XPerl::Task::_get_error($source)}, 'FailOnSecondFetch', $failure;
         $first = $observe_failure->($source);
         $second = $observe_failure->($source);
         await XPerl::Task->delay(0);
 
-        is(scalar(grep { defined } @{$source->{waiters}}), 2,
+        is(scalar(grep { defined } @{XPerl::Task::_get_waiters($source)}), 2,
             'both observers wait before the tied fetch failure');
         my $ok = eval { $source->cancel($cancel_error); 1 };
         my $caught = ${^ERROR_OBJ} // $@;

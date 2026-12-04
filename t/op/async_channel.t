@@ -215,7 +215,7 @@ alarm 30;
     {
         no warnings 'redefine';
         local *XPerl::Task::cancel = sub ($task, @args) {
-            if ($task->{channel_op} && !$injected) {
+            if (XPerl::Task::_get_channel_op($task) && !$injected) {
                 $injected = 1;
                 die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
             }
@@ -266,8 +266,8 @@ alarm 30;
             local *XPerl::Task::_register = sub ($task) {
                 my $registered = $original_register->($task);
                 die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED')
-                    if $task->{channel_op}
-                        && $task->{channel_op}{direction} eq 'receive';
+                    if XPerl::Task::_get_channel_op($task)
+                        && XPerl::Task::_get_channel_op($task)->{direction} eq 'receive';
                 return $registered;
             };
             try { $channel->receive }

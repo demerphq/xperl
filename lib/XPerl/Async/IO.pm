@@ -407,7 +407,7 @@ sub _deadline ($timeout, $probe = undef) {
 # released.
 sub _busy ($state, $direction) {
     my $claim = $state->claim($direction) or return 0;
-    return 1 unless ref $claim && $claim->{state} >= 2;
+    return 1 unless ref $claim && XPerl::Task::_get_state($claim) >= 2;
     $state->set_claim($direction, undef);
     return 0;
 }
@@ -656,8 +656,8 @@ sub XPerl::Async::IO::StepOp::wait_error ($op, $error) {
 # helpers for the uncommon cases, so the checks and exceptions are those
 # of the async subs.
 sub _step_claim ($task, $direction) {
-    my $state = $task->{op}->state;
-    _claim($state, $direction, $task->{op}->operation);
+    my $state = XPerl::Task::_get_op($task)->state;
+    _claim($state, $direction, XPerl::Task::_get_op($task)->operation);
     $state->set_weak_claim($direction, $task);
 }
 

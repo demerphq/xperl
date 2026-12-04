@@ -121,7 +121,7 @@ no warnings qw(experimental::builtin redefine);
         my $structured = ${^ERROR_OBJ};
         my $value = await $sibling;
         return [!$ok && $error == $failure, $value,
-            builtin::refaddr($failed->{error}) == builtin::refaddr($structured)];
+            builtin::refaddr(XPerl::Task::_get_error($failed)) == builtin::refaddr($structured)];
     };
     my $results = run($root->());
     ok($results->[0] && $results->[2],
@@ -224,7 +224,7 @@ no warnings qw(experimental::builtin redefine);
     my $root = async sub () {
         my $request = XPerl::Task::_io_submit(['done', 'unused'], 101, $timeout);
         my $observer = async sub () {
-            return $request->failed && $request->{error} == $timeout;
+            return $request->failed && XPerl::Task::_get_error($request) == $timeout;
         };
         return await $observer->();
     };
@@ -327,7 +327,7 @@ no warnings qw(experimental::builtin redefine);
     ok(!grep({ @$_ != 2 } @at_release), 'all native withdrawals precede every release in the batch');
     is(join(',', sort {$a <=> $b} @{$backend->{retired}}), '1,2,3',
         'destructor cancellation releases each registration once');
-    is(scalar(grep { $_->{error} == $cancelled } @CancelDueSibling::tasks), 1,
+    is(scalar(grep { XPerl::Task::_get_error($_) == $cancelled } @CancelDueSibling::tasks), 1,
         'a sibling cancelled during settlement retains its own exception');
 }
 
@@ -532,7 +532,7 @@ no warnings qw(experimental::builtin redefine);
     };
     my $release = \&CompletionBackend::release;
     local *CompletionBackend::release = sub ($self, $token, $reason) {
-        push @at_release, [map { $_->{timeout_error} } @tasks] if $token == 1;
+        push @at_release, [map { XPerl::Task::_get_timeout_error($_) } @tasks] if $token == 1;
         $release->($self, $token, $reason);
     };
     my $wait = \&CompletionBackend::wait;
@@ -545,9 +545,9 @@ no warnings qw(experimental::builtin redefine);
     ok(run($root->()), 'a prepared timeout replaces the original payload');
     ok($at_release[0][0] == $replacement && $at_release[0][1] == $replacement,
         'the full replacement batch is installed before settlement starts');
-    ok($tasks[2]{error} == $cancelled,
+    ok(XPerl::Task::_get_error($tasks[2]) == $cancelled,
         'a task cancelled during preparation retains its cancellation');
-    ok($tasks[2]{timeout_error} == $old,
+    ok(XPerl::Task::_get_timeout_error($tasks[2]) == $old,
         'a cancelled task does not receive a later timeout replacement');
 }
 
@@ -671,12 +671,12 @@ SKIP: {
         my $second = XPerl::Task::_io_submit(['done'], 105, $timeout);
         await XPerl::Task->delay(0);
         my $third = XPerl::Task::_io_submit(['done'], 101, $timeout);
-        my $order = join ',', map { $_->{token} } ($first, $second, $third);
+        my $order = join ',', map { XPerl::Task::_get_token($_) } ($first, $second, $third);
         $now = 110;
         XPerl::Task::_poll_timers();
         is(join(',', @{$batches[0]}), $order,
             'overdue requests join one batch in registration order across different deadlines');
-        ok(!grep({ !$_->failed || $_->{error} != $timeout } ($first, $second, $third)),
+        ok(!grep({ !$_->failed || XPerl::Task::_get_error($_) != $timeout } ($first, $second, $third)),
             'the entire observed batch retains the original timeout');
 
         # Cancelling a timer retires its task and timer registrations.

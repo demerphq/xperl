@@ -8,6 +8,9 @@ use constant { _READ => 1, _WRITE => 2, _IO_DELIVERY_ROWS => 64 };
 use Config ();
 use XPerl::Exception ();
 
+# The core keeps task fields in a structure and installs their accessors.
+BEGIN { _boot_fields() }
+
 our $VERSION = '0.01';
 our $SCHEDULER;
 our $REGISTRATION_OWNER;
@@ -27,10 +30,11 @@ sub owned_by ($self, $owner) {
 
 sub _bind_owner ($task, $owner) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    return if $task->{state} >= 2 || defined $task->{owner};
-    weaken($task->{owner} = $owner);
+    return if _get_state($task) >= 2 || defined _get_owner($task);
+    _set_owner($task, $owner);
+    weaken(_get_owner($task));
     _owner_track($owner, $task);
-    _fiber_owner($task->{fiber}, $owner) if $task->{fiber};
+    _fiber_owner(_get_fiber($task), $owner) if _get_fiber($task);
     weaken($OWNED{refaddr($task)} = $task);
 }
 
@@ -49,11 +53,11 @@ sub _owner_settle_due ($force = 0) {
     $SCHEDULER->{owner_settle_after} = $now + 1;
     for my $id (keys %OWNED) {
         my $task = $OWNED{$id};
-        if (!defined $task || $task->{state} >= 2) {
+        if (!defined $task || _get_state($task) >= 2) {
             delete $OWNED{$id};
             next;
         }
-        _owner_settle($task->{fiber}) if $task->{fiber};
+        _owner_settle(_get_fiber($task)) if _get_fiber($task);
     }
 }
 
@@ -62,8 +66,8 @@ sub _owner_settle_due ($force = 0) {
 sub _owner_freed (@tasks) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     for my $task (@tasks) {
-        next if $task->{state} >= 2;
-        $task->{owner_gone} = 1;
+        next if _get_state($task) >= 2;
+        _set_owner_gone($task, 1);
         next unless $SCHEDULER && !$SCHEDULER->{closing};
         push @{$SCHEDULER->{ready}}, [$task, 'orphan'];
         ++$SCHEDULER->{epoch};
@@ -73,10 +77,10 @@ sub _owner_freed (@tasks) {
 # A native producer owns the work behind this task. It completes on the
 # interpreter thread, without a suspended Perl body for the request itself.
 sub _pending ($deadline = undef, $timeout_error = undef) {
-    my $task = bless {state => 0, waiters => [], external => 1}, __PACKAGE__;
+    my $task = _task_new(__PACKAGE__, state => 0, waiters => [], external => 1);
     if (defined $deadline) {
-        $task->{deadline} = $deadline;
-        $task->{timeout_error} = $timeout_error;
+        _set_deadline($task, $deadline);
+        _set_timeout_error($task, $timeout_error);
     }
     return _register($task);
 }
@@ -88,16 +92,14 @@ sub _channel_pending ($class, $channel, $direction, $value = undef) {
         enrolled => 0,
     };
     $operation->{value} = $value if $direction eq 'send';
-    my $task = bless {
-        state => 0, waiters => [], external => 1, channel_op => $operation,
-    }, $class;
+    my $task = _task_new($class, state => 0, waiters => [], external => 1, channel_op => $operation);
     try {
         _channel_reserve($task) if $direction eq 'send';
         _register($task);
         return $task;
     }
     catch ($cause, $exception) {
-        if ($task->{state} < 2 && $task->{channel_op}) {
+        if (_get_state($task) < 2 && _get_channel_op($task)) {
             try { _channel_cancel($task, $exception) }
             catch ($cancel_cause, $cancel_exception) {
                 _propagate(_poison_driver($cancel_exception));
@@ -108,19 +110,19 @@ sub _channel_pending ($class, $channel, $direction, $value = undef) {
 }
 
 sub resolved ($class, $value = undef) {
-    return bless {state => 2, value => $value, waiters => []}, $class;
+    return _task_new($class, state => 2, value => $value, waiters => []);
 }
 
 sub rejected ($class, $error) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_EXCEPTION_REQUIRED') unless defined $error;
-    return bless {state => 3, error => $error, waiters => []}, $class;
+    return _task_new($class, state => 3, error => $error, waiters => []);
 }
 
 sub deferred ($class) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_DEFERRED_LIST_CONTEXT')
         unless wantarray;
     require XPerl::Task::Resolver;
-    my $task = bless {state => 0, waiters => [], external => 1, deferred => 1}, $class;
+    my $task = _task_new($class, state => 0, waiters => [], external => 1, deferred => 1);
     my $resolver = bless {
         task => $task,
         abandonment => XPerl::Exception->_from_code('ERROR_ASYNC_TASK_ABANDONED'),
@@ -180,7 +182,7 @@ sub _timeout_duration ($seconds) {
 }
 
 async sub _timeout_observer ($source, $deadline, $error) {
-    return await $source if $source->{state} >= 2;
+    return await $source if _get_state($source) >= 2;
     die $error if $deadline <= _now();
     my $owned = [];
     # This finalizer runs after the primary cleanup handlers. Keep ownership
@@ -188,13 +190,11 @@ async sub _timeout_observer ($source, $deadline, $error) {
     # not leave its private task registered in a continuing run.
     defer {
         for my $task (reverse @$owned) {
-            _retire_private($task) if $task->{state} < 2;
+            _retire_private($task) if _get_state($task) < 2;
         }
     }
-    my $timer = bless {
-        state => 0, waiters => [], external => 1,
-        deadline => $deadline, timeout_error => $error,
-    }, __PACKAGE__;
+    my $timer = _task_new(__PACKAGE__, state => 0, waiters => [], external => 1,
+        deadline => $deadline, timeout_error => $error);
     push @$owned, $timer;
     defer { _retire_private($timer) }
 
@@ -218,20 +218,18 @@ sub _retire_private ($task, $reason = undef) {
 
 sub _retire_owned ($owned) {
     for my $task (reverse @$owned) {
-        _retire_private($task) if $task->{state} < 2;
+        _retire_private($task) if _get_state($task) < 2;
     }
 }
 
 sub _new_collection ($class, $mode, $inputs, $register = 1, $keys = undef) {
-    my $task = bless {
-        state => 0, waiters => [], external => 1,
+    my $task = _task_new($class, state => 0, waiters => [], external => 1,
         collection => {
             mode => $mode, inputs => $inputs, nodes => [], values => [],
             remaining => scalar @$inputs, cursor => 0, enrolled => 0,
-        },
-    }, $class;
-    $task->{collection}{keys} = $keys if defined $keys;
-    $task->{collection}{winner_unclaimed} = 1 if $mode eq 'first';
+        });
+    _get_collection($task)->{keys} = $keys if defined $keys;
+    _get_collection($task)->{winner_unclaimed} = 1 if $mode eq 'first';
     try { _register($task) if $register }
     catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
     return $task;
@@ -242,18 +240,18 @@ sub _new_collection ($class, $mode, $inputs, $register = 1, $keys = undef) {
 sub _detach_collection ($data) {
     my %sources;
     for my $node (@{$data->{nodes}}) {
-        next if $node->{state} >= 2;
-        $node->{state} = 2;
-        my $source = delete $node->{dependency};
-        next unless defined $source && $source->{state} < 2;
-        ++$source->{stale_waiters};
+        next if _get_state($node) >= 2;
+        _set_state($node, 2);
+        my $source = _delete_dependency($node);
+        next unless defined $source && _get_state($source) < 2;
+        _set_stale_waiters($source, _get_stale_waiters($source) + 1);
         $sources{refaddr($source)} = $source;
     }
     _compact_waiters($_) for values %sources;
 }
 
 sub _settle_collection ($task, $data) {
-    return if $task->{state} >= 2 || !$data->{enrolled};
+    return if _get_state($task) >= 2 || !$data->{enrolled};
     if ($data->{mode} eq 'first') {
         my $winner = $data->{winner} or return;
         _publish_collection($task, $winner->[0], $winner->[1]);
@@ -280,36 +278,36 @@ sub _settle_collection ($task, $data) {
 }
 
 sub _observe_collection ($source, $node) {
-    my $task = $node->{collection_owner};
-    return unless defined $task && $task->{state} < 2 && $node->{state} < 2;
-    return if $source->{state} < 2;
+    my $task = _get_collection_owner($node);
+    return unless defined $task && _get_state($task) < 2 && _get_state($node) < 2;
+    return if _get_state($source) < 2;
     try {
-        my $data = $task->{collection} or return;
+        my $data = _get_collection($task) or return;
         if ($data->{mode} eq 'first') {
             if (delete $data->{winner_unclaimed}) {
                 # Fetching a value can run user code which completes another
                 # input. Claim this observation in one hash operation before
                 # fetching its payload, so reentrant observers cannot win too.
-                my $state = $source->{state};
-                my $value = $source->{$state == 3 ? 'error' : 'value'};
-                return if $task->{state} >= 2;
+                my $state = _get_state($source);
+                my $value = $state == 3 ? _get_error($source) : _get_value($source);
+                return if _get_state($task) >= 2;
                 $data->{winner} = [$state, $value];
             }
-        } elsif ($data->{mode} eq 'values' && $source->{state} == 3) {
-            $data->{failure} = $source->{error} unless exists $data->{failure};
+        } elsif ($data->{mode} eq 'values' && _get_state($source) == 3) {
+            $data->{failure} = _get_error($source) unless exists $data->{failure};
         } elsif (!exists $data->{failure}) {
-            my $value = $data->{mode} eq 'tasks' ? $source : $source->{value};
-            return if $task->{state} >= 2;
+            my $value = $data->{mode} eq 'tasks' ? $source : _get_value($source);
+            return if _get_state($task) >= 2;
             $data->{values}[$node->{index}] = $value;
         }
-        return if $task->{state} >= 2;
-        $node->{state} = 2;
-        delete $node->{dependency};
+        return if _get_state($task) >= 2;
+        _set_state($node, 2);
+        _delete_dependency($node);
         --$data->{remaining};
         _settle_collection($task, $data);
     }
     catch ($cause, $exception) {
-        return if $task->{state} >= 2;
+        return if _get_state($task) >= 2;
         _propagate(_poison_driver($exception));
     }
 }
@@ -318,24 +316,24 @@ sub _observe_collection ($source, $node) {
 # A finite slice also lets already enrolled inputs make progress while a
 # large collection registers the rest of its snapshot.
 sub _activate_collection ($task) {
-    return if $task->{state} >= 2;
-    my $data = $task->{collection} or return;
+    return if _get_state($task) >= 2;
+    my $data = _get_collection($task) or return;
     my $inputs = $data->{inputs};
     my $end = $data->{cursor} + 64;
     $end = @$inputs if $end > @$inputs;
     for my $index ($data->{cursor} .. $end - 1) {
-        return if $task->{state} >= 2;
+        return if _get_state($task) >= 2;
         my $source = $inputs->[$index];
         my $node = _subscribe_collection($task, $data, $source, $index);
         return unless $node;
-        if ($source->{state} < 2) {
-            _compact_waiters($source) if $source->{stale_waiters};
+        if (_get_state($source) < 2) {
+            _compact_waiters($source) if _get_stale_waiters($source);
             _enqueue($source);
         }
-        _observe_collection($source, $node) if $source->{state} >= 2;
+        _observe_collection($source, $node) if _get_state($source) >= 2;
     }
     $data->{cursor} = $end;
-    return if $task->{state} >= 2;
+    return if _get_state($task) >= 2;
     if ($end < @$inputs) {
         push @{$SCHEDULER->{ready}}, [$task, 'collection'];
     } else {
@@ -346,9 +344,7 @@ sub _activate_collection ($task) {
 
 sub delay ($class, $seconds) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_DELAY_INVALID') unless defined $seconds && $seconds >= 0;
-    return _register(bless {
-        state => 0, deadline => _now() + $seconds, waiters => [],
-    }, $class);
+    return _register(_task_new($class, state => 0, deadline => _now() + $seconds, waiters => []));
 }
 
 # The core provides _now on its monotonic clock where the platform has one.
@@ -383,18 +379,18 @@ sub _sleep ($seconds) {
 
 sub state ($self) {
     # A parked step task waits on readiness rather than another task.
-    my $waiting = defined $self->{dependency} || ($self->{step} && $self->{io});
-    my $state = $self->{state};
+    my $waiting = defined _get_dependency($self) || (_get_step($self) && _get_io($self));
+    my $state = _get_state($self);
     return $waiting ? 'waiting' : 'pending' if $state < 2;
     return (qw(pending waiting completed failed))[$state];
 }
 sub running ($self) { return !!$self->{running} }
-sub completed ($self) { return $self->{state} == 2 }
-sub failed ($self) { return $self->{state} == 3 }
+sub completed ($self) { return _get_state($self) == 2 }
+sub failed ($self) { return _get_state($self) == 3 }
 sub result ($self) {
-    _propagate($self->{error}) if $self->{state} == 3;
-    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_INCOMPLETE') unless $self->{state} == 2;
-    return $self->{value};
+    _propagate(_get_error($self)) if _get_state($self) == 3;
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_INCOMPLETE') unless _get_state($self) == 2;
+    return _get_value($self);
 }
 
 sub CLONE_SKIP { return 1 }
@@ -439,24 +435,24 @@ sub _existing_backend () {
 sub _enqueue_pp ($task) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
     return if $SCHEDULER->{closing};
-    return if $task->{state} >= 2 || $task->{queued};
+    return if _get_state($task) >= 2 || _get_queued($task);
     ++$SCHEDULER->{epoch};
-    my $event_task = exists $task->{io} || exists $task->{request};
+    my $event_task = _has_io($task) || _has_request($task);
     if ($event_task) {
         die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
         die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY') if $SCHEDULER->{preparing_expiry};
     }
     $SCHEDULER->{tasks}{refaddr($task)} = $task;
-    if ($task->{state} >= 2) {
+    if (_get_state($task) >= 2) {
         delete $SCHEDULER->{tasks}{refaddr($task)};
         return;
     }
-    if (my $collection = $task->{collection}) {
+    if (my $collection = _get_collection($task)) {
         try { _queue_collection($task, $collection) }
         catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
         return;
     }
-    if ($task->{channel_op}) {
+    if (_get_channel_op($task)) {
         try { _channel_enroll($task) }
         catch ($cause, $exception) {
             try { _channel_cancel($task, $exception) }
@@ -467,23 +463,23 @@ sub _enqueue_pp ($task) {
         }
         return;
     }
-    if ($task->{group}) {
+    if (_get_group($task)) {
         try { _group_queue($task) }
         catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
         return;
     }
-    if ($task->{external}) {
-        $SCHEDULER->{timers}{refaddr($task)} = $task if exists $task->{deadline};
+    if (_get_external($task)) {
+        $SCHEDULER->{timers}{refaddr($task)} = $task if _has_deadline($task);
         return;
     }
     if ($event_task) {
-        return if exists $task->{token};
-        if (exists $task->{request} && defined $task->{deadline} && $task->{deadline} <= _now()) {
-            _finish($task, 3, $task->{timeout_error});
+        return if _has_token($task);
+        if (_has_request($task) && defined _get_deadline($task) && _get_deadline($task) <= _now()) {
+            _finish($task, 3, _get_timeout_error($task));
             return;
         }
-        if ($task->{io} && !_io_valid($task->{io})) {
-            _finish($task, 3, _io_closed_error($task->{io}));
+        if (_get_io($task) && !_io_valid(_get_io($task))) {
+            _finish($task, 3, _io_closed_error(_get_io($task)));
             return;
         }
         local $@;
@@ -491,10 +487,11 @@ sub _enqueue_pp ($task) {
         my $ok = eval {
             my $backend = $SCHEDULER->{backend} //= _new_backend();
             die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-            my $token = $task->{token} = ++$SCHEDULER->{next_token};
+            my $token = ++$SCHEDULER->{next_token};
+            _set_token($task, $token);
             $SCHEDULER->{io}{$token} = $task;
-            $SCHEDULER->{timers}{refaddr($task)} = $task if exists $task->{deadline};
-            if (my $io = $task->{io}) {
+            $SCHEDULER->{timers}{refaddr($task)} = $task if _has_deadline($task);
+            if (my $io = _get_io($task)) {
                 die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED') unless $backend->can('watch');
                 die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
                 $backend->watch($token, $io->{handle}, $io->{interest});
@@ -502,14 +499,14 @@ sub _enqueue_pp ($task) {
             else {
                 die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED') unless $backend->can('submit');
                 die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-                $backend->submit($token, $task->{request});
+                $backend->submit($token, _get_request($task));
             }
             1;
         };
         _finish($task, 3, _io_error($task, ${^ERROR_OBJ} // $@), 'rejected') unless $ok;
         return;
     }
-    if (exists $task->{deadline}) {
+    if (_has_deadline($task)) {
         $SCHEDULER->{timers}{refaddr($task)} = $task;
         return;
     }
@@ -525,12 +522,13 @@ sub _poison_driver ($failure) {
 sub _has_live_waiters ($task) {
     my $id = refaddr($task);
     for my $key (qw(waiters notifying_waiters)) {
-        for my $waiter (@{$task->{$key} // []}) {
-            next unless defined $waiter && $waiter->{state} < 2;
-            next if exists $waiter->{collection_owner}
-                && (!defined $waiter->{collection_owner}
-                    || $waiter->{collection_owner}{state} >= 2);
-            return 1 if (refaddr($waiter->{dependency}) // 0) == $id
+        my $queue = $key eq 'waiters' ? _get_waiters($task) : $task->{notifying_waiters};
+        for my $waiter (@{$queue // []}) {
+            next unless defined $waiter && _get_state($waiter) < 2;
+            next if _has_collection_owner($waiter)
+                && (!defined _get_collection_owner($waiter)
+                    || _get_state(_get_collection_owner($waiter)) >= 2);
+            return 1 if (refaddr(_get_dependency($waiter)) // 0) == $id
                 || $key eq 'notifying_waiters';
         }
     }
@@ -539,7 +537,7 @@ sub _has_live_waiters ($task) {
 
 sub _wake_pp ($task) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    my $waiters = $task->{waiters};
+    my $waiters = _get_waiters($task);
     return unless $waiters && @$waiters;
     my ($ok, $failure, $handoff_failed, $done, $current, $current_live);
     $done = 0;
@@ -548,12 +546,12 @@ sub _wake_pp ($task) {
         local ${^ERROR_OBJ};
         $ok = eval {
             $task->{notifying_waiters} = $waiters;
-            delete $task->{stale_waiters};
-            delete $task->{waiters};
+            _set_stale_waiters($task, 0);
+            _delete_waiters($task);
             for my $waiter (@$waiters) {
                 $current = $waiter;
-                $current_live = defined $waiter && $waiter->{state} < 2
-                    && (refaddr($waiter->{dependency}) // 0) == refaddr($task);
+                $current_live = defined $waiter && _get_state($waiter) < 2
+                    && (refaddr(_get_dependency($waiter)) // 0) == refaddr($task);
                 my ($resumed, $resume_failure);
                 {
                     local $@;
@@ -561,7 +559,7 @@ sub _wake_pp ($task) {
                     $resumed = eval { _resume_waiter($task, $waiter); 1 };
                     $resume_failure = ${^ERROR_OBJ} // $@ unless $resumed;
                 }
-                if (!$resumed && defined $waiter && $waiter->{state} >= 2) {
+                if (!$resumed && defined $waiter && _get_state($waiter) >= 2) {
                     ++$done;
                     $current_live = 0;
                     next;
@@ -586,7 +584,7 @@ sub _wake_pp ($task) {
             local ${^ERROR_OBJ};
             my $classified = eval {
                 my $current_delivered = defined $current
-                    && $current->{state} >= 2;
+                    && _get_state($current) >= 2;
                 if (!$current_delivered && defined $current) {
                     for my $ready (@{$SCHEDULER ? $SCHEDULER->{ready} // [] : []}) {
                         if (refaddr($ready) == refaddr($current)) {
@@ -596,15 +594,15 @@ sub _wake_pp ($task) {
                     }
                 }
                 $lost = ($handoff_failed || $current_live)
-                    && defined $current && $current->{state} < 2
+                    && defined $current && _get_state($current) < 2
                     && !$current_delivered;
                 for my $index ($done .. $#$waiters) {
                     my $waiter = $waiters->[$index];
                     next if defined $waiter && defined $current
                         && refaddr($waiter) == refaddr($current)
                         && $current_delivered;
-                    next unless defined $waiter && $waiter->{state} < 2;
-                    if ((refaddr($waiter->{dependency}) // 0) == refaddr($task)) {
+                    next unless defined $waiter && _get_state($waiter) < 2;
+                    if ((refaddr(_get_dependency($waiter)) // 0) == refaddr($task)) {
                         $lost = 1;
                         last;
                     }
@@ -621,20 +619,20 @@ sub _wake_pp ($task) {
 
 sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    return 0 if $task->{state} >= 2 || $task->{settling};
-    my $grouped = $task->{group_owner} || $task->{group};
+    return 0 if _get_state($task) >= 2 || $task->{settling};
+    my $grouped = _get_group_owner($task) || _get_group($task);
     local $task->{settling} = $grouped ? 0 : 1;
-    return 0 if $task->{state} >= 2;
+    return 0 if _get_state($task) >= 2;
     if ($SCHEDULER) {
         ++$SCHEDULER->{epoch};
         # A caught exception can interrupt settlement after the terminal
         # state is stored but before the timer is removed. The next poll
         # must visit that entry to retire it.
         delete $SCHEDULER->{timer_hint} if $SCHEDULER->{timer_hint}
-            && exists $task->{deadline}
+            && _has_deadline($task)
             && exists $SCHEDULER->{timers}{refaddr($task)};
     }
-    if (defined(my $token = delete $task->{token})) {
+    if (defined(my $token = _delete_token($task))) {
         # A late completion can arrive after cancellation or timeout.
         # Retire the token before telling the backend to release its interest.
         delete $SCHEDULER->{io}{$token};
@@ -666,22 +664,22 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
             if ($grouped) {
                 return 0 unless _group_publish($task, $state, $value);
             } else {
-                $task->{$state == 2 ? 'value' : 'error'} = $value;
-                $task->{state} = $state;
+                $state == 2 ? _set_value($task, $value) : _set_error($task, $value);
+                _set_state($task, $state);
             }
-            my $dependency = delete $task->{dependency};
+            my $dependency = _delete_dependency($task);
             if (defined $dependency) {
-                if ($dependency->{state} < 2) {
-                    ++$dependency->{stale_waiters};
+                if (_get_state($dependency) < 2) {
+                    _set_stale_waiters($dependency, _get_stale_waiters($dependency) + 1);
                     _compact_waiters($dependency);
                 }
             }
-            delete $task->{resume_value};
-            delete $task->{resume_error};
-            delete $task->{args};
-            delete $task->{fiber};
-            delete $task->{io};
-            delete $task->{request};
+            _delete_resume_value($task);
+            _delete_resume_error($task);
+            _delete_args($task);
+            _delete_fiber($task);
+            _delete_io($task);
+            _delete_request($task);
             _wake($task);
             if ($SCHEDULER) {
                 delete $SCHEDULER->{tasks}{refaddr($task)};
@@ -692,7 +690,7 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
         $failure = ${^ERROR_OBJ} // $@ unless $ok;
     }
     unless ($ok) {
-        if ($SCHEDULER && $task->{state} >= 2) {
+        if ($SCHEDULER && _get_state($task) >= 2) {
             my ($has_live, $classified);
             {
                 local $@;
@@ -707,17 +705,20 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
             delete $SCHEDULER->{tasks}{refaddr($task)};
             delete $SCHEDULER->{timers}{refaddr($task)}
                 if exists $SCHEDULER->{backend_error};
-            my $dependency = delete $task->{dependency};
-            if (defined $dependency && $dependency->{state} < 2) {
-                ++$dependency->{stale_waiters};
+            my $dependency = _delete_dependency($task);
+            if (defined $dependency && _get_state($dependency) < 2) {
+                _set_stale_waiters($dependency, _get_stale_waiters($dependency) + 1);
                 local $@;
                 local ${^ERROR_OBJ};
                 eval { _compact_waiters($dependency); 1 };
             }
-            for my $key (qw(dependency resume_value resume_error args fiber io request waiters notifying_waiters)) {
+            for my $clear (\&_delete_dependency, \&_delete_resume_value,
+                \&_delete_resume_error, \&_delete_args, \&_delete_fiber,
+                \&_delete_io, \&_delete_request, \&_delete_waiters,
+                sub ($task) { delete $task->{notifying_waiters} }) {
                 local $@;
                 local ${^ERROR_OBJ};
-                eval { delete $task->{$key}; 1 };
+                eval { $clear->($task); 1 };
             }
         }
         die $failure;
@@ -727,13 +728,14 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
 
 sub cancel ($self, $error = undef) {
     local $SIGNAL_HOLD = $SIGNAL_HOLD + 1;
-    return if $self->{state} >= 2 || $self->{settling};
+    return if _get_state($self) >= 2 || $self->{settling};
     if ($self->{running}) {
         # The caller may be a signal handler or a callback that interrupted
         # this task's body, or the body itself. None of them can unwind a
         # frame that is still executing, so cancel at the next suspension.
-        $self->{cancel_request} //= $error
-            // XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
+        _set_cancel_request($self, $error
+            // XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED'))
+            unless defined _get_cancel_request($self);
         return;
     }
     return if $self->{closing};
@@ -741,16 +743,16 @@ sub cancel ($self, $error = undef) {
     local $@;
     local ${^ERROR_OBJ};
     $error //= XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
-    if ($self->{group}) {
+    if (_get_group($self)) {
         XPerl::Task::Group::_cancel($self, $error);
         return;
     }
-    if ($self->{channel_op}) {
+    if (_get_channel_op($self)) {
         try { _channel_cancel($self, $error) }
         catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
         return;
     }
-    if (my $collection = $self->{collection}) {
+    if (my $collection = _get_collection($self)) {
         try {
             _publish_collection($self, 3, $error);
             _detach_collection($collection);
@@ -758,7 +760,7 @@ sub cancel ($self, $error = undef) {
         catch ($cause, $exception) {
             # No Perl body needs unwinding here. Finish a cancellation
             # interrupted before publication, then report its original error.
-            _publish_collection($self, 3, $exception) if $self->{state} < 2;
+            _publish_collection($self, 3, $exception) if _get_state($self) < 2;
             _propagate(_poison_driver($exception));
         }
         return;
@@ -767,7 +769,7 @@ sub cancel ($self, $error = undef) {
         _cancel_deferred($self, $error);
         return;
     }
-    my $fiber = delete $self->{fiber};
+    my $fiber = _delete_fiber($self);
     my $ok = eval { _close($fiber) if $fiber; 1 };
     my $failure = $ok ? undef : (${^ERROR_OBJ} // $@);
     _finish($self, 3, $failure // $error);
@@ -790,19 +792,19 @@ sub _check_collection_cycle ($task, $dependency) {
         next if $id == $target;
         my (@inputs, $kind);
         my $outcome = 0;
-        if ($source->{state} < 2) {
-            if (my $data = $source->{collection}) {
+        if (_get_state($source) < 2) {
+            if (my $data = _get_collection($source)) {
                 if (exists $data->{failure}) {
                     $outcome = 3;
                 } elsif ($data->{winner}) {
                     $outcome = $data->{winner}[0];
                 } elsif ($data->{mode} eq 'first' && !$data->{cursor}
                          && $data->{winner_unclaimed}
-                         && $data->{inputs}[0]{state} >= 2) {
+                         && _get_state($data->{inputs}[0]) >= 2) {
                     # Enrollment observes the first input before installing
                     # any competing subscription. Its terminal state fixes
                     # the outcome even before its payload has been fetched.
-                    $outcome = $data->{inputs}[0]{state};
+                    $outcome = _get_state($data->{inputs}[0]);
                 } else {
                     @inputs = @{$data->{inputs}};
                     $kind = $data->{mode};
@@ -811,26 +813,26 @@ sub _check_collection_cycle ($task, $dependency) {
                         # can subscribe to anything later in the list. Earlier
                         # subscriptions can compete, but later ones cannot win.
                         for my $i ($data->{cursor} .. $#inputs) {
-                            next if $inputs[$i]{state} < 2;
+                            next if _get_state($inputs[$i]) < 2;
                             splice @inputs, $i + 1;
                             last;
                         }
                     }
                     $outcome = 2 unless @inputs;
                 }
-            } elsif (my $group = $source->{group}) {
+            } elsif (my $group = _get_group($source)) {
                 if ($group->{failed}) {
                     $outcome = 3;
                 } else {
                     @inputs = values %{$group->{members}};
                     $kind = 'tasks';
                 }
-            } elsif (defined $source->{dependency}) {
-                @inputs = ($source->{dependency});
+            } elsif (defined _get_dependency($source)) {
+                @inputs = (_get_dependency($source));
                 $kind = 'dependency';
             }
         } else {
-            $outcome = $source->{state};
+            $outcome = _get_state($source);
         }
         $nodes{$id} = {kind => $kind // 'leaf', outcome => $outcome,
             inputs => [map { refaddr($_) } @inputs]};
@@ -920,7 +922,7 @@ sub _check_collection_cycle ($task, $dependency) {
         }
     }
     die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY')
-        unless $dependency->{state} >= 2 || $available{refaddr($dependency)};
+        unless _get_state($dependency) >= 2 || $available{refaddr($dependency)};
 }
 
 sub _wait_pp ($task, $dependency) {
@@ -928,20 +930,21 @@ sub _wait_pp ($task, $dependency) {
     my $cursor = $dependency;
     while (defined $cursor) {
         die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY') if refaddr($cursor) == refaddr($task);
-        if ($cursor->{collection} || $cursor->{group}) {
+        if (_get_collection($cursor) || _get_group($cursor)) {
             _check_collection_cycle($task, $cursor);
             last;
         }
-        $cursor = $cursor->{dependency};
+        $cursor = _get_dependency($cursor);
     }
-    $task->{dependency} = $dependency;
+    _set_dependency($task, $dependency);
     {
         local $dependency->{editing_waiters} = 1;
-        my $queue = $dependency->{waiters} //= [];
+        _set_waiters($dependency, []) unless defined _get_waiters($dependency);
+        my $queue = _get_waiters($dependency);
         weaken($queue->[@$queue] = $task);
     }
-    _compact_waiters($dependency) if $dependency->{stale_waiters};
-    if ($dependency->{state} >= 2) {
+    _compact_waiters($dependency) if _get_stale_waiters($dependency);
+    if (_get_state($dependency) >= 2) {
         _wake($dependency);
         _resume_waiter($dependency, $task);
     }
@@ -960,21 +963,21 @@ sub _drive_pp ($task) {
         } elsif (($task->[1] // '') eq 'channel') {
             _drive_channel($task->[0]);
         } elsif (($task->[1] // '') eq 'orphan') {
-            $task->[0]->cancel if $task->[0]{state} < 2;
+            $task->[0]->cancel if _get_state($task->[0]) < 2;
         } else {
             _wake($task->[0]);
         }
         return;
     }
-    return if $task->{state} >= 2;
-    $task->{queued} = 0;
-    if ($task->{owner_gone}) {
+    return if _get_state($task) >= 2;
+    _set_queued($task, 0);
+    if (_get_owner_gone($task)) {
         # The body's references to its owner are undefined now. Cancel the
         # task rather than resume it.
         $task->cancel;
         return;
     }
-    if ($task->{group}) {
+    if (_get_group($task)) {
         try { XPerl::Task::Group::_drive($task) }
         catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
         return;
@@ -986,8 +989,8 @@ sub _drive_pp ($task) {
         local $task->{running} = 1;
         local $SCHEDULER->{current} = $task;
         eval {
-            my $args = delete $task->{args} // [delete $task->{resume_value}];
-            $packet = _step($task->{fiber}, $args, delete $task->{resume_error}, undef);
+            my $args = _delete_args($task) // [_delete_resume_value($task)];
+            $packet = _step(_get_fiber($task), $args, _delete_resume_error($task), undef);
             die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
             if ($packet->[0] == 0) {
                 _finish($task, 2, $packet->[1]);
@@ -996,7 +999,7 @@ sub _drive_pp ($task) {
                 _wait($task, $packet->[1]);
             }
             elsif ($packet->[0] == 3) {
-                $task->{args} = [];
+                _set_args($task, []);
                 _queue_runnable($task);
             }
             else {
@@ -1009,9 +1012,9 @@ sub _drive_pp ($task) {
 
     # A cancellation requested while the body ran applies now that it has
     # suspended. A body that finished first has already settled the task.
-    if (exists $task->{cancel_request}) {
-        my $error = delete $task->{cancel_request};
-        $task->cancel($error) if $task->{state} < 2;
+    if (_has_cancel_request($task)) {
+        my $error = _delete_cancel_request($task);
+        $task->cancel($error) if _get_state($task) < 2;
     }
 }
 
@@ -1053,11 +1056,11 @@ sub _timer_candidates ($now, $due) {
         my $task = $timers->{$id};
         $uncacheable = 1 if defined $task && ref($task) ne __PACKAGE__;
         next unless $task;
-        if ($task->{state} >= 2) {
+        if (_get_state($task) >= 2) {
             delete $timers->{$id};
             next;
         }
-        my $deadline = $task->{deadline};
+        my $deadline = _get_deadline($task);
         $uncacheable = 1 if $task->{settling} || ref $deadline;
         if ($deadline <= $now) {
             push @$due, $task;
@@ -1093,10 +1096,10 @@ sub _poll_timers_pp () {
     } else {
         for my $id (keys %{$SCHEDULER->{timers}}) {
             my $task = $SCHEDULER->{timers}{$id} or next;
-            if ($task->{state} >= 2) {
+            if (_get_state($task) >= 2) {
                 delete $SCHEDULER->{timers}{$id};
             }
-            elsif ($task->{deadline} <= $now) {
+            elsif (_get_deadline($task) <= $now) {
                 push @due, $task;
             }
         }
@@ -1105,11 +1108,11 @@ sub _poll_timers_pp () {
         $hint->{complete} = 1 if $hint;
         return;
     }
-    my @tokens = map { $_->{token} } grep { exists $_->{token} } @due;
+    my @tokens = map { _get_token($_) } grep { _has_token($_) } @due;
     my $backend = $SCHEDULER->{backend};
     my @old_errors;
     if (@tokens && $backend && $backend->can('prepare_expiry')) {
-        my %original_due = map { exists $_->{token} ? ($_->{token} => $_) : () } @due;
+        my %original_due = map { _has_token($_) ? (_get_token($_) => $_) : () } @due;
         # A shared loop can advance sibling requests. Withdraw the complete
         # observed due batch before harvesting progress or publishing errors.
         local $SCHEDULER->{preparing_expiry} = 1;
@@ -1131,11 +1134,11 @@ sub _poll_timers_pp () {
                 # not run a destructor halfway through installing this batch.
                 for my $token (keys %final) {
                     my $task = $original_due{$token};
-                    next if $task->{state} >= 2 || !exists $task->{token}
-                        || $task->{token} != $token;
-                    push @old_errors, $task->{timeout_error};
-                    $task->{timeout_error} = $final{$token};
-                    if (my $io = $task->{io}) {
+                    next if _get_state($task) >= 2 || !_has_token($task)
+                        || _get_token($task) != $token;
+                    push @old_errors, _get_timeout_error($task);
+                    _set_timeout_error($task, $final{$token});
+                    if (my $io = _get_io($task)) {
                         push @old_errors, $io->{timeout_error};
                         $io->{timeout_error} = $final{$token};
                     }
@@ -1151,13 +1154,13 @@ sub _poll_timers_pp () {
         }
     }
     for my $task (@due) {
-        next if $task->{state} >= 2;
+        next if _get_state($task) >= 2;
         delete $SCHEDULER->{timers}{refaddr($task)};
-        if (my $io = $task->{io}) {
+        if (my $io = _get_io($task)) {
             _finish($task, 3, $io->{timeout_error});
         }
-        elsif (exists $task->{timeout_error}) {
-            _finish($task, 3, $task->{timeout_error});
+        elsif (_has_timeout_error($task)) {
+            _finish($task, 3, _get_timeout_error($task));
         }
         else {
             _finish($task, 2, undef);
@@ -1180,14 +1183,12 @@ sub _io_closed_error ($io) {
 
 sub _io_wait ($handle, $interest, $deadline, $closed_error, $timeout_error) {
     my @identity = stat($handle);
-    my $task = bless {
-        state => 0, waiters => [], io => {
+    my $task = _task_new(__PACKAGE__, state => 0, waiters => [], io => {
             handle => $handle, fd => fileno($handle), interest => $interest,
             device => $identity[0], inode => $identity[1],
             closed_error => $closed_error, timeout_error => $timeout_error,
-        },
-    }, __PACKAGE__;
-    $task->{deadline} = $deadline if defined $deadline;
+        });
+    _set_deadline($task, $deadline) if defined $deadline;
     return _register($task);
 }
 
@@ -1199,25 +1200,25 @@ sub _io_wait ($handle, $interest, $deadline, $closed_error, $timeout_error) {
 # until the driver first runs it. The operation is an object whose
 # wait_error method gives a failed readiness wait its operation's context.
 sub _step_task ($step, $operation) {
-    return _register(bless {state => 0, waiters => [], step => $step, op => $operation}, __PACKAGE__);
+    return _new_step($step, $operation);
 }
 
 # A readiness failure belongs to the operation a step task runs, as it
 # does when an async sub waits on a separate readiness task.
 sub _io_error ($task, $error) {
-    my $op = $task->{step} && $task->{op};
+    my $op = _get_step($task) && _get_op($task);
     return $op ? $op->wait_error($error) : $error;
 }
 
 sub _io_rearm ($task) {
-    my $token = delete $task->{token};
+    my $token = _delete_token($task);
     delete $SCHEDULER->{io}{$token};
-    delete $task->{io};
+    _delete_io($task);
     # The deadline bounds the wait. Readiness ends that wait, as it settled
     # a separate readiness task, and parking again restores the deadline.
     delete $SCHEDULER->{timers}{refaddr($task)};
-    delete $task->{deadline};
-    delete $task->{timeout_error};
+    _delete_deadline($task);
+    _delete_timeout_error($task);
     local $@;
     local ${^ERROR_OBJ};
     my $retired = eval { $SCHEDULER->{backend}->release($token, 'delivered'); 1 };
@@ -1234,10 +1235,10 @@ sub _io_rearm ($task) {
 sub _io_submit ($request, $deadline = undef, $timeout_error = undef) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED')
         if defined $deadline && !defined $timeout_error;
-    my $task = bless {state => 0, waiters => [], request => $request}, __PACKAGE__;
+    my $task = _task_new(__PACKAGE__, state => 0, waiters => [], request => $request);
     if (defined $deadline) {
-        $task->{deadline} = $deadline;
-        $task->{timeout_error} = $timeout_error;
+        _set_deadline($task, $deadline);
+        _set_timeout_error($task, $timeout_error);
     }
     return _register($task);
 }
@@ -1246,7 +1247,7 @@ sub _io_closed ($handle) {
     return unless $SCHEDULER;
     my @watching = values %{$SCHEDULER->{io}};
     for my $task (@watching) {
-        my $io = $task->{io} or next;
+        my $io = _get_io($task) or next;
         _finish($task, 3, _io_closed_error($io)) if refaddr($io->{handle}) == refaddr($handle);
     }
 }
@@ -1283,7 +1284,7 @@ sub _deliver_io_events () {
     # in the snapshot until handled, so we can distinguish lost delivery
     # from an exception raised after a successful atomic publication.
     my $task = $frame->{task};
-    my $lost = $task && ($frame->{settling} || $task->{state} < 2);
+    my $lost = $task && ($frame->{settling} || _get_state($task) < 2);
     if ($frame->{settling}) {
         # Ordinary settlement can unwind after removing the token but
         # before notifying waiters. Keep ownership through run cleanup.
@@ -1295,7 +1296,7 @@ sub _deliver_io_events () {
             my $row = $batch->{events}[$index];
             next unless defined $row;
             my $task = $SCHEDULER->{io}{$row->[0]};
-            if ($task && $task->{state} < 2) { $lost = 1; last }
+            if ($task && _get_state($task) < 2) { $lost = 1; last }
         }
         1;
     };
@@ -1312,7 +1313,7 @@ sub _deliver_io_slice ($batch, $frame) {
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
     return unless exists $batches->{$id};
     for (1.._IO_DELIVERY_ROWS) {
-        last if $SCHEDULER->{root}{state} >= 2;
+        last if _get_state($SCHEDULER->{root}) >= 2;
         # Advance before callbacks so a nested probe cannot replay a row.
         my $index = $batch->{next}++;
         last if $index >= $batch->{end};
@@ -1326,7 +1327,7 @@ sub _deliver_io_slice ($batch, $frame) {
         }
         $frame->{task} = $task;
         $frame->{token} = $token;
-        my $io = $task->{io};
+        my $io = _get_io($task);
         if ($io && !_io_valid($io)) {
             $frame->{settling} = 1;
             _finish($task, 3, _io_closed_error($io));
@@ -1346,12 +1347,12 @@ sub _deliver_io_slice ($batch, $frame) {
             };
             unless ($ok) {
                 my $error = ${^ERROR_OBJ} // $@;
-                die $error if $task->{state} >= 2;
+                die $error if _get_state($task) >= 2;
                 $frame->{settling} = 1;
                 _finish($task, 3, $error);
             }
         }
-        elsif ($io && $kind eq 'ready' && $task->{step}) {
+        elsif ($io && $kind eq 'ready' && _get_step($task)) {
             $frame->{settling} = 1;
             _io_rearm($task);
         }
@@ -1398,12 +1399,12 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
     die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_CLOSING') if $SCHEDULER->{closing};
     die XPerl::Exception->_from_code('ERROR_ASYNC_IO_POLL_DURING_EXPIRY') if $SCHEDULER->{preparing_expiry};
-    return 0 if $SCHEDULER->{root}{state} >= 2;
+    return 0 if _get_state($SCHEDULER->{root}) >= 2;
     if ($validate) {
         my @waiting = values %{$SCHEDULER->{io}};
         for my $task (@waiting) {
             die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
-            my $io = $task->{io} or next;
+            my $io = _get_io($task) or next;
             unless (_io_valid($io)) {
                 _finish($task, 3, _io_closed_error($io));
                 $timeout = 0;
@@ -1411,8 +1412,8 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
         }
     }
     if ($probe) {
-        _deliver_io_events() while keys(%{$SCHEDULER->{io_batches}}) && $SCHEDULER->{root}{state} < 2;
-        return 0 if $SCHEDULER->{root}{state} >= 2;
+        _deliver_io_events() while keys(%{$SCHEDULER->{io_batches}}) && _get_state($SCHEDULER->{root}) < 2;
+        return 0 if _get_state($SCHEDULER->{root}) >= 2;
     }
     elsif (keys %{$SCHEDULER->{io_batches}}) {
         _deliver_io_events();
@@ -1428,7 +1429,7 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
         # its delay. The native wait checks the epoch again at entry.
         my $now = _now();
         for my $task (values %{$SCHEDULER->{timers}}) {
-            my $delay = $task->{deadline} - $now;
+            my $delay = _get_deadline($task) - $now;
             $delay = 0 if $delay < 0;
             $timeout = $delay if !defined $timeout || $delay < $timeout;
         }
@@ -1456,7 +1457,7 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
     $SCHEDULER->{io_batches}{refaddr($batch)} = $batch;
     _deliver_io_events();
     if ($probe) {
-        _deliver_io_events() while keys(%{$SCHEDULER->{io_batches}}) && $SCHEDULER->{root}{state} < 2;
+        _deliver_io_events() while keys(%{$SCHEDULER->{io_batches}}) && _get_state($SCHEDULER->{root}) < 2;
     }
     die $SCHEDULER->{backend_error} if exists $SCHEDULER->{backend_error};
     return 0;
@@ -1473,7 +1474,7 @@ sub _io_probe ($handle, $interest) {
     my $result = _poll_io(0, 1);
     my $errno = 0 + $! if $result < 0;
     my $ready = $task->completed;
-    die $task->{error} if $task->failed && defined $task->{error};
+    die _get_error($task) if $task->failed && defined _get_error($task);
     if ($result < 0) { $! = $errno; return -1 }
     return $ready ? 1 : 0;
 }
@@ -1482,7 +1483,7 @@ sub _run ($root) {
     state $next_scheduler_id = 0;
     die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_TASK_REQUIRED') unless blessed($root) && $root->isa(__PACKAGE__);
     die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_NESTED') if $SCHEDULER;
-    return $root->result if $root->{state} >= 2;
+    return $root->result if _get_state($root) >= 2;
     # Hold signals for the whole run. Task bodies run in their own contexts
     # and receive them normally; the driver delivers its own at the top of
     # each turn.
@@ -1494,7 +1495,7 @@ sub _run ($root) {
     my $ok = eval {
         $SCHEDULER->{backend} = _existing_backend();
         _enqueue($root);
-        while ($root->{state} < 2) {
+        while (_get_state($root) < 2) {
             # The core runs turns while a task is ready. Each delivers
             # signals, finishes due timers, pumps I/O and runs one task.
             last unless _run_ready($root);
@@ -1502,8 +1503,8 @@ sub _run ($root) {
             if (keys(%{$SCHEDULER->{io_batches}}) || keys %{$SCHEDULER->{timers}} || keys %{$SCHEDULER->{io}} || _backend_pending()) {
                 my $next;
                 for my $task (values %{$SCHEDULER->{timers}}) {
-                    $next = $task->{deadline}
-                        if !defined $next || $task->{deadline} < $next;
+                    $next = _get_deadline($task)
+                        if !defined $next || _get_deadline($task) < $next;
                 }
                 my $delay = defined $next ? $next - _now() : undef;
                 $delay = 0 if defined $delay && $delay < 0;
@@ -1526,7 +1527,7 @@ sub _run ($root) {
                     _sleep($delay);
                 }
             }
-            elsif ($root->{state} < 2) {
+            elsif (_get_state($root) < 2) {
                 _owner_settle_due(1);
                 # A pending handler may publish a result: run it before deciding.
                 _dispatch_signals();
@@ -1538,7 +1539,7 @@ sub _run ($root) {
     };
     my $error = exists $SCHEDULER->{backend_error} ? $SCHEDULER->{backend_error}
         : !$ok ? (${^ERROR_OBJ} // $@)
-        : $root->{state} == 3 ? $root->{error} : undef;
+        : _get_state($root) == 3 ? _get_error($root) : undef;
     # The default driver owns tasks it starts. Unfinished tasks unwind when
     # the root finishes, rather than retaining an abandoned execution stack.
     my $cleanup_failure;
@@ -1547,7 +1548,7 @@ sub _run ($root) {
     # Own the snapshot rather than iterating aliases to removable hash slots.
     my @unfinished = values %{$SCHEDULER->{tasks}};
     for my $task (@unfinished) {
-        if ($task->{state} >= 2) {
+        if (_get_state($task) >= 2) {
             delete $task->{notifying_waiters};
             next;
         }
@@ -1555,16 +1556,16 @@ sub _run ($root) {
         unless ($cleaned) {
             my $failure = ${^ERROR_OBJ};
             $cleanup_failure //= $failure;
-            if ($task->{state} < 2 && $task->{group}) {
+            if (_get_state($task) < 2 && _get_group($task)) {
                 try { XPerl::Task::Group::_cancel($task, $failure) }
                 catch ($cause, $exception) { $cleanup_failure //= $exception }
-            } elsif ($task->{state} < 2 && $task->{channel_op}) {
+            } elsif (_get_state($task) < 2 && _get_channel_op($task)) {
                 # Channel operations have no Perl body to unwind. If a signal
                 # interrupted cancel before its native transaction, retire
                 # the ticket so it cannot consume a message in a later run.
                 try { _channel_cancel($task, $failure) }
                 catch ($cause, $exception) { $cleanup_failure //= $exception }
-            } elsif ($task->{state} < 2 && $task->{collection}) {
+            } elsif (_get_state($task) < 2 && _get_collection($task)) {
                 # Collection cancellation has no execution stack or user
                 # cleanup to repeat. Retire its result if an interruption
                 # prevented cancel from reaching native publication.
@@ -1579,7 +1580,9 @@ sub _run ($root) {
             my $task = $interrupted->{$token};
             my $cleaned = eval {
                 $SCHEDULER->{backend}->release($token, 'cancelled');
-                delete @{$task}{qw(io request waiters)};
+                _delete_io($task);
+                _delete_request($task);
+                _delete_waiters($task);
                 delete $SCHEDULER->{io}{$token};
                 delete $SCHEDULER->{tasks}{refaddr($task)};
                 delete $SCHEDULER->{timers}{refaddr($task)};

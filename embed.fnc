@@ -4563,6 +4563,8 @@ CTop	|void	|sys_term
 Cdp	|void	|taint_env
 Cdp	|void	|taint_proper	|NULLOK const char *f			\
 				|NN const char * const s
+EXp	|struct xperl_task_data *|task_data				\
+				|NN HV *hv
 
 Fp	|OP *	|tied_method	|NN SV *methname			\
 				|NN SV **mark				\

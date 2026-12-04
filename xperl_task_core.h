@@ -13,7 +13,7 @@
 #ifndef PERL_XPERL_TASK_CORE_H
 #define PERL_XPERL_TASK_CORE_H
 
-/* Keys are bare names from TC_KEY_LIST, such as TC_GET(task, state). Each
+/* Keys are bare names from TC_KEY_LIST, such as TC_GET(scheduler, ready). Each
  * names a shared key SV the interpreter caches, so a lookup uses the
  * key's stored hash and finds the entry by its shared key's address
  * rather than hashing and comparing the name each time. */
@@ -98,54 +98,30 @@ S_tc_gv(pTHX_ tc_gv_index index)
 
 /* The hash keys the driver uses, kept in PL_task_cache after the GVs. */
 #define TC_KEY_LIST(X) \
-    X(args) \
     X(backend) \
     X(backend_error) \
-    X(cancel_request) \
-    X(channel_op) \
     X(closing) \
-    X(collection) \
-    X(collection_owner) \
     X(current) \
-    X(deadline) \
-    X(dependency) \
     X(editing_waiters) \
     X(epoch) \
-    X(error) \
-    X(external) \
     X(fd) \
-    X(fiber) \
-    X(group) \
-    X(group_owner) \
+    X(interest) \
     X(interrupted_io) \
     X(io) \
     X(io_batches) \
-    X(interest) \
     X(io_scan_remaining) \
     X(next_token) \
-    X(owner) \
-    X(owner_gone) \
     X(preparing_expiry) \
-    X(queued) \
     X(ready) \
-    X(request) \
     X(requests) \
-    X(resume_error) \
-    X(resume_value) \
     X(root) \
     X(settling) \
-    X(stale_waiters) \
-    X(state) \
-    X(step) \
     X(tasks) \
     X(timeout_error) \
     X(timeout_errors) \
     X(timer_hint) \
     X(timers) \
-    X(token) \
-    X(tokens) \
-    X(value) \
-    X(waiters)
+    X(tokens)
 
 #define TC_KEY_ENUM(key) TCK_##key,
 typedef enum { TC_KEY_LIST(TC_KEY_ENUM) TC_KEY_COUNT } tc_key_index;
@@ -186,7 +162,12 @@ S_tc_slot(pTHX_ HV *hv, SV *key, bool lvalue)
 PERL_STATIC_INLINE SV *
 S_tc_get(pTHX_ HV *hv, SV *key)
 {
-    HE * const entry = hv_fetch_ent(hv, key, 0, 0);
+    HE *entry;
+    /* A task's hash is usually empty, now that its fields live in its
+     * structure. */
+    if (!HvTOTALKEYS(hv))
+        return NULL;
+    entry = hv_fetch_ent(hv, key, 0, 0);
     return entry ? HeVAL(entry) : NULL;
 }
 
@@ -242,6 +223,175 @@ S_tc_task(pTHX_ SV *reference)
     PERL_UNUSED_CONTEXT;
     return reference && SvROK(reference) && SvTYPE(SvRV(reference)) == SVt_PVHV
         ? MUTABLE_HV(SvRV(reference)) : NULL;
+}
+
+/* A task keeps the fields the driver uses in a structure attached to its
+ * hash, so the driver reads them without hash lookups. Collection
+ * observers carry one as well, since they wait on tasks as tasks do. Perl
+ * code reaches these fields through the accessors registered below. The
+ * hash still holds the fields Perl code localizes, such as settling, and
+ * those only Perl code uses.
+ *
+ * A slot is NULL when its field is absent, as a missing hash entry was.
+ * The integer fields and flags read as zero when absent. */
+#include "xperl_task_data.h"
+
+#define TC_SLOT_NAME(name) #name,
+static const char * const tc_slot_names[] = { TC_SLOT_LIST(TC_SLOT_NAME) };
+#undef TC_SLOT_NAME
+
+/* The integer fields, as the accessors and constructor name them. */
+#define TC_INT_LIST(X) \
+    X(state) \
+    X(stale_waiters)
+
+#define TC_INT_ENUM(name) TCI_##name,
+typedef enum { TC_INT_LIST(TC_INT_ENUM) TCI_COUNT } tc_int_index;
+#undef TC_INT_ENUM
+
+PERL_STATIC_INLINE IV *
+S_tc_int(tc_data *data, I32 index)
+{
+    return index == TCI_state ? &data->state : &data->stale_waiters;
+}
+
+static int
+S_tc_data_free(pTHX_ SV *holder, MAGIC *magic)
+{
+    tc_data * const data = (tc_data *)magic->mg_ptr;
+    I32 index;
+    PERL_UNUSED_ARG(holder);
+    magic->mg_ptr = NULL;
+    if (!data)
+        return 0;
+    for (index = 0; index < TCS_COUNT; ++index)
+        SvREFCNT_dec(data->slot[index]);
+    Safefree(data);
+    return 0;
+}
+
+#ifdef USE_ITHREADS
+static int
+S_tc_data_dup(pTHX_ MAGIC *magic, CLONE_PARAMS *parameters)
+{
+    const tc_data * const from = (const tc_data *)magic->mg_ptr;
+    tc_data *data;
+    I32 index;
+    if (!from)
+        return 0;
+    Newx(data, 1, tc_data);
+    *data = *from;
+    for (index = 0; index < TCS_COUNT; ++index)
+        data->slot[index] = sv_dup_inc(from->slot[index], parameters);
+    magic->mg_ptr = (char *)data;
+    return 0;
+}
+#endif
+
+static MGVTBL tc_data_vtbl = {
+    0, 0, 0, 0, S_tc_data_free, 0,
+#ifdef USE_ITHREADS
+    S_tc_data_dup,
+#else
+    0,
+#endif
+    0
+};
+
+/* The magic needs no hooks on access, so the hash is not marked magical
+ * and Perl code's own fields keep the plain hash path. */
+static tc_data *
+S_tc_data_attach(pTHX_ HV *hv)
+{
+    tc_data *data;
+    MAGIC *magic;
+    Newxz(data, 1, tc_data);
+    magic = sv_magicext(MUTABLE_SV(hv), NULL, PERL_MAGIC_ext, &tc_data_vtbl,
+                        (const char *)data, 0);
+#ifdef USE_ITHREADS
+    magic->mg_flags |= MGf_DUP;
+#else
+    PERL_UNUSED_VAR(magic);
+#endif
+    SvRMAGICAL_off(hv);
+    return data;
+}
+
+/* The fields of a task or observer, or NULL for any other hash. */
+PERL_STATIC_INLINE tc_data *
+S_tc_data_find(const HV *hv)
+{
+    MAGIC *magic;
+    for (magic = SvMAGIC(hv); magic; magic = magic->mg_moremagic)
+        if (magic->mg_virtual == &tc_data_vtbl)
+            return (tc_data *)magic->mg_ptr;
+    return NULL;
+}
+
+PERL_STATIC_INLINE tc_data *
+S_tc_data(pTHX_ HV *hv)
+{
+    tc_data * const data = S_tc_data_find(hv);
+    if (!data)
+        PERL_THROW_ERROR_ASYNC_TASK_RECORD();
+    return data;
+}
+
+/* Field access. TD_SET takes ownership of the new value. Values replaced
+ * or removed live until the next FREETMPS, as hash deletion leaves them,
+ * so their destructors cannot run partway through an update. */
+#define TD(hv)                S_tc_data(aTHX_ (hv))
+#define TD_TRUE(data, name)   S_tc_sv_true(aTHX_ TD_GET(data, name))
+#define TD_DEFINED(data, name) S_tc_sv_defined(TD_GET(data, name))
+#define TD_SET(data, name, value) S_tc_slot_set(aTHX_ &(data)->slot[TCS_##name], (value))
+#define TD_DELETE(data, name) S_tc_slot_set(aTHX_ &(data)->slot[TCS_##name], NULL)
+/* The value slot, created undefined if absent, for assignment in place. */
+#define TD_LVALUE(data, name) S_tc_slot_lvalue(aTHX_ &(data)->slot[TCS_##name])
+
+/* The core finds the structure inline; xperl_task_publish.h uses this. */
+#define TASK_DATA_FIND(hv)    S_tc_data_find(hv)
+
+PERL_STATIC_INLINE bool
+S_tc_sv_true(pTHX_ SV *value)
+{
+    return value && SvTRUE(value);
+}
+
+PERL_STATIC_INLINE bool
+S_tc_sv_defined(SV *value)
+{
+    return value && SvOK(value);
+}
+
+/* Returns the old value, mortal, or NULL. */
+PERL_STATIC_INLINE SV *
+S_tc_slot_set(pTHX_ SV **slot, SV *value)
+{
+    SV * const old = *slot;
+    *slot = value;
+    return old ? sv_2mortal(old) : NULL;
+}
+
+PERL_STATIC_INLINE SV *
+S_tc_slot_lvalue(pTHX_ SV **slot)
+{
+    if (!*slot)
+        *slot = newSV(0);
+    return *slot;
+}
+
+PERL_STATIC_INLINE AV *
+S_tc_sv_array(SV *value)
+{
+    return value && SvROK(value) && SvTYPE(SvRV(value)) == SVt_PVAV
+        ? MUTABLE_AV(SvRV(value)) : NULL;
+}
+
+PERL_STATIC_INLINE HV *
+S_tc_sv_map(SV *value)
+{
+    return value && SvROK(value) && SvTYPE(SvRV(value)) == SVt_PVHV
+        ? MUTABLE_HV(SvRV(value)) : NULL;
 }
 
 static HV *
@@ -351,14 +501,15 @@ S_tc_call_perl(pTHX_ tc_gv_index name, SV *first, SV *second, SV *third,
 static void
 S_tc_queue_runnable(pTHX_ HV *scheduler, HV *task)
 {
+    tc_data * const data = TD(task);
     AV *ready;
-    if (!scheduler || TC_TRUE(scheduler, closing) || TC_IV(task, state) >= 2
-        || TC_TRUE(task, queued) || TC_DEFINED(task, dependency))
+    if (!scheduler || data->state >= 2 || TD_FLAG(data, queued)
+        || TD_DEFINED(data, dependency) || TC_TRUE(scheduler, closing))
         return;
     ready = TC_ARRAY(scheduler, ready);
     if (!ready)
         return;
-    TC_SET_IV(task, queued, 1);
+    TD_FLAG_SET(data, queued, 1);
     av_push(ready, newRV_inc(MUTABLE_SV(task)));
 }
 
@@ -367,26 +518,27 @@ S_tc_queue_runnable(pTHX_ HV *scheduler, HV *task)
 static void
 S_tc_compact_waiters(pTHX_ HV *source)
 {
+    tc_data * const data = TD(source);
     AV *queue;
     SSize_t length, index, retained = 0;
-    IV stale;
-    if (TC_IV(source, state) >= 2 || TC_TRUE(source, editing_waiters))
+    if (data->state >= 2)
         return;
-    stale = TC_IV(source, stale_waiters);
-    queue = TC_ARRAY(source, waiters);
+    queue = S_tc_sv_array(TD_GET(data, waiters));
     if (!queue)
         return;
     length = av_count(queue);
-    if (stale < 32 || stale * 2 < length)
+    if (data->stale_waiters < 32 || data->stale_waiters * 2 < length
+        || TC_TRUE(source, editing_waiters))
         return;
-    (void)TC_DELETE_FLAGS(source, stale_waiters, G_DISCARD);
+    data->stale_waiters = 0;
     for (index = 0; index < length; ++index) {
         SV ** const slot = av_fetch(queue, index, 0);
         HV * const waiter = slot ? S_tc_task(aTHX_ *slot) : NULL;
+        tc_data * const waiting = waiter ? S_tc_data_find(waiter) : NULL;
         SV *dependency;
-        if (!waiter || TC_IV(waiter, state) >= 2)
+        if (!waiting || waiting->state >= 2)
             continue;
-        dependency = TC_GET(waiter, dependency);
+        dependency = TD_GET(waiting, dependency);
         if (!dependency || !SvROK(dependency) || SvRV(dependency) != MUTABLE_SV(source))
             continue;
         if (retained != index) {
@@ -406,27 +558,30 @@ static void
 S_tc_resume_waiter(pTHX_ HV *scheduler, SV *source_ref, HV *source, SV *waiter_ref)
 {
     HV * const waiter = S_tc_task(aTHX_ waiter_ref);
+    tc_data * const waiting = waiter ? S_tc_data_find(waiter) : NULL;
+    tc_data *data;
     SV *dependency;
-    if (!waiter || TC_IV(waiter, state) >= 2)
+    if (!waiting || waiting->state >= 2)
         return;
-    dependency = TC_GET(waiter, dependency);
+    dependency = TD_GET(waiting, dependency);
     if (dependency)
         SvGETMAGIC(dependency);
     if (!dependency || !SvROK(dependency) || SvRV(dependency) != MUTABLE_SV(source))
         return;
-    if (TC_EXISTS(waiter, collection_owner)) {
+    if (TD_HAS(waiting, collection_owner)) {
         (void)S_tc_call_perl(aTHX_ TC_GV_OBSERVE_COLLECTION,
                              source_ref, waiter_ref, NULL, NULL);
         return;
     }
-    TC_DELETE(waiter, dependency);
-    if (TC_IV(source, state) == 3) {
-        SV * const error = TC_GET(source, error);
-        (void)TC_STORE(waiter, resume_error, error ? newSVsv(error) : newSV(0));
+    (void)TD_DELETE(waiting, dependency);
+    data = TD(source);
+    if (data->state == 3) {
+        SV * const error = TD_GET(data, error);
+        (void)TD_SET(waiting, resume_error, error ? newSVsv(error) : newSV(0));
     }
     else {
-        SV * const value = TC_GET(source, value);
-        (void)TC_STORE(waiter, resume_value, value ? newSVsv(value) : newSV(0));
+        SV * const value = TD_GET(data, value);
+        (void)TD_SET(waiting, resume_value, value ? newSVsv(value) : newSV(0));
     }
     S_tc_queue_runnable(aTHX_ scheduler, waiter);
 }
@@ -438,27 +593,29 @@ S_tc_resume_waiter(pTHX_ HV *scheduler, SV *source_ref, HV *source, SV *waiter_r
 static bool
 S_tc_wake_needs_perl(pTHX_ HV *task)
 {
-    AV * const waiters = TC_ARRAY(task, waiters);
+    tc_data * const data = TD(task);
+    AV * const waiters = S_tc_sv_array(TD_GET(data, waiters));
     SV *result;
     SSize_t index;
     const SSize_t count = waiters ? av_count(waiters) : 0;
     if (!count)
         return FALSE;
-    result = TC_GET(task, value);
+    result = TD_GET(data, value);
     if (result && SvMAGICAL(result))
         return TRUE;
-    result = TC_GET(task, error);
+    result = TD_GET(data, error);
     if (result && SvMAGICAL(result))
         return TRUE;
     for (index = 0; index < count; ++index) {
         SV ** const slot = av_fetch(waiters, index, 0);
         HV * const waiter = slot ? S_tc_task(aTHX_ *slot) : NULL;
+        tc_data * const waiting = waiter ? S_tc_data_find(waiter) : NULL;
         SV *dependency;
-        if (!waiter)
+        if (!waiting)
             continue;
-        if (TC_EXISTS(waiter, collection_owner))
+        if (TD_HAS(waiting, collection_owner))
             return TRUE;
-        dependency = TC_GET(waiter, dependency);
+        dependency = TD_GET(waiting, dependency);
         if (dependency && SvMAGICAL(dependency))
             return TRUE;
     }
@@ -468,7 +625,8 @@ S_tc_wake_needs_perl(pTHX_ HV *task)
 static void
 S_tc_wake(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 {
-    AV * const waiters = TC_ARRAY(task, waiters);
+    tc_data * const data = TD(task);
+    AV * const waiters = S_tc_sv_array(TD_GET(data, waiters));
     SSize_t index, count;
     if (!waiters || !(count = av_count(waiters)))
         return;
@@ -477,8 +635,8 @@ S_tc_wake(pTHX_ HV *scheduler, SV *task_ref, HV *task)
         return;
     }
     sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(waiters)));
-    (void)TC_DELETE_FLAGS(task, stale_waiters, G_DISCARD);
-    TC_DELETE(task, waiters);
+    data->stale_waiters = 0;
+    (void)TD_DELETE(data, waiters);
     for (index = 0; index < count; ++index) {
         SV ** const slot = av_fetch(waiters, index, 0);
         if (slot)
@@ -489,15 +647,17 @@ S_tc_wake(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 static void
 S_tc_enqueue(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 {
+    tc_data *data;
     HV *registry;
     tc_id id;
     if (!scheduler || TC_TRUE(scheduler, closing))
         return;
-    if (TC_IV(task, state) >= 2 || TC_TRUE(task, queued))
+    data = TD(task);
+    if (data->state >= 2 || TD_FLAG(data, queued))
         return;
-    if (TC_TRUE(task, collection) || TC_TRUE(task, channel_op)
-        || TC_TRUE(task, group) || TC_EXISTS(task, io)
-        || TC_EXISTS(task, request)) {
+    if (TD_TRUE(data, collection) || TD_TRUE(data, channel_op)
+        || TD_TRUE(data, group) || TD_HAS(data, io)
+        || TD_HAS(data, request)) {
         (void)S_tc_call_perl(aTHX_ TC_GV_ENQUEUE_PP, task_ref, NULL, NULL, NULL);
         return;
     }
@@ -506,13 +666,13 @@ S_tc_enqueue(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     registry = TC_MAP(scheduler, tasks);
     if (registry)
         (void)hv_store(registry, id.bytes, id.length, newRV_inc(MUTABLE_SV(task)), 0);
-    if (TC_EXISTS(task, deadline)) {
+    if (TD_HAS(data, deadline)) {
         HV * const timers = TC_MAP(scheduler, timers);
         if (timers)
             (void)hv_store(timers, id.bytes, id.length, newRV_inc(MUTABLE_SV(task)), 0);
         return;
     }
-    if (TC_TRUE(task, external))
+    if (TD_FLAG(data, external))
         return;
     S_tc_queue_runnable(aTHX_ scheduler, task);
 }
@@ -524,7 +684,8 @@ S_tc_register(pTHX_ SV *task_ref)
     SV *owners;
     if (scheduler) {
         HV * const current = S_tc_task(aTHX_ TC_GET(scheduler, current));
-        SV * const owner = current ? TC_GET(current, owner) : NULL;
+        tc_data * const running = current ? S_tc_data_find(current) : NULL;
+        SV * const owner = running ? TD_GET(running, owner) : NULL;
         if (owner && SvOK(owner))
             (void)S_tc_call_perl(aTHX_ TC_GV_BIND_OWNER, task_ref, owner,
                                  NULL, NULL);
@@ -538,16 +699,25 @@ S_tc_register(pTHX_ SV *task_ref)
         S_tc_enqueue(aTHX_ scheduler, task_ref, MUTABLE_HV(SvRV(task_ref)));
 }
 
+/* A new XPerl::Task with its fields attached, mortal. */
 static SV *
-S_tc_new(pTHX_ SV *fiber, SV *args)
+S_tc_task_create(pTHX_ tc_data **data)
 {
     HV * const task = newHV();
     SV * const reference = sv_2mortal(newRV_noinc(MUTABLE_SV(task)));
-    (void)TC_STORE(task, state, newSViv(0));
-    (void)TC_STORE(task, fiber, newSVsv(fiber));
-    (void)TC_STORE(task, args, newSVsv(args));
-    (void)TC_STORE(task, waiters, newRV_noinc(MUTABLE_SV(newAV())));
+    *data = S_tc_data_attach(aTHX_ task);
     sv_bless(reference, gv_stashpvs("XPerl::Task", GV_ADD));
+    return reference;
+}
+
+static SV *
+S_tc_new(pTHX_ SV *fiber, SV *args)
+{
+    tc_data *data;
+    SV * const reference = S_tc_task_create(aTHX_ &data);
+    TD_GET(data, fiber) = newSVsv(fiber);
+    TD_GET(data, args) = newSVsv(args);
+    TD_GET(data, waiters) = newRV_noinc(MUTABLE_SV(newAV()));
     S_tc_register(aTHX_ reference);
     return reference;
 }
@@ -557,15 +727,15 @@ static bool
 S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
 {
     HV * const task = MUTABLE_HV(SvRV(task_ref));
-    HV *scheduler, *registry = NULL, *timers = NULL;
-    SV *dependency;
+    tc_data * const data = TD(task);
+    HV *scheduler, *registry = NULL, *timers = NULL, *source;
     tc_id id;
-    if (TC_IV(task, state) >= 2 || TC_TRUE(task, settling))
+    if (data->state >= 2 || TC_TRUE(task, settling))
         return FALSE;
     /* Native interest must be released and group accounting published
      * before the result. Those paths, and collection observers, are Perl. */
-    if (TC_DEFINED(task, token) || TC_TRUE(task, group_owner)
-        || TC_TRUE(task, group)
+    if (TD_DEFINED(data, token) || TD_TRUE(data, group_owner)
+        || TD_TRUE(data, group)
         || S_tc_wake_needs_perl(aTHX_ task)) {
         SV * const result = S_tc_call_perl(aTHX_ TC_GV_FINISH_PP,
             task_ref, sv_2mortal(newSViv(state)), value,
@@ -581,7 +751,7 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
         /* A caught exception can interrupt settlement after the terminal
          * state is stored but before the timer is removed. The next poll
          * must visit that entry to retire it. */
-        if (TC_TRUE(scheduler, timer_hint) && TC_EXISTS(task, deadline)
+        if (TD_HAS(data, deadline) && TC_TRUE(scheduler, timer_hint)
             && timers && hv_exists(timers, id.bytes, id.length))
             TC_DELETE(scheduler, timer_hint);
         if (state == 2 && TC_EXISTS(scheduler, backend_error)
@@ -590,27 +760,22 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
             value = sv_mortalcopy(TC_GET(scheduler, backend_error));
         }
     }
-    {
-        SV ** const slot = state == 2 ? TC_SLOT(task, value, 1)
-                                      : TC_SLOT(task, error, 1);
-        sv_setsv(*slot, value);
-    }
-    TC_SET_IV(task, state, state);
-    dependency = TC_DELETE_FLAGS(task, dependency, 0);
-    if (dependency && SvROK(dependency)) {
-        HV * const source = MUTABLE_HV(SvRV(dependency));
-        if (TC_IV(source, state) < 2) {
-            SV ** const slot = TC_SLOT(source, stale_waiters, 1);
-            sv_setiv(*slot, (SvOK(*slot) ? SvIV(*slot) : 0) + 1);
+    sv_setsv(state == 2 ? TD_LVALUE(data, value) : TD_LVALUE(data, error), value);
+    data->state = state;
+    source = S_tc_task(aTHX_ TD_DELETE(data, dependency));
+    if (source) {
+        tc_data * const awaited = S_tc_data_find(source);
+        if (awaited && awaited->state < 2) {
+            ++awaited->stale_waiters;
             S_tc_compact_waiters(aTHX_ source);
         }
     }
-    TC_DELETE(task, resume_value);
-    TC_DELETE(task, resume_error);
-    TC_DELETE(task, args);
-    TC_DELETE(task, fiber);
-    TC_DELETE(task, io);
-    TC_DELETE(task, request);
+    (void)TD_DELETE(data, resume_value);
+    (void)TD_DELETE(data, resume_error);
+    (void)TD_DELETE(data, args);
+    (void)TD_DELETE(data, fiber);
+    (void)TD_DELETE(data, io);
+    (void)TD_DELETE(data, request);
     S_tc_wake(aTHX_ scheduler, task_ref, task);
     if (registry)
         (void)hv_delete(registry, id.bytes, id.length, 0);
@@ -623,38 +788,43 @@ static void
 S_tc_wait(pTHX_ SV *task_ref, SV *dependency_ref)
 {
     HV * const task = MUTABLE_HV(SvRV(task_ref));
+    tc_data * const data = TD(task);
     HV * const dependency = S_tc_task(aTHX_ dependency_ref);
+    tc_data * const awaited = dependency ? S_tc_data_find(dependency) : NULL;
     HV *cursor, *scheduler;
+    tc_data *link;
     AV *queue;
-    SV **slot;
+    SV *slot;
     SV *weak;
-    if (!dependency)
+    if (!awaited)
         PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
-    for (cursor = dependency; cursor; cursor = S_tc_task(aTHX_ TC_GET(cursor, dependency))) {
+    for (cursor = dependency, link = awaited; link; ) {
         if (cursor == task)
             PERL_THROW_ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY();
         /* Collections and groups need the full cycle analysis. */
-        if (TC_TRUE(cursor, collection) || TC_TRUE(cursor, group)) {
+        if (TD_TRUE(link, collection) || TD_TRUE(link, group)) {
             (void)S_tc_call_perl(aTHX_ TC_GV_WAIT_PP, task_ref,
                                  dependency_ref, NULL, NULL);
             return;
         }
+        cursor = S_tc_task(aTHX_ TD_GET(link, dependency));
+        link = cursor ? S_tc_data_find(cursor) : NULL;
     }
     scheduler = S_tc_scheduler(aTHX);
-    (void)TC_STORE(task, dependency, newRV_inc(MUTABLE_SV(dependency)));
-    slot = TC_SLOT(dependency, waiters, 1);
-    if (SvROK(*slot) && SvTYPE(SvRV(*slot)) == SVt_PVAV)
-        queue = MUTABLE_AV(SvRV(*slot));
+    (void)TD_SET(data, dependency, newRV_inc(MUTABLE_SV(dependency)));
+    slot = TD_LVALUE(awaited, waiters);
+    if (SvROK(slot) && SvTYPE(SvRV(slot)) == SVt_PVAV)
+        queue = MUTABLE_AV(SvRV(slot));
     else {
         queue = newAV();
-        sv_setrv_noinc(*slot, MUTABLE_SV(queue));
+        sv_setrv_noinc(slot, MUTABLE_SV(queue));
     }
     weak = newRV_inc(MUTABLE_SV(task));
     sv_rvweaken(weak);
     av_push(queue, weak);
-    if (TC_TRUE(dependency, stale_waiters))
+    if (awaited->stale_waiters)
         S_tc_compact_waiters(aTHX_ dependency);
-    if (TC_IV(dependency, state) >= 2) {
+    if (awaited->state >= 2) {
         S_tc_wake(aTHX_ scheduler, dependency_ref, dependency);
         S_tc_resume_waiter(aTHX_ scheduler, dependency_ref, dependency, task_ref);
     }
@@ -707,21 +877,22 @@ static XS(S_tc_drive_body)
     dXSARGS;
     SV * const task_ref = ST(0);
     HV * const task = MUTABLE_HV(SvRV(task_ref));
+    tc_data * const data = TD(task);
     HV *scheduler;
     SV *args, *error, *fiber, *packet;
     AV *fields;
     I32 count;
     IV kind;
     PERL_UNUSED_VAR(items);
-    args = TC_DELETE_FLAGS(task, args, 0);
+    args = TD_DELETE(data, args);
     if (!args || !SvOK(args)) {
         AV * const resume = newAV();
-        SV * const value = TC_DELETE_FLAGS(task, resume_value, 0);
+        SV * const value = TD_DELETE(data, resume_value);
         av_push(resume, value ? newSVsv(value) : newSV(0));
         args = sv_2mortal(newRV_noinc(MUTABLE_SV(resume)));
     }
-    error = TC_DELETE_FLAGS(task, resume_error, 0);
-    fiber = TC_GET(task, fiber);
+    error = TD_DELETE(data, resume_error);
+    fiber = TD_GET(data, fiber);
     SP -= items;
     PUSHMARK(SP);
     EXTEND(SP, 4);
@@ -753,7 +924,7 @@ static XS(S_tc_drive_body)
         S_tc_wait(aTHX_ task_ref, slot ? *slot : &PL_sv_undef);
     }
     else if (kind == 3) {
-        (void)TC_STORE(task, args, newRV_noinc(MUTABLE_SV(newAV())));
+        (void)TD_SET(data, args, newRV_noinc(MUTABLE_SV(newAV())));
         S_tc_queue_runnable(aTHX_ scheduler, task);
     }
     else {
@@ -824,6 +995,7 @@ static bool
 S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 {
     SV * const backend = TC_GET(scheduler, backend);
+    tc_data * const data = TD(task);
     SV *io_ref, *token, *id, *failure = NULL;
     HV *facade, *tokens, *requests, *io_map, *registry, *timers;
     tc_id key;
@@ -832,11 +1004,11 @@ S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     if (!S_tc_backend_is_libuv(aTHX_ backend) || TC_TRUE(scheduler, closing)
         || TC_EXISTS(scheduler, backend_error) || TC_TRUE(scheduler, preparing_expiry))
         return FALSE;
-    if (TC_IV(task, state) >= 2 || TC_TRUE(task, queued) || TC_EXISTS(task, token)
-        || TC_EXISTS(task, request) || TC_TRUE(task, collection)
-        || TC_TRUE(task, channel_op) || TC_TRUE(task, group) || TC_TRUE(task, external))
+    if (data->state >= 2 || TD_FLAG(data, queued) || TD_HAS(data, token)
+        || TD_HAS(data, request) || TD_TRUE(data, collection)
+        || TD_TRUE(data, channel_op) || TD_TRUE(data, group) || TD_FLAG(data, external))
         return FALSE;
-    io_ref = TC_GET(task, io);
+    io_ref = TD_GET(data, io);
     if (!io_ref || !SvROK(io_ref) || SvTYPE(SvRV(io_ref)) != SVt_PVHV)
         return FALSE;
     facade = MUTABLE_HV(SvRV(backend));
@@ -856,9 +1028,9 @@ S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     next = TC_DEFINED(scheduler, next_token) ? SvUV(TC_GET(scheduler, next_token)) + 1 : 1;
     token = sv_2mortal(newSVuv(next));
     (void)TC_STORE(scheduler, next_token, newSVuv(next));
-    (void)TC_STORE(task, token, newSVuv(next));
+    (void)TD_SET(data, token, newSVuv(next));
     (void)hv_store_ent(io_map, token, newRV_inc(MUTABLE_SV(task)), 0);
-    if (TC_EXISTS(task, deadline))
+    if (TD_HAS(data, deadline))
         (void)hv_store(timers, key.bytes, key.length, newRV_inc(MUTABLE_SV(task)), 0);
 
     /* Watch the descriptor as the facade does, mapping its native ID to
@@ -890,23 +1062,24 @@ S_tc_rearm_native(pTHX_ HV *scheduler, HV *facade, HV *task, SV *token, SV *id)
     SV * const task_ref = sv_2mortal(newRV_inc(MUTABLE_SV(task)));
     HV * const io_map = TC_MAP(scheduler, io);
     HV * const timers = TC_MAP(scheduler, timers);
+    tc_data * const data = TD(task);
     SV *failure = NULL;
     tc_id key;
 
     token = sv_mortalcopy(token);
     id = sv_mortalcopy(id);
-    TC_DELETE(task, token);
+    (void)TD_DELETE(data, token);
     if (io_map)
         (void)hv_delete_ent(io_map, token, G_DISCARD, 0);
-    TC_DELETE(task, io);
+    (void)TD_DELETE(data, io);
 
     /* The deadline bounds the wait, and readiness ended it. Parking again
      * restores the deadline. */
     S_tc_id(task, &key);
     if (timers)
         (void)hv_delete(timers, key.bytes, key.length, G_DISCARD);
-    TC_DELETE(task, deadline);
-    TC_DELETE(task, timeout_error);
+    (void)TD_DELETE(data, deadline);
+    (void)TD_DELETE(data, timeout_error);
 
     /* Keep the IDs until native retirement succeeds, so run cleanup can
      * retry it. */
@@ -940,7 +1113,7 @@ S_tc_rearm_native(pTHX_ HV *scheduler, HV *facade, HV *task, SV *token, SV *id)
 static void
 S_tc_step(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 {
-    SV * const step = TC_GET(task, step);
+    SV * const step = TD_GET(TD(task), step);
     SV *failure = NULL;
     SV *value = &PL_sv_undef;
     IV next = -1;
@@ -994,24 +1167,26 @@ S_tc_drive(pTHX_ SV *task_ref)
 {
     HV * const scheduler = S_tc_scheduler(aTHX);
     HV *task;
+    tc_data *data;
     tc_local running, current;
     SV *failure = NULL;
     if (scheduler && TC_EXISTS(scheduler, backend_error))
         Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(TC_GET(scheduler, backend_error)));
     /* Notifications queued alongside ordinary tasks, and groups. */
     if (!SvROK(task_ref) || SvTYPE(SvRV(task_ref)) != SVt_PVHV
-        || TC_TRUE(MUTABLE_HV(SvRV(task_ref)), group)) {
+        || TD_TRUE(TD(MUTABLE_HV(SvRV(task_ref))), group)) {
         if (SvROK(task_ref) && SvTYPE(SvRV(task_ref)) == SVt_PVHV
-            && TC_IV(MUTABLE_HV(SvRV(task_ref)), state) >= 2)
+            && TD(MUTABLE_HV(SvRV(task_ref)))->state >= 2)
             return;
         (void)S_tc_call_perl(aTHX_ TC_GV_DRIVE_PP, task_ref, NULL, NULL, NULL);
         return;
     }
     task = MUTABLE_HV(SvRV(task_ref));
-    if (TC_IV(task, state) >= 2)
+    data = TD(task);
+    if (data->state >= 2)
         return;
-    TC_SET_IV(task, queued, 0);
-    if (TC_TRUE(task, owner_gone)) {
+    TD_FLAG_SET(data, queued, 0);
+    if (TD_FLAG(data, owner_gone)) {
         /* The body's references to its owner are undefined now. Cancel
          * the task rather than resume it. */
         dSP;
@@ -1021,7 +1196,7 @@ S_tc_drive(pTHX_ SV *task_ref)
         (void)call_method("cancel", G_DISCARD);
         return;
     }
-    if (TC_EXISTS(task, step)) {
+    if (TD_HAS(data, step)) {
         S_tc_step(aTHX_ scheduler, task_ref, task);
         return;
     }
@@ -1051,9 +1226,9 @@ S_tc_drive(pTHX_ SV *task_ref)
         (void)S_tc_finish(aTHX_ task_ref, 3, failure, NULL);
     /* A cancellation requested while the body ran applies now that it has
      * suspended. A body that finished first has already settled the task. */
-    if (TC_EXISTS(task, cancel_request)) {
-        SV * const error = TC_DELETE_FLAGS(task, cancel_request, 0);
-        if (TC_IV(task, state) < 2) {
+    if (TD_HAS(data, cancel_request)) {
+        SV * const error = TD_DELETE(data, cancel_request);
+        if (data->state < 2) {
             dSP;
             PUSHMARK(SP);
             XPUSHs(task_ref);
@@ -1324,19 +1499,20 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
     while ((entry = hv_iternext(timers))) {
         SV * const value = HeVAL(entry);
         HV * const task = S_tc_task(aTHX_ value);
+        tc_data * const data = task ? S_tc_data_find(task) : NULL;
         SV *deadline;
         if (!SvTRUE(value))
             continue;
-        if (!task) {
+        if (!data) {
             (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
             return;
         }
-        if (TC_IV(task, state) >= 2) {
+        if (data->state >= 2) {
             av_push(stale, newSVhek(HeKEY_hek(entry)));
             continue;
         }
         /* An object deadline compares through its overloading. */
-        deadline = TC_GET(task, deadline);
+        deadline = TD_GET(data, deadline);
         if (!deadline || SvROK(deadline) || SvGMAGICAL(deadline)) {
             (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
             return;
@@ -1349,7 +1525,7 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
     if (!av_count(due))
         return;
     for (index = 0; index < av_count(due); ++index) {
-        if (TC_EXISTS(MUTABLE_HV(SvRV(AvARRAY(due)[index])), token)) {
+        if (TD_HAS(TD(MUTABLE_HV(SvRV(AvARRAY(due)[index]))), token)) {
             (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
             return;
         }
@@ -1357,18 +1533,19 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
     for (index = 0; index < av_count(due); ++index) {
         SV * const task_ref = AvARRAY(due)[index];
         HV * const task = MUTABLE_HV(SvRV(task_ref));
+        tc_data * const data = TD(task);
         HV *io;
         tc_id id;
-        if (TC_IV(task, state) >= 2)
+        if (data->state >= 2)
             continue;
         S_tc_id(task, &id);
         (void)hv_delete(timers, id.bytes, id.length, 0);
-        if ((io = TC_MAP(task, io))) {
+        if ((io = S_tc_sv_map(TD_GET(data, io)))) {
             SV * const error = TC_GET(io, timeout_error);
             (void)S_tc_finish(aTHX_ task_ref, 3, error ? error : &PL_sv_undef, NULL);
         }
-        else if (TC_EXISTS(task, timeout_error)) {
-            (void)S_tc_finish(aTHX_ task_ref, 3, TC_GET(task, timeout_error), NULL);
+        else if (TD_HAS(data, timeout_error)) {
+            (void)S_tc_finish(aTHX_ task_ref, 3, TD_GET(data, timeout_error), NULL);
         }
         else {
             (void)S_tc_finish(aTHX_ task_ref, 2, &PL_sv_undef, NULL);
@@ -1488,7 +1665,8 @@ S_tc_deliver_native(pTHX_ HV *scheduler)
 {
     SV * const backend = TC_GET(scheduler, backend);
     SV * const root_ref = TC_GET(scheduler, root);
-    HV *facade, *requests, *io_map, *root;
+    HV *facade, *requests, *io_map;
+    tc_data *root;
     SV *rows_ref;
     AV *rows;
     SSize_t index, count;
@@ -1496,7 +1674,7 @@ S_tc_deliver_native(pTHX_ HV *scheduler)
 
     if (!root_ref || !SvROK(root_ref))
         return FALSE;
-    root = MUTABLE_HV(SvRV(root_ref));
+    root = TD(MUTABLE_HV(SvRV(root_ref)));
     facade = MUTABLE_HV(SvRV(backend));
     requests = TC_MAP(facade, requests);
     io_map = TC_MAP(scheduler, io);
@@ -1521,8 +1699,9 @@ S_tc_deliver_native(pTHX_ HV *scheduler)
         HE *entry;
         SV *token;
         HV *task;
+        tc_data *data;
 
-        if (TC_IV(root, state) >= 2 || delivered >= 64)
+        if (root->state >= 2 || delivered >= 64)
             return TRUE;
         if (!row_slot || !SvROK(*row_slot) || SvTYPE(SvRV(*row_slot)) != SVt_PVAV)
             return FALSE;
@@ -1541,8 +1720,9 @@ S_tc_deliver_native(pTHX_ HV *scheduler)
         if (!entry || !SvROK(HeVAL(entry)))
             return FALSE;
         task = MUTABLE_HV(SvRV(HeVAL(entry)));
-        io_ref = TC_GET(task, io);
-        if (!TC_EXISTS(task, step) || TC_IV(task, state) >= 2
+        data = TD(task);
+        io_ref = TD_GET(data, io);
+        if (!TD_HAS(data, step) || data->state >= 2
             || !io_ref || !SvROK(io_ref) || !S_tc_handle_valid(aTHX_ io_ref))
             return FALSE;
         S_tc_rearm_native(aTHX_ scheduler, facade, task, token, *id);
@@ -1618,19 +1798,20 @@ S_tc_pump_io(pTHX_ HV *scheduler)
  * when nothing is ready and the root is unfinished, leaving the idle
  * decision to the caller, or FALSE once the root has finished. */
 static bool
-S_tc_run_ready(pTHX_ HV *scheduler, HV *root)
+S_tc_run_ready(pTHX_ HV *scheduler, HV *root_hv)
 {
+    tc_data * const root = TD(root_hv);
     bool idle = FALSE;
     ENTER;
     SAVETMPS;
     for (;;) {
         AV *ready;
         SV *task;
-        if (TC_IV(root, state) >= 2)
+        if (root->state >= 2)
             break;
         S_tc_dispatch_signals(aTHX);
         S_tc_poll_timers(aTHX_ scheduler);
-        if (TC_IV(root, state) >= 2)
+        if (root->state >= 2)
             break;
         ready = TC_ARRAY(scheduler, ready);
         if (!ready || !av_count(ready)) {
@@ -1639,7 +1820,7 @@ S_tc_run_ready(pTHX_ HV *scheduler, HV *root)
             break;
         }
         S_tc_pump_io(aTHX_ scheduler);
-        if (TC_IV(root, state) >= 2)
+        if (root->state >= 2)
             break;
         ready = TC_ARRAY(scheduler, ready);
         if (!ready || !av_count(ready)) {
@@ -1669,9 +1850,255 @@ static XS(S_tc_xs_run_ready)
     XSRETURN(1);
 }
 
+/* Perl code reads and changes the fields in a task's structure through
+ * accessors: _get_NAME, _set_NAME, _has_NAME and _delete_NAME for the
+ * value fields, and _get_NAME and _set_NAME for the integers and flags.
+ * They take the task as an ordinary argument, so they also work on the
+ * unblessed observer records of collections. Each accessor is registered
+ * once per field, which it finds in XSANY. */
+static tc_data *
+S_tc_data_arg(pTHX_ SV *argument)
+{
+    HV * const hv = S_tc_task(aTHX_ argument);
+    tc_data * const data = hv ? S_tc_data_find(hv) : NULL;
+    if (!data)
+        PERL_THROW_ERROR_ASYNC_TASK_RECORD();
+    return data;
+}
+
+/* Gives the field itself, as a hash element would, so its magic applies
+ * when the caller reads it. */
+static XS(S_tc_xs_slot_get)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    ST(0) = data->slot[ix] ? data->slot[ix] : &PL_sv_undef;
+    XSRETURN(1);
+}
+
+/* Assigns in place, as assigning to a hash element does. */
+static XS(S_tc_xs_slot_set)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 2)
+        croak_xs_usage(cv, "task, value");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    if (data->slot[ix])
+        sv_setsv_mg(data->slot[ix], ST(1));
+    else
+        data->slot[ix] = newSVsv(ST(1));
+    XSRETURN_EMPTY;
+}
+
+static XS(S_tc_xs_slot_has)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    ST(0) = boolSV(data->slot[ix]);
+    XSRETURN(1);
+}
+
+static XS(S_tc_xs_slot_delete)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    SV *old;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    old = data->slot[ix];
+    data->slot[ix] = NULL;
+    ST(0) = old ? sv_2mortal(old) : &PL_sv_undef;
+    XSRETURN(1);
+}
+
+static XS(S_tc_xs_int_get)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    XSRETURN_IV(*S_tc_int(data, ix));
+}
+
+static XS(S_tc_xs_int_set)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 2)
+        croak_xs_usage(cv, "task, value");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    *S_tc_int(data, ix) = SvIV(ST(1));
+    XSRETURN_EMPTY;
+}
+
+static XS(S_tc_xs_flag_get)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    ST(0) = boolSV(data->flags & (U32)ix);
+    XSRETURN(1);
+}
+
+static XS(S_tc_xs_flag_set)
+{
+    dXSARGS;
+    dXSI32;
+    tc_data *data;
+    if (items != 2)
+        croak_xs_usage(cv, "task, value");
+    data = S_tc_data_arg(aTHX_ ST(0));
+    if (SvTRUE(ST(1)))
+        data->flags |= (U32)ix;
+    else
+        data->flags &= ~(U32)ix;
+    XSRETURN_EMPTY;
+}
+
+/* Stores one constructor argument: a structure field when the name is
+ * one, otherwise a hash entry. */
+static void
+S_tc_init_field(pTHX_ HV *hv, tc_data *data, SV *name, SV *value)
+{
+    STRLEN length;
+    const char * const key = SvPV_const(name, length);
+    I32 index;
+#define TC_INIT_NAME_IS(text) (length == sizeof(text) - 1 && memEQ(key, text, length))
+    for (index = 0; index < TCS_COUNT; ++index) {
+        if (strlen(tc_slot_names[index]) == length
+            && memEQ(key, tc_slot_names[index], length)) {
+            SvREFCNT_dec(data->slot[index]);
+            data->slot[index] = newSVsv(value);
+            return;
+        }
+    }
+    if (TC_INIT_NAME_IS("state"))
+        data->state = SvIV(value);
+    else if (TC_INIT_NAME_IS("stale_waiters"))
+        data->stale_waiters = SvIV(value);
+#define TC_INIT_FLAG(flag, bit) \
+    else if (TC_INIT_NAME_IS(#flag)) \
+        TD_FLAG_SET(data, flag, SvTRUE(value));
+    TC_FLAG_LIST(TC_INIT_FLAG)
+#undef TC_INIT_FLAG
+    else
+        (void)hv_store_ent(hv, name, newSVsv(value), 0);
+#undef TC_INIT_NAME_IS
+}
+
+/* _task_new($class, name => value, ...) makes a task, or with an
+ * undefined class an unblessed record such as a collection's observer. */
+static XS(S_tc_xs_task_new)
+{
+    dXSARGS;
+    HV *hv, *stash = NULL;
+    tc_data *data;
+    SV *reference;
+    I32 index;
+    if (items < 1 || !(items & 1))
+        croak_xs_usage(cv, "class, name => value, ...");
+    /* Callers pass the invocant of a class method. Check it as bless
+     * would, before anything is built. */
+    if (SvOK(ST(0))) {
+        SvGETMAGIC(ST(0));
+        if (SvROK(ST(0)) && !SvAMAGIC(ST(0)))
+            PERL_THROW_ERROR_OBJECT_BLESS_INVALID_CLASS_NAME_REFERENCE();
+        stash = gv_stashsv(ST(0), GV_ADD);
+        if (SvROK(ST(0)) && !SvAMAGIC(ST(0)))
+            PERL_THROW_ERROR_OBJECT_BLESS_INVALID_CLASS_NAME_REFERENCE();
+    }
+    hv = newHV();
+    reference = sv_2mortal(newRV_noinc(MUTABLE_SV(hv)));
+    data = S_tc_data_attach(aTHX_ hv);
+    for (index = 1; index < items; index += 2)
+        S_tc_init_field(aTHX_ hv, data, ST(index), ST(index + 1));
+    if (stash)
+        sv_bless(reference, stash);
+    ST(0) = reference;
+    XSRETURN(1);
+}
+
+/* _new_step($step, $operation) makes and registers a step task, as
+ * _step_task does. */
+static XS(S_tc_xs_new_step)
+{
+    dXSARGS;
+    tc_data *data;
+    SV *reference;
+    if (items != 2)
+        croak_xs_usage(cv, "step, operation");
+    TC_HOLD_SIGNALS;
+    reference = S_tc_task_create(aTHX_ &data);
+    TD_GET(data, waiters) = newRV_noinc(MUTABLE_SV(newAV()));
+    TD_GET(data, step) = newSVsv(ST(0));
+    TD_GET(data, op) = newSVsv(ST(1));
+    S_tc_register(aTHX_ reference);
+    LEAVE;
+    ST(0) = reference;
+    XSRETURN(1);
+}
+
+static void
+S_tc_boot_field(pTHX_ const char *action, const char *field, XSUBADDR_t xsub,
+                const char *prototype, I32 index)
+{
+    SV * const name = sv_2mortal(Perl_newSVpvf(aTHX_ "XPerl::Task::_%s_%s",
+                                               action, field));
+    CV * const cv = newXS_flags(SvPV_nolen(name), xsub, __FILE__, prototype, 0);
+    CvXSUBANY(cv).any_i32 = index;
+}
+
+/* Installs the field accessors. XPerl::Task calls this as it loads, so
+ * programs that never use tasks do not pay for them. */
+static XS(S_tc_xs_boot_fields)
+{
+    dXSARGS;
+    I32 index;
+    if (items)
+        croak_xs_usage(cv, "");
+    for (index = 0; index < TCS_COUNT; ++index) {
+        S_tc_boot_field(aTHX_ "get", tc_slot_names[index], S_tc_xs_slot_get, "$", index);
+        S_tc_boot_field(aTHX_ "set", tc_slot_names[index], S_tc_xs_slot_set, "$$", index);
+        S_tc_boot_field(aTHX_ "has", tc_slot_names[index], S_tc_xs_slot_has, "$", index);
+        S_tc_boot_field(aTHX_ "delete", tc_slot_names[index], S_tc_xs_slot_delete, "$", index);
+    }
+#define TC_BOOT_INT(name) \
+    S_tc_boot_field(aTHX_ "get", #name, S_tc_xs_int_get, "$", TCI_##name); \
+    S_tc_boot_field(aTHX_ "set", #name, S_tc_xs_int_set, "$$", TCI_##name);
+    TC_INT_LIST(TC_BOOT_INT)
+#undef TC_BOOT_INT
+#define TC_BOOT_FLAG(name, bit) \
+    S_tc_boot_field(aTHX_ "get", #name, S_tc_xs_flag_get, "$", bit); \
+    S_tc_boot_field(aTHX_ "set", #name, S_tc_xs_flag_set, "$$", bit);
+    TC_FLAG_LIST(TC_BOOT_FLAG)
+#undef TC_BOOT_FLAG
+    newXS_flags("XPerl::Task::_task_new", S_tc_xs_task_new, __FILE__, "$@", 0);
+    newXS_flags("XPerl::Task::_new_step", S_tc_xs_new_step, __FILE__, "$$", 0);
+    XSRETURN_EMPTY;
+}
+
 static void
 S_tc_boot(pTHX)
 {
+    newXS_flags("XPerl::Task::_boot_fields", S_tc_xs_boot_fields, __FILE__, "", 0);
 #ifdef TC_NATIVE_CLOCK
     newXS_flags("XPerl::Task::_now", S_tc_xs_now, __FILE__, "", 0);
 #endif

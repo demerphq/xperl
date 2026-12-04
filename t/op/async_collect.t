@@ -172,6 +172,22 @@ for my $invalid (undef, 7, [], bless({}, 'NotATask')) {
         'invalid collection input uses the normal task diagnostic');
 }
 
+# The scheduler keeps a task's fields in a structure it attaches when it
+# makes the task. A hash blessed into the class by hand has none.
+{
+    my $forged = bless {state => 2, value => 1}, 'XPerl::Task';
+    my $caught;
+    try { XPerl::Task->all($one, $forged) }
+    catch ($cause, $exception) { $caught = $exception }
+    ok($caught && $caught->has_diagnostic('ERROR_ASYNC_TASK_REQUIRED'),
+        'a hand-blessed hash is not a collection input');
+    undef $caught;
+    try { XPerl::Task::_get_state($forged) }
+    catch ($cause, $exception) { $caught = $exception }
+    ok($caught && $caught->has_diagnostic('ERROR_ASYNC_TASK_RECORD'),
+        'field access on a hand-blessed hash reports a missing task record');
+}
+
 {
     my $group;
     my $input = (async sub () { return await $group })->();
@@ -277,7 +293,7 @@ for my $seed (17, 83, 211) {
             my $group = XPerl::Task->all($source);
             cede;
             $group->cancel;
-            my $slots = scalar @{$source->{waiters}};
+            my $slots = scalar @{XPerl::Task::_get_waiters($source)};
             $maximum = $slots if $slots > $maximum;
         }
         ok(!$source->completed && !$source->failed,
@@ -329,7 +345,7 @@ for my $seed (17, 83, 211) {
     }
     is(refaddr($caught), refaddr($failure),
         'interrupted enrollment is durable even if its observer catches it');
-    ok($group->failed && !exists $group->{collection},
+    ok($group->failed && !XPerl::Task::_has_collection($group),
         'run teardown retires the interrupted collection and its inputs');
     is(run($input), 'not started', 'unadmitted input remains independently usable');
 }
@@ -350,7 +366,7 @@ for my $seed (17, 83, 211) {
     }
     ok($group->failed, 'cancellation before input admission is terminal');
     is($started, 0, 'an input is not admitted after collection cancellation');
-    is(scalar @{$input->{waiters}}, 0, 'cancelled admission leaves no stale subscription');
+    is(scalar @{XPerl::Task::_get_waiters($input)}, 0, 'cancelled admission leaves no stale subscription');
 }
 
 {
@@ -375,7 +391,7 @@ for my $seed (17, 83, 211) {
         catch ($cause, $exception) { $caught = $exception }
     }
     is(refaddr($caught), refaddr($failure), 'shutdown preserves an interrupted cancellation error');
-    ok($group->failed && !exists $group->{collection},
+    ok($group->failed && !XPerl::Task::_has_collection($group),
         'interrupted shutdown leaves an escaped collection terminal');
     try { run($group) } catch ($cause, $exception) { }
     ok($group->failed, 'a later run cannot reactivate a retired collection');
@@ -401,7 +417,7 @@ for my $delayed (0, 1) {
         try {
             run((async sub () {
                 $group = XPerl::Task->all($source, XPerl::Task->delay(1000));
-                $data_id = refaddr($group->{collection});
+                $data_id = refaddr(XPerl::Task::_get_collection($group));
                 if ($delayed) { cede; $producer->reject($failure) }
                 try { await $group } catch ($cause, $exception) { }
                 return 'caught collection failure';
@@ -411,9 +427,9 @@ for my $delayed (0, 1) {
     }
     is(refaddr($caught), refaddr($cleanup),
         "postpublication retirement failure is durable (delayed=$delayed)");
-    ok($group->failed && !exists $group->{collection},
+    ok($group->failed && !XPerl::Task::_has_collection($group),
         "retirement failure preserves terminal publication (delayed=$delayed)");
-    is(refaddr($group->{error}), refaddr($failure),
+    is(refaddr(XPerl::Task::_get_error($group)), refaddr($failure),
         "retirement failure does not replace the collection outcome (delayed=$delayed)");
 }
 

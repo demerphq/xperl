@@ -5,6 +5,13 @@
 #ifndef PERL_XPERL_TASK_PUBLISH_H
 #define PERL_XPERL_TASK_PUBLISH_H
 
+#include "xperl_task_data.h"
+
+/* Extensions find a task's structure through the exported accessor. */
+#ifndef TASK_DATA_FIND
+#  define TASK_DATA_FIND(hv) Perl_task_data(aTHX_ (hv))
+#endif
+
 /* FieldHash identity metadata, weak-reference bookkeeping and extension
  * data without access callbacks, such as the identity facts the async I/O
  * worker keeps on a handle, do not change access. Tied variables and other
@@ -60,16 +67,40 @@ S_task_new_identity(pTHX_ UV value)
     return number;
 }
 
+/* The plain hash a value refers to, or NULL. */
+static HV *
+S_task_plain_ref_map(pTHX_ SV *value)
+{
+    PERL_UNUSED_CONTEXT;
+    if (!value || SvMAGICAL(value) || !SvROK(value)
+        || SvTYPE(SvRV(value)) != SVt_PVHV || SvMAGICAL(SvRV(value))
+        || SvREADONLY(SvRV(value)))
+        return NULL;
+    return MUTABLE_HV(SvRV(value));
+}
+
 static HV *
 S_task_plain_map(pTHX_ HV *container, const char *name, I32 length)
 {
-    SV **slot = hv_fetch(container, name, length, 0);
-    if (!slot || SvMAGICAL(*slot) || !SvROK(*slot)
-        || SvTYPE(SvRV(*slot)) != SVt_PVHV || SvMAGICAL(SvRV(*slot))
-        || SvREADONLY(SvRV(*slot)))
-        return NULL;
-    return MUTABLE_HV(SvRV(*slot));
+    SV ** const slot = hv_fetch(container, name, length, 0);
+    return S_task_plain_ref_map(aTHX_ slot ? *slot : NULL);
 }
+
+/* Holds a task field's value until the next FREETMPS, so clearing the
+ * field during a commit cannot free it. */
+static void
+S_task_hold_field(pTHX_ SV *value)
+{
+    if (value)
+        sv_2mortal(SvREFCNT_inc_simple_NN(value));
+}
+
+/* Clears a field whose value S_task_hold_field holds. */
+#define TASK_CLEAR_HELD_FIELD(data, name) \
+    STMT_START { \
+        SvREFCNT_dec(TD_GET(data, name)); \
+        TD_GET(data, name) = NULL; \
+    } STMT_END
 
 static void
 S_task_clear_resolver(pTHX_ HV *owner)
@@ -109,8 +140,9 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
 {
     HV *fields, *scheduler = NULL, *registry = NULL;
     HV *interests = NULL, *timers = NULL;
+    tc_data *data;
     AV *ready = NULL;
-    SV **slot, *state, *payload, *old_payload, *notice = NULL;
+    SV **slot, *payload, *old_payload, *notice = NULL;
     SV *epoch = NULL, *key;
     bool registered;
     STRLEN key_length;
@@ -125,23 +157,17 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
             && !S_task_identity_magic_only(aTHX_ SvRV(task))))
         croak_xs_usage(cv, usage);
     fields = MUTABLE_HV(SvRV(task));
-    slot = hv_fetchs(fields, "state", 0);
-    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot)
-        || SvROK(*slot) || SvOOK(*slot))
+    data = TASK_DATA_FIND(fields);
+    if (!data)
         croak_xs_usage(cv, usage);
-    state = *slot;
-    if (SvIV(state) >= 2) {
+    if (data->state >= 2) {
         S_task_clear_resolver(aTHX_ owner);
         return FALSE;
     }
 
+    /* Copying the input can run its magic, which can settle the task. */
     payload = sv_mortalcopy(input);
-    slot = hv_fetchs(fields, "state", 0);
-    if (!slot || SvMAGICAL(*slot) || !SvIOK(*slot) || SvREADONLY(*slot)
-        || SvROK(*slot) || SvOOK(*slot))
-        croak_xs_usage(cv, usage);
-    state = *slot;
-    if (SvIV(state) >= 2) {
+    if (data->state >= 2) {
         S_task_clear_resolver(aTHX_ owner);
         return FALSE;
     }
@@ -173,8 +199,8 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
             croak_xs_usage(cv, usage);
         epoch = *slot;
     }
-    slot = hv_fetchs(fields, "waiters", 0);
-    if (scheduler && slot && SvROK(*slot) && SvTYPE(SvRV(*slot)) == SVt_PVAV
+    slot = &TD_GET(data, waiters);
+    if (scheduler && *slot && SvROK(*slot) && SvTYPE(SvRV(*slot)) == SVt_PVAV
         && AvFILLp(MUTABLE_AV(SvRV(*slot))) >= 0) {
         AV *record;
         slot = hv_fetchs(scheduler, "ready", 0);
@@ -198,11 +224,8 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
         S_task_prepare_deletes(aTHX_ owner, 2);
     if (registry)
         S_task_prepare_deletes(aTHX_ registry, 1);
-    if (retire_collection) {
-        if (SvREADONLY(fields))
-            croak_xs_usage(cv, usage);
-        S_task_prepare_deletes(aTHX_ fields, 1);
-    }
+    if (retire_collection && SvREADONLY(fields))
+        croak_xs_usage(cv, usage);
     if (publication) {
         if (SvREADONLY(fields))
             croak_xs_usage(cv, usage);
@@ -219,15 +242,15 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
             croak_xs_usage(cv, usage);
         S_task_prepare_deletes(aTHX_ interests, 1);
         S_task_prepare_deletes(aTHX_ timers, 1);
-        S_task_prepare_deletes(aTHX_ fields, 2);
     }
-    slot = outcome == 2 ? hv_fetchs(fields, "value", 1)
-                        : hv_fetchs(fields, "error", 1);
+    slot = outcome == 2 ? &TD_GET(data, value) : &TD_GET(data, error);
+    if (!*slot)
+        *slot = newSV(0);
     old_payload = *slot;
     if (SvMAGICAL(old_payload))
         croak_xs_usage(cv, usage);
     /* Input magic may have settled the task while its value was fetched. */
-    if (SvIV(state) >= 2) {
+    if (data->state >= 2) {
         S_task_clear_resolver(aTHX_ owner);
         return FALSE;
     }
@@ -244,13 +267,13 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
         if (!entry || !SvROK(*entry) || SvRV(*entry) != SvRV(io->backend))
             croak_xs_usage(cv, usage);
         SV **interest = hv_fetch(interests, token_bytes, token_length, 0);
-        entry = hv_fetchs(fields, "token", 0);
+        SV * const token = TD_GET(data, token);
+        SV * const request = TD_GET(data, request);
         if (!interest || !SvROK(*interest) || SvRV(*interest) != (SV *)fields
-            || !entry || SvMAGICAL(*entry) || !SvIOK(*entry)
-            || SvUV(*entry) != SvUV(io->token))
+            || !token || SvMAGICAL(token) || !SvIOK(token)
+            || SvUV(token) != SvUV(io->token))
             croak_xs_usage(cv, usage);
-        entry = hv_fetchs(fields, "request", 0);
-        if (!entry || !SvROK(*entry) || SvTYPE(SvRV(*entry)) != SVt_PVAV)
+        if (!request || !SvROK(request) || SvTYPE(SvRV(request)) != SVt_PVAV)
             croak_xs_usage(cv, usage);
         if (!io->validate(aTHX_ io->data, payload, outcome == 2))
             croak_xs_usage(cv, usage);
@@ -270,20 +293,19 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
         S_task_hold_delete_value(aTHX_ owner, STR_WITH_LEN("abandonment"));
     }
     if (retire_collection)
-        S_task_hold_delete_value(aTHX_ fields, STR_WITH_LEN("collection"));
+        S_task_hold_field(aTHX_ TD_GET(data, collection));
     if (io) {
         S_task_hold_delete_value(aTHX_ interests, token_bytes, token_length);
         S_task_hold_delete_value(aTHX_ timers, key_bytes, key_length);
-        S_task_hold_delete_value(aTHX_ fields, STR_WITH_LEN("token"));
+        S_task_hold_field(aTHX_ TD_GET(data, token));
         /* The request may hold the last stream owner. */
-        S_task_hold_delete_value(aTHX_ fields, STR_WITH_LEN("request"));
+        S_task_hold_field(aTHX_ TD_GET(data, request));
     }
 
     /* Generic setters can apply ambient taint or call annotation hooks.
      * These prevalidated integer slots are bookkeeping, not input values. */
     *slot = SvREFCNT_inc(payload);
-    (void)SvIOK_only(state);
-    SvIV_set(state, outcome);
+    data->state = outcome;
     if (ready) {
         av_push(ready, SvREFCNT_inc(notice));
     }
@@ -297,8 +319,8 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
         io->commit(aTHX_ io->data, outcome == 2);
         (void)hv_delete(interests, token_bytes, token_length, G_DISCARD);
         (void)hv_delete(timers, key_bytes, key_length, G_DISCARD);
-        (void)hv_deletes(fields, "token", G_DISCARD);
-        (void)hv_deletes(fields, "request", G_DISCARD);
+        TASK_CLEAR_HELD_FIELD(data, token);
+        TASK_CLEAR_HELD_FIELD(data, request);
     }
     if (publication)
         publication->commit(aTHX_ publication->data, outcome == 2);
@@ -308,7 +330,7 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
      * interrupts its caller immediately after publication. The held old
      * state defers any destructors until this commit is complete. */
     if (retire_collection)
-        (void)hv_deletes(fields, "collection", G_DISCARD);
+        TASK_CLEAR_HELD_FIELD(data, collection);
     S_task_clear_resolver(aTHX_ owner);
     SvREFCNT_dec(old_payload);
     return TRUE;
