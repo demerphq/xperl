@@ -482,7 +482,13 @@ worker_call(pTHX_ worker_gv_index name, SV *a, SV *b, SV *c, SV *d)
     if (c) XPUSHs(c);
     if (d) XPUSHs(d);
     PUTBACK;
-    if (cv && CvISXSUB(cv)) {
+    /* As in the task driver's direct calls, a reference-counted stack
+     * needs pp_entersub's wrapping unless it is already uncounted. */
+    if (cv && CvISXSUB(cv)
+#ifdef PERL_RC_STACK
+        && !rpp_stack_is_rc()
+#endif
+        ) {
         OP * const caller_op = PL_op;
         OP scalar_op;
         Zero(&scalar_op, 1, OP);
