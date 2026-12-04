@@ -78,7 +78,7 @@ my %feature_kw = (
     method    => 'class',
     ADJUST    => 'class',
     __CLASS__ => 'class',
-    implements => 'class',
+    does => 'class',
     any       => 'keyword_any',
     all       => 'keyword_all',
     yield               => 'generator',
@@ -303,7 +303,7 @@ __END__
 -int
 -ioctl
 -isa
--implements
+-does
 +gen
 +yield
 -join

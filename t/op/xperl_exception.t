@@ -6879,7 +6879,7 @@ is_diagnostic_text(
     }
 
     class XPerlExceptionRequiredParameterRoleConsumer
-      : implements(XPerlExceptionRequiredParameterRole) { }
+      : does(XPerlExceptionRequiredParameterRole) { }
 
     class XPerlExceptionUnknownParametersClass { }
 }

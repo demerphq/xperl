@@ -86,7 +86,7 @@ role InheritedRole {
     method role_value { $role_value }
     method role_secret { $role_secret }
 }
-class InheritedRoleParent :implements(InheritedRole) { field $prefix = 1 }
+class InheritedRoleParent :does(InheritedRole) { field $prefix = 1 }
 class InheritedRoleChild :isa(InheritedRoleParent) {
     field $role_value :inherited;
     method increment_role { ++$role_value }

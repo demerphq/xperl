@@ -115,9 +115,9 @@ role AsyncRole {
         return $count;
     }
 }
-role AsyncMiddle :implements(AsyncRole) {}
-class AsyncRoleLeft :implements(AsyncMiddle) {}
-class AsyncRoleRight :isa(AsyncBase) :implements(AsyncMiddle) {}
+role AsyncMiddle :does(AsyncRole) {}
+class AsyncRoleLeft :does(AsyncMiddle) {}
+class AsyncRoleRight :isa(AsyncBase) :does(AsyncMiddle) {}
 async sub role_pair() {
     my $left = AsyncRoleLeft->new(count => 11)->count;
     my $right = AsyncRoleRight->new(count => 22)->count;

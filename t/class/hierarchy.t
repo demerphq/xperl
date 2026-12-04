@@ -97,15 +97,15 @@ role UnionOtherRole {
     method identity { $self }
 }
 class UnionRolePrefix { field $prefix = 10; method prefix { $prefix } }
-class UnionRoleLeft :isa(UnionRolePrefix) :implements(UnionSharedRole) {
+class UnionRoleLeft :isa(UnionRolePrefix) :does(UnionSharedRole) {
     field $left = 11;
     method left { $left }
 }
-class UnionRoleRight :implements(UnionPaddingRole, UnionOtherRole) {
+class UnionRoleRight :does(UnionPaddingRole, UnionOtherRole) {
     field $right = 12;
     method right { $right }
 }
-class UnionRoleAbsent :isa(UnionRolePrefix) :implements(UnionSharedRole) { }
+class UnionRoleAbsent :isa(UnionRolePrefix) :does(UnionSharedRole) { }
 {
     package UnionRoleLegacy;
     our @ISA = ('UnionRoleLeft', 'UnionRoleRight');

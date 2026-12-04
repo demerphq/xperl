@@ -405,13 +405,13 @@ role DeparseMultiRole {
     multi method answer($value if $value < 10) { $base + $value }
     multi method answer($value) { $value }
 }
-class DeparseRoleUser :implements(DeparseMultiRole) { field $prefix = 100 }
+class DeparseRoleUser :does(DeparseMultiRole) { field $prefix = 100 }
 
 for my $case (
     ['DeparseMultiMethod', 'class DeparseMultiMethod { field $base = 40;',
      '}', 'DeparseMultiMethod'],
     ['DeparseRoleUser', 'role DeparseMultiRole { field $base = 40;',
-     '} class DeparseRoleUser :implements(DeparseMultiRole) { field $prefix = 100 }',
+     '} class DeparseRoleUser :does(DeparseMultiRole) { field $prefix = 100 }',
      'DeparseRoleUser'],
 ) {
     my ($provider, $opening, $closing, $consumer) = @$case;
@@ -445,8 +445,8 @@ role NativeMultiRole {
     multi method answer($x if $x < 10) { $base + $x }
     multi method answer($x) { $x }
 }
-class NativeMultiUserA :implements(NativeMultiRole) { field $prefix = 1 }
-class NativeMultiUserB :implements(NativeMultiRole) { field $prefix = 2 }
+class NativeMultiUserA :does(NativeMultiRole) { field $prefix = 1 }
+class NativeMultiUserB :does(NativeMultiRole) { field $prefix = 2 }
 SOURCE
 my $method_file = tempfile();
 open my $method_fh, '>', $method_file or die "$method_file: $!";

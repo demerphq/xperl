@@ -58,17 +58,17 @@ role ObjectHashBaseRole {
     field $shared :reader :param;
 }
 
-role ObjectHashLeftRole :implements(ObjectHashBaseRole) {
+role ObjectHashLeftRole :does(ObjectHashBaseRole) {
     field $left :reader :param;
 }
 
-role ObjectHashRightRole :implements(ObjectHashBaseRole) {
+role ObjectHashRightRole :does(ObjectHashBaseRole) {
     field $right :reader :param;
 }
 
 class ObjectHashRoleConsumer
-        :implements(ObjectHashLeftRole)
-        :implements(ObjectHashRightRole) {
+        :does(ObjectHashLeftRole)
+        :does(ObjectHashRightRole) {
     field $own :reader :param;
 }
 
@@ -192,7 +192,7 @@ role ObjectHashAggregateRole {
     field @role_array;
     field %role_hash;
 }
-class ObjectHashAggregateParent :implements(ObjectHashAggregateRole) { }
+class ObjectHashAggregateParent :does(ObjectHashAggregateRole) { }
 class ObjectHashAggregateChild :isa(ObjectHashAggregateParent) {
     field @role_array :inherited;
     field %role_hash :inherited;
@@ -304,8 +304,8 @@ role BucketRole {
     method factory_role { sub { method { $role } } }
 }
 class BucketPrefix { field $prefix = 7 }
-class BucketRoleLeft :isa(BucketPrefix) :implements(BucketRole) { }
-class BucketRoleRight :implements(BucketRole) { }
+class BucketRoleLeft :isa(BucketPrefix) :does(BucketRole) { }
+class BucketRoleRight :does(BucketRole) { }
 {
     package BucketLegacy;
     our @ISA = ('BucketRoleLeft', 'BucketRoleRight');

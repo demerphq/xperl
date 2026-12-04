@@ -2786,7 +2786,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "8b1abe5d372c2d7d863fc3b0ce689b49b5b086744ce590602e75e84213134b33",
             "reviewed" : false,
             "workflow" : "translate"
@@ -10763,7 +10763,7 @@
             "reviewed" : false,
             "workflow" : "repair"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "47af946ef212dfcc07d625ddcbd314213fd580cc01d46bebeb47d9c387185192",
             "reviewed" : false,
             "workflow" : "repair"
@@ -19619,7 +19619,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "d7ebfff4ede5c6fb4885a39070dea8d87bd96f9853624eb83f04c2e77644ad7e",
             "reviewed" : false,
             "workflow" : "translate"
@@ -27596,7 +27596,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "dbd89a4122d74ba056d0c74436bb95adc15a1b2c140190131c5f264edafbe111",
             "reviewed" : false,
             "workflow" : "translate"
@@ -36115,7 +36115,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "0c895f4bbad58f3461a53113b6ddf20515c1f4f0375bf8af29567f08a0aeb8b7",
             "reviewed" : false,
             "workflow" : "translate"
@@ -44092,7 +44092,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "ea10b417176b9189cb3213b193dd14f7fa9d587c79b01cdbaf980bbcc506ada0",
             "reviewed" : false,
             "workflow" : "translate"
@@ -54080,7 +54080,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "7dd336ceda98e5ac7cef19ccd7e020e4840021983af0e3e861b80e870500e2cb",
             "reviewed" : false,
             "workflow" : "translate"
@@ -63589,7 +63589,7 @@
             "reviewed" : false,
             "workflow" : "repair"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "4ace50dc0efee70999e4624da24f08d4de2a5354c4ff792532e7e9ea5bc5efe1",
             "reviewed" : false,
             "workflow" : "repair"
@@ -71566,7 +71566,7 @@
             "reviewed" : false,
             "workflow" : "repair"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "8f6859b83b9ddd752d7a2e2a5a042f52ce8dc8d67223591438f64099e4636eb4",
             "reviewed" : false,
             "workflow" : "repair"
@@ -79543,7 +79543,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "0f26707c87b190888672ddf391b009a727654437a36760ac3c50b9a9d97dac41",
             "reviewed" : false,
             "workflow" : "translate"
@@ -87530,7 +87530,7 @@
             "reviewed" : false,
             "workflow" : "translate"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "2b98409f6926bc8c7ab93064a5b4784b5066b0e4b2676b5752b34c88bbaa575f",
             "reviewed" : false,
             "workflow" : "translate"
@@ -95507,7 +95507,7 @@
             "reviewed" : false,
             "workflow" : "repair"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "fdef19564858dc51acd1c5301c35c6b510ffbfc6841ad66b48cf7f32798e6b63",
             "reviewed" : false,
             "workflow" : "repair"
@@ -103484,7 +103484,7 @@
             "reviewed" : false,
             "workflow" : "repair"
          },
-         "ERROR_OBJECT_COMPOSITION_IMPLEMENTS_ATTRIBUTE_TRAILING_TEXT" : {
+         "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT" : {
             "fingerprint" : "b4e87aed005e16b06539aa2306915eae61ca4a57d80172e0574561ebc6809cdc",
             "reviewed" : false,
             "workflow" : "repair"
@@ -109015,7 +109015,7 @@
             "fingerprint" : "2c4fea9e60fd63a6f9f07a9d07a6be16bcfac821dafe1415705e4dbf969119f3",
             "workflow" : "review"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "c76002de668a2911df3b146db289d305425f74fff6ad499c7f24e2073dae8363",
             "workflow" : "review"
          },
@@ -109849,7 +109849,7 @@
             "fingerprint" : "e501bf7b2d0773dbf64fe413d5ae55acbc73350ea9009ae2281ece12e303ed1a",
             "workflow" : "repair"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "b138aadbb421c85e0242cec1cc425ac798e3da6214faed09f88cf6a520af2f48",
             "workflow" : "repair"
          },
@@ -110683,7 +110683,7 @@
             "fingerprint" : "f529b5f26f8778ff196d89128b2e4500d6a7764e0e08eeeef40b5f1954966fd2",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "b0fcb3a3ac22cd5fe784b50a5733ee692f1d90aa08316fe08a8ec8fa25404808",
             "workflow" : "translate"
          },
@@ -111517,7 +111517,7 @@
             "fingerprint" : "a0cc850c8bfe2704911dcb8a85765d8a6a4f98c1bc54a0998edf9aed3f22267f",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "0f61d09f2e3e475feb1193f5f7260fd9c5c0619b0bd178ea74510ea93005d1e0",
             "workflow" : "translate"
          },
@@ -112351,7 +112351,7 @@
             "fingerprint" : "2150b5572e1aeb3241adc7d1cb89234640dc71ede74fd7ef276e0896583fecf0",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "3331e0a34f6c0b34ef8cb2f38fd8004d9601083c95045e6f9fadfac9f41c30f1",
             "workflow" : "translate"
          },
@@ -113185,7 +113185,7 @@
             "fingerprint" : "faba56ec9ede710a297eee0fc15e1e4f41bfa6b96ec6d8cfcf84907497108564",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "f591dee7103d06a93affc8e94301f06528a95c00fd004678fb061ffd313e3a95",
             "workflow" : "translate"
          },
@@ -114019,7 +114019,7 @@
             "fingerprint" : "2e5c419edbfd3011931437b091b1ad641f17d501122bca9087d72690237b4dbf",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "debc9fc195900d3165b423a4ef960801bb39087cd476a3106bb9243bbd1d065e",
             "workflow" : "translate"
          },
@@ -114853,7 +114853,7 @@
             "fingerprint" : "381e477face75bc6ca6623d3e14fd17e07a1e61b10cd8f0ede0b177d09978904",
             "workflow" : "repair"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "680df6ebc9ca4865d12a88f3d43857be35281edd8a5af69a9e6e1f2bb06cf39a",
             "workflow" : "repair"
          },
@@ -115687,7 +115687,7 @@
             "fingerprint" : "f7b635036a36644d9fed6a085a185715610de0d6ba58fbac4254c33fef36a1c0",
             "workflow" : "repair"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "ddd85cd62f630f0f510e0ca0e8019d1b9dfdb79635f59e28c101c9dadf6c7729",
             "workflow" : "repair"
          },
@@ -116521,7 +116521,7 @@
             "fingerprint" : "f3002808fb50f3f08c21704903755b0995f11367279168e6cd27dfa595156ad3",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "6ac89f25d0a2b1de39ed3a77565893b11f67b124d254ed297d4d5a21a3ae7b6e",
             "workflow" : "translate"
          },
@@ -117355,7 +117355,7 @@
             "fingerprint" : "f057a8b2dacc1203250bbbbe3b9053178eb2ad435adc6d3e7ee5632e18834ace",
             "workflow" : "translate"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "4cd4aaaa72072659fa5345af887894f3af1230aee5295bb50ae61c699eb136b4",
             "workflow" : "translate"
          },
@@ -118189,7 +118189,7 @@
             "fingerprint" : "7ba028759794bbf9469056cfe97d141ba17b9f675550f14e16c6ba196116c90a",
             "workflow" : "repair"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "585818fcc4b3a2fbef18fc3f7a0af163cf3fc9a1474ac019d68b0dbf3fb9caff",
             "workflow" : "repair"
          },
@@ -119023,7 +119023,7 @@
             "fingerprint" : "a9202ab37b0dda8cc18645618fad34c43941f226b6d8fa66a71b88d5251d31bb",
             "workflow" : "repair"
          },
-         "implements" : {
+         "does" : {
             "fingerprint" : "122522d64476cd34ee3f88610c22decdf46765031b9ccc5926aeb2400997fb91",
             "workflow" : "repair"
          },

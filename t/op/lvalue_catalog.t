@@ -319,8 +319,8 @@ $cases = [
     "addition (+)"
   ],
   [
-    "implements",
-    "use experimental q[class]; role LvalueRoleProbe {} sub { my \$a; (\$a implements LvalueRoleProbe) += 1 }",
+    "does",
+    "use experimental q[class]; role LvalueRoleProbe {} sub { my \$a; (\$a does LvalueRoleProbe) += 1 }",
     "role composition test",
     "addition (+)"
   ],

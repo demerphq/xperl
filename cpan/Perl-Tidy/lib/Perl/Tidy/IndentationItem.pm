@@ -10,7 +10,7 @@ package Perl::Tidy::IndentationItem;
 use strict;
 use warnings;
 
-our $VERSION = '20260826.06';
+our $VERSION = '20260826.07';
 
 BEGIN {
 

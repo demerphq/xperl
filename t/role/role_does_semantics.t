@@ -17,7 +17,7 @@ no warnings 'experimental::class';
         method greet { "hello" }
     }
 
-    class Greeter :implements(Greetable) {
+    class Greeter :does(Greetable) {
         field $name :param;
         method name { $name }
     }
@@ -45,7 +45,7 @@ no warnings 'experimental::class';
         method tag { "tagged" }
     }
 
-    class Tagged :implements(Taggable) {
+    class Tagged :does(Taggable) {
         field $x :param;
     }
 
@@ -60,11 +60,11 @@ no warnings 'experimental::class';
         method inner { "inner" }
     }
 
-    role Outer :implements(Inner) {
+    role Outer :does(Inner) {
         method outer { "outer" }
     }
 
-    class MyClass :implements(Outer) {
+    class MyClass :does(Outer) {
         field $x :param;
     }
 
@@ -86,7 +86,7 @@ no warnings 'experimental::class';
         method describe { $description }
     }
 
-    class Base :implements(Describable) {
+    class Base :does(Describable) {
         field $id :param;
         method id { $id }
     }
@@ -117,7 +117,7 @@ no warnings 'experimental::class';
         method r2 { "r2" }
     }
 
-    class Multi :implements(R1) :implements(R2) {
+    class Multi :does(R1) :does(R2) {
         field $x :param;
     }
 
@@ -142,7 +142,7 @@ no warnings 'experimental::class';
         field $age :param :reader;
     }
 
-    class Person :implements(HasName) :implements(HasAge) {
+    class Person :does(HasName) :does(HasAge) {
         field $email :param :reader;
     }
 
@@ -166,7 +166,7 @@ no warnings 'experimental::class';
         }
     }
 
-    class AdjustConsumer :implements(WithAdjust) {
+    class AdjustConsumer :does(WithAdjust) {
         field $y :param;
     }
 
@@ -186,7 +186,7 @@ no warnings 'experimental::class';
         method composed { "composed" }
     }
 
-    class OnlyComposed :implements(Composed) {
+    class OnlyComposed :does(Composed) {
         field $x :param;
     }
 
@@ -196,21 +196,21 @@ no warnings 'experimental::class';
     ok(!$obj->DOES('Unrelated'), 'does NOT DOES an unrelated role');
 }
 
-# Deep transitive chain: A :implements B :implements C :implements D
+# Deep transitive chain: A :does B :does C :does D
 {
     role D {
         method d { "d" }
     }
 
-    role C :implements(D) {
+    role C :does(D) {
         method c { "c" }
     }
 
-    role B :implements(C) {
+    role B :does(C) {
         method b { "b" }
     }
 
-    class A :implements(B) {
+    class A :does(B) {
         field $x :param;
     }
 
@@ -235,7 +235,7 @@ no warnings 'experimental::class';
         field $id :param :reader;
     }
 
-    class SubObj :isa(BaseObj) :implements(Serializable) {
+    class SubObj :isa(BaseObj) :does(Serializable) {
         field $name :param :reader;
     }
 

@@ -5425,7 +5425,7 @@ EOM
         }
 
         elsif ( !$use_feature{'noxperl'}
-            && $tok_kw eq 'implements'
+            && $tok_kw eq 'does'
             && $expecting == OPERATOR )
         {
             $type = 'k';
