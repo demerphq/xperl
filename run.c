@@ -4798,6 +4798,15 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
             PL_op = PL_restartop;
             PL_restartop = NULL;
             PL_restartjmpenv = NULL;
+#ifdef PERL_RC_STACK
+            /* An exception thrown through an XSUB leaves the split that
+             * runops_wrap restores for it as it rethrows. Every frame
+             * above this restart is gone, so the split is stale.
+             * docatch() clears it the same way. */
+            assert(PL_curstackinfo->si_stack_nonrc_base
+                   <= PL_stack_sp - PL_stack_base + 1);
+            PL_curstackinfo->si_stack_nonrc_base = 0;
+#endif
             goto run_execution;
         }
         generator->state = PERL_GENERATOR_FAILED;
