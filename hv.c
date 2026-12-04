@@ -537,9 +537,58 @@ STATIC_ASSERT_DECL(
     (G_DISCARD & HV_FETCH_EMPTY_HE) == 0
 );
 
+/* The general path below handles every access to every kind of hash, and
+ * its size makes even its entry and exit expensive. A plain fetch with a
+ * shared key from a hash without magic needs none of it: the key carries
+ * its hash, and the lookup compares the shared key by address first.
+ * hv_common only dispatches between the two, and both stay out of line,
+ * so hv_common needs no frame and each call is a tail call. */
+#if defined(__GNUC__) || defined(__clang__)
+#  define HV_COMMON_OUT_OF_LINE __attribute__((noinline))
+#else
+#  define HV_COMMON_OUT_OF_LINE
+#endif
+
+static HV_COMMON_OUT_OF_LINE void *
+S_hv_common_general(pTHX_ HV *hv, SV *keysv, const char *key, STRLEN klen,
+                    int flags, int action, SV *val, U32 hash);
+
+/* A plain fetch with a canonical shared key from a hash with storage and
+ * no magic. It takes the general path's arguments so it can hand over
+ * without rearranging them. */
+static HV_COMMON_OUT_OF_LINE void *
+S_hv_fetch_shared(pTHX_ HV *hv, SV *keysv, const char *key, STRLEN klen,
+                  int flags, int action, SV *val, U32 hash)
+{
+    HEK * const shared = SvSHARED_HEK_FROM_PV(SvPVX_const(keysv));
+    HE * const entry = S_hv_index_find(aTHX_ hv, HEK_HASH(shared),
+        SvPVX_const(keysv), SvCUR(keysv),
+        HVhek_KEYCANONICAL | (HEK_FLAGS(shared) & (HVhek_UTF8 | HVhek_WASUTF8)),
+        HvSHAREKEYS(hv) ? shared : NULL, NULL);
+    if (entry && HeVAL(entry) != &PL_sv_placeholder)
+        return action & HV_FETCH_JUST_SV ? (void *)&HeVAL(entry) : (void *)entry;
+
+    /* A restricted hash reports a disallowed key, which the general path
+     * does. Otherwise a missing key is simply not found. */
+    if (SvREADONLY(hv))
+        return S_hv_common_general(aTHX_ hv, keysv, key, klen, flags, action, val, hash);
+    return NULL;
+}
+
 void *
 Perl_hv_common(pTHX_ HV *hv, SV *keysv, const char *key, STRLEN klen,
                int flags, int action, SV *val, U32 hash)
+{
+    if (!(action & ~HV_FETCH_JUST_SV) && !flags && hv && keysv
+        && !SvIS_FREED(hv) && !SvMAGICAL(hv) && HvARRAY(hv)
+        && SvPOK(keysv) && SvIsCOW_shared_hash(keysv) && !SvMAGICAL(keysv))
+        return S_hv_fetch_shared(aTHX_ hv, keysv, key, klen, flags, action, val, hash);
+    return S_hv_common_general(aTHX_ hv, keysv, key, klen, flags, action, val, hash);
+}
+
+static HV_COMMON_OUT_OF_LINE void *
+S_hv_common_general(pTHX_ HV *hv, SV *keysv, const char *key, STRLEN klen,
+                    int flags, int action, SV *val, U32 hash)
 {
     PERL_ARGS_ASSERT_HV_COMMON;
 
