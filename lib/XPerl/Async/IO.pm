@@ -131,8 +131,7 @@ sub _wait_error ($exception, $operation, $transferred) {
         ? _operation_error($exception, $operation, $transferred) : $exception;
 }
 
-# Fetching magical $! can save cleanup work in the current scope. Finish
-# that scope before awaiting, and keep the syscall's errno as a plain number.
+# Keep the syscall's errno as a plain number, before later calls change $!.
 sub _errno () { return 0 + $! }
 
 sub _os_error ($operation, $errno, $transferred = 0, $context = undef) {
