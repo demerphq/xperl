@@ -20892,6 +20892,27 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::IO::Async::Resolver"
         },
+        "ERROR_ASYNC_IO_STEP_OPERATION" => {
+          "number" => 2890,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ASYNC_IO_STEP_OPERATION",
+          "macro" => "PERL_THROW_ERROR_ASYNC_IO_STEP_OPERATION",
+          "source_files" => [
+            "ext/XPerl-Async-IO-Worker/Worker.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Not an I/O step operation"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Async"
+        },
         "ERROR_ASYNC_IO_SYSTEM_FAILURE" => {
           "number" => 2815,
           "severity" => "FATAL_ERROR",
