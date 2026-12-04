@@ -22,11 +22,7 @@ framework. Fix traps in the runtime rather than documenting them.
    (`_read_request`, `_state`, `_check_layers`). Each park also dups the
    descriptor and adds and removes an epoll registration. Files and TLS
    still run as async subs.
-3. Fix the `$!` yield trap: reading `$!` leaves a save-stack entry, so a
-   later `await` or `cede` in the same scope fails with "Cannot yield with
-   an unsupported localization still in scope". XPerl::Async::IO works
-   around it with `_errno`; user code has no such guard.
-4. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
+3. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
    async DBI, file-transport extensions.
 
 ## Exceptions and diagnostics

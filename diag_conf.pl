@@ -33326,6 +33326,32 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
         },
+        "ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED" => {
+          "number" => 2893,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED",
+          "source_files" => [
+            "scope.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:generators",
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot yield while a scope cleanup handler is pending"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
+        },
         "ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE" => {
           "number" => 1127,
           "severity" => "FATAL_ERROR",
