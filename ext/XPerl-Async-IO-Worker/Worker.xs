@@ -788,6 +788,19 @@ typedef struct {
 
 static MGVTBL worker_identity_magic;
 
+/* Make a device number as stat() reports it. Perl code compares stored
+ * identities with stat() results, and where st_dev is signed, as on macOS,
+ * a socket can report -1. An unsigned copy of that never compares equal. */
+static SV *
+worker_device_sv(pTHX_ UV device)
+{
+#if ST_DEV_SIGN < 0
+    return newSViv((IV)device);
+#else
+    return newSVuv(device);
+#endif
+}
+
 static IO *
 worker_handle_io(pTHX_ SV *handle)
 {
@@ -894,7 +907,7 @@ worker_known_state(pTHX_ SV *handle)
     {
         worker_hstate * const hs = worker_hstate_attach(aTHX_ state,
             newSVuv(PTR2UV(io)), newSVsv(handle), facts->fd,
-            newSVuv(facts->device), newSVuv(facts->inode), NULL, NULL,
+            worker_device_sv(aTHX_ facts->device), newSVuv(facts->inode), NULL, NULL,
             WHS_VERIFIED | (facts->socket ? WHS_SOCKET : 0));
         hs->verified = PL_fd_generation;
         hs->verified_until = now + 1;
@@ -2445,7 +2458,7 @@ _take(service = 0)
         else if (job->operation == XW_FSTAT || job->operation == XW_STAT) {
             AV *info = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
             av_push(row, newRV_inc(MUTABLE_SV(info)));
-            av_push(info, newSVuv((UV)job->info.st_dev));
+            av_push(info, worker_device_sv(aTHX_ (UV)job->info.st_dev));
             uintmax_t inode = (uintmax_t)job->info.st_ino;
             if (inode <= (uintmax_t)UV_MAX)
                 av_push(info, newSVuv((UV)inode));
