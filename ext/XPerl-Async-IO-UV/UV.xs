@@ -970,6 +970,56 @@ proof_start_shutdown(proof_request *request)
     }
 }
 
+#ifdef WIN32
+/* Diagnostic tracing for the Windows port, enabled by XPERL_UV_TRACE.
+ * It writes straight to the standard error handle so it needs no
+ * interpreter and survives a process killed by a time limit. */
+static int proof_trace_enabled = -1;
+
+static void
+proof_trace(const char *format, ...)
+{
+    char buffer[512];
+    va_list arguments;
+    DWORD written;
+    int length;
+    if (proof_trace_enabled < 0) {
+        const char *value = getenv("XPERL_UV_TRACE");
+        proof_trace_enabled = value && *value && *value != '0';
+    }
+    if (!proof_trace_enabled) return;
+    length = _snprintf(buffer, sizeof(buffer) - 1, "uvtrace %llu ",
+        (unsigned long long)GetTickCount64());
+    va_start(arguments, format);
+    length += _vsnprintf(buffer + length, sizeof(buffer) - 1 - length, format, arguments);
+    va_end(arguments);
+    if (length < 0 || length > (int)sizeof(buffer) - 1) length = sizeof(buffer) - 1;
+    buffer[length++] = '\n';
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), buffer, (DWORD)length, &written, NULL);
+}
+
+static void
+proof_trace_stream(const char *where, proof_stream *stream)
+{
+    uv_stream_t *io = stream->io;
+    proof_trace("%s stream=%lu flags=%#lx reqs=%u read_status=%#llx bytes=%llu "
+        "used=%lu end=%d reader=%p loop_reqs=%u loop_handles=%u pending_tail=%p",
+        where, (unsigned long)stream->id, (unsigned long)io->flags, io->reqs_pending,
+        (unsigned long long)io->read_req.u.io.overlapped.Internal,
+        (unsigned long long)io->read_req.u.io.overlapped.InternalHigh,
+        (unsigned long)stream->used, stream->end, (void *)stream->reader,
+        stream->service->loop.active_reqs.count, stream->service->loop.active_handles,
+        (void *)stream->service->loop.pending_reqs_tail);
+}
+
+#  define PROOF_TRACE(arguments) proof_trace arguments
+#  define PROOF_TRACE_STREAM(where, stream) \
+    do { if ((stream)->socket) proof_trace_stream(where, stream); } while (0)
+#else
+#  define PROOF_TRACE(arguments) ((void)0)
+#  define PROOF_TRACE_STREAM(where, stream) ((void)0)
+#endif
+
 static void
 proof_alloc(uv_handle_t *handle, size_t suggested, uv_buf_t *buffer)
 {
@@ -985,6 +1035,7 @@ proof_read(uv_stream_t *handle, ssize_t count, const uv_buf_t *buffer)
     proof_stream *stream = (proof_stream *)handle->data;
     proof_request *request = stream->reader;
     PERL_UNUSED_ARG(buffer);
+    PROOF_TRACE(("read_cb stream=%lu count=%ld reader=%p", (unsigned long)stream->id, (long)count, (void *)request));
     if (!count) return;
     uv_read_stop(handle);
     if (count > 0) stream->used += (size_t)count;
@@ -1000,6 +1051,7 @@ proof_closed(uv_handle_t *handle)
 {
     proof_stream *stream = (proof_stream *)handle->data;
     stream->closed = 1;
+    PROOF_TRACE(("closed stream=%lu", (unsigned long)stream->id));
     proof_reap_stream(stream);
 }
 
@@ -1413,7 +1465,9 @@ proof_quiesce(proof_service *service)
     proof_process_shutdown(service);
     uv_timer_stop(&service->timer);
     uv_close((uv_handle_t *)&service->timer, NULL);
+    PROOF_TRACE(("quiesce begin"));
     uv_run(&service->loop, UV_RUN_DEFAULT);
+    PROOF_TRACE(("quiesce end"));
     assert(!service->processes && !service->process_count && !service->process_bytes);
     error = uv_loop_close(&service->loop);
     if (error) return error;
@@ -1559,6 +1613,8 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
         uv_os_fd_t owned;
         stream->os_handle = uv_fileno((uv_handle_t *)stream->io, &owned) ? duplicate : owned;
     }
+    PROOF_TRACE(("adopt stream=%lu fd=%d original=%p handle=%p pipe=%d", (unsigned long)id, fd, (void *)original, (void *)stream->os_handle, pipe_stream));
+    PROOF_TRACE_STREAM("adopt", stream);
     return TRUE;
 }
 #endif
@@ -1924,6 +1980,8 @@ _submit(id, stream_id, kind, value, budget = -1)
         }
         else {
             error = uv_read_start(stream->io, proof_alloc, proof_read);
+            PROOF_TRACE(("read_start request=%lu error=%d", (unsigned long)id, error));
+            PROOF_TRACE_STREAM("read_start", stream);
             if (error) { request->done = 1; request->status = error; }
             else request->active = 1;
         }
@@ -1980,9 +2038,11 @@ _release(id, delivered)
         proof_stream *stream = request->stream;
         request->released = 1;
         if (request->kind == 1) {
+            PROOF_TRACE(("release_read request=%lu active=%d done=%d", (unsigned long)id, request->active, request->done));
             if (request->active) uv_read_stop(stream->io);
             request->active = 0;
             stream->reader = NULL;
+            PROOF_TRACE_STREAM("release_read", stream);
             /* Only publication of a successful task can consume input. */
         }
         else if (request->kind == 3) {
@@ -2312,6 +2372,7 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
     }
     else {
         ULONGLONG start = GetTickCount64();
+        PROOF_TRACE(("wait begin ms=%d native=%d", milliseconds, native_timeout));
         for (;;) {
             uint64_t slice = PROOF_WAIT_SLICE;
             bool expired = FALSE;
@@ -2323,9 +2384,17 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
             }
             service->timer.data = &expired;
             uv_timer_start(&service->timer, proof_slice_timer, slice, 0);
-            uv_run(&service->loop, UV_RUN_ONCE);
+            {
+                int more = uv_run(&service->loop, UV_RUN_ONCE);
+                PROOF_TRACE(("wait slice=%llu more=%d expired=%d ready=%d", (unsigned long long)slice, more, (int)expired, (int)proof_service_ready(service)));
+            }
             uv_timer_stop(&service->timer);
             service->timer.data = NULL;
+            {
+                proof_stream *traced;
+                for (traced = service->streams; traced; traced = traced->next)
+                    PROOF_TRACE_STREAM("wait", traced);
+            }
 
             /* Stop once another handle's callback has run, as a readable
              * loop descriptor ends the Unix wait. The slice timer can
