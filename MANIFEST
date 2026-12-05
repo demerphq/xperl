@@ -8313,6 +8313,7 @@ t/op/async_uv_local.t			Native Unix-domain completion streams
 t/op/async_uv_progress.t		Native libuv event backend
 t/op/async_uv_public.t			Public I/O through the libuv backend
 t/op/async_uv_shutdown.t		Native outgoing shutdown and cancellation
+t/op/async_uv_wait.t			See if native reads wait for later input
 t/op/async_waiters.t			Task observer cancellation and FIFO cleanup
 t/op/async_write_fairness.t		Cooperative raw writes and exact timeout progress
 t/op/attrhand.t				See if attribute handlers work
