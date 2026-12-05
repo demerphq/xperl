@@ -187,16 +187,12 @@ so the driver's `prepare_expiry` hook withdraws the whole due batch, pumps
 once, and only then publishes timeouts. A missing count fails the run
 rather than reporting zero.
 
-Windows cancels asynchronously. `t/op/async_uv_progress.t` passed its
-exact-count checks there on 2026-12-05 for pipes, TCP and loopback
-socketpairs (run 47559541644, `51576ec15c`, MSVC Debug): `uv_cancel`
-accepted pending writes, and the callback count matched the bytes read
-through EOF. A zero timeout gave a definite zero count without a native
-write. One Unix property does not hold. On TCP, withdrawing the whole due
-batch before pumping does not stop an already-due sibling from advancing.
-The likely cause is that the kernel keeps sending an accepted overlapped
-buffer until the cancellation completes; this is not yet confirmed. The
-sibling's final count is still exact.
+On Windows, pipes cancel asynchronously through libuv, and adopted sockets
+use the readiness-driven stream described under Windows below.
+`t/op/async_uv_progress.t` passed unchanged there on 2026-12-05 for pipes,
+TCP and loopback socketpairs (run 47573101953, `d2ccd159b2`, MSVC Debug),
+including the due-batch check with a TCP sibling. Overlapped sends had
+failed that check, because one send handed the kernel the whole payload.
 
 ## Thread lifetime
 
@@ -283,9 +279,21 @@ Adoption rules:
 - A socket stream must be a connected `AF_INET` or `AF_INET6` stream
   socket. Perl's Windows `socketpair` returns a loopback TCP pair, so it
   qualifies. Real Unix-domain sockets, which `IO::Socket::UNIX` can create
-  on Windows 10, are rejected. The service duplicates the handle and gives
-  it to `uv_tcp_open`, which sets `FIONBIO`. That mode is shared with the
-  original handle, as the nonblocking flag is on Unix.
+  on Windows 10, are rejected. The service duplicates the handle and polls
+  the duplicate with `uv_poll_init_socket`, which sets `FIONBIO`. That mode
+  is shared with the original handle, as the nonblocking flag is on Unix.
+- Adopted sockets do not use libuv's TCP stream. Perl opens sockets
+  without `WSA_FLAG_OVERLAPPED`, and a duplicate shares that synchronous
+  socket object, so `CreateIoCompletionPort` fails and libuv emulates its
+  port. Overlapped calls on such a socket wait inside the call: the
+  zero-byte `WSARecv` that starts every libuv TCP read blocked the thread
+  until input arrived. The stream instead polls for readiness and calls
+  `recv` and `send` itself (`proof_sock_ready` in `UV.xs`). A write sends
+  at most `SO_SNDBUF` bytes per call, because Winsock accepts a whole send
+  whenever its buffer is not full and would keep sending a large accepted
+  payload after cancellation. Write and shutdown results arrive on a later
+  loop turn, cancellation stops sending at once, and closing the stream
+  closes the socket at once, as libuv does on Unix.
 - A second owner of the same kernel object and direction is rejected
   while the first is open. Other rejections report errno as system
   failures, as on Linux.
@@ -333,23 +341,6 @@ rules preserve the core's sanitizer flags. Run with `PERL_DESTRUCT_LEVEL=2` and
 
 ## Before Gate B passes
 
-- Fix the remaining Windows hangs. `async_uv.t` stops at the cancelled
-  TCP read whose successor waits for input, `async_uv_contract.t` after its
-  invalid-identity cases, and `async_tls_input.t` and `async_tls_native.t`
-  in their first native-completion handshake. Reads of input already
-  present, writes, shutdown and pipe reads work. Traced runs 47565225826
-  and 47568273441 (`f950cc9a8d`, MSVC Debug) show the cause. Perl opens
-  sockets without WSA_FLAG_OVERLAPPED, so `CreateIoCompletionPort` fails and
-  libuv marks the adopted handle `UV_HANDLE_EMULATE_IOCP` (flags `0x8e088`).
-  Overlapped calls on such a synchronous socket wait inside the call, and
-  `uv_read_start` never returns from its zero-byte `WSARecv` when no input
-  is waiting. The writer is the same thread, so the read never completes.
-  `WSADuplicateSocket` returns a descriptor for the same synchronous socket
-  object, so the duplicate from `b76a6e8752` does not help. A fix needs a
-  design decision: readiness-driven reads (and probably writes) for
-  adopted Windows sockets, overlapped sockets from Perl's Windows socket
-  layer, or a libuv patch for imported synchronous sockets.
-- Decide whether the due-batch property is required on Windows TCP.
 - Complete cross-platform exact write progress at an earlier logical
   timeout, as described above. The service-wide statistic checks one
   cancellation's peer count, not a per-request error contract. String
