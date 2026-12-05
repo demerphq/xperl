@@ -628,12 +628,12 @@ task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
 
 =over 4
 
-=item Socket and pipe I/O
+=item Stream I/O
 
 L<XPerl::Async::IO> provides C<accept>, C<connect>, C<read>, C<write>,
-C<write_all>, C<getc>, C<readline>, C<slurp>, C<print>, C<say>, C<flush>,
-C<finish> and C<close>. A read or write can be
-short. For a positive read length,
+C<write_all>, C<getc>, C<eof>, C<readline>, C<slurp>, C<print>, C<say>,
+C<printf>, C<flush>, C<finish> and C<close> for sockets, pipes and
+regular files. A read or write can be short. For a positive read length,
 an empty string indicates end of input. C<write_all> writes an
 entire string. The application defines message boundaries.
 
@@ -660,6 +660,46 @@ the descriptor closes. It owns both directions and leaves the handle open
 if its output wait is cancelled or times out. Once finalization has started,
 new native writes are prohibited. Retry finish or graceful close instead.
 The final descriptor close remains synchronous.
+
+=item Layers and encodings
+
+Asynchronous operations go through the handle's PerlIO layers, so
+C<:crlf> and C<:encoding(...)> convert text exactly as they do for
+blocking I/O. Encoding layers support all of Encode's native codecs:
+UTF-8, the table-driven codecs such as ISO-8859-1, cp1252, Shift_JIS and
+EUC-JP, and UTF-16 and UTF-32. A character split between two reads is
+kept for the next one, so a protocol can decode as data arrives. Input
+that ends inside a character applies the layer's fallback for UTF-8 and
+is an error for the other codecs.
+
+The handle is refused if its stack contains a layer that cannot wait
+without blocking every task. That includes C<:stdio>, C<:via> layers,
+codecs written in Perl and layers outside the core and Encode that have
+not registered for nonblocking use. L<perliol/Experimental nonblocking
+operations> describes how a layer registers.
+
+=item Regular files
+
+Readiness does not apply to regular files, which are always ready.
+C<XPerl::Async::IO-E<gt>open> and C<sysopen> therefore back each file
+with a native worker thread beneath its PerlIO layers. They return a
+real filehandle that accepts the usual layer specifications, so
+
+    my $fh = await XPerl::Async::IO->open('<:encoding(UTF-8)',
+        $path);
+    while (defined(my $l = await XPerl::Async::IO->readline($fh))) {
+        ...
+    }
+    await XPerl::Async::IO->close($fh);
+
+reads decoded lines while other tasks run. C<seek> and C<tell> move
+through the same layers. C<adopt> takes over a file already open on an
+ordinary handle, such as standard input redirected from a file, starting
+where that handle has read to and keeping its own position. Duplicating
+an async file with C<open>'s C<E<lt>&> or C<E<gt>&> modes gives an
+ordinary synchronous handle at the same logical position, for code that
+expects one. Each
+open file has its own worker thread, so close files promptly.
 
 =item Datagram I/O
 
@@ -689,7 +729,7 @@ tells you the writer has finished writing them to the stream.
 Finishing drains accepted data and leaves the stream open. Explicit
 cancellation terminates the worker and its owned I/O operation.
 
-=item Disk and name resolution
+=item Whole files, metadata and name resolution
 
 L<XPerl::Async::IO::Disk> reads or writes whole files and byte ranges, provides
 C<stat> and C<sync>, and enumerates directories with C<read_dir>. The
@@ -874,7 +914,9 @@ and L<await expressions|https://doc.rust-lang.org/reference/expressions/await-ex
 Timers use the system's monotonic clock, or L<Time::HiRes> on platforms
 without one. Supported Linux builds use bundled libuv for
 event notification. Other builds use a polling fallback. Asynchronous
-disk I/O and DNS require native worker support. TLS requires its SSL
+files, disk I/O and DNS require native worker support, and layered
+stream and file I/O requires the native PerlIO interface of a Unix
+build. TLS requires its SSL
 dependencies. Programs that fork should start disk or DNS workers after
 the fork and keep live TLS connections in their owning process. See the
 individual module manuals for platform requirements. Subprocess capture
