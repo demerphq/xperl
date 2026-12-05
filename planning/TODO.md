@@ -70,10 +70,13 @@ framework. Fix traps in the runtime rather than documenting them.
 
 ## Core data structures
 
-- A good heap (priority queue) in core, implemented in C with a Perl
-  interface: insert, peek, pop, and removal or rekeying through a handle,
-  with numeric keys and an optional comparator. Survey Array::Heap,
-  Heap::Simple and Hash::PriorityQueue for the interface. The scheduler's
+- A good heap (priority queue) in core. Decided 2026-12-05: an object
+  interface, implemented in C, with insert, peek and pop and removal or
+  rekeying through the handle insert returns; numeric and string keys in
+  either order, and an optional comparator. Also bundle Yves's
+  Algorithm::Heapify::XS (0.08) for heaps kept in ordinary arrays, and
+  share one C sift implementation between the two where practical. The
+  scheduler's
   timers are the first user: they live in a hash that is scanned, and on a
   threaded DEBUGGING build at 0a150203bb a pending-timer count of 100,000
   slowed a two-task pipe ping-pong from 45 to 386 µs per round trip and
