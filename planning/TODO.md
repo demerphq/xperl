@@ -40,12 +40,19 @@ framework. Fix traps in the runtime rather than documenting them.
    nonblocking query, so such a handle is refused until the input is read.
    Encodings finalize at EOF (UTF-8 by fallback, the others by EILSEQ),
    and their output is bounded by their input. A synchronous dup shares
-   the codec object, so a byte order read from a BOM carries over. Still
-   to do: trial PerlIO::utf8_strict, PerlIO::gzip,
-   PerlIO::via::gzip, IO::Async, AnyEvent and IO::Socket::SSL on an
-   installed XPerl. The native PerlIO contract allows one descriptor with a
-   read/write mask; several descriptors or an external completion source
-   need an extended contract.
+   the codec object, so a byte order read from a BOM carries over.
+   CPAN trials on an installed XPerl at dd68fa4294 (2026-12-05): the
+   own tests of PerlIO::utf8_strict 0.010, PerlIO::gzip 0.20,
+   PerlIO::via::gzip 0.03, AnyEvent 7.17, Net::SSLeay and
+   IO::Socket::SSL 2.099 pass. IO::Async 0.805 needs its registered
+   `xperl-exception-worker` patch (its worker checks `ref $@`) and then
+   passes. All three layers work on ordinary handles and are refused by
+   async IO; `:gzip` reads its header while pushed and now gets the same
+   clear refusal. Still to do: qualify `:utf8_strict` for nonblocking IO
+   like `:encoding`, and try XPerl tasks alongside an AnyEvent or
+   IO::Async loop in one program. The native PerlIO contract allows one
+   descriptor with a read/write mask; several descriptors or an external
+   completion source need an extended contract.
 
 ## Generators and tasks
 
