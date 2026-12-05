@@ -12,6 +12,7 @@ use v5.40;
 use async;
 use IO::Socket::IP;
 use Socket qw(SOCK_STREAM);
+no warnings qw(experimental::builtin);
 require XPerl::Task::Backend::Libuv;
 local *XPerl::Task::_new_backend = sub { XPerl::Task::Backend::Libuv->new };
 alarm 60;
