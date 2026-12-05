@@ -18,7 +18,7 @@ no warnings qw(experimental::class experimental::builtin experimental::defer);
 use XPerl::Async::IO;
 use XPerl::Task::Group;
 
-our (@log, $destroyed);
+our (@log, $destroyed, $started);
 
 class Conn {
     field $fh :param;
@@ -41,7 +41,7 @@ class Conn {
     method DESTROY { ++$main::destroyed }
 }
 
-sub reset_log () { @log = (); $destroyed = 0 }
+sub reset_log () { @log = (); $destroyed = 0; $started = 0 }
 
 SKIP: {
     skip('requires POSIX pipes', 4) if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
@@ -275,12 +275,14 @@ class Server {
         $group = XPerl::Task::Group->start(sub ($g) {
             $g->spawn(sub {
                 defer { push @main::log, 'worker cleanup' }
+                ++$main::started;
                 await XPerl::Task->delay($opt{work} // 10);
                 push @main::log, "worker done " . ref $self;
             });
             $g->subgroup(sub ($sub) {
                 $sub->spawn(sub {
                     defer { push @main::log, 'nested cleanup' }
+                    ++$main::started;
                     await XPerl::Task->delay($opt{work} // 10);
                 });
                 return 1;
@@ -294,6 +296,7 @@ class Server {
     method spawn_later () {
         $extra = $group->spawn(sub {
             defer { push @main::log, 'late cleanup' }
+            ++$main::started;
             await XPerl::Task->delay(10);
             push @main::log, "late done " . ref $self;
         });
@@ -313,7 +316,11 @@ class Server {
             # Spawned by the root, which has no owner: the member still
             # belongs to the group's owner.
             $late = $server->spawn_later;
-            await XPerl::Task->delay(0.01);
+            # Members start only when the scheduler first runs them. Drop the
+            # owner once all of them are running, or a member cancelled before
+            # its body starts has no cleanup to run.
+            my $waiting = time;
+            await XPerl::Task->delay(0.001) until $started >= 3 || time - $waiting > 4;
         }
         my $start = time;
         await XPerl::Task->delay(0.01) until $destroyed || time - $start > 4;
