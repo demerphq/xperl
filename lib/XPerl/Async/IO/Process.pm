@@ -18,7 +18,8 @@ sub _limit ($value) {
 
 sub capture ($class, $argv, %options) {
     die XPerl::Async::IO::_error('process', 'Native process support is unavailable in this build')
-        unless XPerl::Async::IO::UV::_available();
+        unless XPerl::Async::IO::UV::_available()
+            && XPerl::Async::IO::UV::_process_available();
     die XPerl::Async::IO::_error('process', 'Expected a nonempty argument array with at most 256 entries')
         unless ref($argv) eq 'ARRAY' && @$argv && @$argv <= 256;
     my @arguments;

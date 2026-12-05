@@ -25,9 +25,11 @@ L<XPerl::Task::Backend::Libuv>.
 This documentation is for debugging. Direct use is unsupported. The
 interface is unstable and has no backward-compatibility guarantees.
 
-The native backend currently supports Linux dynamic-extension builds.
-Other configurations load an unavailable stub without a system-libuv
-dependency. C<_available> reports whether this build supplies the backend.
+The native backend supports Linux dynamic-extension builds and 64-bit
+MSVC builds on Windows. Other configurations load an unavailable stub
+without a system-libuv dependency. C<_available> reports whether this
+build supplies the backend. C<_process_available> reports whether it can
+also capture child processes, which Windows builds cannot yet do.
 
 =head1 OWNERSHIP
 

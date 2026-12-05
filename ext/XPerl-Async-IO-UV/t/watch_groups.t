@@ -76,6 +76,8 @@ if (@ARGV) {
 }
 
 plan skip_all => 'requires the native Linux backend' unless XPerl::Async::IO::UV::_available();
+# The harness wraps allocation and libuv calls with the GNU linker.
+plan skip_all => 'requires GNU linker symbol wrapping' if $^O eq 'MSWin32';
 my $extension = File::Spec->rel2abs("$FindBin::Bin/..");
 my $core = "$extension/../..";
 my @vendor = glob "$extension/uv_src_*$Config{obj_ext}";
