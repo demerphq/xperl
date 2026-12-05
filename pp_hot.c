@@ -1480,6 +1480,79 @@ S_pushav(pTHX_ AV* const av)
 }
 
 
+/* Introduce the lexicals of a padrange with one save stack entry, which
+ * clears them again at scope exit. */
+
+PERL_STATIC_INLINE void
+S_padrange_intro(pTHX_ PADOFFSET base, int count)
+{
+    SV **svp = &(PAD_SVl(base));
+    const UV payload = (UV)(
+                  (base << (OPpPADRANGE_COUNTSHIFT + SAVE_TIGHT_SHIFT))
+                | (count << SAVE_TIGHT_SHIFT)
+                | SAVEt_CLEARPADRANGE);
+    int i;
+
+    STATIC_ASSERT_STMT(OPpPADRANGE_COUNTMASK + 1 == (1 << OPpPADRANGE_COUNTSHIFT));
+    assert((payload >> (OPpPADRANGE_COUNTSHIFT+SAVE_TIGHT_SHIFT))
+            == (Size_t)base);
+    {
+        dSS_ADD;
+        SS_ADD_UV(payload);
+        SS_ADD_END(1);
+    }
+
+    for (i = 0; i < count; i++)
+        SvPADSTALE_off(*svp++); /* mark lexical as active */
+}
+
+
+/* Perform my ($x, $y, ...) = @_ for pp_padrange, when the following
+ * aassign has OPpASSIGN_MY_ARGS. This copies each argument straight into
+ * its lexical, as pp_aassign would without commonality. Returns false
+ * without doing anything when magic is involved. pp_aassign handles
+ * get-magic on the arguments and references or magic in the targets with
+ * extra care, so the caller then falls back to the ordinary path. */
+
+static bool
+S_padrange_my_args(pTHX_ AV *defav, PADOFFSET base, int count)
+{
+    SV **args;
+    SSize_t nargs;
+    int i;
+
+    if (UNLIKELY(SvMAGICAL(defav)))
+        return FALSE;
+
+    args  = AvARRAY(defav);
+    nargs = AvFILLp(defav) + 1;
+
+    for (i = 0; i < count; i++) {
+        SV * const lsv = PAD_SVl(base + i);
+        if (UNLIKELY(SvFLAGS(lsv) & (SVs_GMG|SVs_SMG|SVs_RMG|SVf_ROK)))
+            return FALSE;
+        if (i < nargs && args[i] && UNLIKELY(SvGMAGICAL(args[i])))
+            return FALSE;
+    }
+
+    S_padrange_intro(aTHX_ base, count);
+
+    for (i = 0; i < count; i++) {
+        SV * const lsv = PAD_SVl(base + i);
+
+        TAINT_NOT; /* Each item stands on its own, taintwise. */
+        if (i < nargs)
+            sv_setsv(lsv, args[i] ? args[i] : &PL_sv_undef);
+        else
+            sv_set_undef(lsv);
+        SvSETMAGIC(lsv);
+    }
+    TAINT_NOT; /* result of list assign isn't tainted */
+
+    return TRUE;
+}
+
+
 /* ($lex1,@lex2,...)   or my ($lex1,@lex2,...)  */
 
 PP(pp_padrange)
@@ -1487,9 +1560,20 @@ PP(pp_padrange)
     PADOFFSET base = PL_op->op_targ;
     int count = (int)(PL_op->op_private) & OPpPADRANGE_COUNTMASK;
     if (PL_op->op_flags & OPf_SPECIAL) {
+        AV * const defav = GvAVn(PL_defgv);
+        OP * const next = PL_op->op_next;
+
+        if (   next->op_type == OP_AASSIGN
+            && (next->op_private & OPpASSIGN_MY_ARGS)
+            && S_padrange_my_args(aTHX_ defav, base, count))
+        {
+            assert(PL_op->op_private & OPpLVAL_INTRO);
+            return next->op_next;
+        }
+
         /* fake the RHS of my ($x,$y,..) = @_ */
         PUSHMARK(PL_stack_sp);
-        (void)S_pushav(aTHX_ GvAVn(PL_defgv));
+        (void)S_pushav(aTHX_ defav);
     }
 
     /* note, this is only skipped for compile-time-known void cxt */
@@ -1502,26 +1586,9 @@ PP(pp_padrange)
             rpp_push_1(PAD_SV(base+i));
     }
 
-    if (PL_op->op_private & OPpLVAL_INTRO) {
-        SV **svp = &(PAD_SVl(base));
-        const UV payload = (UV)(
-                      (base << (OPpPADRANGE_COUNTSHIFT + SAVE_TIGHT_SHIFT))
-                    | (count << SAVE_TIGHT_SHIFT)
-                    | SAVEt_CLEARPADRANGE);
-        int i;
+    if (PL_op->op_private & OPpLVAL_INTRO)
+        S_padrange_intro(aTHX_ base, count);
 
-        STATIC_ASSERT_STMT(OPpPADRANGE_COUNTMASK + 1 == (1 << OPpPADRANGE_COUNTSHIFT));
-        assert((payload >> (OPpPADRANGE_COUNTSHIFT+SAVE_TIGHT_SHIFT))
-                == (Size_t)base);
-        {
-            dSS_ADD;
-            SS_ADD_UV(payload);
-            SS_ADD_END(1);
-        }
-
-        for (i = 0; i <count; i++)
-            SvPADSTALE_off(*svp++); /* mark lexical as active */
-    }
     return NORMAL;
 }
 

@@ -189,6 +189,7 @@
 #     undef invlist_intersection_
 #     undef invlist_subtract_
 #     undef invlist_union_
+#     undef OPpASSIGN_MY_ARGS
 #     undef OPpMULTIPARAM_PADRANGE
 #     undef OPpPARAM_IF_FALSE
 #     undef OPpPARAM_IF_UNDEF
