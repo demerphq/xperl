@@ -68,6 +68,17 @@ framework. Fix traps in the runtime rather than documenting them.
 - Yield finds owner records by a linear search per live frame, quadratic
   in distinct CVs. Measure before changing it.
 
+## Core data structures
+
+- A good heap (priority queue) in core, implemented in C with a Perl
+  interface: insert, peek, pop, and removal or rekeying through a handle,
+  with numeric keys and an optional comparator. Survey Array::Heap,
+  Heap::Simple and Hash::PriorityQueue for the interface. The scheduler's
+  timers are the first user: they live in a hash that is scanned, and on a
+  threaded DEBUGGING build at 0a150203bb a pending-timer count of 100,000
+  slowed a two-task pipe ping-pong from 45 to 386 µs per round trip and
+  a `delay(0)` loop from 26 to 296 µs.
+
 ## Calls
 
 - Re-measure call overhead (the 2026-09 profile predates async), then try
