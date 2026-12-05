@@ -8920,10 +8920,15 @@ cannot have changed since the precalculation.
  * runs. Other compilers keep the static inline form, which lets them drop
  * the helpers a translation unit does not use.
  *
+ * A source file can define PERL_DIAG_HELPERS_INLINE before including
+ * perl.h to keep the inline form where that measures faster. regexec.c
+ * does: with calls at its error sites, GCC compiles its main matching
+ * loop into slower code.
+ *
  * These are defined outside the PERL_NO_INLINE_FUNCTIONS block below so
  * that code which includes perldiag_helpers.inc itself can use them. */
-#if defined(__clang__) \
-   || (defined(PERL_IS_GCC) && PERL_GCC_VERSION_GE(4,3,0))
+#if !defined(PERL_DIAG_HELPERS_INLINE) && (defined(__clang__) \
+   || (defined(PERL_IS_GCC) && PERL_GCC_VERSION_GE(4,3,0)))
 #  define PERL_DIAG_HELPER \
         static __attribute__((noinline, cold, unused))
 #  define PERL_DIAG_HELPER_NO_RET \
