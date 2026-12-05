@@ -25,7 +25,6 @@
 /* These calls take Winsock handles here, not Perl's descriptors. */
 #  undef getsockopt
 #  undef getpeername
-#  undef getsockname
 #  undef closesocket
 #else
 #  include <uv.h>
@@ -263,48 +262,6 @@ proof_duplicate_handle(HANDLE original, HANDLE *copy)
     return uv_translate_sys_error((int)GetLastError());
 }
 
-/* Perl opens sockets without WSA_FLAG_OVERLAPPED. Overlapped requests on
- * such a socket complete synchronously, but libuv's TCP stream waits for
- * a pending zero-byte read to complete through its port. Give libuv a new
- * descriptor for the same connection, opened for overlapped I/O. */
-static int
-proof_overlapped_socket(SOCKET original, SOCKET *copy)
-{
-    WSAPROTOCOL_INFOW info;
-    if (WSADuplicateSocketW(original, GetCurrentProcessId(), &info) == SOCKET_ERROR)
-        return uv_translate_sys_error(WSAGetLastError());
-    *copy = WSASocketW(FROM_PROTOCOL_INFO, FROM_PROTOCOL_INFO, FROM_PROTOCOL_INFO,
-        &info, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
-    if (*copy == INVALID_SOCKET)
-        return uv_translate_sys_error(WSAGetLastError());
-    return 0;
-}
-
-/* A descriptor from WSADuplicateSocket may be a different kernel object, so
- * compare connected sockets by their address pair as well. */
-typedef struct {
-    struct sockaddr_storage local, peer;
-    int local_length, peer_length;
-} proof_endpoint;
-
-static bool
-proof_endpoint_read(SOCKET socket, proof_endpoint *endpoint)
-{
-    endpoint->local_length = sizeof(endpoint->local);
-    endpoint->peer_length = sizeof(endpoint->peer);
-    return !getsockname(socket, (struct sockaddr *)&endpoint->local, &endpoint->local_length)
-        && !getpeername(socket, (struct sockaddr *)&endpoint->peer, &endpoint->peer_length);
-}
-
-static bool
-proof_endpoint_equal(const proof_endpoint *first, const proof_endpoint *second)
-{
-    return first->local_length == second->local_length
-        && first->peer_length == second->peer_length
-        && !memcmp(&first->local, &second->local, first->local_length)
-        && !memcmp(&first->peer, &second->peer, first->peer_length);
-}
-
 static void
 proof_close_handle(HANDLE handle, int socket)
 {
@@ -401,7 +358,6 @@ struct proof_stream {
     int mode, socket, write_closed, shutdown_status;
 #ifdef WIN32
     HANDLE os_handle;       /* libuv's handle, for duplicate checks */
-    proof_endpoint endpoint;    /* a socket's address pair, likewise */
 #endif
     size_t used;
     char bytes[PROOF_BUFFER];
@@ -1520,7 +1476,6 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
     proof_stream *stream, *other;
     HANDLE original = (HANDLE)_get_osfhandle(fd);
     HANDLE duplicate;
-    proof_endpoint endpoint = {0};
     int kind, socket_type = 0, file, error;
     if (original == INVALID_HANDLE_VALUE || (expected_fd >= 0 && fd != expected_fd))
         proof_io_error(aTHX_ "adopt", EBADF, PROOF_ERROR_SYSTEM, TRUE);
@@ -1541,15 +1496,10 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
             proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
         if (address.ss_family != AF_INET && address.ss_family != AF_INET6)
             proof_io_error(aTHX_ "adopt", EAFNOSUPPORT, PROOF_ERROR_SYSTEM, TRUE);
-        if (!proof_endpoint_read((SOCKET)original, &endpoint))
-            proof_io_error(aTHX_ "adopt", uv_translate_sys_error(WSAGetLastError()),
-                PROOF_ERROR_LIBUV, TRUE);
     }
     /* A closing stream's handle may already be closed and its value reused. */
     for (other = service->streams; other; other = other->next)
-        if (!other->closing && (proof_same_object(other->os_handle, original)
-                || (kind == 1 && other->socket
-                    && proof_endpoint_equal(&other->endpoint, &endpoint))))
+        if (!other->closing && proof_same_object(other->os_handle, original))
             proof_failure(aTHX_ "adopt", "The endpoint is already adopted");
     if (service->stream_count >= PROOF_STREAMS) {
         if (capacity_optional) return FALSE;
@@ -1557,12 +1507,7 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
     }
     stream = (proof_stream *)calloc(1, sizeof(*stream));
     if (!stream) proof_io_error(aTHX_ "adopt", ENOMEM, PROOF_ERROR_SYSTEM, TRUE);
-    if (kind == 1) {
-        SOCKET copy = INVALID_SOCKET;
-        error = proof_overlapped_socket((SOCKET)original, &copy);
-        duplicate = (HANDLE)copy;
-    }
-    else error = proof_duplicate_handle(original, &duplicate);
+    error = proof_duplicate_handle(original, &duplicate);
     if (error) {
         free(stream);
         proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
@@ -1571,7 +1516,6 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
     stream->id = id;
     stream->inode = (UV)(uintptr_t)original;
     stream->socket = kind == 1;
-    if (stream->socket) stream->endpoint = endpoint;
     if (pipe_stream) {
         error = uv_pipe_init(&service->loop, &stream->handle.pipe, 0);
         stream->io = (uv_stream_t *)&stream->handle.pipe;
