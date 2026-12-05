@@ -679,6 +679,7 @@ MICROCORE_SRC	=		\
 		..\gv.c		\
 		..\mro_core.c	\
 		..\hv.c		\
+		..\heap.c	\
 		..\keywords.c	\
 		..\locale.c	\
 		..\long_names.c	\
