@@ -4382,6 +4382,55 @@ Perl_rpeep(pTHX_ OP *o)
 
             if ((o->op_flags & OPf_WANT) == OPf_WANT_SCALAR)
                 S_check_for_bool_cxt(o, 1, OPpASSIGN_TRUEBOOL, 0);
+
+            /* For my ($x, $y, ...) = @_ in void context, pp_padrange can
+             * copy the arguments into the new lexicals itself. That skips
+             * pushing both lists onto the stack only for pp_aassign to pop
+             * them again. The padrange op that replaced the RHS pushmark
+             * runs straight before us. The lexicals are newly introduced,
+             * so they cannot appear on the right-hand side, and the scan
+             * above found no other commonality. */
+            if (   (o->op_flags & OPf_WANT) == OPf_WANT_VOID
+                && !(o->op_private & ( OPpASSIGN_COMMON_SCALAR
+                                      |OPpASSIGN_COMMON_RC1
+                                      |OPpASSIGN_COMMON_AGG)))
+            {
+                OP * const rhs = cBINOPo->op_first;
+                OP * const lhs = cBINOPo->op_last;
+                OP * const padrange =
+                    (rhs->op_flags & OPf_KIDS) ? cUNOPx(rhs)->op_first : NULL;
+
+                if (   padrange
+                    && padrange->op_type == OP_PADRANGE
+                    && (padrange->op_flags & OPf_SPECIAL)
+                    && (padrange->op_private & OPpLVAL_INTRO)
+                    && padrange->op_next == o
+                    && (lhs->op_flags & OPf_KIDS))
+                {
+                    /* The LHS must be only the padrange's scalars */
+                    OP *kid = cLISTOPx(lhs)->op_first;
+                    U8 count = 0;
+                    bool scalars = TRUE;
+
+                    if (kid->op_type == OP_PUSHMARK
+                        || (kid->op_type == OP_NULL
+                            && kid->op_targ == OP_PUSHMARK))
+                        kid = OpSIBLING(kid);
+
+                    for (; kid; kid = OpSIBLING(kid)) {
+                        if (kid->op_type != OP_PADSV) {
+                            scalars = FALSE;
+                            break;
+                        }
+                        count++;
+                    }
+
+                    if (   scalars
+                        && count == (padrange->op_private
+                                        & OPpPADRANGE_COUNTMASK))
+                        o->op_private |= OPpASSIGN_MY_ARGS;
+                }
+            }
             break;
         }
 
