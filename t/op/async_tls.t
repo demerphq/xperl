@@ -611,10 +611,12 @@ for my $background (0, 1) {
     my $filename = File::Spec->rel2abs($chain->filename);
     close $chain or die $!;
     my ($a, $b) = pair();
+    # Building a 300-certificate flight is slow under sanitizers and load.
+    # The limit, not the deadline, must end this handshake.
     my $work = async sub () {
-        my $client = XPerl::Async::IO::TLS->client($a, 'server.local', \%client_options, 2);
+        my $client = XPerl::Async::IO::TLS->client($a, 'server.local', \%client_options, 20);
         my $server = XPerl::Async::IO::TLS->server($b,
-            {SSL_cert_file => $filename, SSL_key_file => "$certs/server-key.pem"}, 2);
+            {SSL_cert_file => $filename, SSL_key_file => "$certs/server-key.pem"}, 20);
         return await $server;
     };
     my $error = failure($work->());
@@ -806,7 +808,7 @@ SKIP: {
         my ($a, $b) = pair();
         my ($client, $server) = @{run(connect_pair($a, $b))};
         my $original = \&Net::SSLeay::read;
-        my ($inner, $entered);
+        my ($inner, $inner_error, $entered);
         local $SIG{USR1} = sub { $client->close };
         my ($got, $error);
         {
@@ -829,6 +831,12 @@ SKIP: {
                 my $peer = $server->write('hello', 1);
                 my $bytes = await $client->read(5, 1);
                 await $peer;
+                # Settle the nested operation in this run. A later run would
+                # find it already cancelled by this run's cleanup.
+                if ($inner) {
+                    my $ok = eval { await $inner; 1 };
+                    $inner_error = $ok ? '' : "$@";
+                }
                 return $bytes;
             };
             $error = failure($outer->()) // '';
@@ -840,7 +848,6 @@ SKIP: {
         }
         else {
             is($got, 'hello', "a reentrant $case leaves the borrowed read intact");
-            my $inner_error = failure($inner);
             if ($case eq 'write') {
                 ok(!$inner_error, 'the reentrant write runs as its own task afterwards');
             }
