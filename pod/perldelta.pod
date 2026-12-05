@@ -1316,6 +1316,15 @@ Jaguar (Darwin 6) once again.
 
 =head1 Internal Changes
 
+A new core file, F<heap.c>, implements a binary heap over a caller-owned
+array of pointers. The caller supplies a C<heap_ops> descriptor with a
+comparator, which may croak, and an optional callback that is told when an
+element moves. Sifting only swaps slots, so a croaking comparator never
+loses an element, and C<heap_heapify> repairs the order afterwards.
+Ready-made comparators order SVs numerically or as strings, honouring
+overloading. The functions are visible to core extensions only for now. See
+C<heap_heapify> in L<perlintern>.
+
 Signal localizations in async and generator scopes now retain direct CV
 hooks installed internally by the interpreter. First-use PerlIO layer
 autoloading inside these scopes no longer fails with C<Bizarre copy of CODE>.

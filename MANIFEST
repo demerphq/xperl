@@ -49,6 +49,7 @@ globvar.sym				Global variables that need hiding when embedded
 gv.c					Glob value code
 gv.h					Glob value header
 handy.h					Handy definitions
+heap.c					Binary heap functions
 hv.c					Hash value code
 hv.h					Hash value header
 hv_func.h				Hash value static inline function header
@@ -6819,6 +6820,8 @@ ext/XS-APItest/APItest_cv_refcounted_anysv.xs	XS::APItest CvREFCOUNTED_ANYSV-rel
 ext/XS-APItest/APItest_diag_match.xs		XS::APItest diagnostic matcher tests
 ext/XS-APItest/APItest_global_locale.xs		XS::APItest global_locale-related XS split
 ext/XS-APItest/APItest_hash.xs			XS::APItest hash-related XS split
+ext/XS-APItest/APItest_heap.inc			XS::APItest core heap support include
+ext/XS-APItest/APItest_heap.xs			XS::APItest core heap XS split
 ext/XS-APItest/APItest_hv_macro.xs		XS::APItest HvMacro-related XS split
 ext/XS-APItest/APItest_magic.xs			XS::APItest magic-related XS split
 ext/XS-APItest/APItest_magic_hash_support.inc	XS::APItest magic/hash support include
@@ -6917,6 +6920,7 @@ ext/XS-APItest/t/handy08.t			XS::APItest: tests for handy.h
 ext/XS-APItest/t/handy09.t			XS::APItest: tests for handy.h
 ext/XS-APItest/t/handy_base.pl			XS::APItest: tests for handy.h
 ext/XS-APItest/t/hash.t				XS::APItest: tests for hash related APIs
+ext/XS-APItest/t/heap.t				Test the core heap functions
 ext/XS-APItest/t/hv_macro.t			XS::APItest: tests for low level macros used in hashing
 ext/XS-APItest/t/join_with_space.t		test op_convert_list
 ext/XS-APItest/t/keyword_multiline.t		test keyword plugin parsing across lines

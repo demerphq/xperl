@@ -530,6 +530,7 @@
 # define lex_stuff_pvn(a,b,c)                   Perl_lex_stuff_pvn(aTHX_ a,b,c)
 # define lex_stuff_sv(a,b)                      Perl_lex_stuff_sv(aTHX_ a,b)
 # define lex_unstuff(a)                         Perl_lex_unstuff(aTHX_ a)
+# define load_heap                              Perl_load_heap
 # define long_valid_utf8_to_uv                  Perl_long_valid_utf8_to_uv
 # define looks_like_number(a)                   Perl_looks_like_number(aTHX_ a)
 # define lsbit_pos32                            Perl_lsbit_pos32
@@ -2229,6 +2230,19 @@
 #   define validate_proto(a,b,c,d)              Perl_validate_proto(aTHX_ a,b,c,d)
 #   define vivify_defelem(a)                    Perl_vivify_defelem(aTHX_ a)
 #   define yylex()                              Perl_yylex(aTHX)
+#   define heap_adjust_at(a,b,c,d)              Perl_heap_adjust_at(aTHX_ a,b,c,d)
+#   define heap_cmp_sv_num_max(a,b,c)           Perl_heap_cmp_sv_num_max(aTHX_ a,b,c)
+#   define heap_cmp_sv_num_min(a,b,c)           Perl_heap_cmp_sv_num_min(aTHX_ a,b,c)
+#   define heap_cmp_sv_str_max(a,b,c)           Perl_heap_cmp_sv_str_max(aTHX_ a,b,c)
+#   define heap_cmp_sv_str_min(a,b,c)           Perl_heap_cmp_sv_str_min(aTHX_ a,b,c)
+#   define heap_heapify(a,b,c)                  Perl_heap_heapify(aTHX_ a,b,c)
+#   define heap_pop(a,b,c)                      Perl_heap_pop(aTHX_ a,b,c)
+#   define heap_push(a,b,c,d)                   Perl_heap_push(aTHX_ a,b,c,d)
+#   define heap_remove_at(a,b,c,d)              Perl_heap_remove_at(aTHX_ a,b,c,d)
+#   define heap_sift_down(a,b,c,d)              Perl_heap_sift_down(aTHX_ a,b,c,d)
+#   define heap_sift_up(a,b,c)                  Perl_heap_sift_up(aTHX_ a,b,c)
+#   define heap_sv_numcmp(a,b)                  Perl_heap_sv_numcmp(aTHX_ a,b)
+#   define heap_sv_strcmp(a,b)                  Perl_heap_sv_strcmp(aTHX_ a,b)
 #   define isSCRIPT_RUN(a,b,c)                  Perl_isSCRIPT_RUN(aTHX_ a,b,c)
 #   define is_utf8_non_invariant_string         Perl_is_utf8_non_invariant_string
 #   define sv_or_pv_pos_u2b(a,b,c,d)            S_sv_or_pv_pos_u2b(aTHX_ a,b,c,d)

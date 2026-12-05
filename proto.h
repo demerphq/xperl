@@ -4980,6 +4980,10 @@ Perl_load_charnames(pTHX_ SV **exception_slot)
     } STMT_END
 
 PERL_CALLCONV void
+Perl_load_heap(void);
+#define PERL_ARGS_ASSERT_LOAD_HEAP
+
+PERL_CALLCONV void
 Perl_load_module(pTHX_ U32 flags, SV *name, SV *ver, ...)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2);
@@ -13104,6 +13108,121 @@ TRIE_JUMP_TYPE_MAX(void); */
 Perl_utf16_to_utf8(U8 *p, U8 *d, Size_t bytelen, Size_t *newlen); */
 /* PERL_CALLCONV U8 *
 Perl_utf16_to_utf8_reversed(U8 *p, U8 *d, Size_t bytelen, Size_t *newlen); */
+PERL_CALLCONV void
+Perl_heap_adjust_at(pTHX_ void **base, SSize_t count, SSize_t index, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_HEAP_ADJUST_AT        \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_heap_cmp_sv_num_max(pTHX_ void *a, void *b, void *ctx)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_HEAP_CMP_SV_NUM_MAX   \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_heap_cmp_sv_num_min(pTHX_ void *a, void *b, void *ctx)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_HEAP_CMP_SV_NUM_MIN   \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_heap_cmp_sv_str_max(pTHX_ void *a, void *b, void *ctx)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_HEAP_CMP_SV_STR_MAX   \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_heap_cmp_sv_str_min(pTHX_ void *a, void *b, void *ctx)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_HEAP_CMP_SV_STR_MIN   \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_heap_heapify(pTHX_ void **base, SSize_t count, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3);
+# define PERL_ARGS_ASSERT_HEAP_HEAPIFY          \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+PERL_CALLCONV void *
+Perl_heap_pop(pTHX_ void **base, SSize_t *count, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+# define PERL_ARGS_ASSERT_HEAP_POP              \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(count); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_heap_push(pTHX_ void **base, SSize_t *count, void *elem, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_HEAP_PUSH             \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(count); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
+PERL_CALLCONV void *
+Perl_heap_remove_at(pTHX_ void **base, SSize_t *count, SSize_t index, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_HEAP_REMOVE_AT        \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(count); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_heap_sift_down(pTHX_ void **base, SSize_t count, SSize_t index, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_4);
+# define PERL_ARGS_ASSERT_HEAP_SIFT_DOWN        \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_heap_sift_up(pTHX_ void **base, SSize_t index, const heap_ops *ops)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3);
+# define PERL_ARGS_ASSERT_HEAP_SIFT_UP          \
+     STMT_START { Perl_assert_aTHX; assert(base); assert(ops);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+PERL_CALLCONV I32
+Perl_heap_sv_numcmp(pTHX_ SV *a, SV *b)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_HEAP_SV_NUMCMP        \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV I32
+Perl_heap_sv_strcmp(pTHX_ SV *a, SV *b)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_HEAP_SV_STRCMP        \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV bool
 Perl_isSCRIPT_RUN(pTHX_ const U8 *s, const U8 *send, const bool utf8_target)
         Perl_attribute_nonnull_aTHX

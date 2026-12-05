@@ -545,7 +545,7 @@ h = \
 
 c_base = \
     av.c builtin.c caretx.c class.c deb.c doio.c doop.c dquote.c dump.c \
-    globals.c gv.c hv.c keywords.c locale.c long_names.c mathoms.c mg.c \
+    globals.c gv.c hv.c heap.c keywords.c locale.c long_names.c mathoms.c mg.c \
     mro_core.c numeric.c op.c pad.c peep.c perl.c perl_numparse.c perlio.c perly.c \
     pp.c pp_ctl.c pp_hot.c pp_pack.c pp_sort.c pp_sys.c \
     reentr.c regcomp.c regcomp_debug.c regcomp_invlist.c regcomp_study.c \
@@ -572,7 +572,7 @@ c = $(c_base) miniperlmain.c $(mini_only_src)
 common_objs = \
     av$(OBJ_EXT) builtin$(OBJ_EXT) caretx$(OBJ_EXT) class$(OBJ_EXT) \
     deb$(OBJ_EXT) doio$(OBJ_EXT) doop$(OBJ_EXT) dquote$(OBJ_EXT) \
-    dump$(OBJ_EXT) globals$(OBJ_EXT) gv$(OBJ_EXT) hv$(OBJ_EXT) \
+    dump$(OBJ_EXT) globals$(OBJ_EXT) gv$(OBJ_EXT) hv$(OBJ_EXT) heap$(OBJ_EXT) \
     keywords$(OBJ_EXT) locale$(OBJ_EXT) long_names$(OBJ_EXT) \
     mathoms$(OBJ_EXT) mg$(OBJ_EXT) mro_core$(OBJ_EXT) numeric$(OBJ_EXT) \
     pad$(OBJ_EXT) peep$(OBJ_EXT) perl_numparse$(OBJ_EXT) perlio$(OBJ_EXT) perly$(OBJ_EXT) \

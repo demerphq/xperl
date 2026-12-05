@@ -1130,6 +1130,11 @@ PERLVARI(I, perl_diag_hook_capture, void *, NULL)
 #endif
 PERLVARI(I, load_mathoms, shutdown_proc_t, PERL_LOAD_MATHOMS_HOOK)
 
+/* heap.c has no callers in the interpreter yet, only in core extensions.
+ * As with load_mathoms, this reference makes a static link of perl include
+ * it. Remove it once the interpreter calls the heap functions itself. */
+PERLVARI(I, load_heap, shutdown_proc_t, Perl_load_heap)
+
 /* Adjust how long before the regex engine's super-linear cache kicks
  * in. This can be get/set from user-land via ${^RE_SUPERLINEAR_CACHE_DELAY}.
  * See its description in perlvar for the meanings of its value. */

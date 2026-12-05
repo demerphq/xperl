@@ -2530,6 +2530,7 @@ Adpx	|void	|lex_stuff_sv	|NN SV *sv				\
 Adpx	|void	|lex_unstuff	|NN char *ptr
 p	|OP *	|list		|NULLOK OP *o
 ERXop	|HV *	|load_charnames |NULLOK SV **exception_slot
+CTp	|void	|load_heap
 MTbp	|void	|load_mathoms
 AFdp	|void	|load_module	|U32 flags				\
 				|NN SV *name				\
@@ -5161,6 +5162,51 @@ ep	|void	|Slab_to_rw	|NN OPSLAB * const slab
 # endif
 #endif /* defined(PERL_CORE) */
 #if defined(PERL_CORE) || defined(PERL_EXT)
+EXdp	|void	|heap_adjust_at |NN void **base 			\
+				|SSize_t count				\
+				|SSize_t index				\
+				|NN const heap_ops *ops
+EXdp	|int	|heap_cmp_sv_num_max					\
+				|NULLOK void *a 			\
+				|NULLOK void *b 			\
+				|NULLOK void *ctx
+EXdp	|int	|heap_cmp_sv_num_min					\
+				|NULLOK void *a 			\
+				|NULLOK void *b 			\
+				|NULLOK void *ctx
+EXdp	|int	|heap_cmp_sv_str_max					\
+				|NULLOK void *a 			\
+				|NULLOK void *b 			\
+				|NULLOK void *ctx
+EXdp	|int	|heap_cmp_sv_str_min					\
+				|NULLOK void *a 			\
+				|NULLOK void *b 			\
+				|NULLOK void *ctx
+EXdp	|void	|heap_heapify	|NN void **base 			\
+				|SSize_t count				\
+				|NN const heap_ops *ops
+EXdp	|void * |heap_pop	|NN void **base 			\
+				|NN SSize_t *count			\
+				|NN const heap_ops *ops
+EXdp	|void	|heap_push	|NN void **base 			\
+				|NN SSize_t *count			\
+				|NULLOK void *elem			\
+				|NN const heap_ops *ops
+EXdp	|void * |heap_remove_at |NN void **base 			\
+				|NN SSize_t *count			\
+				|SSize_t index				\
+				|NN const heap_ops *ops
+EXdp	|void	|heap_sift_down |NN void **base 			\
+				|SSize_t count				\
+				|SSize_t index				\
+				|NN const heap_ops *ops
+EXdp	|void	|heap_sift_up	|NN void **base 			\
+				|SSize_t index				\
+				|NN const heap_ops *ops
+EXdp	|I32	|heap_sv_numcmp |NULLOK SV *a				\
+				|NULLOK SV *b
+EXdp	|I32	|heap_sv_strcmp |NULLOK SV *a				\
+				|NULLOK SV *b
 ERXdp	|bool	|isSCRIPT_RUN	|SPTR const U8 *s			\
 				|EPTRge const U8 *send			\
 				|const bool utf8_target
@@ -5180,7 +5226,7 @@ ETei	|void * |my_memrchr	|NN const char *s			\
 				|const char c				\
 				|const STRLEN len
 # endif
-#endif
+#endif /* defined(PERL_CORE) || defined(PERL_EXT) */
 #if defined(PERL_CORE) || defined(PERL_USE_VOLATILE_API)
 Adp	|void	|finalize_optree|NN OP *o
 Adp	|void	|optimize_optree|NN OP *o

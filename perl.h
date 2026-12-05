@@ -6659,6 +6659,18 @@ typedef struct perl_diagpack_input perl_diagpack_input;
 #  include "win32iop.h"
 #endif
 
+#if defined(PERL_CORE) || defined(PERL_EXT)
+/* The ordering and movement callbacks for the binary heap functions in
+ * heap.c. See heap_heapify in perlintern. These are core-internal until
+ * their users have settled the interface. */
+typedef struct {
+    /* < 0 when a must come out before b. May croak. */
+    int  (*cmp)(pTHX_ void *a, void *b, void *ctx);
+    /* Optional: told each element's new index, for handle tracking. */
+    void (*moved)(pTHX_ void *elem, SSize_t index, void *ctx);
+    void *ctx;
+} heap_ops;
+#endif
 
 #include "proto.h"
 
