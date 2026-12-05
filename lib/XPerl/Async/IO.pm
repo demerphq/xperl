@@ -163,10 +163,31 @@ sub _perlio_available () {
     return $native_perlio = eval { require XPerl::Async::IO::Worker; 1 } ? 1 : 0;
 }
 
+# A layer that reads or writes while it is being pushed, as PerlIO::gzip
+# does to check the gzip header, finds the nonblocking layer below it not
+# ready and fails with EAGAIN. That layer can never work on an async
+# handle, so say so rather than report a transient condition.
+sub _unsupported_stack () {
+    return _error('handle', 'The PerlIO stack does not support nonblocking operations');
+}
+
+sub _layer_depth ($handle) {
+    my @layers = PerlIO::get_layers($handle, details => 1);
+    return @layers / 3;
+}
+
+sub _push_layers ($handle, $layers, $operation) {
+    return 1 if CORE::binmode($handle, $layers);
+    my $errno = _errno();
+    die _unsupported_stack()
+        if $errno == EAGAIN || $errno == EWOULDBLOCK;
+    die _os_error($operation, $errno);
+}
+
 sub _check_layers ($handle, $perlio) {
     return unless defined $perlio;
     if ($perlio) {
-        die _error('handle', 'The PerlIO stack does not support nonblocking operations')
+        die _unsupported_stack()
             unless XPerl::Async::IO::Worker::_perlio_supported($handle);
     }
     else {
@@ -549,8 +570,16 @@ async sub _binmode ($state, $layers, $deadline) {
     defer { $state->set_reader(undef); $state->set_writer(undef) }
     _drain_perlio($state, $deadline, 'binmode', 0)
         if XPerl::Async::IO::Worker::_perlio_canwrite($state->handle);
-    die _os_error('binmode', _errno()) unless CORE::binmode($state->handle, $layers);
-    _check_layers($state->handle, 1);
+    my $handle = $state->handle;
+    my $depth = _layer_depth($handle);
+    _push_layers($handle, $layers, 'binmode');
+    unless (XPerl::Async::IO::Worker::_perlio_supported($handle)) {
+        # Leave the handle as it was, so it stays usable and can be closed.
+        while (_layer_depth($handle) > $depth) {
+            CORE::binmode($handle, ':pop') or last;
+        }
+        die _unsupported_stack();
+    }
     return 1;
 }
 
@@ -1516,10 +1545,15 @@ The native adapter is required.
 A cancelled or timed-out output drain leaves the original configuration
 in place, with accepted output still retained. Layer modification itself
 runs on the owning interpreter and follows ordinary PerlIO behavior,
-including any layer callbacks. If the resulting stack is unsupported for
-nonblocking IO, the operation diagnoses it after applying the configuration;
-this is not a transactional layer replacement. Use C<close_now> for cleanup
-if the changed stack cannot perform async IO.
+including any layer callbacks. A layer that reads or writes while it is
+pushed, such as C<:gzip> checking its header, cannot work on a nonblocking
+handle and is refused. If the resulting stack is unsupported for
+nonblocking IO, the operation diagnoses it after applying the configuration
+and pops any layers it added beyond the original depth, so a refused
+push leaves the handle usable. This is not a transactional layer
+replacement: layers the specification popped or flags it changed stay
+changed. Use C<close_now> for cleanup if the changed stack cannot
+perform async IO.
 
 =item readline($handle, $timeout = undef)
 
