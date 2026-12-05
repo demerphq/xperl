@@ -304,7 +304,7 @@ my @bf = (
     },
 );
 
-@{$bits{aassign}}{6,5,4,2,1,0} = ('OPpASSIGN_COMMON_SCALAR', 'OPpASSIGN_COMMON_RC1', 'OPpASSIGN_COMMON_AGG', 'OPpASSIGN_TRUEBOOL', $bf[1], $bf[1]);
+@{$bits{aassign}}{7,6,5,4,2,1,0} = ('OPpASSIGN_MY_ARGS', 'OPpASSIGN_COMMON_SCALAR', 'OPpASSIGN_COMMON_RC1', 'OPpASSIGN_COMMON_AGG', 'OPpASSIGN_TRUEBOOL', $bf[1], $bf[1]);
 $bits{abs}{0} = $bf[0];
 @{$bits{accept}}{3,2,1,0} = ($bf[5], $bf[5], $bf[5], $bf[5]);
 @{$bits{add}}{1,0} = ($bf[1], $bf[1]);
@@ -693,6 +693,7 @@ our %defines = (
     OPpASSIGN_COMMON_RC1     =>  32,
     OPpASSIGN_COMMON_SCALAR  =>  64,
     OPpASSIGN_CV_TO_GV       => 128,
+    OPpASSIGN_MY_ARGS        => 128,
     OPpASSIGN_TRUEBOOL       =>   4,
     OPpAVHVSWITCH_MASK       =>   3,
     OPpCALLER_BITS           =>  32,
@@ -859,6 +860,7 @@ our %labels = (
     OPpASSIGN_COMMON_RC1     => 'COM_RC1',
     OPpASSIGN_COMMON_SCALAR  => 'COM_SCALAR',
     OPpASSIGN_CV_TO_GV       => 'CV2GV',
+    OPpASSIGN_MY_ARGS        => 'MYARGS',
     OPpASSIGN_TRUEBOOL       => 'BOOL',
     OPpCALLER_BITS           => 'BITS',
     OPpCALLER_FILE           => 'FILE',
@@ -1073,6 +1075,7 @@ $ops_using{OPpARG_IF_UNDEF} = $ops_using{OPpARG_IF_FALSE};
 $ops_using{OPpASSIGN_COMMON_RC1} = $ops_using{OPpASSIGN_COMMON_AGG};
 $ops_using{OPpASSIGN_COMMON_SCALAR} = $ops_using{OPpASSIGN_COMMON_AGG};
 $ops_using{OPpASSIGN_CV_TO_GV} = $ops_using{OPpASSIGN_BACKWARDS};
+$ops_using{OPpASSIGN_MY_ARGS} = $ops_using{OPpASSIGN_COMMON_AGG};
 $ops_using{OPpASSIGN_TRUEBOOL} = $ops_using{OPpASSIGN_COMMON_AGG};
 $ops_using{OPpCALLER_FILE} = $ops_using{OPpCALLER_BITS};
 $ops_using{OPpCALLER_HINTH} = $ops_using{OPpCALLER_BITS};
