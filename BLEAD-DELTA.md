@@ -204,11 +204,47 @@ protocol as generators. Completion is explicit, so an empty result need not
 mean that the sequence has ended. Implementations can also expose whether
 they support restarting.
 
-`iter($iterator)` lets `for`, `map`, and `grep` pull one item at a time when
-it is their sole input. It does not build the entire input before the body
-starts, and `last` stops pulling. `iter($callable, $stop)` also accepts a
-closure or callable object, stopping before the sentinel value. `map` and
-`grep` still collect their results in the usual way.
+Calling a generator or iterator directly gives its next value, so
+`for ($gen->())` sees one item. Wrap it in `iter(...)` instead. As the
+sole input of `for`, `map`, or `grep`, `iter` pulls one item each time the
+loop or block needs one, until the source is exhausted:
+
+```perl
+use xperl;
+
+my $naturals = gen { my $n = 0; yield ++$n while 1; return };
+
+for my $n (iter($naturals)) {         # endless, but pulled lazily
+    last if $n > 5;
+    print "$n ";                      # 1 2 3 4 5
+}
+
+my $squares = gen { yield $_ * $_ for 1..10; return };
+my @even = grep { $_ % 2 == 0 } iter($squares);   # 4 16 36 64 100
+
+my $words = gen { yield $_ for qw(apple banana cherry); return };
+my %length = map { $_ => length } iter($words);
+```
+
+The source is not expanded into a list first, so `for` can stop early
+with `last` and works on endless sources. `map` and `grep` still run to
+the end and collect their results as usual. An item that is pulled is
+consumed: after `last`, the item that triggered it is gone from the
+source. A multi-variable loop such as
+`for my ($key, $value) (iter($pairs))` takes items two at a time.
+
+`iter($callable, $stop)` does the same for a plain closure or callable
+object with no completion protocol. It calls the code for each item and
+stops at the first result that matches `$stop` under `equ`: string
+equality, with `undef` matching only `undef`. The matching value is
+consumed but not passed on. An undef sentinel reads a filehandle lazily:
+
+```perl
+for my $line (iter(sub { scalar readline $fh }, undef)) { ... }
+
+my @queue = (3, 1, 4, 0, 5);
+my @tens = map { $_ * 10 } iter(sub { shift @queue }, 0);   # 30 10 40
+```
 
 See [perliterator](pod/perliterator.pod), [iterator](lib/iterator.pm), and
 [iter](lib/builtin.pm#iter).
