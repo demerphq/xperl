@@ -386,4 +386,29 @@ class Server {
         'an owner must be a reference');
 }
 
+# A task started inside "for (@owners)" or "map { ... } @owners" inherits
+# $_, an alias to the owner's array element. Once the array is gone, that
+# alias must not keep the owner alive.
+for my $shape ('for', 'map') {
+    reset_log();
+    my @tasks;
+    my $root = async sub () {
+        {
+            my @owners = map { HashOwner->new } 1 .. 3;
+            @tasks = $shape eq 'for'
+                ? do { my @t; push @t, hash_wait($_)->owned_by($_) for @owners; @t }
+                : map { hash_wait($_)->owned_by($_) } @owners;
+            await XPerl::Task->delay(0.01);
+        }
+        # The driver re-checks shared references at most once a second.
+        my $start = time;
+        await XPerl::Task->delay(0.05) until $destroyed == 3 || time - $start > 4;
+        is($destroyed, 3, "owners aliased by \$_ in $shape are freed");
+        await XPerl::Task->delay(0);
+        is(scalar(grep { $_->failed } @tasks), 3, "and their tasks are cancelled");
+        return 1;
+    };
+    ok(run($root->()), "$shape over owners completes");
+}
+
 done_testing();
