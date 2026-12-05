@@ -79,7 +79,8 @@ framework. Fix traps in the runtime rather than documenting them.
   scheduler's timers are the first user: they live in a hash that is
   scanned, and on a threaded DEBUGGING build at 0a150203bb a pending-timer
   count of 100,000 slowed a two-task pipe ping-pong from 45 to 386 µs per
-  round trip and a `delay(0)` loop from 26 to 296 µs.
+  round trip and a `delay(0)` loop from 26 to 296 µs. Design draft:
+  [heap.md](heap.md).
 
 ## Calls
 

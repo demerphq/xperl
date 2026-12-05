@@ -26,6 +26,7 @@ history keeps the rest.
 | [perl-core-structured-errors.md](perl-core-structured-errors.md) | Remaining structured-error work |
 | [diagnostic-language-queue.md](diagnostic-language-queue.md) | Translation packs still to produce or review |
 | [diagnostic-translation-review.md](diagnostic-translation-review.md) | Proposed translation review tooling |
+| [heap.md](heap.md) | Core heap design and the scheduler timers |
 | [serialization-integration.md](serialization-integration.md) | Sereal and Protobuf integration |
 | [xgraph.md](xgraph.md) | Remaining XGraph phases |
 | [types.md](types.md) | Type syntax specification (not started) |
