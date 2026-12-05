@@ -133,9 +133,13 @@ framework. Fix traps in the runtime rather than documenting them.
 
 - Blead ports and anything that involves p5p.
 - Event-loop adapters, so CPAN async code runs on XPerl's driver instead
-  of beside it: an `AnyEvent::Impl::XPerl` backend and an
-  `IO::Async::Loop::XPerl`. AnyEvent already has backends for EV, Event,
-  POE, IO::Async and others, and IO::Async has loops for UV, EV, Glib and
-  Mojo, so both frameworks are built for this. Each needs readiness
-  watchers, timers, signals and child watchers mapped onto the driver.
-  Proposed 2026-12-05, not yet agreed.
+  of beside it. Inside a task, an adapter's blocking wait (`$cv->recv`,
+  `$future->get`) awaits on behalf of its task, as Coro::AnyEvent does for
+  Coro threads, so other tasks keep running. A first version can implement
+  callback watchers as small tasks without core changes; busy programs
+  would later want native callback watchers and a public run-one-turn
+  entry. Order: `Future::IO::Impl::XPerl` (smallest), then
+  `IO::Async::Loop::XPerl` (documented loop interface, Future-based), then
+  `AnyEvent::Impl::XPerl` only if AnyEvent users appear; AnyEvent is in
+  maintenance, so we would ship that backend ourselves. Demand is
+  unproven. Proposed 2026-12-05, after the production work.
