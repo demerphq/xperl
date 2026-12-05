@@ -340,7 +340,9 @@ CODE:
 	SvCUR_set(result, d - (U8 *)SvPVX(result));
     }
 
-    if (s < e) {
+    /* A caller reading a stream asks to keep an incomplete code unit for
+     * the next call; it is not an error until the input ends. */
+    if (s < e && !(check & ENCODE_STOP_AT_PARTIAL)) {
 	/* unlikely to happen because it's fixed-length -- dankogai */
         if (check & ENCODE_DIE_ON_ERR)
             croak("%" SVf ":Partial character", SVfARG(name));
