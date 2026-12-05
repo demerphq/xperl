@@ -47,9 +47,17 @@ encode() and decode().
 
 =head2 Native nonblocking operations
 
-The experimental C<PerlIO_nbio_*> interface supports the built-in UTF-8
-codecs. Other encodings and replaced encode/decode methods are rejected
-before nonblocking transfer. See L<perliol/Experimental nonblocking operations>.
+The experimental C<PerlIO_nbio_*> interface supports Encode's native
+codecs: the built-in UTF-8 codecs, the table-driven single-byte and
+multibyte codecs such as ISO-8859-1, cp1252 and Shift_JIS, and the UTF-16
+and UTF-32 codecs. Each keeps an incomplete character for the next read.
+Codecs written in Perl, codecs that need whole lines, and native codecs
+whose encode or decode method has been replaced are rejected before
+nonblocking transfer. See L<perliol/Experimental nonblocking operations>.
+
+Input that ends inside a character is an error for the table-driven and
+UTF-16 and UTF-32 codecs, as it is for ordinary reads. The UTF-8 codecs
+apply the configured fallback to it instead.
 
 Native finish applies the configured fallback to any incomplete internal
 UTF-8 input and retains the resulting output across retries. A rejecting

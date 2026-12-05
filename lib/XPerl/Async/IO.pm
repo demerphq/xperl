@@ -1295,9 +1295,11 @@ not create worker threads. This is a prototype, not a stable public API.
 
 Pass a real stream-socket or pipe handle reference. On supported Unix
 builds, reads, writes and flushes use the native nonblocking PerlIO API.
-Audited C<:unix>, C<:perlio>, C<:crlf> and native UTF-8 encoding stacks are supported;
-buffered input is consumed before waiting for descriptor readiness. Unknown
-layers, C<:stdio>, C<:utf8> alone and unaudited codecs are rejected.
+Audited C<:unix>, C<:perlio>, C<:crlf> and C<:encoding> stacks using one of
+Encode's native codecs are supported: UTF-8, the table-driven codecs such
+as ISO-8859-1 and Shift_JIS, and UTF-16 and UTF-32. Buffered input is
+consumed before waiting for descriptor readiness. Unknown layers,
+C<:stdio>, C<:utf8> alone and codecs written in Perl are rejected.
 The effective stack is checked again on every native attempt.
 C<:via> layers run Perl callbacks that read and write the handle
 synchronously, and C<:stdio> buffering hides readiness from the driver, so
@@ -1647,9 +1649,10 @@ Supply the rest of that character before closing the stream.
 =item finish($handle, $timeout = undef)
 
 Finalize and drain output, then return undef while leaving the descriptor
-open. Every output layer must explicitly support finish. Native UTF-8
-encoding layers apply their configured fallback to incomplete internal
-input. A rejecting policy fails rather than silently dropping the prefix.
+open. Every output layer must explicitly support finish. UTF-8 encoding
+layers apply their configured fallback to incomplete internal input, and
+other encoding layers fail on it. A rejecting policy fails rather than
+silently dropping the prefix.
 Read-only handles have no output to finalize.
 
 Finish owns the writer direction. Once native finalization begins, further
