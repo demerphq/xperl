@@ -34,25 +34,27 @@ framework. Fix traps in the runtime rather than documenting them.
    [production plan](async-production-plan.md); the libuv ones in
    [libuv-backend.md](libuv-backend.md).
 8. Layer qualification, audited 2026-12-05. `:stdio` and `:via` stay
-   rejected: stdio buffering hides readiness and `:via` runs Perl callbacks
-   that do synchronous IO. Scalar handles complete at once. The `pending`
-   layer, pushed-back input on a stack without a buffer, has no
+   rejected: stdio buffering hides readiness and `:via` runs Perl
+   callbacks that do synchronous IO. Scalar handles complete at once. The
+   `pending` layer, pushed-back input on a stack without a buffer, has no
    nonblocking query, so such a handle is refused until the input is read.
    Encodings finalize at EOF (UTF-8 by fallback, the others by EILSEQ),
    and their output is bounded by their input. A synchronous dup shares
-   the codec object, so a byte order read from a BOM carries over.
-   CPAN trials on an installed XPerl at dd68fa4294 (2026-12-05): the
-   own tests of PerlIO::utf8_strict 0.010, PerlIO::gzip 0.20,
-   PerlIO::via::gzip 0.03, AnyEvent 7.17, Net::SSLeay and
-   IO::Socket::SSL 2.099 pass. IO::Async 0.805 needs its registered
-   `xperl-exception-worker` patch (its worker checks `ref $@`) and then
-   passes. All three layers work on ordinary handles and are refused by
-   async IO; `:gzip` reads its header while pushed and now gets the same
-   clear refusal. Still to do: qualify `:utf8_strict` for nonblocking IO
-   like `:encoding`, and try XPerl tasks alongside an AnyEvent or
-   IO::Async loop in one program. The native PerlIO contract allows one
-   descriptor with a read/write mask; several descriptors or an external
-   completion source need an extended contract.
+   the codec object, so a byte order read from a BOM carries over. CPAN
+   trials on an installed XPerl at dd68fa4294 (2026-12-05): the own tests
+   of PerlIO::utf8_strict 0.010, PerlIO::gzip 0.20, PerlIO::via::gzip
+   0.03, AnyEvent 7.17, Net::SSLeay and IO::Socket::SSL 2.099 pass.
+   IO::Async 0.805 needs its registered `xperl-exception-worker` patch
+   (its worker checks `ref $@`) and then passes. `:gzip` reads its header
+   while pushed and gets a clear refusal from async IO. `:utf8_strict`
+   lost the start of a split character when a nonblocking read would
+   block, on ordinary Perl too; the ports registry patch
+   `keep-split-character-on-would-block` (ports 550c9680) fixes that and
+   registers the layer, so async IO accepts it. It should go upstream to
+   Leon. Running XPerl tasks beside an AnyEvent loop works but each loop
+   blocks the other while it waits; perlasync now says so. The native
+   PerlIO contract allows one descriptor with a read/write mask; several
+   descriptors or an external completion source need an extended contract.
 
 ## Generators and tasks
 
@@ -130,3 +132,10 @@ framework. Fix traps in the runtime rather than documenting them.
 ## After the wrap-up
 
 - Blead ports and anything that involves p5p.
+- Event-loop adapters, so CPAN async code runs on XPerl's driver instead
+  of beside it: an `AnyEvent::Impl::XPerl` backend and an
+  `IO::Async::Loop::XPerl`. AnyEvent already has backends for EV, Event,
+  POE, IO::Async and others, and IO::Async has loops for UV, EV, Glib and
+  Mojo, so both frameworks are built for this. Each needs readiness
+  watchers, timers, signals and child watchers mapped onto the driver.
+  Proposed 2026-12-05, not yet agreed.
