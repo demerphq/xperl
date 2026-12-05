@@ -294,6 +294,24 @@ async code. Use an asynchronous I/O operation or a timer to suspend
 while waiting. A C<cede;> before a blocking call cannot make that
 call asynchronous.
 
+=head2 Other event loops
+
+The XPerl driver does not share an event loop with CPAN frameworks such
+as C<AnyEvent>, C<IO::Async>, C<Mojo::IOLoop> or C<POE>. Each runs its
+own loop, and while one of them waits, the other makes no progress.
+
+A blocking wait for the other framework inside a task, such as C<recv>
+on an AnyEvent condition variable, behaves like any other blocking call.
+The driver resumes no other task until that wait returns, and its own
+timers and I/O fire late. In the other direction, calling C<run> from an
+AnyEvent or IO::Async callback runs the XPerl driver to completion
+inside that callback, and the other loop stops until it returns.
+
+Neither case deadlocks, so short calls between the two work. For a
+program that needs both kinds of code running concurrently, keep one
+framework's work in a separate process, or use one framework for the
+whole program.
+
 =head1 TASK STATES AND RESULTS
 
 C<$task-E<gt>state> returns one of four strings describing the task's
