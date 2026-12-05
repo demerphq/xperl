@@ -529,6 +529,9 @@ our %Modules = (
                 t/whatwg-aliases.t
                 ),
         ],
+        # STOP_AT_PARTIAL keeps a split UTF-16 or UTF-32 code unit
+        # silently, for nonblocking :encoding reads.
+        'CUSTOMIZED'   => [ qw( Unicode/Unicode.xs ) ],
     },
 
     'encoding::warnings' => {
