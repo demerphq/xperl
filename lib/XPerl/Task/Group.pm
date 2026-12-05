@@ -42,6 +42,7 @@ sub _start ($class, $callback, $args, $parent = undef) {
         $self->{source} = XPerl::Task::_get_group($task)->{source} = $source;
         XPerl::Task::_get_group($task)->{cancel_task} = $source->token->{task};
         XPerl::Task::_group_admit($parent, $task, 0) if $parent;
+        _inherit_owner($parent, $task) if $parent;
         XPerl::Task::_register($task);
         _spawn($self, $callback, [$self, @$args], 1);
         return $self;
@@ -76,6 +77,7 @@ sub _spawn ($self, $callback, $args, $body) {
         args => [$callback, $args]);
     try {
         XPerl::Task::_group_admit($self->{task}, $member, $body);
+        _inherit_owner($self->{task}, $member);
         XPerl::Task::_register($member);
         return $member;
     }
@@ -99,6 +101,27 @@ sub spawn_task ($self, $factory, @args) {
                 && !grep { refaddr($_) == refaddr($source) } @$owned;
         return await $source;
     });
+}
+
+sub owned_by ($self, $owner) {
+    die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_OWNER') unless ref $owner;
+    _bind_owner($self->{task}, $owner);
+    return $self;
+}
+
+# A group keeps its first owner, like a task, and so do its members and
+# subgroups. Members admitted later take the owner from their group.
+sub _bind_owner ($task, $owner) {
+    XPerl::Task::_bind_owner($task, $owner);
+    my $data = XPerl::Task::_get_group($task) or return;
+    _bind_owner($_, $owner) for values %{$data->{members}};
+    return;
+}
+
+sub _inherit_owner ($group, $task) {
+    my $owner = XPerl::Task::_get_owner($group);
+    _bind_owner($task, $owner) if defined $owner;
+    return;
 }
 
 sub subgroup ($self, $callback, @args) {
@@ -307,6 +330,13 @@ The factory must synchronously return its new task. Its registrations are
 captured before enrollment, so cancellation or an interrupted factory retires
 that work. Returning an existing unfinished borrowed task is rejected.
 Already terminal tasks have no unfinished work to own and are accepted.
+
+C<owned_by($owner)> binds the group to the object that owns it and returns
+the group, with the same rules as a task's C<owned_by> in L<XPerl::Task>. Its members and
+subgroups belong to the owner too, including members spawned later from
+tasks that have no owner. When the owner is freed, the group is cancelled
+and its members unwind without resuming. A group started by an owned task
+already belongs to that task's owner. A group keeps its first owner.
 
 Groups belong to their creating run and are not shared across threads.
 This API is experimental and may change.

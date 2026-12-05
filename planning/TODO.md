@@ -33,7 +33,6 @@ framework. Fix traps in the runtime rather than documenting them.
 6. Production gates that remain open are listed in the
    [production plan](async-production-plan.md); the libuv ones in
    [libuv-backend.md](libuv-backend.md).
-7. `owned_by`: group handles are not owner-aware.
 8. Layer qualification, audited 2026-12-05. `:stdio` and `:via` stay
    rejected: stdio buffering hides readiness and `:via` runs Perl callbacks
    that do synchronous IO. Scalar handles complete at once. The `pending`
