@@ -475,7 +475,7 @@ sub _enqueue_pp ($task) {
         return;
     }
     if (_get_external($task)) {
-        _sched_get_timers($SCHEDULER)->{refaddr($task)} = $task if _has_deadline($task);
+        _timer_add($task) if _has_deadline($task);
         return;
     }
     if ($event_task) {
@@ -500,7 +500,7 @@ sub _enqueue_pp ($task) {
             _sched_set_next_token($SCHEDULER, $token);
             _set_token($task, $token);
             _sched_get_io($SCHEDULER)->{$token} = $task;
-            _sched_get_timers($SCHEDULER)->{refaddr($task)} = $task if _has_deadline($task);
+            _timer_add($task) if _has_deadline($task);
             if (my $io = _get_io($task)) {
                 die XPerl::Exception->_from_code('ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED') unless $backend->can('watch');
                 die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
@@ -517,7 +517,7 @@ sub _enqueue_pp ($task) {
         return;
     }
     if (_has_deadline($task)) {
-        _sched_get_timers($SCHEDULER)->{refaddr($task)} = $task;
+        _timer_add($task);
         return;
     }
     _queue_runnable($task);
@@ -1462,8 +1462,11 @@ sub _poll_io ($timeout, $probe = 0, $validate = 1) {
         # A signal handler may have added a timer since the driver chose
         # its delay. The native wait checks the epoch again at entry.
         my $now = _now();
-        for my $task (values %{_sched_get_timers($SCHEDULER)}) {
-            my $delay = _get_deadline($task) - $now;
+        my ($known, $next) = _timer_next();
+        my @deadlines = $known ? (defined $next ? ($next) : ())
+            : map { _get_deadline($_) } values %{_sched_get_timers($SCHEDULER)};
+        for my $deadline (@deadlines) {
+            my $delay = $deadline - $now;
             $delay = 0 if $delay < 0;
             $timeout = $delay if !defined $timeout || $delay < $timeout;
         }
@@ -1535,10 +1538,13 @@ sub _run ($root) {
             last unless _run_ready($root);
             my $idle_epoch = _sched_get_epoch($SCHEDULER);
             if (keys(%{_sched_get_io_batches($SCHEDULER)}) || keys %{_sched_get_timers($SCHEDULER)} || keys %{_sched_get_io($SCHEDULER)} || _backend_pending()) {
-                my $next;
-                for my $task (values %{_sched_get_timers($SCHEDULER)}) {
-                    $next = _get_deadline($task)
-                        if !defined $next || _get_deadline($task) < $next;
+                # The heap answers unless a deadline object needs a scan.
+                my ($known, $next) = _timer_next();
+                unless ($known) {
+                    for my $task (values %{_sched_get_timers($SCHEDULER)}) {
+                        $next = _get_deadline($task)
+                            if !defined $next || _get_deadline($task) < $next;
+                    }
                 }
                 my $delay = defined $next ? $next - _now() : undef;
                 $delay = 0 if defined $delay && $delay < 0;

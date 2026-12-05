@@ -8310,6 +8310,7 @@ t/op/async_rejection.t			Structured delivery of async task rejections
 t/op/async_signals.t			Async scheduler and Perl signal handlers
 t/op/async_task_race.t			Task race results, sharing and dependency cycles
 t/op/async_task_timeout.t		Task observer deadlines and borrowed input ownership
+t/op/async_task_timers.t		Timer order and the scheduler's timer heap
 t/op/async_threads.t			Async interpreter isolation
 t/op/async_tls.t			TLS tasks, ownership and signal tests
 t/op/async_tls_completion.t		TLS ciphertext completion and duplex progress
