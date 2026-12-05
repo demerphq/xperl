@@ -7,6 +7,9 @@ BEGIN {
     skip_all_without_dynamic_extension('XPerl/Async/IO/Worker');
     require XPerl::Async::IO::UV;
     skip_all('native libuv backend unavailable') unless XPerl::Async::IO::UV::_available();
+    # Public readiness needs nonblocking descriptors, and most cases here
+    # use pipes and fork. Windows anonymous pipes cannot be nonblocking.
+    skip_all('requires nonblocking pipes and fork') if $^O eq 'MSWin32';
 }
 use v5.40;
 use async;
