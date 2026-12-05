@@ -517,6 +517,186 @@ S_tc_id(HV *task, tc_id *id)
     Move(start, id->bytes, id->length, char);
 }
 
+/* Timers
+ *
+ * The timers hash is the record of pending timers, keyed like the other
+ * registries. Code in many places deletes from it when a timer is
+ * cancelled or its task finishes. Beside it, a binary heap orders the
+ * deadlines, so that a poll and the idle wait look only at the earliest
+ * instead of scanning every timer.
+ *
+ * The heap is lazy. Deletions do not touch it. Each entry is checked
+ * against the hash when it reaches the top, and dropped if its task has
+ * left the hash, finished or now has a different deadline. When stale
+ * entries outnumber live ones the heap is filtered and rebuilt. Python's
+ * asyncio keeps cancelled timer handles in its heap the same way.
+ *
+ * An entry is one SV: the deadline in its NV slot, the registration order
+ * in its UV slot, which keeps equal deadlines in the order they were set,
+ * and the task's registry key in its PV. Comparing entries runs no Perl
+ * code. A deadline object compares through its overloading, which could,
+ * so a timer with one switches the scheduler to scanning the hash until
+ * the hash is next empty. So does finding the heap empty while the hash
+ * is not, which a missed registration would cause. */
+
+/* Rebuild when the heap holds this many entries and twice the live ones. */
+#define TC_TIMER_COMPACT_MIN 64
+
+static int
+S_tc_timer_cmp(pTHX_ void *a, void *b, void *ctx)
+{
+    const NV x = SvNVX((SV *)a);
+    const NV y = SvNVX((SV *)b);
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(ctx);
+    if (x != y)
+        return x < y ? -1 : 1;
+    return SvUVX((SV *)a) < SvUVX((SV *)b) ? -1 : 1;
+}
+
+static const heap_ops tc_timer_ops = { S_tc_timer_cmp, NULL, NULL };
+
+/* Whether a deadline can go in the heap: a plain number, read without
+ * running code. */
+PERL_STATIC_INLINE bool
+S_tc_timer_plain(SV *deadline)
+{
+    return deadline && SvOK(deadline) && !SvROK(deadline) && !SvGMAGICAL(deadline);
+}
+
+static AV *
+S_tc_timer_heap(pTHX_ HV *scheduler)
+{
+    SV * const slot = SC_GET(scheduler, timer_heap);
+    AV *heap;
+    if (slot && SvROK(slot) && SvTYPE(SvRV(slot)) == SVt_PVAV)
+        return MUTABLE_AV(SvRV(slot));
+    heap = newAV();
+    SC_STORE(scheduler, timer_heap, newRV_noinc(MUTABLE_SV(heap)));
+    return heap;
+}
+
+/* The task an entry stands for, or NULL if the entry is stale. */
+static HV *
+S_tc_timer_live(pTHX_ HV *timers, SV *entry)
+{
+    SV ** const value = hv_fetch(timers, SvPVX(entry), (I32)SvCUR(entry), 0);
+    HV * const task = value ? S_tc_task(aTHX_ *value) : NULL;
+    tc_data * const data = task ? S_tc_data_find(task) : NULL;
+    SV *deadline;
+    if (!data || data->state >= 2)
+        return NULL;
+    deadline = TD_GET(data, deadline);
+    if (!S_tc_timer_plain(deadline) || SvNV(deadline) != SvNVX(entry))
+        return NULL;
+    return task;
+}
+
+static void
+S_tc_timer_push(pTHX_ AV *heap, SV *entry)
+{
+    SSize_t count = AvFILLp(heap) + 1;
+    av_extend(heap, count);
+    heap_push((void **)AvARRAY(heap), &count, entry, &tc_timer_ops);
+    AvFILLp(heap) = count - 1;
+}
+
+/* Removes the top entry and gives the caller its reference count. */
+static SV *
+S_tc_timer_pop(pTHX_ AV *heap)
+{
+    SSize_t count = AvFILLp(heap) + 1;
+    SV * const entry = (SV *)heap_pop((void **)AvARRAY(heap), &count, &tc_timer_ops);
+    AvARRAY(heap)[count] = NULL;
+    AvFILLp(heap) = count - 1;
+    return entry;
+}
+
+/* Drops the stale entries and restores the heap order. */
+static void
+S_tc_timer_compact(pTHX_ AV *heap, HV *timers)
+{
+    SV ** const entries = AvARRAY(heap);
+    const SSize_t count = AvFILLp(heap) + 1;
+    SSize_t from, kept = 0;
+    for (from = 0; from < count; ++from) {
+        SV * const entry = entries[from];
+        entries[from] = NULL;
+        if (S_tc_timer_live(aTHX_ timers, entry))
+            entries[kept++] = entry;
+        else
+            SvREFCNT_dec_NN(entry);
+    }
+    AvFILLp(heap) = kept - 1;
+    heap_heapify((void **)entries, kept, &tc_timer_ops);
+}
+
+/* Forgets the heap and leaves scanning mode. For use once the hash is
+ * empty, when no entry can be live. */
+static void
+S_tc_timer_reset(pTHX_ HV *scheduler)
+{
+    SV * const slot = SC_GET(scheduler, timer_heap);
+    if (slot && SvROK(slot) && SvTYPE(SvRV(slot)) == SVt_PVAV)
+        av_clear(MUTABLE_AV(SvRV(slot)));
+    if (SC_EXISTS(scheduler, timer_scan))
+        SC_DELETE(scheduler, timer_scan);
+}
+
+/* Registers a task, whose deadline is set, as a pending timer. */
+static void
+S_tc_timer_add(pTHX_ HV *scheduler, HV *timers, HV *task)
+{
+    SV * const deadline = TD_GET(TD(task), deadline);
+    tc_id id;
+    AV *heap;
+    SV *entry;
+    UV seq;
+
+    if (!HvUSEDKEYS(timers))
+        S_tc_timer_reset(aTHX_ scheduler);
+    S_tc_id(task, &id);
+    (void)hv_store(timers, id.bytes, id.length, newRV_inc(MUTABLE_SV(task)), 0);
+
+    if (!S_tc_timer_plain(deadline)) {
+        SC_STORE(scheduler, timer_scan, newSViv(1));
+        return;
+    }
+    if (SC_TRUE(scheduler, timer_scan))
+        return;
+
+    heap = S_tc_timer_heap(aTHX_ scheduler);
+    if (AvFILLp(heap) + 1 >= TC_TIMER_COMPACT_MIN
+        && AvFILLp(heap) + 1 > 2 * (SSize_t)HvUSEDKEYS(timers))
+        S_tc_timer_compact(aTHX_ heap, timers);
+
+    seq = SC_DEFINED(scheduler, timer_seq) ? SvUV(SC_GET(scheduler, timer_seq)) : 0;
+    sv_setuv(SC_LVALUE(scheduler, timer_seq), seq + 1);
+    entry = newSVpvn(id.bytes, id.length);
+    (void)SvUPGRADE(entry, SVt_PVNV);
+    SvNV_set(entry, SvNV(deadline));
+    SvUV_set(entry, seq);
+    S_tc_timer_push(aTHX_ heap, entry);
+}
+
+/* The earliest live entry, discarding stale ones above it, or NULL when
+ * the heap cannot answer and the caller must scan the hash. */
+static SV *
+S_tc_timer_first(pTHX_ HV *scheduler, HV *timers)
+{
+    AV *heap;
+    if (SC_TRUE(scheduler, timer_scan))
+        return NULL;
+    heap = S_tc_timer_heap(aTHX_ scheduler);
+    while (AvFILLp(heap) >= 0) {
+        SV * const top = AvARRAY(heap)[0];
+        if (S_tc_timer_live(aTHX_ timers, top))
+            return top;
+        SvREFCNT_dec_NN(S_tc_timer_pop(aTHX_ heap));
+    }
+    return NULL;
+}
+
 static void
 S_tc_bump_epoch(pTHX_ HV *scheduler)
 {
@@ -771,7 +951,7 @@ S_tc_enqueue(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     if (TD_HAS(data, deadline)) {
         HV * const timers = SC_MAP(scheduler, timers);
         if (timers)
-            (void)hv_store(timers, id.bytes, id.length, newRV_inc(MUTABLE_SV(task)), 0);
+            S_tc_timer_add(aTHX_ scheduler, timers, task);
         return;
     }
     if (TD_FLAG(data, external))
@@ -1129,7 +1309,7 @@ S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     (void)TD_SET(data, token, newSVuv(next));
     (void)hv_store_ent(io_map, token, newRV_inc(MUTABLE_SV(task)), 0);
     if (TD_HAS(data, deadline))
-        (void)hv_store(timers, key.bytes, key.length, newRV_inc(MUTABLE_SV(task)), 0);
+        S_tc_timer_add(aTHX_ scheduler, timers, task);
 
     /* Watch the descriptor as the facade does, mapping its native ID to
      * the token both ways before the watch can report anything. */
@@ -1577,8 +1757,86 @@ S_tc_dispatch_signals(pTHX)
     }
 }
 
-/* Finishes the timers that are due. Registries of 64 or more use the Perl
- * implementation's scan boundary, as do deadlines on native requests,
+/* Finishes the due timers, unless an earlier one in the batch finished
+ * them already. */
+static void
+S_tc_timers_finish(pTHX_ HV *timers, AV *due)
+{
+    Size_t index;
+    for (index = 0; index < av_count(due); ++index) {
+        SV * const task_ref = AvARRAY(due)[index];
+        HV * const task = MUTABLE_HV(SvRV(task_ref));
+        tc_data * const data = TD(task);
+        HV *io;
+        tc_id id;
+        if (data->state >= 2)
+            continue;
+        S_tc_id(task, &id);
+        (void)hv_delete(timers, id.bytes, id.length, 0);
+        if ((io = S_tc_sv_map(TD_GET(data, io)))) {
+            SV * const error = TC_GET(io, timeout_error);
+            (void)S_tc_finish(aTHX_ task_ref, 3, error ? error : &PL_sv_undef, NULL);
+        }
+        else if (TD_HAS(data, timeout_error)) {
+            (void)S_tc_finish(aTHX_ task_ref, 3, TD_GET(data, timeout_error), NULL);
+        }
+        else {
+            (void)S_tc_finish(aTHX_ task_ref, 2, &PL_sv_undef, NULL);
+        }
+    }
+}
+
+/* Whether a due task has a native request, whose backend must withdraw
+ * the whole due batch before any of it finishes. The Perl implementation
+ * does that. */
+static bool
+S_tc_timers_native_request(pTHX_ AV *due)
+{
+    Size_t index;
+    for (index = 0; index < av_count(due); ++index)
+        if (TD_HAS(TD(MUTABLE_HV(SvRV(AvARRAY(due)[index]))), token))
+            return TRUE;
+    return FALSE;
+}
+
+/* Finishes the due timers from the heap. Returns FALSE, having changed
+ * nothing, when the heap cannot answer and the caller must scan. */
+static bool
+S_tc_poll_timers_heap(pTHX_ HV *scheduler, HV *timers, NV now)
+{
+    AV *heap, *due, *taken;
+    SV *top;
+
+    if (!S_tc_timer_first(aTHX_ scheduler, timers))
+        return FALSE;
+
+    heap = S_tc_timer_heap(aTHX_ scheduler);
+    due = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    taken = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    while ((top = S_tc_timer_first(aTHX_ scheduler, timers)) && SvNVX(top) <= now) {
+        HV * const task = S_tc_timer_live(aTHX_ timers, top);
+        av_push(taken, S_tc_timer_pop(aTHX_ heap));
+        av_push(due, newRV_inc(MUTABLE_SV(task)));
+    }
+    if (!av_count(due))
+        return TRUE;
+
+    if (S_tc_timers_native_request(aTHX_ due)) {
+        /* The Perl implementation finds the batch in the hash. Put the
+         * entries back for any timer it leaves pending. */
+        SV *entry;
+        while ((entry = av_pop(taken)) != &PL_sv_undef)
+            S_tc_timer_push(aTHX_ heap, entry);
+        (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
+        return TRUE;
+    }
+    S_tc_timers_finish(aTHX_ timers, due);
+    return TRUE;
+}
+
+/* Finishes the timers that are due. The heap finds them, unless it cannot
+ * answer. Then the hash is scanned, and registries of 64 or more use the
+ * Perl implementation's scan boundary, as do deadlines on native requests,
  * whose backend must withdraw the whole due batch first. */
 static void
 S_tc_poll_timers_native(pTHX_ HV *scheduler)
@@ -1591,13 +1849,19 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
     if (SC_EXISTS(scheduler, backend_error))
         Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(SC_GET(scheduler, backend_error)));
     timers = SC_MAP(scheduler, timers);
-    if (!timers || !HvUSEDKEYS(timers))
+    if (!timers)
+        return;
+    if (!HvUSEDKEYS(timers)) {
+        S_tc_timer_reset(aTHX_ scheduler);
+        return;
+    }
+    now = S_tc_now(aTHX);
+    if (S_tc_poll_timers_heap(aTHX_ scheduler, timers, now))
         return;
     if (HvUSEDKEYS(timers) >= 64) {
         (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
         return;
     }
-    now = S_tc_now(aTHX);
     due = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
     stale = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
     (void)hv_iterinit(timers);
@@ -1629,33 +1893,55 @@ S_tc_poll_timers_native(pTHX_ HV *scheduler)
         (void)hv_delete_ent(timers, AvARRAY(stale)[index], 0, 0);
     if (!av_count(due))
         return;
-    for (index = 0; index < av_count(due); ++index) {
-        if (TD_HAS(TD(MUTABLE_HV(SvRV(AvARRAY(due)[index]))), token)) {
-            (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
-            return;
-        }
+    if (S_tc_timers_native_request(aTHX_ due)) {
+        (void)S_tc_call_perl(aTHX_ TC_GV_POLL_TIMERS_PP, NULL, NULL, NULL, NULL);
+        return;
     }
-    for (index = 0; index < av_count(due); ++index) {
-        SV * const task_ref = AvARRAY(due)[index];
-        HV * const task = MUTABLE_HV(SvRV(task_ref));
-        tc_data * const data = TD(task);
-        HV *io;
-        tc_id id;
-        if (data->state >= 2)
-            continue;
-        S_tc_id(task, &id);
-        (void)hv_delete(timers, id.bytes, id.length, 0);
-        if ((io = S_tc_sv_map(TD_GET(data, io)))) {
-            SV * const error = TC_GET(io, timeout_error);
-            (void)S_tc_finish(aTHX_ task_ref, 3, error ? error : &PL_sv_undef, NULL);
-        }
-        else if (TD_HAS(data, timeout_error)) {
-            (void)S_tc_finish(aTHX_ task_ref, 3, TD_GET(data, timeout_error), NULL);
-        }
-        else {
-            (void)S_tc_finish(aTHX_ task_ref, 2, &PL_sv_undef, NULL);
-        }
+    S_tc_timers_finish(aTHX_ timers, due);
+}
+
+/* _timer_add($task) registers a task whose deadline is set as a pending
+ * timer of the running scheduler. */
+static XS(S_tc_xs_timer_add)
+{
+    dXSARGS;
+    HV *scheduler, *timers, *task;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    scheduler = S_tc_scheduler(aTHX);
+    timers = scheduler ? SC_MAP(scheduler, timers) : NULL;
+    task = S_tc_task(aTHX_ ST(0));
+    if (timers && task)
+        S_tc_timer_add(aTHX_ scheduler, timers, task);
+    XSRETURN_EMPTY;
+}
+
+/* _timer_next() returns (1, $deadline) for the earliest pending timer,
+ * (1, undef) when there is none, and an empty list when the heap cannot
+ * answer and the caller must scan the timers itself. */
+static XS(S_tc_xs_timer_next)
+{
+    dXSARGS;
+    HV *scheduler, *timers;
+    SV *top;
+    if (items)
+        croak_xs_usage(cv, "");
+    scheduler = S_tc_scheduler(aTHX);
+    if (!scheduler)
+        XSRETURN_EMPTY;
+    timers = SC_MAP(scheduler, timers);
+    EXTEND(SP, 2);
+    if (!timers || !HvUSEDKEYS(timers)) {
+        ST(0) = &PL_sv_yes;
+        ST(1) = &PL_sv_undef;
+        XSRETURN(2);
     }
+    top = S_tc_timer_first(aTHX_ scheduler, timers);
+    if (!top)
+        XSRETURN_EMPTY;
+    ST(0) = &PL_sv_yes;
+    ST(1) = sv_2mortal(newSVnv(SvNVX(top)));
+    XSRETURN(2);
 }
 
 static XS(S_tc_xs_poll_timers);
@@ -2344,6 +2630,8 @@ S_tc_boot(pTHX)
     newXS_flags("XPerl::Task::_now", S_tc_xs_now, __FILE__, "", 0);
 #endif
     newXS_flags("XPerl::Task::_poll_timers", S_tc_xs_poll_timers, __FILE__, "", 0);
+    newXS_flags("XPerl::Task::_timer_add", S_tc_xs_timer_add, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_timer_next", S_tc_xs_timer_next, __FILE__, "", 0);
     newXS_flags("XPerl::Task::_backend_pending", S_tc_xs_backend_pending, __FILE__, "", 0);
     newXS_flags("XPerl::Task::_run_ready", S_tc_xs_run_ready, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_bump_epoch", S_tc_xs_bump_epoch, __FILE__, "", 0);

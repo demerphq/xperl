@@ -69,7 +69,10 @@ typedef struct xperl_task_data tc_data;
     X(ready) \
     X(root) \
     X(tasks) \
+    X(timer_heap) \
     X(timer_hint) \
+    X(timer_scan) \
+    X(timer_seq) \
     X(timers)
 
 #define SC_SLOT_ENUM(name) SCS_##name,
