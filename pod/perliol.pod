@@ -922,14 +922,16 @@ all inheriting interpreters; registry cloning retains all callbacks, while
 teardown frees the interpreter-owned registrations. The transport owns its
 source resources, completion buffers and readiness-descriptor lifetime.
 
-The initial implementation supports nonblocking Unix pipes and stream
-sockets with audited C<:unix>, C<:perlio>, C<:crlf>, and C<:encoding> layers using
-Encode's native UTF-8, table-driven, UTF-16 and UTF-32 codecs.
-Ordinary unix stacks still reject terminals, regular files, datagrams, line buffering, unknown
-layers, and unaudited codecs. C<:utf8> alone is a flag, not an audited
-decoder. Both strict C<UTF-8> and permissive C<utf8> codecs retain their
-own decoding rules. The encoding layer rechecks the effective native
-encode/decode methods before using them.
+The initial implementation supports nonblocking Unix pipes and stream sockets
+with audited C<:unix>, C<:perlio>, C<:crlf>, and C<:encoding> layers using
+Encode's native UTF-8, table-driven, UTF-16 and UTF-32 codecs. Ordinary unix
+stacks still reject terminals, regular files, datagrams, line buffering,
+unknown layers, and unaudited codecs. C<:utf8> alone is a flag, not an audited
+decoder. The core C<:perlio> and C<:crlf> layers may still sit above a layer
+that carries characters, such as an encoding layer, because they then hold
+only what that layer decoded. Both strict C<UTF-8> and permissive C<utf8>
+codecs retain their own decoding rules. The encoding layer rechecks the
+effective native encode/decode methods before using them.
 
 C<:crlf> retains a trailing CR across input waits and resolves it when the
 next byte or EOF arrives. Output counts refer to input bytes before newline
