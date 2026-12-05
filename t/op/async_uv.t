@@ -413,7 +413,10 @@ for my $phase (@signal_phases, qw(cancel fetch_throw)) {
     XPerl::Task::Backend::Libuv::_reset();
 }
 
-{
+SKIP: {
+    # Windows has no native disk or DNS worker yet.
+    require XPerl::Async::IO::Worker;
+    skip(q{requires the native disk worker}, 2) unless XPerl::Async::IO::Worker::_available(0);
     require XPerl::Async::IO::Disk;
     require Cwd;
     my $path = Cwd::abs_path(q{op/async_uv.t});
@@ -444,25 +447,28 @@ for my $phase (@signal_phases, qw(cancel fetch_throw)) {
         is($result->[1], 'child', 'an ithread creates its own native loop and stream');
         XPerl::Task::Backend::Libuv::_reset();
 
-        pipe(my $reader, my $writer) or die $!;
-        my $left = threads->create(sub {
-            my $id = XPerl::Async::IO::Worker::_submit_fd(10, fileno($reader), 0, 1) // die $!;
-            my $limit = Time::HiRes::time() + 3;
-            until (XPerl::Async::IO::Worker::_debug_state()->{active} == $id) {
-                die 'worker did not start' if Time::HiRes::time() > $limit;
-                Time::HiRes::sleep(.001);
-            }
-            open my $notice, '<&', XPerl::Async::IO::Worker::_notification_fd() or die $!;
-            my $root = async sub () {
-                XPerl::Task::_io_wait($notice, XPerl::Task::_READ(), undef, 'closed', 'timeout');
-                await XPerl::Task->delay(.001);
-                return 'left';
-            };
-            return run($root->());
-        })->join;
-        is($left, 'left', 'child interpreter closes its native loop while its disk worker is blocked');
-        is(syswrite($writer, 'x'), 1, 'blocked worker can finish after its interpreter has gone');
-        Time::HiRes::sleep(.05);
+        SKIP: {
+            skip(q{requires the native disk worker}, 2) unless XPerl::Async::IO::Worker::_available(0);
+            pipe(my $reader, my $writer) or die $!;
+            my $left = threads->create(sub {
+                my $id = XPerl::Async::IO::Worker::_submit_fd(10, fileno($reader), 0, 1) // die $!;
+                my $limit = Time::HiRes::time() + 3;
+                until (XPerl::Async::IO::Worker::_debug_state()->{active} == $id) {
+                    die 'worker did not start' if Time::HiRes::time() > $limit;
+                    Time::HiRes::sleep(.001);
+                }
+                open my $notice, '<&', XPerl::Async::IO::Worker::_notification_fd() or die $!;
+                my $root = async sub () {
+                    XPerl::Task::_io_wait($notice, XPerl::Task::_READ(), undef, 'closed', 'timeout');
+                    await XPerl::Task->delay(.001);
+                    return 'left';
+                };
+                return run($root->());
+            })->join;
+            is($left, 'left', 'child interpreter closes its native loop while its disk worker is blocked');
+            is(syswrite($writer, 'x'), 1, 'blocked worker can finish after its interpreter has gone');
+            Time::HiRes::sleep(.05);
+        }
 
         for my $order (qw(interpreter_first owner_first)) {
             my $thread = threads->create(sub {
