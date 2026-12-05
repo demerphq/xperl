@@ -16,6 +16,7 @@ use async;
 use feature qw(class defer);
 no warnings qw(experimental::class experimental::builtin experimental::defer);
 use XPerl::Async::IO;
+use XPerl::Task::Group;
 
 our (@log, $destroyed);
 
@@ -261,6 +262,122 @@ for my $case ('private', 'shared') {
         return 1;
     };
     ok(run($root->()), 'a busy run completes');
+}
+
+# A task group owned by an object. Its members, including ones spawned
+# later from unrelated tasks and those of subgroups, follow the group's
+# owner, so a server's workers do not keep the server alive.
+class Server {
+    field $group;
+    field $extra;
+
+    method start (%opt) {
+        $group = XPerl::Task::Group->start(sub ($g) {
+            $g->spawn(sub {
+                defer { push @main::log, 'worker cleanup' }
+                await XPerl::Task->delay($opt{work} // 10);
+                push @main::log, "worker done " . ref $self;
+            });
+            $g->subgroup(sub ($sub) {
+                $sub->spawn(sub {
+                    defer { push @main::log, 'nested cleanup' }
+                    await XPerl::Task->delay($opt{work} // 10);
+                });
+                return 1;
+            }) if $opt{nested};
+            return 1;
+        });
+        $group->owned_by($self) unless $opt{inherit};
+        return $group;
+    }
+
+    method spawn_later () {
+        $extra = $group->spawn(sub {
+            defer { push @main::log, 'late cleanup' }
+            await XPerl::Task->delay(10);
+            push @main::log, "late done " . ref $self;
+        });
+        return $extra;
+    }
+
+    method DESTROY { ++$main::destroyed }
+}
+
+{
+    reset_log();
+    my ($group, $late);
+    my $root = async sub () {
+        {
+            my $server = Server->new;
+            $group = $server->start(nested => 1);
+            # Spawned by the root, which has no owner: the member still
+            # belongs to the group's owner.
+            $late = $server->spawn_later;
+            await XPerl::Task->delay(0.01);
+        }
+        my $start = time;
+        await XPerl::Task->delay(0.01) until $destroyed || time - $start > 4;
+        is($destroyed, 1, 'dropping the owner of a group frees it');
+        await XPerl::Task->delay(0) until $group->failed || time - $start > 4;
+        ok($group->failed, 'and cancels the group');
+        ok($late->failed, 'including a member spawned later by an unowned task');
+        return 1;
+    };
+    ok(run($root->()), 'a run with an orphaned group completes');
+    is(join(',', sort @log), 'late cleanup,nested cleanup,worker cleanup',
+        'every member unwinds, subgroups included, without resuming');
+}
+
+{
+    reset_log();
+    my $root = async sub () {
+        my $server = Server->new;
+        my $group = $server->start(work => 0.01);
+        await $group->join;
+        is($destroyed, 0, 'a live owner is not freed early');
+        return 1;
+    };
+    ok(run($root->()), 'an owned group with a live owner completes');
+    is("@log", 'worker done Server worker cleanup', 'and its members finish normally');
+}
+
+{
+    reset_log();
+    my $group;
+    my $root = async sub () {
+        my $owned = async sub ($server) {
+            $group = $server->start(inherit => 1);
+            await XPerl::Task->delay(10);
+        };
+        {
+            my $server = Server->new;
+            $owned->($server)->owned_by($server);
+            await XPerl::Task->delay(0.01);
+        }
+        my $start = time;
+        await XPerl::Task->delay(0.01) until $group->failed || time - $start > 4;
+        is($destroyed, 1, 'a group started by an owned task does not keep the owner alive');
+        ok($group->failed, 'and is cancelled with it');
+        return 1;
+    };
+    ok(run($root->()), 'a group inheriting its owner completes');
+}
+
+{
+    reset_log();
+    my $root = async sub () {
+        my $first = Server->new;
+        my $group = $first->start(work => 0.01);
+        is($group->owned_by(Server->new), $group, 'owned_by returns the group');
+        is($destroyed, 1, 'a second owner is not retained');
+        await $group->join;
+        ok($group->completed, 'a group keeps its first owner');
+        my $ok = eval { $group->owned_by('not a reference'); 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_OWNER'),
+            'a group owner must be a reference');
+        return 1;
+    };
+    ok(run($root->()), 'group owner rules');
 }
 
 {
