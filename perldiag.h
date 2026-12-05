@@ -218,6 +218,8 @@ enum perl_diag_index {
     perl_diag_error_format_report_empty_picture_idx,
     perl_diag_error_format_report_header_undefined_idx,
     perl_diag_error_format_report_nonterminating_repeat_idx,
+    perl_diag_error_heap_array_tied_idx,
+    perl_diag_error_heap_index_negative_idx,
     perl_diag_error_internal_array_extend_index_invalid_idx,
     perl_diag_error_internal_assertion_failed_idx,
     perl_diag_error_internal_call_binding_core_argument_class_unknown_idx,
@@ -1913,6 +1915,8 @@ enum perl_diag_number {
     perl_diag_error_format_report_empty_picture_number                                         = 1082,
     perl_diag_error_format_report_header_undefined_number                                      = 2055,
     perl_diag_error_format_report_nonterminating_repeat_number                                 = 2426,
+    perl_diag_error_heap_array_tied_number                                                     = 2895,
+    perl_diag_error_heap_index_negative_number                                                 = 2896,
     perl_diag_error_internal_array_extend_index_invalid_number                                 = 1604,
     perl_diag_error_internal_assertion_failed_number                                           = 1760,
     perl_diag_error_internal_call_binding_core_argument_class_unknown_number                   = 2003,
@@ -5246,7 +5250,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1691
+#define PERL_DIAG_METADATA_COUNT 1693
 
 #endif
 
@@ -21433,6 +21437,21 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_HEAP_ARRAY_TIED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_array_tied_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_HEAP_INDEX_NEGATIVE(ma_index) \
+    Perl_throw_croak_1_1604( \
+        aTHX_ perl_diag_error_heap_index_negative_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_index \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22646,6 +22665,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_FORMAT_REPORT_EMPTY_PICTURE => ERROR_FORMAT_REPORT_EMPTY_PICTURE */
 /* PERL_THROW_ERROR_FORMAT_REPORT_HEADER_UNDEFINED => ERROR_FORMAT_REPORT_HEADER_UNDEFINED */
 /* PERL_THROW_ERROR_FORMAT_REPORT_NONTERMINATING_REPEAT => ERROR_FORMAT_REPORT_NONTERMINATING_REPEAT */
+/* PERL_THROW_ERROR_HEAP_ARRAY_TIED => ERROR_HEAP_ARRAY_TIED */
+/* PERL_THROW_ERROR_HEAP_INDEX_NEGATIVE => ERROR_HEAP_INDEX_NEGATIVE */
 /* PERL_THROW_ERROR_INTERNAL_ASSERTION_FAILED => ERROR_INTERNAL_ASSERTION_FAILED */
 /* PERL_THROW_ERROR_INTERNAL_DISPATCH_COMPILED_SHAPE_MISSING => ERROR_INTERNAL_DISPATCH_COMPILED_SHAPE_MISSING */
 /* PERL_THROW_ERROR_INTERNAL_DISPATCH_SUBJECT_ASSIGNMENT_MISSING => ERROR_INTERNAL_DISPATCH_SUBJECT_ASSIGNMENT_MISSING */
@@ -23808,7 +23829,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 84aa102a463666ab9fa0624db17664ed92dc3c1ba5e77f58b8a915a665e66d53 diag_conf.pl
+ * c2a98bdca2ed5d6e50fb0b71eec332bb63d7e269d40cec6f2d38898f92303018 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */
