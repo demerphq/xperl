@@ -146,10 +146,11 @@ popped or removed, or the heap is freed.
 =head2 Comparisons that die
 
 String overloading and C<cmp> subs run Perl code, which can die. When a
-comparison dies, the exception propagates from the heap method, and no
-entry is lost. An entry being inserted is in the heap, and an entry being
-popped or removed stays in it. The heap's order may be broken at that
-point, so the next operation rebuilds it first.
+comparison dies, the exception propagates from the heap method, and no entry
+is lost. An entry being popped or removed stays in the heap. An entry being
+inserted is taken out again, because its handle never reached the caller.
+The heap's order may be broken at that point, so the next operation rebuilds
+it first.
 
 A comparison sub must not change the heap it is comparing for. Such a call
 dies with C<ERROR_HEAP_BUSY>. It may read the heap's size.

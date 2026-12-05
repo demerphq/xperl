@@ -55,6 +55,8 @@ struct xph_heap {
     /* Set while a sift is in progress. It stays set if a comparison dies
      * part way through, and the next operation rebuilds the heap order. */
     bool        needs_repair;
+    /* The entry insert() is sifting, until its push finishes. */
+    xph_entry  *inserting;
     SV         *cmp;    /* the comparison sub in cmp mode */
     GV         *agv;    /* $a and $b in the sub's package */
     GV         *bgv;
@@ -325,6 +327,7 @@ S_heap_dup(pTHX_ xph_heap *old, CLONE_PARAMS *param)
     StructCopy(old, heap, xph_heap);
     heap->ops.ctx = heap;
     heap->busy    = FALSE;
+    heap->inserting = NULL;
     heap->cmp     = sv_dup_inc(old->cmp, param);
     heap->agv     = MUTABLE_GV(sv_dup_inc((const SV *)old->agv, param));
     heap->bgv     = MUTABLE_GV(sv_dup_inc((const SV *)old->bgv, param));
@@ -365,6 +368,31 @@ static void
 S_heap_unbusy(pTHX_ void *heap)
 {
     ((xph_heap *)heap)->busy = FALSE;
+}
+
+/* If a comparison dies while insert() sifts its new entry, the caller
+ * never receives a handle for it. Take the entry back out as the stack
+ * unwinds, without comparing anything: needs_repair is still set, so the
+ * next operation rebuilds the order. insert() clears heap->inserting once
+ * the push has finished. */
+static void
+S_insert_abandon(pTHX_ void *p)
+{
+    xph_heap * const heap = (xph_heap *)p;
+    xph_entry * const entry = heap->inserting;
+    xph_entry *last;
+
+    if (!entry)
+        return;
+    heap->inserting = NULL;
+
+    last = heap->entries[heap->count - 1];
+    heap->entries[entry->index] = last;
+    last->index = entry->index;
+    heap->count--;
+
+    entry->heap = NULL;
+    S_entry_release(aTHX_ entry);
 }
 
 /* Prepare for an operation that compares keys. Call it inside ENTER and
@@ -637,9 +665,13 @@ PPCODE:
     entry->seq = heap->next_seq++;
     entry->heap = heap;
 
+    heap->inserting = entry;
+    SAVEDESTRUCTOR_X(S_insert_abandon, heap);
+
     heap->needs_repair = TRUE;
     heap_push((void **)heap->entries, &heap->count, entry, &heap->ops);
     heap->needs_repair = FALSE;
+    heap->inserting = NULL;
 
     /* Take the handle before LEAVE. If a comparison dropped the last
      * reference to the heap, LEAVE frees it and its entries. */
