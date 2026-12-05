@@ -6,7 +6,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan( tests => 27 );
+plan( tests => 29 );
 
 # test various operations on @_
 
@@ -147,4 +147,16 @@ for (1..3) {
     sub args_myargs_capture { my ($p, $q) = @_; push @subs, sub { "$p$q" } }
     args_myargs_capture($_, $_ * 2) for 1..3;
     is(join(",", map { $_->() } @subs), "12,24,36", 'each call gets fresh lexicals');
+}
+
+# shift on the plain @_ from a sub call takes a short path. Holes still
+# shift out as undef, and the caller's variables are not copied.
+{
+    sub args_shift_holes { $#_ = 2; my @got; push @got, shift() // "u" for 1..4; "@got" }
+    is(args_shift_holes("a"), "a u u u", 'shift @_ with holes');
+
+    my $var = "v";
+    sub args_shift_alias { ${\ shift} .= "!" }
+    args_shift_alias($var);
+    is($var, "v!", 'shift @_ returns the caller\'s variable');
 }
