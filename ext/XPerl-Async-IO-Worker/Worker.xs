@@ -1998,6 +1998,10 @@ _sigpipe_available()
   CODE:
 #if defined(XPERL_WORKER_SUPPORTED) && defined(XPERL_HAVE_SIGPIPE_GUARD)
     RETVAL = TRUE;
+#elif defined(WIN32)
+    /* Windows reports broken pipes and connections as write errors. It
+     * never raises SIGPIPE for them, so the guard has nothing to hold. */
+    RETVAL = TRUE;
 #else
     RETVAL = FALSE;
 #endif
@@ -2029,6 +2033,8 @@ _sigpipe_guard()
     }
     guard->pending = sigismember(&pending, SIGPIPE) != 0;
     RETVAL = newRV_inc(holder);
+#elif defined(WIN32)
+    RETVAL = newRV_noinc(newSV(0));
 #else
     SETERRNO(ENOSYS, 0);
     XSRETURN_UNDEF;
