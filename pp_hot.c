@@ -6231,15 +6231,19 @@ Perl_leave_adjust_stacks(pTHX_ SV **from_sp, SV **to_sp, U8 gimme, int pass)
         from_sp = PL_stack_sp;
         nargs   = 1;
 
-#ifndef PERL_RC_STACK
-        /* The commonest return: one plain value from an rvalue sub that
-         * must be copied, with no temps to free. Do what the loop below
-         * would do, without its bookkeeping for many args and temps. */
+        /* A common return: one plain value from an rvalue sub that must be
+         * copied, with no temps to free. Do what the loop below would do,
+         * without its bookkeeping for many args and temps. A refcounted
+         * stack also needs the value to be the only item in the frame, so
+         * that there is nothing else on the stack to free. */
         {
             SV * const sv = *from_sp;
 
             if (   pass == 0
                 && PL_tmps_ix <= PL_tmps_floor
+#ifdef PERL_RC_STACK
+                && from_sp == to_sp + 1
+#endif
                 && SvTYPE(sv) <= (NVSIZE <= IVSIZE ? SVt_NV : SVt_IV)
                 && !rpp_is_lone(sv))
             {
@@ -6248,12 +6252,18 @@ Perl_leave_adjust_stacks(pTHX_ SV **from_sp, SV **to_sp, U8 gimme, int pass)
                 S_leave_copy_bodyless(aTHX_ newsv, sv);
                 EXTEND_MORTAL(1);
                 PL_tmps_stack[++PL_tmps_ix] = newsv;
+#ifdef PERL_RC_STACK
+                /* the stack's reference moves from sv to newsv */
+                SvREFCNT_inc_simple_void_NN(newsv);
+                *from_sp = newsv;
+                SvREFCNT_dec_NN(sv);
+#else
                 *++to_sp = newsv;
                 PL_stack_sp = to_sp;
+#endif
                 return;
             }
         }
-#endif
     }
 
     /* common code for G_SCALAR and G_LIST */
