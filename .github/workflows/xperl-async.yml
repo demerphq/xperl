@@ -143,7 +143,8 @@ jobs:
           .\perl.exe -Ilib -e "my @names = map { /^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+(\S+)/ ? $1 : () } <>; print qq{$_\n} for @names; die qq{Unexpected native exports\n} unless qq{@names} eq 'boot_XPerl__Async__IO__UV'" uv-exports.txt
       - name: Async and generator regressions
         shell: cmd
-        run: .\perl.exe -Ilib t\harness "op/async*.t" "op/generator*.t" "../ext/XPerl-Async-IO-UV/t/*.t"
+        timeout-minutes: 30
+        run: .\perl.exe -Ilib t\harness "op/async*.t" "op/generator*.t" "../ext/XPerl-Async-IO-UV/t/*.t" "../ext/XPerl-Async-IO-Worker/t/*.t"
 
   # MinGW builds keep the unavailable stub until that toolchain is validated.
   windows-mingw-fallback:
@@ -151,6 +152,10 @@ jobs:
     name: Windows MinGW fallback
     runs-on: windows-2025
     timeout-minutes: 90
+    # Net::SSLeay is bundled, and winlibs has no OpenSSL. Use the runner's
+    # MSYS2 UCRT package, which matches the winlibs C runtime.
+    env:
+      OPENSSL_PREFIX: 'C:\msys64\ucrt64'
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v6
@@ -166,6 +171,8 @@ jobs:
           tar -xf mingw.zip && rm mingw.zip
           copy mingw64\bin\mingw32-make.exe mingw64\bin\gmake.exe
           echo 'C:\perl_ci\mingw64\bin' >> $env:GITHUB_PATH
+      - name: Install OpenSSL
+        run: C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-openssl
       - name: Build
         shell: cmd
         run: |
