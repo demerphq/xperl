@@ -7958,7 +7958,9 @@ Perl_sv_clear(pTHX_ SV *const orig_sv)
                 if (!curse(sv, 1)) goto get_next_sv;
                 type = SvTYPE(sv); /* destructor may have changed it */
             }
-            class_fields = class_take_storage(sv);
+            /* Class storage is held in magic. Most freed containers have
+             * none, so test for it here rather than calling out to look. */
+            class_fields = SvMAGIC(sv) ? class_take_storage(sv) : NULL;
             /* Free back-references before magic, in case the magic calls
              * Perl code that has weak references to sv. */
             if (type == SVt_PVHV) {
