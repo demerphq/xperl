@@ -957,6 +957,7 @@ MICROCORE_SRC	=		\
 		..\utf8.c	\
 		..\dump.c	\
 		..\hv.c		\
+		..\heap.c	\
 		..\av.c		\
 		..\builtin.c	\
 		..\caretx.c	\
