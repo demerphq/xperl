@@ -186,7 +186,9 @@ for my $phase (qw(next_id conversion)) {
         'a native registration failure does not invent public byte progress');
 }
 
-{
+SKIP: {
+    # Windows Fcntl has no F_DUPFD, and Windows watches accept sockets only.
+    skip(q{requires F_DUPFD and regular-file poll rejection}, 3) if $^O eq q{MSWin32};
     open my $file, '<', 'op/async_uv_errors.t' or die $!;
     my $spare = fcntl($file, Fcntl::F_DUPFD(), 3);
     die $! unless defined $spare;
@@ -252,6 +254,8 @@ PERL
 
 for my $mode (qw(cold warm)) {
     SKIP: {
+        # The case writes through the public API, which needs a nonblocking pipe.
+        skip(q{requires nonblocking pipes}, 1) if $^O eq q{MSWin32};
         skip 'descriptor exhaustion requires a modest inherited limit', 1
             if POSIX::sysconf(POSIX::_SC_OPEN_MAX()) > 4096;
         local $ENV{XPERL_UV_ERROR_CASE} = $mode;
