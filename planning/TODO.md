@@ -50,11 +50,11 @@ framework. Fix traps in the runtime rather than documenting them.
    lost the start of a split character when a nonblocking read would
    block, on ordinary Perl too; the ports registry patch
    `keep-split-character-on-would-block` (ports 550c9680) fixes that and
-   registers the layer, so async IO accepts it. It should go upstream to
-   Leon. Running XPerl tasks beside an AnyEvent loop works but each loop
-   blocks the other while it waits; perlasync now says so. The native
-   PerlIO contract allows one descriptor with a read/write mask; several
-   descriptors or an external completion source need an extended contract.
+   registers the layer, so async IO accepts it. Running XPerl tasks beside
+   an AnyEvent loop works but each loop blocks the other while it waits;
+   perlasync now says so. The native PerlIO contract allows one descriptor
+   with a read/write mask; several descriptors or an external completion
+   source need an extended contract.
 
 ## Generators and tasks
 
@@ -132,14 +132,14 @@ framework. Fix traps in the runtime rather than documenting them.
 ## After the wrap-up
 
 - Blead ports and anything that involves p5p.
-- Event-loop adapters, so CPAN async code runs on XPerl's driver instead
-  of beside it. Inside a task, an adapter's blocking wait (`$cv->recv`,
-  `$future->get`) awaits on behalf of its task, as Coro::AnyEvent does for
-  Coro threads, so other tasks keep running. A first version can implement
-  callback watchers as small tasks without core changes; busy programs
-  would later want native callback watchers and a public run-one-turn
-  entry. Order: `Future::IO::Impl::XPerl` (smallest), then
-  `IO::Async::Loop::XPerl` (documented loop interface, Future-based), then
-  `AnyEvent::Impl::XPerl` only if AnyEvent users appear; AnyEvent is in
-  maintenance, so we would ship that backend ourselves. Demand is
-  unproven. Proposed 2026-12-05, after the production work.
+- Event-loop adapters, bundled in XPerl's own tree, so CPAN async code
+  runs on XPerl's driver instead of beside it. Inside a task, an adapter's
+  blocking wait (`$cv->recv`, `$future->get`) awaits on behalf of its
+  task, as Coro::AnyEvent does for Coro threads, so other tasks keep
+  running. A first version can implement callback watchers as small tasks
+  without core changes; busy programs would later want native callback
+  watchers and a public run-one-turn entry. Order:
+  `Future::IO::Impl::XPerl` (smallest), then `IO::Async::Loop::XPerl`
+  (documented loop interface, Future-based), then `AnyEvent::Impl::XPerl`
+  only if AnyEvent users appear. Demand is unproven. Proposed 2026-12-05,
+  after the production work.
