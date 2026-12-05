@@ -140,7 +140,9 @@ for my $kind (qw(tcp local)) {
     XPerl::Async::IO::UV::_reset();
 }
 
-for my $kind (qw(tcp local)) {
+# The peer runs in a forked child that leaves with POSIX::_exit. Windows
+# emulates fork with a thread, where _exit would end the whole test.
+for my $kind ($^O eq 'MSWin32' ? () : qw(tcp local)) {
     for my $case (qw(order cancel timeout)) {
         my ($handle, $peer) = endpoints($kind);
         setsockopt($handle, SOL_SOCKET, SO_SNDBUF, pack('i', 4096)) or die $!;

@@ -13,6 +13,9 @@ use POSIX ();
 no warnings qw(experimental::builtin redefine);
 
 skip_all('native readiness backend unavailable') unless XPerl::Task::_native_backend();
+# Every case parks public readiness on a pipe, and Windows anonymous pipes
+# cannot be nonblocking.
+skip_all('requires nonblocking pipes') if $^O eq 'MSWin32';
 plan(tests => 43);
 alarm 60;
 
