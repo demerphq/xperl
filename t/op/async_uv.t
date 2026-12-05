@@ -126,7 +126,12 @@ XPerl::Task::Backend::Libuv::_reset();
 PERL
 }
 
-for my $phase (qw(before after cancel fetch_throw)) {
+# The before and after cases interrupt publication with a signal sent to
+# this process. Windows has no SIGUSR1, and kill on its own process ID
+# terminates it rather than raising a Perl signal.
+require Config;
+my @signal_phases = $Config::Config{sig_name} =~ /\bUSR1\b/ ? qw(before after) : ();
+for my $phase (@signal_phases, qw(cancel fetch_throw)) {
     pipe(my $reader, my $writer) or die $!;
     my $stream = XPerl::Task::Backend::Libuv::adopt_duplicate($reader, 1);
     my $exception = XPerl::Exception->_from_code('ERROR_ASYNC_TASK_CANCELLED');
@@ -588,7 +593,10 @@ for my $phase (qw(before after cancel fetch_throw)) {
     XPerl::Task::Backend::Libuv::_reset();
 }
 
-{
+SKIP: {
+    # Perl cannot make a Windows anonymous pipe nonblocking, so the reader
+    # below could not stop once it had drained the pipe.
+    skip('Windows pipes have no nonblocking reads', 10) if $^O eq 'MSWin32';
     pipe(my $reader, my $writer) or die $!;
     $reader->blocking(0);
     my $stream = XPerl::Task::Backend::Libuv::adopt_duplicate($writer, 1);
