@@ -530,8 +530,9 @@ our %Modules = (
                 ),
         ],
         # STOP_AT_PARTIAL keeps a split UTF-16 or UTF-32 code unit
-        # silently, for nonblocking :encoding reads.
-        'CUSTOMIZED'   => [ qw( Unicode/Unicode.xs ) ],
+        # silently, for nonblocking :encoding reads. Registered in
+        # xperl-cpan-ports as the stop-at-partial-code-unit patch set.
+        'CUSTOMIZED'   => [ qw( Unicode/Unicode.pm Unicode/Unicode.xs ) ],
     },
 
     'encoding::warnings' => {
