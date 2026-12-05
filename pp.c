@@ -7465,6 +7465,29 @@ PP_wrapped(pp_shift, (PL_op->op_flags & OPf_SPECIAL ? 0 : 1), 0)
     dSP;
     AV * const av = PL_op->op_flags & OPf_SPECIAL
         ? MUTABLE_AV(GvAVn(PL_defgv)) : MUTABLE_AV(POPs);
+
+    /* Shifting the @_ that pp_entersub set up is the common case, as in
+     * "my $self = shift". That array does not own its elements, and it has
+     * no magic, so there is nothing to mortalise and none of av_shift()'s
+     * special cases apply. */
+    if (   PL_op->op_type == OP_SHIFT
+        && !AvREAL(av)
+        && !(SvFLAGS(av) & (SVs_GMG|SVs_SMG|SVs_RMG|SVf_READONLY|SVf_PROTECT)))
+    {
+        SV *sv = &PL_sv_undef;
+
+        if (AvFILLp(av) >= 0) {
+            if (*AvARRAY(av))
+                sv = *AvARRAY(av);
+            AvARRAY(av) = AvARRAY(av) + 1;
+            AvMAX(av)--;
+            AvFILLp(av)--;
+        }
+        EXTEND(SP, 1);
+        PUSHs(sv);
+        RETURN;
+    }
+
     SV * const sv = PL_op->op_type == OP_SHIFT ? av_shift(av) : av_pop(av);
     EXTEND(SP, 1);
     assert (sv);
