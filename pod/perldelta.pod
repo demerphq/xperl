@@ -698,7 +698,8 @@ C<$task-E<gt>owned_by($object)> ties a task to an object without keeping
 the object alive, and cancels the task once the last other reference to
 the object goes. The driver checks owners while it is idle and, at most
 once a second, between turns, so an owner is freed even while other tasks
-keep the driver busy.
+keep the driver busy. C<$group-E<gt>owned_by($object)> does the same for a
+task group and all its members, including ones spawned later.
 
 C<%SIG> handlers no longer run in the middle of the scheduler's
 bookkeeping. An exception thrown by a handler that interrupts a task

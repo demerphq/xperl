@@ -481,6 +481,11 @@ driver weakens it the next time it checks, which it does at most once a
 second and only while it has nothing to run. Capture a weak copy instead,
 or cancel the task from an explicit C<close> or C<stop> method.
 
+An object that runs several workers can own a task group instead, with
+C<< $group->owned_by($self) >>. Every member of the group belongs to the
+owner, including members spawned later and those of subgroups, and the
+whole group is cancelled when the owner is freed.
+
 =head2 Requesting cancellation
 
 A worker may need time to finish a batch or await a final reply. Give

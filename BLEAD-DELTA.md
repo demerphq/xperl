@@ -128,9 +128,10 @@ limits. The `async` pragma enables the syntax and imports `run`.
 Cancelled observers do not accumulate indefinitely on shared tasks, and
 signal-driven cancellation remains terminal while a task is being woken.
 
-`owned_by` ties a task to an object without keeping the object alive.
-When the last other reference goes, the task is cancelled, even while the
-driver stays busy with other work.
+`owned_by` ties a task or a task group to an object without keeping the
+object alive. When the last other reference goes, the task, or the group
+with all its members, is cancelled, even while the driver stays busy with
+other work.
 
 
 ### Async I/O
