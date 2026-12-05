@@ -21,17 +21,27 @@ framework. Fix traps in the runtime rather than documenting them.
    (`_read_request`, `_state`, `_check_layers`). Each park also dups the
    descriptor and adds and removes an epoll registration. Files and TLS
    still run as async subs.
-2. Decisions needed: Windows (Gate B), static libuv, Encode-blocked codecs,
-   async DBI ([design](async-database-drivers.md)), and file-transport
-   extensions (dup or clone of a worker-backed file, raw descriptor
-   takeover; both are rejected today).
-3. Production gates that remain open are listed in the
+2. Windows becomes a native production platform: port the libuv backend
+   and pass Gate B on Windows (sockets, CRT descriptors, pipe handles,
+   write progress). Static libuv linking is still undecided.
+3. `:encoding(...)` layers: make Encode and PerlIO::encoding safe for
+   partial, nonblocking IO where possible. Change XPerl's bundled copies;
+   upstream can wait.
+4. Files: accept a descriptor already open on a regular file, such as
+   STDIN redirected from a file, by taking a duplicate with its own
+   position. Require the original handle's buffers to be empty. Duplicating
+   an async file returns an ordinary synchronous handle; async-to-async
+   duplication and cloning into another thread stay rejected.
+5. Async DBI is deferred. Follow up on the async-friendly DBI patches in
+   flight (from CJ Collier, to be confirmed) before reviving the
+   [design](async-database-drivers.md).
+6. Production gates that remain open are listed in the
    [production plan](async-production-plan.md); the libuv ones in
    [libuv-backend.md](libuv-backend.md).
-4. `owned_by`: group handles are not owner-aware, and shared references
-   settle only while the driver idles. Decide whether a busy driver needs
-   another trigger.
-5. Layer qualification: audit `:stdio`, `:via`, scalar handles, pending
+7. `owned_by`: group handles are not owner-aware, and shared references
+   settle only while the driver idles. Settle a bounded amount on every
+   turn too, so a driver that is never idle still frees released tasks.
+8. Layer qualification: audit `:stdio`, `:via`, scalar handles, pending
    layers and stateful encodings (decoder finalization at EOF, expansion
    limits, duplication mid-transform) before claiming nonblocking support
    for them. Then trial PerlIO::utf8_strict, PerlIO::gzip,
@@ -39,7 +49,7 @@ framework. Fix traps in the runtime rather than documenting them.
    installed XPerl. The native PerlIO contract allows one descriptor with a
    read/write mask; several descriptors or an external completion source
    need an extended contract.
-6. ASan: `threads/t/libc.t` localtime stress failed under the threaded
+9. ASan: `threads/t/libc.t` localtime stress failed under the threaded
    ASan build. Check that build's `HAS_LOCALTIME_R` first; a misconfigured
    build showed the same failure.
 
@@ -100,10 +110,7 @@ framework. Fix traps in the runtime rather than documenting them.
 
 ## Waiting on Yves
 
-- Push the `xperl-cpan-ports` registry commits.
-- Delete superseded branches and worktrees.
-- Accept the `perl_core_skillz` mirror changes.
-- Whether to build DBD::SQLite's `sqlite3.c` at `-O2`.
+- Whether to support static linking of libuv.
 
 ## After the wrap-up
 
