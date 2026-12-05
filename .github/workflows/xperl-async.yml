@@ -155,10 +155,19 @@ jobs:
             $log = Join-Path $env:RUNNER_TEMP 'one-test.log'
             $p = Start-Process -FilePath ..\perl.exe -ArgumentList @('-I../lib', 'harness', '-v', $file) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
             $null = $p.Handle
-            $done = $p.WaitForExit(150000)
+            $done = $p.WaitForExit(120000)
             if (-not $done) { $p.Kill($true); $p.WaitForExit() }
             Get-Content $log, "$log.err"
-            if (-not $done) { $bad += "$file (timed out)" }
+            if (-not $done) {
+              # The harness holds a killed test's output. Run the file
+              # directly, as test.pl flushes each result line.
+              Write-Output "Rerunning $file directly to show its progress"
+              $p = Start-Process -FilePath ..\perl.exe -ArgumentList @('-I../lib', $file) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+              $null = $p.Handle
+              if (-not $p.WaitForExit(60000)) { $p.Kill($true); $p.WaitForExit() }
+              Get-Content $log, "$log.err" | Select-Object -Last 40
+              $bad += "$file (timed out)"
+            }
             elseif ($p.ExitCode -ne 0) { $bad += "$file (exit $($p.ExitCode))" }
           }
           if ($bad.Count) { Write-Output 'Problem files:'; $bad | ForEach-Object { Write-Output "  $_" }; exit 1 }
