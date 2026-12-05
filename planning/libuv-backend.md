@@ -13,8 +13,10 @@ and loaded library must both report that version. The system libuv is
 not used. The upstream sources, licenses and import digests are under the
 extension's `libuv/` directory. `README.vendor` explains how to update them.
 
-The native backend currently builds on Linux with dynamic extensions.
-Other configurations build an unavailable stub. Supported Linux builds
+The native backend builds on Linux and on 64-bit Windows with MSVC 2022 or
+later, both with dynamic extensions. Other configurations, including
+MinGW, build an unavailable stub. Windows has its own handle rules,
+described under [Windows](#windows). Supported Linux builds
 use this service for public socket and pipe readiness, TLS, and disk/DNS
 worker notifications. Raw public operations consume bytes in their own
 task. TLS owns its socket and selects native stream input and output when
@@ -248,6 +250,54 @@ cap. Capacity rejections report the resource, limit, retained and requested
 amounts through `ERROR_ASYNC_IO_LIMIT`, with no bytes transferred. Counts
 include native resources awaiting retirement, so cancelling an older task
 does not automatically make room.
+
+## Windows
+
+Windows builds compile libuv's `src/win` sources with the core's
+`ccflags`, so libuv shares Perl's C runtime and descriptor table. The DLL
+exports only the boot function. It pins itself on load, as Linux uses
+`-z nodelete`, because fiber-local cleanup can run after the interpreter
+has gone. That cleanup does nothing while the process is exiting.
+
+Perl's sockets are non-overlapped Winsock handles wrapped as CRT
+descriptors, and `pipe` creates non-overlapped anonymous pipes. Neither
+`stat` field identifies them, so `_identity_supported` is false and the
+extension compares kernel objects with `CompareObjectHandles` (Windows 10).
+
+Adoption rules:
+
+- A pipe stream must be a pipe handle that is not a socket. The service
+  duplicates the handle, wraps the duplicate in a non-inheritable CRT
+  descriptor and gives it to `uv_pipe_open`. Libuv reads and writes
+  non-overlapped pipes on helper threads and cancels a running write with
+  `CancelSynchronousIo`.
+- A socket stream must be a connected `AF_INET` or `AF_INET6` stream
+  socket. Windows Perl has no Unix-domain stream sockets; its `socketpair`
+  returns a loopback TCP pair. The service duplicates the handle and gives
+  it to `uv_tcp_open`, which emulates completion ports for the imported
+  socket and sets `FIONBIO`. That mode is shared with the original handle,
+  as the nonblocking flag is on Unix.
+- A second owner of the same kernel object and direction is rejected
+  while the first is open. Rejections use the same libuv status names as
+  Linux.
+- Readiness watches accept sockets only, since libuv polls through AFD.
+  Pipes have no readiness notification on Windows, and Perl cannot make an
+  anonymous pipe nonblocking. Public readiness operations on pipes are
+  therefore unavailable, and their tests skip on Windows.
+
+Windows never raises SIGPIPE. A broken pipe or connection is a write
+error, so the worker's guard is an empty token and `_sigpipe_available` is
+true. Native process capture is not ported; `_process_available` is false
+and `XPerl::Async::IO::Process` reports that.
+
+Perl emulates `alarm` and signals to pseudo-processes with thread
+messages. It handles them only while it sleeps or every few thousand ops.
+The native wait therefore runs the loop in slices of at most 50 ms. A
+pending message is dispatched between slices, which may run a handler,
+and the wait returns EINTR. An idle wait uses `MsgWaitForMultipleObjects`.
+`kill` on the current process terminates it rather than raising a Perl
+signal, and pseudo-fork children cannot use `POSIX::_exit`, so tests that
+rely on either skip there.
 
 ## Reproduce
 
