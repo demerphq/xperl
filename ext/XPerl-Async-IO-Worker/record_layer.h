@@ -636,6 +636,34 @@ static PerlIO *
 worker_record_dup(pTHX_ PerlIO *f, PerlIO *original, CLONE_PARAMS *parameters, int flags)
 {
     worker_record_state *source = PerlIOSelf(original, worker_record_layer)->state;
+#ifdef XPERL_WORKER_SUPPORTED
+    /* A duplicate of an async file is an ordinary handle, so it gets the
+     * layers below this one and none of its record state. Input read ahead
+     * by this layer or a buffer below it is past the file's position, and
+     * flushing an input handle does not give it back, so a readable copy
+     * seeks to the logical position that tell reports. */
+    if (source->file) {
+        PerlIO *next = PerlIONext(original);
+        const PerlIO_funcs *table = PerlIOBase(next)->tab;
+        const bool reading = PerlIOBase(original)->flags & PERLIO_F_CANREAD;
+        Off_t position = 0;
+        if (parameters) {
+            SETERRNO(ENOTSUP, 0);
+            return NULL;
+        }
+        if (reading && (position = worker_record_tell(aTHX_ original)) < 0)
+            return NULL;
+        f = table && table->Dup ? (*table->Dup)(aTHX_ f, next, parameters, flags)
+            : PerlIOBase_dup(aTHX_ f, next, parameters, flags);
+        if (f && reading && PerlIO_seek(f, position, SEEK_SET) < 0) {
+            const int error = errno;
+            PerlIO_close(f);
+            SETERRNO(error, 0);
+            return NULL;
+        }
+        return f;
+    }
+#endif
     f = PerlIOBase_dup(aTHX_ f, original, parameters, flags);
     if (f) {
         worker_record_state *copy = PerlIOSelf(f, worker_record_layer)->state;
