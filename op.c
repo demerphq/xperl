@@ -19074,6 +19074,29 @@ Perl_subsignature_finish(pTHX)
         max_argix++;
     }
 
+    /* Parameters usually get consecutive pad slots. Then pp_multiparam can
+     * introduce them all with one SAVEt_CLEARPADRANGE entry, as padrange
+     * does for my (...) = @_, instead of one SAVEt_CLEARSV per parameter.
+     * A placeholder parameter has no slot and breaks the range, as can a
+     * pad entry made by a default expression. The base must also fit into
+     * the save stack entry; see the matching check in peep.c. */
+    if (end_argix && end_argix <= OPpPADRANGE_COUNTMASK) {
+        const PADOFFSET base = aux->param_padix[0];
+        bool contiguous =
+               base
+            && (8*sizeof(base) >
+                    8*sizeof(UV)-OPpPADRANGE_COUNTSHIFT-SAVE_TIGHT_SHIFT
+                    ? (Size_t)base
+                    : (UV_MAX >> (OPpPADRANGE_COUNTSHIFT+SAVE_TIGHT_SHIFT))
+               ) <= (UV_MAX >> (OPpPADRANGE_COUNTSHIFT+SAVE_TIGHT_SHIFT));
+
+        for (size_t argix = 1; contiguous && argix < end_argix; argix++)
+            contiguous = aux->param_padix[argix] == base + (PADOFFSET)argix;
+
+        if (contiguous)
+            multiparam->op_private |= OPpMULTIPARAM_PADRANGE;
+    }
+
     /* Collect up the named params */
     for(/**/; parami < signature->nparams; parami++) {
         struct yy_parser_signature_param *param = params + parami;
