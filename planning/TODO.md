@@ -27,11 +27,6 @@ framework. Fix traps in the runtime rather than documenting them.
 3. `:encoding(...)` layers: make Encode and PerlIO::encoding safe for
    partial, nonblocking IO where possible. Change XPerl's bundled copies;
    upstream can wait.
-4. Files: accept a descriptor already open on a regular file, such as
-   STDIN redirected from a file, by taking a duplicate with its own
-   position. Require the original handle's buffers to be empty. Duplicating
-   an async file returns an ordinary synchronous handle; async-to-async
-   duplication and cloning into another thread stay rejected.
 5. Async DBI is deferred. Follow up on the async-friendly DBI patches in
    flight (from CJ Collier, to be confirmed) before reviving the
    [design](async-database-drivers.md).

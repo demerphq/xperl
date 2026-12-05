@@ -2,7 +2,9 @@ package XPerl::Async::IO::File;
 use v5.40;
 use feature qw(async defer);
 no warnings qw(experimental::builtin experimental::defer);
-use Fcntl qw(O_RDONLY O_WRONLY O_RDWR O_CREAT O_TRUNC O_APPEND);
+use Fcntl qw(O_RDONLY O_WRONLY O_RDWR O_CREAT O_TRUNC O_APPEND O_ACCMODE F_GETFL SEEK_CUR);
+use POSIX ();
+use Scalar::Util ();
 use XPerl::Async::IO ();
 use XPerl::Async::IO::WorkerService ();
 
@@ -76,10 +78,71 @@ sub _sysopen ($class, $path, $flags, $permissions, $timeout, $hints) {
         XPerl::Async::IO::_deadline($timeout), 'sysopen');
 }
 
-async sub _request ($service, $snapshot, $flags, $permissions, $layers, $deadline, $operation) {
-    my $request = $service->request($operation, $deadline,
-        sub { XPerl::Async::IO::Worker::_submit_file_open(@_) },
-        $snapshot, $flags, $permissions);
+# Adopting gives the worker a duplicate of the handle's descriptor. The
+# copy reads and writes at its own position, starting where the handle
+# stands, and the handle stays open and usable. Bytes buffered in the
+# handle would be lost to the copy, so it must have none.
+sub _adopt ($class, $handle, $timeout, $hints) {
+    my $type = Scalar::Util::reftype($handle) // '';
+    die _error('adopt', 'A filehandle reference is required')
+        unless $type eq 'GLOB' || $type eq 'IO';
+    die _error('adopt', 'This operation does not support in-memory handles')
+        if XPerl::Async::IO::_memory_handle($handle);
+    die _error('adopt', 'Tied handles are not supported')
+        if $type eq 'GLOB' && tied(*$handle);
+    die _error('adopt', 'The handle is already an async file')
+        if XPerl::Async::IO::_perlio_available()
+            && XPerl::Async::IO::Worker::_file_info($handle);
+    my $fd = CORE::fileno($handle);
+    die _error('adopt', 'The handle is closed') unless defined $fd && $fd >= 0;
+    my @info = stat($handle);
+    die XPerl::Async::IO::_os_error('adopt', XPerl::Async::IO::_errno()) unless @info;
+    die _error('adopt', 'Only regular files can be adopted') unless -f _;
+
+    my $status = fcntl($handle, F_GETFL, 0);
+    die XPerl::Async::IO::_os_error('adopt', XPerl::Async::IO::_errno()) unless defined $status;
+    my $flags = $status & (O_ACCMODE | O_APPEND);
+
+    # The copy starts at the descriptor's offset, so input the handle has
+    # read ahead is given back first. Unwritten output would need a
+    # blocking write, so the caller must flush it.
+    my $released = XPerl::Async::IO::Worker::_release_input($handle);
+    die XPerl::Async::IO::_os_error('adopt', XPerl::Async::IO::_errno()) unless defined $released;
+    die _error('adopt', 'The handle has unwritten output; flush it first') unless $released;
+    my $position = sysseek($handle, 0, SEEK_CUR);
+    die XPerl::Async::IO::_os_error('adopt', XPerl::Async::IO::_errno()) unless defined $position;
+
+    my $access = $flags & O_ACCMODE;
+    my $reading = $access != O_WRONLY;
+    my $writing = $access != O_RDONLY;
+    my $layers = _check_file_layers(
+        _defaults($hints // {}, $reading, $writing, undef, 'adopt'), 'adopt');
+    my $service = _service('adopt');
+
+    # Take the descriptor now, while the handle is known to be open on this
+    # file; the request may wait for worker capacity before submitting.
+    my $copy = XPerl::Async::IO::Worker::_adopt_descriptor($fd);
+    die XPerl::Async::IO::_os_error('adopt', XPerl::Async::IO::_errno()) unless defined $copy;
+    return _adopt_request($service, $copy, $flags, 0 + $position, $layers,
+        XPerl::Async::IO::_deadline($timeout));
+}
+
+# Closes the adopted descriptor unless a submitted request took it over.
+async sub _adopt_request ($service, $copy, $flags, $position, $layers, $deadline) {
+    my $owned = 1;
+    defer { POSIX::close($copy) if $owned }
+    return await _request($service, $copy, $flags, $position, $layers, $deadline, 'adopt',
+        sub {
+            my $id = XPerl::Async::IO::Worker::_submit_file_adopt(@_);
+            $owned = 0 if defined $id;
+            return $id;
+        });
+}
+
+async sub _request ($service, $source, $flags, $argument, $layers, $deadline, $operation,
+                    $submit = sub { XPerl::Async::IO::Worker::_submit_file_open(@_) }) {
+    my $request = $service->request($operation, $deadline, $submit,
+        $source, $flags, $argument);
     defer { $request->cancel unless $request->completed || $request->failed }
     my $row = await $request;
     my $handle = $row->[4];

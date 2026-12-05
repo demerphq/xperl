@@ -2232,6 +2232,35 @@ _submit_file_open(SV *snapshot, int flags, int mode, NV timeout = -1)
   OUTPUT:
     RETVAL
 
+UV
+_submit_file_adopt(int fd, int flags, IV position, NV timeout = -1)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    /* Takes a descriptor from _adopt_descriptor. The job owns it once this
+     * returns a request; on failure it stays the caller's to close. The
+     * file's position is the original handle's, passed in. */
+    double deadline;
+    if (fd < 0) { SETERRNO(EBADF, 0); XSRETURN_UNDEF; }
+    if (!xw_make_deadline((double)timeout, &deadline)) XSRETURN_UNDEF;
+    struct xw_pool *pool = worker_pool(aTHX_ TRUE, 0);
+    if (!pool) XSRETURN_UNDEF;
+    struct xw_job *job = worker_prepare(aTHX_ pool, XW_OPEN, position, 0, &PL_sv_undef, NULL);
+    if (!job) XSRETURN_UNDEF;
+    job->fd = fd;
+    job->flags = flags;
+    job->deadline = deadline;
+    RETVAL = (UV)xw_submit(pool, job);
+#else
+    PERL_UNUSED_ARG(fd);
+    PERL_UNUSED_ARG(flags);
+    PERL_UNUSED_ARG(position);
+    PERL_UNUSED_ARG(timeout);
+    SETERRNO(ENOSYS, 0);
+    XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
 SV *
 _file_path_snapshot(SV *path)
   CODE:
@@ -2245,6 +2274,73 @@ _file_path_snapshot(SV *path)
     SETERRNO(ENOSYS, 0);
     XSRETURN_UNDEF;
 #endif
+  OUTPUT:
+    RETVAL
+
+SV *
+_release_input(SV *handle)
+  CODE:
+    /* Prepares an ordinary handle for adoption, whose copy starts at the
+     * descriptor's offset. Returns false while output waits in a buffer,
+     * since writing it would block. Otherwise flushes the input side,
+     * which gives back read-ahead and the undecoded bytes of an encoding
+     * layer by moving the offset to the logical position, and returns
+     * true. Returns undef with errno set if that fails. */
+    IO *io = sv_2io(handle);
+    PerlIO *stream;
+    int pass;
+    for (pass = 0; pass < 2; pass++) {
+        stream = io ? (pass ? IoOFP(io) : IoIFP(io)) : NULL;
+        for (; PerlIOValid(stream); stream = PerlIONext(stream))
+            if (PerlIOBase(stream)->flags & PERLIO_F_WRBUF)
+                XSRETURN_NO;
+    }
+    /* PerlIO_flush flushes one layer. A layer that gives input back
+     * unreads it into the layer below, so flush from the top down until
+     * the bottom layer has moved the offset. */
+    for (stream = io ? IoIFP(io) : NULL; PerlIOValid(stream); stream = PerlIONext(stream))
+        if (PerlIO_flush(stream) != 0)
+            XSRETURN_UNDEF;
+    RETVAL = &PL_sv_yes;
+  OUTPUT:
+    RETVAL
+
+int
+_adopt_descriptor(int fd)
+  CODE:
+    /* Returns a descriptor for adopting the regular file open on fd. A
+     * duplicate would share the file offset and status flags with the
+     * original handle, so appending through the copy or duplicating it
+     * again would move the original's position. Where the system can
+     * reopen the file through /proc, the copy gets its own open file
+     * description instead, checked to be the same file. */
+    RETVAL = -1;
+#if defined(__linux__) && defined(F_GETFL)
+    {
+        char path[64];
+        struct stat original, reopened;
+        const int status = fcntl(fd, F_GETFL);
+        if (status >= 0 && fstat(fd, &original) == 0) {
+            int flags = status & (O_ACCMODE | O_APPEND);
+#  ifdef O_CLOEXEC
+            flags |= O_CLOEXEC;
+#  endif
+            (void)snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+            RETVAL = open(path, flags);
+            if (RETVAL >= 0 && (fstat(RETVAL, &reopened) != 0
+                    || reopened.st_dev != original.st_dev
+                    || reopened.st_ino != original.st_ino
+                    || fcntl(RETVAL, F_SETFD, FD_CLOEXEC) < 0)) {
+                close(RETVAL);
+                RETVAL = -1;
+            }
+        }
+    }
+#endif
+    if (RETVAL < 0)
+        RETVAL = xw_dup_cloexec(fd);
+    if (RETVAL < 0)
+        XSRETURN_UNDEF;
   OUTPUT:
     RETVAL
 

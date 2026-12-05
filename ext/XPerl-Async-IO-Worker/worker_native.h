@@ -92,6 +92,24 @@ struct xw_pool {
 static void xw_stop(struct xw_pool *pool);
 static struct xw_pool *xw_create_file(int fd, const struct stat *info, int *error);
 
+/* Duplicates a descriptor that a child process must not inherit. */
+static int
+xw_dup_cloexec(int fd)
+{
+#ifdef F_DUPFD_CLOEXEC
+    return fcntl(fd, F_DUPFD_CLOEXEC, 0);
+#else
+    int copy = dup(fd);
+    if (copy >= 0 && fcntl(copy, F_SETFD, FD_CLOEXEC) < 0) {
+        int error = errno;
+        close(copy);
+        copy = -1;
+        errno = error;
+    }
+    return copy;
+#endif
+}
+
 static void
 xw_job_free(struct xw_job *job)
 {
@@ -141,19 +159,25 @@ xw_execute(struct xw_job *job, struct xw_pool *pool)
     errno = 0;
     if (!xw_before_deadline(job)) goto done;
     if (job->operation == XW_OPEN) {
-        int flags = job->flags | O_NONBLOCK;
         int error = 0;
+        /* A job without a path adopts a descriptor the caller duplicated.
+         * Its file status flags belong to an open file description shared
+         * with the caller's handle, so they are left alone. */
+        if (job->path) {
+            int flags = job->flags | O_NONBLOCK;
 #ifdef O_CLOEXEC
-        flags |= O_CLOEXEC;
+            flags |= O_CLOEXEC;
 #endif
 #ifdef AT_FDCWD
-        job->fd = job->directory >= 0
-            ? openat(job->directory, job->path, flags, (mode_t)job->mode)
-            : open(job->path, flags, (mode_t)job->mode);
+            job->fd = job->directory >= 0
+                ? openat(job->directory, job->path, flags, (mode_t)job->mode)
+                : open(job->path, flags, (mode_t)job->mode);
 #else
-        if (job->directory >= 0) { errno = ENOSYS; goto done; }
-        job->fd = open(job->path, flags, (mode_t)job->mode);
+            if (job->directory >= 0) { errno = ENOSYS; goto done; }
+            job->fd = open(job->path, flags, (mode_t)job->mode);
 #endif
+        }
+        else if (job->fd < 0) { errno = EBADF; goto done; }
         if (job->fd < 0 || fstat(job->fd, &job->info) < 0)
             goto done;
         if (!S_ISREG(job->info.st_mode)) { errno = ENOTSUP; goto done; }
