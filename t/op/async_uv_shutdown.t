@@ -94,7 +94,9 @@ for my $kind (qw(tcp local)) {
             if ($case eq 'normal') {
                 local $SIG{PIPE} = 'IGNORE';
                 my $count = syswrite($handle, 'x');
-                ok(!defined($count) && $! == EPIPE,
+                # Winsock reports a write after shutdown as WSAESHUTDOWN.
+                my $expected = $^O eq 'MSWin32' ? $!{ESHUTDOWN} : $! == EPIPE;
+                ok(!defined($count) && $expected,
                     "$kind outgoing shutdown affects the original descriptor alias");
             }
             syswrite($peer, 'r') == 1 or die $!;
