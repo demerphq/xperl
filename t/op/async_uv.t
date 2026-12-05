@@ -63,8 +63,14 @@ my $main = async sub () {
             unless keys(%$map) == 2 && hash_storage_info($map)->{linear};
     }
     syswrite($writers[0], 'a') == 1 or die $!;
-    XPerl::Task::Backend::Libuv::_pump(0);
-    my ($row) = @{XPerl::Task::Backend::Libuv::_events()};
+    # Windows reads pipes on a libuv helper thread, so the result can
+    # arrive after a nonblocking pump.
+    my $row;
+    for (1 .. ($^O eq 'MSWin32' ? 100 : 1)) {
+        XPerl::Task::Backend::Libuv::_pump($^O eq 'MSWin32' ? 0.01 : 0);
+        ($row) = @{XPerl::Task::Backend::Libuv::_events()};
+        last if $row;
+    }
     die "expected the first read observation\n" unless $row && $row->[2] eq 'a';
     my $accepted = eval {
         XPerl::Task::Backend::Libuv::_publish_read($backend, $reads[0], XPerl::Task::_get_token($reads[0]), $row->[0], 'x');
