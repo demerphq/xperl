@@ -105,6 +105,10 @@ framework. Fix traps in the runtime rather than documenting them.
 ## Waiting on Yves
 
 - Whether to support static linking of libuv.
+- Whether to bundle Path::Tiny and Capture::Tiny (recommended: yes), and
+  Moo and Type::Tiny. For Protobuf the parked prep work recommends plain
+  Perl upstream instead ([checklist](serialization-integration.md)).
+  Log::Any stays out.
 
 ## After the wrap-up
 
