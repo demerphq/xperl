@@ -12,7 +12,7 @@ DBD::SQLite cpan/DBD-SQLite/dbdimp.c 6844dbc5478d2fe674fd2df147a36df652f4c04f
 DBD::SQLite cpan/DBD-SQLite/dbdimp.h c324acd41477b560e47c10ed83d93d14c7bf1f0b
 DBD::SQLite cpan/DBD-SQLite/dbdimp_tokenizer.inc cabfb13d57c5464d19dfd351d8e403bab34184ce
 DBD::SQLite cpan/DBD-SQLite/dbdimp_virtual_table.inc 57e3af8f5ba392c28460c20674b0b8387661afde
-DBD::SQLite cpan/DBD-SQLite/Makefile.PL e144baeb68ac93d42e0e224f55829be634d05fe2
+DBD::SQLite cpan/DBD-SQLite/Makefile.PL 347b1ae38e8848e6748db0f453100fff5648768a
 DBD::SQLite cpan/DBD-SQLite/SQLite.xs 3de9bf1f515b2cf2c570ef76c512b345fcad35b3
 DBD::SQLite cpan/DBD-SQLite/t/01_compile.t eeacd440fc20c795775711e5bfad4bf97c479fd1
 DBD::SQLite cpan/DBD-SQLite/t/02_logon.t b6674621c1c55ff9facd08ee162161c865bf8e1a
