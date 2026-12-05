@@ -3145,7 +3145,15 @@ S_perlio_nbio_layer(pTHX_ PerlIO *f)
     U32 capabilities = 0;
     PERL_UNUSED_CONTEXT;
 
-    if (flags & (PERLIO_F_UTF8 | PERLIO_F_TTY | PERLIO_F_LINEBUF))
+    if (flags & (PERLIO_F_TTY | PERLIO_F_LINEBUF))
+        return 0;
+    /* A bare :utf8 flag marks unvalidated bytes as characters. A buffer
+     * above a layer that already carries characters, such as :crlf above
+     * :encoding, only holds what that layer decoded, and the layer below
+     * answers for itself. */
+    if ((flags & PERLIO_F_UTF8)
+        && !(PerlIOValid(PerlIONext(f))
+             && (PerlIOBase(PerlIONext(f))->flags & PERLIO_F_UTF8)))
         return 0;
     if (flags & PERLIO_F_CANREAD)
         capabilities |= PERLIO_NBIO_READ;

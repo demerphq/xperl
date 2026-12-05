@@ -423,5 +423,63 @@ for my $record (0, 1) {
 print 'ok';
 PERL
 
+# Newline translation above a wide encoding, the only order that works
+# for UTF-16 and UTF-32. The input arrives a byte at a time, so a code
+# unit and a CR LF pair are split across waits.
+for my $encoding ('UTF-16LE', 'UTF-32BE', 'UTF-8') {
+    my ($reader, $writer) = endpoints(":encoding($encoding):crlf");
+    my $bytes = Encode::encode($encoding, "caf\x{e9}\r\nline\r\n\x{263a}\r\nrec;ord;");
+    binmode $writer, ':raw';
+    my $root = async sub () {
+        my $feeder = (async sub () {
+            for my $byte (split //, $bytes) {
+                await XPerl::Async::IO->write_all($writer, $byte, 5);
+                await XPerl::Task->delay(0);
+            }
+            await XPerl::Async::IO->close($writer, 5);
+        })->();
+        my @lines;
+        push @lines, await XPerl::Async::IO->readline($reader, 5) for 1 .. 3;
+        {
+            local $/ = ';';
+            push @lines, await XPerl::Async::IO->readline($reader, 5);
+        }
+        await $feeder;
+        return \@lines;
+    };
+    is("@{run($root->())}", "caf\x{e9}\n line\n \x{263a}\n rec;",
+        "$encoding below :crlf: lines split across waits are translated");
+    XPerl::Async::IO->close_now($reader);
+
+    ($reader, $writer) = endpoints(":encoding($encoding):crlf");
+    my $text = "caf\x{e9}\n\x{263a}\n" x 2000;
+    my $writing = async sub () {
+        my $drain = (async sub () {
+            my $all = '';
+            binmode $reader, ':raw';
+            while (length(my $chunk = await XPerl::Async::IO->read($reader, 4096, 5))) {
+                $all .= $chunk;
+            }
+            return $all;
+        })->();
+        my $count = await XPerl::Async::IO->write_all($writer, $text, 5);
+        await XPerl::Async::IO->close($writer, 5);
+        return [$count, await $drain];
+    };
+    my ($count, $written) = @{run($writing->())};
+    is($count, length $text, "$encoding below :crlf: the write counts characters");
+    ok($written eq Encode::encode($encoding, $text =~ s/\n/\r\n/gr),
+        "$encoding below :crlf: output is encoded after newline expansion");
+    XPerl::Async::IO->close_now($reader);
+}
+
+{
+    # A bare :utf8 flag claims characters without decoding anything.
+    my ($reader, $writer) = endpoints(':utf8');
+    ok(!eval { run(XPerl::Async::IO->readline($reader, 1)); 1 },
+        'a bare :utf8 flag is still refused');
+    close $_ for ($reader, $writer);
+}
+
 alarm 0;
 done_testing();
