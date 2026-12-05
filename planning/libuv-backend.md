@@ -185,9 +185,18 @@ there and treats it as unknown until then. Pumping the shared loop while
 withdrawing one expired write can advance another already-expired write,
 so the driver's `prepare_expiry` hook withdraws the whole due batch, pumps
 once, and only then publishes timeouts. A missing count fails the run
-rather than reporting zero. Windows cancels asynchronously and has not been
-exercised. Before production adoption it must show compatible behavior, or
-we keep a transport that provides the existing guarantee.
+rather than reporting zero.
+
+Windows cancels asynchronously. `t/op/async_uv_progress.t` passed its
+exact-count checks there on 2026-12-05 for pipes, TCP and loopback
+socketpairs (run 47559541644, `51576ec15c`, MSVC Debug): `uv_cancel`
+accepted pending writes, and the callback count matched the bytes read
+through EOF. A zero timeout gave a definite zero count without a native
+write. One Unix property does not hold. On TCP, withdrawing the whole due
+batch before pumping does not stop an already-due sibling from advancing.
+The likely cause is that the kernel keeps sending an accepted overlapped
+buffer until the cancellation completes; this is not yet confirmed. The
+sibling's final count is still exact.
 
 ## Thread lifetime
 
@@ -324,7 +333,14 @@ rules preserve the core's sanitizer flags. Run with `PERL_DESTRUCT_LEVEL=2` and
 
 ## Before Gate B passes
 
-- Run on Windows and establish native handle adoption rules.
+- Fix the remaining Windows hangs. `async_uv.t` stops at the cancelled
+  TCP read whose successor waits for input, `async_uv_contract.t` after its
+  invalid-identity cases, and `async_tls_input.t` and `async_tls_native.t`
+  in their first native-completion handshake. Reads of input already
+  present, writes, shutdown and pipe reads work. Giving libuv an overlapped
+  socket duplicate (`b76a6e8752`) did not change these results, so the
+  cause is not yet established.
+- Decide whether the due-batch property is required on Windows TCP.
 - Complete cross-platform exact write progress at an earlier logical
   timeout, as described above. The service-wide statistic checks one
   cancellation's peer count, not a per-request error contract. String
