@@ -337,9 +337,18 @@ rules preserve the core's sanitizer flags. Run with `PERL_DESTRUCT_LEVEL=2` and
   TCP read whose successor waits for input, `async_uv_contract.t` after its
   invalid-identity cases, and `async_tls_input.t` and `async_tls_native.t`
   in their first native-completion handshake. Reads of input already
-  present, writes, shutdown and pipe reads work. Giving libuv an overlapped
-  socket duplicate (`b76a6e8752`) did not change these results, so the
-  cause is not yet established.
+  present, writes, shutdown and pipe reads work. Traced runs 47565225826
+  and 47568273441 (`f950cc9a8d`, MSVC Debug) show the cause. Perl opens
+  sockets without WSA_FLAG_OVERLAPPED, so `CreateIoCompletionPort` fails and
+  libuv marks the adopted handle `UV_HANDLE_EMULATE_IOCP` (flags `0x8e088`).
+  Overlapped calls on such a synchronous socket wait inside the call, and
+  `uv_read_start` never returns from its zero-byte `WSARecv` when no input
+  is waiting. The writer is the same thread, so the read never completes.
+  `WSADuplicateSocket` returns a descriptor for the same synchronous socket
+  object, so the duplicate from `b76a6e8752` does not help. A fix needs a
+  design decision: readiness-driven reads (and probably writes) for
+  adopted Windows sockets, overlapped sockets from Perl's Windows socket
+  layer, or a libuv patch for imported synchronous sockets.
 - Decide whether the due-batch property is required on Windows TCP.
 - Complete cross-platform exact write progress at an earlier logical
   timeout, as described above. The service-wide statistic checks one
