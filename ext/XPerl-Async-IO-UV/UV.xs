@@ -371,6 +371,7 @@ struct proof_stream {
     int sock_events;        /* the events its poll watches */
     int finish_pending, finish_status;  /* a write result for the next turn */
     size_t sent;            /* bytes the socket accepted for the writer */
+    size_t send_limit;      /* the largest single send, see proof_sock_send */
 #endif
     size_t used;
     char bytes[PROOF_BUFFER];
@@ -906,6 +907,11 @@ proof_start_write(proof_request *request)
     }
 #ifdef WIN32
     if (stream->socket) {
+        int size = 0, size_length = sizeof(size);
+        if (getsockopt(stream->sock, SOL_SOCKET, SO_SNDBUF, (char *)&size, &size_length)
+            || size <= 0)
+            size = 65536;
+        stream->send_limit = (size_t)size;
         stream->writer = request;
         stream->sent = 0;
         request->submitted = 1;
@@ -1160,15 +1166,21 @@ proof_sock_ready(uv_poll_t *handle, int status, int events)
 }
 
 /* Send the writer's remaining bytes without blocking. A finished write
- * reports at once from a poll callback, or on the next turn otherwise. */
+ * reports at once from a poll callback, or on the next turn otherwise.
+ * Winsock accepts all of a send whenever its buffer is not yet full, so a
+ * single call could hand the kernel megabytes that it then keeps sending
+ * after the write is cancelled. Sending at most SO_SNDBUF bytes at a time
+ * bounds that backlog as a Unix send buffer does. */
 static void
 proof_sock_send(proof_stream *stream, int status, bool immediate)
 {
     proof_request *writer = stream->writer;
     while (!status && stream->sent < writer->length) {
         size_t remaining = writer->length - stream->sent;
-        int sent = send(stream->sock, writer->bytes + stream->sent,
-            remaining > INT_MAX ? INT_MAX : (int)remaining, 0);
+        int sent;
+        if (remaining > stream->send_limit) remaining = stream->send_limit;
+        if (remaining > INT_MAX) remaining = INT_MAX;
+        sent = send(stream->sock, writer->bytes + stream->sent, (int)remaining, 0);
         if (sent != SOCKET_ERROR) stream->sent += (size_t)sent;
         else if (WSAGetLastError() == WSAEWOULDBLOCK) return;
         else status = uv_translate_sys_error(WSAGetLastError());
@@ -1260,7 +1272,6 @@ proof_sock_closed(uv_handle_t *handle)
     }
     if (stream->shutdown && stream->shutdown->active)
         proof_shutdown_finished(stream->shutdown, UV_ECANCELED);
-    closesocket(stream->sock);
     proof_closed(handle);
 }
 #endif
@@ -1278,7 +1289,11 @@ proof_close_stream(proof_stream *stream)
     }
 #ifdef WIN32
     if (stream->socket) {
+        /* Close the socket now, as libuv closes a Unix stream's descriptor,
+         * so the peer sees it at once. uv_close has already cancelled the
+         * outstanding polls, which then complete as the socket closes. */
         uv_close((uv_handle_t *)&stream->handle.poll, proof_sock_closed);
+        closesocket(stream->sock);
         return;
     }
 #endif
