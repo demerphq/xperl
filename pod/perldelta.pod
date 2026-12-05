@@ -694,6 +694,12 @@ C<$task-E<gt>with_timeout($seconds)> observes a source with a private
 deadline, preserving the source when that observer expires or is cancelled.
 See L<XPerl::Task/Observer timeouts>.
 
+C<$task-E<gt>owned_by($object)> ties a task to an object without keeping
+the object alive, and cancels the task once the last other reference to
+the object goes. The driver checks owners while it is idle and, at most
+once a second, between turns, so an owner is freed even while other tasks
+keep the driver busy.
+
 C<%SIG> handlers no longer run in the middle of the scheduler's
 bookkeeping. An exception thrown by a handler that interrupts a task
 fails that task, and one thrown while the driver waits ends the run.
@@ -833,7 +839,9 @@ configured NV with explicit domain and range conditions.
 =item *
 
 L<DBD::SQLite> 1.78 is bundled with XPerl as a SQLite driver for L<DBI>.
-It builds with its included SQLite implementation.
+It builds with its included SQLite implementation. The SQLite engine is
+compiled with optimization even in a debugging build of Perl, which
+otherwise runs every database operation unoptimized.
 
 =item *
 
@@ -975,6 +983,20 @@ at EOF.
 Reading through C<:crlf:encoding(...)> decodes all the lines the C<:crlf>
 layer has buffered at once instead of one line per decode call, making such
 reads several times faster.
+
+Nonblocking operations accept all of Encode's native codecs: the
+table-driven codecs such as ISO-8859-1, cp1252, Shift_JIS and EUC-JP and
+the UTF-16 and UTF-32 codecs, as well as UTF-8. A codec whose encode or
+decode method has been replaced is still refused. Input that ends inside
+a character is an error for the table-driven and UTF-16 and UTF-32
+codecs, as it is for ordinary reads.
+
+=item *
+
+The bundled L<Encode::Unicode> no longer warns about, or dies on, a
+UTF-16 or UTF-32 code unit split across two decode calls when the caller
+asks it to stop at a partial character. Input that ends inside a code
+unit is still reported.
 
 =item *
 
@@ -1369,9 +1391,18 @@ IO on workers while codecs run on the owning interpreter. C<tell> matches
 synchronous IO even after an interrupted record read leaves a partly
 consumed prefix. Relative opens retain the request-time directory. File
 close awaits physical descriptor closure and can adopt that completion
-after cancellation. Handles cannot be duplicated or transferred between
-interpreters. Each live file owns a worker thread and notification pipe.
+after cancellation. Handles cannot be transferred between interpreters.
+Each live file owns a worker thread and notification pipe.
 See L<XPerl::Async::IO> for limits.
+
+C<XPerl::Async::IO-E<gt>adopt> takes over a regular file already open on
+an ordinary handle, such as standard input redirected from a file. The
+async file starts at the handle's logical position, giving back input
+the handle has read ahead, and keeps its own position after that. The
+original handle stays usable. A handle with unwritten output is refused.
+Duplicating an async file with C<open>'s
+C<E<lt>&> or C<E<gt>&> modes now gives an ordinary synchronous handle at
+the async file's logical position instead of failing.
 
 C<XPerl::Async::IO> methods accept handles opened on a scalar and complete
 them at once with the result of the corresponding builtin, so async IO code
