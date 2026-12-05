@@ -65,9 +65,9 @@ bounded scheduler-latency guarantee.
 PAGI is the capability baseline: its author should be able to write a
 native gateway and server on XPerl base alone, without Future::AsyncAwait,
 IO::Async or Future. Protocol libraries such as Protocol::WebSocket and
-Net::HTTP2::nghttp2 may come from CPAN, and bundling them is a separate
-decision. The coordination facilities this needs now ship as experimental
-public APIs. PAGI conformance has not been run.
+Net::HTTP2::nghttp2 come from CPAN; XPerl does not bundle them. The
+coordination facilities this needs now ship as experimental public APIs.
+PAGI conformance has not been run.
 
 These CPAN libraries show facilities users may expect. Their existence
 does not establish identical semantics or performance in XPerl.
