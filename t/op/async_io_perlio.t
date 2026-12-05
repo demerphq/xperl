@@ -346,4 +346,97 @@ for my $layers (':crlf', ':crlf:encoding(UTF-8)') {
 }
 
 alarm 0;
+# Encode's table codecs and its UTF-16 and UTF-32 codecs decode whatever
+# part of a character a nonblocking read delivers, keeping the rest for
+# the next read, and encode output the same way.
+SKIP: {
+    skip('requires Encode on ASCII', 24)
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    my %text = (
+        'iso-8859-1' => "caf\x{e9}\n",
+        'cp1252'     => "\x{20ac}5\n",
+        'shiftjis'   => "\x{3042}\x{3044}x\n",
+        'euc-jp'     => "\x{3042}x\n",
+        'UTF-16'     => "a\x{1F600}\x{20ac}\n",
+        'UTF-16LE'   => "a\x{1F600}\n",
+        'UTF-32'     => "\x{20ac}\n",
+        'UCS-2BE'    => "ab\x{e9}\n",
+    );
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    for my $encoding (sort keys %text) {
+        my $text = $text{$encoding};
+        my $bytes = Encode::encode($encoding, $text);
+        my ($reader, $writer) = endpoints();
+        binmode($reader, ":encoding($encoding)") or die $!;
+        binmode($writer);
+        $writer->autoflush(1);
+        my $root = async sub () {
+            my $line = (async sub () { await XPerl::Async::IO->readline($reader, 5) })->();
+            for my $byte (split //, $bytes) {
+                print {$writer} $byte;
+                await XPerl::Task->delay(0.002);
+            }
+            return await $line;
+        };
+        is(run($root->()), $text, "$encoding input arriving a byte at a time decodes");
+        close $_ for $reader, $writer;
+
+        ($reader, $writer) = endpoints();
+        binmode($writer, ":encoding($encoding)") or die $!;
+        $root = async sub () {
+            await XPerl::Async::IO->write_all($writer, $text, 5);
+            await XPerl::Async::IO->finish($writer, 5);
+            return 1;
+        };
+        ok(run($root->()), "$encoding output is written");
+        close $writer;
+        binmode($reader);
+        is(Encode::decode($encoding, do { local $/; <$reader> }), $text,
+            "$encoding output encodes as Encode does");
+        close $reader;
+    }
+    is("@warnings", '', 'partial characters between reads do not warn');
+}
+
+# Input that ends inside a character fails, as the error PerlIO records
+# for a synchronous read.
+SKIP: {
+    skip('requires Encode on ASCII', 2)
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    for my $case (['shiftjis', "a\x82"], ['UTF-16LE', "a\0b"]) {
+        my ($encoding, $bytes) = @$case;
+        my ($reader, $writer) = endpoints();
+        binmode($reader, ":encoding($encoding)") or die $!;
+        syswrite($writer, $bytes) == length($bytes) or die $!;
+        close $writer;
+        local $SIG{__WARN__} = sub {};
+        my $ok = eval { run(XPerl::Async::IO->slurp($reader, 5)); 1 };
+        ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_IO_SYSTEM_FAILURE'),
+            "$encoding input truncated inside a character fails");
+        close $reader;
+    }
+}
+
+# Perl code that replaces a codec method could do anything during a read,
+# so such a codec is refused.
+SKIP: {
+    skip('requires Encode on ASCII', 1)
+        unless ord('A') == 65 && eval { require Encode; require PerlIO::encoding; 1 };
+    fresh_perl_is(<<'PERL', 'refused', {}, 'a replaced table codec method is refused');
+use v5.40;
+use async;
+use XPerl::Async::IO;
+no warnings qw(redefine experimental::builtin);
+require Encode;
+my $decode = \&Encode::XS::decode;
+*Encode::XS::decode = sub { goto &$decode };
+pipe(my $reader, my $writer) or die $!;
+binmode($reader, ':encoding(iso-8859-1)') or die $!;
+syswrite($writer, "x\n");
+my $ok = eval { run(XPerl::Async::IO->readline($reader, 5)); 1 };
+print $ok ? 'accepted' : 'refused';
+PERL
+}
+
 done_testing();
