@@ -272,14 +272,17 @@ Adoption rules:
   non-overlapped pipes on helper threads and cancels a running write with
   `CancelSynchronousIo`.
 - A socket stream must be a connected `AF_INET` or `AF_INET6` stream
-  socket. Windows Perl has no Unix-domain stream sockets; its `socketpair`
-  returns a loopback TCP pair. The service duplicates the handle and gives
-  it to `uv_tcp_open`, which emulates completion ports for the imported
-  socket and sets `FIONBIO`. That mode is shared with the original handle,
-  as the nonblocking flag is on Unix.
+  socket. Perl's Windows `socketpair` returns a loopback TCP pair, so it
+  qualifies. Real Unix-domain sockets, which `IO::Socket::UNIX` can create
+  on Windows 10, are rejected. The service duplicates the handle and gives
+  it to `uv_tcp_open`, which sets `FIONBIO`. That mode is shared with the
+  original handle, as the nonblocking flag is on Unix.
 - A second owner of the same kernel object and direction is rejected
-  while the first is open. Rejections use the same libuv status names as
-  Linux.
+  while the first is open. Other rejections report errno as system
+  failures, as on Linux.
+- Pipe input arrives through a helper thread, so a nonblocking pump just
+  after the peer writes may not see it yet. The driver waits for
+  completions; only tests assumed that one pump delivers them.
 - Readiness watches accept sockets only, since libuv polls through AFD.
   Pipes have no readiness notification on Windows, and Perl cannot make an
   anonymous pipe nonblocking. Public readiness operations on pipes are
