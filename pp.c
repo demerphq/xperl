@@ -7460,12 +7460,12 @@ PP(pp_push)
 
 
 /* also used for: pp_pop()*/
-PP_wrapped(pp_shift, (PL_op->op_flags & OPf_SPECIAL ? 0 : 1), 0)
+PP(pp_shift)
 {
-    dSP;
     AV * const av = PL_op->op_flags & OPf_SPECIAL
-        ? MUTABLE_AV(GvAVn(PL_defgv)) : MUTABLE_AV(POPs);
+        ? MUTABLE_AV(GvAVn(PL_defgv)) : MUTABLE_AV(*PL_stack_sp);
 
+#ifndef PERL_RC_STACK
     /* Shifting the @_ that pp_entersub set up is the common case, as in
      * "my $self = shift". That array does not own its elements, and it has
      * no magic, so there is nothing to mortalise and none of av_shift()'s
@@ -7483,18 +7483,32 @@ PP_wrapped(pp_shift, (PL_op->op_flags & OPf_SPECIAL ? 0 : 1), 0)
             AvMAX(av)--;
             AvFILLp(av)--;
         }
-        EXTEND(SP, 1);
-        PUSHs(sv);
-        RETURN;
+        if (PL_op->op_flags & OPf_SPECIAL)
+            rpp_xpush_1(sv);
+        else
+            rpp_replace_1_1_NN(sv);
+        return NORMAL;
     }
+#endif
 
     SV * const sv = PL_op->op_type == OP_SHIFT ? av_shift(av) : av_pop(av);
-    EXTEND(SP, 1);
-    assert (sv);
-    if (AvREAL(av))
-        (void)sv_2mortal(sv);
-    PUSHs(sv);
-    RETURN;
+    assert(sv);
+
+    /* A real array hands over its reference to the element. Pass it on to
+     * the stack instead of taking a new one. Check before the array itself
+     * may be freed below. */
+    const bool owned = AvREAL(av) && !SvIMMORTAL(sv);
+
+    if (PL_op->op_flags & OPf_SPECIAL)
+        rpp_extend(1);
+    else
+        rpp_popfree_1_NN();
+
+    if (owned)
+        rpp_push_1_norc(sv);
+    else
+        rpp_push_1(sv);
+    return NORMAL;
 }
 
 
