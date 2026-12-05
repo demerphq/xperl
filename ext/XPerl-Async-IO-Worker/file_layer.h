@@ -511,16 +511,53 @@ worker_file_close(pTHX_ PerlIO *f)
     return result;
 }
 
+/* Duplicating an async file gives an ordinary synchronous handle on a
+ * duplicate descriptor, so code that redirects output or hands a file to
+ * a library keeps working. The copy starts at the async file's logical
+ * position and the async file keeps its worker. A request still in flight
+ * could change the file after the copy is made, so the caller must let it
+ * finish first. Cloning into another interpreter is not supported: the
+ * worker and its state belong to one interpreter. */
 static PerlIO *
 worker_file_dup(pTHX_ PerlIO *f, PerlIO *source, CLONE_PARAMS *parameters, int flags)
 {
-    PERL_UNUSED_CONTEXT;
-    PERL_UNUSED_ARG(f);
-    PERL_UNUSED_ARG(source);
-    PERL_UNUSED_ARG(parameters);
-    PERL_UNUSED_ARG(flags);
-    SETERRNO(ENOTSUP, 0);
-    return NULL;
+    worker_file_state *state = PerlIOSelf(source, worker_file_layer)->state;
+    const bool reading = PerlIOBase(source)->flags & PERLIO_F_CANREAD;
+    const bool writing = PerlIOBase(source)->flags & PERLIO_F_CANWRITE;
+    /* An "a" mode would make PerlIOUnix_open seek to the end. The copy
+     * still appends, through the O_APPEND it shares with the async file. */
+    const char *mode = reading && writing ? "r+" : reading ? "r" : "w";
+    int fd;
+    if (parameters || !(flags & PERLIO_DUP_FD)) {
+        SETERRNO(ENOTSUP, 0);
+        return NULL;
+    }
+    if (!state || state->teardown || state->phase || state->descriptor < 0) {
+        SETERRNO(EBADF, 0);
+        return NULL;
+    }
+    if (state->pending) {
+        SETERRNO(EBUSY, 0);
+        return NULL;
+    }
+    fd = xw_dup_cloexec(state->descriptor);
+    if (fd < 0)
+        return NULL;
+    if (lseek(fd, state->position, SEEK_SET) < 0) {
+        const int error = errno;
+        close(fd);
+        SETERRNO(error, 0);
+        return NULL;
+    }
+    /* The caller supplies an empty slot for the copy and pushes the upper
+     * layers onto what this returns. PerlIOUnix_open reads the layer's
+     * argument from a list, and closes the descriptor if it fails. */
+    PerlIO_list_t *layers = PerlIO_list_alloc(aTHX);
+    PerlIO_list_push(aTHX_ layers, (PerlIO_funcs *)&PerlIO_unix, &PL_sv_undef);
+    f = PerlIOUnix_open(aTHX_ (PerlIO_funcs *)&PerlIO_unix, layers, 0, mode, fd,
+                        state->flags & (O_ACCMODE | O_APPEND), 0, f, 0, NULL);
+    PerlIO_list_free(aTHX_ layers);
+    return f;
 }
 
 static const PerlIO_funcs worker_file_funcs = {
@@ -591,7 +628,9 @@ worker_file_handle(pTHX_ struct xw_job *job)
     state->references = 1;
     state->descriptor = job->opened_file->file_fd;
     state->flags = job->flags;
-    state->position = job->flags & O_APPEND ? job->info.st_size : 0;
+    /* An opened file starts at offset zero; an adopted one where its
+     * original handle was. */
+    state->position = job->flags & O_APPEND ? job->info.st_size : job->offset;
     state->generation = ++MY_CXT.file_sequence;
 #ifdef MULTIPLICITY
     state->interpreter = (void *)aTHX;
