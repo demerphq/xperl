@@ -1018,6 +1018,30 @@ proof_timer(uv_timer_t *timer)
     PERL_UNUSED_ARG(timer);
 }
 
+#ifdef WIN32
+/* The longest native wait between checks for Perl's emulated signals. */
+#  define PROOF_WAIT_SLICE 50
+#  define PROOF_MESSAGES (QS_POSTMESSAGE | QS_TIMER | QS_SENDMESSAGE)
+
+/* Records that a wait slice ended on its own timer. */
+static void
+proof_slice_timer(uv_timer_t *timer)
+{
+    *(bool *)timer->data = TRUE;
+}
+
+/* Whether a harvest would find work, as _ready reports it. */
+static bool
+proof_service_ready(proof_service *service)
+{
+    proof_request *request;
+    if (service->ready_groups) return TRUE;
+    for (request = service->requests; request; request = request->next)
+        if (request->done && !request->released) return TRUE;
+    return FALSE;
+}
+#endif
+
 static uint64_t
 proof_mix(uint64_t value)
 {
@@ -2173,9 +2197,13 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
   CODE:
 #ifdef WIN32
     /* Windows libuv has no notification descriptor to wait on, so the
-     * wait runs the loop once with a timer bounding its timeout. Callbacks
-     * only record native results, and Windows has no SIGPIPE to guard.
-     * Perl's emulated signals are dispatched after the wait returns. */
+     * wait runs the loop in bounded slices. Callbacks only record native
+     * results, and Windows has no SIGPIPE to guard. Perl emulates alarm
+     * and kill with thread messages, which it dispatches only while it
+     * sleeps or every few thousand ops. Between slices, a new message is
+     * dispatched here and the wait returns EINTR, as a signal interrupts
+     * ppoll on Unix. As in Perl's own sleep, dispatching can run a signal
+     * handler, which may throw. No native work is in progress by then. */
     proof_service *service = idle ? NULL : proof_get(aTHX);
     int milliseconds, native_timeout, changed = 0;
     SV *scheduler;
@@ -2214,14 +2242,48 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
     }
     changed |= PL_sig_pending != 0;
     RETVAL = 0;
-    if (!changed && idle) {
-        if (milliseconds) Sleep(milliseconds < 0 ? INFINITE : (DWORD)milliseconds);
+    if (changed || !milliseconds) {
+        /* Return at once, as the Unix path does without polling. */
     }
-    else if (!changed && milliseconds) {
-        if (milliseconds > 0)
-            uv_timer_start(&service->timer, proof_timer, (uint64_t)milliseconds, 0);
-        uv_run(&service->loop, UV_RUN_ONCE);
-        uv_timer_stop(&service->timer);
+    else if (idle) {
+        DWORD result = MsgWaitForMultipleObjects(0, NULL, FALSE,
+            milliseconds < 0 ? INFINITE : (DWORD)milliseconds, PROOF_MESSAGES);
+        if (result == WAIT_OBJECT_0) {
+            win32_async_check(aTHX);
+            RETVAL = -EINTR;
+        }
+    }
+    else {
+        ULONGLONG start = GetTickCount64();
+        for (;;) {
+            uint64_t slice = PROOF_WAIT_SLICE;
+            bool expired = FALSE;
+            if (milliseconds > 0) {
+                ULONGLONG elapsed = GetTickCount64() - start;
+                if (elapsed >= (ULONGLONG)milliseconds) break;
+                if ((ULONGLONG)milliseconds - elapsed < slice)
+                    slice = (uint64_t)((ULONGLONG)milliseconds - elapsed);
+            }
+            service->timer.data = &expired;
+            uv_timer_start(&service->timer, proof_slice_timer, slice, 0);
+            uv_run(&service->loop, UV_RUN_ONCE);
+            uv_timer_stop(&service->timer);
+            service->timer.data = NULL;
+
+            /* Stop once another handle's callback has run, as a readable
+             * loop descriptor ends the Unix wait. The slice timer can
+             * expire in the same iteration, so check for results too. */
+            if (!expired || proof_service_ready(service)) break;
+            if (LOWORD(GetQueueStatus(PROOF_MESSAGES))) {
+                win32_async_check(aTHX);
+                RETVAL = -EINTR;
+                break;
+            }
+            if (PL_sig_pending) {
+                RETVAL = -EINTR;
+                break;
+            }
+        }
     }
 #else
     proof_service *service = idle ? NULL : proof_get(aTHX);
