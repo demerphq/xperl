@@ -522,6 +522,10 @@ inspection, module-owned diagnostic catalogs, and language-pack loading.
 Algorithm::Heapify::XS, renamed and built on the interpreter's heap functions.
 See [XPerl::Heapify](ext/XPerl-Heapify/lib/XPerl/Heapify.pm).
 
+`XPerl::Heap` is a priority queue of keyed values whose handles can remove an
+entry or change its key. Equal keys come out in insertion order. See
+[XPerl::Heap](ext/XPerl-Heap/lib/XPerl/Heap.pm).
+
 Their references are linked from the language sections above. Each shipped
 diagnostic language pack has its own loadable extension.
 
