@@ -33,7 +33,9 @@ sub local_pair ($named) {
     return ($handle, $peer);
 }
 
-for my $named (0, 1) {
+# Perl's Windows socketpair returns a loopback TCP pair. Native adoption on
+# Windows does not accept real Unix-domain sockets.
+for my $named (0, $^O eq 'MSWin32' ? () : 1) {
     my ($handle, $peer) = local_pair($named);
     my $stream = XPerl::Task::Backend::Libuv::adopt_duplicate($handle);
     close $handle or die $!;
