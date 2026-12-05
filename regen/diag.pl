@@ -2212,10 +2212,10 @@ sub render_diag_helper {
     my $signature        = helper_signature($diag);
     my $no_context       = $api =~ /_NOCONTEXT\z/;
     my $return_type      = 'void';
-    my $inline =
+    my $storage =
       $api =~ /\A(?:CROAK(?:_NOCONTEXT|_CONTEXT)?|DIE(?:_NOCONTEXT)?)\z/
-      ? 'PERL_STATIC_INLINE_NO_RET'
-      : 'PERL_STATIC_INLINE';
+      ? 'PERL_DIAG_HELPER_NO_RET'
+      : 'PERL_DIAG_HELPER';
     my $noreturn =
       $api =~ /\A(?:CROAK(?:_NOCONTEXT|_CONTEXT)?|DIE(?:_NOCONTEXT)?)\z/
       ? ' __attribute__noreturn__'
@@ -2224,9 +2224,9 @@ sub render_diag_helper {
     my $diag_index = generated_c_name('diagnostic_index');
     my $params_name = generated_c_name('params');
 
-    $_ and $_ .= " " for $noreturn, $inline;
+    $_ and $_ .= " " for $noreturn, $storage;
 
-    print {$fh} "${noreturn}${inline}${return_type}\nDIAG_HELPER_NAME(${context}$signature)\n{\n";
+    print {$fh} "${noreturn}${storage}${return_type}\nDIAG_HELPER_NAME(${context}$signature)\n{\n";
 
     for my $i ( 0 .. $#{ $diag->{params} } ) {
         my $arg = $diag->{params}[$i];
