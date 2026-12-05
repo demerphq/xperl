@@ -1355,9 +1355,10 @@ a character. Do not mix byte and text access inside an unfinished unit;
 text input diagnoses invalid internal UTF-8 and retains it for byte recovery.
 
 C<:crlf> translates newlines while preserving a trailing CR across input
-waits. Write counts measure logical input before newline expansion. To combine
-translation with an encoding, use C<:crlf:encoding(UTF-8)>. Placing C<:crlf>
-above a UTF-8 encoding layer is unsupported.
+waits. Write counts measure logical input before newline expansion.
+Translation can sit below an encoding layer, as in C<:crlf:encoding(UTF-8)>,
+or above it, as in C<:encoding(UTF-16LE):crlf>. UTF-16 and UTF-32 need it
+above, for blocking I/O too, because their newlines are not single bytes.
 
 Builds without the native adapter retain the raw descriptor path for
 byte-oriented C<:unix>, C<:perlio>, C<:stdio> and binary C<:crlf> handles.
