@@ -102,6 +102,11 @@ perlio_nbio_error_layer(InputStream stream)
             croak("Cannot push the error test layer");
 
 void
+perlio_define_push_read_layer()
+    CODE:
+        PerlIO_define_layer(aTHX_ &APItest_push_read);
+
+void
 perlio_nbio_text_layer(InputStream stream, bool short_reads = FALSE)
     CODE:
     {

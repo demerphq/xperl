@@ -425,6 +425,38 @@ SKIP: {
     run(XPerl::Async::IO->close($async, 5));
 }
 
+# A layer that reads while it is pushed, as PerlIO::gzip does to check the
+# gzip header, can never work on an async handle. Async open and binmode
+# report that instead of the EAGAIN the push failed with.
+SKIP: {
+    skip('requires XS::APItest', 4) unless eval { require XS::APItest; 1 };
+    XS::APItest::perlio_define_push_read_layer();
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::print {$seed} "header\n" or die $!;
+    CORE::close($seed) or die $!;
+
+    my $ok = eval { run(XPerl::Async::IO->open('<:APItest_push_read', $path, 5)); 1 };
+    ok(!$ok && "${^ERROR_OBJ}" =~ /does not support nonblocking/,
+        'async open refuses a layer that reads while it is pushed');
+
+    my $async = run(XPerl::Async::IO->open('<', $path, 5));
+    $ok = eval { run(XPerl::Async::IO->binmode($async, ':APItest_push_read', 5)); 1 };
+    ok(!$ok && "${^ERROR_OBJ}" =~ /does not support nonblocking/,
+        'so does async binmode on a file');
+    is(run(XPerl::Async::IO->readline($async, 5)), "header\n",
+        'and the refused layer is removed again, leaving the handle usable');
+    run(XPerl::Async::IO->close($async, 5));
+
+    SKIP: {
+        skip('requires POSIX pipes', 1) if $^O eq 'MSWin32';
+        pipe(my $r, my $w) or die $!;
+        $ok = eval { run(XPerl::Async::IO->binmode($r, ':APItest_push_read', 5)); 1 };
+        ok(!$ok && "${^ERROR_OBJ}" =~ /does not support nonblocking/,
+            'and on a pipe with nothing to read yet');
+    }
+}
+
 # Duplicating an async file gives an ordinary handle at the async file's
 # logical position, with read-ahead accounted for.
 {
