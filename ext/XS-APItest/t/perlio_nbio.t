@@ -317,9 +317,10 @@ subtest 'audited UTF-8 layers and decoder finalization' => sub {
         'EOF follows the finalized prefix');
 
     ($reader, $writer) = pipes();
-    binmode($reader, ':encoding(UTF-16LE)') or die "encoding: $!";
+    # ISO-2022-JP is written in Perl and keeps shift state between calls.
+    binmode($reader, ':encoding(iso-2022-jp)') or die "encoding: $!";
     is(XS::APItest::perlio_nbio_read($reader, 1)->{status}, UNSUPPORTED,
-        'an unaudited codec is rejected');
+        'a codec written in Perl is rejected');
 };
 
 subtest 'codec warning callbacks cannot invalidate borrowed arguments' => sub {

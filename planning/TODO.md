@@ -24,9 +24,6 @@ framework. Fix traps in the runtime rather than documenting them.
 2. Windows becomes a native production platform: port the libuv backend
    and pass Gate B on Windows (sockets, CRT descriptors, pipe handles,
    write progress). Static libuv linking is still undecided.
-3. `:encoding(...)` layers: make Encode and PerlIO::encoding safe for
-   partial, nonblocking IO where possible. Change XPerl's bundled copies;
-   upstream can wait.
 5. Async DBI is deferred. Follow up on the async-friendly DBI patches in
    flight (from CJ Collier, to be confirmed) before reviving the
    [design](async-database-drivers.md).
