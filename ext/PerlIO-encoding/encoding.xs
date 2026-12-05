@@ -11,6 +11,10 @@
 #define OUR_NBIO_CODEC "PerlIO::encoding::NbioUTF8"
 #define OUR_NBIO_ENCODE "PerlIO::encoding::nbio_encode"
 #define OUR_NBIO_DECODE "PerlIO::encoding::nbio_decode"
+#define OUR_NBIO_XS_ENCODE "PerlIO::encoding::nbio_xs_encode"
+#define OUR_NBIO_XS_DECODE "PerlIO::encoding::nbio_xs_decode"
+#define OUR_NBIO_UNICODE_ENCODE "PerlIO::encoding::nbio_unicode_encode"
+#define OUR_NBIO_UNICODE_DECODE "PerlIO::encoding::nbio_unicode_decode"
 
 /* This will be set during BOOT */
 static unsigned int encode_stop_at_partial = 0;
@@ -82,16 +86,95 @@ XS_PerlIOEncode_nbio_renewed(pTHX_ CV *cv)
     XSRETURN_IV(0);
 }
 
+/* Whether the codec object is one of Encode's table-driven codecs. Their
+ * encode and decode are native, take no Perl callbacks for an integer
+ * check, keep no state between calls, and leave an incomplete trailing
+ * sequence in the source, so they work on whatever part of the input a
+ * nonblocking read delivers. */
+static bool
+PerlIOEncode_is_table_codec(pTHX_ SV *enc)
+{
+    return SvROK(enc) && SvOBJECT(SvRV(enc))
+        && SvSTASH(SvRV(enc)) == gv_stashpvs("Encode::XS", 0)
+        && SvTYPE(SvRV(enc)) < SVt_PVAV && !SvMAGICAL(SvRV(enc))
+        && SvIOK(SvRV(enc));
+}
+
+/* Whether the codec object is one of Encode's UTF-16 and UTF-32 codecs.
+ * They are native and stop at an incomplete code unit. A codec that reads
+ * its byte order from a BOM keeps it in the object PerlIO renewed for
+ * this layer, so the state survives between partial reads. */
+static bool
+PerlIOEncode_is_unicode_codec(pTHX_ SV *enc)
+{
+    static const char *const keys[] = { "Name", "endian", "size", "ucs2", "renewed" };
+    HV *hash;
+    size_t i;
+    if (!SvROK(enc) || !SvOBJECT(SvRV(enc))
+        || SvSTASH(SvRV(enc)) != gv_stashpvs("Encode::Unicode", 0)
+        || SvTYPE(SvRV(enc)) != SVt_PVHV || SvMAGICAL(SvRV(enc)))
+        return FALSE;
+    hash = (HV *)SvRV(enc);
+    for (i = 0; i < C_ARRAY_LENGTH(keys); i++) {
+        SV **field = hv_fetch(hash, keys[i], (I32)strlen(keys[i]), 0);
+        if (field && (SvROK(*field) || SvMAGICAL(*field)))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+/* Whether the class's encode and decode methods are still the native
+ * subs saved at load time, so no Perl code replaced them. */
+static bool
+PerlIOEncode_methods_native(pTHX_ HV *stash, const char *encode_name,
+                            const char *decode_name)
+{
+    GV *method = gv_fetchmethod_autoload(stash, "encode", FALSE);
+    CV *encode = method ? GvCV(method) : NULL;
+    SV *original_encode = get_sv(encode_name, 0);
+    SV *original_decode = get_sv(decode_name, 0);
+    CV *decode;
+    method = gv_fetchmethod_autoload(stash, "decode", FALSE);
+    decode = method ? GvCV(method) : NULL;
+    return encode && decode && CvISXSUB(encode) && CvISXSUB(decode)
+        && original_encode && original_decode
+        && SvROK(original_encode) && SvROK(original_decode)
+        && SvTYPE(SvRV(original_encode)) == SVt_PVCV
+        && SvTYPE(SvRV(original_decode)) == SVt_PVCV
+        && CvISXSUB((CV *)SvRV(original_encode))
+        && CvISXSUB((CV *)SvRV(original_decode))
+        && CvXSUB(encode) == CvXSUB((CV *)SvRV(original_encode))
+        && CvXSUB(decode) == CvXSUB((CV *)SvRV(original_decode));
+}
+
+/* Saves a codec's native encode and decode subs at load time, read-only,
+ * so later checks can tell whether Perl code has replaced them. */
+static void
+PerlIOEncode_save_native(pTHX_ const char *encode_name, const char *decode_name,
+                         const char *saved_encode, const char *saved_decode)
+{
+    CV *encode = get_cv(encode_name, 0);
+    CV *decode = get_cv(decode_name, 0);
+    if (encode && decode && CvISXSUB(encode) && CvISXSUB(decode)) {
+        SV *original_encode = get_sv(saved_encode, GV_ADD | GV_ADDMULTI);
+        SV *original_decode = get_sv(saved_decode, GV_ADD | GV_ADDMULTI);
+        if (!SvOK(original_encode)) {
+            sv_setsv(original_encode, sv_2mortal(newRV_inc((SV *)encode)));
+            SvREADONLY_on(original_encode);
+        }
+        if (!SvOK(original_decode)) {
+            sv_setsv(original_decode, sv_2mortal(newRV_inc((SV *)decode)));
+            SvREADONLY_on(original_decode);
+        }
+    }
+}
+
 static U32
 PerlIOEncode_nbio(pTHX_ PerlIO *f)
 {
     PerlIOEncode *e = PerlIOSelf(f, PerlIOEncode);
     HV *stash;
-    GV *method;
-    CV *encode;
     CV *decode;
-    SV *original_encode;
-    SV *original_decode;
     SV **field;
     U32 capabilities = 0;
 
@@ -100,6 +183,18 @@ PerlIOEncode_nbio(pTHX_ PerlIO *f)
         || (PerlIOBase(f)->flags & (PERLIO_F_TTY | PERLIO_F_LINEBUF)))
         return 0;
     stash = SvSTASH(SvRV(e->enc));
+    if (PerlIOEncode_is_table_codec(aTHX_ e->enc)) {
+        if (!PerlIOEncode_methods_native(aTHX_ stash, OUR_NBIO_XS_ENCODE,
+                                         OUR_NBIO_XS_DECODE))
+            return 0;
+        goto qualified;
+    }
+    if (PerlIOEncode_is_unicode_codec(aTHX_ e->enc)) {
+        if (!PerlIOEncode_methods_native(aTHX_ stash, OUR_NBIO_UNICODE_ENCODE,
+                                         OUR_NBIO_UNICODE_DECODE))
+            return 0;
+        goto qualified;
+    }
     if (stash != gv_stashpvs("Encode::utf8", 0)
         || SvTYPE(SvRV(e->enc)) != SVt_PVHV || SvMAGICAL(SvRV(e->enc)))
         return 0;
@@ -113,22 +208,9 @@ PerlIOEncode_nbio(pTHX_ PerlIO *f)
     field = hv_fetchs((HV *)SvRV(e->enc), "strict_utf8", 0);
     if (field && (SvROK(*field) || SvMAGICAL(*field)))
         return 0;
-    method = gv_fetchmethod_autoload(stash, "encode", FALSE);
-    encode = method ? GvCV(method) : NULL;
-    method = gv_fetchmethod_autoload(stash, "decode", FALSE);
-    decode = method ? GvCV(method) : NULL;
-    original_encode = get_sv(OUR_NBIO_ENCODE, 0);
-    original_decode = get_sv(OUR_NBIO_DECODE, 0);
-    if (!encode || !decode || !CvISXSUB(encode) || !CvISXSUB(decode)
-        || !original_encode || !original_decode
-        || !SvROK(original_encode) || !SvROK(original_decode)
-        || SvTYPE(SvRV(original_encode)) != SVt_PVCV
-        || SvTYPE(SvRV(original_decode)) != SVt_PVCV
-        || !CvISXSUB((CV *)SvRV(original_encode))
-        || !CvISXSUB((CV *)SvRV(original_decode))
-        || CvXSUB(encode) != CvXSUB((CV *)SvRV(original_encode))
-        || CvXSUB(decode) != CvXSUB((CV *)SvRV(original_decode)))
+    if (!PerlIOEncode_methods_native(aTHX_ stash, OUR_NBIO_ENCODE, OUR_NBIO_DECODE))
         return 0;
+  qualified:
     if (PerlIOBase(f)->flags & PERLIO_F_CANREAD)
         capabilities |= PERLIO_NBIO_READ;
     if (PerlIOBase(f)->flags & PERLIO_F_CANWRITE)
@@ -474,9 +556,17 @@ PerlIOEncode_fill(pTHX_ PerlIO * f)
             method = gv_fetchmethod_autoload(SvSTASH(SvRV(e->enc)), "decode", FALSE);
             decode_method = GvCV(method);
             SAVEFREESV(SvREFCNT_inc_simple_NN((SV *)decode_method));
-            state = newHVhv((HV *)SvRV(e->enc));
-            decoder = sv_2mortal(newRV_noinc((SV *)state));
-            sv_bless(decoder, gv_stashpvs(OUR_NBIO_CODEC, GV_ADD));
+            /* Table and UTF-16/32 codecs decode directly: the first keeps
+             * no state and the second keeps it in this layer's object. The
+             * UTF-8 codec decides partial handling from its renewed
+             * method, so it decodes through a copy whose renewed is the
+             * native shim. */
+            if (!PerlIOEncode_is_table_codec(aTHX_ e->enc)
+                && !PerlIOEncode_is_unicode_codec(aTHX_ e->enc)) {
+                state = newHVhv((HV *)SvRV(e->enc));
+                decoder = sv_2mortal(newRV_noinc((SV *)state));
+                sv_bless(decoder, gv_stashpvs(OUR_NBIO_CODEC, GV_ADD));
+            }
         }
         else if (final && SvROK(decoder) && SvTYPE(SvRV(decoder)) == SVt_PVHV
             && SvSTASH(SvRV(decoder)) == gv_stashpvs("Encode::utf8", 0)) {
@@ -1046,6 +1136,20 @@ BOOT:
             }
         }
         newXS(OUR_NBIO_CODEC "::renewed", XS_PerlIOEncode_nbio_renewed, __FILE__);
+    }
+    PerlIOEncode_save_native(aTHX_ "Encode::XS::encode", "Encode::XS::decode",
+                             OUR_NBIO_XS_ENCODE, OUR_NBIO_XS_DECODE);
+    /* Encode loads its UTF-16 and UTF-32 codecs on demand. Without them
+     * every other codec still works, so a failure to load only leaves
+     * these unqualified for nonblocking IO. */
+    {
+        SV *loaded = eval_pv("require Encode::Unicode; 1", FALSE);
+        SPAGAIN;
+        if (SvTRUE(loaded))
+            PerlIOEncode_save_native(aTHX_ "Encode::Unicode::encode", "Encode::Unicode::decode",
+                                     OUR_NBIO_UNICODE_ENCODE, OUR_NBIO_UNICODE_DECODE);
+        else
+            sv_setpvs(ERRSV, "");
     }
 
     PUSHMARK(sp);
