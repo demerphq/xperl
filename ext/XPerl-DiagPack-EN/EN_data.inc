@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: c53caed082da5b12a3d6e8f29736036fe2696bbf576da4d6c9f07595c22a4074 */
+/* Language-scoped rendered data SHA-256: 1da1fa77638f2fbe50863af402e283bb7fd02fb2be6f151ac2a02f5c2f631c83 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1086,12 +1086,14 @@ static const char perl_diag_template_text_bb65edb2[] = "a glob value";
 static const char perl_diag_template_text_971dc1cd[] = "a hash element";
 static const char perl_diag_template_text_a0c0ebf4[] = "a hash slice";
 static const char perl_diag_template_text_ec3312a3[] = "a hash variable";
+static const char perl_diag_template_text_af2fd05c[] = "A heap cannot be changed while it is comparing keys";
 static const char perl_diag_template_text_81c92f76[] = "a join operation";
 static const char perl_diag_template_text_12b7a466[] = "a key/value hash slice";
 static const char perl_diag_template_text_44077ad1[] = "A libuv pump may wait at most 10ms";
 static const char perl_diag_template_text_513e8c0b[] = "a list slice";
 static const char perl_diag_template_text_3fdbd962[] = "A multi declaration requires sub or method, a name, and a parenthesized pattern list";
 static const char perl_diag_template_text_c28905d7[] = "A named signature parameter must start with '$'";
+static const char perl_diag_template_text_ea295e0a[] = "A numeric heap key cannot be NaN";
 static const char perl_diag_template_text_7516781d[] = "A queued writer requires an active run";
 static const char perl_diag_template_text_33731be3[] = "a reference constructor";
 static const char perl_diag_template_text_c5d50af2[] = "A reference was thrown as an exception";
@@ -1665,6 +1667,7 @@ static const char perl_diag_template_text_35e223bf[] = "Expected a %1$s object";
 static const char perl_diag_template_text_9e560ba9[] = "Expected a %1$s reference in export_lexically";
 static const char perl_diag_template_text_da9206a1[] = "Expected a reference in export_lexically";
 static const char perl_diag_template_text_0134ed29[] = "Expected an %1$s reference in export_lexically";
+static const char perl_diag_template_text_910e7c11[] = "Expected an object of class %1$s";
 static const char perl_diag_template_text_b968c746[] = "Expected an unthrown async I/O timeout template";
 static const char perl_diag_template_text_d27fd556[] = "Expecting close bracket in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_b2e5696b[] = "Expecting interpolated extended charclass in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
@@ -1887,6 +1890,7 @@ static const char perl_diag_template_text_727a3991[] = "Invalid type '%1$s' in p
 static const char perl_diag_template_text_5801e8ef[] = "Invalid type '%1$s' in unpack";
 static const char perl_diag_template_text_d59ddf3f[] = "Invalid type ',' in %1$s";
 static const char perl_diag_template_text_10739ac7[] = "Invalid Unicode property definition in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
+static const char perl_diag_template_text_ef2df3f2[] = "Invalid value '%2$s' for XPerl::Heap option '%1$s'";
 static const char perl_diag_template_text_ad20d408[] = "Invalid version bundle %1$s";
 static const char perl_diag_template_text_5e70ece6[] = "Invalid version format (0 before decimal required)";
 static const char perl_diag_template_text_c6f50aa7[] = "Invalid version format (alpha without decimal)";
@@ -2742,6 +2746,8 @@ static const char perl_diag_template_text_ce370b8f[] = "the flop operator";
 static const char perl_diag_template_text_b40b78ef[] = "The following characters may not have the meanings Perl expects: %1$s.\n";
 static const char perl_diag_template_text_b022b319[] = "The following characters may not have the meanings Perl expects: %1$s. Codeset: %2$s.\n";
 static const char perl_diag_template_text_231ead0c[] = "The following operation is not implemented: %1$s";
+static const char perl_diag_template_text_f38e1a9d[] = "The heap handle belongs to a different heap";
+static const char perl_diag_template_text_e29f1b11[] = "The heap handle refers to an entry that is no longer in a heap";
 static const char perl_diag_template_text_170986d3[] = "The legacy referent already belongs to a live native object";
 static const char perl_diag_template_text_0b4dafe9[] = "The libuv backend requires native SIGPIPE protection";
 static const char perl_diag_template_text_446e9dd7[] = "The merge failed on parent '%1$s'.";
@@ -2889,6 +2895,7 @@ static const char perl_diag_template_text_40a1a042[] = "Unknown Unicode option l
 static const char perl_diag_template_text_1cf7921c[] = "Unknown Unicode option value %1$s";
 static const char perl_diag_template_text_2584ddaa[] = "Unknown user-defined property name\n";
 static const char perl_diag_template_text_8095c0fd[] = "Unknown verb pattern '%1$s' in regex; marked by <-- HERE in m/%2$s <-- HERE %3$s/";
+static const char perl_diag_template_text_7b80eb99[] = "Unknown XPerl::Heap option '%1$s'";
 static const char perl_diag_template_text_bd04071d[] = "Unmatched ( in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_58c7862b[] = "Unmatched ) in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_b30bd1c0[] = "Unmatched [ in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
@@ -3068,6 +3075,8 @@ static const char perl_diag_template_text_a245593d[] = "wrong alignment in free(
 static const char perl_diag_template_text_e648dbe6[] = "Wrong procedure type";
 static const char perl_diag_template_text_147d941c[] = "Wrong size of loadOrdinals array: expected %1$s, actual %2$s";
 static const char perl_diag_template_text_49a0f022[] = "Wrong syntax (suid) fd script name \"%1$s\"\n";
+static const char perl_diag_template_text_63d61c28[] = "XPerl::Heap options cmp and keys cannot be combined";
+static const char perl_diag_template_text_3ba1a4b2[] = "XPerl::Heap->new expects option names and values in pairs";
 static const char perl_diag_template_text_09b38c22[] = "XPerl::JSON: %1$s needs the %2$s backend";
 static const char perl_diag_template_text_9ed21aff[] = "XPerl::Task->deferred requires list context";
 static const char perl_diag_template_text_92b22246[] = "yield outside a gen";
@@ -5495,6 +5504,15 @@ enum {
     perl_diag_template_start_en_2894,
     perl_diag_template_start_en_2895,
     perl_diag_template_start_en_2896,
+    perl_diag_template_start_en_2897,
+    perl_diag_template_start_en_2898,
+    perl_diag_template_start_en_2899,
+    perl_diag_template_start_en_2900,
+    perl_diag_template_start_en_2901,
+    perl_diag_template_start_en_2902,
+    perl_diag_template_start_en_2903,
+    perl_diag_template_start_en_2904,
+    perl_diag_template_start_en_2905,
     perl_diag_template_end_en,
 };
 
@@ -7510,6 +7528,15 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_scheduler_record_number,                                              UINT64_C(         0), perl_diag_template_text_935bff3e,  0,   0 },
     { perl_diag_error_heap_array_tied_number,                                                     UINT64_C(         0), perl_diag_template_text_7384a3a0,  0,   0 },
     { perl_diag_error_heap_index_negative_number,                                                 UINT64_C(         0), perl_diag_template_text_2d3048e9,  1,   1 },
+    { perl_diag_error_heap_busy_number,                                                           UINT64_C(         0), perl_diag_template_text_af2fd05c,  0,   0 },
+    { perl_diag_error_heap_handle_foreign_number,                                                 UINT64_C(         0), perl_diag_template_text_f38e1a9d,  0,   0 },
+    { perl_diag_error_heap_handle_inactive_number,                                                UINT64_C(         0), perl_diag_template_text_e29f1b11,  0,   0 },
+    { perl_diag_error_heap_key_nan_number,                                                        UINT64_C(         0), perl_diag_template_text_ea295e0a,  0,   0 },
+    { perl_diag_error_heap_object_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_910e7c11,  1,   1 },
+    { perl_diag_error_heap_option_conflict_number,                                                UINT64_C(         0), perl_diag_template_text_63d61c28,  0,   0 },
+    { perl_diag_error_heap_option_unknown_number,                                                 UINT64_C(         0), perl_diag_template_text_7b80eb99,  1,   1 },
+    { perl_diag_error_heap_option_value_number,                                                   UINT64_C(         0), perl_diag_template_text_ef2df3f2,  2,   1 },
+    { perl_diag_error_heap_options_odd_number,                                                    UINT64_C(         0), perl_diag_template_text_3ba1a4b2,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9205,6 +9232,15 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2894, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2895, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2896, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2897, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2898, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2899, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2900, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2901, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2902, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2903, NULL                        },
+    { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2904, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2905, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18089,6 +18125,51 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2896 = {
     perl_diagpack_param_schema_ids + 750, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2897 = {
+    2897, "ERROR_HEAP_BUSY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2898 = {
+    2898, "ERROR_HEAP_HANDLE_FOREIGN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2899 = {
+    2899, "ERROR_HEAP_HANDLE_INACTIVE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2900 = {
+    2900, "ERROR_HEAP_KEY_NAN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2901 = {
+    2901, "ERROR_HEAP_OBJECT_INVALID",
+    perl_diagpack_param_schema_ids + 675, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2902 = {
+    2902, "ERROR_HEAP_OPTION_CONFLICT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2903 = {
+    2903, "ERROR_HEAP_OPTION_UNKNOWN",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2904 = {
+    2904, "ERROR_HEAP_OPTION_VALUE",
+    perl_diagpack_param_schema_ids + 350, 2
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2905 = {
+    2905, "ERROR_HEAP_OPTIONS_ODD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18654,6 +18735,9 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
     &perl_diagpack_schema_2891, &perl_diagpack_schema_2892, &perl_diagpack_schema_2893,
     &perl_diagpack_schema_2894, &perl_diagpack_schema_2895, &perl_diagpack_schema_2896,
+    &perl_diagpack_schema_2897, &perl_diagpack_schema_2898, &perl_diagpack_schema_2899,
+    &perl_diagpack_schema_2900, &perl_diagpack_schema_2901, &perl_diagpack_schema_2902,
+    &perl_diagpack_schema_2903, &perl_diagpack_schema_2904, &perl_diagpack_schema_2905,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
