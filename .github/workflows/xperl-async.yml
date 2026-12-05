@@ -112,9 +112,9 @@ jobs:
       - name: Async and generator regressions
         run: ./perl -Ilib t/harness 'op/async*.t' 'op/generator*.t'
 
-  windows-fallback:
+  windows:
     if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows'
-    name: Windows fallback
+    name: Windows MSVC native
     runs-on: windows-2022
     timeout-minutes: 90
     # The runner's MSVC OpenSSL SDK is outside Net::SSLeay's search paths.
@@ -130,6 +130,47 @@ jobs:
           if not exist "%OPENSSL_PREFIX%\include\openssl\ssl.h" exit /b 1
           cd win32
           nmake CCTYPE=MSVC143 CFG=Debug test-prep
+      - name: Require native backend
+        shell: cmd
+        run: .\perl.exe -Ilib -MXPerl::Async::IO::UV -e "die qq{Missing native backend\n} unless XPerl::Async::IO::UV::_available() && XPerl::Async::IO::UV::_libuv_version() eq '1.53.0'"
+      # libuv carries no export decoration in this build, so the DLL must
+      # export only the boot function named in MakeMaker's definition file.
+      - name: Check native exports
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
+          dumpbin /nologo /exports lib\auto\XPerl\Async\IO\UV\UV.dll > uv-exports.txt || exit /b 1
+          .\perl.exe -Ilib -e "my @names = map { /^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+(\S+)/ ? $1 : () } <>; print qq{$_\n} for @names; die qq{Unexpected native exports\n} unless qq{@names} eq 'boot_XPerl__Async__IO__UV'" uv-exports.txt
+      - name: Async and generator regressions
+        shell: cmd
+        run: .\perl.exe -Ilib t\harness "op/async*.t" "op/generator*.t" "../ext/XPerl-Async-IO-UV/t/*.t"
+
+  # MinGW builds keep the unavailable stub until that toolchain is validated.
+  windows-mingw-fallback:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows'
+    name: Windows MinGW fallback
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - name: Install mingw-64
+        run: |
+          mkdir C:\perl_ci && cd C:\perl_ci
+          curl -L https://github.com/brechtsanders/winlibs_mingw/releases/download/13.1.0-16.0.5-11.0.0-ucrt-r5/winlibs-x86_64-posix-seh-gcc-13.1.0-mingw-w64ucrt-11.0.0-r5.zip -o mingw.zip
+          $expected_hash = '418E8A0175640E617EC6F6639BCA8D3AEDDB6A108391EAF312D1351D19375958'
+          $file_hash = (Get-FileHash mingw.zip -Algorithm SHA256).Hash
+          if ($file_hash -ne $expected_hash) {
+            throw "Wrong hash. Got ${file_hash}, expected ${expected_hash}"
+          }
+          tar -xf mingw.zip && rm mingw.zip
+          copy mingw64\bin\mingw32-make.exe mingw64\bin\gmake.exe
+          echo 'C:\perl_ci\mingw64\bin' >> $env:GITHUB_PATH
+      - name: Build
+        shell: cmd
+        run: |
+          cd win32
+          gmake CCHOME=C:\perl_ci\mingw64 CFG=Debug -f GNUMakefile -j2 test-prep
       - name: Require unavailable native backend
         shell: cmd
         run: .\perl.exe -Ilib -MXPerl::Async::IO::UV -e "die qq{Unexpected native backend\n} if XPerl::Async::IO::UV::_available()"
