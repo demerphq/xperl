@@ -24,9 +24,12 @@ framework. Fix traps in the runtime rather than documenting them.
 2. Windows becomes a native production platform: port the libuv backend
    and pass Gate B on Windows (sockets, CRT descriptors, pipe handles,
    write progress). Static libuv linking is still undecided.
-5. Async DBI is deferred. Follow up on the async-friendly DBI patches in
-   flight (from CJ Collier, to be confirmed) before reviving the
-   [design](async-database-drivers.md).
+5. Async DBI is deferred until the upstream interface settles. CJ
+   Collier's draft is [DBI PR #185](https://github.com/perl5-dbi/dbi/pull/185),
+   with companion driver PRs; its review asked on 2026-12-04 for the
+   user-facing design to come first. The
+   [design](async-database-drivers.md#dbi-pr-185) records how XPerl would
+   sit on top of it.
 6. Production gates that remain open are listed in the
    [production plan](async-production-plan.md); the libuv ones in
    [libuv-backend.md](libuv-backend.md).
