@@ -8913,6 +8913,26 @@ cannot have changed since the precalculation.
 
 #endif /* !USE_LOCALE_NUMERIC */
 
+/* The generated diagnostic helpers build an exception or warning object,
+ * so they only run on failure paths. Keep them out of line. Otherwise the
+ * compiler inlines the whole construction into hot callers, where it
+ * costs register saves and blocks other inlining even though it never
+ * runs. Other compilers keep the static inline form, which lets them drop
+ * the helpers a translation unit does not use.
+ *
+ * These are defined outside the PERL_NO_INLINE_FUNCTIONS block below so
+ * that code which includes perldiag_helpers.inc itself can use them. */
+#if defined(__clang__) \
+   || (defined(PERL_IS_GCC) && PERL_GCC_VERSION_GE(4,3,0))
+#  define PERL_DIAG_HELPER \
+        static __attribute__((noinline, cold, unused))
+#  define PERL_DIAG_HELPER_NO_RET \
+        PERL_STATIC_NO_RET __attribute__((noinline, cold, unused))
+#else
+#  define PERL_DIAG_HELPER        PERL_STATIC_INLINE
+#  define PERL_DIAG_HELPER_NO_RET PERL_STATIC_INLINE_NO_RET
+#endif
+
 #ifndef PERL_NO_INLINE_FUNCTIONS
 /* Static inline funcs that depend on includes and declarations above.
    Some of these reference functions in the perl object files, and some
