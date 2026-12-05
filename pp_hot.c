@@ -6091,6 +6091,62 @@ PP(pp_grepwhile)
 }
 
 
+/* Copy an undef, integer or reference (or a float, where one fits in the
+ * head) into the new, bodyless SV newsv for leave_adjust_stacks(), without
+ * the generality of sv_setsv_flags(). newsv becomes a temp. */
+
+PERL_STATIC_INLINE void
+S_leave_copy_bodyless(pTHX_ SV *newsv, SV *sv)
+{
+    U32 dstflags;
+    U32 srcflags = SvFLAGS(sv);
+
+    assert(!SvGMAGICAL(sv));
+    if (srcflags & (SVf_IOK|SVf_ROK)) {
+        SET_SVANY_FOR_BODYLESS_IV(newsv);
+
+        if (srcflags & SVf_ROK) {
+            newsv->sv_u.svu_rv = SvREFCNT_inc(SvRV(sv));
+            /* SV type plus flags */
+            dstflags = (SVt_IV|SVf_ROK|SVs_TEMP);
+        }
+        else {
+            /* both src and dst are <= SVt_IV, so sv_any
+             * points to the head; so access the heads
+             * directly rather than going via sv_any.
+             */
+            assert(    &(sv->sv_u.svu_iv)
+                    == &(((XPVIV*) SvANY(sv))->xiv_iv));
+            assert(    &(newsv->sv_u.svu_iv)
+                    == &(((XPVIV*) SvANY(newsv))->xiv_iv));
+            newsv->sv_u.svu_iv = sv->sv_u.svu_iv;
+            /* SV type plus flags */
+            dstflags = (SVt_IV|SVf_IOK|SVp_IOK|SVs_TEMP
+                            |(srcflags & SVf_IVisUV));
+        }
+    }
+#if NVSIZE <= IVSIZE
+    else if (srcflags & SVf_NOK) {
+        SET_SVANY_FOR_BODYLESS_NV(newsv);
+        dstflags = (SVt_NV|SVf_NOK|SVp_NOK|SVs_TEMP);
+
+        /* both src and dst are <= SVt_MV, so sv_any points to the
+         * head; so access the head directly
+         */
+        assert(    &(sv->sv_u.svu_nv)
+                == &(((XPVNV*) SvANY(sv))->xnv_u.xnv_nv));
+        assert(    &(newsv->sv_u.svu_nv)
+                == &(((XPVNV*) SvANY(newsv))->xnv_u.xnv_nv));
+        newsv->sv_u.svu_nv = sv->sv_u.svu_nv;
+    }
+#endif
+    else {
+        assert(!(srcflags & SVf_OK));
+        dstflags = (SVt_NULL|SVs_TEMP); /* SV type plus flags */
+    }
+    SvFLAGS(newsv) = dstflags;
+}
+
 /* leave_adjust_stacks():
  *
  * Process a scope's return args (in the range from_sp+1 .. PL_stack_sp),
@@ -6174,6 +6230,30 @@ Perl_leave_adjust_stacks(pTHX_ SV **from_sp, SV **to_sp, U8 gimme, int pass)
         }
         from_sp = PL_stack_sp;
         nargs   = 1;
+
+#ifndef PERL_RC_STACK
+        /* The commonest return: one plain value from an rvalue sub that
+         * must be copied, with no temps to free. Do what the loop below
+         * would do, without its bookkeeping for many args and temps. */
+        {
+            SV * const sv = *from_sp;
+
+            if (   pass == 0
+                && PL_tmps_ix <= PL_tmps_floor
+                && SvTYPE(sv) <= (NVSIZE <= IVSIZE ? SVt_NV : SVt_IV)
+                && !rpp_is_lone(sv))
+            {
+                SV * const newsv = newSV_type(SvTYPE(sv));
+
+                S_leave_copy_bodyless(aTHX_ newsv, sv);
+                EXTEND_MORTAL(1);
+                PL_tmps_stack[++PL_tmps_ix] = newsv;
+                *++to_sp = newsv;
+                PL_stack_sp = to_sp;
+                return;
+            }
+        }
+#endif
     }
 
     /* common code for G_SCALAR and G_LIST */
@@ -6338,56 +6418,7 @@ Perl_leave_adjust_stacks(pTHX_ SV **from_sp, SV **to_sp, U8 gimme, int pass)
                 *tmps_basep++ = newsv;
 
                 if (SvTYPE(sv) <= (NVSIZE <= IVSIZE ? SVt_NV : SVt_IV)) {
-                    /* arg must be one of undef/IV/UV/RV - maybe NV depending on
-                     * config, skip sv_setsv_flags() and do the copy directly */
-                    U32 dstflags;
-                    U32 srcflags = SvFLAGS(sv);
-
-                    assert(!SvGMAGICAL(sv));
-                    if (srcflags & (SVf_IOK|SVf_ROK)) {
-                        SET_SVANY_FOR_BODYLESS_IV(newsv);
-
-                        if (srcflags & SVf_ROK) {
-                            newsv->sv_u.svu_rv = SvREFCNT_inc(SvRV(sv));
-                            /* SV type plus flags */
-                            dstflags = (SVt_IV|SVf_ROK|SVs_TEMP);
-                        }
-                        else {
-                            /* both src and dst are <= SVt_IV, so sv_any
-                             * points to the head; so access the heads
-                             * directly rather than going via sv_any.
-                             */
-                            assert(    &(sv->sv_u.svu_iv)
-                                    == &(((XPVIV*) SvANY(sv))->xiv_iv));
-                            assert(    &(newsv->sv_u.svu_iv)
-                                    == &(((XPVIV*) SvANY(newsv))->xiv_iv));
-                            newsv->sv_u.svu_iv = sv->sv_u.svu_iv;
-                            /* SV type plus flags */
-                            dstflags = (SVt_IV|SVf_IOK|SVp_IOK|SVs_TEMP
-                                            |(srcflags & SVf_IVisUV));
-                        }
-                    }
-#if NVSIZE <= IVSIZE
-                    else if (srcflags & SVf_NOK) {
-                        SET_SVANY_FOR_BODYLESS_NV(newsv);
-                        dstflags = (SVt_NV|SVf_NOK|SVp_NOK|SVs_TEMP);
-
-                        /* both src and dst are <= SVt_MV, so sv_any points to the
-                         * head; so access the head directly
-                         */
-                        assert(    &(sv->sv_u.svu_nv)
-                                == &(((XPVNV*) SvANY(sv))->xnv_u.xnv_nv));
-                        assert(    &(newsv->sv_u.svu_nv)
-                                == &(((XPVNV*) SvANY(newsv))->xnv_u.xnv_nv));
-                        newsv->sv_u.svu_nv = sv->sv_u.svu_nv;
-                    }
-#endif
-                    else {
-                        assert(!(srcflags & SVf_OK));
-                        dstflags = (SVt_NULL|SVs_TEMP); /* SV type plus flags */
-                    }
-                    SvFLAGS(newsv) = dstflags;
-
+                    S_leave_copy_bodyless(aTHX_ newsv, sv);
                 }
                 else {
                     /* do the full sv_setsv() */
