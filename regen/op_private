@@ -526,6 +526,10 @@ addbits('aassign', 4 => qw(OPpASSIGN_COMMON_AGG COM_AGG));
 
 addbits('aassign', 2 => qw(OPpASSIGN_TRUEBOOL BOOL));  # if (@a = (...)) {...}
 
+# my ($scalar, ...) = @_ in void context: the padrange op in front does the
+# assignment itself unless @_ or one of the arguments is magical.
+addbits('aassign', 7 => qw(OPpASSIGN_MY_ARGS MYARGS));
+
 
 # NB: both sassign and aassign use the 'OPpASSIGN' naming convention
 # for their private flags

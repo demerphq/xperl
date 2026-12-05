@@ -6,7 +6,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan( tests => 23 );
+plan( tests => 27 );
 
 # test various operations on @_
 
@@ -105,3 +105,46 @@ for (1..3) {
 }
 
 	
+# my ($x, ...) = @_ in void context is performed by the padrange op
+# without pp_aassign, unless @_ or an argument is magical. Check that both
+# paths give the same results.
+{
+    my @got;
+    sub args_myargs { my ($a, $b, $c) = @_; push @got, join "|", map { $_ // "u" } $a, $b, $c }
+
+    args_myargs(1, 2);
+    args_myargs(1, 2, 3, 4);
+    args_myargs();
+    my @sparse;
+    $#sparse = 2;
+    $sparse[1] = "mid";
+    args_myargs(@sparse);
+    is(join(",", @got), "1|2|u,1|2|3,u|u|u,u|mid|u", 'my (...) = @_ with short, long, empty and sparse @_');
+
+    @got = ();
+    {
+        package ArgsFetch;
+        sub TIESCALAR { bless [] }
+        sub FETCH { "fetched" }
+    }
+    tie my $tied, "ArgsFetch";
+    args_myargs($tied, 5);
+    {
+        require Tie::Array;
+        tie my @tied, "Tie::StdArray";
+        @tied = (7, 8);
+        local *_ = \@tied;
+        &args_myargs;
+    }
+    is(join(",", @got), "fetched|5|u,7|8|u", 'my (...) = @_ with a tied argument and a tied @_');
+
+    my $orig = "orig";
+    sub args_myargs_copy { my ($x) = @_; $x = "changed" }
+    args_myargs_copy($orig);
+    is($orig, "orig", 'my (...) = @_ copies the arguments');
+
+    my @subs;
+    sub args_myargs_capture { my ($p, $q) = @_; push @subs, sub { "$p$q" } }
+    args_myargs_capture($_, $_ * 2) for 1..3;
+    is(join(",", map { $_->() } @subs), "12,24,36", 'each call gets fresh lexicals');
+}
