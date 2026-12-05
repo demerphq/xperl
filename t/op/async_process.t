@@ -9,7 +9,8 @@ BEGIN {
     skip_all('requires native process support') unless eval {
         require XPerl::Async::IO::UV;
         require XPerl::Async::IO::Worker;
-        XPerl::Async::IO::UV::_available() && XPerl::Async::IO::Worker::_sigpipe_available();
+        XPerl::Async::IO::UV::_available() && XPerl::Async::IO::UV::_process_available()
+            && XPerl::Async::IO::Worker::_sigpipe_available();
     };
 }
 use v5.40;
