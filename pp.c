@@ -9087,13 +9087,12 @@ S_find_runcv_name(void)
     return sv;
 }
 
-/* Check a sub's arguments - i.e. that it has the correct number of args
- * (and anything else we might think of in future). Typically used with
- * signatured subs.
- */
+/* Throw the error for a sub called with the wrong number of arguments.
+ * This is kept out of line so that the check below stays small enough to
+ * inline into its callers, which run on every call to a signatured sub. */
 
-static void
-S_check_argc(pTHX_ UV argc, UV params, UV opt_params, char slurpy)
+PERL_DIAG_HELPER_NO_RET void
+S_argc_error(pTHX_ UV argc, UV params, UV opt_params, char slurpy)
 {
     bool too_few = (argc < (params - opt_params));
 
@@ -9113,6 +9112,22 @@ S_check_argc(pTHX_ UV argc, UV params, UV opt_params, char slurpy)
     if (UNLIKELY(slurpy == '%' && argc > params && (argc - params) % 2))
         /* diag_listed_as: Odd name/value argument for subroutine '%s' */
         PERL_THROW_ERROR_CALL_BINDING_ARITY_ODD_SLURPY_HASH_ARGUMENT_COUNT(S_find_runcv_name());
+
+    NOT_REACHED; /* NOTREACHED */
+}
+
+/* Check a sub's arguments - i.e. that it has the correct number of args
+ * (and anything else we might think of in future). Typically used with
+ * signatured subs.
+ */
+
+PERL_STATIC_INLINE void
+S_check_argc(pTHX_ UV argc, UV params, UV opt_params, char slurpy)
+{
+    if (UNLIKELY(   argc < params - opt_params
+                 || (!slurpy && argc > params)
+                 || (slurpy == '%' && argc > params && (argc - params) % 2)))
+        S_argc_error(aTHX_ argc, params, opt_params, slurpy);
 }
 
 static void
