@@ -28415,6 +28415,69 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Value::Heap"
         },
+        "ERROR_HEAP_BUSY" => {
+          "number" => 2897,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_BUSY",
+          "macro" => "PERL_THROW_ERROR_HEAP_BUSY",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A heap cannot be changed while it is comparing keys"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_HANDLE_FOREIGN" => {
+          "number" => 2898,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_HANDLE_FOREIGN",
+          "macro" => "PERL_THROW_ERROR_HEAP_HANDLE_FOREIGN",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The heap handle belongs to a different heap"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_HANDLE_INACTIVE" => {
+          "number" => 2899,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_HANDLE_INACTIVE",
+          "macro" => "PERL_THROW_ERROR_HEAP_HANDLE_INACTIVE",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The heap handle refers to an entry that is no longer in a heap"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
         "ERROR_HEAP_INDEX_NEGATIVE" => {
           "number" => 2896,
           "severity" => "FATAL_ERROR",
@@ -28433,6 +28496,158 @@ $CONF = {
                 "name" => "index",
                 "type" => "iv",
                 "format_str" => "IVdf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_KEY_NAN" => {
+          "number" => 2900,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_KEY_NAN",
+          "macro" => "PERL_THROW_ERROR_HEAP_KEY_NAN",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A numeric heap key cannot be NaN"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_OBJECT_INVALID" => {
+          "number" => 2901,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_OBJECT_INVALID",
+          "macro" => "PERL_THROW_ERROR_HEAP_OBJECT_INVALID",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Expected an object of class %{class}"
+            },
+            "args" => [
+              {
+                "name" => "class",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_OPTIONS_ODD" => {
+          "number" => 2905,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_OPTIONS_ODD",
+          "macro" => "PERL_THROW_ERROR_HEAP_OPTIONS_ODD",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "XPerl::Heap->new expects option names and values in pairs"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_OPTION_CONFLICT" => {
+          "number" => 2902,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_OPTION_CONFLICT",
+          "macro" => "PERL_THROW_ERROR_HEAP_OPTION_CONFLICT",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "XPerl::Heap options cmp and keys cannot be combined"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_OPTION_UNKNOWN" => {
+          "number" => 2903,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_OPTION_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_HEAP_OPTION_UNKNOWN",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Unknown XPerl::Heap option '%{name}'"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_OPTION_VALUE" => {
+          "number" => 2904,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_OPTION_VALUE",
+          "macro" => "PERL_THROW_ERROR_HEAP_OPTION_VALUE",
+          "source_files" => [
+            "ext/XPerl-Heap/Heap.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid value '%{value}' for XPerl::Heap option '%{name}'"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "value",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
               }
             ]
           },
