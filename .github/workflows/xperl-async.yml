@@ -9,7 +9,15 @@ on:
         description: Platform to validate
         type: choice
         default: all
-        options: [all, linux, macos, windows]
+        options: [all, linux, macos, windows, windows-msvc]
+      tests:
+        description: Windows test globs to run instead of the async set
+        type: string
+        default: ''
+      trace:
+        description: Trace the Windows native backend to standard error
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -113,7 +121,7 @@ jobs:
         run: ./perl -Ilib t/harness 'op/async*.t' 'op/generator*.t'
 
   windows:
-    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows'
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || startsWith(inputs.platform, 'windows')
     name: Windows MSVC native
     runs-on: windows-2022
     timeout-minutes: 90
@@ -147,9 +155,13 @@ jobs:
       - name: Async and generator regressions
         shell: pwsh
         timeout-minutes: 45
+        env:
+          TEST_GLOBS: ${{ inputs.tests }}
+          XPERL_UV_TRACE: ${{ inputs.trace && '1' || '' }}
         run: |
           Set-Location t
-          $files = & ..\perl.exe -e "print qq{`$_\n} for glob(q{op/async*.t op/generator*.t ../ext/XPerl-Async-IO-UV/t/*.t ../ext/XPerl-Async-IO-Worker/t/*.t})"
+          $globs = if ($env:TEST_GLOBS) { $env:TEST_GLOBS } else { 'op/async*.t op/generator*.t ../ext/XPerl-Async-IO-UV/t/*.t ../ext/XPerl-Async-IO-Worker/t/*.t' }
+          $files = & ..\perl.exe -e "print qq{`$_\n} for glob(q{$globs})"
           $bad = @()
           foreach ($file in $files) {
             $log = Join-Path $env:RUNNER_TEMP 'one-test.log'
@@ -165,7 +177,8 @@ jobs:
               $p = Start-Process -FilePath ..\perl.exe -ArgumentList @('-I../lib', $file) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
               $null = $p.Handle
               if (-not $p.WaitForExit(60000)) { $p.Kill($true); $p.WaitForExit() }
-              Get-Content $log, "$log.err" | Select-Object -Last 40
+              Get-Content $log | Select-Object -Last 40
+              Get-Content "$log.err" | Select-Object -Last 400
               $bad += "$file (timed out)"
             }
             elseif ($p.ExitCode -ne 0) { $bad += "$file (exit $($p.ExitCode))" }
