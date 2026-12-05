@@ -27,6 +27,7 @@ DBI cpan/DBI/t/09reference_errors.t 202cb971b40769bbb5212c4eff8c5f783d888205
 DBI cpan/DBI/t/31methcache.t cac56d1d60452e5e1d3c322cb557b8c0c350cfba
 DBI cpan/DBI/t/40profile.t ed0d8881b87222cbe72998ae1e57c02e0d934d5b
 DBI cpan/DBI/t/85gofer.t 112d2b796323d1fb041ee790a92d27c6516e4acf
+Encode cpan/Encode/Unicode/Unicode.pm 3909e1ec13b20f38dec2290a6b2037c002a0d75d
 Encode cpan/Encode/Unicode/Unicode.xs b846b92ebfe2c9d16f488bac881087b618657dba
 ExtUtils::Constant cpan/ExtUtils-Constant/lib/ExtUtils/Constant/Base.pm 7560e1018f806db5689dee78728ccb8374aea741
 ExtUtils::Constant cpan/ExtUtils-Constant/t/Constant.t 165e9c7132b003fd192d32a737b0f51f9ba4999e
