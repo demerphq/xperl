@@ -402,13 +402,17 @@ worker_pool(pTHX_ bool create, int service)
 #endif
 
 #ifdef USE_PERLIO
+/* Look up the crlf layer by name. MinGW links extensions against an import
+ * library that lists only exported functions and selected data, and
+ * PerlIO_crlf is not among them. */
 static bool
-worker_perlio_raw_safe(PerlIO *stream)
+worker_perlio_raw_safe(pTHX_ PerlIO *stream)
 {
+    PerlIO_funcs *crlf = PerlIO_find_layer(aTHX_ STR_WITH_LEN("crlf"), 0);
     while (PerlIOValid(stream)) {
         PerlIOl *layer = PerlIOBase(stream);
         if (layer->flags & (PERLIO_F_RDBUF | PERLIO_F_WRBUF)) {
-            if (layer->tab == &PerlIO_perlio || layer->tab == &PerlIO_crlf) {
+            if (layer->tab == &PerlIO_perlio || layer->tab == crlf) {
                 PerlIOBuf *buffer = PerlIOSelf(stream, PerlIOBuf);
                 if (((layer->flags & PERLIO_F_RDBUF) && buffer->ptr < buffer->end)
                     || ((layer->flags & PERLIO_F_WRBUF) && buffer->ptr > buffer->buf))
@@ -1376,8 +1380,8 @@ _perlio_raw_safe(SV *handle)
   CODE:
 #ifdef USE_PERLIO
     IO *io = sv_2io(handle);
-    RETVAL = io && worker_perlio_raw_safe(IoIFP(io))
-        && worker_perlio_raw_safe(IoOFP(io));
+    RETVAL = io && worker_perlio_raw_safe(aTHX_ IoIFP(io))
+        && worker_perlio_raw_safe(aTHX_ IoOFP(io));
 #else
     PERL_UNUSED_ARG(handle);
     RETVAL = TRUE;
