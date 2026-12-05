@@ -609,6 +609,7 @@ my @layer_syms = qw(
 		    PerlIO_apply_layera
 		    PerlIO_apply_layers
 		    PerlIO_arg_fetch
+		    PerlIO_crlf
 		    PerlIO_debug
 		    PerlIO_define_layer
 		    PerlIO_find_layer
@@ -623,6 +624,7 @@ my @layer_syms = qw(
 		    PerlIO_pop
 		    PerlIO_push
 		    PerlIO_sv_dup
+		    PerlIO_unix
 		    Perl_PerlIO_clearerr
 		    Perl_PerlIO_close
 		    Perl_PerlIO_context_layers
