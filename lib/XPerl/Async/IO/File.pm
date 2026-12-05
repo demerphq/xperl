@@ -155,8 +155,7 @@ async sub _request ($service, $source, $flags, $argument, $layers, $deadline, $o
         }
     }
     if (length($layers)) {
-        die XPerl::Async::IO::_os_error($operation, XPerl::Async::IO::_errno())
-            unless CORE::binmode($handle, $layers);
+        XPerl::Async::IO::_push_layers($handle, $layers, $operation);
     }
     XPerl::Async::IO::_state($handle, Socket::SOCK_STREAM(), 1);
     $published = 1;

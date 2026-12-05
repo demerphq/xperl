@@ -205,6 +205,45 @@ static const PerlIO_funcs APItest_nbio_error = {
     .Clearerr = PerlIOBase_clearerr,
 };
 
+/* Reads from the layer below while it is being pushed, as PerlIO::gzip
+ * does to check the gzip header, and passes reads through afterwards. */
+static IV
+APItest_push_read_pushed(pTHX_ PerlIO *f, const char *mode, SV *arg, PerlIO_funcs *tab)
+{
+    const IV code = PerlIOBase_pushed(aTHX_ f, mode, arg, tab);
+    if (code == 0 && (PerlIOBase(f)->flags & PERLIO_F_CANREAD)) {
+        PerlIO * const below = PerlIONext(f);
+        char byte;
+        const SSize_t got = PerlIO_read(below, &byte, 1);
+        if (got < 0)
+            return -1;
+        if (got == 1)
+            (void)PerlIO_unread(below, &byte, 1);
+    }
+    return code;
+}
+
+static SSize_t
+APItest_push_read_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
+{
+    return PerlIO_read(PerlIONext(f), buffer, count);
+}
+
+static PerlIO_funcs APItest_push_read = {
+    .fsize = sizeof(PerlIO_funcs),
+    .name = "APItest_push_read",
+    .size = sizeof(PerlIOl),
+    .Pushed = APItest_push_read_pushed,
+    .Popped = PerlIOBase_popped,
+    .Fileno = PerlIOBase_fileno,
+    .Read = APItest_push_read_read,
+    .Close = PerlIOBase_close,
+    .Flush = PerlIOBase_noop_ok,
+    .Eof = PerlIOBase_eof,
+    .Error = PerlIOBase_error,
+    .Clearerr = PerlIOBase_clearerr,
+};
+
 static SSize_t
 APItest_nbio_short_read(pTHX_ PerlIO *f, void *buffer, Size_t count)
 {
