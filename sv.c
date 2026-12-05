@@ -8588,6 +8588,17 @@ Perl_sv_free2(pTHX_ SV *const sv, const U32 rc)
             return;
         }
 #endif
+        /* Freed temporaries are often plain numbers or undef. A bodyless SV
+         * that is not a reference owns nothing else and cannot be blessed
+         * or magical, so free its head here rather than entering the
+         * general loop in sv_clear(), which marks it freed the same way. */
+        if ((SvFLAGS(sv) & (SVTYPEMASK|SVf_ROK))
+                <= (NVSIZE <= IVSIZE ? SVt_NV : SVt_IV))
+        {
+            SvFLAGS(sv) = (SvFLAGS(sv) & SVf_BREAK) | SVTYPEMASK;
+            del_SV(sv);
+            return;
+        }
         PL_sv_free_depth++;
         sv_clear(sv);
         if (! SvREFCNT(sv)) /* may have have been resurrected */
