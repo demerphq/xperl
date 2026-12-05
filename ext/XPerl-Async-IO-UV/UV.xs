@@ -26,6 +26,9 @@
 #  undef getsockopt
 #  undef getpeername
 #  undef closesocket
+#  undef recv
+#  undef send
+#  undef shutdown
 #else
 #  include <uv.h>
 #  include <fcntl.h>
@@ -349,7 +352,13 @@ struct proof_request {
 struct proof_stream {
     proof_stream *next;
     proof_service *service;
-    union { uv_tcp_t tcp; uv_pipe_t pipe; } handle;
+    union {
+        uv_tcp_t tcp;
+        uv_pipe_t pipe;
+#ifdef WIN32
+        uv_poll_t poll;         /* an adopted socket, see proof_sock_ready */
+#endif
+    } handle;
     uv_stream_t *io;
     UV id;
     int closing, closed, end;
@@ -358,6 +367,10 @@ struct proof_stream {
     int mode, socket, write_closed, shutdown_status;
 #ifdef WIN32
     HANDLE os_handle;       /* libuv's handle, for duplicate checks */
+    SOCKET sock;            /* an adopted socket's duplicate */
+    int sock_events;        /* the events its poll watches */
+    int finish_pending, finish_status;  /* a write result for the next turn */
+    size_t sent;            /* bytes the socket accepted for the writer */
 #endif
     size_t used;
     char bytes[PROOF_BUFFER];
@@ -370,6 +383,9 @@ struct proof_service {
     proof_owner *owner;
     uv_loop_t loop;
     uv_timer_t timer;
+#ifdef WIN32
+    uv_idle_t deferred;     /* delivers adopted-socket results next turn */
+#endif
     unsigned int references;
     proof_pid_t pid;
     proof_stream *streams;
@@ -677,6 +693,11 @@ proof_get(pTHX)
         free(service);
         proof_system_error(aTHX_ "libuv timer initialization", -error);
     }
+#ifdef WIN32
+    /* Handle initialization cannot fail on Windows. */
+    (void)uv_idle_init(&service->loop, &service->deferred);
+    service->deferred.data = service;
+#endif
     service->references = 2;
     service->pid = proof_getpid();
     service->owner = owner;
@@ -835,15 +856,19 @@ proof_commit_read(pTHX_ void *data, bool success)
 
 static void proof_start_write(proof_request *request);
 static void proof_start_shutdown(proof_request *request);
+#ifdef WIN32
+static void proof_sock_send(proof_stream *stream, int status, bool immediate);
+static void proof_sock_rearm(proof_stream *stream);
+static void proof_sock_defer(proof_stream *stream);
+#endif
 
 static void
-proof_written(uv_write_t *write, int status)
+proof_write_finished(proof_request *request, int status, size_t progress)
 {
-    proof_request *request = (proof_request *)write->data;
     proof_stream *stream = request->stream;
     proof_request *next = stream->queued_writer;
     proof_request *shutdown = stream->shutdown;
-    request->progress = uv_write_nwritten(write);
+    request->progress = progress;
     request->status = status;
     request->active = 0;
     request->done = 1;
@@ -855,6 +880,12 @@ proof_written(uv_write_t *write, int status)
     if (next) proof_start_write(next);
     if (shutdown && !shutdown->submitted && !shutdown->done)
         proof_start_shutdown(shutdown);
+}
+
+static void
+proof_written(uv_write_t *write, int status)
+{
+    proof_write_finished((proof_request *)write->data, status, uv_write_nwritten(write));
 }
 
 static void
@@ -873,6 +904,17 @@ proof_start_write(proof_request *request)
         request->done = 1;
         return;
     }
+#ifdef WIN32
+    if (stream->socket) {
+        stream->writer = request;
+        stream->sent = 0;
+        request->submitted = 1;
+        request->active = 1;
+        proof_sock_send(stream, 0, FALSE);
+        proof_sock_rearm(stream);
+        return;
+    }
+#endif
     stream->writer = request;
     request->native.write.data = request;
     buffer = uv_buf_init(request->bytes, (unsigned int)request->length);
@@ -889,9 +931,8 @@ proof_start_write(proof_request *request)
 }
 
 static void
-proof_shutdown_done(uv_shutdown_t *shutdown, int status)
+proof_shutdown_finished(proof_request *request, int status)
 {
-    proof_request *request = (proof_request *)shutdown->data;
     proof_stream *stream = request->stream;
     stream->shutdown_status = status;
     if (stream->shutdown == request) stream->shutdown = NULL;
@@ -899,6 +940,12 @@ proof_shutdown_done(uv_shutdown_t *shutdown, int status)
     request->active = 0;
     request->done = 1;
     proof_retire(request);
+}
+
+static void
+proof_shutdown_done(uv_shutdown_t *shutdown, int status)
+{
+    proof_shutdown_finished((proof_request *)shutdown->data, status);
 }
 
 /* A successor may still be waiting for a cancelled write's callback.
@@ -910,6 +957,13 @@ proof_start_shutdown(proof_request *request)
     int error;
     if (stream->closing || stream->service->closing) error = UV_ECANCELED;
     else if (request->deadline && uv_hrtime() >= request->deadline) error = UV_ETIMEDOUT;
+#ifdef WIN32
+    else if (stream->socket) {
+        /* The next turn shuts the socket down once its writer finishes. */
+        error = 0;
+        proof_sock_defer(stream);
+    }
+#endif
     else {
         request->native.shutdown.data = request;
         error = uv_shutdown(&request->native.shutdown, stream->io, proof_shutdown_done);
@@ -957,15 +1011,12 @@ proof_trace(const char *format, ...)
 static void
 proof_trace_stream(const char *where, proof_stream *stream)
 {
-    uv_stream_t *io = stream->io;
-    proof_trace("%s stream=%lu flags=%#lx reqs=%u read_status=%#llx bytes=%llu "
-        "used=%lu end=%d reader=%p loop_reqs=%u loop_handles=%u pending_tail=%p",
-        where, (unsigned long)stream->id, (unsigned long)io->flags, io->reqs_pending,
-        (unsigned long long)io->read_req.u.io.overlapped.Internal,
-        (unsigned long long)io->read_req.u.io.overlapped.InternalHigh,
+    proof_trace("%s stream=%lu events=%d sent=%lu finish=%d/%d used=%lu end=%d "
+        "reader=%p writer=%p shutdown=%p",
+        where, (unsigned long)stream->id, stream->sock_events,
+        (unsigned long)stream->sent, stream->finish_pending, stream->finish_status,
         (unsigned long)stream->used, stream->end, (void *)stream->reader,
-        stream->service->loop.active_reqs.count, stream->service->loop.active_handles,
-        (void *)stream->service->loop.pending_reqs_tail);
+        (void *)stream->writer, (void *)stream->shutdown);
 }
 
 #  define PROOF_TRACE(arguments) proof_trace arguments
@@ -986,20 +1037,73 @@ proof_alloc(uv_handle_t *handle, size_t suggested, uv_buf_t *buffer)
 }
 
 static void
-proof_read(uv_stream_t *handle, ssize_t count, const uv_buf_t *buffer)
+proof_read_finished(proof_stream *stream, ssize_t count)
 {
-    proof_stream *stream = (proof_stream *)handle->data;
     proof_request *request = stream->reader;
-    PERL_UNUSED_ARG(buffer);
-    PROOF_TRACE(("read_cb stream=%lu count=%ld reader=%p", (unsigned long)stream->id, (long)count, (void *)request));
-    if (!count) return;
-    uv_read_stop(handle);
     if (count > 0) stream->used += (size_t)count;
     else stream->end = (int)count;
     request->active = 0;
     request->done = 1;
     request->status = count < 0 && count != UV_EOF ? (int)count : 0;
     request->progress = stream->used < request->length ? stream->used : request->length;
+}
+
+static void
+proof_read(uv_stream_t *handle, ssize_t count, const uv_buf_t *buffer)
+{
+    proof_stream *stream = (proof_stream *)handle->data;
+    PERL_UNUSED_ARG(buffer);
+    PROOF_TRACE(("read_cb stream=%lu count=%ld", (unsigned long)stream->id, (long)count));
+    if (!count) return;
+    uv_read_stop(handle);
+    proof_read_finished(stream, count);
+}
+/* Start or stop a stream's read. The request's active flag is the state
+ * an adopted Windows socket polls for. */
+static int
+proof_read_start(proof_stream *stream, proof_request *request)
+{
+#ifdef WIN32
+    if (stream->socket) {
+        request->active = 1;
+        proof_sock_rearm(stream);
+        return 0;
+    }
+#endif
+    PERL_UNUSED_ARG(request);
+    return uv_read_start(stream->io, proof_alloc, proof_read);
+}
+
+static void
+proof_read_stop(proof_stream *stream, proof_request *request)
+{
+    request->active = 0;
+#ifdef WIN32
+    if (stream->socket) {
+        proof_sock_rearm(stream);
+        return;
+    }
+#endif
+    uv_read_stop(stream->io);
+}
+
+/* Cancel an active write. Its callback still reports the exact count. */
+static int
+proof_cancel_write(proof_request *request)
+{
+#ifdef WIN32
+    proof_stream *stream = request->stream;
+    if (stream->socket) {
+        if (!stream->finish_pending) {
+            stream->finish_pending = 1;
+            stream->finish_status = UV_ECANCELED;
+            proof_sock_defer(stream);
+            proof_sock_rearm(stream);
+        }
+        return 0;
+    }
+#endif
+    return uv_cancel((uv_req_t *)&request->native.write);
 }
 
 static void
@@ -1011,6 +1115,156 @@ proof_closed(uv_handle_t *handle)
     proof_reap_stream(stream);
 }
 
+#ifdef WIN32
+/* Adopted Windows sockets.
+ *
+ * Perl opens its sockets without WSA_FLAG_OVERLAPPED, and a duplicate
+ * shares that synchronous socket object. libuv's TCP stream starts each
+ * read with an overlapped zero-byte receive, which on such a socket waits
+ * inside the call until input arrives. These streams instead poll for
+ * readiness and call recv and send on the nonblocking socket, which
+ * uv_poll_init_socket configures.
+ *
+ * Results follow the libuv stream rules the rest of this file relies on.
+ * A read completes when input, EOF or an error arrives. A write sends what
+ * it can at once and the rest as the socket becomes writable, and its
+ * result is delivered no earlier than the next loop turn. Cancelling a
+ * write stops sending at once and reports the bytes already accepted. A
+ * shutdown runs on a later turn, after any active write finishes. */
+static void
+proof_sock_ready(uv_poll_t *handle, int status, int events)
+{
+    proof_stream *stream = (proof_stream *)handle->data;
+    proof_request *reader = stream->reader;
+    proof_request *writer = stream->writer;
+    if (stream->closing) return;
+    if (reader && reader->active && (status < 0 || (events & UV_READABLE))) {
+        ssize_t count = status;
+        if (!status) {
+            int received = recv(stream->sock, stream->bytes + stream->used,
+                (int)(sizeof(stream->bytes) - stream->used), 0);
+            if (received != SOCKET_ERROR) count = received ? received : UV_EOF;
+            else if (WSAGetLastError() == WSAEWOULDBLOCK) count = 0;
+            else count = uv_translate_sys_error(WSAGetLastError());
+        }
+        PROOF_TRACE(("sock_read stream=%lu count=%ld", (unsigned long)stream->id, (long)count));
+        if (count) {
+            reader->active = 0;
+            proof_read_finished(stream, count);
+        }
+    }
+    if (writer && writer->active && !stream->finish_pending
+        && (status < 0 || (events & UV_WRITABLE)))
+        proof_sock_send(stream, status, TRUE);
+    proof_sock_rearm(stream);
+}
+
+/* Send the writer's remaining bytes without blocking. A finished write
+ * reports at once from a poll callback, or on the next turn otherwise. */
+static void
+proof_sock_send(proof_stream *stream, int status, bool immediate)
+{
+    proof_request *writer = stream->writer;
+    while (!status && stream->sent < writer->length) {
+        size_t remaining = writer->length - stream->sent;
+        int sent = send(stream->sock, writer->bytes + stream->sent,
+            remaining > INT_MAX ? INT_MAX : (int)remaining, 0);
+        if (sent != SOCKET_ERROR) stream->sent += (size_t)sent;
+        else if (WSAGetLastError() == WSAEWOULDBLOCK) return;
+        else status = uv_translate_sys_error(WSAGetLastError());
+    }
+    PROOF_TRACE(("sock_write stream=%lu sent=%lu status=%d", (unsigned long)stream->id, (unsigned long)stream->sent, status));
+    if (immediate) proof_write_finished(writer, status, stream->sent);
+    else {
+        stream->finish_pending = 1;
+        stream->finish_status = status;
+        proof_sock_defer(stream);
+    }
+}
+
+static void
+proof_sock_fail(proof_stream *stream, int error)
+{
+    proof_request *reader = stream->reader;
+    if (reader && reader->active) {
+        reader->active = 0;
+        proof_read_finished(stream, error);
+    }
+    if (stream->writer && stream->writer->active && !stream->finish_pending) {
+        stream->finish_pending = 1;
+        stream->finish_status = error;
+        proof_sock_defer(stream);
+    }
+}
+
+/* Poll for what the active requests need, and schedule a shutdown once
+ * no write remains in progress. */
+static void
+proof_sock_rearm(proof_stream *stream)
+{
+    proof_request *writer = stream->writer;
+    int writing = writer && writer->active;
+    int events = 0, error = 0;
+    if (stream->closing) return;
+    if (stream->reader && stream->reader->active) events |= UV_READABLE;
+    if (writing && !stream->finish_pending) events |= UV_WRITABLE;
+    if (stream->shutdown && stream->shutdown->active && !writing) proof_sock_defer(stream);
+    if (events == stream->sock_events) return;
+    if (events) error = uv_poll_start(&stream->handle.poll, events, proof_sock_ready);
+    if (!events || error) uv_poll_stop(&stream->handle.poll);
+    stream->sock_events = error ? 0 : events;
+    if (error) proof_sock_fail(stream, error);
+}
+
+static void
+proof_sock_deferred(uv_idle_t *idle)
+{
+    proof_service *service = (proof_service *)idle->data;
+    proof_stream *stream;
+    uv_idle_stop(idle);
+    for (stream = service->streams; stream; stream = stream->next) {
+        proof_request *request;
+        if (!stream->socket || stream->closing) continue;
+        if (stream->finish_pending) {
+            stream->finish_pending = 0;
+            proof_write_finished(stream->writer, stream->finish_status, stream->sent);
+        }
+        request = stream->shutdown;
+        if (request && request->active && !(stream->writer && stream->writer->active)) {
+            int status = shutdown(stream->sock, SD_SEND) == SOCKET_ERROR
+                ? uv_translate_sys_error(WSAGetLastError()) : 0;
+            PROOF_TRACE(("sock_shutdown stream=%lu status=%d", (unsigned long)stream->id, status));
+            proof_shutdown_finished(request, status);
+        }
+        proof_sock_rearm(stream);
+    }
+}
+
+static void
+proof_sock_defer(proof_stream *stream)
+{
+    uv_idle_start(&stream->service->deferred, proof_sock_deferred);
+}
+
+/* As libuv does when closing a stream, report an unfinished write or
+ * shutdown as cancelled. A finished write keeps its result. */
+static void
+proof_sock_closed(uv_handle_t *handle)
+{
+    proof_stream *stream = (proof_stream *)handle->data;
+    proof_request *writer = stream->writer;
+    if (writer && writer->active) {
+        int status = stream->finish_pending ? stream->finish_status : UV_ECANCELED;
+        stream->finish_pending = 0;
+        proof_write_finished(writer, status, stream->sent);
+    }
+    if (stream->shutdown && stream->shutdown->active)
+        proof_shutdown_finished(stream->shutdown, UV_ECANCELED);
+    closesocket(stream->sock);
+    proof_closed(handle);
+}
+#endif
+
 static void
 proof_close_stream(proof_stream *stream)
 {
@@ -1018,11 +1272,16 @@ proof_close_stream(proof_stream *stream)
     if (stream->closing) return;
     stream->closing = 1;
     if (reader && reader->active) {
-        uv_read_stop(stream->io);
-        reader->active = 0;
+        proof_read_stop(stream, reader);
         reader->done = 1;
         reader->status = UV_ECANCELED;
     }
+#ifdef WIN32
+    if (stream->socket) {
+        uv_close((uv_handle_t *)&stream->handle.poll, proof_sock_closed);
+        return;
+    }
+#endif
     uv_close((uv_handle_t *)stream->io, proof_closed);
 }
 
@@ -1364,8 +1623,7 @@ proof_withdraw(proof_request *request)
 {
     proof_stream *stream = request->stream;
     if (request->kind == 1 && request->active) {
-        uv_read_stop(stream->io);
-        request->active = 0;
+        proof_read_stop(stream, request);
         request->done = 1;
         request->status = UV_ECANCELED;
     }
@@ -1381,7 +1639,7 @@ proof_withdraw(proof_request *request)
     }
     else if (request->kind == 2 && request->active) {
         request->cancel_called = 1;
-        request->cancel_status = uv_cancel((uv_req_t *)&request->native.write);
+        request->cancel_status = proof_cancel_write(request);
         return request->cancel_status;
     }
     return 0;
@@ -1421,6 +1679,9 @@ proof_quiesce(proof_service *service)
     proof_process_shutdown(service);
     uv_timer_stop(&service->timer);
     uv_close((uv_handle_t *)&service->timer, NULL);
+#ifdef WIN32
+    uv_close((uv_handle_t *)&service->deferred, NULL);
+#endif
     PROOF_TRACE(("quiesce begin"));
     uv_run(&service->loop, UV_RUN_DEFAULT);
     PROOF_TRACE(("quiesce end"));
@@ -1521,15 +1782,17 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
         stream->io = (uv_stream_t *)&stream->handle.pipe;
     }
     else {
-        error = uv_tcp_init(&service->loop, &stream->handle.tcp);
-        stream->io = (uv_stream_t *)&stream->handle.tcp;
+        /* Perl's sockets are synchronous, so overlapped reads would wait
+         * inside libuv. Poll for readiness and transfer without blocking. */
+        error = uv_poll_init_socket(&service->loop, &stream->handle.poll, (SOCKET)duplicate);
+        stream->sock = (SOCKET)duplicate;
     }
     if (error) {
         proof_close_handle(duplicate, stream->socket);
         free(stream);
         proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
     }
-    stream->io->data = stream;
+    ((uv_handle_t *)&stream->handle)->data = stream;
     stream->next = service->streams;
     service->streams = stream;
     ++service->stream_count;
@@ -1545,18 +1808,15 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
          * them, so close ours after a successful open. */
         if (error || file <= 2) _close(file);
     }
-    else {
-        error = uv_tcp_open(&stream->handle.tcp, (uv_os_sock_t)duplicate);
-        if (error) closesocket((SOCKET)duplicate);
-    }
     if (error) {
         proof_close_stream(stream);
         proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
     }
-    {
+    if (pipe_stream) {
         uv_os_fd_t owned;
         stream->os_handle = uv_fileno((uv_handle_t *)stream->io, &owned) ? duplicate : owned;
     }
+    else stream->os_handle = duplicate;
     PROOF_TRACE(("adopt stream=%lu fd=%d original=%p handle=%p pipe=%d", (unsigned long)id, fd, (void *)original, (void *)stream->os_handle, pipe_stream));
     PROOF_TRACE_STREAM("adopt", stream);
     return TRUE;
@@ -1924,7 +2184,7 @@ _submit(id, stream_id, kind, value, budget = -1)
             request->status = stream->used || stream->end == UV_EOF ? 0 : stream->end;
         }
         else {
-            error = uv_read_start(stream->io, proof_alloc, proof_read);
+            error = proof_read_start(stream, request);
             PROOF_TRACE(("read_start request=%lu error=%d", (unsigned long)id, error));
             PROOF_TRACE_STREAM("read_start", stream);
             if (error) { request->done = 1; request->status = error; }
@@ -1984,7 +2244,7 @@ _release(id, delivered)
         request->released = 1;
         if (request->kind == 1) {
             PROOF_TRACE(("release_read request=%lu active=%d done=%d", (unsigned long)id, request->active, request->done));
-            if (request->active) uv_read_stop(stream->io);
+            if (request->active) proof_read_stop(stream, request);
             request->active = 0;
             stream->reader = NULL;
             PROOF_TRACE_STREAM("release_read", stream);
@@ -1997,7 +2257,7 @@ _release(id, delivered)
         else if (stream->queued_writer == request) stream->queued_writer = NULL;
         else if (request->active) {
             request->cancel_called = 1;
-            request->cancel_status = uv_cancel((uv_req_t *)&request->native.write);
+            request->cancel_status = proof_cancel_write(request);
         }
         else if (stream->writer == request) stream->writer = NULL;
         proof_retire(request);
