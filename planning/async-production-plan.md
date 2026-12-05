@@ -164,6 +164,27 @@ helper is an optimization, measured with
 correctness and duplex-performance baseline. The production backend does
 not depend on this helper.
 
+Measured 2026-12-05 at 632f92f0c1, unthreaded `-O3`, OpenSSL 3.0.13, TLS
+1.3, loopback, one 64 MiB `write_all` read back in 16 KiB reads. On an
+idle machine one-way ran at 35 to 40 MB/s, and duplex at 11 to 13 MB/s per
+direction. OpenSSL took under 5% of CPU and the interpreter about 73%, led
+by generator resume and suspend, sub calls and hash lookups. Per MiB
+moved, the Perl layer made about 4,000 helper calls, 112 `SSL_read`, 64
+`SSL_write`, 128 `BIO_read`, 32 `BIO_write`, 481 `BIO_pending` and about
+50 suspensions: roughly 60 helper calls per 16 KiB record. The cost is in
+the Perl layer, not cryptography. The call counts alone do not explain
+about 27 ms of CPU per MiB, so profile the Perl side before choosing
+between trimming it and a bounded native codec that processes several
+records per entry. Repeat the timings on an idle machine before deciding.
+
+Retry ownership was audited the same day: sessions run with
+`SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER` and `SSL_MODE_ENABLE_PARTIAL_WRITE`,
+`_write` retries from a private copy of the plaintext with the same offset
+and length, and no raw PV pointer outlives a call because Net::SSLeay
+takes the SV each time. Error capture reads errno before `SSL_get_error`,
+which runs before any other OpenSSL call. These items hold for the Perl
+codec; they become requirements again for a native one.
+
 - [ ] Measure SSL/BIO/Perl calls, SV allocations, copied bytes, syscalls
   and suspensions per MiB, plus latency and memory in duplex workloads.
 - [ ] Prototype bounded native SSL and encrypted-buffer processing. Keep
