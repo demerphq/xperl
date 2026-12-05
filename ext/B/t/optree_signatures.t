@@ -30,7 +30,7 @@ checkOptree( name => '2 args',
 -     <1> ex-argcheck KP/1 ->4
 -        <@> lineseq K ->-
 1           <;> nextstate(main 1587 optree_signature.t:14) :%,fea=15 ->2
-2           <+> multiparam(2 $x,$y) ->3
+2           <+> multiparam(2 $x,$y) /PADRANGE ->3
 3           <;> nextstate(main 1587 optree_signature.t:15) :%,fea=15 ->4
 EOT_EOT
 
@@ -52,7 +52,7 @@ checkOptree( name => '2 + 1 optional args',
 -     <1> ex-argcheck KP/1 ->8
 -        <@> lineseq K ->-
 1           <;> nextstate(main 1596 optree_signature.t:38) :%,fea=15 ->2
-2           <+> multiparam(2..3 $x,$y,$z) ->3
+2           <+> multiparam(2..3 $x,$y,$z) /PADRANGE ->3
 3           <;> nextstate(main 1596 optree_signature.t:37) :%,fea=15 ->4
 -           <1> null K/1 ->7
 4              <|> paramtest(other->5)[$z:1595,1596] vK ->7
@@ -68,7 +68,7 @@ checkOptree( name => '2 + slurpy array args',
 -     <1> ex-argcheck KP/1 ->4
 -        <@> lineseq K ->-
 1           <;> nextstate(main 1587 optree_signature.t:14) :%,fea=15 ->2
-2           <+> multiparam(2 $x,$y,@rest) ->3
+2           <+> multiparam(2 $x,$y,@rest) /PADRANGE ->3
 3           <;> nextstate(main 1587 optree_signature.t:15) :%,fea=15 ->4
 EOT_EOT
 
@@ -90,6 +90,6 @@ checkOptree( name => '2 + named + slurpy args',
 -     <1> ex-argcheck KP/1 ->4
 -        <@> lineseq K ->-
 1           <;> nextstate(main 1587 optree_signature.t:14) :%,fea=15 ->2
-2           <+> multiparam(2 $x,$y,:alpha,:beta,@rest) ->3
+2           <+> multiparam(2 $x,$y,:alpha,:beta,@rest) /PADRANGE ->3
 3           <;> nextstate(main 1587 optree_signature.t:15) :%,fea=15 ->4
 EOT_EOT
