@@ -21,6 +21,7 @@ history keeps the rest.
 | --- | --- |
 | [async-production-plan.md](async-production-plan.md) | Open production gates for async support, and the TLS track |
 | [libuv-backend.md](libuv-backend.md) | libuv backend design and the gates before Gate B |
+| [libuv-threadpool.md](libuv-threadpool.md) | Moving disk, DNS and file I/O onto the libuv thread pool |
 | [async-database-drivers.md](async-database-drivers.md) | Deferred design for async database access |
 | [dispatch_on_todo.md](dispatch_on_todo.md) | Open and deferred dispatch/on work |
 | [perl-core-structured-errors.md](perl-core-structured-errors.md) | Remaining structured-error work |

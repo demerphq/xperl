@@ -55,6 +55,14 @@ framework. Fix traps in the runtime rather than documenting them.
    perlasync now says so. The native PerlIO contract allows one descriptor
    with a read/write mask; several descriptors or an external completion
    source need an extended contract.
+9. Move disk, DNS and async file I/O onto libuv's thread pool, decided
+   2026-12-05. Today each interpreter has one disk thread, shared by Disk
+   requests and async opens, one DNS thread, and a thread per open async
+   file, so a slow call holds up everything queued behind it. The pool runs
+   several jobs at once, works on Windows, and needs no thread per file. The
+   [plan](libuv-threadpool.md) covers the conditions: per-interpreter limits
+   and fair admission, a shutdown that never waits for a stuck syscall, and
+   a new transport for async files.
 
 ## Generators and tasks
 
@@ -143,3 +151,10 @@ framework. Fix traps in the runtime rather than documenting them.
   (documented loop interface, Future-based), then `AnyEvent::Impl::XPerl`
   only if AnyEvent users appear. Demand is unproven. Proposed 2026-12-05,
   after the production work.
+- Await a child the program forked itself. Children started through
+  XPerl::Async::IO::Process are already watched without threads, by a
+  clone3() supervisor with a pidfd. A child from Perl's own fork cannot be
+  awaited. On Linux pidfd_open(pid) gives a descriptor to watch like any
+  other; elsewhere it needs a waiter thread or SIGCHLD. Related to the core
+  child records in [fork-substrate.md](fork-substrate.md). Discuss with Yves
+  before starting: added 2026-12-05 with that condition.

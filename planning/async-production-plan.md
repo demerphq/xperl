@@ -43,11 +43,10 @@ that every operation have a readiness representation. The private boundary
 exists to preserve this separation, not to make every conceivable backend
 work through one permanent API.
 
-Keep the existing native disk and DNS workers. Their independent queues and
-bounds are valuable, and libuv's shared worker pool is not an equivalent
-replacement. If a later proposal uses libuv's filesystem or resolver
-services, keep per-interpreter limits and fair admission and evaluate it
-separately. Libuv timers, cross-thread notification and subprocess
+Disk, DNS and async file work move from the native workers to libuv's thread
+pool, decided 2026-12-05 in [libuv-threadpool.md](libuv-threadpool.md).
+Admission and limits stay per interpreter and fair, as this plan required of
+such a move. Libuv timers, cross-thread notification and subprocess
 facilities may serve the boundary, but XPerl deadlines, task resolution and
 cleanup policy stay in XPerl. Keep the TLS codec independent of socket
 scheduling. Do not build independent epoll, kqueue or IOCP backends.
