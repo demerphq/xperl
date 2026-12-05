@@ -240,6 +240,29 @@ for my $case ('private', 'shared') {
     is($destroyed, 0, "the idle check does not free an owner the caller holds");
 }
 
+# A driver that always has a task ready never goes idle, so the check must
+# also happen between turns. Otherwise an owner would outlive the code
+# that dropped it for as long as the program stays busy.
+{
+    reset_log();
+    my ($task, $callback);
+    my $root = async sub () {
+        {
+            my $ticker = Ticker->new(shared => \$callback);
+            $task = $ticker->start;
+            await XPerl::Task->delay(0.01);
+        }
+        undef $callback;
+        my $start = time;
+        await XPerl::Task->delay(0) until $destroyed || time - $start > 4;
+        is($destroyed, 1, 'the owner is freed while the driver stays busy');
+        await XPerl::Task->delay(0);
+        ok($task->failed, 'and its waiting task is cancelled');
+        return 1;
+    };
+    ok(run($root->()), 'a busy run completes');
+}
+
 {
     my $ok = eval { XPerl::Task->delay(0)->owned_by('not a reference'); 1 };
     ok(!$ok && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_TASK_OWNER'),

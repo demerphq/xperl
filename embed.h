@@ -160,6 +160,7 @@
 #   undef TC_KEY_LIST
 #   undef TC_MAP
 #   undef TC_NATIVE_CLOCK
+#   undef TC_OWNER_SETTLE_TURNS
 #   undef TC_SET_IV
 #   undef TC_SLOT
 #   undef TC_SLOT_LIST

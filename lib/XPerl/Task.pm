@@ -43,8 +43,8 @@ sub _bind_owner ($task, $owner) {
 # held, through a closure handed to a caller for example, stays strong.
 # If the other code lets go while the task waits, the owner would live
 # until the task resumes, which for an idle connection may be never. The
-# driver checks for that once a second while it is idle, and before it
-# reports that nothing can run.
+# driver checks for that at most once a second: while it is idle, between
+# turns when it is never idle, and before it reports that nothing can run.
 sub _owner_settle_due ($force = 0) {
     return unless %OWNED;
     my $now = _now();

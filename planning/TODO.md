@@ -38,9 +38,7 @@ framework. Fix traps in the runtime rather than documenting them.
 6. Production gates that remain open are listed in the
    [production plan](async-production-plan.md); the libuv ones in
    [libuv-backend.md](libuv-backend.md).
-7. `owned_by`: group handles are not owner-aware, and shared references
-   settle only while the driver idles. Settle a bounded amount on every
-   turn too, so a driver that is never idle still frees released tasks.
+7. `owned_by`: group handles are not owner-aware.
 8. Layer qualification: audit `:stdio`, `:via`, scalar handles, pending
    layers and stateful encodings (decoder finalization at EOF, expansion
    limits, duplication mid-transform) before claiming nonblocking support
