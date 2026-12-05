@@ -271,7 +271,8 @@ XPerl::Task::Backend::Libuv - libuv event backend for XPerl tasks
 =head1 DESCRIPTION
 
 This internal backend uses the bundled native service in L<XPerl::Async::IO::UV>.
-The built-in driver selects it on supported Linux builds. It translates
+The built-in driver selects it on supported Linux and Windows MSVC builds.
+It translates
 native events into the task driver's readiness and completion records.
 
 This documentation is for debugging. Direct use is unsupported. The

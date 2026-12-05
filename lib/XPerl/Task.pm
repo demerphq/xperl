@@ -1839,9 +1839,10 @@ with a fresh driver. Tasks and their saved executions cannot be transferred
 between interpreters.
 
 The driver supports task dependencies, timers and the socket and pipe
-operations in L<XPerl::Async::IO>. Supported Linux builds use the bundled libuv
-event backend, described in L<XPerl::Task::Backend::Libuv>. Other builds use
-L<IO::Poll> through L<XPerl::Task::Backend::Poll>. A child process with inherited
+operations in L<XPerl::Async::IO>. Supported Linux and Windows MSVC builds
+use the bundled libuv event backend, described in
+L<XPerl::Task::Backend::Libuv>. Other builds use L<IO::Poll> through
+L<XPerl::Task::Backend::Poll>. A child process with inherited
 native state uses the fallback, as does C<PERL_SIGNALS=unsafe> mode.
 The same wait covers timers and notifications from the disk and DNS
 workers. The driver wakes the tasks that can now make progress.

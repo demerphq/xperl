@@ -1378,8 +1378,9 @@ L<XPerl::Async::IO::TLS> upgrades connected sockets for verified encrypted I/O.
 L<XPerl::Async::IO::Disk> provides separate filesystem and positional byte
 operations. Both file adapters run filesystem calls on native workers
 rather than treating disk readiness as asynchronous IO.
-This initial transport is tested on POSIX systems and requires working
-nonblocking sockets or pipes. Supported Linux builds use the bundled
+This initial transport requires working nonblocking sockets or pipes.
+On Windows that means sockets, since Perl cannot make an anonymous pipe
+nonblocking. Supported Linux and Windows MSVC builds use the bundled
 libuv event service, with L<IO::Poll> as a fallback. The event backend is
 an implementation choice, independent of
 task suspension and the public I/O operations.
