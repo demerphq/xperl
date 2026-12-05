@@ -1909,6 +1909,7 @@ _submit(id, stream_id, kind, value, budget = -1)
     STRLEN length = 0;
     const char *bytes = NULL;
     uint64_t now = uv_hrtime();
+    PROOF_TRACE(("submit request=%lu stream=%lu kind=%d budget=%g", (unsigned long)id, (unsigned long)stream_id, kind, (double)budget));
     int error;
     const char *operation;
     if (!(budget >= -1 && budget - budget == 0)) PERL_THROW_ERROR_ASYNC_LIBUV_DEADLINE_INVALID();
@@ -2281,6 +2282,7 @@ _pump(seconds)
   CODE:
     proof_service *service = proof_get(aTHX);
     if (!(seconds >= 0 && seconds <= 0.01)) PERL_THROW_ERROR_ASYNC_LIBUV_PUMP_WAIT();
+    PROOF_TRACE(("pump seconds=%g", (double)seconds));
     if (seconds > 0) {
         uint64_t milliseconds = (uint64_t)(seconds * 1000 + 0.999999);
         uv_timer_start(&service->timer, proof_timer, milliseconds, 0);
@@ -2359,12 +2361,14 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
     }
     changed |= PL_sig_pending != 0;
     RETVAL = 0;
+    PROOF_TRACE(("wait_events seconds=%g until=%g idle=%d ms=%d native=%d changed=%d", (double)seconds, (double)until, idle, milliseconds, native_timeout, changed));
     if (changed || !milliseconds) {
         /* Return at once, as the Unix path does without polling. */
     }
     else if (idle) {
         DWORD result = MsgWaitForMultipleObjects(0, NULL, FALSE,
             milliseconds < 0 ? INFINITE : (DWORD)milliseconds, PROOF_MESSAGES);
+        PROOF_TRACE(("idle wait result=%lu", (unsigned long)result));
         if (result == WAIT_OBJECT_0) {
             win32_async_check(aTHX);
             RETVAL = -EINTR;
