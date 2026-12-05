@@ -6,9 +6,13 @@ implementation remains deferred. The async introduction is complete;
 its broader production-qualification gates remain separate work.
 
 Protobuf integration is on hold pending the user's review of its full
-dependency closure. Continue Sereal independently; do not import Protobuf
-or its additional dependencies before that review is complete and the
-user authorizes proceeding.
+dependency closure. Preparatory work that removes Template Toolkit,
+Path::Tiny, Capture::Tiny and JSON::MaybeXS and makes Log::Any optional is
+parked, unpushed, in `parked/protobuf-xperl-prep/` in the perldev
+workspace. Its report recommends replacing Moo and Type::Tiny with plain
+Perl upstream; that decision is open. Continue Sereal independently; do
+not import Protobuf or its additional dependencies before that review is
+complete and the user authorizes proceeding.
 
 For Protobuf, Template Toolkit and AppConfig are excluded dependencies.
 Keep the ordinary-Perl installation fix separate from XPerl bundling work.
