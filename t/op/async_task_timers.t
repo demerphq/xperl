@@ -32,13 +32,20 @@ async sub watch ($task, $label, $order) {
 {
     my @order;
     my $root = async sub () {
-        # Absolute deadlines from one base: delay() counts from when each
-        # task is made, which differs between them.
-        my $base = XPerl::Task::_now() + 0.01;
+        # An async sub's body starts only when the scheduler first runs it,
+        # and a watcher whose timer has already fired resumes in the order
+        # the watchers were made. So every watcher reaches its await before
+        # any timer is set. The deadlines are all past, so one poll takes
+        # them together and their order comes from the heap alone.
         my @delays = map { (($_ * 37) % 50) / 1000 } 1 .. 50;
-        my @watchers = map {
-            watch(XPerl::Task::_pending($base + $delays[$_]), $delays[$_], \@order)
-        } 0 .. $#delays;
+        my @timers = map { XPerl::Task::_pending() } @delays;
+        my @watchers = map { watch($timers[$_], $delays[$_], \@order) } 0 .. $#delays;
+        await XPerl::Task->delay(0);
+        my $base = XPerl::Task::_now() - 1;
+        for my $index (0 .. $#timers) {
+            XPerl::Task::_set_deadline($timers[$index], $base + $delays[$index]);
+            XPerl::Task::_timer_add($timers[$index]);
+        }
         await $_ for @watchers;
         return 1;
     };
