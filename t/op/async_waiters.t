@@ -202,4 +202,21 @@ print run($root->());
 PERL
 }
 
+{
+    # A deadline without a timeout error resolves the task. A waiter that
+    # suspended before the deadline and one that arrives after it must agree.
+    my @results;
+    my $root = async sub () {
+        my $early = XPerl::Task::_pending(XPerl::Task::_now() + 0.01);
+        my $late = XPerl::Task::_pending(XPerl::Task::_now() + 0.01);
+        push @results, (await $early) // 'undef', $early->state;
+        await XPerl::Task->delay(0.02);
+        push @results, (await $late) // 'undef', $late->state;
+        return 1;
+    };
+    run($root->());
+    is("@results", "undef completed undef completed",
+        'a deadline without a timeout error resolves, however it is awaited');
+}
+
 done_testing();
