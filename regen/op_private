@@ -940,6 +940,12 @@ addbits('paramtest',
     6 => qw(OPpPARAM_IF_FALSE  IF_FALSE),
 );
 
+# The positional parameters occupy consecutive pad slots, so they can be
+# introduced with a single SAVEt_CLEARPADRANGE.
+addbits('multiparam',
+    7 => qw(OPpMULTIPARAM_PADRANGE PADRANGE),
+);
+
 addbits('helemexistsor',
     7 => qw(OPpHELEMEXISTSOR_DELETE DELETE),
 );

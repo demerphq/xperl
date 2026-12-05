@@ -1643,6 +1643,23 @@ CODE
                   }, "invalid slurpy parameter leaves a valid parser stack value");
 }
 
+# Parameters in consecutive pad slots are introduced with a single save
+# stack entry. Each call must still get fresh variables, even when a
+# closure has kept the previous ones alive, and a missing optional
+# parameter must be detected on every call.
+{
+    my @subs;
+    sub sig_padrange_capture ($x, $y) { push @subs, sub { "$x$y" } }
+    sig_padrange_capture($_, $_ x 2) for 1..3;
+    is(join(",", map { $_->() } @subs), "111,222,333",
+       "closures capture each call's own parameters");
+
+    sub sig_padrange_optional ($x, $y = "d") { "$x$y" }
+    is(join(",", sig_padrange_optional(1), sig_padrange_optional(1, 2),
+                 sig_padrange_optional(3)),
+       "1d,12,3d", "optional parameter missing, present, then missing");
+}
+
 done_testing;
 
 1;

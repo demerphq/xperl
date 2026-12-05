@@ -9183,6 +9183,25 @@ PP(pp_multiparam)
             /* if there's no slurpy but we have named params, claim it to be '%' for argcheck */
             slurpy ? slurpy : aux->n_named ? '%' : 0);
 
+    /* With consecutive pad slots, one save stack entry introduces every
+     * positional parameter, as pp_padrange does. It clears them in the
+     * same order as separate save_clearsv() entries would. */
+    const bool padrange = cBOOL(PL_op->op_private & OPpMULTIPARAM_PADRANGE);
+    if (padrange) {
+        const PADOFFSET base = param_padix[0];
+        const UV payload = (UV)(
+                      (base << (OPpPADRANGE_COUNTSHIFT + SAVE_TIGHT_SHIFT))
+                    | (nparams << SAVE_TIGHT_SHIFT)
+                    | SAVEt_CLEARPADRANGE);
+
+        assert(nparams && nparams <= OPpPADRANGE_COUNTMASK);
+        assert((payload >> (OPpPADRANGE_COUNTSHIFT+SAVE_TIGHT_SHIFT))
+                == (Size_t)base);
+        dSS_ADD;
+        SS_ADD_UV(payload);
+        SS_ADD_END(1);
+    }
+
     size_t parami;
     for(parami = 0; parami < nparams; parami++) {
         PADOFFSET padix = param_padix[parami];
@@ -9193,7 +9212,12 @@ PP(pp_multiparam)
         }
 
         SV **padentry = &PAD_SVl(padix);
-        save_clearsv(padentry);
+        if (padrange) {
+            assert(padix == param_padix[0] + (PADOFFSET)parami);
+            SvPADSTALE_off(*padentry); /* mark lexical as active */
+        }
+        else
+            save_clearsv(padentry);
 
         if(!argc) {
             /* Ran out of arg values for this param. It must be a missing
@@ -9203,8 +9227,11 @@ PP(pp_multiparam)
             continue;
         }
 
-        SV **valp = av_fetch(defav, parami, FALSE);
-        SV *val = valp ? *valp : &PL_sv_undef;
+        /* @_ is not magical (see the assertion above), so read the
+         * argument straight from its array rather than through av_fetch(). */
+        SV *val = AvARRAY(defav)[parami];
+        if (!val)
+            val = &PL_sv_undef;
         argc--;
 
         assert(TAINTING_get || !TAINT_get);
