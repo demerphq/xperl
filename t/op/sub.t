@@ -6,7 +6,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 66);
+plan(tests => 72);
 
 sub empty_sub {}
 
@@ -461,3 +461,31 @@ fresh_perl_like(
     {},
     "GH #16868 - continuing to use a freed CV*"
 );
+
+# A plain number, undef or reference returned in scalar context is
+# copied, so changing the result leaves the sub's variable alone, and a
+# returned reference keeps its referent alive.
+{
+    my $n = 7;
+    my $u;
+    my $f = 1.5;
+    my $r = [ 42 ];
+    my $big = ~0;
+
+    my $got = sub { $n }->();
+    $got++;
+    is("$got $n", "8 7", 'returned integer is a copy');
+
+    $got = sub { $u }->();
+    $got = "x";
+    ok(!defined $u, 'returned undef is a copy');
+
+    is(sub { $f }->() + 0, 1.5, 'returned float');
+    is(sub { $big }->(), ~0, 'returned unsigned integer');
+
+    my $ref = sub { my $x = [ 1 ]; $x }->();
+    is($ref->[0], 1, 'returned reference keeps its referent alive');
+
+    $ref = sub { $r }->();
+    is($ref, $r, 'returned reference points at the same array');
+}
