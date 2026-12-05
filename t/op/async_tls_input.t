@@ -200,7 +200,7 @@ sub pending_probe ($phase) {
     };
     my $work = async sub () {
         await $server->write_all('ready native record', 5);
-        my $write = $client->write_all('x' x (1024 * 1024), 5);
+        my $write = $client->write_all('x' x (8 * 1024 * 1024), 5);
         my $source;
         while (1) {
             $source = $client->{state}{completion_read};
