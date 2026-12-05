@@ -165,6 +165,7 @@
 #   undef TC_SLOT
 #   undef TC_SLOT_LIST
 #   undef TC_STORE
+#   undef TC_TIMER_COMPACT_MIN
 #   undef TC_TRUE
 #   undef TD
 #   undef TD_DEFINED
