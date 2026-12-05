@@ -73,6 +73,9 @@
 #include "EXTERN.h"
 #define PERL_IN_REGEX_ENGINE
 #define PERL_IN_REGEXEC_C
+/* The regex engine runs faster with its diagnostic helpers inline; see
+ * PERL_DIAG_HELPER in perl.h. */
+#define PERL_DIAG_HELPERS_INLINE
 #include "perl.h"
 
 #ifdef PERL_IN_XSUB_RE
