@@ -10,6 +10,9 @@ use FindBin;
 use XPerl::Async::IO::UV;
 
 plan skip_all => 'requires the native Linux backend' unless XPerl::Async::IO::UV::_available();
+# The harness reaches libuv's Unix internals and injects faults through
+# POSIX descriptors and the GNU linker.
+plan skip_all => 'requires the Unix libuv backend and a POSIX harness' if $^O eq 'MSWin32';
 my $extension = File::Spec->rel2abs("$FindBin::Bin/..");
 my $core = File::Spec->rel2abs("$extension/../..");
 my @native = glob "$extension/uv_src_*$Config{obj_ext}";

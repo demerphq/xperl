@@ -17,3 +17,9 @@ _libuv_version()
   CODE:
     RETVAL = newSV(0);
   OUTPUT: RETVAL
+
+bool
+_process_available()
+  CODE:
+    RETVAL = FALSE;
+  OUTPUT: RETVAL

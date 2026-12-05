@@ -24,11 +24,15 @@ pipes and signal delivery use the upstream implementation.
 
 The core build compiles these sources directly. CMake, an installed libuv,
 and network access are not required. Linux dynamic-extension builds with
-the required compiler support supply the native backend. Other targets
-build an unavailable stub. Windows integration is unfinished.
+the required compiler support supply the native backend, and so do 64-bit
+MSVC 2022 or later builds on Windows. Makefile.PL selects the Unix or
+Windows source list. Other targets, including MinGW, build an unavailable
+stub.
 
-Vendor symbols are hidden inside the Linux shared object. We keep that
-object loaded because owner-thread cleanup may outlive its interpreter.
+Vendor symbols are hidden inside the Linux shared object. The Windows DLL
+exports only the boot function named in its definition file, because the
+build leaves libuv's functions without export decoration. We keep either
+library loaded because owner-thread cleanup may outlive its interpreter.
 Static extension builds use the stub until we have a symbol-isolation
 scheme that also works when libuv is linked into an embedding application.
 
