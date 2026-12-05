@@ -149,6 +149,12 @@ our %Modules = (
         'UPSTREAM'   => 'xperl/main',
     },
 
+    'XPerl::Heapify' => {
+        'FILES'      => q[ext/XPerl-Heapify/],
+        'MAINTAINER' => 'XPERL',
+        'UPSTREAM'   => 'xperl/main',
+    },
+
     'Archive::Tar' => {
         'DISTRIBUTION' => 'BINGOS/Archive-Tar-3.14.tar.gz',
         'SYNCINFO'     => 'jkeenan on Fri Oct  2 09:13:09 2026',
