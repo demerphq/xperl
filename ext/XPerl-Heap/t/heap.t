@@ -308,6 +308,37 @@ for my $mode (q(cmp), q(str)) {
     }
 }
 
+# A comparison that dies during insert() leaves the caller without a
+# handle, so the new entry must not stay in the heap.
+
+{
+    package Local::Freed {
+        sub new ($class, $flag) { bless [ $flag ], $class }
+        sub DESTROY ($self) { ${ $self->[0] }++ }
+    }
+
+    my $die_at = 0;
+    my $calls = 0;
+    my $heap = XPerl::Heap->new(cmp => sub {
+        die "comparison died\n" if $die_at && ++$calls == $die_at;
+        $a <=> $b;
+    });
+    my @handles = map { $heap->insert($_ * 2, $_) } 1 .. 15;
+
+    for my $n (1 .. 4) {
+        my $freed = 0;
+        ($die_at, $calls) = ($n, 0);
+        my $ok = eval { $heap->insert(-1, Local::Freed->new(\$freed)); 1 };
+        $die_at = 0;
+        ok(!$ok, "insert dies at comparison $n");
+        is($heap->size, 15, "... and its entry is taken back out");
+        is($freed, 1, "... and its value is freed");
+    }
+    is_deeply([ map { $_->[1] } drain($heap) ], [ 1 .. 15 ],
+        'the remaining entries drain in order');
+    ok(!grep({ $_->active } @handles), 'and all their handles are inactive');
+}
+
 # A comparison must not change its own heap.
 
 {
@@ -325,8 +356,8 @@ for my $mode (q(cmp), q(str)) {
     dies_with(sub { $heap->insert(99) }, 'ERROR_HEAP_BUSY',
         'a comparison that changes its heap dies');
     $armed = 0;
-    is($heap->size, 4, 'the outer insert still happened');
-    is_deeply([ map { $_->[0] } drain($heap) ], [ 1, 2, 3, 99 ],
+    is($heap->size, 3, 'the failed outer insert is taken back out');
+    is_deeply([ map { $_->[0] } drain($heap) ], [ 1, 2, 3 ],
         'the heap is intact afterwards');
 
     my $other = XPerl::Heap->new(cmp => sub { $a <=> $b });
