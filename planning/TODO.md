@@ -31,10 +31,15 @@ framework. Fix traps in the runtime rather than documenting them.
    [production plan](async-production-plan.md); the libuv ones in
    [libuv-backend.md](libuv-backend.md).
 7. `owned_by`: group handles are not owner-aware.
-8. Layer qualification: audit `:stdio`, `:via`, scalar handles, pending
-   layers and stateful encodings (decoder finalization at EOF, expansion
-   limits, duplication mid-transform) before claiming nonblocking support
-   for them. Then trial PerlIO::utf8_strict, PerlIO::gzip,
+8. Layer qualification, audited 2026-12-05. `:stdio` and `:via` stay
+   rejected: stdio buffering hides readiness and `:via` runs Perl callbacks
+   that do synchronous IO. Scalar handles complete at once. The `pending`
+   layer, pushed-back input on a stack without a buffer, has no
+   nonblocking query, so such a handle is refused until the input is read.
+   Encodings finalize at EOF (UTF-8 by fallback, the others by EILSEQ),
+   and their output is bounded by their input. A synchronous dup shares
+   the codec object, so a byte order read from a BOM carries over. Still
+   to do: trial PerlIO::utf8_strict, PerlIO::gzip,
    PerlIO::via::gzip, IO::Async, AnyEvent and IO::Socket::SSL on an
    installed XPerl. The native PerlIO contract allows one descriptor with a
    read/write mask; several descriptors or an external completion source
