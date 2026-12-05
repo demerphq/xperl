@@ -29,29 +29,41 @@ The pragma follows the interpreter's current feature set. Programs that need
 a fixed selection can continue to import individual features and functions.
 See [xperl](lib/xperl.pm).
 
-### Generators
+### Generators and iterators
 
-A generator is a function that can pause and later continue where it left
-off. A `gen` block creates one. `yield` hands values back to its caller.
-Calling it again resumes the suspended code. The `generator` pragma enables
-this feature, as does `use xperl`.
+An iterator is a code reference that returns the next item of a sequence
+each time it is called. It also records when the sequence has ended. Because
+the end is recorded as state rather than signalled by a return value,
+`undef` and an empty list can be ordinary items. `exhausted` tests for the
+end without calling the iterator.
+
+`iterator->new` turns a closure into an iterator. The closure marks itself
+completed when it returns its last item:
 
 ```perl
 use xperl;
 
-my $letters = gen {
-    for my $letter ("A".."E") {
-        yield $letter;
-    }
-    return;
-};
+my @items = (0, undef, '');
+my $it = iterator->new(sub {
+    state $i = 0;
+    __SUB__->set_state(iterator::COMPLETED) if $i == $#items;
+    return $items[$i++];
+});
 
-my $numbers = gen {
-    for my $number (1..5) {
-        yield $number;
-    }
-    return;
-};
+my @seen;
+push @seen, $it->() until $it->exhausted;    # all three items
+```
+
+A generator is an iterator written as code that pauses. A `gen` block
+creates one. `yield` hands values to the caller, and the next call resumes
+the body just after the `yield`. The generator completes when its body
+returns. `use xperl` enables generators, as does the `generator` pragma.
+
+```perl
+use xperl;
+
+my $letters = gen { yield $_ for "A" .. "E"; return };
+my $numbers = gen { yield $_ for 1 .. 5; return };
 
 for (iter($letters)) {
     print $_, scalar($numbers->()), " ";
@@ -61,154 +73,18 @@ say "done" if $letters->exhausted;
 # A1 B2 C3 D4 E5 done
 ```
 
-Generators are cooperative: the caller chooses when to resume them. They
-create no threads or scheduler. Calls can send values back into a suspended
-`yield`, and programs can inspect whether a generator is running, completed,
-failed, or exhausted.
+Generators are cooperative. They run only when called, and they create no
+threads or scheduler. A call can send a value back into the suspended
+`yield`, and `running`, `completed`, `failed` and `exhausted` report where
+the generator is. Iterator classes can also support `restart`, and
+`restartable` says whether one does.
 
-Each generator keeps its lexical variables, `$_`, `@_`, and error bindings
-across suspension. Supported package-variable localizations, including
-ordinary scalars, whole arrays and hashes, and individual signal handlers,
-are put aside on yield and reinstated on resume. The caller sees its own
-bindings while the generator is suspended. Generators preserve selected
-interpreter settings too, including the input record separator.
+#### Consuming sequences with `iter`
 
-Generators and tasks start with undefined regex captures. Later captures
-survive suspension independently of other executions, and the caller gets
-its own match back when they return. Some regex states cannot be suspended;
-see the generator reference for the prototype's limits.
-
-A generator cannot yield with unsupported localizations still in scope,
-such as ordinary array or hash elements, whole globs, or tied variables.
-These may be used in scopes which end before yielding. Suspension checks
-report an exception before putting any bindings aside.
-
-See [perlgenerator](pod/perlgenerator.pod) for calling rules, cleanup,
-and suspension limits.
-
-### Async tasks
-
-The experimental `async sub` syntax creates functions which return
-`XPerl::Task` objects. `await` reads a task's eventual result or exception,
-pausing the current execution if necessary. Ordinary nested Perl helpers
-can await without an async declaration.
-
-`yield;` gives other ready tasks a scheduling opportunity without creating
-a timer. A lone task can resume immediately. In a generator body, `yield`
-sends values to its caller instead. Ordinary helpers called by a generator
-can give the scheduler a turn through the task's generator adapter.
-
-`XPerl::Task->deferred` gives libraries a task and a separate resolver for
-publishing its result. Settlement is one-shot, and abandoning an unfinished
-producer fails its task rather than leaving observers waiting indefinitely.
-
-`my async sub` and `state async sub` provide lexical async functions with
-the usual closure and state behavior. Each call returns a task.
-
-`async method` and `async multi method` extend this to methods, including
-role composition, inheritance and private lexical methods. A pending
-call keeps its receiver alive. Automatic destruction hooks stay synchronous.
-
-Early code references and forward declarations identify the completed task
-factory for named async functions and methods.
-
-`async multi sub` combines pattern dispatch with tasks. Every clause in a
-group must be async. Dispatch runs when the task starts, and clause guards
-and bodies can await. No-match errors report the original call location.
-
-The built-in `run` drives cooperative tasks, I/O readiness and timers.
-Perl task bodies run on the interpreter thread. Disk work uses a native
-thread, and ordinary opcode dispatch has no scheduling checks.
-Suspension cannot cross an active native C callback. A generator which
-awaits uses an explicit adapter in this prototype.
-
-See [XPerl::Task](lib/XPerl/Task.pm) for scheduling, cleanup and current
-limits. The `async` pragma enables the syntax and imports `run`.
-
-Cancelled observers do not accumulate indefinitely on shared tasks, and
-signal-driven cancellation remains terminal while a task is being woken.
-
-`owned_by` ties a task or a task group to an object without keeping the
-object alive. When the last other reference goes, the task, or the group
-with all its members, is cancelled, even while the driver stays busy with
-other work.
-
-
-### Async I/O
-
-`XPerl::Async::IO` performs I/O as tasks on ordinary Perl filehandles.
-`read`, `write`, `write_all`, `readline`, `slurp`, `getc`, `eof`,
-`print`, `say`, `printf`, `flush`, `finish` and `close` work on sockets,
-pipes and regular files, and `accept` and `connect` set up stream
-connections. An operation that would block waits while other tasks run.
-Ordinary blocking I/O is unchanged.
-
-These operations go through the handle's PerlIO layers rather than
-around them. Reads consume buffered input before waiting, and writes
-drain through the buffers. Text handles accept and return character
-strings, so `:crlf` and `:encoding(...)` layers convert exactly as they
-do for blocking I/O. Encoding layers support all of Encode's native
-codecs: UTF-8, table-driven codecs such as ISO-8859-1, cp1252, Shift_JIS
-and EUC-JP, and UTF-16 and UTF-32. A character split between two reads
-is kept for the next one. `:via` and `:stdio` layers are refused because
-they would block every task, and codecs written in Perl because they
-could run arbitrary code in the middle of an operation.
-
-This rests on an experimental nonblocking interface in core PerlIO. The
-`PerlIO_nbio_*` functions read, write, flush, finish and reposition a
-stream through its whole layer stack without blocking, and report which
-descriptor and direction to wait for. A layer takes part by registering
-a query for its function table with `PerlIO_define_nbio_layer`, and a
-bottom layer can supply its own transport. The core `:unix`, `:perlio`
-and `:crlf` layers, `PerlIO::encoding` and the async file layers do. See
-[perliol](pod/perliol.pod).
-
-Regular files are always ready, so readiness cannot tell when a disk
-read would block. `XPerl::Async::IO->open` and `sysopen` back each file
-with a native worker thread beneath its PerlIO layers instead. The
-result is a real filehandle with the usual layers, `seek` and `tell`.
-`adopt` takes over a file already open on an ordinary handle, such as
-standard input redirected from a file, starting where that handle has
-read to and keeping its own position. Duplicating an async file with
-`open`'s `<&` or `>&` modes gives an ordinary synchronous handle at the
-same position.
-
-More specialized modules build on these operations:
-
-- `XPerl::Async::IO::BufferedReader` assembles fixed-length, delimited
-  and length-prefixed messages across reads, and
-  `XPerl::Async::IO::QueuedWriter` serializes output with backpressure.
-- `XPerl::Async::IO::UDP` sends and receives datagrams.
-- `XPerl::Async::IO::TLS` adds TLS handshakes, encrypted I/O and graceful
-  shutdown on connected sockets. Clients verify the server's certificate
-  and hostname.
-- `XPerl::Async::IO::DNS` resolves hostnames through the system resolver
-  without blocking tasks.
-- `XPerl::Async::IO::Disk` reads and writes whole files and byte ranges,
-  and provides `stat`, `sync` and directory listing, on a native worker.
-- `XPerl::Async::IO::Process` runs a child process, feeding its input and
-  capturing its output and exit status.
-
-See [perlasync](pod/perlasync.pod) for an overview and
-[XPerl::Async::IO](lib/XPerl/Async/IO.pm) for the details and limits.
-
-The source distribution bundles libuv. Supported Linux builds use it to
-wait for sockets, pipes and worker notifications, while the reads and
-writes themselves run in the task on the interpreter thread. Other
-platforms currently use a polling fallback. Subprocess capture requires
-the Linux backend.
-
-### Iterators
-
-The `iterator` package gives ordinary callable code the same completion
-protocol as generators. Completion is explicit, so an empty result need not
-mean that the sequence has ended. Implementations can also expose whether
-they support restarting.
-
-Calling a generator or iterator directly gives its next value, so
-`for ($gen->())` sees one item. Wrap it in `iter(...)` instead. As the
-sole input of `for`, `map`, or `grep`, `iter` pulls one item each time the
-loop or block needs one, until the source is exhausted:
+Calling an iterator gives its next value, so `for ($gen->())` loops over one
+item. Wrap the iterator in `iter(...)` instead. As the sole input of `for`,
+`map` or `grep`, `iter` pulls one item each time the loop or block needs
+one, until the iterator is exhausted:
 
 ```perl
 use xperl;
@@ -227,18 +103,18 @@ my $words = gen { yield $_ for qw(apple banana cherry); return };
 my %length = map { $_ => length } iter($words);
 ```
 
-The source is not expanded into a list first, so `for` can stop early
-with `last` and works on endless sources. `map` and `grep` still run to
-the end and collect their results as usual. An item that is pulled is
-consumed: after `last`, the item that triggered it is gone from the
-source. A multi-variable loop such as
-`for my ($key, $value) (iter($pairs))` takes items two at a time.
+The sequence is never expanded into a list, so `for` works on endless
+sources and can stop early with `last`. `map` and `grep` still run to the
+end and collect their results as usual. Pulling an item consumes it: after
+`last`, the item that triggered it is gone from the source. A multi-variable
+loop such as `for my ($key, $value) (iter($pairs))` takes items two at a
+time.
 
 `iter($callable, $stop)` does the same for a plain closure or callable
-object with no completion protocol. It calls the code for each item and
-stops at the first result that matches `$stop` under `equ`: string
-equality, with `undef` matching only `undef`. The matching value is
-consumed but not passed on. An undef sentinel reads a filehandle lazily:
+object that has no completion state. It calls the code once per item and
+stops at the first result that matches `$stop` under `equ`, which is string
+equality with `undef` matching only `undef`. The matching value is consumed
+but not passed on. An undef sentinel reads a filehandle lazily:
 
 ```perl
 for my $line (iter(sub { scalar readline $fh }, undef)) { ... }
@@ -247,8 +123,135 @@ my @queue = (3, 1, 4, 0, 5);
 my @tens = map { $_ * 10 } iter(sub { shift @queue }, 0);   # 30 10 40
 ```
 
-See [perliterator](pod/perliterator.pod), [iterator](lib/iterator.pm), and
+#### What a generator keeps while suspended
+
+Each generator keeps its own lexical variables, `$_`, `@_` and error
+variables across suspension. Supported localizations of package variables
+are put aside when it yields and reinstated when it resumes. These include
+ordinary scalars, whole arrays and hashes, and individual signal handlers.
+While the generator is suspended, the caller sees its own values. Generators
+also keep selected interpreter settings, such as the input record separator.
+
+A generator or task starts with undefined regex captures. Captures it makes
+later survive suspension independently of other executions, and the caller
+gets its own match variables back when control returns. Some regex states
+cannot be suspended.
+
+A generator cannot yield while other localizations are in scope, such as
+those of array or hash elements, whole globs or tied variables. They can be
+used in scopes that end before the next `yield`. The check reports an
+exception before any bindings are put aside.
+
+See [perlgenerator](pod/perlgenerator.pod) for calling rules, cleanup and
+the suspension limits, [perliterator](pod/perliterator.pod) and
+[iterator](lib/iterator.pm) for the protocol, and
 [iter](lib/builtin.pm#iter).
+
+### Async tasks
+
+`async sub` declares a function that returns an `XPerl::Task`. `await` takes
+a task's result, or rethrows its exception, pausing the current execution
+until the task has finished. Ordinary Perl functions called from a task can
+also await, without being declared async. The built-in `run` drives tasks,
+I/O readiness and timers until the given task finishes. The `async` pragma
+enables the syntax and imports `run`.
+
+Scheduling is cooperative. Task bodies run on the interpreter thread, and
+ordinary opcode dispatch makes no scheduling checks. A bare `yield;` in a
+task lets other ready tasks run without setting a timer, and returns at once
+when nothing else is ready. In a generator body, `yield` sends values to the
+caller instead. An ordinary function called from a generator can give the
+scheduler a turn through the task's generator adapter.
+
+The async forms follow their synchronous counterparts:
+
+- `my async sub` and `state async sub` declare lexical async functions with
+  the usual closure and state behavior.
+- `async method` and `async multi method` work with role composition,
+  inheritance and private lexical methods. A pending call keeps its object
+  alive. Destructors and other automatic hooks stay synchronous.
+- `async multi sub` combines pattern dispatch with tasks. Every clause of
+  the group must be async. Dispatch happens when the task starts, guards and
+  bodies can await, and a failed match reports the original call site.
+- A reference taken to a named async function or method before its
+  definition, or through a forward declaration, calls the async version.
+
+`XPerl::Task->deferred` gives a library a task together with a separate
+resolver for settling it. A task settles only once, and dropping an
+unfinished resolver fails the task, so its observers are not left waiting.
+
+`owned_by` ties a task or a task group to an object without keeping the
+object alive. When the last other reference to the object goes, the task, or
+the group with all its members, is cancelled. This happens even while the
+driver stays busy with other work.
+
+A task cannot suspend inside an active native C callback. A generator that
+awaits needs an explicit adapter in this prototype. See
+[XPerl::Task](lib/XPerl/Task.pm) for scheduling, cleanup and the current
+limits.
+
+### Async I/O
+
+`XPerl::Async::IO` performs I/O as tasks on ordinary Perl filehandles.
+`read`, `write`, `write_all`, `readline`, `slurp`, `getc`, `eof`, `print`,
+`say`, `printf`, `flush`, `finish` and `close` work on sockets, pipes and
+regular files, and `accept` and `connect` set up stream connections. An
+operation that would block waits while other tasks run. Ordinary blocking
+I/O is unchanged.
+
+The operations go through the handle's PerlIO layers rather than around
+them. Reads use buffered input before waiting, and writes drain through the
+buffers. Text handles accept and return character strings, so `:crlf` and
+`:encoding(...)` convert exactly as they do for blocking I/O. Encoding
+layers support all of Encode's native codecs: UTF-8, table-driven codecs
+such as ISO-8859-1, cp1252, Shift_JIS and EUC-JP, and UTF-16 and UTF-32. A
+character split between two reads is kept for the next one. `:via` and
+`:stdio` layers are refused because they would block every task, and so are
+codecs written in Perl, which could run arbitrary code in the middle of an
+operation.
+
+Underneath is an experimental nonblocking interface in core PerlIO. The
+`PerlIO_nbio_*` functions read, write, flush, finish and reposition a stream
+through its whole layer stack without blocking, and report which descriptor
+and direction to wait for. A layer takes part by registering a query for its
+function table with `PerlIO_define_nbio_layer`, and a bottom layer can
+supply its own transport. The core `:unix`, `:perlio` and `:crlf` layers,
+`PerlIO::encoding` and the async file layers take part. See
+[perliol](pod/perliol.pod).
+
+A regular file always reports ready, so readiness cannot tell when a disk
+read would block. `XPerl::Async::IO->open` and `sysopen` therefore put a
+native worker thread beneath the file's PerlIO layers. The result is a real
+filehandle with the usual layers, `seek` and `tell`. `adopt` takes over a
+file already open on an ordinary handle, such as standard input redirected
+from a file. It starts where that handle had read to, and the original
+handle keeps its own position. Duplicating an async file with `open`'s `<&`
+or `>&` modes gives an ordinary synchronous handle at the same position.
+
+More specialized modules build on these operations:
+
+- `XPerl::Async::IO::BufferedReader` assembles fixed-length, delimited and
+  length-prefixed messages across reads, and
+  `XPerl::Async::IO::QueuedWriter` serializes output with backpressure.
+- `XPerl::Async::IO::UDP` sends and receives datagrams.
+- `XPerl::Async::IO::TLS` adds TLS handshakes, encrypted I/O and graceful
+  shutdown on connected sockets. Clients verify the server's certificate and
+  hostname.
+- `XPerl::Async::IO::DNS` resolves hostnames through the system resolver
+  without blocking tasks.
+- `XPerl::Async::IO::Disk` reads and writes whole files and byte ranges on a
+  native worker, and provides `stat`, `sync` and directory listing.
+- `XPerl::Async::IO::Process` runs a child process, feeding its input and
+  capturing its output and exit status.
+
+See [perlasync](pod/perlasync.pod) for an overview and
+[XPerl::Async::IO](lib/XPerl/Async/IO.pm) for the details and limits.
+
+The source distribution bundles libuv. Supported Linux builds use it to wait
+for sockets, pipes and worker notifications, while the reads and writes
+themselves run in the task on the interpreter thread. Other platforms
+currently use a polling fallback. Subprocess capture requires the Linux
+backend.
 
 ### Classes and roles
 
@@ -323,14 +326,14 @@ A two-variable `catch` can retain both the compatibility value and the
 structured exception. After `eval`, `${^ERROR_OBJ}` provides the exception
 object even when `$@` preserves an application's thrown reference.
 
+Async I/O failures use the same framework. Their diagnostics keep the
+operation, the numeric OS or resolver error, and how much of a write
+completed, where that is known. TLS failures add the public operation as
+context and keep the underlying cause with its stack trace.
+
 See [the exception guide](pod/perlexcept.pod),
 [XPerl::Exception](lib/XPerl/Exception.pm), and
 [XPerl::Diagnostic](lib/XPerl/Diagnostic.pm).
-
-Async I/O failures use the same exception framework. Their diagnostics
-retain the operation, numeric OS or resolver error, and known or unknown
-write progress. TLS adds context for the public operation while preserving
-the underlying cause and stack trace.
 
 ### Translated diagnostics
 
@@ -542,8 +545,8 @@ The bundled `Perl::Tidy` fork understands role declarations, async functions,
 generator expressions, `await`, `yield`, and `defer`. It handles multi
 patterns, guards, and repeated subroutine or method clauses.
 
-Exception-related modules and tools adapt to structured diagnostics, while introspection and
-source tools account for the new language operations.
+Exception-related modules and tools adapt to structured diagnostics, while
+introspection and source tools account for the new language operations.
 
 `PerlIO::encoding` supports the nonblocking PerlIO interface for Encode's
 native codecs. The bundled `Encode::Unicode` no longer warns about a
