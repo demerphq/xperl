@@ -219,7 +219,16 @@ enum perl_diag_index {
     perl_diag_error_format_report_header_undefined_idx,
     perl_diag_error_format_report_nonterminating_repeat_idx,
     perl_diag_error_heap_array_tied_idx,
+    perl_diag_error_heap_busy_idx,
+    perl_diag_error_heap_handle_foreign_idx,
+    perl_diag_error_heap_handle_inactive_idx,
     perl_diag_error_heap_index_negative_idx,
+    perl_diag_error_heap_key_nan_idx,
+    perl_diag_error_heap_object_invalid_idx,
+    perl_diag_error_heap_options_odd_idx,
+    perl_diag_error_heap_option_conflict_idx,
+    perl_diag_error_heap_option_unknown_idx,
+    perl_diag_error_heap_option_value_idx,
     perl_diag_error_internal_array_extend_index_invalid_idx,
     perl_diag_error_internal_assertion_failed_idx,
     perl_diag_error_internal_call_binding_core_argument_class_unknown_idx,
@@ -1916,7 +1925,16 @@ enum perl_diag_number {
     perl_diag_error_format_report_header_undefined_number                                      = 2055,
     perl_diag_error_format_report_nonterminating_repeat_number                                 = 2426,
     perl_diag_error_heap_array_tied_number                                                     = 2895,
+    perl_diag_error_heap_busy_number                                                           = 2897,
+    perl_diag_error_heap_handle_foreign_number                                                 = 2898,
+    perl_diag_error_heap_handle_inactive_number                                                = 2899,
     perl_diag_error_heap_index_negative_number                                                 = 2896,
+    perl_diag_error_heap_key_nan_number                                                        = 2900,
+    perl_diag_error_heap_object_invalid_number                                                 = 2901,
+    perl_diag_error_heap_options_odd_number                                                    = 2905,
+    perl_diag_error_heap_option_conflict_number                                                = 2902,
+    perl_diag_error_heap_option_unknown_number                                                 = 2903,
+    perl_diag_error_heap_option_value_number                                                   = 2904,
     perl_diag_error_internal_array_extend_index_invalid_number                                 = 1604,
     perl_diag_error_internal_assertion_failed_number                                           = 1760,
     perl_diag_error_internal_call_binding_core_argument_class_unknown_number                   = 2003,
@@ -5250,7 +5268,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1693
+#define PERL_DIAG_METADATA_COUNT 1702
 
 #endif
 
@@ -21455,6 +21473,74 @@ enum perl_diag_selector_domain_id {
         ma_index \
     )
 
+#define PERL_THROW_ERROR_HEAP_BUSY() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_busy_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_HEAP_HANDLE_FOREIGN() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_handle_foreign_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_HEAP_HANDLE_INACTIVE() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_handle_inactive_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_HEAP_KEY_NAN() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_key_nan_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_HEAP_OBJECT_INVALID(ma_class) \
+    Perl_throw_croak_1_1166( \
+        aTHX_ perl_diag_error_heap_object_invalid_idx, \
+        __FILE__, \
+        __LINE__, \
+        "%s", \
+        (const char *)(ma_class) \
+    )
+
+#define PERL_THROW_ERROR_HEAP_OPTION_CONFLICT() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_option_conflict_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_HEAP_OPTION_UNKNOWN(ma_name) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_heap_option_unknown_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_name) \
+    )
+
+#define PERL_THROW_ERROR_HEAP_OPTION_VALUE(ma_name, ma_value) \
+    Perl_throw_croak_2_1688( \
+        aTHX_ perl_diag_error_heap_option_value_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_name), \
+        (SV *)(ma_value) \
+    )
+
+#define PERL_THROW_ERROR_HEAP_OPTIONS_ODD() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_heap_options_odd_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22669,7 +22755,16 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_FORMAT_REPORT_HEADER_UNDEFINED => ERROR_FORMAT_REPORT_HEADER_UNDEFINED */
 /* PERL_THROW_ERROR_FORMAT_REPORT_NONTERMINATING_REPEAT => ERROR_FORMAT_REPORT_NONTERMINATING_REPEAT */
 /* PERL_THROW_ERROR_HEAP_ARRAY_TIED => ERROR_HEAP_ARRAY_TIED */
+/* PERL_THROW_ERROR_HEAP_BUSY => ERROR_HEAP_BUSY */
+/* PERL_THROW_ERROR_HEAP_HANDLE_FOREIGN => ERROR_HEAP_HANDLE_FOREIGN */
+/* PERL_THROW_ERROR_HEAP_HANDLE_INACTIVE => ERROR_HEAP_HANDLE_INACTIVE */
 /* PERL_THROW_ERROR_HEAP_INDEX_NEGATIVE => ERROR_HEAP_INDEX_NEGATIVE */
+/* PERL_THROW_ERROR_HEAP_KEY_NAN => ERROR_HEAP_KEY_NAN */
+/* PERL_THROW_ERROR_HEAP_OBJECT_INVALID => ERROR_HEAP_OBJECT_INVALID */
+/* PERL_THROW_ERROR_HEAP_OPTIONS_ODD => ERROR_HEAP_OPTIONS_ODD */
+/* PERL_THROW_ERROR_HEAP_OPTION_CONFLICT => ERROR_HEAP_OPTION_CONFLICT */
+/* PERL_THROW_ERROR_HEAP_OPTION_UNKNOWN => ERROR_HEAP_OPTION_UNKNOWN */
+/* PERL_THROW_ERROR_HEAP_OPTION_VALUE => ERROR_HEAP_OPTION_VALUE */
 /* PERL_THROW_ERROR_INTERNAL_ASSERTION_FAILED => ERROR_INTERNAL_ASSERTION_FAILED */
 /* PERL_THROW_ERROR_INTERNAL_DISPATCH_COMPILED_SHAPE_MISSING => ERROR_INTERNAL_DISPATCH_COMPILED_SHAPE_MISSING */
 /* PERL_THROW_ERROR_INTERNAL_DISPATCH_SUBJECT_ASSIGNMENT_MISSING => ERROR_INTERNAL_DISPATCH_SUBJECT_ASSIGNMENT_MISSING */
@@ -23832,7 +23927,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 453afb42130cb249a1a06cef21e19b819fa0e3b013ac057cedc48686cb366c70 diag_conf.pl
+ * 37a93b8c7001c38099dafb95dd6bcdaf969bfe188d04ff1d5b7b7cc22f23525e diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

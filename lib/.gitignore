@@ -209,6 +209,7 @@
 /XPerl/Async/IO/UV.pm
 /XPerl/Async/IO/Worker.pm
 /XPerl/DiagPack/
+/XPerl/Heap.pm
 /XPerl/Heapify.pm
 /XS/
 /XSLoader.pm

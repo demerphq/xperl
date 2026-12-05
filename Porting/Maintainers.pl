@@ -149,6 +149,12 @@ our %Modules = (
         'UPSTREAM'   => 'xperl/main',
     },
 
+    'XPerl::Heap' => {
+        'FILES'      => q[ext/XPerl-Heap/],
+        'MAINTAINER' => 'XPERL',
+        'UPSTREAM'   => 'xperl/main',
+    },
+
     'XPerl::Heapify' => {
         'FILES'      => q[ext/XPerl-Heapify/],
         'MAINTAINER' => 'XPERL',

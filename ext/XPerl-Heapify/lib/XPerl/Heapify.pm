@@ -194,6 +194,11 @@ the start of the array.
 Perl 5 users can get similar functionality from Algorithm::Heapify::XS
 and Array::Heap on CPAN.
 
+=head1 SEE ALSO
+
+L<XPerl::Heap>, a priority queue of keyed values with handles for
+removing or rekeying entries.
+
 =head1 AUTHOR
 
 Yves Orton

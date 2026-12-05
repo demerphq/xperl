@@ -658,6 +658,15 @@ release manager will have to investigate the situation carefully.)
 
 =item *
 
+L<XPerl::Heap> is a priority queue of keyed values. C<insert> returns a
+handle that can later remove the entry or change its key in O(log n). Keys
+are numbers, strings or anything a comparison sub can order, and equal keys
+come out in insertion order. Numeric keys are stored as native floating
+point numbers, so comparing them runs no Perl code. Heaps and their handles
+are cloned into new threads.
+
+=item *
+
 L<XPerl::Heapify> provides the C<max_heapify>, C<min_heap_shift>,
 C<maxstr_heap_push> and related functions that keep a Perl array in heap
 order. It is Algorithm::Heapify::XS from CPAN, renamed and taken into core,
