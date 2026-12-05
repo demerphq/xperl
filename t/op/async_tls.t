@@ -793,4 +793,64 @@ SKIP: {
     XPerl::Async::IO->close_now($_) for ($local, $peer);
 }
 
+# Code that runs while the SSL object is borrowed, such as a signal
+# handler, can call back into the same connection. Each operation must
+# fail with a typed error, queue behind the active one, or close the
+# connection cleanly. None may enter OpenSSL on the borrowed object.
+{
+    my %expect = (
+        read => 'Another TLS reader operation is active',
+        shutdown => 'A TLS I/O operation is active',
+    );
+    for my $case (qw(read write shutdown close)) {
+        my ($a, $b) = pair();
+        my ($client, $server) = @{run(connect_pair($a, $b))};
+        my $original = \&Net::SSLeay::read;
+        my ($inner, $entered);
+        local $SIG{USR1} = sub { $client->close };
+        my ($got, $error);
+        {
+            no warnings 'redefine';
+            local *Net::SSLeay::read = sub {
+                unless ($entered++) {
+                    if ($case eq 'read') { $inner = $client->read(1, 1) }
+                    elsif ($case eq 'write') { $inner = $client->write('y', 1) }
+                    elsif ($case eq 'shutdown') { $inner = $client->shutdown(1) }
+                    else {
+                        # Deliver the signal while still inside the borrowed call.
+                        kill 'USR1', $$;
+                        my $spin = 0;
+                        $spin++ for 1 .. 1000;
+                    }
+                }
+                return $original->(@_);
+            };
+            my $outer = async sub () {
+                my $peer = $server->write('hello', 1);
+                my $bytes = await $client->read(5, 1);
+                await $peer;
+                return $bytes;
+            };
+            $error = failure($outer->()) // '';
+            $got = $error ? undef : 'hello';
+        }
+        if ($case eq 'close') {
+            like($error, qr/TLS connection closed/, 'closing from a signal handler fails the borrowed read');
+            ok(!defined fileno($a), 'and closes the transport after the borrow ends');
+        }
+        else {
+            is($got, 'hello', "a reentrant $case leaves the borrowed read intact");
+            my $inner_error = failure($inner);
+            if ($case eq 'write') {
+                ok(!$inner_error, 'the reentrant write runs as its own task afterwards');
+            }
+            else {
+                like($inner_error, qr/\Q$expect{$case}\E/, "the reentrant $case is refused");
+            }
+        }
+        eval { $client->close };
+        eval { $server->close };
+    }
+}
+
 done_testing();
