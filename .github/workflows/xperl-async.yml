@@ -143,8 +143,8 @@ jobs:
           .\perl.exe -Ilib -e "my @names = map { /^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+(\S+)/ ? $1 : () } <>; print qq{$_\n} for @names; die qq{Unexpected native exports\n} unless qq{@names} eq 'boot_XPerl__Async__IO__UV'" uv-exports.txt
       - name: Async and generator regressions
         shell: cmd
-        timeout-minutes: 30
-        run: .\perl.exe -Ilib t\harness "op/async*.t" "op/generator*.t" "../ext/XPerl-Async-IO-UV/t/*.t" "../ext/XPerl-Async-IO-Worker/t/*.t"
+        timeout-minutes: 20
+        run: .\perl.exe -Ilib t\harness -v "op/async*.t" "op/generator*.t" "../ext/XPerl-Async-IO-UV/t/*.t" "../ext/XPerl-Async-IO-Worker/t/*.t"
 
   # MinGW builds keep the unavailable stub until that toolchain is validated.
   windows-mingw-fallback:
