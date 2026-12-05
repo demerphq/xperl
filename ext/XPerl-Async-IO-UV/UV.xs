@@ -1,4 +1,15 @@
+#ifdef WIN32
+/* Include libuv's Windows headers before Perl's. Perl's Win32 headers
+ * rename socket and descriptor functions, and libuv needs the system
+ * declarations. Both use the lean Windows headers. */
+#  define WIN32_LEAN_AND_MEAN
+#  include <uv.h>
+#endif
 #define PERL_NO_GET_CONTEXT
+/* Native records outlive their interpreter and are freed from owner-thread
+ * cleanup. Keep the C runtime's allocator and descriptor functions instead
+ * of XSUB.h's per-interpreter replacements on PERL_IMPLICIT_SYS builds. */
+#define NO_XSLOCKS
 #include "EXTERN.h"
 #include "perl.h"
 #include "XSUB.h"
@@ -6,23 +17,179 @@
 #ifdef USE_PERLIO
 #  include "perliol.h"
 #endif
-#include <uv.h>
-#include <fcntl.h>
-#include <unistd.h>
-#include <sys/stat.h>
-#include <sys/socket.h>
-#include <pthread.h>
-#include <poll.h>
 #include <limits.h>
 #include <errno.h>
 #include <signal.h>
+#ifdef WIN32
+#  include <io.h>
+/* These calls take Winsock handles here, not Perl's descriptors. */
+#  undef getsockopt
+#  undef getpeername
+#  undef closesocket
+#else
+#  include <uv.h>
+#  include <fcntl.h>
+#  include <unistd.h>
+#  include <sys/stat.h>
+#  include <sys/socket.h>
+#  include <pthread.h>
+#  include <poll.h>
+#endif
+
+/* Thread and process primitives. Unix uses POSIX threads with a key
+ * destructor for owner-thread cleanup. Windows uses slim locks, condition
+ * variables and a fiber-local slot, whose callback runs when the thread
+ * exits. Windows has no fork, so its process ID never changes. */
+#ifdef WIN32
+typedef DWORD proof_pid_t;
+typedef SRWLOCK proof_mutex_t;
+typedef CONDITION_VARIABLE proof_cond_t;
+typedef INIT_ONCE proof_once_t;
+typedef DWORD proof_key_t;
+#  define PROOF_MUTEX_INITIALIZER SRWLOCK_INIT
+#  define PROOF_COND_INITIALIZER CONDITION_VARIABLE_INIT
+#  define PROOF_ONCE_INIT INIT_ONCE_STATIC_INIT
+
+static int
+proof_mutex_init(proof_mutex_t *mutex)
+{
+    InitializeSRWLock(mutex);
+    return 0;
+}
+
+static void
+proof_mutex_destroy(proof_mutex_t *mutex)
+{
+    PERL_UNUSED_ARG(mutex);
+}
+
+static int
+proof_mutex_lock(proof_mutex_t *mutex)
+{
+    AcquireSRWLockExclusive(mutex);
+    return 0;
+}
+
+static int
+proof_mutex_unlock(proof_mutex_t *mutex)
+{
+    ReleaseSRWLockExclusive(mutex);
+    return 0;
+}
+
+static void
+proof_cond_wait(proof_cond_t *condition, proof_mutex_t *mutex)
+{
+    if (!SleepConditionVariableSRW(condition, mutex, INFINITE, 0)) abort();
+}
+
+static void
+proof_cond_broadcast(proof_cond_t *condition)
+{
+    WakeAllConditionVariable(condition);
+}
+
+typedef struct { void (*function)(void); } proof_once_call;
+
+static BOOL CALLBACK
+proof_once_trampoline(PINIT_ONCE once, PVOID parameter, PVOID *context)
+{
+    PERL_UNUSED_ARG(once);
+    PERL_UNUSED_ARG(context);
+    ((proof_once_call *)parameter)->function();
+    return TRUE;
+}
+
+static int
+proof_once(proof_once_t *once, void (*function)(void))
+{
+    proof_once_call call;
+    call.function = function;
+    return InitOnceExecuteOnce(once, proof_once_trampoline, &call, NULL)
+        ? 0 : (int)GetLastError();
+}
+
+static void proof_thread_exit(void *pointer);
+
+/* Windows calls fiber-local callbacks during process exit too, after
+ * other threads have been terminated. Leave the native records to the
+ * operating system then. Pinning the DLL keeps the callback loaded for
+ * ordinary thread exits after its interpreters have gone. */
+typedef BOOLEAN (NTAPI *proof_shutdown_query)(void);
+
+static VOID NTAPI
+proof_fls_exit(PVOID pointer)
+{
+    static proof_shutdown_query query;
+    static int resolved;
+    if (!resolved) {
+        HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        if (ntdll)
+            query = (proof_shutdown_query)(void *)GetProcAddress(ntdll,
+                "RtlDllShutdownInProgress");
+        resolved = 1;
+    }
+    if (!pointer || (query && query())) return;
+    proof_thread_exit(pointer);
+}
+
+static int
+proof_key_create(proof_key_t *key)
+{
+    *key = FlsAlloc(proof_fls_exit);
+    return *key == FLS_OUT_OF_INDEXES ? (int)GetLastError() : 0;
+}
+
+#  define proof_getspecific(key) FlsGetValue(key)
+
+static int
+proof_setspecific(proof_key_t key, void *value)
+{
+    return FlsSetValue(key, value) ? 0 : ENOMEM;
+}
+
+static proof_pid_t
+proof_getpid(void)
+{
+    return GetCurrentProcessId();
+}
+
+static void
+proof_pid_init(void)
+{
+}
+#else
+typedef pid_t proof_pid_t;
+typedef pthread_mutex_t proof_mutex_t;
+typedef pthread_cond_t proof_cond_t;
+typedef pthread_once_t proof_once_t;
+typedef pthread_key_t proof_key_t;
+#  define PROOF_MUTEX_INITIALIZER PTHREAD_MUTEX_INITIALIZER
+#  define PROOF_COND_INITIALIZER PTHREAD_COND_INITIALIZER
+#  define PROOF_ONCE_INIT PTHREAD_ONCE_INIT
+#  define proof_mutex_init(mutex) pthread_mutex_init(mutex, NULL)
+#  define proof_mutex_destroy(mutex) pthread_mutex_destroy(mutex)
+#  define proof_mutex_lock(mutex) pthread_mutex_lock(mutex)
+#  define proof_mutex_unlock(mutex) pthread_mutex_unlock(mutex)
+#  define proof_cond_wait(condition, mutex) pthread_cond_wait(condition, mutex)
+#  define proof_cond_broadcast(condition) pthread_cond_broadcast(condition)
+#  define proof_once(once, function) pthread_once(once, function)
+#  define proof_getspecific(key) pthread_getspecific(key)
+#  define proof_setspecific(key, value) pthread_setspecific(key, value)
+
+static void proof_thread_exit(void *pointer);
+
+static int
+proof_key_create(proof_key_t *key)
+{
+    return pthread_key_create(key, proof_thread_exit);
+}
 
 /* glibc no longer caches getpid, and the fork checks below run on every
  * call. Keep the process ID here and refresh it in the child of a fork.
  * If the fork handler cannot be installed, ask the kernel each time. */
 static volatile pid_t proof_cached_pid;
 static bool proof_pid_cached;
-static pthread_once_t proof_pid_once = PTHREAD_ONCE_INIT;
 
 static void
 proof_pid_refresh(void)
@@ -42,6 +209,69 @@ proof_getpid(void)
 {
     return proof_pid_cached ? proof_cached_pid : getpid();
 }
+#endif
+static proof_once_t proof_pid_once = PROOF_ONCE_INIT;
+
+/* Descriptor identity. Unix compares device and inode numbers. Windows
+ * sockets and pipes have neither, so Windows keys its indexes by the
+ * caller's handle value and confirms a match by asking the kernel whether
+ * two handles name the same object. Values alone are not enough because
+ * a closed handle's value can be reused while our duplicate keeps the old
+ * object alive. */
+#ifdef WIN32
+typedef UV proof_dev_t;
+typedef UV proof_ino_t;
+
+typedef BOOL (WINAPI *proof_compare_handles)(HANDLE, HANDLE);
+
+static bool
+proof_same_object(HANDLE first, HANDLE second)
+{
+    static proof_compare_handles compare;
+    static int resolved;
+    if (first == second) return TRUE;
+    if (!resolved) {
+        HMODULE kernel = GetModuleHandleW(L"kernelbase.dll");
+        if (kernel)
+            compare = (proof_compare_handles)(void *)GetProcAddress(kernel,
+                "CompareObjectHandles");
+        resolved = 1;
+    }
+    return compare && compare(first, second);
+}
+
+/* Perl creates Winsock sockets as IFS handles, which are ordinary kernel
+ * handles, so DuplicateHandle can copy them as it copies pipe handles.
+ * Classify a handle as 1 for a socket, 2 for another pipe, or 0. */
+static int
+proof_handle_kind(HANDLE handle, int *socket_type)
+{
+    int length = sizeof(*socket_type);
+    if (GetFileType(handle) != FILE_TYPE_PIPE) return 0;
+    if (!getsockopt((SOCKET)handle, SOL_SOCKET, SO_TYPE, (char *)socket_type, &length))
+        return 1;
+    return 2;
+}
+
+static int
+proof_duplicate_handle(HANDLE original, HANDLE *copy)
+{
+    HANDLE process = GetCurrentProcess();
+    if (DuplicateHandle(process, original, process, copy, 0, FALSE, DUPLICATE_SAME_ACCESS))
+        return 0;
+    return uv_translate_sys_error((int)GetLastError());
+}
+
+static void
+proof_close_handle(HANDLE handle, int socket)
+{
+    if (socket) closesocket((SOCKET)handle);
+    else CloseHandle(handle);
+}
+#else
+typedef dev_t proof_dev_t;
+typedef ino_t proof_ino_t;
+#endif
 
 /* Readiness watches serve caller-owned handles without consuming bytes.
  * The separate completion-based stream experiment owns its descriptors
@@ -95,9 +325,13 @@ struct proof_watch {
     proof_group initial, *pending[PROOF_MASKS];
     size_t interest_count;
     uint64_t order;
-    dev_t device;
-    ino_t inode;
+    proof_dev_t device;
+    proof_ino_t inode;
     int fd, socket, closing, armed;
+#ifdef WIN32
+    /* The duplicate socket. fd is 0 while it is open and -1 after. */
+    HANDLE os_socket;
+#endif
 };
 
 struct proof_request {
@@ -119,9 +353,12 @@ struct proof_stream {
     uv_stream_t *io;
     UV id;
     int closing, closed, end;
-    dev_t device;
-    ino_t inode;
+    proof_dev_t device;
+    proof_ino_t inode;
     int mode, socket, write_closed, shutdown_status;
+#ifdef WIN32
+    HANDLE os_handle;       /* libuv's handle, for duplicate checks */
+#endif
     size_t used;
     char bytes[PROOF_BUFFER];
     proof_request *reader, *writer, *queued_writer, *shutdown;
@@ -134,7 +371,7 @@ struct proof_service {
     uv_loop_t loop;
     uv_timer_t timer;
     unsigned int references;
-    pid_t pid;
+    proof_pid_t pid;
     proof_stream *streams;
     proof_request *requests;
     proof_watch *watches;
@@ -160,9 +397,9 @@ struct proof_service {
  * Its lock protects service membership and both reference counts. */
 struct proof_owner {
     proof_service *services;
-    pthread_mutex_t lock;
+    proof_mutex_t lock;
     unsigned int references;
-    pid_t pid;
+    proof_pid_t pid;
 };
 
 #define MY_CXT_KEY "XPerl::Async::IO::UV::_context" XS_VERSION
@@ -175,24 +412,24 @@ typedef struct {
 START_MY_CXT
 
 static int proof_quiesce(proof_service *service);
-static pthread_key_t proof_thread_key;
-static pthread_once_t proof_thread_once = PTHREAD_ONCE_INIT;
+static proof_key_t proof_thread_key;
+static proof_once_t proof_thread_once = PROOF_ONCE_INIT;
 static int proof_thread_error;
-static pthread_mutex_t proof_exit_lock = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t proof_exit_condition = PTHREAD_COND_INITIALIZER;
+static proof_mutex_t proof_exit_lock = PROOF_MUTEX_INITIALIZER;
+static proof_cond_t proof_exit_condition = PROOF_COND_INITIALIZER;
 static int proof_exit_entered, proof_exit_released, proof_exit_finished;
 
 static void
 proof_release_owner(proof_owner *owner)
 {
     unsigned int remaining;
-    if (pthread_mutex_lock(&owner->lock)) abort();
+    if (proof_mutex_lock(&owner->lock)) abort();
     assert(owner->references);
     remaining = --owner->references;
-    if (pthread_mutex_unlock(&owner->lock)) abort();
+    if (proof_mutex_unlock(&owner->lock)) abort();
     if (!remaining) {
         assert(!owner->services);
-        pthread_mutex_destroy(&owner->lock);
+        proof_mutex_destroy(&owner->lock);
         free(owner);
     }
 }
@@ -202,10 +439,10 @@ proof_release_reference(proof_service *service)
 {
     proof_owner *owner = service->owner;
     unsigned int remaining;
-    if (pthread_mutex_lock(&owner->lock)) abort();
+    if (proof_mutex_lock(&owner->lock)) abort();
     assert(service->references);
     remaining = --service->references;
-    if (pthread_mutex_unlock(&owner->lock)) abort();
+    if (proof_mutex_unlock(&owner->lock)) abort();
     if (!remaining) {
         assert(service->native_closed);
         free(service);
@@ -220,7 +457,7 @@ proof_release_reference(proof_service *service)
 static proof_service *
 proof_take_service(proof_owner *owner, proof_service *service)
 {
-    if (pthread_mutex_lock(&owner->lock)) abort();
+    if (proof_mutex_lock(&owner->lock)) abort();
     if (!service) service = owner->services;
     if (service && service->tls_previous) {
         assert(service->owner == owner);
@@ -231,7 +468,7 @@ proof_take_service(proof_owner *owner, proof_service *service)
         service->tls_previous = NULL;
     }
     else service = NULL;
-    if (pthread_mutex_unlock(&owner->lock)) abort();
+    if (proof_mutex_unlock(&owner->lock)) abort();
     return service;
 }
 
@@ -248,20 +485,20 @@ proof_thread_exit(void *pointer)
     if (owner->pid != proof_getpid()) return;
     while ((service = proof_take_service(owner, NULL))) {
         if (service->pause_exit) {
-            pthread_mutex_lock(&proof_exit_lock);
+            proof_mutex_lock(&proof_exit_lock);
             proof_exit_entered = 1;
             while (!proof_exit_released)
-                pthread_cond_wait(&proof_exit_condition, &proof_exit_lock);
-            pthread_mutex_unlock(&proof_exit_lock);
+                proof_cond_wait(&proof_exit_condition, &proof_exit_lock);
+            proof_mutex_unlock(&proof_exit_lock);
         }
         if (proof_quiesce(service)) abort();
         {
             int paused = service->pause_exit;
             proof_release_reference(service);
             if (paused) {
-                pthread_mutex_lock(&proof_exit_lock);
+                proof_mutex_lock(&proof_exit_lock);
                 proof_exit_finished = 1;
-                pthread_mutex_unlock(&proof_exit_lock);
+                proof_mutex_unlock(&proof_exit_lock);
             }
         }
     }
@@ -271,13 +508,13 @@ proof_thread_exit(void *pointer)
 static void
 proof_thread_key_init(void)
 {
-    proof_thread_error = pthread_key_create(&proof_thread_key, proof_thread_exit);
+    proof_thread_error = proof_key_create(&proof_thread_key);
 }
 
 static int
 proof_thread_contains(proof_service *service)
 {
-    proof_owner *owner = (proof_owner *)pthread_getspecific(proof_thread_key);
+    proof_owner *owner = (proof_owner *)proof_getspecific(proof_thread_key);
     return owner && owner->pid == proof_getpid() && service->owner == owner;
 }
 
@@ -372,22 +609,22 @@ proof_limit_error(pTHX_ const char *operation, const char *resource,
 static proof_owner *
 proof_get_owner(pTHX)
 {
-    proof_owner *owner = (proof_owner *)pthread_getspecific(proof_thread_key);
+    proof_owner *owner = (proof_owner *)proof_getspecific(proof_thread_key);
     int error;
     /* Never lock the parent's inherited owner record after fork. */
     if (owner && owner->pid == proof_getpid()) return owner;
     owner = (proof_owner *)calloc(1, sizeof(*owner));
     if (!owner) proof_system_error(aTHX_ "libuv owner allocation", ENOMEM);
-    error = pthread_mutex_init(&owner->lock, NULL);
+    error = proof_mutex_init(&owner->lock);
     if (error) {
         free(owner);
         proof_system_error(aTHX_ "libuv owner initialization", error);
     }
     owner->references = 1;
     owner->pid = proof_getpid();
-    error = pthread_setspecific(proof_thread_key, owner);
+    error = proof_setspecific(proof_thread_key, owner);
     if (error) {
-        pthread_mutex_destroy(&owner->lock);
+        proof_mutex_destroy(&owner->lock);
         free(owner);
         proof_system_error(aTHX_ "libuv owner registration", error);
     }
@@ -422,7 +659,7 @@ proof_get(pTHX)
         if (service->closing) PERL_THROW_ERROR_ASYNC_LIBUV_SERVICE_CLOSING();
         return service;
     }
-    error = pthread_once(&proof_thread_once, proof_thread_key_init);
+    error = proof_once(&proof_thread_once, proof_thread_key_init);
     if (error || proof_thread_error)
         proof_system_error(aTHX_ "libuv owner cleanup initialization",
                            error ? error : proof_thread_error);
@@ -443,14 +680,14 @@ proof_get(pTHX)
     service->references = 2;
     service->pid = proof_getpid();
     service->owner = owner;
-    if (pthread_mutex_lock(&owner->lock)) abort();
+    if (proof_mutex_lock(&owner->lock)) abort();
     ++owner->references;
     service->tls_next = owner->services;
     service->tls_previous = &owner->services;
     if (service->tls_next)
         service->tls_next->tls_previous = &service->tls_next;
     owner->services = service;
-    if (pthread_mutex_unlock(&owner->lock)) abort();
+    if (proof_mutex_unlock(&owner->lock)) abort();
     MY_CXT.service = service;
     return service;
 }
@@ -792,7 +1029,7 @@ proof_mix(uint64_t value)
 }
 
 static size_t
-proof_socket_bucket(proof_service *service, dev_t device, ino_t inode)
+proof_socket_bucket(proof_service *service, proof_dev_t device, proof_ino_t inode)
 {
     return (size_t)proof_mix((uint64_t)inode ^ proof_mix((uint64_t)device))
         & (service->index_size - 1);
@@ -982,6 +1219,12 @@ proof_watch_closed(uv_handle_t *handle)
     proof_service *service = watch->service;
     *watch->previous = watch->next;
     if (watch->next) watch->next->previous = watch->previous;
+#ifdef WIN32
+    /* libuv cancels its pending Windows poll through this socket while
+     * closing, so the duplicate lives until the close callback. */
+    closesocket((SOCKET)watch->os_socket);
+    watch->fd = -1;
+#endif
     assert(watch->fd == -1 && !watch->interest_count);
     --service->watch_count;
     free(watch);
@@ -998,11 +1241,13 @@ proof_unwatch(proof_watch *watch)
         watch->hash_previous = NULL;
     }
     uv_close((uv_handle_t *)&watch->handle, proof_watch_closed);
+#ifndef WIN32
     /* On the bundled Linux backend, uv_close unregisters this poll fd
      * before returning. Close our duplicate now so the peer can observe
      * EOF before the close callback frees the watch. */
     close(watch->fd);
     watch->fd = -1;
+#endif
 }
 
 static void proof_watch_ready(uv_poll_t *, int, int);
@@ -1140,6 +1385,103 @@ proof_shutdown(pTHX_ void *unused)
     proof_release_reference(service);
 }
 
+#ifdef WIN32
+/* Adopt a Windows socket or pipe. Perl's descriptors wrap kernel handles,
+ * so the stream owns a duplicate handle. A socket goes to libuv directly.
+ * A pipe needs a C runtime descriptor, which then owns the duplicate.
+ * Libuv's Windows pipe handle uses named-pipe operations, so a Unix-domain
+ * socket cannot use it. Returns false only when optional capacity is full. */
+static bool
+proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
+                    int pipe_stream, int capacity_optional, int expected_fd)
+{
+    proof_stream *stream, *other;
+    HANDLE original = (HANDLE)_get_osfhandle(fd);
+    HANDLE duplicate;
+    int kind, socket_type = 0, file, error;
+    if (original == INVALID_HANDLE_VALUE || (expected_fd >= 0 && fd != expected_fd))
+        proof_io_error(aTHX_ "adopt", EBADF, PROOF_ERROR_SYSTEM, TRUE);
+    kind = proof_handle_kind(original, &socket_type);
+    if (pipe_stream) {
+        if (kind != 2) proof_failure(aTHX_ "adopt", "Pipe adoption requires a pipe");
+    }
+    else {
+        struct sockaddr_storage address;
+        int address_length = sizeof(address);
+        if (kind != 1)
+            proof_io_error(aTHX_ "adopt", UV_ENOTSOCK, PROOF_ERROR_LIBUV, TRUE);
+        if (socket_type != SOCK_STREAM)
+            proof_io_error(aTHX_ "adopt", UV_EPROTOTYPE, PROOF_ERROR_LIBUV, TRUE);
+        if (getpeername((SOCKET)original, (struct sockaddr *)&address, &address_length))
+            proof_io_error(aTHX_ "adopt", uv_translate_sys_error(WSAGetLastError()),
+                PROOF_ERROR_LIBUV, TRUE);
+        if (address.ss_family != AF_INET && address.ss_family != AF_INET6)
+            proof_io_error(aTHX_ "adopt", UV_EAFNOSUPPORT, PROOF_ERROR_LIBUV, TRUE);
+    }
+    /* A closing stream's handle may already be closed and its value reused. */
+    for (other = service->streams; other; other = other->next)
+        if (!other->closing && proof_same_object(other->os_handle, original))
+            proof_failure(aTHX_ "adopt", "The endpoint is already adopted");
+    if (service->stream_count >= PROOF_STREAMS) {
+        if (capacity_optional) return FALSE;
+        proof_limit_error(aTHX_ "adopt", "streams", PROOF_STREAMS, service->stream_count, 1);
+    }
+    stream = (proof_stream *)calloc(1, sizeof(*stream));
+    if (!stream) proof_io_error(aTHX_ "adopt", ENOMEM, PROOF_ERROR_SYSTEM, TRUE);
+    error = proof_duplicate_handle(original, &duplicate);
+    if (error) {
+        free(stream);
+        proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
+    }
+    stream->service = service;
+    stream->id = id;
+    stream->inode = (UV)(uintptr_t)original;
+    stream->socket = kind == 1;
+    if (pipe_stream) {
+        error = uv_pipe_init(&service->loop, &stream->handle.pipe, 0);
+        stream->io = (uv_stream_t *)&stream->handle.pipe;
+    }
+    else {
+        error = uv_tcp_init(&service->loop, &stream->handle.tcp);
+        stream->io = (uv_stream_t *)&stream->handle.tcp;
+    }
+    if (error) {
+        proof_close_handle(duplicate, stream->socket);
+        free(stream);
+        proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
+    }
+    stream->io->data = stream;
+    stream->next = service->streams;
+    service->streams = stream;
+    ++service->stream_count;
+    if (pipe_stream) {
+        file = _open_osfhandle((intptr_t)duplicate, _O_BINARY | _O_NOINHERIT);
+        if (file < 0) {
+            CloseHandle(duplicate);
+            proof_close_stream(stream);
+            proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
+        }
+        error = uv_pipe_open(&stream->handle.pipe, file);
+        /* libuv duplicates standard descriptors 0 to 2 instead of owning
+         * them, so close ours after a successful open. */
+        if (error || file <= 2) _close(file);
+    }
+    else {
+        error = uv_tcp_open(&stream->handle.tcp, (uv_os_sock_t)duplicate);
+        if (error) closesocket((SOCKET)duplicate);
+    }
+    if (error) {
+        proof_close_stream(stream);
+        proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
+    }
+    {
+        uv_os_fd_t owned;
+        stream->os_handle = uv_fileno((uv_handle_t *)stream->io, &owned) ? duplicate : owned;
+    }
+    return TRUE;
+}
+#endif
+
 MODULE = XPerl::Async::IO::UV PACKAGE = XPerl::Async::IO::UV
 PROTOTYPES: DISABLE
 
@@ -1232,7 +1574,9 @@ _available()
 bool
 _identity_supported()
   CODE:
-#ifdef PERL_PRESERVE_IVUV
+    /* Windows reports no device or inode for sockets, so a saved stat
+     * identity cannot distinguish them. */
+#if defined(PERL_PRESERVE_IVUV) && !defined(WIN32)
     RETVAL = sizeof(((struct stat *)0)->st_dev) <= sizeof(UV)
         && sizeof(((struct stat *)0)->st_ino) <= sizeof(UV);
 #else
@@ -1247,7 +1591,18 @@ _libuv_version()
   OUTPUT: RETVAL
 
 BOOT:
-    pthread_once(&proof_pid_once, proof_pid_init);
+    proof_once(&proof_pid_once, proof_pid_init);
+#ifdef WIN32
+    {
+        /* As with -z nodelete on Linux, owner-thread cleanup can run after
+         * the interpreter that loaded us has gone, so keep the DLL loaded. */
+        HMODULE module;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
+                | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCWSTR)(void *)&proof_fls_exit, &module))
+            proof_io_error(aTHX_ "libuv module pinning",
+                uv_translate_sys_error((int)GetLastError()), PROOF_ERROR_LIBUV, FALSE);
+    }
+#endif
     if (UV_VERSION_HEX != 0x013500 || uv_version() != UV_VERSION_HEX)
         PERL_THROW_ERROR_ASYNC_LIBUV_VERSION();
     MY_CXT_INIT;
@@ -1293,6 +1648,7 @@ _adopt(id, fd, pipe_stream = 0, handle = &PL_sv_undef, capacity_optional = 0, ex
     UV expected_inode
   CODE:
     proof_service *service;
+#ifndef WIN32
     proof_stream *stream;
     proof_stream *other;
     struct stat info;
@@ -1302,6 +1658,7 @@ _adopt(id, fd, pipe_stream = 0, handle = &PL_sv_undef, capacity_optional = 0, ex
     socklen_t type_length = sizeof(socket_type);
     int mode;
     int duplicate, error;
+#endif
     /* Resolve the live handle before looking up the native service. Perl
      * callbacks can close the handle, reuse its descriptor or reset the
      * service. Retain the IO while asking its layer for the descriptor. */
@@ -1318,6 +1675,12 @@ _adopt(id, fd, pipe_stream = 0, handle = &PL_sv_undef, capacity_optional = 0, ex
             proof_io_error(aTHX_ "adopt", EBADF, PROOF_ERROR_SYSTEM, TRUE);
     }
     service = proof_get(aTHX);
+#ifdef WIN32
+    PERL_UNUSED_VAR(expected_device);
+    PERL_UNUSED_VAR(expected_inode);
+    RETVAL = proof_adopt_windows(aTHX_ service, id, fd, pipe_stream,
+        capacity_optional, expected_fd);
+#else
     if (fstat(fd, &info) < 0 || (mode = fcntl(fd, F_GETFL)) < 0)
         proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
     /* A layer can briefly return another socket, then report the original
@@ -1392,6 +1755,7 @@ _adopt(id, fd, pipe_stream = 0, handle = &PL_sv_undef, capacity_optional = 0, ex
         proof_io_error(aTHX_ "adopt", error, PROOF_ERROR_LIBUV, TRUE);
     }
     RETVAL = TRUE;
+#endif
   OUTPUT: RETVAL
 
 void
@@ -1575,8 +1939,53 @@ _watch(id, fd, interest)
     proof_watch *watch = NULL;
     proof_interest *subscription;
     proof_group *group;
-    struct stat identity;
     int error, events = 0;
+#ifdef WIN32
+    /* libuv polls only sockets on Windows. Pipes have no readiness
+     * notification there. Index by the caller's socket value, and share a
+     * watch only when the kernel confirms the same socket. */
+    HANDLE original = (HANDLE)_get_osfhandle(fd);
+    int socket_type;
+    if (original == INVALID_HANDLE_VALUE)
+        proof_system_error(aTHX_ "libuv watch identification", EBADF);
+    if (proof_handle_kind(original, &socket_type) != 1)
+        proof_io_error(aTHX_ "libuv watch identification", UV_ENOTSOCK,
+            PROOF_ERROR_LIBUV, FALSE);
+    if (proof_find_interest(service, id)) PERL_THROW_ERROR_ASYNC_LIBUV_ID_DUPLICATE();
+    if (!proof_reserve_indexes(service))
+        proof_system_error(aTHX_ "libuv watch index allocation", ENOMEM);
+    for (watch = service->socket_index[proof_socket_bucket(service, 0, (UV)(uintptr_t)original)];
+         watch; watch = watch->hash_next)
+        if (watch->inode == (UV)(uintptr_t)original
+            && proof_same_object(watch->os_socket, original)) break;
+    subscription = (proof_interest *)calloc(1, sizeof(*subscription));
+    if (!subscription)
+        proof_system_error(aTHX_ "libuv subscription allocation", ENOMEM);
+    if (!watch) {
+        watch = (proof_watch *)calloc(1, sizeof(*watch));
+        if (!watch) {
+            free(subscription);
+            proof_system_error(aTHX_ "libuv watch allocation", ENOMEM);
+        }
+        error = proof_duplicate_handle(original, &watch->os_socket);
+        if (error) {
+            free(subscription);
+            free(watch);
+            proof_io_error(aTHX_ "libuv watch duplication", error, PROOF_ERROR_LIBUV, FALSE);
+        }
+        watch->service = service;
+        watch->socket = 1;
+        watch->inode = (UV)(uintptr_t)original;
+        error = uv_poll_init_socket(&service->loop, &watch->handle,
+            (uv_os_sock_t)watch->os_socket);
+        if (error) {
+            closesocket((SOCKET)watch->os_socket);
+            free(subscription);
+            free(watch);
+            proof_io_error(aTHX_ "libuv poll initialization", error, PROOF_ERROR_LIBUV, FALSE);
+        }
+#else
+    struct stat identity;
     if (fstat(fd, &identity))
         proof_system_error(aTHX_ "libuv watch identification", errno);
     if (proof_find_interest(service, id)) PERL_THROW_ERROR_ASYNC_LIBUV_ID_DUPLICATE();
@@ -1617,6 +2026,7 @@ _watch(id, fd, interest)
             free(watch);
             proof_system_error(aTHX_ "libuv poll initialization", -error);
         }
+#endif
         watch->handle.data = watch;
         watch->next = service->watches;
         watch->previous = &service->watches;
@@ -1761,6 +2171,59 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
     NV until
     int idle
   CODE:
+#ifdef WIN32
+    /* Windows libuv has no notification descriptor to wait on, so the
+     * wait runs the loop once with a timer bounding its timeout. Callbacks
+     * only record native results, and Windows has no SIGPIPE to guard.
+     * Perl's emulated signals are dispatched after the wait returns. */
+    proof_service *service = idle ? NULL : proof_get(aTHX);
+    int milliseconds, native_timeout, changed = 0;
+    SV *scheduler;
+    if (!(seconds == -1 || (seconds >= 0 && seconds <= NV_MAX)))
+        PERL_THROW_ERROR_ASYNC_LIBUV_WAIT_INVALID();
+    if (until >= 0) {
+        NV remaining, now;
+        dSP;
+        int count;
+        ENTER;
+        SAVETMPS;
+        PUSHMARK(SP);
+        PUTBACK;
+        count = call_pv("XPerl::Task::_now", G_SCALAR);
+        SPAGAIN;
+        now = count == 1 ? POPn : until;
+        PUTBACK;
+        FREETMPS;
+        LEAVE;
+        remaining = until - now;
+        if (remaining < 0) remaining = 0;
+        if (seconds < 0 || remaining < seconds) seconds = remaining;
+    }
+    milliseconds = seconds == -1 ? -1
+        : seconds >= INT_MAX / 1000.0 ? INT_MAX
+        : (int)(seconds * 1000 + 0.999999);
+    native_timeout = idle ? -1 : uv_backend_timeout(&service->loop);
+    if (native_timeout >= 0 && (milliseconds < 0 || native_timeout < milliseconds))
+        milliseconds = native_timeout;
+    scheduler = get_sv("XPerl::Task::SCHEDULER", 0);
+    if (scheduler && SvROK(scheduler) && SvTYPE(SvRV(scheduler)) == SVt_PVHV) {
+        const struct xperl_sched_data * const data
+            = Perl_task_scheduler_data(aTHX_ MUTABLE_HV(SvRV(scheduler)));
+        SV * const current = data ? SD_GET(data, epoch) : NULL;
+        changed = !current || !SvIOK(current) || SvUV(current) != epoch;
+    }
+    changed |= PL_sig_pending != 0;
+    RETVAL = 0;
+    if (!changed && idle) {
+        if (milliseconds) Sleep(milliseconds < 0 ? INFINITE : (DWORD)milliseconds);
+    }
+    else if (!changed && milliseconds) {
+        if (milliseconds > 0)
+            uv_timer_start(&service->timer, proof_timer, (uint64_t)milliseconds, 0);
+        uv_run(&service->loop, UV_RUN_ONCE);
+        uv_timer_stop(&service->timer);
+    }
+#else
     proof_service *service = idle ? NULL : proof_get(aTHX);
     struct pollfd descriptor;
     struct timespec duration, *timeout;
@@ -1822,6 +2285,7 @@ _wait_events(seconds, epoch = 0, until = -1, idle = 0)
         mask_error = pthread_sigmask(SIG_SETMASK, &previous, NULL);
         if (mask_error) RETVAL = -mask_error;
     }
+#endif
   OUTPUT: RETVAL
 
 int
@@ -2020,6 +2484,16 @@ _process_count()
   OUTPUT: RETVAL
 
 bool
+_process_available()
+  CODE:
+#ifdef PROOF_PROCESS_UNAVAILABLE
+    RETVAL = FALSE;
+#else
+    RETVAL = TRUE;
+#endif
+  OUTPUT: RETVAL
+
+bool
 _process_isolated()
   CODE:
 #ifdef PROOF_PROCESS_PIDFD
@@ -2033,26 +2507,26 @@ void
 _test_pause_owner_exit()
   CODE:
     proof_service *service = proof_get(aTHX);
-    pthread_mutex_lock(&proof_exit_lock);
+    proof_mutex_lock(&proof_exit_lock);
     proof_exit_entered = proof_exit_released = proof_exit_finished = 0;
     service->pause_exit = 1;
-    pthread_mutex_unlock(&proof_exit_lock);
+    proof_mutex_unlock(&proof_exit_lock);
 
 int
 _test_owner_exit_state()
   CODE:
-    pthread_mutex_lock(&proof_exit_lock);
+    proof_mutex_lock(&proof_exit_lock);
     RETVAL = proof_exit_finished ? 2 : proof_exit_entered;
-    pthread_mutex_unlock(&proof_exit_lock);
+    proof_mutex_unlock(&proof_exit_lock);
   OUTPUT: RETVAL
 
 void
 _test_release_owner_exit()
   CODE:
-    pthread_mutex_lock(&proof_exit_lock);
+    proof_mutex_lock(&proof_exit_lock);
     proof_exit_released = 1;
-    pthread_cond_broadcast(&proof_exit_condition);
-    pthread_mutex_unlock(&proof_exit_lock);
+    proof_cond_broadcast(&proof_exit_condition);
+    proof_mutex_unlock(&proof_exit_lock);
 
 MODULE = XPerl::Async::IO::UV PACKAGE = XPerl::Task::Backend::Libuv::Stream
 

@@ -17,6 +17,63 @@
  * supervisor through PR_SET_PDEATHSIG, so killing the supervisor through
  * its pidfd stops both. Kernels or sandboxes without clone3() keep libuv's
  * fork-based uv_spawn(). */
+#ifdef WIN32
+/* The service reports process completion through a notification pipe,
+ * and Windows libuv cannot watch a pipe for readiness. Process capture
+ * is unavailable there. This record keeps the shared entry points. */
+#define PROOF_PROCESS_UNAVAILABLE 1
+
+struct proof_process {
+    proof_process *next;
+    UV id;
+    int notify[2], done[3], error, overflow, term_signal;
+    int64_t exit_status;
+    size_t length[3], used[3], requested;
+    char *bytes[3];
+};
+
+static proof_process *
+proof_process_find(proof_service *service, UV id)
+{
+    proof_process *process;
+    for (process = service->processes; process; process = process->next)
+        if (process->id == id) return process;
+    return NULL;
+}
+
+static int
+proof_process_terminal(proof_process *process)
+{
+    PERL_UNUSED_ARG(process);
+    return 0;
+}
+
+static void
+proof_process_release(proof_process *process)
+{
+    PERL_UNUSED_ARG(process);
+}
+
+static void
+proof_process_shutdown(proof_service *service)
+{
+    PERL_UNUSED_ARG(service);
+}
+
+static int
+proof_process_spawn(proof_service *service, UV id, char **arguments,
+                    const char *input, size_t input_length, size_t output_limit, size_t error_limit)
+{
+    PERL_UNUSED_ARG(service);
+    PERL_UNUSED_ARG(id);
+    PERL_UNUSED_ARG(arguments);
+    PERL_UNUSED_ARG(input);
+    PERL_UNUSED_ARG(input_length);
+    PERL_UNUSED_ARG(output_limit);
+    PERL_UNUSED_ARG(error_limit);
+    return UV_ENOSYS;
+}
+#else
 #include <sys/wait.h>
 #include <sys/syscall.h>
 #include <sys/prctl.h>
@@ -588,3 +645,4 @@ failed:
     proof_process_stop(process, error);
     return error;
 }
+#endif
