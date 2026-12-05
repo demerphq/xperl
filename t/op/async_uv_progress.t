@@ -61,7 +61,8 @@ sub through_eof ($reader) {
 
 # The unbuffered adapter is the oracle: its timeout count must match
 # the complete kernel-delivered prefix, rather than a single available read.
-for my $kind (qw(pipe tcp local)) {
+# That adapter needs a nonblocking pipe, which Perl cannot make on Windows.
+for my $kind ($^O eq 'MSWin32' ? qw(tcp local) : qw(pipe tcp local)) {
     my ($reader, $writer) = endpoints($kind);
     binmode($writer, ':raw:pop') or die $!;
     my $ok = eval { run(XPerl::Async::IO->write_all($writer, $payload, .002)); 1 };
@@ -82,7 +83,8 @@ local *XPerl::Task::_existing_backend = sub {
 
 for my $kind (qw(pipe tcp local)) {
     for my $mode (qw(pending pending_pump done zero)) {
-        next if $mode eq 'zero' && $kind ne 'pipe';
+        # Prefilling the pipe needs a nonblocking writer, which Windows lacks.
+        next if $mode eq 'zero' && ($kind ne 'pipe' || $^O eq 'MSWin32');
         for my $sample (1..($mode eq 'done' || $mode eq 'zero' ? 1 : $samples)) {
             my ($reader, $writer) = endpoints($kind);
             my $prefill = '';
@@ -179,6 +181,10 @@ for my $kind (qw(pipe tcp local)) {
     }
 }
 
+# The experiment drains a sibling without blocking. Windows pipes cannot be
+# read that way, so it uses TCP there.
+my $sibling_kind = $^O eq 'MSWin32' ? 'tcp' : 'pipe';
+
 # The controls disable preparation to reproduce the unsafe per-task pump.
 # The prepared variant withdraws both writes before any shared-loop work.
 for my $pump_mode (qw(deferred inline prepared)) {
@@ -186,10 +192,10 @@ for my $pump_mode (qw(deferred inline prepared)) {
     local *XPerl::Task::Backend::Libuv::prepare_expiry = $pump_mode eq 'prepared' ? $prepare : sub {};
     my (@readers, @writers, @streams, @tasks, @ids, @drained);
     for (0..1) {
-        my ($reader, $writer) = endpoints('pipe');
+        my ($reader, $writer) = endpoints($sibling_kind);
         push @readers, $reader;
         push @writers, $writer;
-        push @streams, XPerl::Task::Backend::Libuv::adopt_duplicate($writer, 1);
+        push @streams, XPerl::Task::Backend::Libuv::adopt_duplicate($writer, $sibling_kind eq 'pipe');
         push @drained, '';
     }
     my $now = 100;

@@ -68,7 +68,8 @@ for my $named (0, $^O eq 'MSWin32' ? () : 1) {
     XPerl::Async::IO::UV::_reset();
 }
 
-{
+SKIP: {
+    skip(q{Windows has no datagram socketpair}, 2) if $^O eq q{MSWin32};
     socketpair(my $handle, my $peer, AF_UNIX, SOCK_DGRAM, PF_UNSPEC) or die $!;
     my $ok = eval { XPerl::Task::Backend::Libuv::adopt_duplicate($handle); 1 };
     my $error = ${^ERROR_OBJ};

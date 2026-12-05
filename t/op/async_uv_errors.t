@@ -207,6 +207,8 @@ SKIP: {
 XPerl::Async::IO::UV::_reset();
 
 SKIP: {
+    # Windows POSIX has no _SC_OPEN_MAX to bound the exhaustion loop.
+    skip(q{requires POSIX _SC_OPEN_MAX}, 1) if $^O eq q{MSWin32};
     skip 'descriptor exhaustion requires a modest inherited limit', 1
         if POSIX::sysconf(POSIX::_SC_OPEN_MAX()) > 4096;
     my $description = 'failed stream duplication preserves the original handle and permits retry';
