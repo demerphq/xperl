@@ -4368,6 +4368,11 @@ S_generator_owner_release(pTHX_ PERL_GENERATOR *generator)
     for (i = 0; i <= PL_tmps_ix; i++)
         S_generator_owner_weaken_sv(aTHX_ generator, target, PL_tmps_stack[i], NULL);
 
+    /* The execution's $_ is still installed here. A task started inside
+     * "for (@owners)" inherits the loop's alias to an element, and once the
+     * loop and its array are gone that alias is all that holds the owner. */
+    S_generator_owner_weaken_sv(aTHX_ generator, target, GvSV(PL_defgv), NULL);
+
 
     /* A shared reference becomes private if the other code lets go of its
      * closure, and the frames may hold that closure too. Remember the
