@@ -20,6 +20,14 @@ use constant {
     _TURN_STEPS   => 16,
 };
 
+# OpenSSL opens these files after the options are saved, so a name must
+# not depend on the current directory. On Windows that also rules out
+# drive-relative names such as "C:x" and "\x".
+sub _absolute ($name) {
+    return $name =~ m{\A(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/])} if $^O eq 'MSWin32';
+    return substr($name, 0, 1) eq '/';
+}
+
 sub _options ($options, $server) {
     require XPerl::Async::IO::Worker;
     die XPerl::Async::IO::_error('TLS', 'Thread-local SIGPIPE protection is unavailable')
@@ -30,7 +38,7 @@ sub _options ($options, $server) {
         my $value = $options->{$name};
         if ($name =~ /\ASSL_(?:ca_file|ca_path|cert_file|key_file)\z/) {
             die XPerl::Async::IO::_error('TLS', "$name requires an absolute pathname without NUL bytes")
-                unless defined $value && !ref($value) && substr($value, 0, 1) eq '/' && index($value, "\0") < 0;
+                unless defined $value && !ref($value) && _absolute($value) && index($value, "\0") < 0;
             $copy{$name} = "$value";
         }
         elsif ($name eq 'SSL_alpn_protocols') {
@@ -1031,7 +1039,7 @@ operations provided by L<XPerl::Async::IO::DNS> and L<XPerl::Async::IO>.
 
 Options accept C<SSL_ca_file>, C<SSL_ca_path>, C<SSL_cert_file>,
 C<SSL_key_file> and C<SSL_alpn_protocols>. File options require absolute
-paths. The server may set C<SSL_verify_mode> to zero, the default, or three
+paths, which on Windows means a drive letter and root or a UNC path. The server may set C<SSL_verify_mode> to zero, the default, or three
 to require a verified client certificate. Clients cannot disable chain or
 hostname verification. Options are saved when the task is created.
 Loading certificates and configuring the SSL context happen synchronously
