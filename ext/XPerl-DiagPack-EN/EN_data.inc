@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 4a4cd5ba6db443c51a757e7806f5ad0a2e42cff7c79a1178be4528f4af0b709a */
+/* Language-scoped rendered data SHA-256: c53caed082da5b12a3d6e8f29736036fe2696bbf576da4d6c9f07595c22a4074 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1743,6 +1743,8 @@ static const char perl_diag_template_text_315c565d[] = "hash pattern may contain
 static const char perl_diag_template_text_c27b3ca9[] = "hash pattern requires key/value pairs";
 static const char perl_diag_template_text_a5e2f921[] = "hash slice";
 static const char perl_diag_template_text_06ecafbd[] = "hash slurp must be the final pattern element and cannot use an ellipsis";
+static const char perl_diag_template_text_7384a3a0[] = "Heap functions cannot operate on a tied array";
+static const char perl_diag_template_text_2d3048e9[] = "Heap index %1$s is negative";
 static const char perl_diag_template_text_27db522a[] = "Hexadecimal float: exponent overflow";
 static const char perl_diag_template_text_8908b785[] = "Hexadecimal float: exponent underflow";
 static const char perl_diag_template_text_2963f26b[] = "Hexadecimal float: internal error (entry)";
@@ -5491,6 +5493,8 @@ enum {
     perl_diag_template_start_en_2892,
     perl_diag_template_start_en_2893,
     perl_diag_template_start_en_2894,
+    perl_diag_template_start_en_2895,
+    perl_diag_template_start_en_2896,
     perl_diag_template_end_en,
 };
 
@@ -7504,6 +7508,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_task_record_number,                                                   UINT64_C(         0), perl_diag_template_text_5b7e0547,  0,   0 },
     { perl_diag_error_iterator_generator_cleanup_unsupported_number,                              UINT64_C(         0), perl_diag_template_text_a17cae1e,  0,   0 },
     { perl_diag_error_async_scheduler_record_number,                                              UINT64_C(         0), perl_diag_template_text_935bff3e,  0,   0 },
+    { perl_diag_error_heap_array_tied_number,                                                     UINT64_C(         0), perl_diag_template_text_7384a3a0,  0,   0 },
+    { perl_diag_error_heap_index_negative_number,                                                 UINT64_C(         0), perl_diag_template_text_2d3048e9,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9197,6 +9203,8 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2892, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2893, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2894, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2895, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2896, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18071,6 +18079,16 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2894 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2895 = {
+    2895, "ERROR_HEAP_ARRAY_TIED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2896 = {
+    2896, "ERROR_HEAP_INDEX_NEGATIVE",
+    perl_diagpack_param_schema_ids + 750, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18635,7 +18653,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
     &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
     &perl_diagpack_schema_2891, &perl_diagpack_schema_2892, &perl_diagpack_schema_2893,
-    &perl_diagpack_schema_2894,
+    &perl_diagpack_schema_2894, &perl_diagpack_schema_2895, &perl_diagpack_schema_2896,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

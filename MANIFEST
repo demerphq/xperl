@@ -6808,6 +6808,12 @@ ext/XPerl-DiagPack-ZH/Makefile.PL	MakeMaker driver for XPerl::DiagPack::ZH
 ext/XPerl-DiagPack-ZH/ZH.pm		Simplified Chinese diagnostic language pack
 ext/XPerl-DiagPack-ZH/ZH.xs		Simplified Chinese diagnostic language-pack XS interface
 ext/XPerl-DiagPack-ZH/ZH_data.inc	Simplified Chinese diagnostic language-pack catalog
+ext/XPerl-Heapify/Heapify.xs			XPerl::Heapify heap functions for arrays
+ext/XPerl-Heapify/lib/XPerl/Heapify.pm		XPerl::Heapify heap functions for arrays
+ext/XPerl-Heapify/t/max_heap.t			Test XPerl::Heapify max heaps
+ext/XPerl-Heapify/t/min_heap.t			Test XPerl::Heapify min heaps
+ext/XPerl-Heapify/t/overload_precision.t	Test XPerl::Heapify with overloaded large values
+ext/XPerl-Heapify/t/safety.t			Test XPerl::Heapify array guards and recovery
 ext/XS-APItest/APItest.pm			XS::APItest extension
 ext/XS-APItest/APItest.xs			XS::APItest extension
 ext/XS-APItest/APItest_autoload.xs		XS::APItest AUTOLOAD-related XS split

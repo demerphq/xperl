@@ -475,6 +475,7 @@ static const struct {
     { "XPerl::Diagnostic::Error::User::Opaque",                                    "XPerl::Diagnostic::Error::User",                                FALSE, 0                                                 },
     { "XPerl::Diagnostic::Error::Value",                                           "XPerl::Diagnostic::Error",                                      FALSE, 0                                                 },
     { "XPerl::Diagnostic::Error::Value::Hash",                                     "XPerl::Diagnostic::Error::Value",                               FALSE, 0                                                 },
+    { "XPerl::Diagnostic::Error::Value::Heap",                                     "XPerl::Diagnostic::Error::Value",                               FALSE, 0                                                 },
     { "XPerl::Diagnostic::Error::Value::JumpHash",                                 "XPerl::Diagnostic::Error::Value",                               FALSE, 0                                                 },
     { "XPerl::Diagnostic::Error::Value::Range",                                    "XPerl::Diagnostic::Error::Value",                               FALSE, 0                                                 },
     { "XPerl::Diagnostic::Error::Value::RestrictedHash",                           "XPerl::Diagnostic::Error::Value",                               FALSE, 0                                                 },
@@ -2568,6 +2569,8 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_FORMAT_REPORT_EMPTY_PICTURE",                                         1082,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Format::Report",                                  "XPerl::Diagnostic::Error::Format::Report",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_FORMAT_REPORT_HEADER_UNDEFINED",                                      2055,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,   38,   1,   38,  FALSE, FALSE, "XPerl::Diagnostic::Error::Format::Report",                                  "XPerl::Diagnostic::Error::Format::Report",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_FORMAT_REPORT_NONTERMINATING_REPEAT",                                 2426,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Format::Report",                                  "XPerl::Diagnostic::Error::Format::Report",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_HEAP_ARRAY_TIED",                                                     2895,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Value::Heap",                                     "XPerl::Diagnostic::Error::Value::Heap",                                     "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_HEAP_INDEX_NEGATIVE",                                                 2896,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  754,   1,  799,  FALSE, FALSE, "XPerl::Diagnostic::Error::Value::Heap",                                     "XPerl::Diagnostic::Error::Value::Heap",                                     "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ARRAY_EXTEND_INDEX_INVALID",                                 1604,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,  96,   1,   96,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Array",                                 "XPerl::Diagnostic::Error::Internal::Array",                                 "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ASSERTION_FAILED",                                           1760,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  421,   3,  429,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Assertion",                             "XPerl::Diagnostic::Error::Internal::Assertion",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_CALL_BINDING_CORE_ARGUMENT_CLASS_UNKNOWN",                   2003,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 287,   1,  291,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Call::Binding",                         "XPerl::Diagnostic::Error::Internal::Call::Binding",                         "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13027,6 +13030,16 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2894 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2895 = {
+    2895, "ERROR_HEAP_ARRAY_TIED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2896 = {
+    2896, "ERROR_HEAP_INDEX_NEGATIVE",
+    perl_diagpack_param_schema_ids + 754, 1
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -13880,6 +13893,8 @@ static const char perl_diag_template_text_315c565d[] = "hash pattern may contain
 static const char perl_diag_template_text_c27b3ca9[] = "hash pattern requires key/value pairs";
 static const char perl_diag_template_text_a5e2f921[] = "hash slice";
 static const char perl_diag_template_text_06ecafbd[] = "hash slurp must be the final pattern element and cannot use an ellipsis";
+static const char perl_diag_template_text_7384a3a0[] = "Heap functions cannot operate on a tied array";
+static const char perl_diag_template_text_2d3048e9[] = "Heap index %1$s is negative";
 static const char perl_diag_template_text_27db522a[] = "Hexadecimal float: exponent overflow";
 static const char perl_diag_template_text_8908b785[] = "Hexadecimal float: exponent underflow";
 static const char perl_diag_template_text_2963f26b[] = "Hexadecimal float: internal error (entry)";
@@ -18370,6 +18385,8 @@ enum {
     perl_diag_template_start_en_2892,
     perl_diag_template_start_en_2893,
     perl_diag_template_start_en_2894,
+    perl_diag_template_start_en_2895,
+    perl_diag_template_start_en_2896,
     perl_diag_template_end_en,
 };
 
@@ -20383,6 +20400,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_task_record_number,                                                   UINT64_C(         0), perl_diag_template_text_5b7e0547,  0,   0 },
     { perl_diag_error_iterator_generator_cleanup_unsupported_number,                              UINT64_C(         0), perl_diag_template_text_a17cae1e,  0,   0 },
     { perl_diag_error_async_scheduler_record_number,                                              UINT64_C(         0), perl_diag_template_text_935bff3e,  0,   0 },
+    { perl_diag_error_heap_array_tied_number,                                                     UINT64_C(         0), perl_diag_template_text_7384a3a0,  0,   0 },
+    { perl_diag_error_heap_index_negative_number,                                                 UINT64_C(         0), perl_diag_template_text_2d3048e9,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22076,6 +22095,8 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2892, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2893, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2894, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2895, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2896, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -22642,7 +22663,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
     &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
     &perl_diagpack_schema_2891, &perl_diagpack_schema_2892, &perl_diagpack_schema_2893,
-    &perl_diagpack_schema_2894,
+    &perl_diagpack_schema_2894, &perl_diagpack_schema_2895, &perl_diagpack_schema_2896,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -22771,7 +22792,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * a88398b49ae5132fd6715c5fd22dcc9a4bff54b7767c35ed4b8a2ff337722ac3 diag_conf.pl
+ * 453afb42130cb249a1a06cef21e19b819fa0e3b013ac057cedc48686cb366c70 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

@@ -2955,6 +2955,9 @@ $CONF = {
     "XPerl::Diagnostic::Error::Value::Hash" => {
       "parent" => "XPerl::Diagnostic::Error::Value"
     },
+    "XPerl::Diagnostic::Error::Value::Heap" => {
+      "parent" => "XPerl::Diagnostic::Error::Value"
+    },
     "XPerl::Diagnostic::Error::Value::JumpHash" => {
       "parent" => "XPerl::Diagnostic::Error::Value"
     },
@@ -28390,6 +28393,54 @@ $CONF = {
             "api" => "DIE_NOCONTEXT"
           },
           "class" => "XPerl::Diagnostic::Error::Format::Report"
+        },
+        "ERROR_HEAP_ARRAY_TIED" => {
+          "number" => 2895,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_ARRAY_TIED",
+          "macro" => "PERL_THROW_ERROR_HEAP_ARRAY_TIED",
+          "source_files" => [
+            "ext/XPerl-Heapify/Heapify.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Heap functions cannot operate on a tied array"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
+        },
+        "ERROR_HEAP_INDEX_NEGATIVE" => {
+          "number" => 2896,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_HEAP_INDEX_NEGATIVE",
+          "macro" => "PERL_THROW_ERROR_HEAP_INDEX_NEGATIVE",
+          "source_files" => [
+            "ext/XPerl-Heapify/Heapify.xs"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Heap index %{index} is negative"
+            },
+            "args" => [
+              {
+                "name" => "index",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value::Heap"
         },
         "ERROR_INTERNAL_ASSERTION_FAILED" => {
           "number" => 1760,

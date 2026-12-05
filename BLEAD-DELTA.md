@@ -518,6 +518,10 @@ along with standard pattern predicates in `dispatch::Predicates`.
 `XPerl::Exception`, `XPerl::Diagnostic`, and related modules provide diagnostic
 inspection, module-owned diagnostic catalogs, and language-pack loading.
 
+`XPerl::Heapify` keeps Perl arrays in heap order. It is the CPAN module
+Algorithm::Heapify::XS, renamed and built on the interpreter's heap functions.
+See [XPerl::Heapify](ext/XPerl-Heapify/lib/XPerl/Heapify.pm).
+
 Their references are linked from the language sections above. Each shipped
 diagnostic language pack has its own loadable extension.
 

@@ -658,6 +658,15 @@ release manager will have to investigate the situation carefully.)
 
 =item *
 
+L<XPerl::Heapify> provides the C<max_heapify>, C<min_heap_shift>,
+C<maxstr_heap_push> and related functions that keep a Perl array in heap
+order. It is Algorithm::Heapify::XS from CPAN, renamed and taken into core,
+and now uses the interpreter's heap implementation. The array is read-only
+while an operation runs, a tied array is refused, and a negative index
+passed to a C<*_heap_adjust_item> function is ignored.
+
+=item *
+
 L<XPerl::JSON> provides JSON encoding and decoding with L<Cpanel::JSON::XS>
 when available and L<JSON::PP> as a fallback. It supports the common object
 interface and exports UTF-8 C<encode_json> and C<decode_json> functions.
