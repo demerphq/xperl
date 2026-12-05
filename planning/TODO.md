@@ -47,9 +47,6 @@ framework. Fix traps in the runtime rather than documenting them.
    installed XPerl. The native PerlIO contract allows one descriptor with a
    read/write mask; several descriptors or an external completion source
    need an extended contract.
-9. ASan: `threads/t/libc.t` localtime stress failed under the threaded
-   ASan build. Check that build's `HAS_LOCALTIME_R` first; a misconfigured
-   build showed the same failure.
 
 ## Generators and tasks
 
