@@ -39,8 +39,9 @@ object, before its Perl body runs. Timers, socket reads and results
 published by a producer use the same task interface. Each task records
 one outcome, either a single value or an exception. C<await $task>
 obtains that outcome, suspending the current task only if it must wait.
-If you have used futures or promises, see L</COMPARISON WITH OTHER LANGUAGES> for
-differences in when work starts and where execution can suspend.
+If you have used futures or promises, see
+L</COMPARISON WITH OTHER LANGUAGES AND FRAMEWORKS> for differences in
+when work starts and where execution can suspend.
 
 A I<driver> schedules runnable tasks until the root task passed to C<run>
 finishes. A task executing Perl code can I<suspend>, preserving its
@@ -649,6 +650,14 @@ task or supply a result in another interpreter. See L<XPerl::Task::Resolver>.
 
 =head1 ASYNCHRONOUS I/O
 
+Asynchronous I/O in XPerl works on ordinary Perl filehandles and goes
+through their PerlIO layers. A task reads a socket with the same layers,
+buffering and C<$/> handling that a blocking program would use, so
+C<readline> returns the same lines and C<:encoding(...)> the same
+characters. Protocol code needs no separate decoder or line splitter.
+See L</Perl event frameworks> for how this differs from the usual
+approach in Perl.
+
 =over 4
 
 =item Stream I/O
@@ -693,7 +702,9 @@ UTF-8, the table-driven codecs such as ISO-8859-1, cp1252, Shift_JIS and
 EUC-JP, and UTF-16 and UTF-32. A character split between two reads is
 kept for the next one, so a protocol can decode as data arrives. Input
 that ends inside a character applies the layer's fallback for UTF-8 and
-is an error for the other codecs.
+is an error for the other codecs. Newline translation works on either
+side of an encoding layer. For UTF-16 and UTF-32 put it above, as in
+C<:encoding(UTF-16LE):crlf>, just as blocking I/O needs.
 
 The handle is refused if its stack contains a layer that cannot wait
 without blocking every task. That includes C<:stdio>, C<:via> layers,
@@ -867,7 +878,7 @@ task's result. Awaiting an unfinished one or calling C<cede> raises an
 exception. The same restriction applies during scope-exit cleanup.
 See L<XPerl::Task/NATIVE BOUNDARIES>.
 
-=head1 COMPARISON WITH OTHER LANGUAGES
+=head1 COMPARISON WITH OTHER LANGUAGES AND FRAMEWORKS
 
 In Python, JavaScript, C# and Rust, a helper that uses C<await> in
 its own body needs an async context there. In XPerl an ordinary Perl
@@ -931,6 +942,41 @@ tasks already schedules both bodies. Either can run while the caller
 awaits the other. They take turns executing Perl code in one driver.
 See L<Rust's async keyword|https://doc.rust-lang.org/stable/core/keyword.async.html>
 and L<await expressions|https://doc.rust-lang.org/reference/expressions/await-expr.html>.
+
+=head2 Perl event frameworks
+
+C<AnyEvent>, C<IO::Async>, C<Mojolicious> and C<POE> run callbacks from
+an event loop. C<Future::AsyncAwait> adds C<async sub> and C<await> on
+top of futures, and C<IO::Async> and C<Mojolicious> can use it. As in
+the languages above, a function that awaits must itself be declared
+C<async>, and it returns a future to its caller. C<Coro> instead gives
+each coroutine its own interpreter stack, so ordinary Perl code running
+in a coroutine can wait for an event. XPerl's suspension through
+ordinary subroutines follows that precedent as a core feature.
+
+These frameworks read and write with C<sysread> and C<syswrite>, which
+bypass PerlIO layers, and each supplies its own way to split and decode
+input. Examples are the read types of C<AnyEvent::Handle>, the
+C<encoding> option and read callbacks of C<IO::Async::Stream>, and the
+stackable filters of C<POE>. C<Coro::Handle> offers a tied filehandle
+built on the same system calls. XPerl operations go through the handle's
+own layer stack instead, so C<readline>, C<$/>, C<:crlf> and
+C<:encoding(...)> behave as they do in blocking code, and a layer
+written in C can register to take part. See L</ASYNCHRONOUS I/O>, and
+L</Other event loops> for running XPerl tasks alongside these
+frameworks.
+
+=head2 Go and Java virtual threads
+
+Go's goroutines and Java's virtual threads have no C<await>. A blocking
+read or write parks the lightweight thread and the runtime runs another
+one, so the usual reader and writer stacks, such as Go's C<bufio> and
+Java's C<InputStreamReader>, work unchanged on sockets. XPerl gives
+PerlIO layers the same reach, but the wait is explicit: code awaits an
+L<XPerl::Async::IO> operation, and an ordinary blocking call still
+blocks the driver. See L</cede and blocking operations>,
+L<Effective Go on goroutines|https://go.dev/doc/effective_go#goroutines>
+and L<JEP 444: Virtual Threads|https://openjdk.org/jeps/444>.
 
 =head1 PLATFORM SUPPORT
 
