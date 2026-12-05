@@ -76,11 +76,14 @@ sub _owner_freed (@tasks) {
 
 # A native producer owns the work behind this task. It completes on the
 # interpreter thread, without a suspended Perl body for the request itself.
+# A deadline with a timeout error fails the task when it passes, and one
+# without resolves it, as delay() does. A task never fails with undef: a
+# waiter already suspended on it would resume as though it had succeeded.
 sub _pending ($deadline = undef, $timeout_error = undef) {
     my $task = _task_new(__PACKAGE__, state => 0, waiters => [], external => 1);
     if (defined $deadline) {
         _set_deadline($task, $deadline);
-        _set_timeout_error($task, $timeout_error);
+        _set_timeout_error($task, $timeout_error) if defined $timeout_error;
     }
     return _register($task);
 }
