@@ -2315,16 +2315,17 @@ _adopt_descriptor(int fd)
      * reopen the file through /proc, the copy gets its own open file
      * description instead, checked to be the same file. */
     RETVAL = -1;
-#if defined(__linux__) && defined(F_GETFL)
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+#  if defined(__linux__) && defined(F_GETFL)
     {
         char path[64];
         struct stat original, reopened;
         const int status = fcntl(fd, F_GETFL);
         if (status >= 0 && fstat(fd, &original) == 0) {
             int flags = status & (O_ACCMODE | O_APPEND);
-#  ifdef O_CLOEXEC
+#    ifdef O_CLOEXEC
             flags |= O_CLOEXEC;
-#  endif
+#    endif
             (void)snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
             RETVAL = open(path, flags);
             if (RETVAL >= 0 && (fstat(RETVAL, &reopened) != 0
@@ -2336,11 +2337,16 @@ _adopt_descriptor(int fd)
             }
         }
     }
-#endif
+#  endif
     if (RETVAL < 0)
         RETVAL = xw_dup_cloexec(fd);
     if (RETVAL < 0)
         XSRETURN_UNDEF;
+#else
+    PERL_UNUSED_ARG(fd);
+    SETERRNO(ENOSYS, 0);
+    XSRETURN_UNDEF;
+#endif
   OUTPUT:
     RETVAL
 
