@@ -158,6 +158,49 @@ The probe expects `xperl_async` databases and logins on `127.0.0.1`. It uses
 temporary tables, rolls back its test insert and interrupts its own query.
 Keep credentials outside the repository.
 
+## DBI PR 185
+
+Assessed 2026-12-05. [DBI PR #185](https://github.com/perl5-dbi/dbi/pull/185)
+is CJ Collier's draft of nonblocking execution in DBI itself. It is open
+and unmerged, with companion PRs for DBD::Pg, DBD::mysql, DBD::MariaDB,
+DBD::ODBC and several Google Cloud drivers.
+
+The draft adds a driver-facing interface, not an end-user one. A handle
+connected with `Async => $event_loop` reports would-block through
+`AsyncWantRead` and `AsyncWantWrite` rather than an error. Drivers expose
+internal readiness methods, which DBI wraps in a callback. A backend
+subclass of `DBI::EventLoop` implements `watch_fd($fd, $mode, $cb)` and
+`unwatch_fd($fd)`, with optional polling hooks for drivers that have no
+descriptor (ODBC) and `on_wait` and `on_busy` hooks for stackful
+coroutines. `connect` and server-side `prepare` still block, and one
+connection carries one operation at a time.
+
+Leon Timmermans's review on 2026-12-04 judged the application-level
+example unusable, asked for async `connect` and `prepare`, and suggested
+designing the user interface first, possibly as a separate `DBI::Async`
+that loop-specific modules wrap. The author agreed and proposed exactly
+that layering: the PR as a thin driver interface, with pooled
+`Future::IO`, Mojo, IO::Async and AnyEvent front ends above it. The
+interface is therefore likely to change.
+
+For XPerl the layering fits. A `DBI::EventLoop` backend maps `watch_fd` to
+the scheduler's readiness watch, and an XPerl front end can give the
+one-line form the review asked for, `await $db->selectall_arrayref(...)`,
+with a pool of connections for concurrent queries. The `on_wait` hook does
+not apply: DBI calls it from inside XS, and an XPerl task cannot suspend
+through a native call. XPerl would use the explicit nonblocking mode only.
+
+Until upstream settles, this changes the plan as follows:
+
+- The worker-process baseline remains the fallback for drivers without
+  the new interface, and for blocking `connect`, `prepare` and DNS.
+- Check each companion driver PR against the evidence below before
+  calling it nonblocking. MySQL result collection blocked in the
+  measured release.
+- Do not bundle or port the draft. Revisit when PR #185 or its successor
+  merges, and prototype the XPerl backend against DBD::Pg first, since
+  libpq already provides a nonblocking connect and result state machine.
+
 ## Implementation boundaries and next work
 
 - [ ] Prototype a persistent Perl worker connection for each server. The
