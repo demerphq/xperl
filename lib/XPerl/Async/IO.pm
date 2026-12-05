@@ -488,6 +488,11 @@ sub sysopen ($class, $path, $flags, $permissions = 0666, $timeout = undef) {
     return XPerl::Async::IO::File->_sysopen($path, $flags, $permissions, $timeout, (caller(0))[10]);
 }
 
+sub adopt ($class, $handle, $timeout = undef) {
+    require XPerl::Async::IO::File;
+    return XPerl::Async::IO::File->_adopt($handle, $timeout, (caller(0))[10]);
+}
+
 sub seek ($class, $handle, $offset, $whence, $timeout = undef) {
     require XPerl::Async::IO::File;
     return XPerl::Async::IO::File->_position($handle, $offset, $whence, $timeout, 'seek');
@@ -1334,9 +1339,9 @@ socket writes are rejected while unread input or a partial decoder prefix remain
 consume that input before switching direction. Ordinary Perl socket handles
 normally use separate input and output stacks.
 Tied handles are unsupported. Regular files must be opened through this
-module's C<open> or C<sysopen> methods. Their native worker transport sits
-below the buffering and encoding layers, so the same character and record
-operations apply. An ordinary file handle cannot be adopted by this API.
+module's C<open> or C<sysopen> methods, or taken from an ordinary handle
+with C<adopt>. Their native worker transport sits below the buffering and
+encoding layers, so the same character and record operations apply.
 L<XPerl::Async::IO::DNS> provides system name resolution as a separate adapter.
 L<XPerl::Async::IO::TLS> upgrades connected sockets for verified encrypted I/O.
 L<XPerl::Async::IO::Disk> provides separate filesystem and positional byte
@@ -1402,9 +1407,13 @@ completion of pending output and physical close.
 Cancellation does not undo file creation or truncation that a worker has
 already started.
 
-Only regular files are accepted. Duplicating a handle, transferring it to
-another interpreter, raw descriptor IO and external descriptor changes are
-unsupported. Reads and writes share one position and cannot run
+Only regular files are accepted. Duplicating a handle with C<open>'s
+C<E<lt>&> or C<E<gt>&> modes returns an ordinary synchronous handle on a
+new descriptor, starting at the async file's logical position. Wait for
+pending output to finish first; a duplicate cannot be made while a worker
+request is in flight. Transferring a handle to another interpreter, raw
+descriptor IO and external descriptor changes are unsupported. Reads and
+writes share one position and cannot run
 concurrently on the same file. Switching to output aligns the file at the
 logical read position, including buffered read-ahead.
 
@@ -1413,6 +1422,27 @@ logical read position, including buffered read-ahead.
 Open a regular file with C<Fcntl> flags and permission bits, returning the
 same worker-backed handle as C<open>. The process umask applies. Caller
 lexical layer defaults apply. Append output uses actual C<O_APPEND> writes.
+
+=item adopt($handle, $timeout = undef)
+
+Return a worker-backed handle for an ordinary handle already open on a
+regular file, such as STDIN redirected from a file. The new handle starts
+at the original handle's logical position and then keeps its own. The
+original handle stays open and usable. Its access mode and append flag
+follow the original descriptor. Caller lexical layer defaults apply, as
+for C<open>; the original handle's layers are not copied.
+
+Input the original handle has read ahead, including bytes an encoding
+layer holds, is given back first, so reads through either handle
+continue where the original left off. Unwritten output is refused, since
+writing it would block; flush it before adopting. Pipes, sockets,
+in-memory and tied handles and handles that are already async files are
+rejected.
+
+On Linux the adopted file is reopened through F</proc/self/fd> and gets
+its own open file description. Elsewhere it is a duplicate descriptor,
+which shares the original's file offset: duplicating the adopted file or
+appending through it then moves the original handle's position too.
 
 =item seek($handle, $offset, $whence, $timeout = undef)
 

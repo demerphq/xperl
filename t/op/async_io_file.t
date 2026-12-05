@@ -310,4 +310,162 @@ for my $layer ('stdio', 'scalar') {
         "async open names the unusable :$layer layer");
 }
 
+# Adopting an ordinary handle gives a worker-backed copy with its own
+# position, starting where the handle stands. The original stays usable.
+{
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::print {$seed} "one\ntwo\nthree\n" or die $!;
+    CORE::close($seed) or die $!;
+
+    CORE::open(my $plain, '<', $path) or die $!;
+    sysread($plain, my $first, 4) == 4 or die $!;
+    my $async = run(XPerl::Async::IO->adopt($plain, 5));
+    ok(defined fileno($async) && fileno($async) != fileno($plain),
+        'adopt returns a handle on its own descriptor');
+    is(run(XPerl::Async::IO->readline($async, 5)), "two\n",
+        'the adopted handle starts at the original position');
+    is(run(XPerl::Async::IO->slurp($async, 5)), "three\n", 'and reads on from there');
+    is(sysseek($plain, 0, SEEK_CUR), 4, 'reading the copy leaves the original position alone');
+    sysread($plain, my $rest, 100);
+    is($rest, "two\nthree\n", 'the original handle still reads');
+    ok(run(XPerl::Async::IO->close($async, 5)), 'the adopted handle closes');
+    ok(defined fileno($plain), 'closing the copy leaves the original open');
+    CORE::close($plain);
+}
+
+{
+    my $path = tempfile();
+    CORE::open(my $plain, '>>', $path) or die $!;
+    CORE::print {$plain} "kept\n" or die $!;
+    my $ok = eval { run(XPerl::Async::IO->adopt($plain, 5)); 1 };
+    ok(!$ok && ${^ERROR_OBJ} =~ /unwritten output/, 'adopt refuses a handle with unflushed output');
+    $plain->flush;
+    my $async = run(XPerl::Async::IO->adopt($plain, 5));
+    run(XPerl::Async::IO->print($async, ["added\n"], 5));
+    ok(run(XPerl::Async::IO->close($async, 5)), 'an adopted append handle writes and closes');
+    CORE::close($plain) or die $!;
+    CORE::open(my $check, '<', $path) or die $!;
+    is(do { local $/; <$check> }, "kept\nadded\n", 'appended output follows the original output');
+}
+
+{
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::print {$seed} "a\nb\n" or die $!;
+    CORE::close($seed) or die $!;
+    CORE::open(my $plain, '<', $path) or die $!;
+    my $line = <$plain>;
+    my $adopted = run(XPerl::Async::IO->adopt($plain, 5));
+    is(run(XPerl::Async::IO->readline($adopted, 5)), "b\n",
+        'adopt gives back input the handle read ahead');
+    is(scalar(<$plain>), "b\n", 'and the original handle still reads from its own position');
+    run(XPerl::Async::IO->close($adopted, 5));
+    CORE::close($plain);
+
+    pipe(my $r, my $w) or die $!;
+    my $ok = eval { run(XPerl::Async::IO->adopt($r, 5)); 1 };
+    ok(!$ok && ${^ERROR_OBJ} =~ /Only regular files/, 'adopt refuses a pipe');
+
+    my $async = run(XPerl::Async::IO->open('<', $path, 5));
+    $ok = eval { run(XPerl::Async::IO->adopt($async, 5)); 1 };
+    ok(!$ok && ${^ERROR_OBJ} =~ /already an async file/, 'adopt refuses an async file');
+    run(XPerl::Async::IO->close($async, 5));
+}
+
+# The adopted file has its own position, so neither duplicating it nor
+# reading the duplicate moves the original handle.
+SKIP: {
+    skip('requires /proc descriptor reopening', 2) unless $^O eq 'linux' && -d '/proc/self/fd';
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::print {$seed} "one\ntwo\nthree\n" or die $!;
+    CORE::close($seed) or die $!;
+    CORE::open(my $plain, '<', $path) or die $!;
+    sysread($plain, my $first, 4) == 4 or die $!;
+    my $async = run(XPerl::Async::IO->adopt($plain, 5));
+    run(XPerl::Async::IO->readline($async, 5));
+    CORE::open(my $copy, '<&', $async) or die "dup: $!";
+    my $line = <$copy>;
+    is($line, "three\n", 'a duplicate of an adopted file starts at its position');
+    is(sysseek($plain, 0, SEEK_CUR), 4, 'and the original handle has not moved');
+    CORE::close($copy);
+    run(XPerl::Async::IO->close($async, 5));
+    CORE::close($plain);
+}
+
+# Input decoded through an encoding layer is given back too.
+{
+    my $path = tempfile();
+    CORE::open(my $seed, '>:raw', $path) or die $!;
+    CORE::print {$seed} "a\xe2\x82\xac\nb\xe2\x82\xac\n" or die $!;
+    CORE::close($seed) or die $!;
+    CORE::open(my $plain, '<:encoding(UTF-8)', $path) or die $!;
+    my $line = <$plain>;
+    my $async = run(XPerl::Async::IO->adopt($plain, 5));
+    binmode($async, ':encoding(UTF-8)') or die $!;
+    is(run(XPerl::Async::IO->readline($async, 5)), "b\x{20ac}\n",
+        'adopt after encoded reads continues at the next character');
+    run(XPerl::Async::IO->close($async, 5));
+    CORE::close($plain);
+}
+
+# A read and append async file duplicates at its logical position, not
+# at the end of the file.
+{
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::print {$seed} "abcdefghijklm\n" or die $!;
+    CORE::close($seed) or die $!;
+    my $async = run(XPerl::Async::IO->open('+>>', $path, 5));
+    run(XPerl::Async::IO->seek($async, 4, SEEK_SET, 5));
+    CORE::open(my $copy, '<&', $async) or die "dup: $!";
+    is(scalar(<$copy>), "efghijklm\n", 'an append file duplicates at its position');
+    CORE::close($copy);
+    run(XPerl::Async::IO->close($async, 5));
+}
+
+# Duplicating an async file gives an ordinary handle at the async file's
+# logical position, with read-ahead accounted for.
+{
+    my $path = tempfile();
+    CORE::open(my $seed, '>', $path) or die $!;
+    CORE::print {$seed} "alpha\nbeta\ngamma\n" or die $!;
+    CORE::close($seed) or die $!;
+    my $async = run(XPerl::Async::IO->open('<', $path, 5));
+    is(run(XPerl::Async::IO->readline($async, 5)), "alpha\n", 'the async file reads a line');
+    ok(CORE::open(my $copy, '<&', $async), 'an async file can be duplicated')
+        or diag("dup: $!");
+    ok(!XPerl::Async::IO::Worker::_file_info($copy), 'the duplicate is an ordinary handle');
+    is(scalar(<$copy>), "beta\n", 'the duplicate starts at the logical position');
+    is(run(XPerl::Async::IO->readline($async, 5)), "beta\n",
+        'the async file keeps its own position');
+    CORE::close($copy);
+    run(XPerl::Async::IO->close($async, 5));
+
+    my $out = tempfile();
+    my $writer = run(XPerl::Async::IO->open('>', $out, 5));
+    run(XPerl::Async::IO->write_all($writer, "head\n", 5));
+    ok(CORE::open(my $sync, '>&', $writer), 'an async output file can be duplicated')
+        or diag("dup: $!");
+    CORE::print {$sync} "tail\n";
+    CORE::close($sync) or die $!;
+    run(XPerl::Async::IO->close($writer, 5));
+    CORE::open(my $check, '<', $out) or die $!;
+    is(do { local $/; <$check> }, "head\ntail\n", 'the duplicate writes after the async output');
+}
+
+{
+    my $path = tempfile();
+    CORE::open(my $seed, '>:raw', $path) or die $!;
+    CORE::print {$seed} "a\xe2\x82\xac\nb\xe2\x82\xac\n" or die $!;
+    CORE::close($seed) or die $!;
+    my $async = run(XPerl::Async::IO->open('<:encoding(UTF-8)', $path, 5));
+    is(run(XPerl::Async::IO->readline($async, 5)), "a\x{20ac}\n", 'an encoded async file reads a line');
+    ok(CORE::open(my $copy, '<&', $async), 'an encoded async file can be duplicated');
+    is(scalar(<$copy>), "b\x{20ac}\n", 'the duplicate decodes from the logical position');
+    CORE::close($copy);
+    run(XPerl::Async::IO->close($async, 5));
+}
+
 done_testing();
