@@ -356,6 +356,8 @@ Perl_cv_undef_flags(pTHX_ CV *cv, U32 flags)
             if (CvDEPTHunsafe(&cvbody)
                 || (PL_phase != PERL_PHASE_DESTRUCT
                     && SvTYPE(cv) == SVt_PVCV
+                    /* suspended activations are recorded in magic */
+                    && SvMAGIC(cv)
                     && pad_in_suspended_execution(cv))) {
                 assert(SvTYPE(cv) == SVt_PVCV);
                 PERL_THROW_ERROR_MUTATION_SUBROUTINE_CANNOT_UNDEFINE_ACTIVE();
