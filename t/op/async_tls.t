@@ -163,7 +163,10 @@ sub failure ($task) {
     ok(!defined fileno($client) && !defined fileno($server), 'abandoned connection objects release their transports');
 }
 
-{
+SKIP: {
+    # Windows stat reports no device or inode for sockets and pipes, so the
+    # driver cannot tell a descriptor replaced by dup2 from the original.
+    skip('Windows descriptors have no stat identity', 4) if $^O eq 'MSWin32';
     my ($raw_client, $raw_server) = pair();
     my ($client, $server) = @{run(connect_pair($raw_client, $raw_server))};
     pipe(my $reader, my $writer) or die $!;
@@ -284,6 +287,10 @@ SKIP: {
     $server->close;
 }
 
+# Windows has neither signal masks nor SIGPIPE, and the guard is empty there.
+SKIP: {
+    skip(q{requires POSIX signal masks}, 6) if $^O eq q{MSWin32};
+
 # A throwing Perl callback must not leave SIGPIPE blocked on this thread.
 {
     my ($before, $after) = (POSIX::SigSet->new, POSIX::SigSet->new);
@@ -390,6 +397,7 @@ $SIG{PIPE} = 'IGNORE';
 POSIX::sigprocmask(SIG_UNBLOCK, $set);
 alarm 0;
 CHILD
+}
 
 {
     my ($client, $server) = pair();
