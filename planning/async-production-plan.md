@@ -103,18 +103,16 @@ platform, and source review does not stand in for Windows execution.
   its own shutdown handshake.
 - [ ] Establish Windows socket, CRT descriptor and pipe-handle behavior.
   The adoption and handle rules are in [libuv-backend.md](libuv-backend.md#windows).
-  Some native TCP reads still hang on Windows; the cause is open.
 - [ ] Establish the exact write-progress contract and failure policy for
   completion transports on platforms other than Linux. Libuv 1.53.0's
   Windows named-pipe immediate-write path returns `UV_EAGAIN`
   ([stream.c](https://github.com/libuv/libuv/blob/v1.53.0/src/win/stream.c#L186-L208)).
-  The extension uses `uv_write`, not that path. Windows pipes and TCP kept
-  exact counts at timeout in CI; the due-batch result differs on TCP, as
-  [libuv-backend.md](libuv-backend.md#exact-write-progress-at-timeout)
+  The extension uses `uv_write` for pipes and its own readiness-driven
+  sends for sockets. Windows pipes and TCP pass the exact-progress tests,
+  as [libuv-backend.md](libuv-backend.md#exact-write-progress-at-timeout)
   describes.
 - [ ] Complete Windows zero-time read and write validation. Zero-time
-  writes give a definite zero count there; zero-time native TCP reads wait
-  on the hang above.
+  writes give a definite zero count there.
 - [ ] Establish equivalent signal and write behavior on the remaining
   platforms before adopting a production completion path. The Unix
   implementation can call `write` while processing queued work, so a
