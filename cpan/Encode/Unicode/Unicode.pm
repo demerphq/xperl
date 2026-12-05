@@ -5,6 +5,9 @@ use warnings;
 
 our $VERSION = '2.21';
 
+# XPerl revision of this module. See MODIFIED FOR XPERL in the documentation.
+our $XPERL_VERSION = 1;
+
 use XSLoader;
 XSLoader::load( __PACKAGE__, $VERSION );
 
@@ -255,6 +258,18 @@ Unicode, UTFs are supposed to map 100% against one another.  So Encode
 is more strict on UTFs.
 
 Consider that "division by zero" of Encode :)
+
+=head1 MODIFIED FOR XPERL
+
+This copy of Encode::Unicode is modified for XPerl, based on CPAN release
+Encode 3.25. C<$Encode::Unicode::XPERL_VERSION> gives its XPerl revision.
+XPerl changed it so that a decoder called with C<STOP_AT_PARTIAL> keeps a
+code unit split across two reads for the next call instead of reporting
+it as a partial character. Input that really ends inside a code unit is
+still reported. Nonblocking C<:encoding> reads depend on this.
+
+The change is registered in the xperl-cpan-ports registry as the
+C<stop-at-partial-code-unit> patch set for Encode 3.25.
 
 =head1 SEE ALSO
 
