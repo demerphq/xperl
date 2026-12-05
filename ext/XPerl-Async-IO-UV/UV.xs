@@ -1433,14 +1433,15 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
         struct sockaddr_storage address;
         int address_length = sizeof(address);
         if (kind != 1)
-            proof_io_error(aTHX_ "adopt", UV_ENOTSOCK, PROOF_ERROR_LIBUV, TRUE);
+            proof_io_error(aTHX_ "adopt", ENOTSOCK, PROOF_ERROR_SYSTEM, TRUE);
         if (socket_type != SOCK_STREAM)
-            proof_io_error(aTHX_ "adopt", UV_EPROTOTYPE, PROOF_ERROR_LIBUV, TRUE);
-        if (getpeername((SOCKET)original, (struct sockaddr *)&address, &address_length))
-            proof_io_error(aTHX_ "adopt", uv_translate_sys_error(WSAGetLastError()),
-                PROOF_ERROR_LIBUV, TRUE);
+            proof_io_error(aTHX_ "adopt", EPROTOTYPE, PROOF_ERROR_SYSTEM, TRUE);
+        /* Perl's wrapper takes the descriptor and converts the Winsock
+         * error to errno, so the failure matches the Linux report. */
+        if (win32_getpeername((SOCKET)fd, (struct sockaddr *)&address, &address_length))
+            proof_io_error(aTHX_ "adopt", errno, PROOF_ERROR_SYSTEM, TRUE);
         if (address.ss_family != AF_INET && address.ss_family != AF_INET6)
-            proof_io_error(aTHX_ "adopt", UV_EAFNOSUPPORT, PROOF_ERROR_LIBUV, TRUE);
+            proof_io_error(aTHX_ "adopt", EAFNOSUPPORT, PROOF_ERROR_SYSTEM, TRUE);
     }
     /* A closing stream's handle may already be closed and its value reused. */
     for (other = service->streams; other; other = other->next)
