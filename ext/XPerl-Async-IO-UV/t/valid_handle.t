@@ -66,7 +66,10 @@ sub compare ($record, $expected, $cache, $description) {
     compare($record, 0, undef, 'underscore glob');
 }
 
-{
+SKIP: {
+    # Windows stat reports no device or inode number for a pipe, so a
+    # replacement at the same descriptor has the same saved identity.
+    skip('Windows pipes have no stat identity', 4) if $^O eq 'MSWin32';
     pipe(my $reader, my $writer) or die $!;
     my $record = record($reader);
     pipe(my $replacement, my $peer) or die $!;
