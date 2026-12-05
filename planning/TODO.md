@@ -76,11 +76,10 @@ framework. Fix traps in the runtime rather than documenting them.
   either order, and an optional comparator. Also bundle Yves's
   Algorithm::Heapify::XS (0.08) for heaps kept in ordinary arrays, and
   share one C sift implementation between the two where practical. The
-  scheduler's
-  timers are the first user: they live in a hash that is scanned, and on a
-  threaded DEBUGGING build at 0a150203bb a pending-timer count of 100,000
-  slowed a two-task pipe ping-pong from 45 to 386 µs per round trip and
-  a `delay(0)` loop from 26 to 296 µs.
+  scheduler's timers are the first user: they live in a hash that is
+  scanned, and on a threaded DEBUGGING build at 0a150203bb a pending-timer
+  count of 100,000 slowed a two-task pipe ping-pong from 45 to 386 µs per
+  round trip and a `delay(0)` loop from 26 to 296 µs.
 
 ## Calls
 
