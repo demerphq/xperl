@@ -518,6 +518,31 @@ the driver remains available to other tasks. This example requires a
 build with the disk worker, which uses POSIX threads, positional I/O
 and a monotonic clock. See L<XPerl::Async::IO::Disk> for build requirements.
 
+To work through a file a piece at a time, open it with
+L<XPerl::Async::IO>. The result is an ordinary filehandle, layers
+included, whose reads and writes are tasks. This program counts the
+lines of its own source, decoding it as UTF-8:
+
+    use xperl;
+    use XPerl::Async::IO;
+
+    async sub count_lines ($path) {
+        my $fh = await XPerl::Async::IO->open('<:encoding(UTF-8)',
+            $path);
+        my $count = 0;
+        while (defined(my $l = await XPerl::Async::IO->readline($fh))) {
+            $count++;
+        }
+        await XPerl::Async::IO->close($fh);
+        return $count;
+    }
+
+    say run(count_lines(__FILE__)), ' lines';
+
+The same calls work on sockets and pipes, and with other encodings such
+as Latin-1, Shift_JIS or UTF-16. Unlike C<read_file>, the path may be
+relative.
+
 =head1 A COMPLETE TCP CLIENT AND SERVER
 
 A server can use a deferred result to publish its local address as soon
