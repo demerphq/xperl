@@ -205,6 +205,8 @@ START_MY_CXT
 /* C code helpers for rpp.xs */
 #include "APItest_rpp.inc"
 
+#include "APItest_heap.inc"
+
 #include "../../diag_template_match.h"
 
 #include "diag_match_fixture.inc"
@@ -1231,3 +1233,5 @@ INCLUDE: APItest_vstring.xs
 INCLUDE: APItest_magicv2.xs
 
 INCLUDE: APItest_rpp.xs
+
+INCLUDE: APItest_heap.xs
