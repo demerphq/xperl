@@ -65,7 +65,8 @@
     X(TC_GV_IO_SWEEP_DUE, "XPerl::Task::_io_sweep_due", SVt_PVCV) \
     X(TC_GV_PUMP_UNLESS_WRITING, "XPerl::Task::Backend::Libuv::_pump_unless_writing", SVt_PVCV) \
     X(TC_GV_READY, "XPerl::Task::Backend::Libuv::_ready", SVt_PVCV) \
-    X(TC_GV_POLL_IO, "XPerl::Task::_poll_io", SVt_PVCV)
+    X(TC_GV_POLL_IO, "XPerl::Task::_poll_io", SVt_PVCV) \
+    X(TC_GV_OWNER_SETTLE_DUE, "XPerl::Task::_owner_settle_due", SVt_PVCV)
 
 #define TC_GV_ENUM(id, name, type) id,
 typedef enum { TC_GV_LIST(TC_GV_ENUM) TC_GV_COUNT } tc_gv_index;
@@ -1900,12 +1901,20 @@ S_tc_pump_io(pTHX_ HV *scheduler)
 /* Runs driver turns while a task is ready. Each turn delivers signals,
  * finishes due timers, pumps I/O and runs one ready task. Returns TRUE
  * when nothing is ready and the root is unfinished, leaving the idle
- * decision to the caller, or FALSE once the root has finished. */
+ * decision to the caller, or FALSE once the root has finished.
+ *
+ * The idle driver checks owned tasks for released owners. A driver that
+ * always has work never gets there, so every TC_OWNER_SETTLE_TURNS turns
+ * this loop offers the same check. _owner_settle_due limits itself to once
+ * a second and returns at once when no task is owned. */
+#define TC_OWNER_SETTLE_TURNS 256
+
 static bool
 S_tc_run_ready(pTHX_ HV *scheduler, HV *root_hv)
 {
     tc_data * const root = TD(root_hv);
     bool idle = FALSE;
+    U32 settle_countdown = TC_OWNER_SETTLE_TURNS;
     ENTER;
     SAVETMPS;
     for (;;) {
@@ -1934,6 +1943,12 @@ S_tc_run_ready(pTHX_ HV *scheduler, HV *root_hv)
         task = sv_2mortal(av_shift(ready));
         S_tc_drive(aTHX_ task);
         FREETMPS;
+        if (!--settle_countdown) {
+            settle_countdown = TC_OWNER_SETTLE_TURNS;
+            (void)S_tc_call_perl(aTHX_ TC_GV_OWNER_SETTLE_DUE,
+                                 NULL, NULL, NULL, NULL);
+            FREETMPS;
+        }
     }
     FREETMPS;
     LEAVE;
