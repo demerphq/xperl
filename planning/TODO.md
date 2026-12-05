@@ -70,17 +70,13 @@ framework. Fix traps in the runtime rather than documenting them.
 
 ## Core data structures
 
-- A good heap (priority queue) in core. Decided 2026-12-05: an object
-  interface, implemented in C, with insert, peek and pop and removal or
-  rekeying through the handle insert returns; numeric and string keys in
-  either order, and an optional comparator. Also bundle Yves's
-  Algorithm::Heapify::XS (0.08) for heaps kept in ordinary arrays, and
-  share one C sift implementation between the two where practical. The
-  scheduler's timers are the first user: they live in a hash that is
-  scanned, and on a threaded DEBUGGING build at 0a150203bb a pending-timer
-  count of 100,000 slowed a two-task pipe ping-pong from 45 to 386 µs per
-  round trip and a `delay(0)` loop from 26 to 296 µs. Design draft:
-  [heap.md](heap.md).
+- A good heap (priority queue) in core, designed in [heap.md](heap.md):
+  core C heap functions, with XPerl::Heapify (Algorithm::Heapify::XS
+  renamed and taken over) and the object interface XPerl::Heap built on
+  them. The scheduler's timers are the first user: they live in a hash
+  that is scanned, and on a threaded DEBUGGING build at 0a150203bb a
+  pending-timer count of 100,000 slowed a two-task pipe ping-pong from 45
+  to 386 µs per round trip and a `delay(0)` loop from 26 to 296 µs.
 
 ## Calls
 
