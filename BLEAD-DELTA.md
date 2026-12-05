@@ -116,27 +116,6 @@ factory for named async functions and methods.
 group must be async. Dispatch runs when the task starts, and clause guards
 and bodies can await. No-match errors report the original call location.
 
-The experimental `XPerl::Async::IO` library adds task-based byte reads, writes and
-connection setup for sockets and pipes. The scheduler accepts both readiness
-notifications and completed operations through a private event backend.
-Native signal protection permits pipe writes in ithreads too. Ordinary
-blocking I/O is unchanged.
-
-`XPerl::Async::IO::Disk` adds regular-file reads, writes, metadata and sync through
-an interpreter-owned native worker. Tasks remain responsive while a disk
-syscall blocks. Queued jobs which expire do not start, while an operation
-already in progress may outlive its cancelled task.
-
-`XPerl::Async::IO::DNS` resolves hostnames through the system resolver without
-blocking Perl tasks. DNS and disk work have independent native queues.
-
-`XPerl::Async::IO::TLS` adds TLS handshakes, encrypted byte I/O and graceful shutdown
-on connected sockets. Clients verify the server's certificate and hostname.
-Each connection permits a reader and a writer to run concurrently.
-Certificate configuration is synchronous, while network waits cooperate
-with other tasks. Once an operation owns the transport, failure or
-cancellation closes it.
-
 The built-in `run` drives cooperative tasks, I/O readiness and timers.
 Perl task bodies run on the interpreter thread. Disk work uses a native
 thread, and ordinary opcode dispatch has no scheduling checks.
@@ -149,22 +128,74 @@ limits. The `async` pragma enables the syntax and imports `run`.
 Cancelled observers do not accumulate indefinitely on shared tasks, and
 signal-driven cancellation remains terminal while a task is being woken.
 
-The source distribution bundles libuv for native event and stream I/O.
-The normal build supplies its extension on supported Linux configurations.
-Supported Linux builds use it for public socket and pipe readiness,
-including TLS and worker notifications. Byte reads and writes execute in
-the public task, preserving caller-owned handles and partial progress.
-Other platforms currently build an unavailable stub and use Poll.
-Native event delivery and cancellation avoid rescanning idle watches.
-The scheduler batches its defensive handle scans across runnable tasks,
-while polling native events and checking deadlines on every turn.
-After interpreter execution stops, final teardown can release the Linux
-native event service from another thread without waiting for its creator
-thread to exit. Live operations keep their original thread affinity.
-When native readiness setup returns an error, the exception retains its
-errno and the public write's byte progress. Tasks can catch a failed first
-registration without the driver
-retrying initialization before their handler runs.
+`owned_by` ties a task to an object without keeping the object alive.
+When the last other reference goes, the task is cancelled, even while the
+driver stays busy with other work.
+
+
+### Async I/O
+
+`XPerl::Async::IO` performs I/O as tasks on ordinary Perl filehandles.
+`read`, `write`, `write_all`, `readline`, `slurp`, `getc`, `eof`,
+`print`, `say`, `printf`, `flush`, `finish` and `close` work on sockets,
+pipes and regular files, and `accept` and `connect` set up stream
+connections. An operation that would block waits while other tasks run.
+Ordinary blocking I/O is unchanged.
+
+These operations go through the handle's PerlIO layers rather than
+around them. Reads consume buffered input before waiting, and writes
+drain through the buffers. Text handles accept and return character
+strings, so `:crlf` and `:encoding(...)` layers convert exactly as they
+do for blocking I/O. Encoding layers support all of Encode's native
+codecs: UTF-8, table-driven codecs such as ISO-8859-1, cp1252, Shift_JIS
+and EUC-JP, and UTF-16 and UTF-32. A character split between two reads
+is kept for the next one. `:via` and `:stdio` layers are refused because
+they would block every task, and codecs written in Perl because they
+could run arbitrary code in the middle of an operation.
+
+This rests on an experimental nonblocking interface in core PerlIO. The
+`PerlIO_nbio_*` functions read, write, flush, finish and reposition a
+stream through its whole layer stack without blocking, and report which
+descriptor and direction to wait for. A layer takes part by registering
+a query for its function table with `PerlIO_define_nbio_layer`, and a
+bottom layer can supply its own transport. The core `:unix`, `:perlio`
+and `:crlf` layers, `PerlIO::encoding` and the async file layers do. See
+[perliol](pod/perliol.pod).
+
+Regular files are always ready, so readiness cannot tell when a disk
+read would block. `XPerl::Async::IO->open` and `sysopen` back each file
+with a native worker thread beneath its PerlIO layers instead. The
+result is a real filehandle with the usual layers, `seek` and `tell`.
+`adopt` takes over a file already open on an ordinary handle, such as
+standard input redirected from a file, starting where that handle has
+read to and keeping its own position. Duplicating an async file with
+`open`'s `<&` or `>&` modes gives an ordinary synchronous handle at the
+same position.
+
+More specialized modules build on these operations:
+
+- `XPerl::Async::IO::BufferedReader` assembles fixed-length, delimited
+  and length-prefixed messages across reads, and
+  `XPerl::Async::IO::QueuedWriter` serializes output with backpressure.
+- `XPerl::Async::IO::UDP` sends and receives datagrams.
+- `XPerl::Async::IO::TLS` adds TLS handshakes, encrypted I/O and graceful
+  shutdown on connected sockets. Clients verify the server's certificate
+  and hostname.
+- `XPerl::Async::IO::DNS` resolves hostnames through the system resolver
+  without blocking tasks.
+- `XPerl::Async::IO::Disk` reads and writes whole files and byte ranges,
+  and provides `stat`, `sync` and directory listing, on a native worker.
+- `XPerl::Async::IO::Process` runs a child process, feeding its input and
+  capturing its output and exit status.
+
+See [perlasync](pod/perlasync.pod) for an overview and
+[XPerl::Async::IO](lib/XPerl/Async/IO.pm) for the details and limits.
+
+The source distribution bundles libuv. Supported Linux builds use it to
+wait for sockets, pipes and worker notifications, while the reads and
+writes themselves run in the task on the interpreter thread. Other
+platforms currently use a polling fallback. Subprocess capture requires
+the Linux backend.
 
 ### Iterators
 
@@ -476,6 +507,12 @@ patterns, guards, and repeated subroutine or method clauses.
 
 Exception-related modules and tools adapt to structured diagnostics, while introspection and
 source tools account for the new language operations.
+
+`PerlIO::encoding` supports the nonblocking PerlIO interface for Encode's
+native codecs. The bundled `Encode::Unicode` no longer warns about a
+UTF-16 or UTF-32 code unit split across reads when its caller asks to
+stop at a partial character. The SQLite engine bundled with `DBD::SQLite`
+is compiled with optimization even in a debugging build of Perl.
 
 `utf8::repeat_decode` removes repeated UTF-8 encoding from input known to have
 that problem. It modifies the input in place and can force a final UTF-8
