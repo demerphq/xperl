@@ -1,10 +1,10 @@
 # Core heap
 
 Design draft, revised 2026-12-05. A core set of C functions implements one
-heap model. XPerl::Heap and an XPerl version of Algorithm::Heapify::XS are
-built on it, and the async scheduler uses whichever level suits it. The
-scheduler's timers are the first user; see [TODO.md](TODO.md), Core data
-structures.
+heap model. Two Perl interfaces are built on it: XPerl::Heapify, which is
+Algorithm::Heapify::XS renamed and taken over, and the object interface
+XPerl::Heap. The async scheduler uses whichever level suits it; its timers
+are the first user. See [TODO.md](TODO.md), Core data structures.
 
 ## Layer 1: core C functions
 
@@ -47,14 +47,20 @@ void    heap_adjust_at(pTHX_ void **base, SSize_t count, SSize_t index,
   either order, honouring overloading, as Algorithm::Heapify::XS does
   today.
 
+Start core-internal. Promote layer 1 to documented public API once
+XPerl::Heapify, XPerl::Heap and the scheduler have settled it.
+
 ## Layer 2: Perl interfaces
 
-- Algorithm::Heapify::XS becomes an XPerl-maintained copy in `dist/` with
-  the same functions as the CPAN release, reimplemented on layer 1 over
-  the array's `SV **`. Its tests come along; its CPAN-compatibility code
-  (ppport.h, its own ncmp) goes.
-- XPerl::Heap is the object interface, with numeric keys stored as NVs in
-  its entries so the common case compares without touching SVs:
+- XPerl::Heapify, in `ext/`, is Algorithm::Heapify::XS renamed and taken
+  over: the same array functions (`min_heapify`, `max_heap_shift`,
+  `minstr_heap_push`, `max_heap_adjust_item` and so on), reimplemented on
+  layer 1 over the array's `SV **`. Its tests come along; its
+  CPAN-compatibility code (ppport.h, its own ncmp) goes. The CPAN
+  Algorithm::Heapify::XS stays installable from CPAN as before.
+- XPerl::Heap, also in `ext/`, is the object interface. Numeric keys are
+  stored as NVs in its entries, so the common case compares without
+  touching SVs.
 
 ```perl
 my $heap = XPerl::Heap->new;                     # numeric keys, smallest first
@@ -72,7 +78,9 @@ $handle->key; $handle->value; $handle->active;   # false once popped or removed
 
 Equal keys come out in insertion order. Handles hold the entry's current
 index, kept up to date through `moved`; the heap does not keep handles
-alive. A heap is cloned with its interpreter like other data.
+alive. A heap is cloned with its interpreter like other data. In scalar
+context `pop` and `peek` return the value, so `while (defined(my $job =
+$heap->pop))` reads naturally; list context gives the key too.
 
 ## Layer 3: the scheduler
 
@@ -84,12 +92,3 @@ replacing the scan of the `timers` hash and its scan hint. The Perl
 fallback paths call the same C through a small internal XS interface
 rather than keeping a Perl copy. Per-turn budgets for timer expiry and
 waiter fanout follow as a separate change.
-
-## Open questions
-
-- Name: `XPerl::Heap`, or something outside the XPerl namespace for a
-  later Perl5 proposal.
-- Whether `pop` and `peek` in scalar context should return the value or
-  the key.
-- Whether layer 1 should be public API (documented in perlapi) or
-  core-internal with only the two Perl interfaces public.
