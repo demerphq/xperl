@@ -6841,6 +6841,7 @@ ext/XS-APItest/APItest_backrefs.xs		XS::APItest backrefs-related XS split
 ext/XS-APItest/APItest_bool_internals.xs	XS::APItest BoolInternals-related XS split
 ext/XS-APItest/APItest_BS			autogenerate APItest.bs
 ext/XS-APItest/APItest_call_dispatch.xs		XS::APItest call dispatch XS split
+ext/XS-APItest/APItest_contained.xs		XS::APItest call_sv_contained XS split
 ext/XS-APItest/APItest_cv_refcounted_anysv.xs	XS::APItest CvREFCOUNTED_ANYSV-related XS split
 ext/XS-APItest/APItest_diag_match.xs		XS::APItest diagnostic matcher tests
 ext/XS-APItest/APItest_die_and_exit.xs		XS::APItest die_and_exit XS split
@@ -6907,6 +6908,7 @@ ext/XS-APItest/t/boolean-thr.t			test SvIsBOOL on threads
 ext/XS-APItest/t/bootstrap.t			XS::APItest: test APItest.bs
 ext/XS-APItest/t/call.t				Test calling perl from C
 ext/XS-APItest/t/call_checker.t			test call checker plugin API
+ext/XS-APItest/t/call_sv_contained.t		Test call_sv_contained()
 ext/XS-APItest/t/caller.t			XS::APItest: tests for caller_cx
 ext/XS-APItest/t/callregexec.t			XS::APItest: tests for CALLREGEXEC()
 ext/XS-APItest/t/check_warnings.t		test scope of "Too late for CHECK"

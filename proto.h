@@ -931,6 +931,15 @@ Perl_call_sv(pTHX_ SV *sv, I32 flags)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV SSize_t
+Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs, bool *exited)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_CALL_SV_CONTAINED      \
+    STMT_START { Perl_assert_aTHX; assert(sv);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV const COP *
 Perl_caller_cop(pTHX_ const PERL_CONTEXT *cx)
         Perl_attribute_nonnull_aTHX
