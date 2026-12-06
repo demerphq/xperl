@@ -28018,6 +28018,10 @@ $CONF = {
           "source_files" => [
             "xperl_fork.c"
           ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
+          ],
           "message" => {
             "templates" => {
               "ar" => "فشل خطاف fork للعملية الابنة %{hook}",
@@ -28072,6 +28076,10 @@ $CONF = {
           "source_files" => [
             "xperl_fork.c"
           ],
+          "tags" => [
+            "condition:size_count_range",
+            "subject:call_callback_contracts"
+          ],
           "message" => {
             "templates" => {
               "ar" => "تم تمرير عدد فردي من الوسائط إلى XPerl::Fork::at_fork",
@@ -28102,7 +28110,7 @@ $CONF = {
           "emit" => {
             "api" => "CROAK_CONTEXT"
           },
-          "class" => "XPerl::Diagnostic::Error::System::Process"
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Arity"
         },
         "ERROR_FORK_HOOK_KIND_UNKNOWN" => {
           "number" => 2909,
@@ -28112,6 +28120,10 @@ $CONF = {
           "macro" => "PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN",
           "source_files" => [
             "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:call_callback_contracts"
           ],
           "message" => {
             "templates" => {
@@ -28150,7 +28162,7 @@ $CONF = {
           "emit" => {
             "api" => "CROAK_CONTEXT"
           },
-          "class" => "XPerl::Diagnostic::Error::System::Process"
+          "class" => "XPerl::Diagnostic::Error::Call::Binding"
         },
         "ERROR_FORK_HOOK_NOT_CODE" => {
           "number" => 2910,
@@ -28160,6 +28172,11 @@ $CONF = {
           "macro" => "PERL_THROW_ERROR_FORK_HOOK_NOT_CODE",
           "source_files" => [
             "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:call_callback_contracts",
+            "subject:reference_type"
           ],
           "message" => {
             "templates" => {
@@ -28198,7 +28215,7 @@ $CONF = {
           "emit" => {
             "api" => "CROAK_CONTEXT"
           },
-          "class" => "XPerl::Diagnostic::Error::System::Process"
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Type"
         },
         "ERROR_FORK_NESTED_IN_HOOK" => {
           "number" => 2913,
@@ -28208,6 +28225,10 @@ $CONF = {
           "macro" => "PERL_THROW_ERROR_FORK_NESTED_IN_HOOK",
           "source_files" => [
             "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:reentrant_operation",
+            "subject:process_system_calls"
           ],
           "message" => {
             "templates" => {
@@ -28256,6 +28277,10 @@ $CONF = {
           "macro" => "PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED",
           "source_files" => [
             "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
           ],
           "message" => {
             "templates" => {
@@ -93892,6 +93917,10 @@ $CONF = {
           "source_files" => [
             "xperl_fork.c"
           ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
+          ],
           "message" => {
             "templates" => {
               "ar" => "فشل خطاف fork للعملية الأم %{hook} بعد أن أنشأ fork العملية الابنة %{pid}: %{error}",
@@ -93952,6 +93981,10 @@ $CONF = {
           "macro" => "PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
           "source_files" => [
             "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
           ],
           "message" => {
             "templates" => {
