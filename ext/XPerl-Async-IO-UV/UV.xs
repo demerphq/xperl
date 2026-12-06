@@ -998,7 +998,7 @@ proof_trace(const char *format, ...)
     char buffer[512];
     va_list arguments;
     DWORD written;
-    int length;
+    int length, more;
     if (proof_trace_enabled < 0) {
         const char *value = getenv("XPERL_UV_TRACE");
         proof_trace_enabled = value && *value && *value != '0';
@@ -1006,10 +1006,13 @@ proof_trace(const char *format, ...)
     if (!proof_trace_enabled) return;
     length = _snprintf(buffer, sizeof(buffer) - 1, "uvtrace %llu ",
         (unsigned long long)GetTickCount64());
+    /* The MSVC functions return -1 when they truncate, so keep what fits. */
+    if (length < 0) length = sizeof(buffer) - 1;
     va_start(arguments, format);
-    length += _vsnprintf(buffer + length, sizeof(buffer) - 1 - length, format, arguments);
+    more = _vsnprintf(buffer + length, sizeof(buffer) - 1 - length, format, arguments);
     va_end(arguments);
-    if (length < 0 || length > (int)sizeof(buffer) - 1) length = sizeof(buffer) - 1;
+    length = more < 0 || more > (int)sizeof(buffer) - 1 - length
+        ? (int)sizeof(buffer) - 1 : length + more;
     buffer[length++] = '\n';
     WriteFile(GetStdHandle(STD_ERROR_HANDLE), buffer, (DWORD)length, &written, NULL);
 }
@@ -1065,10 +1068,12 @@ proof_read(uv_stream_t *handle, ssize_t count, const uv_buf_t *buffer)
     proof_read_finished(stream, count);
 }
 /* Start or stop a stream's read. The request's active flag is the state
- * an adopted Windows socket polls for. */
+ * an adopted Windows socket polls for, so only these functions set it. A
+ * socket whose poll cannot start finishes the read before this returns. */
 static int
 proof_read_start(proof_stream *stream, proof_request *request)
 {
+    int error;
 #ifdef WIN32
     if (stream->socket) {
         request->active = 1;
@@ -1076,8 +1081,9 @@ proof_read_start(proof_stream *stream, proof_request *request)
         return 0;
     }
 #endif
-    PERL_UNUSED_ARG(request);
-    return uv_read_start(stream->io, proof_alloc, proof_read);
+    error = uv_read_start(stream->io, proof_alloc, proof_read);
+    if (!error) request->active = 1;
+    return error;
 }
 
 static void
@@ -2128,9 +2134,9 @@ _submit(id, stream_id, kind, value, budget = -1)
     STRLEN length = 0;
     const char *bytes = NULL;
     uint64_t now = uv_hrtime();
-    PROOF_TRACE(("submit request=%lu stream=%lu kind=%d budget=%g", (unsigned long)id, (unsigned long)stream_id, kind, (double)budget));
     int error;
     const char *operation;
+    PROOF_TRACE(("submit request=%lu stream=%lu kind=%d budget=%g", (unsigned long)id, (unsigned long)stream_id, kind, (double)budget));
     if (!(budget >= -1 && budget - budget == 0)) PERL_THROW_ERROR_ASYNC_LIBUV_DEADLINE_INVALID();
     if (kind != 1 && kind != 2 && kind != 3) PERL_THROW_ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN();
     operation = kind == 1 ? "read" : kind == 2 ? "write" : "shutdown";
@@ -2203,7 +2209,6 @@ _submit(id, stream_id, kind, value, budget = -1)
             PROOF_TRACE(("read_start request=%lu error=%d", (unsigned long)id, error));
             PROOF_TRACE_STREAM("read_start", stream);
             if (error) { request->done = 1; request->status = error; }
-            else request->active = 1;
         }
     }
     else if (kind == 2) {
