@@ -2591,6 +2591,63 @@ PP(pp_regcreset)
     return NORMAL;
 }
 
+/* S_can_reuse_bare_qr_copy(): report whether the regexp an op already holds
+ * can serve for matching against a bare qr// object, as in $s =~ $qr.
+ *
+ * Matching a bare qr// object gives the op a temporary copy of the regexp,
+ * so that the match state belongs to the op and not to the object.  Making
+ * that copy, and freeing the last one, costs far more than a simple match.
+ * When the op's current regexp is itself a copy of the same compiled
+ * program, made from an object with the same code-block closure, a fresh
+ * copy would differ from it only in leftover match state, which a reused
+ * run-time pattern carries too.
+ *
+ * The copy must not be in use.  A match whose code blocks call back into
+ * this op holds its own reference to the copy it is running, and the op
+ * must then make a new one rather than overwrite that match's state, so
+ * only a copy that the op alone refers to is reused.
+ *
+ * Under taint checks a copy also carries the taintedness of the object it
+ * came from, so the copy is always remade then.  Magic, overloading and
+ * qr// ops that capture a closure take the full path as well. */
+
+static bool
+S_can_reuse_bare_qr_copy(pTHX_ const PMOP *pm, REGEXP *old_re, SV *arg)
+{
+    REGEXP *qr;
+    struct regexp *old;
+    struct regexp *rx;
+
+    if (   !old_re
+        || SvREFCNT(old_re) != 1
+        || TAINTING_get
+        || (pm->op_pmflags & PMf_HAS_CV)
+        || !SvROK(arg)
+        || SvGMAGICAL(arg)
+        || SvAMAGIC(arg))
+    {
+        return false;
+    }
+
+    qr = (REGEXP *) SvRV(arg);
+    if (SvTYPE(qr) != SVt_REGEXP)
+        return false;
+
+#ifdef DEBUGGING
+    /* Leave the debugging output of -Dr as it was */
+    if (DEBUG_r_TEST)
+        return false;
+#endif
+
+    old = ReANY(old_re);
+    rx  = ReANY(qr);
+
+    /* Only a copy has a mother_re, and copies of copies share the root */
+    return    old->mother_re
+           && old->mother_re == (rx->mother_re ? rx->mother_re : qr)
+           && old->qr_anoncv == rx->qr_anoncv;
+}
+
 PP(pp_regcomp)
 {
     PMOP *pm = cPMOPx(cLOGOP->op_other);
@@ -2619,6 +2676,12 @@ PP(pp_regcomp)
 
     re = PM_GETRE(pm);
     assert (re != (REGEXP*) &PL_sv_undef);
+
+    if (nargs == 1 && S_can_reuse_bare_qr_copy(aTHX_ pm, re, *args)) {
+        new_re = re;
+        goto reuse_copy;
+    }
+
     eng = re ? RX_ENGINE(re) : current_re_engine();
 
     new_re = (eng->op_comp
@@ -2669,6 +2732,7 @@ PP(pp_regcomp)
         PM_SETRE(pm, new_re);
     }
 
+  reuse_copy:
 
     assert(TAINTING_get || !TAINT_get);
     if (TAINT_get) {
