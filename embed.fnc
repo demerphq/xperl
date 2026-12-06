@@ -1857,6 +1857,7 @@ p	|char * |find_script	|NN const char *scriptname			\
 				|I32 flags
 
 Adp	|void	|finish_export_lexical
+p	|SV *	|flush_all_contained
 p	|int	|flush_core_layers
 Adip	|I32	|foldEQ 	|NN const char *s1			\
 				|NN const char *s2			\
@@ -4014,7 +4015,8 @@ Cdp	|CV *	|sub_index_cv	|NN HV *stash				\
 				|U32 id
 Cdp	|AV *	|sub_index_cvs	|U32 id 				\
 				|NULLOK AV *stashes
-Cdp	|AV *	|sub_index_stashes
+Cdp	|AV *	|sub_index_stashes					\
+				|NULLOK AV *seqs
 : Used in perly.y
 p	|void	|subsignature_append_fence_op				\
 				|NN OP *o

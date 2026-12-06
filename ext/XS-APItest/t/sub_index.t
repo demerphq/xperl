@@ -104,6 +104,10 @@ Cached::Derived->can('FORK_PARENT');
 ok !grep({ $_ eq 'Cached::Base' } names('FORK_PARENT')),
     'an undefined sub leaves no cached copy behind';
 
+XS::APItest::sub_index::install('ByInit', 'FORK_EXIT', sub { 'ByInit' });
+ok grep({ $_ eq 'ByInit' } names('FORK_EXIT')),
+    'a glob made with gv_init_pvn() is indexed';
+
 SKIP: {
     skip 'no threads', 1 unless $Config{useithreads};
     require threads;

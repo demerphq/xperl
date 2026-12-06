@@ -2114,6 +2114,8 @@ S_perlio_core_layers_only(pTHX_ PerlIO *f)
 int
 Perl_flush_core_layers(pTHX)
 {
+    PERL_ARGS_ASSERT_FLUSH_CORE_LAYERS;
+
     PerlIOl **table = &PL_perlio;
     PerlIOl *ff;
     int code = 0;

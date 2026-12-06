@@ -71,10 +71,13 @@ C<child> hook dies, the child reports the exception, wrapped in an
 C<ERROR_FORK_CHILD_HOOK_FAILED> diagnostic that names the hook, and
 exits at once with status C<XPerl::Fork::EXIT_CHILD_HOOK_FAILED>.
 C<fork> never returns in that child, and its C<END> blocks and object
-destructors do not run, because they belong to the parent. If a C<child>
-hook calls C<exit>, the child ends at once with the status it asked for,
-before anything is unwound, so not even the destructors of the scopes
-around the C<fork> run.
+destructors do not run, because they belong to the parent. Only handles
+whose layers are all core layers are flushed, since the child is ending
+because something failed. If a C<child> hook calls C<exit>, the child
+ends at once with the status it asked for, before anything is unwound,
+so not even the destructors of the scopes around the C<fork> run. Every
+handle is flushed first, including those with a layer such as
+C<:encoding>.
 
 =back
 
@@ -83,8 +86,23 @@ C<goto> naming a label outside the hook fails with the usual "Label not
 found" or "Can't find label" error, which is then handled as the hook
 dying.
 
-Hooks run with C<$@> localized, and C<$!> is preserved around every
-hook.
+Hooks run with C<$@> localized, and C<$!>, C<$?> and
+C<${^CHILD_ERROR_NATIVE}> are preserved around every hook, so a hook
+that runs C<system> does not change what the code around the fork sees.
+An exception object counts as a failure even if its C<bool> overload is
+false. A failure is passed to C<$SIG{__DIE__}> once, where it was
+thrown, and not again when C<fork> rethrows it or the child reports it.
+
+Safe signals are held from the first C<prepare> hook to the last
+C<parent> hook, and in the child until its C<child> hooks are done. A
+handler that forks or dies therefore runs just after C<fork> returns
+rather than inside a hook. The cost is that a signal cannot interrupt a
+hook that is stuck.
+
+Every handle is flushed before the C<prepare> hooks run, and again after
+them, so that output a hook buffers is not copied into the child, where
+both processes would write it. A layer such as C<:via> that dies in the
+second flush abandons the fork.
 
 =head2 Registrations and abandoned forks
 
@@ -97,16 +115,15 @@ the next fork.
 
 A fork is abandoned when a C<prepare> hook dies, when the fork itself
 fails, or when the setup around it fails, such as creating the pipe for
-a piped open. The C<parent> hooks then run with C<undef> as their
-argument, so that they can undo what the C<prepare> hooks did, as with
-C<pthread_atfork> in the GNU C library. Only the registrations that
-finished preparing take part, in the inverse of the order they prepared
+a piped open. The C<parent> hooks of the registrations whose C<prepare>
+hook ran to completion then run with C<undef> as their argument, so that
+they can undo what those hooks did, as with C<pthread_atfork> in the GNU
+C library. They run in the inverse of the order the C<prepare> hooks ran
 in. A registration whose C<prepare> hook died owns whatever that hook
-did before it died; one whose C<prepare> hook had not run yet is left
-out. A registration without a C<prepare> hook counts as prepared. A
-C<parent> hook that dies while a fork is abandoned does not stop the
-others. It is reported as a warning, and the fork's own error still
-propagates.
+did before it died, and one whose C<prepare> hook had not run yet, or
+that has no C<prepare> hook, is left out. A C<parent> hook that dies
+while a fork is abandoned does not stop the others. It is reported as a
+warning, and the fork's own error still propagates.
 
 When a piped open with no command must retry a fork that failed for want
 of resources, each attempt is unwound before Perl sleeps, and the next
@@ -124,20 +141,23 @@ C<FORK_CHILD> has it called at every fork. The subs are found by name in
 the package that defines them and called as plain subs, not methods:
 there is no inheritance, so a subclass does not run its parent's hook a
 second time. A sub defined at run time, by C<eval> or glob assignment,
-takes part from then on, and one that has been undefined or whose package
-has been deleted is skipped. A sub aliased into several packages runs once,
-and a glob that only caches an inherited method, as calling
-C<< Derived->FORK_CHILD >> leaves behind, is not a hook. Install hooks by
-defining subs or assigning to globs; an entry stored straight into a stash
-with other means may be missed.
+takes part from then on, and one that has been undefined or whose
+package has been deleted is skipped. A sub aliased into several packages
+runs once, and a glob that only caches an inherited method, as calling
+C<< Derived->FORK_CHILD >> leaves behind, is not a hook. Install hooks
+by defining subs or assigning to globs; an entry stored straight into a
+stash with other means may be missed.
 
 =head2 Order
 
-Package registrations come before every C<at_fork> registration, in the
-order the packages first created a glob of any of the hook names. That
-is normally when the module defining the subs was compiled, but any
-earlier mention of the name, even a lookup, creates the glob. C<at_fork>
-registrations follow in the order they were made.
+Package and C<at_fork> registrations share one order: the order they
+were made. A package registers when it first creates a glob of any of
+the hook names. That is normally when the module defining the subs is
+compiled, but any earlier mention of the name, even a lookup, creates
+the glob. An C<at_fork> registration is made when C<at_fork> is called.
+So a module that calls C<at_fork> as it loads, and one that defines
+C<FORK_CHILD>, take their places in the order they load, whichever way
+each registers.
 
 C<prepare> hooks run in reverse registration order; C<parent> and
 C<child> hooks run in registration order, as with C<pthread_atfork>.

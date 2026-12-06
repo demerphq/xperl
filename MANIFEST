@@ -236,7 +236,7 @@ write_buildcustomize.pl			Generate lib/buildcustomize.pl
 XPERL-MISSION.md			Mission and contribution principles for AI Perl
 xperl_catalog.inc			Native module diagnostic catalog support
 xperl_exception.inc			Built-in structured exception and diagnostic methods
-xperl_fork.inc				Fork hooks and XPerl::Fork
+xperl_fork.c				Fork hooks and XPerl::Fork, included by pp_sys.c
 xperl_task_core.h			Private task scheduler core
 xperl_task_data.h			Private task fields shared with core extensions
 xperl_task_publish.h			Private task result publication helpers

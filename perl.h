@@ -1879,7 +1879,7 @@ Use L</UV> to declare variables of the maximum usable size on this platform.
 #endif
 
 /* The names of package subs that core finds through the sub name index.
- * When a glob with one of these names is created, gv_magicalize() records
+ * When a glob with one of these names is created, gv_init_pvn() records
  * its stash in a per-interpreter list shared by all the names, so every
  * name sees the packages in the same order, and sub_index_cvs() later
  * finds the subs. Each name becomes PERL_SUB_INDEX_<name>.
@@ -1906,6 +1906,7 @@ typedef enum {
 
 /* Flags for die_and_exit() */
 #define PERL_DIE_AND_EXIT_NORMAL  0x01  /* exit() rather than _exit() */
+#define PERL_DIE_AND_EXIT_SEEN    0x02  /* $SIG{__DIE__} already saw it */
 
 /* Flags for call_sv_contained() */
 #define PERL_CALL_CONTAINED_EXIT_NOW  0x01  /* exit ends the process at once */
@@ -1918,6 +1919,7 @@ typedef struct perl_exit_trap {
     int code;                   /* the exit status, or -1 for the exit's own */
     const char *pending;        /* a diagnostic not yet reported, or NULL */
     size_t pending_len;
+    int flush_all;              /* flush layers that run Perl code too */
 } perl_exit_trap;
 
 /* The exit code of a forked child whose child hook died. It avoids die's

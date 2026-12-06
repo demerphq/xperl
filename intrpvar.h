@@ -1121,6 +1121,10 @@ PERLVARI(I, perl_diag_hook_capture, void *, NULL)
 /* The innermost exit trap, a perl_exit_trap *, or NULL. See my_exit_jump(). */
 PERLVARI(I, exit_trap, void *, NULL)
 
+/* While exit_now() flushes every handle, the status it is ending with,
+ * so that an exit from a layer keeps it; otherwise -1. */
+PERLVARI(I, exit_now_code, int, -1)
+
 /* Perl_load_mathoms is defined in mathoms.c, so this forces the loading of the
  * functions in that file when NO_MATHOMS isn't defined.  Otherwise, it is just
  * a pointer to a function that is always going to exist.  The use of
@@ -1176,16 +1180,23 @@ PERLVARI(I, task_cache, AV *, NULL)
 
 /* The sub name index: an AV of weak references to the stashes that
  * created a glob with any name in PERL_SUB_INDEX_NAMES, in the order they
- * first did so. Created on first use. See sub_index_cvs(). */
+ * first did so. Each reference is followed by the stash's
+ * registration sequence number. Created on first use. See
+ * sub_index_cvs(). */
 PERLVARI(I, sub_index, AV *, NULL)
+
+/* The last registration sequence number handed out. The sub name index
+ * and XPerl::Fork::at_fork() draw from it, so that package hooks and
+ * at_fork registrations can be ordered together. */
+PERLVARI(I, registration_seq, UV, 0)
 
 /* The XPerl::Fork::at_fork registrations, in registration order. Each
  * entry references an AV with a slot for each hook kind. See
- * xperl_fork.inc. */
+ * xperl_fork.c. */
 PERLVARI(I, fork_hooks, AV *, NULL)
 
 /* While fork hooks are being dispatched, one more than the kind being run
- * (see xperl_fork.inc); otherwise 0. A hooked fork is refused while it is
+ * (see xperl_fork.c); otherwise 0. A hooked fork is refused while it is
  * set. */
 PERLVARI(I, fork_hook_phase, I32, 0)
 
