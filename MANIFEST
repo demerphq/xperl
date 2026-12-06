@@ -6706,6 +6706,7 @@ ext/XPerl-Async-IO-UV/libuv/UPSTREAM_SHA256SUMS			Original imported libuv digest
 ext/XPerl-Async-IO-UV/Makefile.PL				Native libuv event backend
 ext/XPerl-Async-IO-UV/patches/01-poll-oom.patch			Preserve poll watches on allocation failure
 ext/XPerl-Async-IO-UV/patches/02-signal-init.patch		Descriptor-free Linux signal lock
+ext/XPerl-Async-IO-UV/patches/03-pool-exit.patch		Leave libuv pool threads unjoined at exit
 ext/XPerl-Async-IO-UV/process_native.h				Owned native subprocess capture
 ext/XPerl-Async-IO-UV/README.vendor				Native libuv event backend
 ext/XPerl-Async-IO-UV/t/adopt_fault.c				Native stream adoption fault injection
