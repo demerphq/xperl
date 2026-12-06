@@ -5482,6 +5482,38 @@ version knows things that interact with the rest of the perl interpreter.
 =cut
 */
 
+/* Close a pipe if the scope it guards is unwound. A descriptor of -1 marks
+ * a pipe that is being kept. */
+static void
+S_popen_close_pipe(pTHX_ void *fds)
+{
+    int * const p = (int *)fds;
+
+    PERL_UNUSED_CONTEXT;
+    if (p[0] >= 0) {
+        PerlLIO_close(p[0]);
+        PerlLIO_close(p[1]);
+    }
+}
+
+/* Run the prepare hooks again for another attempt at a commandless piped
+ * open, closing its pipe p if one of them dies. */
+static AV *
+S_popen_prepare_again(pTHX_ int *p)
+{
+    int guard[2];
+    AV *hooks;
+
+    guard[0] = p[0];
+    guard[1] = p[1];
+    ENTER;
+    SAVEDESTRUCTOR_X(S_popen_close_pipe, guard);
+    hooks = fork_prepare_hooks();
+    guard[0] = -1;
+    LEAVE;
+    return hooks;
+}
+
 PerlIO *
 Perl_my_popen(pTHX_ const char *cmd, const char *mode)
 {
@@ -5541,8 +5573,18 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
             }
             return NULL;
         }
+        if (hooks) {
+            /* Release what the prepare hooks took before sleeping, and
+             * prepare afresh for the next attempt. */
+            dSAVE_ERRNO;
+
+            (void)fork_parent_hooks(hooks, pid, FALSE);
+            RESTORE_ERRNO;
+        }
         PERL_WARN_WARNING_IO_PIPE_FORK_FAILED_RETRYING();
         sleep(5);
+        if (hooks)
+            hooks = S_popen_prepare_again(aTHX_ p);
     }
     if (pid == 0) {
 

@@ -213,6 +213,7 @@ enum perl_diag_index {
     perl_diag_error_fork_hook_arguments_odd_idx,
     perl_diag_error_fork_hook_kind_unknown_idx,
     perl_diag_error_fork_hook_not_code_idx,
+    perl_diag_error_fork_nested_in_hook_idx,
     perl_diag_error_fork_parent_hook_failed_idx,
     perl_diag_error_format_printf_nonfinite_character_conversion_idx,
     perl_diag_error_format_printf_n_argument_required_idx,
@@ -1926,6 +1927,7 @@ enum perl_diag_number {
     perl_diag_error_fork_hook_arguments_odd_number                                             = 2908,
     perl_diag_error_fork_hook_kind_unknown_number                                              = 2909,
     perl_diag_error_fork_hook_not_code_number                                                  = 2910,
+    perl_diag_error_fork_nested_in_hook_number                                                 = 2913,
     perl_diag_error_fork_parent_hook_failed_number                                             = 2907,
     perl_diag_error_format_printf_nonfinite_character_conversion_number                        = 1723,
     perl_diag_error_format_printf_n_argument_required_number                                   = 1635,
@@ -5282,7 +5284,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1709
+#define PERL_DIAG_METADATA_COUNT 1710
 
 #endif
 
@@ -21618,6 +21620,14 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_MISC) \
     )
 
+#define PERL_THROW_ERROR_FORK_NESTED_IN_HOOK(ma_phase) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_nested_in_hook_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_phase) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22827,6 +22837,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD => ERROR_FORK_HOOK_ARGUMENTS_ODD */
 /* PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN => ERROR_FORK_HOOK_KIND_UNKNOWN */
 /* PERL_THROW_ERROR_FORK_HOOK_NOT_CODE => ERROR_FORK_HOOK_NOT_CODE */
+/* PERL_THROW_ERROR_FORK_NESTED_IN_HOOK => ERROR_FORK_NESTED_IN_HOOK */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION => ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED => ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE => ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE */
@@ -24011,7 +24022,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 55e405d3061cfb8744dcdffa89a29c682cd8d1bb6eb65136230ae602e5999cbb diag_conf.pl
+ * 285a1a7436c7672ee7b3718ab0f094687a2dce6a85ed26512347f9792df605c2 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

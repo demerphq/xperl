@@ -1918,18 +1918,11 @@ win32_start_child(LPVOID arg)
     {
         dJMPENV;
         volatile int oldscope = 1; /* We are responsible for all scopes */
-        volatile bool child_hooks_done = FALSE;
 
 restart:
         JMPENV_PUSH(status);
         switch (status) {
         case 0:
-            /* The fork hooks of the pseudo-process, which starts here
-             * rather than in pp_fork. */
-            if (!child_hooks_done) {
-                child_hooks_done = TRUE;
-                Perl_fork_child_hooks(aTHX_ NULL);
-            }
             CALLRUNOPS(aTHX);
             /* We may have additional unclosed scopes if fork() was called
              * from within a BEGIN block.  See perlfork.pod for more details.

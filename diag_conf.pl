@@ -27969,6 +27969,34 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
+        "ERROR_FORK_NESTED_IN_HOOK" => {
+          "number" => 2913,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_NESTED_IN_HOOK",
+          "macro" => "PERL_THROW_ERROR_FORK_NESTED_IN_HOOK",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot fork while fork %{phase} hooks are running"
+            },
+            "args" => [
+              {
+                "name" => "phase",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
         "ERROR_FORK_PARENT_HOOK_FAILED" => {
           "number" => 2907,
           "severity" => "FATAL_ERROR",

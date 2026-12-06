@@ -55,9 +55,9 @@
 #   undef F_pow_amg
 #   undef F_sin_amg
 #   undef F_sqrt_amg
-#   undef FORK_SNAP_CVS
-#   undef FORK_SNAP_KEYS
-#   undef FORK_SNAP_SLOTS
+#   undef FORK_ENTRY_HOOK
+#   undef FORK_ENTRY_KEY
+#   undef FORK_ENTRY_SLOTS
 #   undef GET_aTHX_if_NULL
 #   undef HASATTRIBUTE_UNINITIALIZED
 #   undef HvAUXf_IS_CLASS_SEALED
