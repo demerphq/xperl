@@ -114,6 +114,14 @@ registrations before the first C<prepare> hook runs, and uses it
 throughout, so a registration added or removed by a hook takes part from
 the next fork.
 
+Each unique sub runs at most once in each phase, however many
+registrations hold it: an anonymous sub installed in several packages, a
+sub imported from another package, or one sub passed to several
+C<at_fork> calls. It runs at its first position in the order the phase
+runs in. Distinct closures are distinct subs and each runs. Dropping one
+guard leaves the sub running for the other registrations that still hold
+it.
+
 A fork is abandoned when a C<prepare> hook dies, when the fork itself
 fails, or when the setup around it fails, such as creating the pipe for
 a piped open. The C<parent> hooks of the registrations whose C<prepare>
@@ -121,7 +129,8 @@ hook ran to completion then run with C<undef> as their argument, so that
 they can undo what those hooks did, as with C<pthread_atfork> in the GNU
 C library. They run in the inverse of the order the C<prepare> hooks ran
 in. A registration whose C<prepare> hook died owns whatever that hook
-did before it died, and one whose C<prepare> hook had not run yet, or
+did before it died, and when that sub is shared, so does every
+registration holding it. One whose C<prepare> hook had not run yet, or
 that has no C<prepare> hook, is left out. A C<parent> hook that dies
 while a fork is abandoned does not stop the others. It is reported as a
 warning, and the fork's own error still propagates.
@@ -143,11 +152,10 @@ the package that defines them and called as plain subs, not methods:
 there is no inheritance, so a subclass does not run its parent's hook a
 second time. A sub defined at run time, by C<eval> or glob assignment,
 takes part from then on, and one that has been undefined or whose
-package has been deleted is skipped. A sub aliased into several packages
-runs once, and a glob that only caches an inherited method, as calling
-C<< Derived->FORK_CHILD >> leaves behind, is not a hook. Install hooks
-by defining subs or assigning to globs; an entry stored straight into a
-stash with other means may be missed.
+package has been deleted is skipped. A glob that only caches an
+inherited method, as calling C<< Derived->FORK_CHILD >> leaves behind,
+is not a hook. Install hooks by defining subs or assigning to globs; an
+entry stored straight into a stash with other means may be missed.
 
 =head2 Order
 

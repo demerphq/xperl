@@ -79,26 +79,38 @@ S_fork_entry_hook(pTHX_ AV *entry, int kind)
     return sv && SvTYPE(sv) == SVt_PVCV ? MUTABLE_CV(sv) : NULL;
 }
 
-/* The hook of this kind that the package stash defines, or NULL. A
- * named sub imported from the package that defined it, as an exported
- * hook is, is that package's hook and not this one's: it runs once, and
- * each package keeps its own hooks paired. A sub installed only under
- * another name in its home package, or an anonymous sub, belongs to every
- * package it is installed in. */
+/* The hook of this kind that the package stash defines, or NULL. A sub
+ * installed in several packages, imported or anonymous, is a hook of each
+ * of them; the phases call it once (see S_fork_cv_seen). */
 static CV *
 S_fork_package_hook(pTHX_ HV *stash, int kind)
 {
-    const U32 id = S_fork_hook_kinds[kind].index_id;
-    CV * const cv = sub_index_cv(stash, id);
-    GV *gv;
-    HV *home;
+    return sub_index_cv(stash, S_fork_hook_kinds[kind].index_id);
+}
 
-    if (!cv || CvANON(cv) || CvHasNAME_HEK(cv))
-        return cv;
-    gv = CvGV(cv);
-    if (!gv || !(home = GvSTASH(gv)) || home == stash || !HvHasENAME(home))
-        return cv;
-    return sub_index_cv(home, id) == cv ? NULL : cv;
+/* Each unique hook sub runs at most once per phase, whichever
+ * registrations hold it. The snapshot keeps every registration's own
+ * hooks, so that each still pairs its prepare and parent hooks; the
+ * merge happens as a phase runs, over the registrations eligible for it,
+ * and a sub runs at its first position in the order the phase runs in.
+ * A set is a mortal HV keyed by CV address. The snapshot holds the CVs,
+ * so an address cannot be reused while a set is in use. */
+static HV *
+S_fork_cv_set(pTHX)
+{
+    return MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
+}
+
+static bool
+S_fork_cv_seen(pTHX_ HV *set, CV *cv)
+{
+    return cBOOL(hv_exists(set, (const char *)&cv, sizeof(cv)));
+}
+
+static void
+S_fork_cv_add(pTHX_ HV *set, CV *cv)
+{
+    (void)hv_store(set, (const char *)&cv, sizeof(cv), &PL_sv_yes, 0);
 }
 
 static void
@@ -318,19 +330,23 @@ S_fork_warn_hook_failure(pTHX_ bool forked, CV *hook, Pid_t pid, SV *failure)
     return S_fork_call_args(aTHX_ warner, args, 4, 0);
 }
 
-/* Run the parent hooks of the snapshot entries from first to last, in
- * registration order, which is the inverse of the order prepare ran in.
- * Every hook runs even if some die. When forked, each receives the PID
+/* Run the parent hooks of the snapshot entries, in registration order,
+ * which is the inverse of the order prepare ran in, each unique sub once.
+ * When the fork was abandoned, only the registrations whose prepare hook
+ * ran to completion take part: those whose prepare sub is in prepared,
+ * or, if prepared is NULL, every one with a prepare hook. A registration
+ * without a prepare hook has nothing to undo. Every hook runs even if
+ * some die. When forked, each receives the PID
  * and the failures are returned together as one mortal exception for the
  * child's record; otherwise each receives undef and nothing is returned.
  * Each failure, and anything its warning throws, is reported once all
  * the hooks have run. errno is preserved. */
 static SV *
-S_fork_run_parent_hooks(pTHX_ AV *snap, SSize_t first, SSize_t last,
-                        Pid_t pid, bool forked)
+S_fork_run_parent_hooks(pTHX_ AV *snap, Pid_t pid, bool forked, HV *prepared)
 {
     SV * const arg = forked ? sv_2mortal(newSViv((IV)pid)) : &PL_sv_undef;
     AV * const failed = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    HV * const called = S_fork_cv_set(aTHX);
     SV *exception = NULL;
     SSize_t i;
     dSAVE_ERRNO;
@@ -339,19 +355,23 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, SSize_t first, SSize_t last,
     SAVEI32(PL_fork_hook_phase);
     PL_fork_hook_phase = FORK_HOOK_PARENT + 1;
 
-    for (i = first; i <= last; i++) {
-        CV * const cv = S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i),
-                                          FORK_HOOK_PARENT);
+    for (i = 0; i <= av_top_index(snap); i++) {
+        AV * const entry = S_fork_entry(aTHX_ snap, i);
+        CV * const cv = S_fork_entry_hook(aTHX_ entry, FORK_HOOK_PARENT);
         SV *failure;
 
-        if (!cv)
+        if (!cv || S_fork_cv_seen(aTHX_ called, cv))
             continue;
 
-        /* When the fork is abandoned, a parent hook runs only to undo its
-         * own registration's prepare hook. */
-        if (!forked && !S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i),
-                                          FORK_HOOK_PREPARE))
-            continue;
+        /* When the fork is abandoned, a parent hook runs only to undo what
+         * its own registration's prepare hook did. */
+        if (!forked) {
+            CV * const prep = S_fork_entry_hook(aTHX_ entry, FORK_HOOK_PREPARE);
+
+            if (!prep || (prepared && !S_fork_cv_seen(aTHX_ prepared, prep)))
+                continue;
+        }
+        S_fork_cv_add(aTHX_ called, cv);
         failure = S_fork_call_hook(aTHX_ cv, arg, 0);
         if (!failure)
             continue;
@@ -394,16 +414,15 @@ S_fork_release_signals(pTHX)
         PL_sig_hold--;
 }
 
-/* Abandon a fork after the prepare hooks of the snapshot entries from
- * first on have run: run their parent hooks, release the signals, and
- * throw failure again. It is rethrown as it is, without being delivered a
- * second time: $SIG{__DIE__} and the exception hooks saw it when it was
- * first thrown. */
+/* Abandon a fork after a prepare hook or the flush failed: run the parent
+ * hooks of the registrations whose prepare sub is in prepared, release
+ * the signals, and throw failure again. It is rethrown as it is, without
+ * being delivered a second time: $SIG{__DIE__} and the exception hooks
+ * saw it when it was first thrown. */
 PERL_STATIC_NO_RET void
-S_fork_abandon(pTHX_ AV *snap, SSize_t first, SV *failure)
+S_fork_abandon(pTHX_ AV *snap, HV *prepared, SV *failure)
 {
-    (void)S_fork_run_parent_hooks(aTHX_ snap, first, av_top_index(snap),
-                                  0, FALSE);
+    (void)S_fork_run_parent_hooks(aTHX_ snap, 0, FALSE, prepared);
     S_fork_release_signals(aTHX);
 
     die_unwind(failure);
@@ -418,11 +437,13 @@ Perl_fork_prepare_hooks(pTHX)
     PERL_ARGS_ASSERT_FORK_PREPARE_HOOKS;
 
     AV *snap;
+    HV *prepared;
     SSize_t i;
     SV *failure;
 
     S_fork_check_nesting(aTHX);
     snap = S_fork_snapshot(aTHX);
+    prepared = S_fork_cv_set(aTHX);
     PL_sig_hold++;
 
     ENTER;
@@ -433,17 +454,22 @@ Perl_fork_prepare_hooks(pTHX)
         CV * const cv = S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i),
                                           FORK_HOOK_PREPARE);
 
-        if (!cv)
+        /* A sub shared with a registration later in the order has run
+         * already, and that run counts for this registration too. */
+        if (!cv || S_fork_cv_seen(aTHX_ prepared, cv))
             continue;
         failure = S_fork_call_hook(aTHX_ cv, NULL, 0);
-        if (!failure)
+        if (!failure) {
+            S_fork_cv_add(aTHX_ prepared, cv);
             continue;
+        }
 
-        /* Abandon the fork. The registrations after i finished preparing;
-         * this one owns whatever its own prepare hook did before it died,
-         * and those before it have not run. */
+        /* Abandon the fork. The registrations whose prepare sub completed
+         * are unwound. Every registration holding the sub that died owns
+         * whatever it did before it died, and those whose sub has not run
+         * yet have nothing to undo. */
         LEAVE;
-        S_fork_abandon(aTHX_ snap, i + 1, failure);
+        S_fork_abandon(aTHX_ snap, prepared, failure);
     }
 
     /* Output the hooks buffered must not be copied into the child, where
@@ -453,7 +479,7 @@ Perl_fork_prepare_hooks(pTHX)
     failure = flush_all_contained();
     LEAVE;
     if (failure)
-        S_fork_abandon(aTHX_ snap, 0, failure);
+        S_fork_abandon(aTHX_ snap, prepared, failure);
     return snap;
 }
 
@@ -464,8 +490,7 @@ Perl_fork_parent_hooks(pTHX_ AV *hooks, Pid_t pid, bool forked)
 
     PERL_ARGS_ASSERT_FORK_PARENT_HOOKS;
 
-    exception = S_fork_run_parent_hooks(aTHX_ hooks, 0, av_top_index(hooks),
-                                        pid, forked);
+    exception = S_fork_run_parent_hooks(aTHX_ hooks, pid, forked, NULL);
     S_fork_release_signals(aTHX);
     return exception;
 }
@@ -476,10 +501,12 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
     PERL_ARGS_ASSERT_FORK_CHILD_HOOKS;
 
     AV *snap = hooks;
+    HV *called;
     SSize_t i;
 
     if (!snap)
         snap = S_fork_snapshot(aTHX);
+    called = S_fork_cv_set(aTHX);
 
     ENTER;
     SAVEI32(PL_fork_hook_phase);
@@ -490,8 +517,9 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
                                           FORK_HOOK_CHILD);
         SV *failure;
 
-        if (!cv)
+        if (!cv || S_fork_cv_seen(aTHX_ called, cv))
             continue;
+        S_fork_cv_add(aTHX_ called, cv);
 
         /* An exit in the hook ends the child at once with _exit(), before
          * it unwinds the parent's scopes or runs its END blocks. */

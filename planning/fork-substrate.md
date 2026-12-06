@@ -142,6 +142,21 @@ the next fork. The snapshot remembers which registration, a package or
 an `at_fork` entry, each hook came from, so that an abandoned fork can
 be unwound.
 
+Each unique hook sub runs at most once per phase, in both forms: a sub
+installed in several packages, imported, or registered by several
+`at_fork` calls runs once, at its first place in the order the phase
+runs in (the reverse order for `prepare`). Identity is the CV: closures
+created separately are distinct subs and each runs. The merge happens at
+call time over the registrations eligible for that phase, not in the
+snapshot, so pairing holds. A shared `parent` hook runs if any
+registration holding it completed `prepare`; `child` hooks merge over
+all registrations, and exit hooks, per child, over the registrations
+that ran in that child. If a shared `prepare` hook dies, every
+registration holding it counts as not having completed `prepare`. Each
+`at_fork` registration keeps its own guard, and dropping one leaves the
+sub running for the others that hold it. This replaced a rule that gave
+an imported named sub to its home package only.
+
 Errors:
 
 - A fork is abandoned when a `prepare` hook dies, when the flush after
