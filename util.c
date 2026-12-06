@@ -4766,7 +4766,9 @@ once, before it unwinds any scope, and with C<code> rather than its own
 status. The message is rendered before any hook runs. If the hooks fail,
 or replace the message, or its delivery does not finish, the original
 message is written straight to file descriptor 2, so a failing hook
-cannot hide it. C<SIGPIPE> is ignored from the start, so a closed
+cannot hide it. Rendering can run Perl code too, such as a string
+overload on the exception; if it dies or exits, C<Died> is written in
+its place. C<SIGPIPE> is ignored from the start, so a closed
 C<STDERR> pipe cannot end the process with a signal instead.
 
 With C<PERL_DIE_AND_EXIT_NORMAL> in C<flags> it calls C<my_exit(code)>
@@ -4776,6 +4778,13 @@ does.
 With C<PERL_DIE_AND_EXIT_SEEN> in C<flags>, C<$SIG{__DIE__}> is not
 called. Pass it when C<exception> wraps a failure that C<$SIG{__DIE__}>
 already saw where it was first thrown.
+
+=for apidoc die_and_exit_fallback
+
+As L<perlapi/die_and_exit>, with the text to write to file descriptor 2
+in place of C<Died> if the exception cannot be rendered. C<fallback> must
+be rendered already, by code that runs no Perl code; it should name what
+failed. A C<NULL> C<fallback> means C<Died>.
 
 =for apidoc exit_now
 
@@ -4968,6 +4977,16 @@ S_die_and_exit_reported(pTHX_ SV *exception)
 void
 Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
 {
+    PERL_ARGS_ASSERT_DIE_AND_EXIT;
+
+    die_and_exit_fallback(exception, code, flags, NULL);
+    NORETURN_FUNCTION_END;
+}
+
+void
+Perl_die_and_exit_fallback(pTHX_ SV *exception, int code, U32 flags,
+                           SV *fallback)
+{
     dSP;
     SV *ex = NULL;
     int ret;
@@ -4977,7 +4996,7 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
     char *text;
     dJMPENV;
 
-    PERL_ARGS_ASSERT_DIE_AND_EXIT;
+    PERL_ARGS_ASSERT_DIE_AND_EXIT_FALLBACK;
 
     if (!(flags & PERL_DIE_AND_EXIT_NORMAL))
         S_exit_ignore_sigpipe();
@@ -5015,6 +5034,26 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
     /* A fresh stack holds no loop or eval frame, so loop control in a hook
      * cannot reach the caller's loops. The hooks run under G_EVAL, and the
      * JMPENV catches anything that unwinds past them. */
+    /* Rendering can run Perl code, such as a string overload on the
+     * exception. If that dies or exits, this is what is reported. It is
+     * copied to the heap, like the rendered text, to survive the jump. */
+    {
+        STRLEN len = 4;
+        const char *pv = "Died";
+
+        if (fallback)
+            pv = SvPV_const(fallback, len);
+        if (len > PERL_DIE_AND_EXIT_TEXT_MAX)
+            len = PERL_DIE_AND_EXIT_TEXT_MAX;
+        Newx(text, len + 2, char);
+        Copy(pv, text, len, char);
+        if (!len || text[len - 1] != '\n')
+            text[len++] = '\n';
+        text[len] = '\0';
+        trap->pending = text;
+        trap->pending_len = len;
+    }
+
     PUSHSTACKi(PERLSI_DIEHOOK);
     JMPENV_PUSH(ret);
     if (ret == 0) {

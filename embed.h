@@ -1268,6 +1268,7 @@
 #   define debug_hash_seed(a)                   Perl_debug_hash_seed(aTHX_ a)
 #   define defelem_target(a,b)                  Perl_defelem_target(aTHX_ a,b)
 #   define delete_eval_scope()                  Perl_delete_eval_scope(aTHX)
+#   define die_and_exit_fallback(a,b,c,d)       Perl_die_and_exit_fallback(aTHX_ a,b,c,d)
 #   define die_unwind(a)                        Perl_die_unwind(aTHX_ a)
 #   define dispatch_on_compile(a)               Perl_dispatch_on_compile(aTHX_ a)
 #   define dispatch_on_free(a)                  Perl_dispatch_on_free(aTHX_ a)
