@@ -2353,6 +2353,21 @@ check the size of your session cache. Default for Net::SSLeay seems to be
 
 TLS 1.3 support regarding session reuse is incomplete.
 
+=head1 MODIFIED FOR XPERL
+
+This copy of IO::Socket::SSL is modified for XPerl, based on CPAN
+release IO-Socket-SSL 2.099. C<$IO::Socket::SSL::XPERL_VERSION> gives
+its XPerl revision. XPerl changed it so that the builtin DH parameters,
+used by server contexts when neither C<SSL_dh> nor C<SSL_dh_file> is
+given, are read for each context and freed once the context holds them.
+The released module kept one set of parameters for the life of the
+program and never freed them, which leak checkers report. The default
+value of C<SSL_dh> is now a marker for the builtin parameters rather
+than a C<DH*>.
+
+The change is registered in the xperl-cpan-ports registry as the
+C<free-builtin-dh> patch set for IO-Socket-SSL 2.099.
+
 =head1 SEE ALSO
 
 IO::Socket::INET, IO::Socket::INET6, IO::Socket::IP, Net::SSLeay.
