@@ -875,4 +875,23 @@ EXPECT
     }
 }
 
+# A child hook that dies with an object has the object rendered in its
+# report, as the parent's warning does. If rendering exits or dies, the
+# report still names the hook and the child ends with status 120.
+for my $case (
+    [ 'renders'   => q{"OBJ-STRING"},          qr/^Fork child hook main::__ANON__ failed\n  OBJ-STRING$/m ],
+    [ 'exits'     => q{exit 47},               qr/^Fork child hook main::__ANON__ failed at - line \d+\.$/m ],
+    [ 'dies'      => q{die "render died\n"},   qr/^Fork child hook main::__ANON__ failed at - line \d+\.$/m ],
+) {
+    my ($what, $render, $want) = @$case;
+    my $out = fresh_perl(<<"EOT");
+package Obj { use overload '""' => sub { $render }, fallback => 1 }
+my \$g = XPerl::Fork::at_fork(child => sub { die bless [], 'Obj' });
+my \$pid = fork // die "fork: \$!";
+if (\$pid) { waitpid \$pid, 0; print "status ", \$? >> 8, "\\n" }
+EOT
+    like $out, $want, "a child hook object whose render $what: the report";
+    like $out, qr/^status 120$/m, "a child hook object whose render $what: status 120";
+}
+
 done_testing();
