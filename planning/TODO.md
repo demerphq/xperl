@@ -17,13 +17,21 @@ framework. Fix traps in the runtime rather than documenting them.
    pipe and socket read and write steps are in C, and each I/O operation is
    one task. What remains is Perl: parking and readiness delivery
    (`_enqueue_pp`, the libuv facade's watch, wait and release,
-   `_deliver_io_slice`, `_io_rearm`) and the request side
-   (`_read_request`, `_state`, `_check_layers`). Each park also dups the
-   descriptor and adds and removes an epoll registration. Files and TLS
-   still run as async subs.
-2. Windows becomes a native production platform: port the libuv backend
-   and pass Gate B on Windows (sockets, CRT descriptors, pipe handles,
-   write progress). Static libuv linking is still undecided.
+   `_deliver_io_slice`, `_io_rearm`) and the request side (`_read_request`,
+   `_state`, `_check_layers`). Each park also dups the descriptor and adds
+   and removes an epoll registration. Files and TLS still run as async subs.
+   These figures predate the timer heap and the call-overhead work;
+   re-measure before choosing the next step.
+2. Windows becomes a native production platform. Since 2026-12-06
+   (`db7fcaf134`) the libuv backend serves sockets and pipes on 64-bit MSVC
+   builds, and the async tests pass there in CI; sockets use readiness and
+   nonblocking `recv` and `send`, because Perl creates them without
+   overlapped I/O. Still open: Gate B on Windows (zero-time reads and
+   writes, the adversarial cases), native disk and DNS (item 9), native
+   process capture, running the CI test loop as one harness run again, and
+   the MSVC size conversion warnings in UV.xs, which the 2026-12-06 review
+   found cannot truncate real values. Static libuv linking is still
+   undecided.
 5. Async DBI is deferred until the upstream interface settles. CJ
    Collier's draft is [DBI PR #185](https://github.com/perl5-dbi/dbi/pull/185),
    with companion driver PRs; its review asked on 2026-12-04 for the
@@ -78,22 +86,15 @@ framework. Fix traps in the runtime rather than documenting them.
 - Yield finds owner records by a linear search per live frame, quadratic
   in distinct CVs. Measure before changing it.
 
-## Core data structures
-
-- A good heap (priority queue) in core, designed in [heap.md](heap.md):
-  core C heap functions, with XPerl::Heapify (Algorithm::Heapify::XS
-  renamed and taken over) and the object interface XPerl::Heap built on
-  them. The scheduler's timers are the first user: they live in a hash
-  that is scanned, and on a threaded DEBUGGING build at 0a150203bb a
-  pending-timer count of 100,000 slowed a two-task pipe ping-pong from 45
-  to 386 µs per round trip and a `delay(0)` loop from 26 to 296 µs.
-
 ## Calls
 
-- Re-measure call overhead (the 2026-09 profile predates async), then try
-  fusing classical `my (...) = @_`, binding signature parameters straight
-  from the argument stack, a cheaper leaf-call frame, and method-cache
-  lookup on its own. The cases are in `t/perf/benchmarks`.
+- Call overhead: twelve commits landed on 2026-12-06 (`f6c1c17eaf` to
+  `558ceb761f`), about 14% fewer instructions per call on ordinary and RC
+  builds. Measurements, design questions and next steps are in
+  [call-overhead.md](call-overhead.md). Left: a per-call-site method cache,
+  the biggest contained win for OO code, and eliding `@_` for subs that
+  never use it, both waiting on Yves as design questions; the `pp_iter`
+  overhead; and a wall-clock comparison on an idle machine.
 
 ## Exceptions and diagnostics
 
