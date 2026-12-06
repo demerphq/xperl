@@ -1,0 +1,333 @@
+#!./perl
+
+# Tests for the fork hooks: FORK_PREPARE, FORK_PARENT and FORK_CHILD
+# package subs and XPerl::Fork::at_fork().
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_without_config('d_fork');
+}
+
+use strict;
+use warnings;
+
+# Most tests run a fresh perl, since hooks are global to the interpreter.
+# Each child writes its lines first and exits; the parent waits before it
+# prints, so the output order is fixed.
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'hook order');
+$| = 1;
+my @log;
+package A {
+    sub FORK_PREPARE { push @log, 'prepare A' }
+    sub FORK_PARENT  { push @log, 'parent A' }
+    sub FORK_CHILD   { print "child A\n" }
+}
+package B {
+    sub FORK_PREPARE { push @log, 'prepare B' }
+    sub FORK_PARENT  { push @log, 'parent B' }
+    sub FORK_CHILD   { print "child B\n" }
+}
+my @guards = map {
+    my $name = $_;
+    XPerl::Fork::at_fork(
+        prepare => sub { push @log, "prepare $name" },
+        parent  => sub { push @log, "parent $name" },
+        child   => sub { print "child $name\n" },
+    );
+} qw(g1 g2);
+my $pid = fork // die "fork: $!";
+if (!$pid) { print "child body\n"; exit 0 }
+waitpid $pid, 0;
+print "$_\n" for @log;
+EOT
+child A
+child B
+child g1
+child g2
+child body
+prepare g2
+prepare g1
+prepare B
+prepare A
+parent A
+parent B
+parent g1
+parent g2
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'parent hooks get the PID; guards deregister');
+my ($got, @log);
+my $guard = XPerl::Fork::at_fork(parent => sub { $got = $_[0] });
+XPerl::Fork::at_fork(parent => sub { push @log, 'void context' });
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print $got == $pid ? "pid ok\n" : "pid $got, not $pid\n";
+undef $guard;
+$got = 'unchanged';
+$pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print "$got\n";
+print "$_\n" for @log;
+EOT
+pid ok
+unchanged
+void context
+void context
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'subs defined at run time take part');
+$| = 1;
+sub run_fork {
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { print "child body\n"; exit 0 }
+    waitpid $pid, 0;
+}
+run_fork();
+eval q{ package Late; sub FORK_CHILD { print "late child\n" } 1 } or die $@;
+{ no strict 'refs'; *{'Glob::FORK_CHILD'} = sub { print "glob child\n" }; }
+run_fork();
+undef &Late::FORK_CHILD;
+run_fork();
+EOT
+child body
+late child
+glob child
+child body
+glob child
+child body
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'each fork uses one snapshot of the hooks');
+my (@log, $late);
+my $g = XPerl::Fork::at_fork(
+    prepare => sub {
+        $late //= XPerl::Fork::at_fork(parent => sub { push @log, 'late parent' });
+    },
+    parent => sub { push @log, 'parent' },
+);
+for (1, 2) {
+    my $pid = fork // die "fork: $!";
+    exit 0 unless $pid;
+    waitpid $pid, 0;
+    push @log, '--';
+}
+print "$_\n" for @log;
+EOT
+parent
+--
+parent
+late parent
+--
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a dying prepare hook abandons the fork');
+my @log;
+my $g1 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g1 prepare' },
+                              parent => sub { push @log, 'g1 parent' });
+my $g2 = XPerl::Fork::at_fork(prepare => sub { die "no fork today\n" },
+                              parent => sub { push @log, 'g2 parent' });
+my $g3 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g3 prepare' },
+                              parent => sub { push @log, 'g3 parent ' . ($_[0] // 'undef') });
+my $g4 = XPerl::Fork::at_fork(parent => sub { push @log, 'g4 parent ' . ($_[0] // 'undef') });
+my $pid = eval { fork };
+print defined $pid ? "forked\n" : "error: $@";
+print "$_\n" for @log;
+EOT
+error: no fork today
+g3 prepare
+g3 parent undef
+g4 parent undef
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a failed pipe abandons a piped open');
+# Rerun under a low descriptor limit, so using them all up is quick.
+unless ($ENV{FORK_HOOKS_LOW_FD}) {
+    $ENV{FORK_HOOKS_LOW_FD} = 1;
+    exec '/bin/sh', '-c', 'ulimit -n 32 && exec "$@"', 'sh',
+        $^X, map("-I$_", @INC), $0;
+    die "exec: $!";
+}
+my @log;
+my $g = XPerl::Fork::at_fork(prepare => sub { push @log, 'prepare' },
+                             parent => sub { push @log, 'parent ' . ($_[0] // 'undef') },
+                             child => sub { push @log, 'child' });
+# Use up the descriptors, leaving one free: too few for a pipe.
+my @fh;
+while (open my $fh, '<', $0) { push @fh, $fh }
+close pop @fh;
+my $pid = open my $pipe, '-|';
+my $error = $!{EMFILE} ? 'EMFILE' : "$!";
+@fh = ();
+print defined $pid ? "opened\n" : "failed: $error\n";
+print "$_\n" for @log;
+EOT
+failed: EMFILE
+prepare
+parent undef
+EXPECT
+
+{
+    my $out = fresh_perl(<<'EOT');
+my ($ran, @warnings);
+$SIG{__WARN__} = sub { push @warnings, $_[0] };
+my $g1 = XPerl::Fork::at_fork(parent => sub { die "first failure\n" });
+my $g2 = XPerl::Fork::at_fork(parent => sub { $ran = 1 });
+my $pid = fork;
+die "fork: $!" unless defined $pid;
+exit 0 unless $pid;
+print "fork returned the child\n" if $pid > 0;
+print "other hook ran\n" if $ran;
+print "reaped: ", (waitpid($pid, 0) == $pid ? 'yes' : 'no'), "\n";
+print "warnings: ", scalar(@warnings), "\n";
+print "warning: $_" for @warnings;
+EOT
+    like $out, qr/^fork returned the child$/m, 'a dying parent hook does not fail the fork';
+    like $out, qr/^other hook ran$/m, 'the other parent hooks still run';
+    like $out, qr/^reaped: yes$/m, 'the child can be waited for';
+    like $out, qr/^warnings: 1$/m, 'one warning';
+    like $out, qr/^warning: Fork parent hook main::__ANON__ failed after fork created child process \d+: first failure at - line \d+\.$/m,
+        'the warning names the hook, the child and the failure';
+}
+
+{
+    my $out = fresh_perl(<<'EOT');
+$| = 1;
+END { print "END ran\n" }
+my $g1 = XPerl::Fork::at_fork(child => sub { die "child hook broke\n" });
+my $g2 = XPerl::Fork::at_fork(child => sub { print "later hook ran\n" });
+my $pid = fork // die "fork: $!";
+if (!$pid) { print "child body\n"; exit 0 }
+waitpid $pid, 0;
+print "child exit: ", $? >> 8, "\n";
+$g1 = $g2 = undef;
+EOT
+    like $out, qr/^\s*child hook broke$/m, 'a dying child hook reports its exception';
+    like $out, qr/^Fork child hook main::__ANON__ failed/m,
+        'wrapped in a diagnostic naming the hook';
+    like $out, qr/^child exit: 120$/m, 'the child exits with EXIT_CHILD_HOOK_FAILED';
+    unlike $out, qr/later hook ran|child body/, 'nothing more runs in the child';
+    is scalar(() = $out =~ /^END ran$/mg), 1, 'END runs only in the parent';
+}
+
+is XPerl::Fork::EXIT_CHILD_HOOK_FAILED(), 120, 'EXIT_CHILD_HOOK_FAILED';
+
+# Control flow cannot leave a hook. goto to a label before the loop would
+# loop for ever if it escaped, so the guard counts the passes.
+for my $jump ('goto OUT', 'last OUT', 'next OUT', 'redo OUT', 'last') {
+    my $out = fresh_perl(<<"EOT");
+\$| = 1;
+my \$passes = 0;
+OUT: for my \$i (1) {
+    exit 9 if \$passes++;
+    my \$g = XPerl::Fork::at_fork(child => sub { $jump });
+    my \$pid = fork // die "fork: \$!";
+    if (!\$pid) { print "child body\\n"; exit 0 }
+    waitpid \$pid, 0;
+    print "child exit: ", \$? >> 8, "\\n";
+}
+EOT
+    like $out, qr/^child exit: 120$/m, "$jump in a child hook ends the child";
+    like $out, qr/Label not found|Can't find label|Can't "last" outside/,
+        "$jump in a child hook reports the failed jump";
+    unlike $out, qr/child body/, "$jump in a child hook does not escape";
+}
+
+{
+    my $out = fresh_perl(<<'EOT');
+$| = 1;
+END { print "END ran in $$\n" }
+my $g = XPerl::Fork::at_fork(child => sub { exit 7 });
+my $pid = fork // die "fork: $!";
+if (!$pid) { print "child body\n"; exit 0 }
+waitpid $pid, 0;
+print "child exit: ", $? >> 8, "\n";
+EOT
+    like $out, qr/^child exit: 7$/m, 'exit in a child hook keeps its status';
+    unlike $out, qr/child body/, 'the child does not return from fork';
+    is scalar(() = $out =~ /^END ran/mg), 1, 'END blocks do not run in the child';
+}
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'piped open without a command runs the hooks');
+my @log;
+my $g = XPerl::Fork::at_fork(prepare => sub { push @log, 'prepare' },
+                             parent => sub { push @log, 'parent' },
+                             child => sub { print "child hook\n" });
+my $pid = open my $fh, '-|';
+die "open: $!" unless defined $pid;
+if (!$pid) { print "child body\n"; exit 0 }
+print while <$fh>;
+close $fh;
+print "$_\n" for @log;
+EOT
+child hook
+child body
+prepare
+parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'commands do not run the hooks');
+my $count = 0;
+my $g = XPerl::Fork::at_fork(prepare => sub { $count++ },
+                             parent => sub { $count++ });
+system $^X, '-e', 'exit 3';
+print "system: ", $? >> 8, "\n";
+my $out = `$^X -le "print 42"`;
+print "backticks: $out";
+open my $fh, '-|', $^X, '-le', 'print 43' or die;
+print "open: ", <$fh>;
+close $fh;
+print "hooks ran $count times\n";
+EOT
+system: 3
+backticks: 42
+open: 43
+hooks ran 0 times
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, '$@ and $! survive the hooks');
+my $g = XPerl::Fork::at_fork(parent => sub { eval { die "inner\n" }; $! = 1 });
+eval { die "outer\n" };
+$! = 2;
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+print "errno: ", $! + 0, "\n";
+waitpid $pid, 0;
+print "eval error: $@";
+EOT
+errno: 2
+eval error: outer
+EXPECT
+
+SKIP: {
+    require Config;
+    skip 'no threads', 1 unless $Config::Config{useithreads};
+    fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'hooks in a thread');
+use threads;
+$| = 1;
+my @log;
+sub FORK_PARENT { push @log, 'package parent' }
+my $g = XPerl::Fork::at_fork(parent => sub { push @log, 'at_fork parent' });
+my $got = threads->create(sub {
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { exit 0 }
+    waitpid $pid, 0;
+    undef $g;
+    join ',', @log;
+})->join;
+print "thread: $got\n";
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print "main: ", join(',', @log), "\n";
+EOT
+thread: package parent,at_fork parent
+main: package parent,at_fork parent
+EXPECT
+}
+
+done_testing();

@@ -4807,6 +4807,12 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
     }
     JMPENV_POP;
 
+#if defined(WIN32) && defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)
+    /* A pseudo-process from the fork emulation is a thread, and _exit()
+     * would end every process in the emulation. */
+    if (w32_pseudo_id)
+        flags |= PERL_DIE_AND_EXIT_NORMAL;
+#endif
     if (flags & PERL_DIE_AND_EXIT_NORMAL)
         my_exit((U32)code);
 
@@ -5348,6 +5354,12 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
     const I32 doexec = !(*cmd == '-' && cmd[1] == '\0');
     I32 did_pipes = 0;
     int pp[2];
+    AV *hooks = NULL;
+
+    /* Without a command the child returns into Perl code, so this is a
+     * Perl fork and its hooks run. A dying prepare hook abandons it. */
+    if (!doexec)
+        hooks = fork_prepare_hooks();
 
     PERL_FLUSHALL_FOR_CHILD;
 #ifdef OS2
@@ -5361,8 +5373,15 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
         taint_env();
         taint_proper("Insecure %s%s", "EXEC");
     }
-    if (PerlProc_pipe_cloexec(p) < 0)
+    if (PerlProc_pipe_cloexec(p) < 0) {
+        if (hooks) {
+            dSAVE_ERRNO;
+
+            (void)fork_parent_hooks(hooks, 0, FALSE);
+            RESTORE_ERRNO;
+        }
         return NULL;
+    }
     if (doexec && PerlProc_pipe_cloexec(pp) >= 0)
         did_pipes = 1;
     while ((pid = PerlProc_fork()) < 0) {
@@ -5373,8 +5392,13 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
                 PerlLIO_close(pp[0]);
                 PerlLIO_close(pp[1]);
             }
-            if (!doexec)
+            if (!doexec) {
+                dSAVE_ERRNO;
+
+                (void)fork_parent_hooks(hooks, pid, FALSE);
+                RESTORE_ERRNO;
                 PERL_THROW_ERROR_SYSTEM_PROCESS_PIPE_FORK_FAILED(Strerror(errno));
+            }
             return NULL;
         }
         PERL_WARN_WARNING_IO_PIPE_FORK_FAILED_RETRYING();
@@ -5428,6 +5452,7 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
 #ifdef PERL_USES_PL_PIDSTATUS
         hv_clear(PL_pidstatus);	/* we have no children */
 #endif
+        fork_child_hooks(hooks);
         return NULL;
 #undef THIS
 #undef THAT
@@ -5474,6 +5499,14 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
     }
     if (did_pipes)
          PerlLIO_close(pp[0]);
+    if (!doexec) {
+        /* A parent hook that dies does not fail the open: the child
+         * exists, and the failure is reported as a warning. */
+        dSAVE_ERRNO;
+
+        (void)fork_parent_hooks(hooks, pid, TRUE);
+        RESTORE_ERRNO;
+    }
     return PerlIO_fdopen(p[This], mode);
 }
 #elif defined(__LIBCATAMOUNT__)

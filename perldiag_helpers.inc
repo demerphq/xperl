@@ -456,6 +456,26 @@ Perl_throw_append_exception_2_2658(pTHX_ UV diag_index,
 }
 
 PERL_DIAG_HELPER void
+Perl_throw_append_exception_2_2907(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    SV **exception_slot,
+    SV *ma_arg1,
+    IV ma_arg2)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg1, "%" SVf, SVfARG(ma_arg1));
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setiv(tmpl_arg2, ma_arg2);
+    Perl_diag_append(aTHX_ exception_slot, NULL, diag_index, Perl_diag_source_params(params_av, source_file, source_line), 0);
+}
+
+PERL_DIAG_HELPER void
 Perl_throw_append_exception_3_1687(pTHX_ UV diag_index,
     const char *source_file,
     UV source_line,
@@ -2442,6 +2462,26 @@ Perl_throw_ck_warner_d_2_2349(pTHX_ UV diag_index,
 }
 
 PERL_DIAG_HELPER void
+Perl_throw_ck_warner_d_2_2912(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    SV *ma_arg1,
+    SV *ma_arg2,
+    U32 category)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg1, "%" SVf, SVfARG(ma_arg1));
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg2, "%" SVf, SVfARG(ma_arg2));
+    Perl_diag_ck_warner_d_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), category, NULL);
+}
+
+PERL_DIAG_HELPER void
 Perl_throw_ck_warner_d_3_2232(pTHX_ UV diag_index,
     const char *source_file,
     UV source_line,
@@ -2491,6 +2531,31 @@ Perl_throw_ck_warner_d_3_2314(pTHX_ UV diag_index,
     SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
         0, perl_diag_selector_invalid);
     sv_setpvf(tmpl_arg3, ma_fmt3, ma_arg3);
+    Perl_diag_ck_warner_d_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), category, NULL);
+}
+
+PERL_DIAG_HELPER void
+Perl_throw_ck_warner_d_3_2911(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    SV *ma_arg1,
+    IV ma_arg2,
+    SV *ma_arg3,
+    U32 category)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg1, "%" SVf, SVfARG(ma_arg1));
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setiv(tmpl_arg2, ma_arg2);
+
+    SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg3, "%" SVf, SVfARG(ma_arg3));
     Perl_diag_ck_warner_d_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), category, NULL);
 }
 
@@ -8718,7 +8783,7 @@ Perl_throw_warner_9_2620(pTHX_ UV diag_index,
 
 
 /* Generated from:
- * f0effbb45a2bf9fdd9250761ff0d1e69707b0d5b84fff917296a3ee02d73c322 diag_conf.pl
+ * c2a8ebf8a2ff7b469f890f37469c6d170833db8f7d4d10a18d434490d4ccf05b diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

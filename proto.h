@@ -640,6 +640,14 @@ Perl_boot_core_builtin(pTHX)
     } STMT_END
 
 PERL_CALLCONV void
+Perl_boot_core_fork(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_BOOT_CORE_FORK         \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
 Perl_boot_core_generator(pTHX)
         Perl_attribute_nonnull_aTHX
         __attribute__visibility__("hidden");
@@ -3108,6 +3116,32 @@ Perl_force_out_malformed_utf8_message_(pTHX_ const U8 * const p, const U8 * cons
 #define PERL_ARGS_ASSERT_FORCE_OUT_MALFORMED_UTF8_MESSAGE_ \
     STMT_START { Perl_assert_aTHX; assert(p); assert(e); assert(p < e);  \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_child_hooks(pTHX_ AV *hooks)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_FORK_CHILD_HOOKS       \
+    STMT_START { Perl_assert_aTHX;                             \
+                 assert(!hooks || SvTYPE(hooks) == SVt_PVAV);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_fork_parent_hooks(pTHX_ AV *hooks, Pid_t pid, bool forked)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_FORK_PARENT_HOOKS      \
+    STMT_START { Perl_assert_aTHX; assert(hooks);      \
+                 assert(SvTYPE(hooks) == SVt_PVAV);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV AV *
+Perl_fork_prepare_hooks(pTHX)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_FORK_PREPARE_HOOKS     \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV char *

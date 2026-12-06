@@ -1907,6 +1907,13 @@ typedef enum {
 /* Flags for die_and_exit() */
 #define PERL_DIE_AND_EXIT_NORMAL  0x01  /* exit() rather than _exit() */
 
+/* The exit code of a forked child whose child hook died. It avoids die's
+ * usual 255, the shell's 126, 127 and 128 + signal, timeout(1)'s 124, git
+ * bisect's 125 and the sysexits.h range 64 to 78. die can exit with any
+ * errno value, and 120 is EISNAM on Linux, which no current system call
+ * returns. */
+#define PERL_FORK_EXIT_CHILD_HOOK_FAILED  120
+
 #if !defined(OS2) && !defined(WIN32)
 #define PERL_DEFAULT_DO_EXEC3_IMPLEMENTATION
 #endif
