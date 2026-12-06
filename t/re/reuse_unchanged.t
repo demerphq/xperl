@@ -1,0 +1,127 @@
+#!./perl
+
+# A run-time pattern whose text has not changed reuses its compiled
+# program.  re_op_compile() takes a shortcut for plain strings and qr//
+# objects; these check that it still sees every change that matters.
+# t/re/recompile.t counts compilations, but it does so through regex
+# debugging, which turns the shortcut off.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+}
+
+use strict;
+use warnings;
+
+# The same bytes, read as characters or as UTF-8, are different patterns
+{
+    my $wide  = "\x{100}";
+    my $bytes = $wide;
+    utf8::encode($bytes);
+
+    my @got;
+    for my $pat ($wide, $wide, $bytes, $bytes, $wide) {
+        push @got, join ",", map { /^$pat\z/ ? 1 : 0 } $wide, $bytes;
+    }
+    is("@got", "1,0 1,0 0,1 0,1 1,0",
+       "a pattern switching between characters and their UTF-8 bytes");
+}
+
+# Parts of mixed UTF-8ness are upgraded before they are compared
+{
+    my $latin = chr utf8::unicode_to_native(0xE9);
+    my $wide  = "\x{100}";
+    my $latin_utf8 = $latin;
+    utf8::upgrade($latin_utf8);
+
+    my @got;
+    for my $part ($latin, $latin, $latin_utf8, $latin) {
+        push @got, ($latin . $wide) =~ /^$part$wide\z/ ? 1 : 0;
+    }
+    is("@got", "1 1 1 1", "mixed byte and UTF-8 parts");
+
+    # A byte part whose bytes are another part's UTF-8 encoding gives the
+    # same raw bytes but a different pattern once it is upgraded
+    my $encoded = $latin;
+    utf8::encode($encoded);
+
+    @got = ();
+    for my $part ($latin_utf8, $encoded, $latin_utf8, $encoded) {
+        push @got, join ",", map { /^$part$wide\z/ ? 1 : 0 }
+                                 $latin . $wide, $encoded . $wide;
+    }
+    is("@got", "1,0 0,1 1,0 0,1",
+       "a byte part matching the UTF-8 bytes of the previous part");
+}
+
+# A qr// object's flags are part of the text it interpolates
+{
+    my @got;
+    for my $qr (qr/a/, qr/a/i, qr/a/, qr/a/i) {
+        push @got, "A" =~ /^$qr\z/ ? 1 : 0;
+    }
+    is("@got", "0 1 0 1", "interpolated qr// objects with different flags");
+}
+
+# Get-magic runs on every match, and its value is used
+{
+    package Counter {
+        sub TIESCALAR { my $n = 0; bless \$n }
+        sub FETCH     { my $self = shift; $$self++ % 2 ? "b" : "a" }
+    }
+    tie my $tied, "Counter";
+
+    my @got;
+    push @got, "a" =~ /^$tied\z/ ? 1 : 0 for 1 .. 4;
+    is("@got", "1 0 1 0", "a tied variable is fetched for every match");
+}
+
+# Overloaded stringification is called for every match
+{
+    package Flipper {
+        use overload '""' => sub { $_[0]{n}++ % 2 ? "b" : "a" };
+    }
+    my $obj = bless { n => 0 }, "Flipper";
+
+    my @got;
+    push @got, "a" =~ /^$obj\z/ ? 1 : 0 for 1 .. 4;
+    is("@got", "1 0 1 0", "an overloaded object is stringified for every match");
+}
+
+# Numbers, and a variable that changes between string and number
+{
+    my @got;
+    for my $val (12, 12, "12", 13, "13") {
+        push @got, "12" =~ /^$val\z/ ? 1 : 0;
+    }
+    is("@got", "1 1 1 0 0", "numeric and string values");
+}
+
+# The same text split differently between the parts
+{
+    my @got;
+    for my $split (["ab", "c"], ["a", "bc"], ["", "abc"], ["abc", ""]) {
+        my ($x, $y) = @$split;
+        push @got, "abc" =~ /^$x$y\z/ ? 1 : 0;
+    }
+    is("@got", "1 1 1 1", "the same text split differently");
+}
+
+# Captures and the empty pattern behave as when the pattern is recompiled
+{
+    my $x = "(b)";
+    my @got;
+    for my $subject ("abc", "xbz") {
+        push @got, $subject =~ /$x/ ? $1 : "none";
+    }
+    is("@got", "b b", "captures from a reused pattern");
+
+    my $empty = "";
+    "abc" =~ /c/;
+    ok("xcx" =~ /$empty/, "an empty pattern still means the last pattern");
+    ok("xcx" =~ /$empty/, "... and still does when reused");
+}
+
+done_testing();
