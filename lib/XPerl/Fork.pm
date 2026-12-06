@@ -114,13 +114,21 @@ registrations before the first C<prepare> hook runs, and uses it
 throughout, so a registration added or removed by a hook takes part from
 the next fork.
 
-Each unique sub runs at most once in each phase, however many
-registrations hold it: an anonymous sub installed in several packages, a
-sub imported from another package, or one sub passed to several
-C<at_fork> calls. It runs at its first position in the order the phase
-runs in. Distinct closures are distinct subs and each runs. Dropping one
-guard leaves the sub running for the other registrations that still hold
-it.
+A hook runs once per fork however many packages it is installed in. Each
+unique sub runs at most once in each phase, however many registrations
+hold it: an anonymous sub installed in several packages, a sub imported
+from another package, or one sub passed to several C<at_fork> calls. It
+runs at its first position in the order the phase runs in. Closures
+created separately, such as one per package, are separate subs, and each
+runs. Dropping one guard leaves the sub running for the other
+registrations that still hold it.
+
+Because a package may expect its own call, a sub installed as the same
+hook of two packages that it does not belong to is reported once, at the
+first fork that sees it, with a warning in the C<misc> category,
+controlled by the warnings in effect where C<fork> is called. A library
+hook imported into its callers is held by its own package too and is not
+reported, and neither is a sub shared between C<at_fork> registrations.
 
 A fork is abandoned when a C<prepare> hook dies, when the fork itself
 fails, or when the setup around it fails, such as creating the pipe for
