@@ -83,11 +83,13 @@ if ($windows) {
     $vendor_output = '-Fo';
 }
 else {
+    # UV_NO_LIBRARY_DESTRUCTOR: see the pool exit fix in README.vendor.
     $vendor_flags = $Config{ccflags} . ' -std=gnu11 -fno-strict-aliasing'
         . ' -fvisibility=hidden -DUV_EXTERN=extern -DUV_STATIC -D_GNU_SOURCE'
         . ' -U_POSIX_C_SOURCE -D_POSIX_C_SOURCE=200112L'
         . ' -U_FILE_OFFSET_BITS -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE'
-        . ' -Wall -Wextra -Wstrict-prototypes -Wno-unused-parameter';
+        . ' -Wall -Wextra -Wstrict-prototypes -Wno-unused-parameter'
+        . ' -DUV_NO_LIBRARY_DESTRUCTOR';
     $vendor_flags .= ' -D__ASAN__=1 -fno-omit-frame-pointer'
         if $Config{ccflags} =~ /-fsanitize=address/;
     $vendor_output = '-o ';
