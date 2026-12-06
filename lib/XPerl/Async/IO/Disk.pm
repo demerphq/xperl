@@ -116,11 +116,15 @@ XPerl::Async::IO::Disk - experimental task-based file and directory I/O
 
 =head1 DESCRIPTION
 
-Disk operations return L<XPerl::Task> objects. A lazily created native worker
-per interpreter performs filesystem calls while the existing driver runs
-other tasks and watches for completions. The worker never executes Perl or
-uses Perl values. It owns its copied pathnames, bytes and descriptors until
-its work has physically finished.
+Disk operations return L<XPerl::Task> objects. Native threads perform
+filesystem calls while the existing driver runs other tasks and watches for
+completions. Where the libuv backend is built, they share libuv's
+process-wide thread pool, and each interpreter runs at most half of its
+threads at once. Requests from one interpreter may then run concurrently and
+complete in any order. Elsewhere a lazily created native worker per
+interpreter runs them one at a time. Native threads never execute Perl or
+use Perl values. A request owns its copied pathnames, bytes and descriptors
+until its work has physically finished.
 
 This is a prototype. It requires POSIX threads, positional I/O and a
 monotonic clock. It does not require Perl's ithreads feature. On threaded
@@ -235,15 +239,21 @@ the native operation may still be running.
 
 Ending a C<run> cancels its tasks without joining an active filesystem
 syscall. The native service keeps responsibility for its remaining C data
-and descriptors. A later disk run collects abandoned completions. During
-interpreter destruction the worker shuts down independently after its
-current syscall returns. It never accesses the destroyed interpreter.
+and descriptors. A later disk run collects abandoned completions and starts
+requests still waiting for a share of the pool. During interpreter
+destruction waiting requests are discarded, and running ones finish
+independently after their syscalls return. They never access the destroyed
+interpreter, and process exit does not wait for them.
 
 The service bounds both outstanding requests and retained native bytes,
 including completed results awaiting collection. Producers await capacity
 when those limits are reached. Cancelled work may retain resources until
-physical completion and collection. A filesystem syscall which never
-returns can occupy this interpreter's worker indefinitely.
+physical completion and collection. A filesystem syscall which never returns
+occupies its thread indefinitely, and on the libuv pool it counts against
+its interpreter's share until then. The pool has four threads unless
+C<UV_THREADPOOL_SIZE> sets another size before the process first uses it, so
+hung calls in several interpreters can stall disk work for the whole
+process.
 
 Fork before the service is first used. A process cannot inherit an already
 running native worker, and using that inherited service is rejected.
