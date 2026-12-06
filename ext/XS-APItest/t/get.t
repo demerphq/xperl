@@ -8,7 +8,9 @@ use XS::APItest;
 
 is get_cv("utf8::encode"), \&utf8::encode, 'get_cv(utf8::encode)';
 
-sub foo { " ooof" } # should be stored in the stash as a subref
+# A named sub always gets a glob, so store a code reference in the stash
+# directly, as the sub-in-stash optimisation once did.
+BEGIN { $::{foo} = sub { " ooof" } }
 die "Test has been sabotaged: sub foo{} should not create a full glob"
     unless ref $::{foo} eq 'CODE';
 
@@ -16,7 +18,7 @@ my $subref = get_cv("foo");
 is ref $subref, "CODE", 'got a coderef from get_cv("globless sub")';
 is &$subref, " ooof", 'got the right sub';
 
-sub bar { "burr" }
+BEGIN { $::{bar} = sub { "burr" } }
 $subref = get_cv_flags("bar",GV_NOADD_NOINIT);
 is ref $subref, "CODE", 'got a coderef from get_cv with GV_NOADD_NOINIT';
 is &$subref, "burr", 'got the right sub';

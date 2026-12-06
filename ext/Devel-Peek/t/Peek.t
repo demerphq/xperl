@@ -390,8 +390,7 @@ do_test('reference to named subroutine without prototype',
     COMP_STASH = $ADDR\\t"main"
     START = $ADDR ===> \\d+
     ROOT = $ADDR
-    NAME = "do_test"				# $] >=5.021004
-    GVGV::GV = $ADDR\\t"main" :: "do_test"	# $] < 5.021004
+    GVGV::GV = $ADDR\\t"main" :: "do_test"
     FILE = ".*\\b(?i:peek\\.t)"
     DEPTH = 1(?:
     MUTEXP = $ADDR
@@ -686,8 +685,7 @@ do_test('constant subroutine',
     FLAGS = \\(POK,pPOK,CONST,ISXSUB\\)		# $] < 5.015
     FLAGS = \\(POK,pPOK,CONST,DYNFILE,ISXSUB\\)	# $] >= 5.015
     PROTOTYPE = ""
-    COMP_STASH = 0x0				# $] < 5.021004
-    COMP_STASH = $ADDR	"main"			# $] >=5.021004
+    COMP_STASH = 0x0
     XSUB = $ADDR
     XSUBANY = $ADDR \\(CONST SV\\)
     SV = PV\\($ADDR\\) at $ADDR
