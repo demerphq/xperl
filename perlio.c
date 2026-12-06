@@ -2083,6 +2083,57 @@ Perl_PerlIO_flush(pTHX_ PerlIO *f)
     }
 }
 
+/* Whether every layer of f is one of the core C layers, whose Flush runs
+ * no Perl code. */
+static bool
+S_perlio_core_layers_only(pTHX_ PerlIO *f)
+{
+    for (; PerlIOValid(f); f = PerlIONext(f)) {
+        const PerlIO_funcs * const tab = PerlIOBase(f)->tab;
+
+        if (   tab != &PerlIO_unix
+            && tab != &PerlIO_perlio
+            && tab != &PerlIO_stdio
+            && tab != &PerlIO_crlf
+            && tab != &PerlIO_utf8
+            && tab != &PerlIO_byte
+            && tab != &PerlIO_raw
+            && tab != &PerlIO_pending
+            && tab != &PerlIO_remove)
+        {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/* Flush every open handle whose layers are all core C layers, as
+ * PerlIO_flush(NULL) does for all handles. A handle with any other layer,
+ * such as :via or :encoding, is skipped, since flushing it could run Perl
+ * code. For exit_now(), which must not run Perl code. */
+int
+Perl_flush_core_layers(pTHX)
+{
+    PerlIOl **table = &PL_perlio;
+    PerlIOl *ff;
+    int code = 0;
+
+    while ((ff = *table)) {
+        int i;
+        table = &ff->next;
+        ff++;
+        for (i = 1; i < PERLIO_TABLE_SIZE; i++) {
+            if (ff->next && S_perlio_core_layers_only(aTHX_ &(ff->next))
+                && PerlIO_flush(&(ff->next)) != 0)
+            {
+                code = -1;
+            }
+            ff++;
+        }
+    }
+    return code;
+}
+
 void
 PerlIOBase_flush_linebuf(pTHX)
 {

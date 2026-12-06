@@ -1130,7 +1130,7 @@ Adpx	|SSize_t|call_sv_contained					\
 				|I32 flags				\
 				|NULLOK SV **args			\
 				|SSize_t nargs				\
-				|NULLOK bool *exited
+				|U32 cflags
 : Used in several source files
 Rp	|bool	|cando		|Mode_t mode				\
 				|bool effective 			\
@@ -1816,6 +1816,8 @@ AOdp	|SSize_t|eval_sv	|NN SV *sv				\
 				|I32 flags
 p	|AV *	|execution_match_roots					\
 				|NULLOK AV *roots
+Cdprx	|void	|exit_now	|int code
+pr	|void	|exit_trap_fire |int status
 CTmpx	|Size_t |expected_size	|UV size
 Adp	|PADOFFSET|export_lexical					\
 				|NN SV *name				\
@@ -1855,6 +1857,7 @@ p	|char * |find_script	|NN const char *scriptname			\
 				|I32 flags
 
 Adp	|void	|finish_export_lexical
+p	|int	|flush_core_layers
 Adip	|I32	|foldEQ 	|NN const char *s1			\
 				|NN const char *s2			\
 				|I32 len

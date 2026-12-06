@@ -74,6 +74,7 @@ print "eval returned\n";
 EOT
     is $code, 11, 'a dying die hook does not change the exit code';
     like $out, qr/hook replaced: original/, 'what the die hook throws is reported';
+    like $out, qr/^original$/m, 'and the original message is not displaced';
     unlike $out, qr/eval returned/, 'and is not caught by an outer eval';
 }
 
@@ -104,6 +105,52 @@ EOT
     is $code, 13, 'the normal flag keeps the exit code';
     like $out, qr/^normal$/m, 'the exception is printed';
     like $out, qr/^END ran$/m, 'END blocks run with the normal flag';
+}
+
+{
+    my ($out, $code) = run_child(<<'EOT');
+package Guard { sub DESTROY { print "DESTROY ran\n" } }
+END { print "END ran\n" }
+$| = 1;
+{
+    my $guard = bless {}, 'Guard';
+    local $SIG{__DIE__} = sub { exit 44 };
+    XS::APItest::die_and_exit::die_and_exit("before the exit\n", 15);
+}
+EOT
+    is $code, 15, 'exit in a die hook does not change the exit code';
+    like $out, qr/^before the exit$/m, 'the message is still printed';
+    unlike $out, qr/DESTROY ran/, 'exit in a die hook unwinds no scope';
+    unlike $out, qr/END ran/, 'and runs no END block';
+}
+
+SKIP: {
+    skip 'no PerlIO::via', 3 unless eval { require PerlIO::via; 1 };
+    my ($out, $code, $signal) = run_child(<<'EOT');
+use PerlIO::via;
+package Broken { sub PUSHED { bless {}, shift } sub WRITE { length $_[1] }
+                 sub FLUSH { print STDOUT "via FLUSH ran\n"; die "flush\n" } }
+END { print "END ran\n" }
+$| = 1;
+open my $fh, '>:via(Broken)', \my $buffer or die "open: $!";
+print $fh "pending";
+XS::APItest::die_and_exit::die_and_exit("via handle\n", 16);
+EOT
+    is $code, 16, 'a :via handle does not change the exit code';
+    unlike $out, qr/via FLUSH ran/, 'a :via layer is not flushed';
+    unlike $out, qr/END ran/, 'and no END block runs';
+}
+
+SKIP: {
+    skip 'no SIGPIPE', 2 unless exists $SIG{PIPE};
+    my ($out, $code, $signal) = run_child(<<'EOT');
+pipe my $r, my $w or die "pipe: $!";
+close $r;
+open STDERR, '>&', $w or die "dup: $!";
+XS::APItest::die_and_exit::die_and_exit("nobody reads this\n", 17);
+EOT
+    is $signal, 0, 'a closed STDERR pipe does not end the process by SIGPIPE';
+    is $code, 17, 'the exit code is kept';
 }
 
 done_testing;

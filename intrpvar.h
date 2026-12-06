@@ -1118,6 +1118,9 @@ PERLVARI(I, in_warnhook, bool, FALSE)
 PERLVARI(I, in_wide_character_warning, bool, FALSE)
 PERLVARI(I, perl_diag_hook_capture, void *, NULL)
 
+/* The innermost exit trap, a perl_exit_trap *, or NULL. See my_exit_jump(). */
+PERLVARI(I, exit_trap, void *, NULL)
+
 /* Perl_load_mathoms is defined in mathoms.c, so this forces the loading of the
  * functions in that file when NO_MATHOMS isn't defined.  Otherwise, it is just
  * a pointer to a function that is always going to exist.  The use of
