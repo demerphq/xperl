@@ -13029,22 +13029,14 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
         o = NULL;
         has_name = TRUE;
     } else if (name) {
-        /* Try to optimise and avoid creating a GV.  Instead, the CV’s name
-           hek and CvSTASH pointer together can imply the GV.  If the name
-           contains a package name, then GvSTASH(CvGV(cv)) may differ from
-           CvSTASH, so forego the optimisation if we find any.
-           Also, we may be called from load_module at run time, so
-           PL_curstash (which sets CvSTASH) may not point to the stash the
-           sub is stored in.  */
-        /* XXX This optimization is currently disabled for packages other
-               than main, since there was too much CPAN breakage.  */
-        const I32 flags =
-           ec ? GV_NOADD_NOINIT
-              :   (IN_PERL_RUNTIME && PL_curstash != CopSTASH(PL_curcop))
-               || PL_curstash != PL_defstash || CvASYNC(PL_compcv)
-               || memchr(name, ':', namlen) || memchr(name, '\'', namlen)
-                    ? gv_fetch_flags
-                    : GV_ADDMULTI | GV_NOINIT | GV_NOTQUAL;
+        /* A named sub always gets a real GV. Storing a bare reference in
+           the stash instead saved a little memory, but the stash entry
+           was then visible as a reference rather than a glob to anything
+           reading the stash, and code that runs when a GV is created never
+           saw the name. The code below still handles a stash entry that
+           is already a reference, as constant.pm and similar code put
+           there.  */
+        const I32 flags = ec ? GV_NOADD_NOINIT : gv_fetch_flags;
         gv = gv_fetchsv(cSVOPo->op_sv, flags, SVt_PVCV);
         has_name = TRUE;
     } else if (PERLDB_NAMEANON && CopLINE(PL_curcop)) {
