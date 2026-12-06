@@ -79,7 +79,16 @@ so not even the destructors of the scopes around the C<fork> run. Every
 handle is flushed first, including those with a layer such as
 C<:encoding>.
 
+Operations that end the process themselves are outside this rule:
+C<kill>, C<POSIX::_exit> and a bare C<dump>, which aborts, so a child
+ended by C<dump> in a hook dies by C<SIGABRT> rather than with status
+120.
+
 =back
+
+An C<exit> in a C<prepare> or C<parent> hook is an ordinary C<exit> of
+the parent: its C<END> blocks and destructors run, and in a C<parent>
+hook the child has already been made.
 
 Hooks cannot leave the call by control flow. C<last>, C<next>, C<redo> or
 C<goto> aimed at a loop or label outside the hook fails with
@@ -97,8 +106,20 @@ thrown, and not again when C<fork> rethrows it or the child reports it.
 Safe signals are held from the first C<prepare> hook to the last
 C<parent> hook, and in the child until its C<child> hooks are done. A
 handler that forks or dies therefore runs just after C<fork> returns
-rather than inside a hook. The cost is that a signal cannot interrupt a
-hook that is stuck.
+rather than inside a hook. The hold is the interpreter's own, so it also
+covers a generator or task that a hook runs, and
+C<$XPerl::Task::SIGNAL_HOLD> cannot lift it. The cost is that a signal
+cannot interrupt a hook that is stuck.
+
+A signal that arrives while the C<child> hooks run is delivered in the
+child once C<fork> returns there, as it would be just after a stock
+C<fork>. A handler that dies then unwinds into the code around the
+C<fork> in the child, such as an C<eval>, so a handler that may run in a
+child should check C<$$>.
+
+The hold covers safe signals only. With C<PERL_SIGNALS=unsafe>, handlers
+run inside hooks, and the error raised when too many signals are pending
+can be raised there too.
 
 Every handle is flushed before the C<prepare> hooks run, and again after
 them, so that output a hook buffers is not copied into the child, where
