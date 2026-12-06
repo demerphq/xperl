@@ -1124,6 +1124,12 @@ Ap	|NV	|call_rand
 Ap	|void	|call_srand	|Rand_seed_t seed
 AOdp	|SSize_t|call_sv	|NN SV *sv				\
 				|I32 flags
+Adpx	|SSize_t|call_sv_contained					\
+				|NN SV *sv				\
+				|I32 flags				\
+				|NULLOK SV **args			\
+				|SSize_t nargs				\
+				|NULLOK bool *exited
 : Used in several source files
 Rp	|bool	|cando		|Mode_t mode				\
 				|bool effective 			\

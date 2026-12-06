@@ -302,6 +302,7 @@
 # define call_rand()                            Perl_call_rand(aTHX)
 # define call_srand(a)                          Perl_call_srand(aTHX_ a)
 # define call_sv(a,b)                           Perl_call_sv(aTHX_ a,b)
+# define call_sv_contained(a,b,c,d,e)           Perl_call_sv_contained(aTHX_ a,b,c,d,e)
 # define caller_cx(a,b)                         Perl_caller_cx(aTHX_ a,b)
 # define cast_i32                               Perl_cast_i32
 # define cast_iv                                Perl_cast_iv

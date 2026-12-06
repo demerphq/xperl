@@ -3436,6 +3436,92 @@ Perl_call_sv(pTHX_ SV *sv, I32 arg_flags)
     return flags & PERL_G_DIAGHOOK ? hook_failed : retval;
 }
 
+/*
+=for apidoc call_sv_contained
+
+Calls the Perl sub C<sv> as L</call_sv> does with C<flags>, but on a fresh
+stack of its own, so the sub cannot leave the call by control flow. The
+new stack holds no loop, block or label of the caller, so C<last>,
+C<next>, C<redo> or C<goto> naming a label outside the sub fails with the
+usual "Label not found" or "Can't find label" error, as it does in a
+signal handler. With C<G_EVAL> in C<flags> that error is caught like any
+other exception; without it, it propagates.
+
+The C<nargs> arguments in C<args> are passed to the sub. Unless C<flags>
+has C<G_DISCARD>, the results are pushed onto the caller's stack, and the
+count is returned as by C<call_sv>.
+
+If C<exited> is not NULL, an C<exit> inside the sub is caught as well:
+C<*exited> is set to true and 0 is returned, with the requested status in
+C<STATUS_EXIT>. By then C<exit> has unwound the interpreter's stacks to
+the main stack, as it always does, so the caller can only end the process
+or report the exit; it must not return into Perl code. Fork code uses
+this to end a child with C<_exit> rather than run the parent's C<END>
+blocks. When C<exited> is NULL, C<exit> behaves as usual.
+
+=cut
+*/
+
+SSize_t
+Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs,
+                       bool *exited)
+{
+    dSP;
+    SSize_t count = 0;
+    SSize_t i;
+    AV *results = NULL;
+    int ret = 0;
+    dJMPENV;
+
+    PERL_ARGS_ASSERT_CALL_SV_CONTAINED;
+
+    if (exited)
+        *exited = FALSE;
+
+    PUSHSTACKi(PERLSI_CONTAINED);
+    PUSHMARK(SP);
+    EXTEND(SP, nargs);
+    for (i = 0; i < nargs; i++)
+        PUSHs(args[i]);
+    PUTBACK;
+
+    if (exited) {
+        JMPENV_PUSH(ret);
+        if (ret == 0)
+            count = call_sv(sv, flags);
+        JMPENV_POP;
+        if (ret == 2) {
+            /* exit: my_exit_jump() has already popped every stackinfo. */
+            *exited = TRUE;
+            return 0;
+        }
+        if (ret)
+            JMPENV_JUMP(ret);
+    }
+    else
+        count = call_sv(sv, flags);
+
+    /* Keep the results alive across the stack switch. */
+    if (!(flags & G_DISCARD) && count > 0) {
+        SPAGAIN;
+        results = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+        for (i = 0; i < count; i++)
+            av_push_simple(results, SvREFCNT_inc_simple_NN(SP[i - count + 1]));
+        SP -= count;
+        PUTBACK;
+    }
+    POPSTACK;
+
+    if (results) {
+        SPAGAIN;
+        EXTEND(SP, count);
+        for (i = 0; i < count; i++)
+            PUSHs(AvARRAY(results)[i]);
+        PUTBACK;
+    }
+    return count;
+}
+
 /* Eval a string. The G_EVAL flag is always assumed. */
 
 /*
