@@ -152,17 +152,14 @@ framework. Fix traps in the runtime rather than documenting them.
   (documented loop interface, Future-based), then `AnyEvent::Impl::XPerl`
   only if AnyEvent users appear. Demand is unproven. Proposed 2026-12-05,
   after the production work.
-- Await a child the program forked itself. Children started through
-  XPerl::Async::IO::Process are already watched without threads, by a
-  clone3() supervisor with a pidfd. A child from Perl's own fork cannot be
-  awaited. On Linux pidfd_open(pid) gives a descriptor to watch like any
-  other; elsewhere it needs a waiter thread or SIGCHLD. Related to the core
-  child records in [fork-substrate.md](fork-substrate.md). Discuss with Yves
-  before starting: added 2026-12-05 with that condition. Audited 2026-12-06:
-  a child cannot harm the parent's async state, but a child forked inside a
-  run that has used native I/O cannot keep using that run, and fails with
-  `ERROR_ASYNC_LIBUV_FORKED` (documented in XPerl::Task). The proposal put
-  to Yves: do substrate stages 1 to 3 first, including a child-side reset
-  that gives the child a working scheduler; have the await reap and record
-  the status, so `waitpid` reports it later; Linux first. He has not decided
-  yet.
+- Fork substrate: core fork hooks, child records with a lazily fired
+  exit hook, process objects from wait and waitpid, and
+  Perl_die_and_exit, as agreed with Yves on 2026-12-06
+  ([design and phases](fork-substrate.md)). Experimental work on branch
+  xperl/fork_infra. Later layers, after the core is solid: awaiting a
+  child the program forked itself (on Linux through pidfd_open(pid);
+  children started through XPerl::Async::IO::Process are already watched
+  by a clone3() supervisor), fork_sub, and a modern wait_for_children. A
+  child forked inside a run that has used native I/O cannot keep using
+  that run and fails with `ERROR_ASYNC_LIBUV_FORKED` (documented in
+  XPerl::Task); a child hook can later give it a working scheduler.
