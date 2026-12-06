@@ -3990,6 +3990,11 @@ ATdmp	|bool	|strict_utf8_to_uv					\
 CRp	|NV	|str_to_version |NN SV *sv
 : Used in pp_ctl.c
 p	|void	|sub_crush_depth|NN CV *cv
+Cdp	|CV *	|sub_index_cv	|NN HV *stash				\
+				|U32 id
+Cdp	|AV *	|sub_index_cvs	|U32 id 				\
+				|NULLOK AV *stashes
+Cdp	|AV *	|sub_index_stashes
 : Used in perly.y
 p	|void	|subsignature_append_fence_op				\
 				|NN OP *o
@@ -4984,6 +4989,7 @@ Cdp	|void	|pad_setsv	|PADOFFSET po				\
 Cdp	|SV *	|pad_sv 	|PADOFFSET po
 TXp	|void	|set_padlist	|NN CV *cv				\
 				|NULLOK PADLIST *padlist
+Tp	|void	|sub_index_check
 #endif
 #if defined(DEBUG_LEAKING_SCALARS_FORK_DUMP)
 : Used in sv.c
@@ -5633,6 +5639,9 @@ S	|void	|require_tie_mod|NN GV *gv				\
 				|NN const char *name			\
 				|STRLEN len				\
 				|const U32 flags
+S	|void	|sub_index_note |NN HV *stash				\
+				|NN const char *name			\
+				|STRLEN len
 #endif /* defined(PERL_IN_GV_C) */
 #if defined(PERL_IN_GV_C)  || defined(PERL_IN_OP_C) || \
     defined(PERL_IN_PAD_C) || defined(PERL_IN_SV_C)

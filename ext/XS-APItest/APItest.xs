@@ -1235,3 +1235,5 @@ INCLUDE: APItest_magicv2.xs
 INCLUDE: APItest_rpp.xs
 
 INCLUDE: APItest_heap.xs
+
+INCLUDE: APItest_sub_index.xs

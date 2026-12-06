@@ -1878,6 +1878,32 @@ Use L</UV> to declare variables of the maximum usable size on this platform.
 #define PERL_USES_PL_PIDSTATUS
 #endif
 
+/* The names of package subs that core finds through the sub name index.
+ * When a glob with one of these names is created, gv_magicalize() records
+ * its stash in a per-interpreter list shared by all the names, so every
+ * name sees the packages in the same order, and sub_index_cvs() later
+ * finds the subs. Each name becomes PERL_SUB_INDEX_<name>.
+ *
+ * The prefilter below rejects other names before any comparison. Keep
+ * the length bounds and first characters in step with the list; a
+ * DEBUGGING build checks them when it boots. */
+#define PERL_SUB_INDEX_NAMES(X)                                             \
+    X(FORK_PREPARE)                                                         \
+    X(FORK_PARENT)                                                          \
+    X(FORK_CHILD)                                                           \
+    X(FORK_EXIT)
+
+#define PERL_SUB_INDEX_MIN_LEN  9
+#define PERL_SUB_INDEX_MAX_LEN  12
+#define PERL_SUB_INDEX_FIRST_CHAR(c)  ((c) == 'F')
+
+#define PERL_SUB_INDEX_ENUM_(name) PERL_SUB_INDEX_ ## name,
+typedef enum {
+    PERL_SUB_INDEX_NAMES(PERL_SUB_INDEX_ENUM_)
+    PERL_SUB_INDEX_COUNT
+} perl_sub_index_id;
+#undef PERL_SUB_INDEX_ENUM_
+
 #if !defined(OS2) && !defined(WIN32)
 #define PERL_DEFAULT_DO_EXEC3_IMPLEMENTATION
 #endif

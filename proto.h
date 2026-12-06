@@ -9703,6 +9703,32 @@ Perl_sub_crush_depth(pTHX_ CV *cv)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
+PERL_CALLCONV CV *
+Perl_sub_index_cv(pTHX_ HV *stash, U32 id)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_SUB_INDEX_CV           \
+    STMT_START { Perl_assert_aTHX; assert(stash);      \
+                 assert(SvTYPE(stash) == SVt_PVHV);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV AV *
+Perl_sub_index_cvs(pTHX_ U32 id, AV *stashes)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_SUB_INDEX_CVS          \
+    STMT_START { Perl_assert_aTHX;                                 \
+                 assert(!stashes || SvTYPE(stashes) == SVt_PVAV);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;              \
+    } STMT_END
+
+PERL_CALLCONV AV *
+Perl_sub_index_stashes(pTHX)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_SUB_INDEX_STASHES      \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV void
 Perl_subsignature_append_fence_op(pTHX_ OP *o)
         Perl_attribute_nonnull_aTHX
@@ -12547,6 +12573,11 @@ Perl_set_padlist(CV *cv, PADLIST *padlist)
                   assert(SvTYPE(cv) == SVt_PVCV || SvTYPE(cv) == SVt_PVFM);  \
     } STMT_END
 
+PERL_CALLCONV void
+Perl_sub_index_check(void)
+        __attribute__visibility__("hidden");
+# define PERL_ARGS_ASSERT_SUB_INDEX_CHECK
+
 #endif /* defined(DEBUGGING) */
 #if defined(DEBUG_LEAKING_SCALARS_FORK_DUMP)
 PERL_CALLCONV void
@@ -14812,6 +14843,17 @@ S_require_tie_mod(pTHX_ GV *gv, const char varname, const char *name, STRLEN len
 # define PERL_ARGS_ASSERT_REQUIRE_TIE_MOD       \
      STMT_START { Perl_assert_aTHX; assert(gv); assert(name);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+    } STMT_END
+
+static void
+S_sub_index_note(pTHX_ HV *stash, const char *name, STRLEN len)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_SUB_INDEX_NOTE        \
+     STMT_START { Perl_assert_aTHX; assert(stash);                  \
+                  assert(SvTYPE(stash) == SVt_PVHV); assert(name);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;              \
     } STMT_END
 
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
