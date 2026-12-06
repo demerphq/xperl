@@ -32,7 +32,7 @@ sub ｆｏｏ { @c = caller(0) }
 () = *{"ｆｏｏ"}; # with quotes so that the op tree doesn’t reference the GV
 my $fooref = delete $ｍａｉｎ::{ｆｏｏ};
 $fooref -> ();
-::is( $c[3], "ｍａｉｎ::__ANON__", "deleted subroutine name" );
+::is( $c[3], "ｍａｉｎ::ｆｏｏ", "deleted subroutine name" );
 ::ok( $c[4], "hasargs true with deleted sub" );
 
 print "# Tests with caller(1)\n";
@@ -62,7 +62,7 @@ sub ｆｏｏ2 { ｆ() }
 () = *{"ｆｏｏ2"}; # see ｆｏｏ notes above
 my $fooref2 = delete $ｍａｉｎ::{ｆｏｏ2};
 $fooref2 -> ();
-::is( $c[3], "ｍａｉｎ::__ANON__", "deleted subroutine name" );
+::is( $c[3], "ｍａｉｎ::ｆｏｏ2", "deleted subroutine name" );
 ::ok( $c[4], "hasargs true with deleted sub" );
 
 sub ｐｂ { return (caller(0))[3] }
