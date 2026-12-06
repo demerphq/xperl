@@ -99,6 +99,14 @@ for a failed child body.
 The flag `PERL_DIE_AND_EXIT_NORMAL` selects a normal `exit` instead, for
 callers who own the whole process.
 
+Rendering the exception can itself run Perl code, a string overload, so
+the text for descriptor 2 is recorded before the render: `Died`, or the
+text the caller passes to `die_and_exit_fallback()`. A render that dies
+or exits still leaves a report. The fork child passes the
+`ERROR_FORK_CHILD_HOOK_FAILED` diagnostic alone, and renders a thrown
+object itself, contained under an exit trap with that fallback, so its
+report shows the object as the parent warning does.
+
 The child hook failure uses it with the catalog diagnostic
 `ERROR_FORK_CHILD_HOOK_FAILED`, which wraps the original exception and names
 the hook. The exit code is the named constant
@@ -206,15 +214,39 @@ the child with `_exit` and the requested status, after flushing every
 handle, without the parent's `END` blocks or global destruction.
 `fork_sub` will reuse the helper for its body.
 
-Hook calls are bracketed. Safe signals are held (`PL_sig_hold`) from the
-first `prepare` hook to the last `parent` hook, and in the child until
-its `child` hooks are done, so a handler that forks or dies runs just
-after `fork` returns. Callers flush every handle before the `prepare`
-hooks, since a `:via` layer may run Perl code, and `fork_prepare_hooks`
-flushes again, contained, after them so that output a hook buffered is
-not duplicated in the child. Hooks leave `$?`, `${^CHILD_ERROR_NATIVE}`
-and errno as they were, and an exception object counts as a failure even
-if its boolean overload is false.
+Hook calls are bracketed. Safe signals are held from the first `prepare`
+hook to the last `parent` hook, and in the child until its `child` hooks
+are done, so a handler that forks or dies runs just after `fork`
+returns. The hold is an interpreter-wide count, `PL_fork_bracket`, which
+`Perl_despatch_signals` checks beside `PL_sig_hold`. `PL_sig_hold`
+belongs to an execution context: a generator a hook runs starts with its
+own, and `$XPerl::Task::SIGNAL_HOLD` sets it from Perl, so it cannot
+carry the guarantee. Each hook call also restores the context count. The
+release is bound to a scope, so no unwind out of the parent or abandon
+path can leave the hold set. Callers flush every handle before the
+`prepare` hooks, since a `:via` layer may run Perl code, and
+`fork_prepare_hooks` flushes again, contained, after them so that output
+a hook buffered is not duplicated in the child. Hooks leave `$?`,
+`${^CHILD_ERROR_NATIVE}` and errno as they were, and an exception object
+counts as a failure even if its boolean overload is false.
+
+A parent hook failure is rendered for its warning inside the contained
+warning call, since a string overload on it runs Perl code. If that
+render throws, the warning shows the reference as `overload::StrVal`
+would, and what was thrown is reported as well.
+
+Outside the guarantees: with `PERL_SIGNALS=unsafe` handlers run inside
+hooks, as does the croak for too many pending signals. A signal that
+arrives during the `child` hooks is delivered in the child once `fork`
+returns there, as just after a stock `fork`, so a dying handler unwinds
+into the code around the `fork` in the child. An `exit` in a `prepare`
+or `parent` hook is an ordinary exit of the parent. A bare `dump` in a
+`child` hook aborts the child with `SIGABRT` rather than ending it with
+status 120, as `kill` or `POSIX::_exit` would end it in their own way.
+Loop control from a sort block, tie method, overload, `DESTROY` or
+handler inside a hook reports `Label not found` rather than the
+contained wording; it is contained either way, and the wording is left
+as it is.
 
 On Windows `fork` is emulated by cloning the interpreter into a new
 thread, the pseudo-process. `perl_clone` runs `CLONE` and copies the
@@ -426,6 +458,10 @@ these layers come after it:
   those children's exit hooks fire; `auto_sweep => 0` turns that off.
   Raw `fork` never sweeps. It may also offer a stricter policy for
   `parent` hook failures.
+- `fork_sub`: its caller handles the body's exception after the
+  contained call returns, and must render it under the same rule as a
+  parent hook failure: inside a protected call, with a fallback that
+  runs no Perl code.
 - A modern `wait_for_children`, after `Fork::Supervisor`'s: a deadline,
   `TERM`-then-`KILL` escalation, per-exit callbacks, a single-pass mode
   and an `auto_sweep` option, built on the core records rather than its
