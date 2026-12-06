@@ -102,6 +102,94 @@ glob child
 child body
 EXPECT
 
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'prepare and parent hooks pair by package');
+my @log;
+eval q{
+    package A { sub FORK_PREPARE { push @log, 'A prepare' } }
+    package B { sub FORK_PREPARE { push @log, 'B prepare' } }
+    package B { sub FORK_PARENT  { push @log, 'B parent' } }
+    package A { sub FORK_PARENT  { push @log, 'A parent' } }
+    1;
+} or die $@;
+my $pid = fork // die "fork: $!";
+exit 0 unless $pid;
+waitpid $pid, 0;
+print "$_\n" for @log;
+EOT
+B prepare
+A prepare
+A parent
+B parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'an abandoned fork unwinds in the inverse order');
+my @log;
+my $g1 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g1 prepare' },
+                              parent => sub { push @log, 'g1 parent' });
+my $g2 = XPerl::Fork::at_fork(prepare => sub { die "g2 refuses\n" },
+                              parent => sub { push @log, 'g2 parent' });
+my $g3 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g3 prepare' },
+                              parent => sub { push @log, 'g3 parent'; die "g3 cleanup\n" });
+my $g4 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g4 prepare' },
+                              parent => sub { push @log, 'g4 parent' });
+my @warnings;
+local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+my $pid = eval { fork };
+print "error: $@";
+print "$_\n" for @log;
+print "warning: $_" for @warnings;
+EOT
+error: g2 refuses
+g4 prepare
+g3 prepare
+g3 parent
+g4 parent
+warning: Fork parent hook main::__ANON__ failed while a fork was abandoned: g3 cleanup at - line 12.
+EXPECT
+
+fresh_perl_like(<<'EOT', qr/\Arefused: Cannot fork while fork prepare hooks are running.*\nforked\z/s, {}, 'a fork from inside a hook is refused');
+my $refused;
+my $g = XPerl::Fork::at_fork(prepare => sub {
+    eval { my $pid = fork; exit 0 if defined $pid && !$pid; 1 } or $refused = $@;
+});
+my $pid = fork // die "fork: $!";
+exit 0 unless $pid;
+waitpid $pid, 0;
+print "refused: $refused";
+print "forked";
+EOT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a dying warning handler does not hide the child');
+my $g = XPerl::Fork::at_fork(parent => sub { die "parent hook\n" });
+local $SIG{__WARN__} = sub { die "warn handler\n" };
+my $pid = eval { fork };
+die "fork: $!" unless defined $pid || $@;
+exit 0 if defined $pid && !$pid;
+print defined $pid && $pid > 0 ? "got the pid\n" : "lost the pid: $@";
+print "reaped\n" if waitpid($pid, 0) == $pid;
+EOT
+got the pid
+reaped
+EXPECT
+
+{
+    my $out = fresh_perl(<<'EOT');
+package Guard { sub DESTROY { print "DESTROY ran in ", ($$ == $main::parent ? 'parent' : 'child'), "\n" } }
+our $parent = $$;
+$| = 1;
+{
+    my $guard = bless {}, 'Guard';
+    my $g = XPerl::Fork::at_fork(child => sub { exit 3 });
+    my $pid = fork // die "fork: $!";
+    waitpid $pid, 0;
+    print "child exit: ", $? >> 8, "\n";
+}
+EOT
+    like $out, qr/^child exit: 3$/m, 'exit in a child hook';
+    unlike $out, qr/DESTROY ran in child/,
+        'does not run the destructors of the parent\'s scopes';
+}
+
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'each fork uses one snapshot of the hooks');
 my (@log, $late);
 my $g = XPerl::Fork::at_fork(

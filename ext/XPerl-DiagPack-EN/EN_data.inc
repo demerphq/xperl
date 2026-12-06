@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 2a10e6a88daa8b51f486e1593688dcd7b54bfd436c9facdb6eb4535a810196f2 */
+/* Language-scoped rendered data SHA-256: 18832ee6e5278d006c34e607815f9eacfcde50a3126b391d2a6c7948a78a0b6e */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1447,6 +1447,7 @@ static const char perl_diag_template_text_c05272c4[] = "Cannot create class: '%1
 static const char perl_diag_template_text_c369e253[] = "Cannot create POSIX 2008 C locale object";
 static const char perl_diag_template_text_f5476699[] = "Cannot create role %1$s as it already has a non-empty @ISA";
 static const char perl_diag_template_text_add25050[] = "Cannot define role %1$s as it is already a class";
+static const char perl_diag_template_text_e77143ef[] = "Cannot fork while fork %1$s hooks are running";
 static const char perl_diag_template_text_daa318c3[] = "Cannot invoke a method of %1$s on an instance of %2$s";
 static const char perl_diag_template_text_41c860bf[] = "Cannot invoke a modern method without initialized class storage";
 static const char perl_diag_template_text_903c8019[] = "Cannot invoke method %1$s on a non-instance";
@@ -5527,6 +5528,7 @@ enum {
     perl_diag_template_start_en_2910,
     perl_diag_template_start_en_2911,
     perl_diag_template_start_en_2912,
+    perl_diag_template_start_en_2913,
     perl_diag_template_end_en,
 };
 
@@ -7558,6 +7560,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_hook_not_code_number,                                                  UINT64_C(         0), perl_diag_template_text_f74d7a3d,  1,   1 },
     { perl_diag_warning_misc_fork_parent_hook_failed_number,                                      UINT64_C(         0), perl_diag_template_text_a33c5614,  3,   1 },
     { perl_diag_warning_misc_fork_parent_hook_failed_unwinding_number,                            UINT64_C(         0), perl_diag_template_text_99b4eb4e,  2,   1 },
+    { perl_diag_error_fork_nested_in_hook_number,                                                 UINT64_C(         0), perl_diag_template_text_e77143ef,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9269,6 +9272,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2910, NULL                        },
     { 0,   3,  perl_diag_word_group_none, perl_diag_template_start_en_2911, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2912, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2913, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18234,6 +18238,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2912 = {
     perl_diagpack_param_schema_ids + 725, 2
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2913 = {
+    2913, "ERROR_FORK_NESTED_IN_HOOK",
+    perl_diagpack_param_schema_ids + 416, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18804,7 +18813,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2903, &perl_diagpack_schema_2904, &perl_diagpack_schema_2905,
     &perl_diagpack_schema_2906, &perl_diagpack_schema_2907, &perl_diagpack_schema_2908,
     &perl_diagpack_schema_2909, &perl_diagpack_schema_2910, &perl_diagpack_schema_2911,
-    &perl_diagpack_schema_2912,
+    &perl_diagpack_schema_2912, &perl_diagpack_schema_2913,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
