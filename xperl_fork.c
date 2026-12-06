@@ -376,40 +376,84 @@ S_fork_wrap_failure(pTHX_ SV **slot, SV *failure, int kind, CV *cv, IV pid)
 /* Emit one hook-failure warning. Called through call_sv_contained() with
  * G_EVAL, so a __WARN__ handler that dies, or a fatal warning, cannot
  * unwind past the fork that has already happened. The arguments are the
- * kind of warning, the hook's name, the PID and the rendered failure. */
+ * kind of warning, the hook's name, the PID, the failure and a flag. The
+ * failure is rendered here, inside the protection, since a string
+ * overload on it runs Perl code; the flag is set once it has been, so the
+ * caller can tell a render that threw from a warning that did. When the
+ * flag is already set, the failure is text to use as it is. */
 XS(XS_XPerl_Fork_warn_hook_failure);
 XS(XS_XPerl_Fork_warn_hook_failure)
 {
     dXSARGS;
+    SV *text;
 
     PERL_UNUSED_VAR(items);
+    if (SvTRUE(ST(4)))
+        text = ST(3);
+    else {
+        text = sv_2mortal(newSVpvf("%" SVf, SVfARG(ST(3))));
+        while (SvCUR(text) && SvPVX(text)[SvCUR(text) - 1] == '\n')
+            SvCUR_set(text, SvCUR(text) - 1);
+        sv_setsv(ST(4), &PL_sv_yes);
+    }
+
     if (SvTRUE(ST(0)))
         PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED(ST(1), SvIV(ST(2)),
-                                                       ST(3));
+                                                       text);
     else
-        PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING(ST(1), ST(3));
+        PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING(ST(1), text);
     XSRETURN_EMPTY;
 }
 
-/* Warn about a failed parent hook without letting the warning unwind.
- * Returns what the warning delivery threw, as a mortal, or NULL. */
+/* The failure as text that runs no Perl code: for a reference, its class,
+ * type and address, as overload::StrVal() gives them. Used when the
+ * failure's own rendering threw. */
+static SV *
+S_fork_plain_text(pTHX_ SV *failure)
+{
+    SV *rv;
+
+    if (!SvROK(failure))
+        return sv_2mortal(newSVpvs("?"));
+    rv = SvRV(failure);
+    if (SvOBJECT(rv) && HvHasNAME(SvSTASH(rv)))
+        return sv_2mortal(newSVpvf("%" HEKf "=%s(0x%" UVxf ")",
+                                   HEKfARG(HvNAME_HEK(SvSTASH(rv))),
+                                   sv_reftype(rv, 0), PTR2UV(rv)));
+    return sv_2mortal(newSVpvf("%s(0x%" UVxf ")", sv_reftype(rv, 0),
+                               PTR2UV(rv)));
+}
+
+/* Warn about a failed parent hook without letting the rendering or the
+ * warning unwind. This runs before the failure is wrapped, since wrapping
+ * adds to the same object. If rendering the failure throws, the warning
+ * is issued with S_fork_plain_text() instead. Returns what was thrown, as
+ * a mortal, or NULL. */
 static SV *
 S_fork_warn_hook_failure(pTHX_ bool forked, CV *hook, Pid_t pid, SV *failure)
 {
     CV * const warner = MUTABLE_CV(sv_2mortal(MUTABLE_SV(
         newXS_flags(NULL, XS_XPerl_Fork_warn_hook_failure, __FILE__, NULL, 0))));
-    SV * const text = sv_2mortal(newSVpvf("%" SVf, SVfARG(failure)));
-    SV *args[4];
-
-    /* Rendered now, since wrapping the failure adds to the same object. */
-    while (SvCUR(text) && SvPVX(text)[SvCUR(text) - 1] == '\n')
-        SvCUR_set(text, SvCUR(text) - 1);
+    SV * const rendered = sv_newmortal();
+    SV *thrown;
+    SV *args[5];
 
     args[0] = forked ? &PL_sv_yes : &PL_sv_no;
     args[1] = cv_name(hook, NULL, 0);
     args[2] = sv_2mortal(newSViv((IV)pid));
-    args[3] = text;
-    return S_fork_call_args(aTHX_ warner, args, 4, 0);
+    args[3] = failure;
+    args[4] = rendered;
+    thrown = S_fork_call_args(aTHX_ warner, args, 5, 0);
+    if (thrown && !SvTRUE(rendered)) {
+        SV *again;
+
+        args[3] = S_fork_plain_text(aTHX_ failure);
+        sv_setsv(rendered, &PL_sv_yes);
+        again = S_fork_call_args(aTHX_ warner, args, 5, 0);
+        if (again)
+            Perl_diag_append_exception(aTHX_ &thrown, again);
+    }
+    return thrown;
 }
 
 /* Run the parent hooks of the snapshot entries, in registration order,
@@ -496,6 +540,15 @@ S_fork_release_signals(pTHX)
         PL_sig_hold--;
 }
 
+/* S_fork_release_signals() as a destructor, so that a release is tied to
+ * a scope and no unwind can skip it. */
+static void
+S_fork_release_signals_x(pTHX_ void *unused)
+{
+    PERL_UNUSED_ARG(unused);
+    S_fork_release_signals(aTHX);
+}
+
 /* Abandon a fork after a prepare hook or the flush failed: run the parent
  * hooks of the registrations whose prepare sub is in prepared, release
  * the signals, and throw failure again. It is rethrown as it is, without
@@ -504,8 +557,10 @@ S_fork_release_signals(pTHX)
 PERL_STATIC_NO_RET void
 S_fork_abandon(pTHX_ AV *snap, HV *prepared, SV *failure)
 {
+    ENTER;
+    SAVEDESTRUCTOR_X(S_fork_release_signals_x, NULL);
     (void)S_fork_run_parent_hooks(aTHX_ snap, 0, FALSE, prepared);
-    S_fork_release_signals(aTHX);
+    LEAVE;
 
     die_unwind(failure);
 }
@@ -573,8 +628,10 @@ Perl_fork_parent_hooks(pTHX_ AV *hooks, Pid_t pid, bool forked)
 
     PERL_ARGS_ASSERT_FORK_PARENT_HOOKS;
 
+    ENTER;
+    SAVEDESTRUCTOR_X(S_fork_release_signals_x, NULL);
     exception = S_fork_run_parent_hooks(aTHX_ hooks, pid, forked, NULL);
-    S_fork_release_signals(aTHX);
+    LEAVE;
     return exception;
 }
 
