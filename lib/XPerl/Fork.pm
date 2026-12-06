@@ -192,10 +192,21 @@ C<EISNAM> on Linux, which no current system call returns.
 A new thread gets a copy of the C<at_fork> registrations, and a guard
 copied into the thread deregisters the thread's copy.
 
-Fork hooks do not run for the Windows fork emulation yet. There C<fork>
-clones the interpreter into a new thread, which runs C<CLONE> and starts
-at the next statement rather than returning from C<fork>, and a
-pseudo-process cannot yet end itself alone when a C<child> hook fails.
+On Windows C<fork> is emulated by cloning the interpreter into a new
+thread, the pseudo-process. The C<prepare> and C<parent> hooks run in
+the parent as usual. The pseudo-process starts at the statement after
+C<fork> rather than returning from it, and its C<child> hooks run there,
+before that statement. C<CLONE> methods have already run by then, so
+C<CLONE> precedes C<FORK_CHILD>.
+
+Where a real child would end with C<_exit()>, such as when a C<child>
+hook dies or calls C<exit>, the pseudo-process ends its own thread at
+once instead. No C<END> block, destructor or other Perl code runs. Its
+descriptors are closed, so that pipes to the parent see end of file, the
+parent's C<waitpid> gets the exit status, and the memory its interpreter
+allocated is released wholesale. Memory shared between interpreters and
+resources held by extensions outside Perl's memory are not released.
+Unlike a real process's children, its own pseudo-processes keep running.
 
 =head1 SEE ALSO
 

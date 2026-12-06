@@ -4792,6 +4792,10 @@ and C<:crlf>, are then flushed again without running any Perl code.
 C<SIGPIPE> is ignored first, so a reader that has gone away cannot end
 the process with a signal instead of C<code>.
 
+In a pseudo-process of the Windows fork emulation it ends just that
+pseudo-process, releasing its interpreter's memory, rather than calling
+C<_exit()>, which would end every process of the emulation.
+
 =cut
 */
 
@@ -4894,12 +4898,12 @@ S_exit_now(pTHX_ int code, bool flush_all)
 
 #if defined(WIN32) && defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)
     /* A pseudo-process from the fork emulation is a thread, and _exit()
-     * would end every process in the emulation. Ending just the thread
-     * is not done yet, so fall back to a normal exit, which runs END
-     * blocks and global destruction. */
-    if (w32_pseudo_id) {
-        PL_exit_trap = NULL;
-        my_exit((U32)code);
+     * would end every process in the emulation. Jump straight back to
+     * win32_start_child(), past every scope, eval and JMPENV in between,
+     * and it ends just the thread. */
+    if (w32_hard_exit_env) {
+        w32_hard_exit_status = code;
+        PerlProc_longjmp(((JMPENV *)w32_hard_exit_env)->je_buf, 1);
     }
 #endif
     PerlProc__exit(code);
