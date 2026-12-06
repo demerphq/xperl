@@ -356,7 +356,8 @@ S_fork_call_hook(pTHX_ CV *cv, SV *arg, U32 cflags)
 
 /* Append a failed hook's exception to the exception in slot, wrapped in a
  * diagnostic that names the hook: the failure's diagnostics become the
- * contents of the new one. */
+ * contents of the new one. With no failure, only that diagnostic is
+ * appended. */
 static void
 S_fork_wrap_failure(pTHX_ SV **slot, SV *failure, int kind, CV *cv, IV pid)
 {
@@ -364,7 +365,8 @@ S_fork_wrap_failure(pTHX_ SV **slot, SV *failure, int kind, CV *cv, IV pid)
         ? Perl_diag_exception_message_count(aTHX_ slot) : 0;
     SV * const hook = cv_name(cv, NULL, 0);
 
-    Perl_diag_append_exception(aTHX_ slot, failure);
+    if (failure)
+        Perl_diag_append_exception(aTHX_ slot, failure);
     switch (kind) {
     case FORK_HOOK_PARENT:
         PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED(slot, hook, pid);
@@ -674,11 +676,18 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
                                    PERL_CALL_CONTAINED_EXIT_NOW);
         if (failure) {
             SV *exception = NULL;
+            SV *fallback = NULL;
 
+            /* What is reported if rendering the exception dies or exits:
+             * the diagnostic naming the hook, which runs no Perl code. */
+            S_fork_wrap_failure(aTHX_ &fallback, NULL, FORK_HOOK_CHILD,
+                                cv, 0);
+            fallback = sv_2mortal(newSVpvf("%" SVf, SVfARG(fallback)));
             S_fork_wrap_failure(aTHX_ &exception, failure, FORK_HOOK_CHILD,
                                 cv, 0);
-            die_and_exit(exception, PERL_FORK_EXIT_CHILD_HOOK_FAILED,
-                         PERL_DIE_AND_EXIT_SEEN);
+            die_and_exit_fallback(exception,
+                                  PERL_FORK_EXIT_CHILD_HOOK_FAILED,
+                                  PERL_DIE_AND_EXIT_SEEN, fallback);
         }
     }
     LEAVE;

@@ -2392,6 +2392,17 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV_NO_RET void
+Perl_die_and_exit_fallback(pTHX_ SV *exception, int code, U32 flags, SV *fallback)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__noreturn__
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_DIE_AND_EXIT_FALLBACK  \
+    STMT_START { Perl_assert_aTHX; assert(exception);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV_NON_VOID_NO_RET(OP *) OP *
 Perl_die_sv(pTHX_ SV *baseex)
         Perl_attribute_nonnull_aTHX
