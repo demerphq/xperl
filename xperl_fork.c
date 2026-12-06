@@ -252,7 +252,8 @@ S_fork_call_hook(pTHX_ CV *cv, SV *arg, U32 cflags)
     SV *args[1];
 
     args[0] = arg;
-    return S_fork_call_args(aTHX_ cv, args, arg ? 1 : 0, cflags);
+    return S_fork_call_args(aTHX_ cv, args, arg ? 1 : 0,
+                            cflags | PERL_CALL_CONTAINED_KIND(PERL_CONTAINED_FORK_HOOK));
 }
 
 /* Append a failed hook's exception to the exception in slot, wrapped in a

@@ -18341,6 +18341,7 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_perl_diag_hook_capture = NULL;
     PL_exit_trap = NULL;
     PL_exit_now_code = -1;
+    PL_contained_kind = PERL_CONTAINED_SUB;
 
     /* Call the ->CLONE method, if it exists, for each of the stashes
        identified by sv_dup() above.

@@ -82,9 +82,10 @@ C<:encoding>.
 =back
 
 Hooks cannot leave the call by control flow. C<last>, C<next>, C<redo> or
-C<goto> naming a label outside the hook fails with the usual "Label not
-found" or "Can't find label" error, which is then handled as the hook
-dying.
+C<goto> aimed at a loop or label outside the hook fails with
+C<ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE>, as in C<Can't "last" out of
+a fork hook>, which is then handled as the hook dying. The loop around
+the C<fork> carries on. Use C<return> to leave a hook early.
 
 Hooks run with C<$@> localized, and C<$!>, C<$?> and
 C<${^CHILD_ERROR_NATIVE}> are preserved around every hook, so a hook

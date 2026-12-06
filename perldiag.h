@@ -170,6 +170,7 @@ enum perl_diag_index {
     perl_diag_error_control_flow_loop_outside_loop_block_idx,
     perl_diag_error_control_flow_return_outside_subroutine_idx,
     perl_diag_error_control_flow_scope_cannot_leave_protected_block_idx,
+    perl_diag_error_control_flow_scope_contained_escape_idx,
     perl_diag_error_control_flow_scope_escape_forbidden_idx,
     perl_diag_error_control_flow_switch_break_in_loop_topicalizer_idx,
     perl_diag_error_control_flow_switch_break_outside_given_idx,
@@ -1884,6 +1885,7 @@ enum perl_diag_number {
     perl_diag_error_control_flow_loop_outside_loop_block_number                                = 1503,
     perl_diag_error_control_flow_return_outside_subroutine_number                              = 1014,
     perl_diag_error_control_flow_scope_cannot_leave_protected_block_number                     = 1452,
+    perl_diag_error_control_flow_scope_contained_escape_number                                 = 2914,
     perl_diag_error_control_flow_scope_escape_forbidden_number                                 = 1474,
     perl_diag_error_control_flow_switch_break_in_loop_topicalizer_number                       = 2035,
     perl_diag_error_control_flow_switch_break_outside_given_number                             = 2034,
@@ -3989,6 +3991,12 @@ typedef enum perl_diag_selector_domain_2665_0_values {
     perl_diag_selector_domain_2665_0_unknown_4  = 4,
 } perl_diag_selector_domain_2665_0_t;
 
+typedef enum perl_diag_selector_domain_2914_0_values {
+    perl_diag_selector_domain_2914_0_contained_sub_1 = 1,
+    perl_diag_selector_domain_2914_0_fork_hook_2     = 2,
+    perl_diag_selector_domain_2914_0_fork_sub_body_3 = 3,
+} perl_diag_selector_domain_2914_0_t;
+
 enum perl_diag_selector_domain_id {
     perl_diag_selector_domain_none_id   =  0,
     perl_diag_selector_domain_1172_0_id =  1,
@@ -4073,6 +4081,7 @@ enum perl_diag_selector_domain_id {
     perl_diag_selector_domain_2659_0_id = 80,
     perl_diag_selector_domain_2663_0_id = 81,
     perl_diag_selector_domain_2665_0_id = 82,
+    perl_diag_selector_domain_2914_0_id = 83,
 };
 
 #define PERL_DIAG_DOMAIN_INPLACE_EDIT_PATH perl_diag_selector_domain_1181_0_id
@@ -4267,6 +4276,11 @@ enum perl_diag_selector_domain_id {
 #define PERL_DIAG_DOMAIN_UTF8_CONTINUATION perl_diag_selector_domain_2620_0_id
 #define PERL_DIAG_SEL_UTF8_CONTINUATION_AFTER_BYTES perl_diag_selector_domain_2620_0_after_bytes_1
 #define PERL_DIAG_SEL_UTF8_CONTINUATION_IMMEDIATE perl_diag_selector_domain_2620_0_immediate_2
+
+#define PERL_DIAG_DOMAIN_CONTAINED_KIND perl_diag_selector_domain_2914_0_id
+#define PERL_DIAG_SEL_CONTAINED_KIND_CONTAINED_SUB perl_diag_selector_domain_2914_0_contained_sub_1
+#define PERL_DIAG_SEL_CONTAINED_KIND_FORK_HOOK perl_diag_selector_domain_2914_0_fork_hook_2
+#define PERL_DIAG_SEL_CONTAINED_KIND_FORK_SUB_BODY perl_diag_selector_domain_2914_0_fork_sub_body_3
 
 #define PERL_DIAG_SELECTOR_ENCODE_1172_0(value) \
     (value)
@@ -4512,6 +4526,9 @@ enum perl_diag_selector_domain_id {
     (value)
 
 #define PERL_DIAG_SELECTOR_ENCODE_2665_0(value) \
+    (value)
+
+#define PERL_DIAG_SELECTOR_ENCODE_2914_0(value) \
     (value)
 
 #define PERL_DIAG_SELECTOR_FROM_ERROR_MUTATION_REFERENCE_ALIASING_REFERENT_TYPE_MISMATCH_REFERENCE_TYPE(ma_value) \
@@ -5282,9 +5299,15 @@ enum perl_diag_selector_domain_id {
 #define PERL_DIAG_SELECTOR_KEY_ERROR_RUNTIME_MULTISUB_NOT_COMPLETE(ma_declaration_kind) \
     ( ((U64)PERL_DIAG_SELECTOR_ENCODE_2449_0(ma_declaration_kind) << 0) )
 
+#define PERL_DIAG_SELECTOR_FROM_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE_CONTAINED(ma_value) \
+    Perl_diag_selector_from_cstr(aTHX_ perl_diag_selector_domain_2914_0_id, (ma_value))
+
+#define PERL_DIAG_SELECTOR_KEY_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE(ma_contained) \
+    ( ((U64)PERL_DIAG_SELECTOR_ENCODE_2914_0(ma_contained) << 0) )
+
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1710
+#define PERL_DIAG_METADATA_COUNT 1711
 
 #endif
 
@@ -21628,6 +21651,26 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_phase) \
     )
 
+#define PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE(ma_contained, ma_op) \
+    Perl_throw_croak_2_2914( \
+        aTHX_ perl_diag_error_control_flow_scope_contained_escape_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_contained, \
+        "%s", \
+        (const char *)(ma_op) \
+    )
+
+#define PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE_DIE(ma_contained, ma_op) \
+    Perl_throw_die_2_2914( \
+        aTHX_ perl_diag_error_control_flow_scope_contained_escape_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_contained, \
+        "%s", \
+        (const char *)(ma_op) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22796,6 +22839,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_CONTROL_FLOW_RETURN_OUTSIDE_SUBROUTINE => ERROR_CONTROL_FLOW_RETURN_OUTSIDE_SUBROUTINE */
 /* PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK => ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK */
 /* PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK_DIE => ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK */
+/* PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE => ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE */
+/* PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE_DIE => ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE */
 /* PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_ESCAPE_FORBIDDEN => ERROR_CONTROL_FLOW_SCOPE_ESCAPE_FORBIDDEN */
 /* PERL_THROW_ERROR_CONTROL_FLOW_SWITCH_BREAK_IN_LOOP_TOPICALIZER => ERROR_CONTROL_FLOW_SWITCH_BREAK_IN_LOOP_TOPICALIZER */
 /* PERL_THROW_ERROR_CONTROL_FLOW_SWITCH_BREAK_OUTSIDE_GIVEN => ERROR_CONTROL_FLOW_SWITCH_BREAK_OUTSIDE_GIVEN */
@@ -24022,7 +24067,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * b146e7b061eb771b72bca012b3b067fba7ea879a97f412d9948968582cdc08f3 diag_conf.pl
+ * af8f9cd561cc9baa44b94c51cb448fd1f49e15586279f4f2913f45bc404ec5de diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

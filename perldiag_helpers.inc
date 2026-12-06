@@ -4107,6 +4107,26 @@ Perl_throw_croak_2_2793(pTHX_ UV diag_index,
 }
 
  __attribute__noreturn__ PERL_DIAG_HELPER_NO_RET void
+Perl_throw_croak_2_2914(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    IV ma_arg1,
+    const char *ma_fmt2,
+    const char *ma_arg2)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        perl_diag_selector_domain_2914_0_id, ma_arg1);
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg2, ma_fmt2, ma_arg2);
+    Perl_diag_croak_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), NULL);
+    NOT_REACHED;
+}
+
+ __attribute__noreturn__ PERL_DIAG_HELPER_NO_RET void
 Perl_throw_croak_3_1182(pTHX_ UV diag_index,
     const char *source_file,
     UV source_line,
@@ -6773,6 +6793,26 @@ Perl_throw_die_2_2043(pTHX_ UV diag_index,
 }
 
  __attribute__noreturn__ PERL_DIAG_HELPER_NO_RET void
+Perl_throw_die_2_2914(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    IV ma_arg1,
+    const char *ma_fmt2,
+    const char *ma_arg2)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        perl_diag_selector_domain_2914_0_id, ma_arg1);
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg2, ma_fmt2, ma_arg2);
+    Perl_diag_die_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), NULL);
+    NOT_REACHED;
+}
+
+ __attribute__noreturn__ PERL_DIAG_HELPER_NO_RET void
 Perl_throw_die_3_1773(pTHX_ UV diag_index,
     const char *source_file,
     UV source_line,
@@ -8842,7 +8882,7 @@ Perl_throw_warner_9_2620(pTHX_ UV diag_index,
 
 
 /* Generated from:
- * b146e7b061eb771b72bca012b3b067fba7ea879a97f412d9948968582cdc08f3 diag_conf.pl
+ * af8f9cd561cc9baa44b94c51cb448fd1f49e15586279f4f2913f45bc404ec5de diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */
