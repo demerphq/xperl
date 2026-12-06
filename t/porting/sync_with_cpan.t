@@ -23,8 +23,11 @@ plan('no_plan');
 
 my $root = abs_path('.');
 my $perl = abs_path($^X);
+# Keep the scratch repositories out of the build tree. Their lib and Lib
+# directories clash on purpose, and a parallel run of porting/checkcase.t
+# would report them.
 my $tmp = File::Spec->rel2abs(tempdir('sync-cpan-XXXXXX',
-    DIR => -d '../tmp' ? '../tmp' : '.', CLEANUP => 1));
+    TMPDIR => 1, CLEANUP => 1));
 my $serial = 0;
 
 sub write_file {
