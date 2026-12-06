@@ -13,11 +13,15 @@ in C (`475dd13abc`, `6caf34f794`, `142f967410`, `b26d45533b`, `dba1d5f860`,
 [TODO.md](TODO.md) item 1.
 
 The bundled libuv 1.53.0 backend serves public socket, pipe, TLS and
-disk/DNS worker notifications on Linux builds with dynamic extensions.
-Other configurations build an unavailable stub and use Poll, which is also
-the fallback after fork and in unsafe signal mode. Libuv is the development
-default, not a declared production backend. The backend design and its own
-remaining work are in [libuv-backend.md](libuv-backend.md).
+disk/DNS worker notifications on Linux builds with dynamic extensions. Since
+2026-12-06 (`db7fcaf134`) it also serves sockets and pipes on 64-bit Windows
+with MSVC 2022 or later. Windows has no native disk or DNS workers yet; they
+come with the libuv thread pool ([TODO.md](TODO.md) item 9). Other
+configurations, including MinGW and macOS, build an unavailable stub and use
+Poll. A run started in a forked child also uses Poll, while a run inherited
+across a fork fails in the child, as XPerl::Task documents. Libuv is the
+development default, not a declared production backend. The backend design
+and its own remaining work are in [libuv-backend.md](libuv-backend.md).
 
 ## Direction
 
@@ -101,7 +105,12 @@ platform, and source review does not stand in for Windows execution.
   pipes with `uv_async_t` or another shared notification object, it needs
   its own shutdown handshake.
 - [ ] Establish Windows socket, CRT descriptor and pipe-handle behavior.
-  The adoption and handle rules are in [libuv-backend.md](libuv-backend.md#windows).
+  The adoption and handle rules are in
+  [libuv-backend.md](libuv-backend.md#windows). Since `db7fcaf134` adopted
+  sockets use readiness and nonblocking `recv` and `send`, because Perl's
+  sockets are not overlapped, and the async tests pass on Windows MSVC in
+  CI. What remains is review of the gate's adversarial cases on Windows, not
+  a known failure.
 - [ ] Establish the exact write-progress contract and failure policy for
   completion transports on platforms other than Linux. Libuv 1.53.0's
   Windows named-pipe immediate-write path returns `UV_EAGAIN`
@@ -120,11 +129,13 @@ platform, and source review does not stand in for Windows execution.
 
 ### Gate B: event processing bounds
 
-Ordinary delivery examines at most 64 rows per turn (`_IO_DELIVERY_ROWS`
-in `lib/XPerl/Task.pm`), and each raw read or write syscall is limited to
-64 KiB. Those are first bounds, not a total one. Timers live in a hash
-that `_poll_timers` scans, and observed maxima from finite workloads are
-not guarantees.
+Ordinary delivery examines at most 64 rows per turn (`_IO_DELIVERY_ROWS` in
+`lib/XPerl/Task.pm`), and each raw read or write syscall is limited to 64
+KiB. Those are first bounds, not a total one. Plain timer deadlines are
+ordered in a heap beside the timers hash (`86150fdc2b`), so a poll touches
+only due timers; a deadline object makes the scheduler scan the hash until
+no timers are pending. Expiry and waiter fanout per turn are still
+unbounded, and observed maxima from finite workloads are not guarantees.
 
 - [ ] Bound remaining native pumping, snapshot construction, timer expiry,
   waiter fanout and byte processing. Explicit synchronous probes drain
@@ -137,9 +148,11 @@ not guarantees.
 
 ### Gate C: production build and library policy
 
-The native extension builds only on Linux with dynamic linking, hides its
-vendored symbols and is linked `-z nodelete` so detached native work cannot
-outlive its code (`ext/XPerl-Async-IO-UV/Makefile.PL`).
+The native extension builds on Linux and on 64-bit Windows with MSVC 2022 or
+later, both with dynamic linking. It hides its vendored symbols and cannot
+be unloaded while detached native work may still run: Linux links it
+`-z nodelete`, and the Windows DLL pins itself on load
+(`ext/XPerl-Async-IO-UV/Makefile.PL`).
 
 - [ ] Validate static linking and broader symbol coexistence with
   embedding hosts and other extensions. Keep process-global libuv shutdown
@@ -150,15 +163,22 @@ outlive its code (`ext/XPerl-Async-IO-UV/Makefile.PL`).
   and without ithreads, on ordinary and RC/debug stacks, passed at
   `19e84713c6`. `Porting/async-installed-smoke.pl` is the installed check.
 - [ ] Validate Windows toolchains, static linking and cross-compilation
-  without executing target binaries.
+  without executing target binaries. MSVC builds the native backend and
+  MinGW the stub, and both pass the async CI jobs.
 
 ### Gate D: platform and sustained workloads
 
 - [ ] Validate Windows network, pipe, disk and DNS support separately.
-  Porting event notification alone does not port the POSIX workers.
+  Network and pipe I/O run natively on Windows MSVC; disk and DNS have no
+  native workers there until the thread-pool move.
 - [ ] Validate sustained mixed network, disk, DNS and TLS workloads and
   their resource bounds on the declared production platforms.
   `t/op/async_mixed.t` is a bounded integration check, not this gate.
+  [async-soak.pl](async-soak.pl) is the soak: on 2026-12-06 `558ceb761f` ran
+  it for eight hours on Linux, threaded DEBUGGING, 8 TCP and 4 TLS
+  connections with churn, and passed with no errors, no descriptor growth
+  and flat memory. An optimized run and larger connection counts are still
+  to do, and other platforms have not been soaked.
 
 ## Independent TLS track
 
