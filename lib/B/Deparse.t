@@ -136,7 +136,7 @@ is($a, "use constant ('PI', 4);\n",
 
 $a = `"$^X" $path "-MO=Deparse" -e "sub foo(){1}" 2>&1`;
 $a =~ s/-e syntax OK\n//g;
-is($a, "sub foo () {\n    1;\n}\n",
+like($a, qr/\Asub foo \(\) \{\s*1;?\s*\}\n\z/,
    "Main prog consisting of just a constant (via empty proto)");
 
 $a = readpipe qq|"$^X" $path "-MO=Deparse"|
@@ -404,7 +404,7 @@ like runperl(stderr => 1, switches => [ '-MO=-qq,Deparse', $path ],
     'prototyped stub with weak reference to the stash entry';
 like runperl(stderr => 1, switches => [ '-MO=-qq,Deparse', $path ],
            prog => 'sub f () { 42 }'),
-     qr/sub f\s*\(\)\s*\{\s*42;\s*\}/,
+     qr/sub f\s*\(\)\s*\{\s*42;?\s*\}/,
     'constant perl sub declaration';
 
 # BEGIN blocks

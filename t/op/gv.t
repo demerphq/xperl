@@ -1300,6 +1300,20 @@ is ($?, 0, "hv_delete_common must check SvTYPE before using GvAV");
     undef $w;
 }
 
+# A named sub gets a real glob in main as in any other package, whether it
+# is compiled with the file or later by a string eval. Constant subs too.
+{
+    sub main_sub_has_glob { 1 }
+    sub main_const_sub_has_glob () { 42 }
+    eval 'sub main_eval_sub_has_glob { 1 } 1' or die $@;
+    is(ref \$::{main_sub_has_glob}, 'GLOB', 'a named sub in main has a glob');
+    is(ref \$::{main_const_sub_has_glob}, 'GLOB',
+        'a constant sub in main has a glob');
+    is(ref \$::{main_eval_sub_has_glob}, 'GLOB',
+        'a sub compiled at run time in main has a glob');
+    is(*main_sub_has_glob{CODE}->(), 1, 'and the glob holds the sub');
+}
+
 done_testing();
 
 __END__

@@ -393,15 +393,12 @@ sub curpm {
 is(curpm(), 'c', 'return and PL_curpm');
 
 sub rt_129916 { 42 }
-is ref($main::{rt_129916}), 'CODE', 'simple sub stored as CV in stash (main::)';
+is ref(\$main::{rt_129916}), 'GLOB', 'simple sub in main gets a glob';
 {
     package RT129916;
     sub foo { 42 }
 }
-{
-    local $::TODO = "disabled for now";
-    is ref($RT129916::{foo}), 'CODE', 'simple sub stored as CV in stash (non-main::)';
-}
+is ref(\$RT129916::{foo}), 'GLOB', 'simple sub in another package gets a glob';
 
 # Calling xsub via ampersand syntax when @_ has holes
 SKIP: {
