@@ -55,6 +55,9 @@
 #   undef F_pow_amg
 #   undef F_sin_amg
 #   undef F_sqrt_amg
+#   undef FORK_SNAP_CVS
+#   undef FORK_SNAP_KEYS
+#   undef FORK_SNAP_SLOTS
 #   undef GET_aTHX_if_NULL
 #   undef HASATTRIBUTE_UNINITIALIZED
 #   undef HvAUXf_IS_CLASS_SEALED
@@ -395,6 +398,9 @@
 # define foldEQ_utf8_flags(a,b,c,d,e,f,g,h,i)   Perl_foldEQ_utf8_flags(aTHX_ a,b,c,d,e,f,g,h,i)
 # define forbid_outofblock_ops(a,b)             Perl_forbid_outofblock_ops(aTHX_ a,b)
 # define force_out_malformed_utf8_message_(a,b,c,d) Perl_force_out_malformed_utf8_message_(aTHX_ a,b,c,d)
+# define fork_child_hooks(a)                    Perl_fork_child_hooks(aTHX_ a)
+# define fork_parent_hooks(a,b,c)               Perl_fork_parent_hooks(aTHX_ a,b,c)
+# define fork_prepare_hooks()                   Perl_fork_prepare_hooks(aTHX)
 # define free_tmps()                            Perl_free_tmps(aTHX)
 # define generator_capture(a,b)                 Perl_generator_capture(aTHX_ a,b)
 # define generator_free(a)                      Perl_generator_free(aTHX_ a)
@@ -1224,6 +1230,7 @@
 #   define boot_core_PerlIO()                   Perl_boot_core_PerlIO(aTHX)
 #   define boot_core_UNIVERSAL()                Perl_boot_core_UNIVERSAL(aTHX)
 #   define boot_core_builtin()                  Perl_boot_core_builtin(aTHX)
+#   define boot_core_fork()                     Perl_boot_core_fork(aTHX)
 #   define boot_core_generator()                Perl_boot_core_generator(aTHX)
 #   define boot_core_mro()                      Perl_boot_core_mro(aTHX)
 #   define build_array_element(a,b)             Perl_build_array_element(aTHX_ a,b)

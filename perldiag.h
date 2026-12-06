@@ -209,6 +209,11 @@ enum perl_diag_index {
     perl_diag_error_dispatch_call_target_missing_idx,
     perl_diag_error_dispatch_capture_capacity_exceeded_idx,
     perl_diag_error_fatalized_warning_wrapper_idx,
+    perl_diag_error_fork_child_hook_failed_idx,
+    perl_diag_error_fork_hook_arguments_odd_idx,
+    perl_diag_error_fork_hook_kind_unknown_idx,
+    perl_diag_error_fork_hook_not_code_idx,
+    perl_diag_error_fork_parent_hook_failed_idx,
     perl_diag_error_format_printf_nonfinite_character_conversion_idx,
     perl_diag_error_format_printf_n_argument_required_idx,
     perl_diag_error_format_printf_overflow_field_value_too_large_idx,
@@ -1470,6 +1475,8 @@ enum perl_diag_index {
     perl_diag_warning_misc_assignment_to_temporary_idx,
     perl_diag_warning_misc_constant_subroutine_undefined_idx,
     perl_diag_warning_misc_exception_during_cleanup_idx,
+    perl_diag_warning_misc_fork_parent_hook_failed_idx,
+    perl_diag_warning_misc_fork_parent_hook_failed_unwinding_idx,
     perl_diag_warning_misc_hash_assignment_aggregate_reference_in_odd_list_idx,
     perl_diag_warning_misc_hash_assignment_odd_element_count_idx,
     perl_diag_warning_misc_hash_field_initializer_odd_element_count_idx,
@@ -1915,6 +1922,11 @@ enum perl_diag_number {
     perl_diag_error_dispatch_call_target_missing_number                                        = 1861,
     perl_diag_error_dispatch_capture_capacity_exceeded_number                                  = 1829,
     perl_diag_error_fatalized_warning_wrapper_number                                           = 2719,
+    perl_diag_error_fork_child_hook_failed_number                                              = 2906,
+    perl_diag_error_fork_hook_arguments_odd_number                                             = 2908,
+    perl_diag_error_fork_hook_kind_unknown_number                                              = 2909,
+    perl_diag_error_fork_hook_not_code_number                                                  = 2910,
+    perl_diag_error_fork_parent_hook_failed_number                                             = 2907,
     perl_diag_error_format_printf_nonfinite_character_conversion_number                        = 1723,
     perl_diag_error_format_printf_n_argument_required_number                                   = 1635,
     perl_diag_error_format_printf_overflow_field_value_too_large_number                        = 1209,
@@ -3176,6 +3188,8 @@ enum perl_diag_number {
     perl_diag_warning_misc_assignment_to_temporary_number                                      = 2201,
     perl_diag_warning_misc_constant_subroutine_undefined_number                                = 2186,
     perl_diag_warning_misc_exception_during_cleanup_number                                     = 2196,
+    perl_diag_warning_misc_fork_parent_hook_failed_number                                      = 2911,
+    perl_diag_warning_misc_fork_parent_hook_failed_unwinding_number                            = 2912,
     perl_diag_warning_misc_hash_assignment_aggregate_reference_in_odd_list_number              = 2611,
     perl_diag_warning_misc_hash_assignment_odd_element_count_number                            = 2610,
     perl_diag_warning_misc_hash_field_initializer_odd_element_count_number                     = 2074,
@@ -5268,7 +5282,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1702
+#define PERL_DIAG_METADATA_COUNT 1709
 
 #endif
 
@@ -21538,6 +21552,69 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED(exception_slot, ma_hook) \
+    Perl_throw_append_exception_1_2438( \
+        aTHX_ perl_diag_error_fork_child_hook_failed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        (SV *)(ma_hook) \
+    )
+
+#define PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED(exception_slot, ma_hook, ma_pid) \
+    Perl_throw_append_exception_2_2907( \
+        aTHX_ perl_diag_error_fork_parent_hook_failed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        (SV *)(ma_hook), \
+        ma_pid \
+    )
+
+#define PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_fork_hook_arguments_odd_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN(ma_kind) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_hook_kind_unknown_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_kind) \
+    )
+
+#define PERL_THROW_ERROR_FORK_HOOK_NOT_CODE(ma_kind) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_hook_not_code_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_kind) \
+    )
+
+#define PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED(ma_hook, ma_pid, ma_error) \
+    Perl_throw_ck_warner_d_3_2911( \
+        aTHX_ perl_diag_warning_misc_fork_parent_hook_failed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_hook), \
+        ma_pid, \
+        (SV *)(ma_error), \
+        packWARN(WARN_MISC) \
+    )
+
+#define PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING(ma_hook, ma_error) \
+    Perl_throw_ck_warner_d_2_2912( \
+        aTHX_ perl_diag_warning_misc_fork_parent_hook_failed_unwinding_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_hook), \
+        (SV *)(ma_error), \
+        packWARN(WARN_MISC) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22075,6 +22152,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_APPEND_ERROR_COMPILATION_FAILED => ERROR_COMPILATION_FAILED */
 /* PERL_APPEND_ERROR_COMPILATION_UNCLASSIFIED_ERROR => ERROR_COMPILATION_UNCLASSIFIED_ERROR */
 /* PERL_APPEND_ERROR_FATALIZED_WARNING_WRAPPER => ERROR_FATALIZED_WARNING_WRAPPER */
+/* PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED => ERROR_FORK_CHILD_HOOK_FAILED */
+/* PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED => ERROR_FORK_PARENT_HOOK_FAILED */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING => ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN => ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_CONVENTION_ITEM_UNKNOWN => ERROR_INTERNAL_LOCALE_DATA_CONVENTION_ITEM_UNKNOWN */
@@ -22742,6 +22821,9 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_DISPATCH_CALL_PREDICATE_REQUIRED => ERROR_DISPATCH_CALL_PREDICATE_REQUIRED */
 /* PERL_THROW_ERROR_DISPATCH_CALL_TARGET_MISSING => ERROR_DISPATCH_CALL_TARGET_MISSING */
 /* PERL_THROW_ERROR_DISPATCH_CAPTURE_CAPACITY_EXCEEDED => ERROR_DISPATCH_CAPTURE_CAPACITY_EXCEEDED */
+/* PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD => ERROR_FORK_HOOK_ARGUMENTS_ODD */
+/* PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN => ERROR_FORK_HOOK_KIND_UNKNOWN */
+/* PERL_THROW_ERROR_FORK_HOOK_NOT_CODE => ERROR_FORK_HOOK_NOT_CODE */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION => ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED => ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE => ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE */
@@ -23661,6 +23743,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_MISC_ASSIGNMENT_TO_TEMPORARY => WARNING_MISC_ASSIGNMENT_TO_TEMPORARY */
 /* PERL_WARN_WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED => WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED */
 /* PERL_WARN_WARNING_MISC_EXCEPTION_DURING_CLEANUP => WARNING_MISC_EXCEPTION_DURING_CLEANUP */
+/* PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED => WARNING_MISC_FORK_PARENT_HOOK_FAILED */
+/* PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING => WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST => WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST_UNCHECKED => WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT => WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT */
@@ -23924,7 +24008,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * f0effbb45a2bf9fdd9250761ff0d1e69707b0d5b84fff917296a3ee02d73c322 diag_conf.pl
+ * c2a8ebf8a2ff7b469f890f37469c6d170833db8f7d4d10a18d434490d4ccf05b diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */
