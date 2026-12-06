@@ -753,4 +753,89 @@ main: package parent,at_fork parent
 EXPECT
 }
 
+# A failure whose rendering throws or jumps is rendered inside the
+# protection: the fork still returns the PID, the warning falls back to
+# the plain reference, and the signal hold is released.
+for my $render ('die "stringify died\n"', 'next OUTER') {
+    my $out = fresh_perl(<<"EOT");
+\$| = 1;
+use warnings;
+no warnings qw(exiting once);
+package Bad { use overload '""' => sub { $render }, fallback => 1 }
+my (\$usr1, \@pids, \@warnings) = (0);
+\$SIG{USR1} = sub { \$usr1++ };
+\$SIG{__WARN__} = sub { push \@warnings, \$_[0] };
+my \$g1 = XPerl::Fork::at_fork(parent => sub { push \@pids, \$_[0] });
+my \$g2 = XPerl::Fork::at_fork(parent => sub { die bless [], 'Bad' });
+OUTER: for my \$pass (1, 2) {
+    last if \$pass == 2;
+    my \$pid = eval { fork };
+    exit 0 if defined \$pid && !\$pid;
+    print defined \$pid && \@pids && \$pid == \$pids[0]
+        ? "pid returned\\n" : "fork: \$\@\\n";
+}
+print "loop done\\n";
+print "warning: \$_" for \@warnings;
+kill USR1 => \$\$;
+my \$n = 0; \$n++ for 1 .. 1000;
+print "signals: \$usr1\\n";
+waitpid \$_, 0 for \@pids;
+EOT
+    like $out, qr/^pid returned\nloop done\n/, "render that does $render: fork returns the PID";
+    like $out, qr/^warning: Fork parent hook main::__ANON__ failed after fork created child process \d+: [\w:]+=[A-Z]+\(0x[0-9a-f]+\)/m,
+        "render that does $render: the warning shows the plain reference";
+    like $out, qr/^signals: 1$/m, "render that does $render: signals are delivered afterwards";
+}
+
+{
+    my $out = fresh_perl(<<'EOT');
+$| = 1;
+package Bad { use overload '""' => sub { die "stringify died\n" }, fallback => 1 }
+my ($usr1, @warnings) = (0);
+$SIG{USR1} = sub { $usr1++ };
+$SIG{__WARN__} = sub { push @warnings, $_[0] };
+my $g1 = XPerl::Fork::at_fork(prepare => sub { die "prepare failed\n" });
+my $g2 = XPerl::Fork::at_fork(prepare => sub { 1 },
+                              parent => sub { die bless [], 'Bad' });
+my $pid = eval { fork };
+print "error: $@";
+print scalar(@warnings), " warning\n";
+kill USR1 => $$;
+my $n = 0; $n++ for 1 .. 1000;
+print "signals: $usr1\n";
+EOT
+    is $out, "error: prepare failed\n1 warning\nsignals: 1",
+        'an abandoned fork keeps its own error when a cleanup render throws';
+}
+
+{
+    my $out = fresh_perl(<<'EOT');
+$| = 1;
+package Bad { use overload '""' => sub { die "stringify died\n" }, fallback => 1 }
+my $usr1 = 0;
+$SIG{USR1} = sub { $usr1++ };
+$SIG{__WARN__} = sub { };
+my $g = XPerl::Fork::at_fork(parent => sub { die bless [], 'Bad' });
+opendir my $dh, "/proc/$$/fd" or do { print "no /proc\n"; exit 0 };
+my $before = () = readdir $dh;
+my $pid = open my $fh, '-|';
+defined $pid or die "open: $!";
+if (!$pid) { print "from child\n"; exit 0 }
+my $line = <$fh>;
+close $fh;
+rewinddir $dh;
+my $after = () = readdir $dh;
+print "read: $line";
+print $before == $after ? "no leak\n" : "fds $before -> $after\n";
+kill USR1 => $$;
+my $n = 0; $n++ for 1 .. 1000;
+print "signals: $usr1\n";
+EOT
+    SKIP: {
+        skip 'no /proc', 1 if $out eq "no /proc";
+        is $out, "read: from child\nno leak\nsignals: 1",
+            'a piped open whose parent hook render throws leaks no descriptor';
+    }
+}
+
 done_testing();
