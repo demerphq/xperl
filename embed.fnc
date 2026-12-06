@@ -1026,6 +1026,7 @@ Adopx	|void	|blockhook_register					\
 : Used in perly.y
 ARdp	|int	|block_start	|int full
 p	|void	|boot_core_builtin
+p	|void	|boot_core_fork
 p	|void	|boot_core_generator
 : Only used in perl.c
 p	|void	|boot_core_mro
@@ -1890,6 +1891,13 @@ Cp	|void	|force_out_malformed_utf8_message_			\
 				|EPTRgt const U8 * const e		\
 				|U32 flags				\
 				|const bool die_here
+Cdp	|void	|fork_child_hooks					\
+				|NULLOK AV *hooks
+Cdp	|SV *	|fork_parent_hooks					\
+				|NN AV *hooks				\
+				|Pid_t pid				\
+				|bool forked
+Cdp	|AV *	|fork_prepare_hooks
 Adfpt	|char * |form		|NN const char *pat			\
 				|...
 : Only used in perl.c

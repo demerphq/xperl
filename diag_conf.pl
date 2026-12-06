@@ -27858,6 +27858,156 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::FatalizedWarning"
         },
+        "ERROR_FORK_CHILD_HOOK_FAILED" => {
+          "number" => 2906,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_CHILD_HOOK_FAILED",
+          "macro" => "PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Fork child hook %{hook} failed"
+            },
+            "args" => [
+              {
+                "name" => "hook",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
+        "ERROR_FORK_HOOK_ARGUMENTS_ODD" => {
+          "number" => 2908,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_HOOK_ARGUMENTS_ODD",
+          "macro" => "PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Odd number of arguments passed to XPerl::Fork::at_fork"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
+        "ERROR_FORK_HOOK_KIND_UNKNOWN" => {
+          "number" => 2909,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_HOOK_KIND_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Unknown fork hook kind '%{kind}' passed to XPerl::Fork::at_fork"
+            },
+            "args" => [
+              {
+                "name" => "kind",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
+        "ERROR_FORK_HOOK_NOT_CODE" => {
+          "number" => 2910,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_HOOK_NOT_CODE",
+          "macro" => "PERL_THROW_ERROR_FORK_HOOK_NOT_CODE",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Fork hook '%{kind}' passed to XPerl::Fork::at_fork is not a code reference"
+            },
+            "args" => [
+              {
+                "name" => "kind",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
+        "ERROR_FORK_PARENT_HOOK_FAILED" => {
+          "number" => 2907,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_PARENT_HOOK_FAILED",
+          "macro" => "PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Fork parent hook %{hook} failed after fork created child process %{pid}"
+            },
+            "args" => [
+              {
+                "name" => "hook",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "pid",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
         "ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION" => {
           "number" => 1723,
           "severity" => "FATAL_ERROR",
@@ -93437,6 +93587,83 @@ $CONF = {
           "counts_as_error" => 0,
           "emit" => {
             "api" => "CK_WARNER",
+            "warning_categories" => [
+              "WARN_MISC"
+            ]
+          }
+        },
+        "WARNING_MISC_FORK_PARENT_HOOK_FAILED" => {
+          "number" => 2911,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_MISC_FORK_PARENT_HOOK_FAILED",
+          "macro" => "PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Fork parent hook %{hook} failed after fork created child process %{pid}: %{error}"
+            },
+            "args" => [
+              {
+                "name" => "hook",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "pid",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              },
+              {
+                "name" => "error",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
+            "warning_categories" => [
+              "WARN_MISC"
+            ]
+          }
+        },
+        "WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING" => {
+          "number" => 2912,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
+          "macro" => "PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
+          "source_files" => [
+            "xperl_fork.inc"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Fork parent hook %{hook} failed while a fork was abandoned: %{error}"
+            },
+            "args" => [
+              {
+                "name" => "hook",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "error",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
             "warning_categories" => [
               "WARN_MISC"
             ]

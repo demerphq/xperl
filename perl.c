@@ -1027,6 +1027,8 @@ perl_destruct(pTHXx)
     PL_diehook = NULL;
     SvREFCNT_dec(PL_excepthook);
     PL_excepthook = NULL;
+    SvREFCNT_dec(PL_fork_hooks);
+    PL_fork_hooks = NULL;
     SvREFCNT_dec(PL_hook__require__before);
     PL_hook__require__before = NULL;
     SvREFCNT_dec(PL_hook__require__after);
@@ -2665,6 +2667,7 @@ S_parse_body(pTHX_ char **env, XSINIT_t xsinit)
     boot_core_builtin();
     boot_core_generator();
     boot_core_mro();
+    boot_core_fork();
     newXS("Internals::V", S_Internals_V, __FILE__);
 
     if (xsinit)

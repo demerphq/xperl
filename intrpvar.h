@@ -1176,6 +1176,11 @@ PERLVARI(I, task_cache, AV *, NULL)
  * first did so. Created on first use. See sub_index_cvs(). */
 PERLVARI(I, sub_index, AV *, NULL)
 
+/* The XPerl::Fork::at_fork registrations, in registration order. Each
+ * entry references an AV with a slot for each hook kind. See
+ * xperl_fork.inc. */
+PERLVARI(I, fork_hooks, AV *, NULL)
+
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
 
