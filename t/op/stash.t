@@ -170,14 +170,18 @@ SKIP: {
 	my $cv = B::svref_2object($r);
 	my $gv = $cv->GV;
 	ok($gv->isa(q/B::GV/), "orphaned CV has valid GV");
-	is($gv->NAME, '__ANON__', "orphaned CV has anon GV");
+	# It keeps the name it was compiled with, as it did while the glob
+	# still existed.
+	is($gv->NAME, 'f', "orphaned CV keeps its name");
     }
 
     # deleting __ANON__ glob shouldn't break things
 
     {
+	# Compiled in main, so FOO3 cannot give it a name back once the
+	# glob is deleted, and it becomes anonymous.
+	sub FOO3::named {};
 	package FOO3;
-	sub named {};
 	my $anon = sub {};
 	my $named = eval q[*named{CODE}]; # not \&named; we want a real GV
 	package main;

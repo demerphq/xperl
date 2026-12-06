@@ -5,7 +5,7 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    plan( tests => 129 ); # some tests are run in a BEGIN block
+    plan( tests => 130 ); # some tests are run in a BEGIN block
 }
 
 my @c;
@@ -68,6 +68,16 @@ my $fooref2 = delete $::{foo2};
 $fooref2 -> ();
 is( $c[3], "main::foo2", "deleted subroutine name" );
 ok( $c[4], "hasargs true with deleted sub" );
+
+# A sub keeps its name when its glob is deleted from any package, not only
+# main, while a copy of the glob can still call it.
+{
+    package CallerDeleted;
+    sub named { @c = caller(0) }
+    my $glob = delete $CallerDeleted::{named};
+    $glob->();
+    ::is( $c[3], "CallerDeleted::named", "deleted sub in a package keeps its name" );
+}
 
 # See if caller() returns the correct warning mask
 
