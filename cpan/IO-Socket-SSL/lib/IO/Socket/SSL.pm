@@ -15,6 +15,9 @@ package IO::Socket::SSL;
 
 our $VERSION = '2.099';
 
+# XPerl revision of this module. See MODIFIED FOR XPERL in the documentation.
+our $XPERL_VERSION = 1;
+
 use IO::Socket;
 use Net::SSLeay 1.46;
 use IO::Socket::SSL::PublicSuffix;
@@ -221,6 +224,31 @@ my %DEFAULT_SSL_CLIENT_ARGS = (
 # set values inside _init to work with perlcc, RT#95452
 my %DEFAULT_SSL_SERVER_ARGS;
 
+# The default SSL_dh is this marker rather than a DH*. A DH* held for the
+# life of the program is never freed, and freeing it at exit would leave
+# the pointer behind for contexts made later in global destruction or in
+# other threads. Each server context parses its own copy and frees it once
+# OpenSSL holds a reference.
+my $BUILTIN_DH = \'builtin DH parameters';
+
+sub _builtin_dh {
+    my $bio = Net::SSLeay::BIO_new(Net::SSLeay::BIO_s_mem());
+    # generated with: openssl dhparam 2048
+    Net::SSLeay::BIO_write($bio,<<'DH');
+-----BEGIN DH PARAMETERS-----
+MIIBCAKCAQEAr8wskArj5+1VCVsnWt/RUR7tXkHJ7mGW7XxrLSPOaFyKyWf8lZht
+iSY2Lc4oa4Zw8wibGQ3faeQu/s8fvPq/aqTxYmyHPKCMoze77QJHtrYtJAosB9SY
+CN7s5Hexxb5/vQ4qlQuOkVrZDiZO9GC4KaH9mJYnCoAsXDhDft6JT0oRVSgtZQnU
+gWFKShIm+JVjN94kGs0TcBEesPTK2g8XVHK9H8AtSUb9BwW2qD/T5RmgNABysApO
+Ps2vlkxjAHjJcqc3O+OiImKik/X2rtBTZjpKmzN3WWTB0RJZCOWaLlDO81D01o1E
+aZecz3Np9KIYey900f+X7zC2bJxEHp95ywIBAg==
+-----END DH PARAMETERS-----
+DH
+    my $dh = Net::SSLeay::PEM_read_bio_DHparams($bio);
+    Net::SSLeay::BIO_free($bio);
+    return $dh;
+}
+
 # Initialization of OpenSSL internals
 # This will be called once during compilation - perlcc users might need to
 # call it again by hand, see RT#95452
@@ -239,24 +267,7 @@ my %DEFAULT_SSL_SERVER_ARGS;
 	    %DEFAULT_SSL_ARGS,
 	    SSL_verify_mode => SSL_VERIFY_NONE,
 	    SSL_honor_cipher_order => 1,  # trust server to know the best cipher
-	    SSL_dh => do {
-		my $bio = Net::SSLeay::BIO_new(Net::SSLeay::BIO_s_mem());
-		# generated with: openssl dhparam 2048
-		Net::SSLeay::BIO_write($bio,<<'DH');
------BEGIN DH PARAMETERS-----
-MIIBCAKCAQEAr8wskArj5+1VCVsnWt/RUR7tXkHJ7mGW7XxrLSPOaFyKyWf8lZht
-iSY2Lc4oa4Zw8wibGQ3faeQu/s8fvPq/aqTxYmyHPKCMoze77QJHtrYtJAosB9SY
-CN7s5Hexxb5/vQ4qlQuOkVrZDiZO9GC4KaH9mJYnCoAsXDhDft6JT0oRVSgtZQnU
-gWFKShIm+JVjN94kGs0TcBEesPTK2g8XVHK9H8AtSUb9BwW2qD/T5RmgNABysApO
-Ps2vlkxjAHjJcqc3O+OiImKik/X2rtBTZjpKmzN3WWTB0RJZCOWaLlDO81D01o1E
-aZecz3Np9KIYey900f+X7zC2bJxEHp95ywIBAg==
------END DH PARAMETERS-----
-DH
-		my $dh = Net::SSLeay::PEM_read_bio_DHparams($bio);
-		Net::SSLeay::BIO_free($bio);
-		$dh or die "no DH";
-		$dh;
-	    },
+	    SSL_dh => $BUILTIN_DH,
 	    (
 		$can_ecdh eq 'auto' ? () : # automatically enabled by openssl
 		$can_ecdh eq 'can_auto' ? (SSL_ecdh_curve => 'auto') :
@@ -3147,12 +3158,22 @@ sub new {
 	    Net::SSLeay::DH_free( $dh );
 	    $rv || return IO::Socket::SSL->error( "Failed to set DH from $f" );
 	} elsif ( my $dh = $arg_hash->{SSL_dh} ) {
-	    # binary, e.g. DH*
-
-	    for( values %ctx ) {
-		Net::SSLeay::CTX_set_tmp_dh( $_,$dh ) || return
-		    IO::Socket::SSL->error( "Failed to set DH from SSL_dh" );
+	    # binary, e.g. DH*, or the marker for the builtin parameters
+	    my $builtin = ref($dh)
+		&& Scalar::Util::refaddr($dh) == Scalar::Util::refaddr($BUILTIN_DH);
+	    if ($builtin) {
+		$dh = IO::Socket::SSL::_builtin_dh() || return IO::Socket::SSL->error(
+		    "Failed to read builtin DH parameters" );
 	    }
+
+	    # The context takes its own reference, so ours can go.
+	    my $rv;
+	    for( values %ctx ) {
+		$rv = Net::SSLeay::CTX_set_tmp_dh( $_,$dh ) or last;
+	    }
+	    Net::SSLeay::DH_free( $dh ) if $builtin;
+	    $rv || return
+		IO::Socket::SSL->error( "Failed to set DH from SSL_dh" );
 	}
     }
 

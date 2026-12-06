@@ -835,7 +835,8 @@ our %Modules = (
             qr{^example/},
             qr{^t/external/},
         ],
-        'CUSTOMIZED'   => [qw(Makefile.PL t/01loadmodule.t
+        'CUSTOMIZED'   => [qw(Makefile.PL lib/IO/Socket/SSL.pm lib/IO/Socket/SSL.pod
+                             t/01loadmodule.t t/builtin_dh.t
                              t/plain_upgrade_downgrade.t t/protocol_version.t
                              t/psk.t t/session_ticket.t)],
     },
