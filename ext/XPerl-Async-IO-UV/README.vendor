@@ -22,6 +22,30 @@ loop initialization. The lock records its owning PID so a forked child
 does not wait for a thread left in the parent. Per-loop signal notification
 pipes and signal delivery use the upstream implementation.
 
+Local patch 03 lets an embedder leave out libuv's automatic library
+destructor by defining UV_NO_LIBRARY_DESTRUCTOR, and the Unix build here
+defines it. At process exit that destructor joins every thread-pool thread,
+so a disk job blocked in a syscall that never returns, such as a stat on a
+hung NFS mount, would keep the process from exiting. This is libuv
+issue #203, which upstream closed as a known limitation. The explicit
+uv_library_shutdown() keeps its full upstream behaviour, and the automatic
+exit path now does no teardown at all. Skipping only the join would be
+worse, because the cleanup then destroys the pool's mutex and condition
+variable while blocked workers still use them.
+
+Skipping the join is safe for XPerl. The native Worker thread it replaces
+was already detached and never joined. A pool job's completion matters only
+to an operation someone is awaiting, and a process that is exiting awaits
+none. Every job owns its allocations and descriptors and frees them itself
+if it ever finishes. The UV shared object is linked with -z nodelete, so
+the pool code stays mapped. A host that explicitly unloads the Worker
+shared object must keep it mapped until its outstanding pool callbacks have
+returned, and builds that unload XS modules automatically
+(DL_UNLOAD_ALL_AT_EXIT) already disable the native Worker.
+
+This is the shape we would propose upstream: an opt-out for embedders that
+changes neither the default nor the explicit API.
+
 The core build compiles these sources directly. CMake, an installed libuv,
 and network access are not required. Linux dynamic-extension builds with
 the required compiler support supply the native backend, and so do 64-bit
