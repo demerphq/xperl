@@ -153,4 +153,20 @@ EOT
     is $code, 17, 'the exit code is kept';
 }
 
+# Rendering the exception can run Perl code. If it exits or dies, the
+# status is still the one asked for and descriptor 2 still gets a report.
+for my $case (
+    [ 'exits'      => q{use overload '""' => sub { exit 47 }, fallback => 1} ],
+    [ 'dies'       => q{use overload '""' => sub { die "render died\n" }, fallback => 1} ],
+) {
+    my ($what, $class) = @$case;
+    my ($out, $code, $signal) = run_child(<<"EOT");
+package Bad { $class }
+XS::APItest::die_and_exit::die_and_exit(bless([], 'Bad'), 21);
+EOT
+    is($code, 21, "a render that $what: exit status");
+    is($signal, 0, "a render that $what: no signal");
+    like($out, qr/^Died$/m, "a render that $what: the fallback is written");
+}
+
 done_testing;
