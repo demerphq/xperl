@@ -336,6 +336,7 @@
 # define PL_strxfrm_max_cp                      (vTHX->Istrxfrm_max_cp)
 # define PL_strxfrm_NUL_replacement             (vTHX->Istrxfrm_NUL_replacement)
 # define PL_sub_generation                      (vTHX->Isub_generation)
+# define PL_sub_index                           (vTHX->Isub_index)
 # define PL_subline                             (vTHX->Isubline)
 # define PL_subname                             (vTHX->Isubname)
 # define PL_Sv                                  (vTHX->ISv)

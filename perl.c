@@ -389,6 +389,9 @@ perl_construct(pTHXx)
     PerlIO_init(aTHX);			/* Hook to IO system */
 
     PL_fdpid = newAV();			/* for remembering popen pids by fd */
+#ifdef DEBUGGING
+    sub_index_check();
+#endif
     PL_modglobal = newHV();		/* pointers to per-interpreter module globals */
     SvPVCLEAR(PERL_DEBUG_PAD(0));        /* For regex debugging. */
     SvPVCLEAR(PERL_DEBUG_PAD(1));        /* ext/re needs these */
@@ -1197,6 +1200,8 @@ perl_destruct(pTHXx)
     PL_modglobal = NULL;
     SvREFCNT_dec(PL_task_cache);
     PL_task_cache = NULL;
+    SvREFCNT_dec(PL_sub_index);
+    PL_sub_index = NULL;
     SvREFCNT_dec(PL_preambleav);
     PL_preambleav = NULL;
     SvREFCNT_dec(PL_subname);

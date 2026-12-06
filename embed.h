@@ -877,6 +877,9 @@
 # define stack_grow(a,b,c)                      Perl_stack_grow(aTHX_ a,b,c)
 # define start_subparse(a,b)                    Perl_start_subparse(aTHX_ a,b)
 # define str_to_version(a)                      Perl_str_to_version(aTHX_ a)
+# define sub_index_cv(a,b)                      Perl_sub_index_cv(aTHX_ a,b)
+# define sub_index_cvs(a,b)                     Perl_sub_index_cvs(aTHX_ a,b)
+# define sub_index_stashes()                    Perl_sub_index_stashes(aTHX)
 # define suspend_compcv(a)                      Perl_suspend_compcv(aTHX_ a)
 # define sv_2bool_flags(a,b)                    Perl_sv_2bool_flags(aTHX_ a,b)
 # define sv_2cv(a,b,c,d)                        Perl_sv_2cv(aTHX_ a,b,c,d)
@@ -1501,6 +1504,7 @@
 #   if defined(DEBUGGING)
 #     define get_debug_opts(a,b)                Perl_get_debug_opts(aTHX_ a,b)
 #     define set_padlist                        Perl_set_padlist
+#     define sub_index_check                    Perl_sub_index_check
 #   endif
 #   if defined(DEBUG_LEAKING_SCALARS_FORK_DUMP)
 #     define dump_sv_child(a)                   Perl_dump_sv_child(aTHX_ a)
@@ -1654,6 +1658,7 @@
 #     define maybe_multimagic_gv(a,b,c)         S_maybe_multimagic_gv(aTHX_ a,b,c)
 #     define parse_gv_stash_name(a,b,c,d,e,f,g,h) S_parse_gv_stash_name(aTHX_ a,b,c,d,e,f,g,h)
 #     define require_tie_mod(a,b,c,d,e)         S_require_tie_mod(aTHX_ a,b,c,d,e)
+#     define sub_index_note(a,b,c)              S_sub_index_note(aTHX_ a,b,c)
 #   endif /* defined(PERL_IN_GV_C) */
 #   if defined(PERL_IN_HV_C)
 #     define clear_placeholders(a,b)            S_clear_placeholders(aTHX_ a,b)

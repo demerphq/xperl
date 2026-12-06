@@ -1171,6 +1171,11 @@ PERLVARI(I, sig_local_owner, bool, FALSE)
  * S_tc_key in xperl_task_core.h. */
 PERLVARI(I, task_cache, AV *, NULL)
 
+/* The sub name index: an AV of weak references to the stashes that
+ * created a glob with any name in PERL_SUB_INDEX_NAMES, in the order they
+ * first did so. Created on first use. See sub_index_cvs(). */
+PERLVARI(I, sub_index, AV *, NULL)
+
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
 
