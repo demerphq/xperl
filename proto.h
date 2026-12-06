@@ -940,7 +940,7 @@ Perl_call_sv(pTHX_ SV *sv, I32 flags)
     } STMT_END
 
 PERL_CALLCONV SSize_t
-Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs, bool *exited)
+Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs, U32 cflags)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 #define PERL_ARGS_ASSERT_CALL_SV_CONTAINED      \
@@ -2942,6 +2942,23 @@ Perl_execution_match_roots(pTHX_ AV *roots)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
+PERL_CALLCONV_NO_RET void
+Perl_exit_now(pTHX_ int code)
+        Perl_attribute_nonnull_aTHX
+        __attribute__noreturn__;
+#define PERL_ARGS_ASSERT_EXIT_NOW               \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV_NO_RET void
+Perl_exit_trap_fire(pTHX_ int status)
+        Perl_attribute_nonnull_aTHX
+        __attribute__noreturn__
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_EXIT_TRAP_FIRE         \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV Size_t
 Perl_expected_size(UV size);
 #define PERL_ARGS_ASSERT_EXPECTED_SIZE
@@ -3067,6 +3084,14 @@ PERL_CALLCONV void
 Perl_finish_export_lexical(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_FINISH_EXPORT_LEXICAL  \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_flush_core_layers(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FLUSH_CORE_LAYERS      \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 

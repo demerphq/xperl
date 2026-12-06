@@ -1907,6 +1907,19 @@ typedef enum {
 /* Flags for die_and_exit() */
 #define PERL_DIE_AND_EXIT_NORMAL  0x01  /* exit() rather than _exit() */
 
+/* Flags for call_sv_contained() */
+#define PERL_CALL_CONTAINED_EXIT_NOW  0x01  /* exit ends the process at once */
+
+/* An exit trap, installed by die_and_exit() and call_sv_contained(). While
+ * PL_exit_trap points to one, my_exit_jump() ends the process with
+ * exit_now() before it unwinds anything, so an exit cannot run the
+ * destructors of the scopes it would leave, or END blocks. */
+typedef struct perl_exit_trap {
+    int code;                   /* the exit status, or -1 for the exit's own */
+    const char *pending;        /* a diagnostic not yet reported, or NULL */
+    size_t pending_len;
+} perl_exit_trap;
+
 /* The exit code of a forked child whose child hook died. It avoids die's
  * usual 255, the shell's 126, 127 and 128 + signal, timeout(1)'s 124, git
  * bisect's 125 and the sysexits.h range 64 to 78. die can exit with any

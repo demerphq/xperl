@@ -120,11 +120,10 @@ S_fork_key_in(pTHX_ AV *keys, SSize_t last, SV *key)
  *
  * The hook runs inside an eval with $@ localized, and the exception it
  * threw is returned as a mortal, or NULL if it returned normally; $@ is
- * left as it was. errno is preserved, so $! still describes the fork. If
- * exited is not NULL, an exit in the hook sets *exited instead of ending
- * the program; see call_sv_contained() for what the caller may then do. */
+ * left as it was. errno is preserved, so $! still describes the fork.
+ * cflags go to call_sv_contained(). */
 static SV *
-S_fork_call_hook(pTHX_ CV *cv, SV *arg, bool *exited)
+S_fork_call_hook(pTHX_ CV *cv, SV *arg, U32 cflags)
 {
     SV *failure = NULL;
     SV *args[1];
@@ -137,9 +136,7 @@ S_fork_call_hook(pTHX_ CV *cv, SV *arg, bool *exited)
     save_scalar(PL_errgv);
 
     (void)call_sv_contained(MUTABLE_SV(cv), G_VOID | G_DISCARD | G_EVAL,
-                            args, arg ? 1 : 0, exited);
-    if (exited && *exited)
-        return NULL;
+                            args, arg ? 1 : 0, cflags);
     if (SvTRUE(ERRSV))
         failure = newSVsv(SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
 
@@ -196,7 +193,7 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, Pid_t pid, bool forked,
         if (skip_keys && S_fork_key_in(aTHX_ skip_keys, skip_last,
                                        AvARRAY(keys)[i]))
             continue;
-        failure = S_fork_call_hook(aTHX_ cv, arg, NULL);
+        failure = S_fork_call_hook(aTHX_ cv, arg, 0);
         if (!failure)
             continue;
 
@@ -246,7 +243,7 @@ Perl_fork_prepare_hooks(pTHX)
 
     for (i = av_top_index(hooks); i >= 0; i--) {
         SV *failure = S_fork_call_hook(aTHX_ MUTABLE_CV(AvARRAY(hooks)[i]),
-                                       NULL, NULL);
+                                       NULL, 0);
 
         if (!failure)
             continue;
@@ -269,23 +266,6 @@ Perl_fork_parent_hooks(pTHX_ AV *hooks, Pid_t pid, bool forked)
     return S_fork_run_parent_hooks(aTHX_ hooks, pid, forked, NULL, -1);
 }
 
-/* A child hook called exit. The child ends as exit asked, but with
- * _exit(): its END blocks and destructors belong to the parent. */
-static void
-S_fork_child_exit(pTHX)
-{
-    const int status = STATUS_EXIT;
-
-#if defined(WIN32) && defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)
-    /* A pseudo-process is a thread; _exit() would end them all. */
-    my_exit((U32)status);
-#else
-    PERL_FLUSHALL_FOR_CHILD;
-    PerlProc__exit(status);
-#endif
-    NOT_REACHED;
-}
-
 void
 Perl_fork_child_hooks(pTHX_ AV *snap)
 {
@@ -298,11 +278,11 @@ Perl_fork_child_hooks(pTHX_ AV *snap)
 
     for (i = 0; i <= av_top_index(hooks); i++) {
         CV * const cv = MUTABLE_CV(AvARRAY(hooks)[i]);
-        bool exited;
-        SV * const failure = S_fork_call_hook(aTHX_ cv, NULL, &exited);
+        /* An exit in the hook ends the child at once with _exit(), before
+         * it unwinds the parent's scopes or runs its END blocks. */
+        SV * const failure = S_fork_call_hook(aTHX_ cv, NULL,
+                                              PERL_CALL_CONTAINED_EXIT_NOW);
 
-        if (exited)
-            S_fork_child_exit(aTHX);
         if (failure) {
             SV *exception = NULL;
 
