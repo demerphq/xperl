@@ -51,6 +51,54 @@ the same purpose, and runs on Windows. libuv is already bundled.
   from another process by recording its owner PID, and the replacement needs
   the same check.
 
+## Stage 1 findings
+
+Checked against the bundled libuv 1.53.0 on 2026-12-06. The pool starts
+lazily in the thread that submits the first job and reads UV_THREADPOOL_SIZE
+then, defaulting to four threads with 8 MiB stacks. Its threads do not block
+signals, so they inherit the mask of whichever thread started the pool. A
+Perl signal handler must never run on one, so every submission blocks all
+signals around uv_queue_work, as the worker does around pthread_create. Only
+XPerl starts the pool, since UV.xs uses no other pool request.
+
+In a forked child, reset_once makes the next submission start new threads
+and forget the inherited queue. A job queued in the parent then stays active
+on its loop, so the child must refuse an inherited service as it does today.
+uv_cancel removes a job that has not started, and uv_loop_close returns
+UV_EBUSY while any job is active.
+
+libuv is linked statically into the UV extension. The Worker extension
+cannot link a second copy, which would start a second pool, so it must reach
+the UV copy through a function table or move its disk service into the UV
+extension. The pure-Perl Poll backend never runs a libuv loop, but Disk
+works under it today.
+
+Decisions needed before coding:
+
+1. Which loop owns the work. A private loop per interpreter, run with
+   UV_RUN_NOWAIT when results are collected, keeps the notification pipe and
+   the Poll backend working, and can be abandoned on its own. The driver
+   loop saves one epoll and one eventfd per interpreter, but ties Disk to
+   the libuv backend and makes its quiesce wait for running jobs.
+   Recommended: a private loop.
+2. How admission works. One job per pool submission, with a per-interpreter
+   cap on submitted jobs and the rest held in the existing XPerl queue,
+   keeps libuv FIFO order across interpreters. The queue then advances only
+   when the interpreter collects results. Alternatively up to N runners per
+   interpreter drain its queue on pool threads, which needs no interpreter
+   thread but lets a busy interpreter hold its threads indefinitely.
+   Recommended: one job per submission, refilled at collection and
+   submission.
+3. The cap and the pool size. A started job, including a cancelled one,
+   holds a pool thread and should count until it finishes. With four
+   threads, two interpreters with two hung calls each stop all pool work in
+   the process, where today a hung call stops only its own interpreter.
+   Recommended: a disk cap of half the pool, computed as libuv does, and no
+   XPerl default for UV_THREADPOOL_SIZE in this stage, since setting it
+   would leak into child processes.
+4. Platforms without the libuv backend. Recommended: keep the worker thread
+   there, sharing the job functions, until the backend is wider.
+
 ## Stages
 
 1. Admission and abandonment over uv_queue_work, with Disk requests moved
