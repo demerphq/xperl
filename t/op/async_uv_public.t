@@ -249,6 +249,45 @@ exchange() eq 'x' or die;
 print 'parent';
 PERL
 
+# A child forked inside a run inherits that run, but not the native service
+# behind its pending I/O. Its next use of the backend fails instead of
+# touching state the parent still owns, even when the child's task returns
+# and the run only has to cancel the read. A new run in the child then works,
+# and nothing the child does disturbs the parent's pending read.
+fresh_perl_is(<<'PERL', 'child:forked,fresh=c;parent:p', {}, 'fork inside a run fails the inherited run in the child only');
+use async;
+no warnings 'experimental::builtin';
+use XPerl::Async::IO;
+use POSIX ();
+$| = 1;
+pipe(my $r, my $w) or die $!;
+pipe(my $child_r, my $child_w) or die $!;
+my $pid;
+my $root = async sub () {
+    my $pending = XPerl::Async::IO->read($r, 1, 5);
+    await XPerl::Task->delay(0);
+    $pid = fork // die $!;
+    return 'child' unless $pid;
+    await XPerl::Task->delay(0.05);
+    await XPerl::Async::IO->write($w, 'p');
+    return await $pending;
+};
+my $result = eval { run($root->()) };
+if (!$pid) {
+    alarm 5;
+    my $forked = !defined $result
+        && ${^ERROR_OBJ}->has_diagnostic('ERROR_ASYNC_LIBUV_FORKED');
+    my $fresh = run(async sub () {
+        await XPerl::Async::IO->write($child_w, 'c');
+        return await XPerl::Async::IO->read($child_r, 1, 2);
+    }->());
+    print 'child:', ($forked ? 'forked' : "unexpected: $@"), ",fresh=$fresh;";
+    POSIX::_exit(0);
+}
+waitpid($pid, 0) == $pid && $? == 0 or die 'child failed';
+print "parent:$result";
+PERL
+
 fresh_perl_is(<<'PERL', 'signal', {}, 'an idle native wait returns to Perl signal handlers');
 use async;
 no warnings 'experimental::builtin';
