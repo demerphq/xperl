@@ -207,6 +207,88 @@ S_fork_snapshot(pTHX)
     return snap;
 }
 
+/* The catalog selector value naming a hook kind. */
+static U16
+S_fork_hook_selector(int kind)
+{
+    switch (kind) {
+    case FORK_HOOK_PREPARE: return PERL_DIAG_SEL_FORK_HOOK_KIND_PREPARE;
+    case FORK_HOOK_PARENT:  return PERL_DIAG_SEL_FORK_HOOK_KIND_PARENT;
+    case FORK_HOOK_CHILD:   return PERL_DIAG_SEL_FORK_HOOK_KIND_CHILD;
+    default:                return PERL_DIAG_SEL_FORK_HOOK_KIND_EXIT;
+    }
+}
+
+/* The package that a hook sub belongs to: the stash of its glob, or of
+ * its name for a sub without one. NULL if it has none. */
+static HV *
+S_fork_cv_home(pTHX_ CV *cv)
+{
+    GV * const gv = CvHasNAME_HEK(cv) ? NULL : CvGV(cv);
+
+    if (gv)
+        return GvSTASH(gv);
+    return CvSTASH(cv);
+}
+
+/* Warn about a hook sub that is the same kind of hook of several
+ * packages while its own package does not hold it, as when one
+ * anonymous sub is installed as FORK_CHILD in two packages. It runs
+ * once per fork, which its installer may not expect. A library hook
+ * imported into its callers is held by its own package too and is not
+ * reported, nor are at_fork registrations, where sharing a sub is
+ * normal. Each sub is reported once per interpreter. */
+static void
+S_fork_warn_shared_hooks(pTHX_ AV *snap)
+{
+    SSize_t i;
+    int kind;
+
+    if (!ckWARN(WARN_MISC))
+        return;
+
+    for (kind = 0; kind < FORK_HOOK_KINDS; kind++) {
+        HV * const first = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
+
+        for (i = 0; i <= av_top_index(snap); i++) {
+            AV * const entry = S_fork_entry(aTHX_ snap, i);
+            SV * const key = AvARRAY(entry)[FORK_ENTRY_KEY];
+            CV * const cv = S_fork_entry_hook(aTHX_ entry, kind);
+            SV **seen;
+            HV *home;
+
+            /* Package registrations only: an at_fork key is its slots AV. */
+            if (!cv || SvTYPE(key) != SVt_PVHV)
+                continue;
+            if (PL_fork_hook_warned
+                && hv_exists(PL_fork_hook_warned, (const char *)&cv,
+                             sizeof(cv)))
+                continue;
+
+            seen = hv_fetch(first, (const char *)&cv, sizeof(cv), 0);
+            if (!seen) {
+                (void)hv_store(first, (const char *)&cv, sizeof(cv),
+                               SvREFCNT_inc_simple_NN(key), 0);
+                continue;
+            }
+
+            home = S_fork_cv_home(aTHX_ cv);
+            if (home && HvHasENAME(home)
+                && sub_index_cv(home, S_fork_hook_kinds[kind].index_id) == cv)
+                continue;
+
+            if (!PL_fork_hook_warned)
+                PL_fork_hook_warned = newHV();
+            (void)hv_store(PL_fork_hook_warned, (const char *)&cv, sizeof(cv),
+                           &PL_sv_yes, 0);
+            PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES(
+                S_fork_hook_selector(kind), cv_name(cv, NULL, 0),
+                sv_2mortal(newSVhek(HvENAME_HEK(MUTABLE_HV(*seen)))),
+                sv_2mortal(newSVhek(HvENAME_HEK(MUTABLE_HV(key)))));
+        }
+    }
+}
+
 /* Reject a hooked fork from inside fork hooks: a prepare hook may hold
  * locks that a nested fork's hooks would need, and the nested child would
  * inherit a half-finished fork. */
@@ -444,6 +526,7 @@ Perl_fork_prepare_hooks(pTHX)
     S_fork_check_nesting(aTHX);
     snap = S_fork_snapshot(aTHX);
     prepared = S_fork_cv_set(aTHX);
+    S_fork_warn_shared_hooks(aTHX_ snap);
     PL_sig_hold++;
 
     ENTER;

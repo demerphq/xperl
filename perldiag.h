@@ -1477,6 +1477,7 @@ enum perl_diag_index {
     perl_diag_warning_misc_assignment_to_temporary_idx,
     perl_diag_warning_misc_constant_subroutine_undefined_idx,
     perl_diag_warning_misc_exception_during_cleanup_idx,
+    perl_diag_warning_misc_fork_hook_shared_by_packages_idx,
     perl_diag_warning_misc_fork_parent_hook_failed_idx,
     perl_diag_warning_misc_fork_parent_hook_failed_unwinding_idx,
     perl_diag_warning_misc_hash_assignment_aggregate_reference_in_odd_list_idx,
@@ -3192,6 +3193,7 @@ enum perl_diag_number {
     perl_diag_warning_misc_assignment_to_temporary_number                                      = 2201,
     perl_diag_warning_misc_constant_subroutine_undefined_number                                = 2186,
     perl_diag_warning_misc_exception_during_cleanup_number                                     = 2196,
+    perl_diag_warning_misc_fork_hook_shared_by_packages_number                                 = 2915,
     perl_diag_warning_misc_fork_parent_hook_failed_number                                      = 2911,
     perl_diag_warning_misc_fork_parent_hook_failed_unwinding_number                            = 2912,
     perl_diag_warning_misc_hash_assignment_aggregate_reference_in_odd_list_number              = 2611,
@@ -3997,6 +3999,13 @@ typedef enum perl_diag_selector_domain_2914_0_values {
     perl_diag_selector_domain_2914_0_fork_sub_body_3 = 3,
 } perl_diag_selector_domain_2914_0_t;
 
+typedef enum perl_diag_selector_domain_2915_0_values {
+    perl_diag_selector_domain_2915_0_child_1   = 1,
+    perl_diag_selector_domain_2915_0_exit_2    = 2,
+    perl_diag_selector_domain_2915_0_parent_3  = 3,
+    perl_diag_selector_domain_2915_0_prepare_4 = 4,
+} perl_diag_selector_domain_2915_0_t;
+
 enum perl_diag_selector_domain_id {
     perl_diag_selector_domain_none_id   =  0,
     perl_diag_selector_domain_1172_0_id =  1,
@@ -4082,6 +4091,7 @@ enum perl_diag_selector_domain_id {
     perl_diag_selector_domain_2663_0_id = 81,
     perl_diag_selector_domain_2665_0_id = 82,
     perl_diag_selector_domain_2914_0_id = 83,
+    perl_diag_selector_domain_2915_0_id = 84,
 };
 
 #define PERL_DIAG_DOMAIN_INPLACE_EDIT_PATH perl_diag_selector_domain_1181_0_id
@@ -4281,6 +4291,12 @@ enum perl_diag_selector_domain_id {
 #define PERL_DIAG_SEL_CONTAINED_KIND_CONTAINED_SUB perl_diag_selector_domain_2914_0_contained_sub_1
 #define PERL_DIAG_SEL_CONTAINED_KIND_FORK_HOOK perl_diag_selector_domain_2914_0_fork_hook_2
 #define PERL_DIAG_SEL_CONTAINED_KIND_FORK_SUB_BODY perl_diag_selector_domain_2914_0_fork_sub_body_3
+
+#define PERL_DIAG_DOMAIN_FORK_HOOK_KIND perl_diag_selector_domain_2915_0_id
+#define PERL_DIAG_SEL_FORK_HOOK_KIND_CHILD perl_diag_selector_domain_2915_0_child_1
+#define PERL_DIAG_SEL_FORK_HOOK_KIND_EXIT perl_diag_selector_domain_2915_0_exit_2
+#define PERL_DIAG_SEL_FORK_HOOK_KIND_PARENT perl_diag_selector_domain_2915_0_parent_3
+#define PERL_DIAG_SEL_FORK_HOOK_KIND_PREPARE perl_diag_selector_domain_2915_0_prepare_4
 
 #define PERL_DIAG_SELECTOR_ENCODE_1172_0(value) \
     (value)
@@ -4529,6 +4545,9 @@ enum perl_diag_selector_domain_id {
     (value)
 
 #define PERL_DIAG_SELECTOR_ENCODE_2914_0(value) \
+    (value)
+
+#define PERL_DIAG_SELECTOR_ENCODE_2915_0(value) \
     (value)
 
 #define PERL_DIAG_SELECTOR_FROM_ERROR_MUTATION_REFERENCE_ALIASING_REFERENT_TYPE_MISMATCH_REFERENCE_TYPE(ma_value) \
@@ -5305,9 +5324,15 @@ enum perl_diag_selector_domain_id {
 #define PERL_DIAG_SELECTOR_KEY_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE(ma_contained) \
     ( ((U64)PERL_DIAG_SELECTOR_ENCODE_2914_0(ma_contained) << 0) )
 
+#define PERL_DIAG_SELECTOR_FROM_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES_KIND(ma_value) \
+    Perl_diag_selector_from_cstr(aTHX_ perl_diag_selector_domain_2915_0_id, (ma_value))
+
+#define PERL_DIAG_SELECTOR_KEY_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES(ma_kind) \
+    ( ((U64)PERL_DIAG_SELECTOR_ENCODE_2915_0(ma_kind) << 0) )
+
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1711
+#define PERL_DIAG_METADATA_COUNT 1712
 
 #endif
 
@@ -21668,6 +21693,18 @@ enum perl_diag_selector_domain_id {
         (const char *)(ma_op) \
     )
 
+#define PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES(ma_kind, ma_sub, ma_first, ma_second) \
+    Perl_throw_ck_warner_4_2915( \
+        aTHX_ perl_diag_warning_misc_fork_hook_shared_by_packages_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_kind, \
+        (SV *)(ma_sub), \
+        (SV *)(ma_first), \
+        (SV *)(ma_second), \
+        packWARN(WARN_MISC) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23799,6 +23836,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_MISC_ASSIGNMENT_TO_TEMPORARY => WARNING_MISC_ASSIGNMENT_TO_TEMPORARY */
 /* PERL_WARN_WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED => WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED */
 /* PERL_WARN_WARNING_MISC_EXCEPTION_DURING_CLEANUP => WARNING_MISC_EXCEPTION_DURING_CLEANUP */
+/* PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES => WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES */
 /* PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED => WARNING_MISC_FORK_PARENT_HOOK_FAILED */
 /* PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING => WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST => WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST */
@@ -24064,7 +24102,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * c2a56d6346f78d1729976391a4543e4b742ec86aeee1aaed0e78828f51166d87 diag_conf.pl
+ * bdf328737e61dcb1c0f73cf25d17fe2b1aed9326ef510714364121e7caf57239 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

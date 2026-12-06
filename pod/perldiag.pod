@@ -7089,6 +7089,22 @@ model on-disk files and can only contain bytes.
 stubs.  Stubs should never be implicitly created, but explicit calls to
 C<can> may break this.
 
+=item Sub %s is the FORK_CHILD hook of both %s and %s and runs once per fork
+
+=item Sub %s is the FORK_EXIT hook of both %s and %s and runs once per fork
+
+=item Sub %s is the FORK_PARENT hook of both %s and %s and runs once per fork
+
+=item Sub %s is the FORK_PREPARE hook of both %s and %s and runs once per fork
+
+(W misc) The same sub was installed as a fork hook in two packages,
+neither of which is the package it belongs to, as when one anonymous sub
+is assigned to C<*FORK_CHILD> in several packages.  Perl calls each
+unique hook sub once per fork however many packages hold it, so it does
+not run once for each package.  If each package needs its own call,
+install a separate sub, such as a new closure, in each.  See
+L<XPerl::Fork>.
+
 =item Subroutine attributes must come before the signature
 
 (F) When subroutine signatures are enabled, any subroutine attributes must

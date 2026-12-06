@@ -157,6 +157,15 @@ registration holding it counts as not having completed `prepare`. Each
 sub running for the others that hold it. This replaced a rule that gave
 an imported named sub to its home package only.
 
+A sub that is the same kind of hook of two packages, while the package
+it belongs to (the stash of its glob, when that stash holds it under the
+same name) does not hold it, gets a `misc` warning,
+`WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES`, once per sub per
+interpreter. It is checked when a fork takes its snapshot, since subs
+reach stashes by too many paths to catch at install time, and it honours
+the warnings in effect at the `fork`. A library hook imported into
+callers, `at_fork` sharing, and a mix of the two are silent.
+
 Errors:
 
 - A fork is abandoned when a `prepare` hook dies, when the flush after

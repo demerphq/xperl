@@ -235,13 +235,15 @@ EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a named sub imported into another package runs once');
 $| = 1;
+my @log;
 sub Home::FORK_CHILD { print "Home child\n" }
-sub Home::FORK_PARENT { print "Home parent\n" }
+sub Home::FORK_PARENT { push @log, "Home parent" }
 *User::FORK_CHILD = \&Home::FORK_CHILD;
 *User::FORK_PARENT = \&Home::FORK_PARENT;
 my $pid = fork // die "fork: $!";
 if (!$pid) { exit 0 }
 waitpid $pid, 0;
+print "$_\n" for @log;
 EOT
 Home child
 Home parent
@@ -259,6 +261,62 @@ waitpid $pid, 0;
 EOT
 One parent
 Two parent
+EXPECT
+
+# A hook sub installed in several packages that do not own it runs once
+# per fork, which its installer may not expect, so it warns, once.
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a hook shared by foreign packages warns once');
+use warnings;
+no warnings 'once';
+my @warnings;
+$SIG{__WARN__} = sub { push @warnings, $_[0] };
+my $hook = sub { 1 };
+*One::FORK_CHILD = $hook;
+*Two::FORK_CHILD = $hook;
+for (1 .. 3) {
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { exit 0 }
+    waitpid $pid, 0;
+}
+print scalar(@warnings), "\n", @warnings;
+EOT
+1
+Sub main::__ANON__ is the FORK_CHILD hook of both One and Two and runs once per fork at - line 9.
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'no warning about a shared hook under no warnings');
+use warnings;
+no warnings 'once';
+my @warnings;
+$SIG{__WARN__} = sub { push @warnings, $_[0] };
+my $hook = sub { 1 };
+*One::FORK_PREPARE = $hook;
+*Two::FORK_PREPARE = $hook;
+my $pid = do { no warnings; fork } // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print scalar(@warnings), "\n";
+EOT
+0
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a library hook imported into callers and at_fork duplicates are silent');
+use warnings;
+no warnings 'once';
+my @warnings;
+$SIG{__WARN__} = sub { push @warnings, $_[0] };
+sub Lib::FORK_PARENT { 1 }
+*CallerA::FORK_PARENT = \&Lib::FORK_PARENT;
+*CallerB::FORK_PARENT = \&Lib::FORK_PARENT;
+my $shared = sub { 1 };
+my $g1 = XPerl::Fork::at_fork(child => $shared);
+my $g2 = XPerl::Fork::at_fork(child => $shared);
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print scalar(@warnings), "\n", @warnings;
+EOT
+0
 EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a shared parent hook pairs with any completed prepare');

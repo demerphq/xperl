@@ -1199,6 +1199,11 @@ PERLVARI(I, registration_seq, UV, 0)
  * xperl_fork.c. */
 PERLVARI(I, fork_hooks, AV *, NULL)
 
+/* The hook subs already warned about as installed in several packages
+ * other than their own, keyed by CV address, so that each is reported
+ * once. See xperl_fork.c. */
+PERLVARI(I, fork_hook_warned, HV *, NULL)
+
 /* While fork hooks are being dispatched, one more than the kind being run
  * (see xperl_fork.c); otherwise 0. A hooked fork is refused while it is
  * set. */
