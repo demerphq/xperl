@@ -576,9 +576,9 @@ print qq|ok $test - [perl #128478] "\$foo::\@bar"\n|; $test ++;
 
 # Test that compilation of tentative indirect method call syntax which
 # turns out not to be such does not upgrade constants to full globs in the
-# symbol table.
-sub fop() { 0 }
-sub bas() { 0 }
+# symbol table. A constant sub declared with "sub" gets a glob anyway, so
+# store the constants as references, as constant.pm does.
+BEGIN { $::{fop} = \0; $::{bas} = \0 }
 { local $SIG{__WARN__}=sub{}; eval 'fop bas'; }
 print "not " unless ref $::{fop} eq 'SCALAR';
 print "ok $test - first constant in 'const1 const2' is not upgraded\n";
