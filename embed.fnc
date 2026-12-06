@@ -1619,6 +1619,9 @@ QXdop	|void	|diag_warn_sv	|UV diag_index				\
 				|NULLOK SV *message
 AMdfprt |OP *	|die		|NULLOK const char *pat 		\
 				|...
+Adprx	|void	|die_and_exit	|NN SV *exception			\
+				|int code				\
+				|U32 flags
 Adpr	|OP *	|die_sv 	|NN SV *baseex
 : Used in util.c
 pr	|void	|die_unwind	|NN SV *msv

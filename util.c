@@ -4739,6 +4739,82 @@ Perl_diag_flush_exception(pTHX_ SV *exception, U32 category, bool force_error)
     }
 }
 
+/*
+=for apidoc_section $exceptions
+=for apidoc die_and_exit
+
+Reports C<exception> as an uncaught C<die> would, then ends the process
+with exit status C<code>. It never returns.
+
+The exception is delivered as fatal and uncaught, whatever C<eval> or
+C<try> blocks are active: C<$SIG{__EXCEPT__}>, C<$SIG{__DIE__}> and the
+diagnostic hooks run, and the message is printed to C<STDERR>. The hooks
+run in a frame they cannot leave. A C<die> in a hook is reported rather
+than caught by an outer C<eval>, and loop control cannot leave the hook.
+C<exception> may be an C<XPerl::Exception>, a reference, or a message.
+
+The process then flushes its output handles and calls C<_exit(code)>, so
+C<END> blocks, object destructors and global destruction do not run. This
+is the exit for a forked child that must not continue: its C<END> blocks
+and destructors belong to the parent, and running them in the child would
+delete the parent's temporary files or print a second test summary.
+
+With C<PERL_DIE_AND_EXIT_NORMAL> in C<flags> it calls C<my_exit(code)>
+instead, which runs C<END> blocks and global destruction as C<exit> does.
+
+=cut
+*/
+
+void
+Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
+{
+    dSP;
+    SV *ex = NULL;
+    int ret;
+    dJMPENV;
+
+    PERL_ARGS_ASSERT_DIE_AND_EXIT;
+
+    if (sv_is_xperl_exception(exception))
+        ex = exception;
+    else
+        Perl_diag_append_exception(aTHX_ &ex, exception);
+
+    /* Keep the exception through any FREETMPS in the hooks. We do not
+     * return, so the reference is never released. */
+    SvREFCNT_inc_simple_void_NN(ex);
+
+    ENTER;
+
+    /* Deliver as uncaught: no eval may catch it, and the delivery prints
+     * the message itself, as it does for a die at top level. */
+    SAVEI8(PL_in_eval);
+    PL_in_eval = 0;
+    SAVEVPTR(PL_perl_diag_hook_capture);
+    PL_perl_diag_hook_capture = NULL;
+
+    /* A fresh stack holds no loop or eval frame, so loop control in a hook
+     * cannot reach the caller's loops. The hooks run under G_EVAL, and the
+     * JMPENV catches anything that unwinds past them, including an exit. */
+    PUSHSTACKi(PERLSI_DIEHOOK);
+    JMPENV_PUSH(ret);
+    if (ret == 0) {
+        if (!Perl_diag_error_count(aTHX_ ex))
+            Perl_diag_increment_error_count(aTHX_ ex);
+        (void)Perl_diag_process_delivery(aTHX_ ex, 0, TRUE);
+        /* Prints nothing if the delivery already reported it. */
+        write_to_stderr(ex);
+    }
+    JMPENV_POP;
+
+    if (flags & PERL_DIE_AND_EXIT_NORMAL)
+        my_exit((U32)code);
+
+    PERL_FLUSHALL_FOR_CHILD;
+    PerlProc__exit(code);
+    NORETURN_FUNCTION_END;
+}
+
 static void
 Perl_diag_warner_exception_internal(pTHX_ SV *exception, U32 category)
 {
