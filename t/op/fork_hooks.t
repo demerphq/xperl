@@ -179,11 +179,125 @@ print "$_\n" for @log;
 EOT
 error: First refuses
 shared prepare
-shared prepare
 Home prepare
 Home parent
+Importer parent
 g1 parent
 g2 parent
+EXPECT
+
+# Each unique hook sub runs at most once per phase, whichever
+# registrations hold it.
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'an anonymous sub in two packages runs once per phase');
+$| = 1;
+my @log;
+my %hook = (
+    PREPARE => sub { push @log, 'prepare' },
+    PARENT  => sub { push @log, 'parent' },
+    CHILD   => sub { print "child\n" },
+);
+for my $pkg (qw(One Two)) {
+    no strict 'refs';
+    *{"${pkg}::FORK_$_"} = $hook{$_} for keys %hook;
+}
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print "$_\n" for @log;
+EOT
+child
+prepare
+parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'one sub registered twice runs once, until both guards go');
+$| = 1;
+my $count = 0;
+my $hook = sub { $count++ };
+my $g1 = XPerl::Fork::at_fork(prepare => $hook, parent => $hook);
+my $g2 = XPerl::Fork::at_fork(prepare => $hook, parent => $hook);
+sub forked { my $pid = fork // die "fork: $!"; exit 0 if !$pid; waitpid $pid, 0 }
+forked();
+print "both guards: $count\n";
+undef $g1;
+$count = 0;
+forked();
+print "one guard: $count\n";
+undef $g2;
+$count = 0;
+forked();
+print "no guard: $count\n";
+EOT
+both guards: 2
+one guard: 2
+no guard: 0
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a named sub imported into another package runs once');
+$| = 1;
+sub Home::FORK_CHILD { print "Home child\n" }
+sub Home::FORK_PARENT { print "Home parent\n" }
+*User::FORK_CHILD = \&Home::FORK_CHILD;
+*User::FORK_PARENT = \&Home::FORK_PARENT;
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+EOT
+Home child
+Home parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a closure per package runs once for each');
+$| = 1;
+for my $pkg (qw(One Two)) {
+    no strict 'refs';
+    *{"${pkg}::FORK_PARENT"} = sub { print "$pkg parent\n" };
+}
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+EOT
+One parent
+Two parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a shared parent hook pairs with any completed prepare');
+my @log;
+my $undo = sub { push @log, 'shared parent' };
+my $g1 = XPerl::Fork::at_fork(prepare => sub { die "g1 refuses\n" },
+                              parent => $undo);
+my $g2 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g2 prepare' },
+                              parent => $undo);
+my $g3 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g3 prepare' },
+                              parent => $undo);
+my $pid = eval { fork };
+print "error: $@";
+print "$_\n" for @log;
+EOT
+error: g1 refuses
+g3 prepare
+g2 prepare
+shared parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a shared prepare hook that dies fails every holder');
+my @log;
+my $refuse = sub { die "shared refuses\n" };
+my $g1 = XPerl::Fork::at_fork(prepare => $refuse,
+                              parent => sub { push @log, 'g1 parent' });
+my $g2 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g2 prepare' },
+                              parent => sub { push @log, 'g2 parent' });
+my $g3 = XPerl::Fork::at_fork(prepare => $refuse,
+                              parent => sub { push @log, 'g3 parent' });
+my $g4 = XPerl::Fork::at_fork(prepare => sub { push @log, 'g4 prepare' },
+                              parent => sub { push @log, 'g4 parent' });
+my $pid = eval { fork };
+print "error: $@";
+print "$_\n" for @log;
+EOT
+error: shared refuses
+g4 prepare
+g4 parent
 EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'an abandoned fork unwinds in the inverse order');
