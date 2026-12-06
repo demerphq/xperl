@@ -2825,8 +2825,9 @@ Perl_despatch_signals(pTHX)
 
     /* Code that must not be interrupted, such as the async scheduler while
      * it updates its own state, holds signals. Leave them pending; the
-     * next check after the hold ends delivers them. */
-    if (UNLIKELY(PL_sig_hold))
+     * next check after the hold ends delivers them. Fork hooks hold them
+     * through PL_fork_bracket, which no execution context can reset. */
+    if (UNLIKELY(PL_sig_hold || PL_fork_bracket))
         return;
     PL_sig_pending = 0;
 

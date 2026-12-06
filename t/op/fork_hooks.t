@@ -838,4 +838,41 @@ EOT
     }
 }
 
+# The hold is the interpreter's, so a generator or task a hook runs does
+# not lapse it, and a hook that sets $XPerl::Task::SIGNAL_HOLD without
+# local leaves nothing behind.
+for my $case (
+    [ 'a resumed generator'  => 'my $g = $outside; $g->()' ],
+    [ 'a new generator'      => 'my $g = gen { kill USR1 => $$; my $n = 0; $n++ for 1 .. 1000; yield 1 }; $g->()' ],
+    [ 'SIGNAL_HOLD set to 0' => '$XPerl::Task::SIGNAL_HOLD = 0; kill USR1 => $$; my $n = 0; $n++ for 1 .. 1000' ],
+    [ 'SIGNAL_HOLD left set' => '$XPerl::Task::SIGNAL_HOLD = 7' ],
+) {
+    my ($what, $body) = @$case;
+    for my $phase (qw(prepare parent)) {
+        fresh_perl_is(<<"EOT", <<'EXPECT', {}, "$phase hook running $what: signals wait for the fork");
+use generator;
+\$| = 1;
+our \$in_hook = 0;
+my (\@seen, \@pids);
+\$SIG{USR1} = sub { push \@seen, \$in_hook ? 'inside' : 'outside' };
+my \$outside = gen { while (1) { kill USR1 => \$\$; my \$n = 0; \$n++ for 1 .. 1000; yield 1 } };
+my \$g0 = XPerl::Fork::at_fork(parent => sub { push \@pids, \$_[0] });
+my \$g = XPerl::Fork::at_fork($phase => sub { local \$in_hook = 1; $body; 1 });
+my \$pid = fork // die "fork: \$!";
+if (!\$pid) { require POSIX; POSIX::_exit(0) }
+my \$before = \@seen;
+kill USR1 => \$\$;
+my \$n = 0; \$n++ for 1 .. 1000;
+print grep(\$_ eq "inside", \@seen) ? "ran inside a hook\\n" : "never inside a hook\\n";
+print "delivered after\\n" if \@seen > \$before;
+print "pid ok\\n" if \$pid == \$pids[0];
+waitpid \$pid, 0;
+EOT
+never inside a hook
+delivered after
+pid ok
+EXPECT
+    }
+}
+
 done_testing();

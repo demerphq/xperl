@@ -18074,6 +18074,7 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_sub_index	= av_dup_inc(proto_perl->Isub_index, param);
     PL_fork_hooks	= av_dup_inc(proto_perl->Ifork_hooks, param);
     PL_fork_hook_phase = 0;
+    PL_fork_bracket = 0;
     PL_fork_hook_warned = NULL;
     PL_custom_op_names  = hv_dup_inc(proto_perl->Icustom_op_names,param);
     PL_custom_op_descs  = hv_dup_inc(proto_perl->Icustom_op_descs,param);
