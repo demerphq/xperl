@@ -240,7 +240,8 @@ static const char * const si_names[] = {
     "SMARTMATCH",
     "CONSTRUCTOR",
     "EXCEPTHOOK",
-    "GENERATOR"
+    "GENERATOR",
+    "CONTAINED"
 };
 #endif
 

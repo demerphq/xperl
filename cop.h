@@ -1383,6 +1383,7 @@ retain their normal behavior.
 #define PERLSI_CONSTRUCTOR     13
 #define PERL_SI_EXCEPTHOOK      14
 #define PERLSI_GENERATOR       15
+#define PERLSI_CONTAINED       16
 
 struct stackinfo {
     AV *		si_stack;	/* stack for current runlevel */

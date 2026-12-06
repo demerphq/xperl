@@ -1239,3 +1239,5 @@ INCLUDE: APItest_heap.xs
 INCLUDE: APItest_sub_index.xs
 
 INCLUDE: APItest_die_and_exit.xs
+
+INCLUDE: APItest_contained.xs
