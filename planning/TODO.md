@@ -129,6 +129,13 @@ framework. Fix traps in the runtime rather than documenting them.
   fork or thread creation.
 - dispatch/on: the [open and deferred items](dispatch_on_todo.md).
 
+## Test suite
+
+- `t/porting/checkcase.t` walks the build tree while other tests run, and
+  fails when it meets the `sync-cpan-*` temporary tree, whose `lib` and
+  `Lib` directories clash on purpose. Seen in the full suite on 2026-12-06.
+  Make the test that creates it use a directory outside the build tree.
+
 ## Waiting on Yves
 
 - Whether to support static linking of libuv.
@@ -157,4 +164,11 @@ framework. Fix traps in the runtime rather than documenting them.
   awaited. On Linux pidfd_open(pid) gives a descriptor to watch like any
   other; elsewhere it needs a waiter thread or SIGCHLD. Related to the core
   child records in [fork-substrate.md](fork-substrate.md). Discuss with Yves
-  before starting: added 2026-12-05 with that condition.
+  before starting: added 2026-12-05 with that condition. Audited 2026-12-06:
+  a child cannot harm the parent's async state, but a child forked inside a
+  run that has used native I/O cannot keep using that run, and fails with
+  `ERROR_ASYNC_LIBUV_FORKED` (documented in XPerl::Task). The proposal put
+  to Yves: do substrate stages 1 to 3 first, including a child-side reset
+  that gives the child a working scheduler; have the await reap and record
+  the status, so `waitpid` reports it later; Linux first. He has not decided
+  yet.
