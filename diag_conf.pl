@@ -27865,7 +27865,7 @@ $CONF = {
           "code" => "ERROR_FORK_CHILD_HOOK_FAILED",
           "macro" => "PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -27899,7 +27899,7 @@ $CONF = {
           "code" => "ERROR_FORK_HOOK_ARGUMENTS_ODD",
           "macro" => "PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -27920,7 +27920,7 @@ $CONF = {
           "code" => "ERROR_FORK_HOOK_KIND_UNKNOWN",
           "macro" => "PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -27948,7 +27948,7 @@ $CONF = {
           "code" => "ERROR_FORK_HOOK_NOT_CODE",
           "macro" => "PERL_THROW_ERROR_FORK_HOOK_NOT_CODE",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -27976,7 +27976,7 @@ $CONF = {
           "code" => "ERROR_FORK_NESTED_IN_HOOK",
           "macro" => "PERL_THROW_ERROR_FORK_NESTED_IN_HOOK",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -28004,7 +28004,7 @@ $CONF = {
           "code" => "ERROR_FORK_PARENT_HOOK_FAILED",
           "macro" => "PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -93619,7 +93619,7 @@ $CONF = {
           "code" => "WARNING_MISC_FORK_PARENT_HOOK_FAILED",
           "macro" => "PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {
@@ -93660,7 +93660,7 @@ $CONF = {
           "code" => "WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
           "macro" => "PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
           "source_files" => [
-            "xperl_fork.inc"
+            "xperl_fork.c"
           ],
           "message" => {
             "templates" => {

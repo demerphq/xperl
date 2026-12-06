@@ -58,6 +58,45 @@ parent g1
 parent g2
 EXPECT
 
+# Packages and at_fork registrations share one order: an at_fork call
+# made while compiling comes before a package compiled after it.
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'packages and at_fork interleave');
+$| = 1;
+my @log;
+our @guards;
+BEGIN {
+    push @guards, XPerl::Fork::at_fork(
+        prepare => sub { push @log, 'prepare early' },
+        parent  => sub { push @log, 'parent early' },
+        child   => sub { print "child early\n" },
+    );
+}
+package Late {
+    sub FORK_PREPARE { push @log, 'prepare Late' }
+    sub FORK_PARENT  { push @log, 'parent Late' }
+    sub FORK_CHILD   { print "child Late\n" }
+}
+push @guards, XPerl::Fork::at_fork(
+    prepare => sub { push @log, 'prepare runtime' },
+    parent  => sub { push @log, 'parent runtime' },
+    child   => sub { print "child runtime\n" },
+);
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print "$_\n" for @log;
+EOT
+child early
+child Late
+child runtime
+prepare runtime
+prepare Late
+prepare early
+parent early
+parent Late
+parent runtime
+EXPECT
+
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'parent hooks get the PID; guards deregister');
 my ($got, @log);
 my $guard = XPerl::Fork::at_fork(parent => sub { $got = $_[0] });
@@ -120,6 +159,31 @@ B prepare
 A prepare
 A parent
 B parent
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'shared hooks keep each registration paired');
+my @log;
+sub First::FORK_PREPARE { die "First refuses\n" }
+sub Home::FORK_PREPARE { push @log, 'Home prepare' }
+sub Home::FORK_PARENT  { push @log, 'Home parent' }
+*Importer::FORK_PREPARE = \&Home::FORK_PREPARE;
+sub Importer::FORK_PARENT { push @log, 'Importer parent' }
+my $shared = sub { push @log, 'shared prepare' };
+my $g1 = XPerl::Fork::at_fork(prepare => $shared,
+                              parent => sub { push @log, 'g1 parent' });
+my $g2 = XPerl::Fork::at_fork(prepare => $shared,
+                              parent => sub { push @log, 'g2 parent' });
+my $pid = eval { fork };
+print "error: $@";
+print "$_\n" for @log;
+EOT
+error: First refuses
+shared prepare
+shared prepare
+Home prepare
+Home parent
+g1 parent
+g2 parent
 EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'an abandoned fork unwinds in the inverse order');
@@ -229,7 +293,6 @@ EOT
 error: no fork today
 g3 prepare
 g3 parent undef
-g4 parent undef
 EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a failed pipe abandons a piped open');
@@ -375,6 +438,83 @@ system: 3
 backticks: 42
 open: 43
 hooks ran 0 times
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a false exception object still abandons the fork');
+package Quiet { use overload bool => sub { 0 }, '""' => sub { "quiet\n" }, fallback => 1 }
+my $g = XPerl::Fork::at_fork(prepare => sub { die bless [], 'Quiet' });
+my $pid = eval { fork };
+exit 0 if defined $pid && !$pid;
+print defined $pid ? "forked\n" : "error: $@";
+EOT
+error: quiet
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'hooks leave $? alone');
+my $g = XPerl::Fork::at_fork(prepare => sub { system $^X, '-e', 'exit 9' },
+                             parent => sub { system $^X, '-e', 'exit 8' });
+system $^X, '-e', 'exit 3';
+my $pid = fork // die "fork: $!";
+exit 0 unless $pid;
+print '$? after fork: ', $? >> 8, "\n";
+waitpid $pid, 0;
+EOT
+$? after fork: 3
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, '$SIG{__DIE__} sees a hook failure once');
+my $seen = 0;
+local $SIG{__DIE__} = sub { $seen++ };
+my $g = XPerl::Fork::at_fork(prepare => sub { die "no\n" });
+eval { fork };
+print "prepare: $seen\n";
+EOT
+prepare: 1
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'signals wait until the hooks are done');
+my @log;
+local $SIG{USR1} = sub { push @log, 'handler' };
+my $g = XPerl::Fork::at_fork(prepare => sub { kill 'USR1', $$; push @log, 'prepare' },
+                             parent  => sub { push @log, 'parent' });
+my $pid = fork // die "fork: $!";
+exit 0 unless $pid;
+push @log, 'after fork';
+waitpid $pid, 0;
+print "$_\n" for @log;
+EOT
+prepare
+parent
+handler
+after fork
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'output buffered by a prepare hook is written once');
+my $file = "fork_hooks_$$.tmp";
+open my $log, '>:encoding(UTF-8)', $file or die "open: $!";
+my $g = XPerl::Fork::at_fork(prepare => sub { print $log "prepared\n" });
+my $pid = fork // die "fork: $!";
+if (!$pid) { close $log; exit 0 }
+waitpid $pid, 0;
+close $log;
+open my $in, '<', $file or die "open: $!";
+print <$in>;
+close $in;
+unlink $file;
+EOT
+prepared
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'exit in a child hook flushes layered handles');
+pipe my $r, my $w or die "pipe: $!";
+binmode $w, ':encoding(UTF-8)';
+my $g = XPerl::Fork::at_fork(child => sub { print $w "from the child\n"; exit 0 });
+my $pid = fork // die "fork: $!";
+close $w;
+print <$r>;
+waitpid $pid, 0;
+EOT
+from the child
 EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, '$@ and $! survive the hooks');

@@ -1,21 +1,23 @@
-/*    xperl_fork.inc
+/*    xperl_fork.c
  *
  *    Copyright (C) 2026 by Larry Wall and others
  *
  *    You may distribute under the terms of either the GNU General Public
  *    License or the Artistic License, as specified in the README file.
  *
- * Fork hooks, included by pp_sys.c.
+ * Fork hooks, included by pp_sys.c. It is named .c so that the porting
+ * checks of C sources scan it; it is not compiled on its own.
  *
  * Hooks run around every Perl fork: prepare in the parent before it,
  * parent in the parent after it, and child in the child after it. They
  * come from registrations of two kinds. A package that defines any of
  * FORK_PREPARE, FORK_PARENT and FORK_CHILD is one registration, found
  * through the sub name index (sub_index_stashes() in gv.c), and each
- * XPerl::Fork::at_fork() call is another. Package registrations come
- * first, in the index's order, then the at_fork ones in the order they
- * were made. Prepare hooks run in reverse registration order and the
- * others in registration order, as with pthread_atfork().
+ * XPerl::Fork::at_fork() call is another. Both kinds are ordered together
+ * by when they were made: a package when it first created a glob with an
+ * indexed name, an at_fork registration when at_fork() was called.
+ * Prepare hooks run in reverse registration order and the others in
+ * registration order, as with pthread_atfork().
  *
  * Each fork attempt works from one snapshot of the registrations, taken
  * by fork_prepare_hooks(). A snapshot entry pairs a registration's hooks,
@@ -59,6 +61,10 @@ static const struct {
 #define FORK_ENTRY_HOOK(k)  ((k) + 1)
 #define FORK_ENTRY_SLOTS    (FORK_HOOK_KINDS + 1)
 
+/* An at_fork slots AV holds a reference per hook kind, then the
+ * registration sequence number. */
+#define FORK_SLOT_SEQ       FORK_HOOK_KINDS
+
 static AV *
 S_fork_entry(pTHX_ AV *snap, SSize_t i)
 {
@@ -73,18 +79,26 @@ S_fork_entry_hook(pTHX_ AV *entry, int kind)
     return sv && SvTYPE(sv) == SVt_PVCV ? MUTABLE_CV(sv) : NULL;
 }
 
-/* Whether cv is already the hook of this kind of an entry before last. A
- * sub aliased into several packages, as an exported hook is, belongs to
- * the first of them. */
-static bool
-S_fork_hook_seen(pTHX_ AV *snap, SSize_t last, int kind, CV *cv)
+/* The hook of this kind that the package stash defines, or NULL. A
+ * named sub imported from the package that defined it, as an exported
+ * hook is, is that package's hook and not this one's: it runs once, and
+ * each package keeps its own hooks paired. A sub installed only under
+ * another name in its home package, or an anonymous sub, belongs to every
+ * package it is installed in. */
+static CV *
+S_fork_package_hook(pTHX_ HV *stash, int kind)
 {
-    SSize_t i;
+    const U32 id = S_fork_hook_kinds[kind].index_id;
+    CV * const cv = sub_index_cv(stash, id);
+    GV *gv;
+    HV *home;
 
-    for (i = 0; i <= last; i++)
-        if (S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i), kind) == cv)
-            return TRUE;
-    return FALSE;
+    if (!cv || CvANON(cv) || CvHasNAME_HEK(cv))
+        return cv;
+    gv = CvGV(cv);
+    if (!gv || !(home = GvSTASH(gv)) || home == stash || !HvHasENAME(home))
+        return cv;
+    return sub_index_cv(home, id) == cv ? NULL : cv;
 }
 
 static void
@@ -97,8 +111,7 @@ S_fork_snap_add(pTHX_ AV *snap, SV *key, CV **cvs)
     av_extend(entry, FORK_ENTRY_SLOTS - 1);
     av_store(entry, FORK_ENTRY_KEY, SvREFCNT_inc_simple_NN(key));
     for (kind = 0; kind < FORK_HOOK_KINDS; kind++) {
-        if (!cvs[kind]
-            || S_fork_hook_seen(aTHX_ snap, av_top_index(snap), kind, cvs[kind]))
+        if (!cvs[kind])
             continue;
         av_store(entry, FORK_ENTRY_HOOK(kind),
                  SvREFCNT_inc_simple_NN(MUTABLE_SV(cvs[kind])));
@@ -110,41 +123,74 @@ S_fork_snap_add(pTHX_ AV *snap, SV *key, CV **cvs)
         SvREFCNT_dec_NN(entry);
 }
 
-/* Take a snapshot of the registrations: the packages first, then the
- * at_fork registrations. */
+/* Drop the at_fork registrations whose guards have been destroyed. A
+ * guard's DESTROY only empties the registration's slots AV, so that
+ * dropping many guards costs time in proportion to their number; the
+ * entries are removed here, in one pass. */
+static void
+S_fork_compact_registrations(pTHX)
+{
+    SV ** const svp = AvARRAY(PL_fork_hooks);
+    const SSize_t top = AvFILLp(PL_fork_hooks);
+    SSize_t i, kept = 0;
+
+    for (i = 0; i <= top; i++) {
+        SV * const entry = svp[i];
+
+        if (entry && SvROK(entry) && AvFILLp(MUTABLE_AV(SvRV(entry))) >= 0)
+            svp[kept++] = entry;
+        else
+            SvREFCNT_dec(entry);
+    }
+    for (i = kept; i <= top; i++)
+        svp[i] = NULL;
+    AvFILLp(PL_fork_hooks) = kept - 1;
+}
+
+/* Take a snapshot of the registrations, in registration order. Packages
+ * and at_fork registrations draw their sequence numbers from one counter,
+ * PL_registration_seq, so the two lists, each already in order, are
+ * merged by sequence number. */
 static AV *
 S_fork_snapshot(pTHX)
 {
     AV * const snap = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
-    AV * const stashes = sub_index_stashes();
+    AV * const seqs = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    AV * const stashes = sub_index_stashes(seqs);
+    const SSize_t npkg = av_top_index(stashes) + 1;
+    SSize_t nreg = 0;
+    SSize_t p = 0, r = 0;
     CV *cvs[FORK_HOOK_KINDS];
-    SSize_t i;
     int kind;
 
-    for (i = 0; i <= av_top_index(stashes); i++) {
-        HV * const stash = MUTABLE_HV(AvARRAY(stashes)[i]);
-
-        for (kind = 0; kind < FORK_HOOK_KINDS; kind++)
-            cvs[kind] = sub_index_cv(stash, S_fork_hook_kinds[kind].index_id);
-        S_fork_snap_add(aTHX_ snap, MUTABLE_SV(stash), cvs);
+    if (PL_fork_hooks) {
+        S_fork_compact_registrations(aTHX);
+        nreg = av_top_index(PL_fork_hooks) + 1;
     }
 
-    if (!PL_fork_hooks)
-        return snap;
+    while (p < npkg || r < nreg) {
+        AV * const slots = r < nreg
+            ? MUTABLE_AV(SvRV(AvARRAY(PL_fork_hooks)[r]))
+            : NULL;
+        const UV pseq = p < npkg ? SvUV(AvARRAY(seqs)[p]) : UV_MAX;
+        const UV rseq = slots ? SvUV(AvARRAY(slots)[FORK_SLOT_SEQ]) : UV_MAX;
 
-    for (i = 0; i <= av_top_index(PL_fork_hooks); i++) {
-        SV ** const entry = av_fetch(PL_fork_hooks, i, FALSE);
-        AV *slots;
+        if (p < npkg && pseq < rseq) {
+            HV * const stash = MUTABLE_HV(AvARRAY(stashes)[p++]);
 
-        if (!entry || !SvROK(*entry))
+            for (kind = 0; kind < FORK_HOOK_KINDS; kind++)
+                cvs[kind] = S_fork_package_hook(aTHX_ stash, kind);
+            S_fork_snap_add(aTHX_ snap, MUTABLE_SV(stash), cvs);
             continue;
-        slots = MUTABLE_AV(SvRV(*entry));
+        }
+
         for (kind = 0; kind < FORK_HOOK_KINDS; kind++) {
             SV ** const slot = av_fetch(slots, kind, FALSE);
 
             cvs[kind] = slot && SvROK(*slot) ? MUTABLE_CV(SvRV(*slot)) : NULL;
         }
         S_fork_snap_add(aTHX_ snap, MUTABLE_SV(slots), cvs);
+        r++;
     }
     return snap;
 }
@@ -167,7 +213,8 @@ S_fork_check_nesting(pTHX)
  *
  * The hook runs inside an eval with $@ localized, and the exception it
  * threw is returned as a mortal, or NULL if it returned normally; $@ is
- * left as it was. errno is preserved, so $! still describes the fork.
+ * left as it was. errno, $? and ${^CHILD_ERROR_NATIVE} are preserved,
+ * so they still describe what the code around the fork did.
  * cflags go to call_sv_contained(). */
 static SV *
 S_fork_call_args(pTHX_ CV *cv, SV **args, SSize_t nargs, U32 cflags)
@@ -178,10 +225,18 @@ S_fork_call_args(pTHX_ CV *cv, SV **args, SSize_t nargs, U32 cflags)
     ENTER;
     SAVETMPS;
     save_scalar(PL_errgv);
+    /* A hook that runs system or waits must not change $? or
+     * ${^CHILD_ERROR_NATIVE} for the code around the fork. */
+    SAVEI32(PL_statusvalue);
+    SAVEI32(PL_statusvalue_posix);
+#ifdef VMS
+    save_I32((I32 *)&PL_statusvalue_vms);
+#endif
 
     (void)call_sv_contained(MUTABLE_SV(cv), G_VOID | G_DISCARD | G_EVAL,
                             args, nargs, cflags);
-    if (SvTRUE(ERRSV))
+    /* An exception object counts even if its boolean overload is false. */
+    if (SvROK(ERRSV) || SvTRUE(ERRSV))
         failure = newSVsv(SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
 
     FREETMPS;
@@ -290,6 +345,12 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, SSize_t first, SSize_t last,
 
         if (!cv)
             continue;
+
+        /* When the fork is abandoned, a parent hook runs only to undo its
+         * own registration's prepare hook. */
+        if (!forked && !S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i),
+                                          FORK_HOOK_PREPARE))
+            continue;
         failure = S_fork_call_hook(aTHX_ cv, arg, 0);
         if (!failure)
             continue;
@@ -321,17 +382,47 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, SSize_t first, SSize_t last,
     return exception;
 }
 
+/* Safe signals are held from the first prepare hook to the last parent
+ * hook, and in the child until its child hooks are done, so a handler
+ * that forks or dies does not run inside a hook. The handlers run once
+ * the hold ends, right after the fork. */
+static void
+S_fork_release_signals(pTHX)
+{
+    if (PL_sig_hold)
+        PL_sig_hold--;
+}
+
+/* Abandon a fork after the prepare hooks of the snapshot entries from
+ * first on have run: run their parent hooks, release the signals, and
+ * throw failure again. It is rethrown as it is, without being delivered a
+ * second time: $SIG{__DIE__} and the exception hooks saw it when it was
+ * first thrown. */
+PERL_STATIC_NO_RET void
+S_fork_abandon(pTHX_ AV *snap, SSize_t first, SV *failure)
+{
+    (void)S_fork_run_parent_hooks(aTHX_ snap, first, av_top_index(snap),
+                                  0, FALSE);
+    S_fork_release_signals(aTHX);
+
+    die_unwind(failure);
+}
+
 /* fork_prepare_hooks(), fork_parent_hooks() and fork_child_hooks() are
  * documented in pp_sys.c, beside the include of this file. */
 
 AV *
 Perl_fork_prepare_hooks(pTHX)
 {
+    PERL_ARGS_ASSERT_FORK_PREPARE_HOOKS;
+
     AV *snap;
     SSize_t i;
+    SV *failure;
 
     S_fork_check_nesting(aTHX);
     snap = S_fork_snapshot(aTHX);
+    PL_sig_hold++;
 
     ENTER;
     SAVEI32(PL_fork_hook_phase);
@@ -340,7 +431,6 @@ Perl_fork_prepare_hooks(pTHX)
     for (i = av_top_index(snap); i >= 0; i--) {
         CV * const cv = S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i),
                                           FORK_HOOK_PREPARE);
-        SV *failure;
 
         if (!cv)
             continue;
@@ -352,28 +442,39 @@ Perl_fork_prepare_hooks(pTHX)
          * this one owns whatever its own prepare hook did before it died,
          * and those before it have not run. */
         LEAVE;
-        (void)S_fork_run_parent_hooks(aTHX_ snap, i + 1, av_top_index(snap),
-                                      0, FALSE);
-        if (sv_is_xperl_exception(failure))
-            Perl_diag_throw_exception_slot(aTHX_ &failure);
-        croak_sv(failure);
+        S_fork_abandon(aTHX_ snap, i + 1, failure);
     }
+
+    /* Output the hooks buffered must not be copied into the child, where
+     * both processes would write it. Its flush may run Perl code in a
+     * layer such as :via, so it is contained like a hook, and a failure
+     * abandons the fork. */
+    failure = flush_all_contained();
     LEAVE;
+    if (failure)
+        S_fork_abandon(aTHX_ snap, 0, failure);
     return snap;
 }
 
 SV *
 Perl_fork_parent_hooks(pTHX_ AV *hooks, Pid_t pid, bool forked)
 {
+    SV *exception;
+
     PERL_ARGS_ASSERT_FORK_PARENT_HOOKS;
 
-    return S_fork_run_parent_hooks(aTHX_ hooks, 0, av_top_index(hooks), pid,
-                                   forked);
+    exception = S_fork_run_parent_hooks(aTHX_ hooks, 0, av_top_index(hooks),
+                                        pid, forked);
+    S_fork_release_signals(aTHX);
+    return exception;
 }
 
 void
-Perl_fork_child_hooks(pTHX_ AV *snap)
+Perl_fork_child_hooks(pTHX_ AV *hooks)
 {
+    PERL_ARGS_ASSERT_FORK_CHILD_HOOKS;
+
+    AV *snap = hooks;
     SSize_t i;
 
     if (!snap)
@@ -400,10 +501,12 @@ Perl_fork_child_hooks(pTHX_ AV *snap)
 
             S_fork_wrap_failure(aTHX_ &exception, failure, FORK_HOOK_CHILD,
                                 cv, 0);
-            die_and_exit(exception, PERL_FORK_EXIT_CHILD_HOOK_FAILED, 0);
+            die_and_exit(exception, PERL_FORK_EXIT_CHILD_HOOK_FAILED,
+                         PERL_DIE_AND_EXIT_SEEN);
         }
     }
     LEAVE;
+    S_fork_release_signals(aTHX);
 }
 
 /* XPerl::Fork::at_fork(prepare => ..., parent => ..., child => ...,
@@ -421,7 +524,7 @@ XS(XS_XPerl_Fork_at_fork)
         PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD();
 
     slots = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
-    av_fill(slots, FORK_HOOK_KINDS - 1);
+    av_fill(slots, FORK_SLOT_SEQ);
 
     for (i = 0; i < items; i += 2) {
         SV * const key = ST(i);
@@ -431,8 +534,8 @@ XS(XS_XPerl_Fork_at_fork)
         int kind;
 
         for (kind = 0; kind < FORK_HOOK_KINDS; kind++)
-            if (memEQ(name, S_fork_hook_kinds[kind].name, len)
-                && len == S_fork_hook_kinds[kind].len)
+            if (len == S_fork_hook_kinds[kind].len
+                && memEQ(name, S_fork_hook_kinds[kind].name, len))
                 break;
         if (kind == FORK_HOOK_KINDS)
             PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN(key);
@@ -444,6 +547,7 @@ XS(XS_XPerl_Fork_at_fork)
         av_store(slots, kind, newRV_inc(SvRV(value)));
     }
 
+    av_store(slots, FORK_SLOT_SEQ, newSVuv(++PL_registration_seq));
     if (!PL_fork_hooks)
         PL_fork_hooks = newAV();
     av_push(PL_fork_hooks, newRV_inc(MUTABLE_SV(slots)));
@@ -462,36 +566,21 @@ XS(XS_XPerl_Fork_at_fork)
     }
 }
 
-/* Dropping the guard removes its registration. */
+/* Dropping the guard removes its registration: emptying its slots AV
+ * leaves it with no hooks, and the next snapshot drops the entry. */
 XS(XS_XPerl_Fork_Hook_DESTROY);
 XS(XS_XPerl_Fork_Hook_DESTROY)
 {
     dXSARGS;
     SV *inner;
-    SSize_t i;
 
     if (items != 1)
         croak_xs_usage(cv, "guard");
-    if (!PL_fork_hooks || !SvROK(ST(0)))
+    if (!SvROK(ST(0)))
         XSRETURN_EMPTY;
     inner = SvRV(ST(0));
-    if (!SvROK(inner))
-        XSRETURN_EMPTY;
-
-    for (i = 0; i <= av_top_index(PL_fork_hooks); i++) {
-        SV ** const entry = av_fetch(PL_fork_hooks, i, FALSE);
-
-        if (entry && SvROK(*entry) && SvRV(*entry) == SvRV(inner)) {
-            SV ** const svp = AvARRAY(PL_fork_hooks);
-            SV * const gone = svp[i];
-
-            Move(svp + i + 1, svp + i, AvFILLp(PL_fork_hooks) - i, SV *);
-            svp[AvFILLp(PL_fork_hooks)] = NULL;
-            AvFILLp(PL_fork_hooks)--;
-            SvREFCNT_dec(gone);
-            break;
-        }
-    }
+    if (SvROK(inner) && SvTYPE(SvRV(inner)) == SVt_PVAV)
+        av_clear(MUTABLE_AV(SvRV(inner)));
     XSRETURN_EMPTY;
 }
 
@@ -511,6 +600,8 @@ XS(XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED)
 void
 Perl_boot_core_fork(pTHX)
 {
+    PERL_ARGS_ASSERT_BOOT_CORE_FORK;
+
     static const char file[] = __FILE__;
 
     newXS_flags("XPerl::Fork::at_fork", XS_XPerl_Fork_at_fork, file, NULL, 0);
