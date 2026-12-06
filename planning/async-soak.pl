@@ -402,7 +402,9 @@ async sub sampler ($started) {
             ops => \%delta,
             errors => {%errors},
         });
-        fail('stall', "no progress in: @stalled") if @stalled;
+        # A sample taken while the workloads wind down says nothing about
+        # stalls: some have already stopped.
+        fail('stall', "no progress in: @stalled") if @stalled && !$stop;
     }
 }
 
