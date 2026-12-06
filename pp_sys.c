@@ -4535,15 +4535,20 @@ PP_wrapped(pp_closedir, 1, 0)
 =for apidoc_section $concurrency
 =for apidoc fork_prepare_hooks
 
-Starts a Perl fork attempt: takes a snapshot of the fork hooks, then runs
-the C<prepare> hooks in reverse registration order. It returns the
-snapshot, which the caller passes to L</fork_parent_hooks> and
-L</fork_child_hooks> for the same attempt. The snapshot is mortal.
+Starts a Perl fork attempt: takes a snapshot of the fork hook
+registrations, then runs their C<prepare> hooks in reverse registration
+order. It returns the snapshot, which the caller passes to
+L</fork_parent_hooks> and L</fork_child_hooks> for the same attempt. The
+snapshot is mortal and holds the hooks, so registrations added or removed
+during the attempt take part from the next one.
+
+It refuses, with C<ERROR_FORK_NESTED_IN_HOOK>, to start an attempt while
+fork hooks are running.
 
 If a C<prepare> hook dies, the attempt is abandoned at once. The
-C<parent> hooks of the registrations that had finished preparing run, as
-for a failed fork, and then the hook's exception propagates. The caller
-must not fork.
+C<parent> hooks of the registrations that had finished preparing run with
+C<undef>, in the inverse of the order they prepared in, and then the
+hook's exception propagates. The caller must not fork.
 
 =for apidoc fork_parent_hooks
 
@@ -4555,7 +4560,9 @@ caller's own setup failed, and each hook receives C<undef>.
 
 A hook that dies does not stop the others, and does not make the fork
 fail. Each failure is reported as a warning in the C<misc> category once
-every hook has run. After a successful fork, the failures are also
+every hook has run. The warnings are delivered inside an C<eval>, so a
+C<__WARN__> handler that dies, or a fatal warning, cannot hide the child;
+what it throws is added to the returned exception. After a successful fork, the failures are also
 returned together as one exception, each wrapped in
 C<ERROR_FORK_PARENT_HOOK_FAILED> with the child's PID as its C<pid>
 parameter; otherwise, or when every hook succeeded, it returns NULL. The
@@ -4570,8 +4577,8 @@ see its parent's snapshot, and then the current hooks run.
 If a hook dies, the child reports the exception, wrapped in
 C<ERROR_FORK_CHILD_HOOK_FAILED>, and ends with C<_exit> through
 L</die_and_exit>, with the exit code C<PERL_FORK_EXIT_CHILD_HOOK_FAILED>.
-If a hook calls C<exit>, the child ends with C<_exit> and the status it
-asked for. Neither runs C<END> blocks or destructors, which belong to the
+If a hook calls C<exit>, the child ends at once through L</exit_now>
+with the status it asked for, before anything is unwound. Neither runs C<END> blocks or destructors, which belong to the
 parent, and this function does not return in either case.
 
 These functions are defined in F<xperl_fork.inc>.
@@ -4645,34 +4652,19 @@ PP_wrapped(pp_fork, 0, 0)
 #elif (defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)) || defined(__amigaos4__)
     dSP; dTARGET;
     Pid_t childpid;
-    AV *hooks;
 
-    /* On Windows the fork is emulated by cloning the interpreter into a
-     * new thread, and perl_clone() runs CLONE. The prepare hooks run here
-     * before the clone and the parent hooks in the parent after it. The
-     * child starts at the next op rather than returning here, so
-     * win32_start_child() in win32/perlhost.h runs its child hooks. The
-     * call in the child branch below serves fork emulations that do
-     * return here. */
-    PUTBACK;
-    hooks = fork_prepare_hooks();
-    SPAGAIN;
-
+    /* Fork hooks do not run for the Windows fork emulation yet. Its child
+     * starts at the next op in a cloned interpreter rather than returning
+     * here, and it has no way yet to end the pseudo-process alone when a
+     * child hook fails. */
     EXTEND(SP, 1);
     PERL_FLUSHALL_FOR_CHILD;
     childpid = PerlProc_fork();
-    if (childpid == -1) {
-        PUTBACK;
-        (void)fork_parent_hooks(hooks, childpid, FALSE);
-        SPAGAIN;
+    if (childpid == -1)
         RETPUSHUNDEF;
-    }
     else if (childpid) {
-        /* we are in the parent; a Windows pseudo-process has a negative PID */
+        /* we are in the parent */
         PERL_SRAND_OVERRIDE_NEXT_PARENT();
-        PUTBACK;
-        (void)fork_parent_hooks(hooks, childpid, TRUE);
-        SPAGAIN;
     }
     else {
         /* This is part of the logic supporting the env var
@@ -4682,9 +4674,6 @@ PP_wrapped(pp_fork, 0, 0)
          * deterministic but different srand seed.
          */
         PERL_SRAND_OVERRIDE_NEXT_CHILD();
-        PUTBACK;
-        fork_child_hooks(hooks);
-        SPAGAIN;
     }
     PUSHi(childpid);
     RETURN;

@@ -48,7 +48,7 @@ There are three kinds of hook:
 Runs in the parent before the fork. A C<prepare> hook that dies abandons
 the fork: no child is created, and the hook's exception propagates from
 C<fork> once the fork has been unwound, as described under
-L</Abandoned forks>.
+L</Registrations and abandoned forks>.
 
 =item parent
 
@@ -56,8 +56,10 @@ Runs in the parent after the fork, with the child's PID as its argument.
 A C<parent> hook that dies does not stop the other C<parent> hooks, and
 does not make the fork fail: C<fork> still returns the child's PID, so
 code that retries a failed fork never mistakes a live child for a failed
-one. Each failure is reported as a warning in the C<misc> category, which
-is on by default, once all the C<parent> hooks have run:
+one. Each failure is reported as a warning in the C<misc> category,
+which is on by default, once all the C<parent> hooks have run. The
+warnings are delivered inside an C<eval>, so a C<__WARN__> handler that
+dies, or a fatal warning, cannot take the PID away either:
 
     Fork parent hook My::Pool::FORK_PARENT failed after fork created
     child process 4242: ...
@@ -66,12 +68,13 @@ is on by default, once all the C<parent> hooks have run:
 
 Runs in the child after the fork, before C<fork> returns there. If a
 C<child> hook dies, the child reports the exception, wrapped in an
-C<ERROR_FORK_CHILD_HOOK_FAILED> diagnostic that names the hook, and exits
-at once with status C<XPerl::Fork::EXIT_CHILD_HOOK_FAILED>. C<fork> never
-returns in that child, and its C<END> blocks and object destructors do
-not run, because they belong to the parent. If a C<child> hook calls
-C<exit>, the child also ends at once with the status it asked for, again
-without C<END> blocks or destructors.
+C<ERROR_FORK_CHILD_HOOK_FAILED> diagnostic that names the hook, and
+exits at once with status C<XPerl::Fork::EXIT_CHILD_HOOK_FAILED>.
+C<fork> never returns in that child, and its C<END> blocks and object
+destructors do not run, because they belong to the parent. If a C<child>
+hook calls C<exit>, the child ends at once with the status it asked for,
+before anything is unwound, so not even the destructors of the scopes
+around the C<fork> run.
 
 =back
 
@@ -83,22 +86,36 @@ dying.
 Hooks run with C<$@> localized, and C<$!> is preserved around every
 hook.
 
-=head2 Abandoned forks
+=head2 Registrations and abandoned forks
 
-Each fork takes one snapshot of the hooks before the first C<prepare>
-hook runs, and uses it for all three kinds, so a hook registered or
-deregistered by another hook takes part from the next fork.
+Hooks belong to registrations. A package that defines any of
+C<FORK_PREPARE>, C<FORK_PARENT> and C<FORK_CHILD> is one registration,
+and each C<at_fork> call is another. Each fork takes one snapshot of the
+registrations before the first C<prepare> hook runs, and uses it
+throughout, so a registration added or removed by a hook takes part from
+the next fork.
 
 A fork is abandoned when a C<prepare> hook dies, when the fork itself
 fails, or when the setup around it fails, such as creating the pipe for
 a piped open. The C<parent> hooks then run with C<undef> as their
-argument, so they can undo what the C<prepare> hooks did, as with
-C<pthread_atfork> in the GNU C library. Only registrations that finished
-preparing take part: a package or C<at_fork> registration whose
-C<prepare> hook died, or had not run yet, is left out. A registration
-without a C<prepare> hook counts as prepared. A C<parent> hook that dies
-while a fork is abandoned is reported as a warning, and the fork's own
-error still propagates.
+argument, so that they can undo what the C<prepare> hooks did, as with
+C<pthread_atfork> in the GNU C library. Only the registrations that
+finished preparing take part, in the inverse of the order they prepared
+in. A registration whose C<prepare> hook died owns whatever that hook
+did before it died; one whose C<prepare> hook had not run yet is left
+out. A registration without a C<prepare> hook counts as prepared. A
+C<parent> hook that dies while a fork is abandoned does not stop the
+others. It is reported as a warning, and the fork's own error still
+propagates.
+
+When a piped open with no command must retry a fork that failed for want
+of resources, each attempt is unwound before Perl sleeps, and the next
+attempt prepares afresh.
+
+A fork, or a piped open with no command, started from inside a
+C<prepare>, C<parent> or C<child> hook fails with
+C<ERROR_FORK_NESTED_IN_HOOK>: the hooks of the outer fork may hold locks
+the inner one would need.
 
 =head2 Package subs
 
@@ -116,10 +133,10 @@ with other means may be missed.
 
 =head2 Order
 
-Package subs count as registered before every C<at_fork> registration,
-in the order their packages first created a glob of that name. That is
-normally when the module defining the sub was compiled, but any earlier
-mention of the name, even a lookup, creates the glob. C<at_fork>
+Package registrations come before every C<at_fork> registration, in the
+order the packages first created a glob of any of the hook names. That
+is normally when the module defining the subs was compiled, but any
+earlier mention of the name, even a lookup, creates the glob. C<at_fork>
 registrations follow in the order they were made.
 
 C<prepare> hooks run in reverse registration order; C<parent> and
@@ -155,13 +172,10 @@ C<EISNAM> on Linux, which no current system call returns.
 A new thread gets a copy of the C<at_fork> registrations, and a guard
 copied into the thread deregisters the thread's copy.
 
-On Windows, C<fork> is emulated by cloning the interpreter into a new
-thread, which runs C<CLONE>. The C<prepare> hooks run before the clone,
-the C<parent> hooks in the parent after it, and the C<child> hooks in the
-new pseudo-process before it continues. The child takes its own snapshot
-of the hooks, from its copy of the interpreter. A child that must end does so
-with C<exit> rather than C<_exit>, which would end the whole process.
-This path is untested.
+Fork hooks do not run for the Windows fork emulation yet. There C<fork>
+clones the interpreter into a new thread, which runs C<CLONE> and starts
+at the next statement rather than returning from C<fork>, and a
+pseudo-process cannot yet end itself alone when a C<child> hook fails.
 
 =head1 SEE ALSO
 

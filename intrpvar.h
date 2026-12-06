@@ -1184,6 +1184,11 @@ PERLVARI(I, sub_index, AV *, NULL)
  * xperl_fork.inc. */
 PERLVARI(I, fork_hooks, AV *, NULL)
 
+/* While fork hooks are being dispatched, one more than the kind being run
+ * (see xperl_fork.inc); otherwise 0. A hooked fork is refused while it is
+ * set. */
+PERLVARI(I, fork_hook_phase, I32, 0)
+
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
 
