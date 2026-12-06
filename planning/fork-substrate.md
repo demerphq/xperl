@@ -453,6 +453,26 @@ could report a failed child setup; async needs a wake source (a pidfd,
 or a bounded timer). See the supervision sketches in the Sol, Astra and
 Fable reviews.
 
+## Open questions
+
+- A pseudo-process ended by `exit_now` on Windows releases its private
+  memory pool but leaks shared- and parse-pool allocations, such as ops
+  compiled in the pseudo-process, and whatever extensions hold outside
+  Perl memory.
+- An ithread started inside a Windows pseudo-process that calls
+  `exit_now` still calls `_exit`, which ends the real process and with
+  it the parent and every other pseudo-process.
+- `at_fork` called in void context: register permanently, or require an
+  explicit `permanent => 1`.
+- Whether `status` should keep dying on a lost status, or whether
+  `state` and `success` accessors and an `on_lost` callback are enough.
+- A distinct exit code for a failed `fork_sub` body.
+- Process groups for workers with descendants, parent-death notification
+  (`PR_SET_PDEATHSIG` or a watched pipe), and `$child->pidfd`.
+- Async: awaiting a child sweeps only awaited children, the scheduler
+  drops the parent's tasks in a forked child, and `XPerl-Async-IO-UV`
+  moves from its own `pthread_atfork` to `FORK_CHILD`.
+
 ## Evidence from the experiments
 
 The prototype `ForkTrack.pm` overrode `CORE::GLOBAL::fork`, `wait` and
