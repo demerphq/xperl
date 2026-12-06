@@ -2357,6 +2357,16 @@ Perl_die(pTHX_ const char *pat, ...)
         __attribute__format__null_ok__(__printf__,pTHX_1,pTHX_2);
 #define PERL_ARGS_ASSERT_DIE
 
+PERL_CALLCONV_NO_RET void
+Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__noreturn__;
+#define PERL_ARGS_ASSERT_DIE_AND_EXIT           \
+    STMT_START { Perl_assert_aTHX; assert(exception);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV_NON_VOID_NO_RET(OP *) OP *
 Perl_die_sv(pTHX_ SV *baseex)
         Perl_attribute_nonnull_aTHX
