@@ -35,7 +35,8 @@ WriteMakefile(
     MAN3PODS => {},
     depend => {
         'Makefile' => 'worker_probe.c',
-        'Worker$(OBJ_EXT)' => 'worker_native.h record_layer.h file_layer.h',
+        'Worker$(OBJ_EXT)' => 'worker_native.h record_layer.h file_layer.h'
+            . ' ../XPerl-Async-IO-UV/xperl_uv_pool.h',
     },
     clean => {FILES => "worker_probe.log $executable"},
 );

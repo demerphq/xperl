@@ -76,6 +76,7 @@ typedef enum {
 typedef struct {
     void *owner;
     bool closed;
+    bool prefer_thread;
     UV file_sequence;
     GV *gvs[WORKER_GV_COUNT];
     SV *keys[WORKER_KEY_COUNT];
@@ -351,7 +352,8 @@ worker_prepare(pTHX_ struct xw_pool *pool, int operation, IV offset,
     job->reserved = reserved;
     if (length || operation == XW_READ || operation == XW_WRITE || operation == XW_READ_FILE
         || operation == XW_WRITE_FILE || operation == XW_READ_PATH
-        || operation == XW_WRITE_PATH || operation == XW_TEST_WAIT) {
+        || operation == XW_WRITE_PATH || operation == XW_TEST_WAIT
+        || operation == XW_TEST_HOLD) {
         job->bytes = (char *)malloc(length ? (size_t)length : 1);
         if (!job->bytes) goto no_memory;
         if (bytes && length) Copy(bytes, job->bytes, length, char);
@@ -368,6 +370,21 @@ no_memory:
     xw_job_free(job);
     SETERRNO(ENOMEM, 0);
     return NULL;
+}
+
+/* Disk work runs on libuv's pool when the UV extension has published it
+ * in this interpreter. Otherwise the service starts its own thread. */
+static const struct xperl_uv_pool *
+worker_uv_pool(pTHX)
+{
+    dMY_CXT;
+    SV **slot;
+    const struct xperl_uv_pool *uv;
+    if (MY_CXT.prefer_thread) return NULL;
+    slot = hv_fetchs(PL_modglobal, XPERL_UV_POOL_KEY, 0);
+    if (!slot || !SvIOK(*slot)) return NULL;
+    uv = INT2PTR(const struct xperl_uv_pool *, SvIVX(*slot));
+    return uv && uv->version == XPERL_UV_POOL_VERSION ? uv : NULL;
 }
 
 static struct xw_pool *
@@ -391,8 +408,12 @@ worker_pool(pTHX_ bool create, int service)
         SETERRNO(ENOTSUP, 0);
         return NULL;
     }
-    if (!MY_CXT.pools[service])
-        MY_CXT.pools[service] = xw_create(&error, (uint64_t)UV_MAX);
+    if (!MY_CXT.pools[service]) {
+        const struct xperl_uv_pool *uv = service == 0 ? worker_uv_pool(aTHX) : NULL;
+        MY_CXT.pools[service] = uv
+            ? xw_create_uv(&error, (uint64_t)UV_MAX, uv)
+            : xw_create(&error, (uint64_t)UV_MAX);
+    }
     if (!MY_CXT.pools[service]) {
         SETERRNO(error, 0);
         return NULL;
@@ -2069,6 +2090,7 @@ BOOT:
     /* Without MULTIPLICITY this context is static. A later interpreter in
      * the same embedding process must reopen it after the previous shutdown. */
     MY_CXT.closed = FALSE;
+    MY_CXT.prefer_thread = FALSE;
 #ifdef MULTIPLICITY
     MY_CXT.owner = (void *)aTHX;
 #endif
@@ -2083,6 +2105,7 @@ CLONE(...)
         MY_CXT_CLONE;
         MY_CXT.owner = (void *)aTHX;
         MY_CXT.pools[0] = MY_CXT.pools[1] = NULL;
+        MY_CXT.prefer_thread = FALSE;
         Zero(MY_CXT.gvs, WORKER_GV_COUNT, GV *);
         Zero(MY_CXT.keys, WORKER_KEY_COUNT, SV *);
         Zero(MY_CXT.stashes, WORKER_STASH_COUNT, HV *);
@@ -2145,11 +2168,12 @@ _submit_fd(operation, descriptor, offset, length, payload = &PL_sv_undef, timeou
     struct xw_pool *pool = worker_pool(aTHX_ TRUE, service);
     if (!pool) XSRETURN_UNDEF;
     if (operation != XW_READ && operation != XW_WRITE && operation != XW_SYNC
-        && operation != XW_FSTAT && operation != XW_TEST_WAIT) {
+        && operation != XW_FSTAT && operation != XW_TEST_WAIT
+        && operation != XW_TEST_HOLD) {
         SETERRNO(EINVAL, 0);
         XSRETURN_UNDEF;
     }
-    if (operation == XW_TEST_WAIT && length != 1) {
+    if ((operation == XW_TEST_WAIT || operation == XW_TEST_HOLD) && length != 1) {
         SETERRNO(EINVAL, 0);
         XSRETURN_UNDEF;
     }
@@ -2665,6 +2689,17 @@ _cancel(id, service = 0)
     PERL_UNUSED_ARG(service);
 #endif
 
+bool
+_prefer_thread(bool prefer)
+  CODE:
+    dMY_CXT;
+    /* A test hook: services created later in this interpreter use their
+     * own thread even when libuv's pool is available. */
+    RETVAL = worker_owned(aTHX) && !MY_CXT.pools[0] && !MY_CXT.pools[1];
+    if (RETVAL) MY_CXT.prefer_thread = prefer;
+  OUTPUT:
+    RETVAL
+
 SV *
 _debug_state(service = 0)
     int service
@@ -2672,9 +2707,11 @@ _debug_state(service = 0)
 #ifdef XPERL_WORKER_SUPPORTED
     struct xw_pool *pool = worker_pool(aTHX_ FALSE, service);
     if (!pool) XSRETURN_UNDEF;
-    UV queued, outstanding, retained, active;
+    UV queued, outstanding, retained, active, running, holding;
     pthread_mutex_lock(&pool->mutex);
     queued = (UV)pool->queued;
+    running = pool->uv ? (UV)pool->running_count : pool->active ? 1 : 0;
+    holding = (UV)pool->holding;
     outstanding = (UV)pool->outstanding;
     retained = (UV)pool->retained_bytes;
     active = pool->active ? (UV)pool->active->id : 0;
@@ -2684,6 +2721,10 @@ _debug_state(service = 0)
     hv_stores(state, "outstanding", newSVuv(outstanding));
     hv_stores(state, "bytes", newSVuv(retained));
     hv_stores(state, "active", newSVuv(active));
+    hv_stores(state, "running", newSVuv(running));
+    hv_stores(state, "holding", newSVuv(holding));
+    hv_stores(state, "limit", newSVuv(pool->uv ? (UV)pool->running_limit : 1));
+    hv_stores(state, "mode", newSVpv(pool->uv ? "libuv" : "thread", 0));
     RETVAL = newRV_noinc(MUTABLE_SV(state));
 #else
     PERL_UNUSED_ARG(service);

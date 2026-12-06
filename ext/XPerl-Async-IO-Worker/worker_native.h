@@ -1,7 +1,9 @@
 /* This file is included before Perl's headers. Workers own C allocations
  * and descriptors only. They never call Perl, including its allocators.
  * A service belongs to one interpreter and survives that interpreter long
- * enough to dispose of an outstanding syscall's results without joining it. */
+ * enough to dispose of an outstanding syscall's results without joining it.
+ * Jobs run on the service's own thread, or on libuv's shared pool when the
+ * UV extension has published it. */
 #if defined(XPERL_HAVE_NATIVE_WORKER) && !defined(DL_UNLOAD_ALL_AT_EXIT)
 #define XPERL_WORKER_SUPPORTED 1
 #include <pthread.h>
@@ -18,6 +20,7 @@
 #include <math.h>
 #include <dirent.h>
 #include <limits.h>
+#include "../XPerl-Async-IO-UV/xperl_uv_pool.h"
 #ifdef XPERL_HAVE_NATIVE_RESOLVER
 #include <sys/socket.h>
 #include <netdb.h>
@@ -51,6 +54,7 @@ struct xw_address {
 #define XW_FILE_APPEND 17
 #define XW_FILE_END 18
 #define XW_FILE_CLOSE 19
+#define XW_TEST_HOLD 20
 #define XW_OFF_MAX ((off_t)(((uintmax_t)1 << (sizeof(off_t) * CHAR_BIT - 1)) - 1))
 
 struct xw_pool;
@@ -67,6 +71,7 @@ struct xw_job {
     struct stat info;
     double deadline;
     struct xw_pool *opened_file;
+    struct xw_pool *pool;
 #ifdef XPERL_HAVE_NATIVE_RESOLVER
     int family, socktype, protocol, resolver_flags, resolver_error;
     char *service;
@@ -87,6 +92,15 @@ struct xw_pool {
     pid_t owner;
     int file_fd;
     struct stat file_info;
+    /* Set when jobs run on libuv's shared pool instead of this pool's
+     * own thread. Started jobs are linked through running. */
+    const struct xperl_uv_pool *uv;
+    void *uv_loop;
+    struct xw_job *running;
+    unsigned int running_count, running_limit;
+    int barrier;
+    /* Test holds that have started their blocking read. */
+    unsigned int holding;
 };
 
 static void xw_stop(struct xw_pool *pool);
@@ -380,10 +394,27 @@ xw_execute(struct xw_job *job, struct xw_pool *pool)
         break;
     }
     case XW_TEST_WAIT:
-        /* A private test barrier makes cancellation during a physical
-         * syscall reproducible without depending on filesystem latency. */
+    case XW_TEST_HOLD:
+        /* Private test barriers make cancellation during a physical
+         * syscall reproducible without depending on filesystem latency.
+         * On libuv's pool a running XW_TEST_WAIT also holds back the
+         * rest of its queue, as a single worker thread would. */
+        if (job->operation == XW_TEST_HOLD) {
+            /* Tests use this count to know the job got past the stop
+             * check and is about to block, not merely queued. */
+            pthread_mutex_lock(&pool->mutex);
+            ++pool->holding;
+            pthread_mutex_unlock(&pool->mutex);
+        }
         do { job->result = read(job->fd, job->bytes, 1); }
         while (job->result < 0 && errno == EINTR);
+        if (job->operation == XW_TEST_HOLD) {
+            saved = errno;
+            pthread_mutex_lock(&pool->mutex);
+            --pool->holding;
+            pthread_mutex_unlock(&pool->mutex);
+            errno = saved;
+        }
         break;
 #ifdef XPERL_HAVE_NATIVE_RESOLVER
     case XW_RESOLVE: {
@@ -444,6 +475,69 @@ done:
     job->error = saved;
 }
 
+/* A job that will not execute still owns descriptors that must close. */
+static void
+xw_skip(struct xw_job *job, int error)
+{
+    job->result = -1;
+    job->error = error;
+    if (job->operation == XW_OPEN && job->directory >= 0) {
+        close(job->directory);
+        job->directory = -1;
+    }
+    if (job->fd >= 0) {
+        close(job->fd);
+        job->fd = -1;
+    }
+}
+
+/* Queues a finished job for collection. The caller holds the mutex. The
+ * pipe becomes readable when the first result is waiting. */
+static void
+xw_publish(struct xw_pool *pool, struct xw_job *job)
+{
+    job->next = NULL;
+    if (pool->done_tail)
+        pool->done_tail->next = job;
+    else {
+        char notification = 1;
+        ssize_t written;
+        pool->done = job;
+        do { written = write(pool->notify[1], &notification, 1); }
+        while (written < 0 && errno == EINTR);
+    }
+    pool->done_tail = job;
+    pthread_cond_broadcast(&pool->condition);
+}
+
+/* Frees a pool nobody else can reach: its thread has stopped, or its last
+ * job on libuv's pool has finished after the interpreter left. */
+static void
+xw_dispose(struct xw_pool *pool)
+{
+    while (pool->head) {
+        struct xw_job *job = pool->head;
+        pool->head = job->next;
+        xw_job_free(job);
+    }
+    while (pool->done) {
+        struct xw_job *job = pool->done;
+        pool->done = job->next;
+        xw_job_free(job);
+    }
+    close(pool->notify[1]);
+    close(pool->notify[0]);
+    if (pool->file_fd >= 0) {
+        struct stat info;
+        if (fstat(pool->file_fd, &info) == 0
+            && info.st_dev == pool->file_info.st_dev && info.st_ino == pool->file_info.st_ino)
+            close(pool->file_fd);
+    }
+    pthread_cond_destroy(&pool->condition);
+    pthread_mutex_destroy(&pool->mutex);
+    free(pool);
+}
+
 static void *
 xw_run(void *argument)
 {
@@ -470,18 +564,8 @@ xw_run(void *argument)
 
         if (!cancelled)
             xw_execute(job, pool);
-        else {
-            job->result = -1;
-            job->error = ECANCELED;
-            if (job->operation == XW_OPEN && job->directory >= 0) {
-                close(job->directory);
-                job->directory = -1;
-            }
-            if (job->fd >= 0) {
-                close(job->fd);
-                job->fd = -1;
-            }
-        }
+        else
+            xw_skip(job, ECANCELED);
 
         pthread_mutex_lock(&pool->mutex);
         pool->active = NULL;
@@ -490,52 +574,61 @@ xw_run(void *argument)
             xw_job_free(job);
             break;
         }
-        if (pool->done_tail)
-            pool->done_tail->next = job;
-        else {
-            char notification = 1;
-            ssize_t written;
-            pool->done = job;
-            do { written = write(pool->notify[1], &notification, 1); }
-            while (written < 0 && errno == EINTR);
-        }
-        pool->done_tail = job;
-        pthread_cond_broadcast(&pool->condition);
+        xw_publish(pool, job);
         pthread_mutex_unlock(&pool->mutex);
     }
     /* Shutdown never waits in Perl for a filesystem syscall. The last
      * worker disposes of queued work, undelivered results and its own pipe. */
-    while (pool->head) {
-        struct xw_job *job = pool->head;
-        pool->head = job->next;
-        xw_job_free(job);
-    }
-    while (pool->done) {
-        struct xw_job *job = pool->done;
-        pool->done = job->next;
-        xw_job_free(job);
-    }
-    close(pool->notify[1]);
-    close(pool->notify[0]);
-    if (pool->file_fd >= 0) {
-        struct stat info;
-        if (fstat(pool->file_fd, &info) == 0
-            && info.st_dev == pool->file_info.st_dev && info.st_ino == pool->file_info.st_ino)
-            close(pool->file_fd);
-    }
-    pthread_cond_destroy(&pool->condition);
-    pthread_mutex_destroy(&pool->mutex);
-    free(pool);
+    xw_dispose(pool);
     return NULL;
 }
 
+/* Runs one job on a libuv pool thread. A job started after its interpreter
+ * stopped the pool does nothing, and the last job to finish then frees the
+ * pool, so shutdown never waits for a syscall. */
+static void
+xw_pool_work(void *argument)
+{
+    struct xw_job *job = (struct xw_job *)argument;
+    struct xw_pool *pool = job->pool;
+    struct xw_job **link;
+    int skip, last;
+
+    pthread_mutex_lock(&pool->mutex);
+    skip = job->cancelled ? ECANCELED : pool->stopping ? ECHILD : 0;
+    pthread_mutex_unlock(&pool->mutex);
+
+    if (skip)
+        xw_skip(job, skip);
+    else
+        xw_execute(job, pool);
+
+    pthread_mutex_lock(&pool->mutex);
+    for (link = &pool->running; *link != job; link = &(*link)->next)
+        ;
+    *link = job->next;
+    --pool->running_count;
+    if (pool->active == job)
+        pool->active = NULL;
+    if (job->operation == XW_TEST_WAIT)
+        pool->barrier = 0;
+    if (pool->stopping) {
+        last = !pool->running_count;
+        pthread_mutex_unlock(&pool->mutex);
+        xw_job_free(job);
+        if (last)
+            xw_dispose(pool);
+        return;
+    }
+    xw_publish(pool, job);
+    pthread_mutex_unlock(&pool->mutex);
+}
+
 static struct xw_pool *
-xw_create_owned(int *error, uint64_t maximum_id, int file_fd, const struct stat *info)
+xw_new(int *error, uint64_t maximum_id, int file_fd, const struct stat *info)
 {
     struct xw_pool *pool = (struct xw_pool *)calloc(1, sizeof(*pool));
     int result;
-    sigset_t all_signals, previous_mask;
-    pthread_attr_t attributes;
     if (!pool) { *error = ENOMEM; return NULL; }
     pool->notify[0] = pool->notify[1] = -1;
     pool->owner = getpid();
@@ -549,19 +642,44 @@ xw_create_owned(int *error, uint64_t maximum_id, int file_fd, const struct stat 
         pthread_mutex_destroy(&pool->mutex);
         free(pool); *error = result; return NULL;
     }
-    if (pipe(pool->notify) < 0)
-        goto failed;
-    if (fcntl(pool->notify[0], F_SETFL, O_NONBLOCK) < 0
+    if (pipe(pool->notify) < 0
+        || fcntl(pool->notify[0], F_SETFL, O_NONBLOCK) < 0
         || fcntl(pool->notify[1], F_SETFL, O_NONBLOCK) < 0
         || fcntl(pool->notify[0], F_SETFD, FD_CLOEXEC) < 0
-        || fcntl(pool->notify[1], F_SETFD, FD_CLOEXEC) < 0)
-        goto failed;
+        || fcntl(pool->notify[1], F_SETFD, FD_CLOEXEC) < 0) {
+        *error = errno;
+        if (pool->notify[0] >= 0) close(pool->notify[0]);
+        if (pool->notify[1] >= 0) close(pool->notify[1]);
+        pthread_cond_destroy(&pool->condition);
+        pthread_mutex_destroy(&pool->mutex);
+        free(pool);
+        return NULL;
+    }
+    return pool;
+}
+
+/* Frees a pool that never started work. A file pool's descriptor still
+ * belongs to its caller. */
+static void
+xw_discard(struct xw_pool *pool)
+{
+    pool->file_fd = -1;
+    xw_dispose(pool);
+}
+
+static struct xw_pool *
+xw_create_owned(int *error, uint64_t maximum_id, int file_fd, const struct stat *info)
+{
+    struct xw_pool *pool = xw_new(error, maximum_id, file_fd, info);
+    int result;
+    sigset_t all_signals, previous_mask;
+    pthread_attr_t attributes;
+    if (!pool) return NULL;
     result = pthread_attr_init(&attributes);
-    if (result) { errno = result; goto failed; }
+    if (result) goto failed;
     result = pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
     if (result) {
         pthread_attr_destroy(&attributes);
-        errno = result;
         goto failed;
     }
     /* Inherit blocked signals before the new thread can execute a Perl
@@ -571,21 +689,16 @@ xw_create_owned(int *error, uint64_t maximum_id, int file_fd, const struct stat 
     result = pthread_sigmask(SIG_BLOCK, &all_signals, &previous_mask);
     if (result) {
         pthread_attr_destroy(&attributes);
-        errno = result;
         goto failed;
     }
     result = pthread_create(&pool->thread, &attributes, xw_run, pool);
     pthread_sigmask(SIG_SETMASK, &previous_mask, NULL);
     pthread_attr_destroy(&attributes);
-    if (result) { errno = result; goto failed; }
+    if (result) goto failed;
     return pool;
 failed:
-    *error = errno;
-    if (pool->notify[0] >= 0) close(pool->notify[0]);
-    if (pool->notify[1] >= 0) close(pool->notify[1]);
-    pthread_cond_destroy(&pool->condition);
-    pthread_mutex_destroy(&pool->mutex);
-    free(pool);
+    *error = result;
+    xw_discard(pool);
     return NULL;
 }
 
@@ -593,6 +706,27 @@ static struct xw_pool *
 xw_create(int *error, uint64_t maximum_id)
 {
     return xw_create_owned(error, maximum_id, -1, NULL);
+}
+
+/* A service whose jobs run on libuv's process-wide pool. All interpreters
+ * share that pool, so each may run at most half its threads at once and
+ * keeps the rest of its work in its own queue. A started job holds its
+ * thread until it returns, cancelled or not, and counts until then. */
+static struct xw_pool *
+xw_create_uv(int *error, uint64_t maximum_id, const struct xperl_uv_pool *uv)
+{
+    struct xw_pool *pool = xw_new(error, maximum_id, -1, NULL);
+    if (!pool) return NULL;
+    pool->uv_loop = uv->loop_new(error);
+    if (!pool->uv_loop) {
+        xw_discard(pool);
+        return NULL;
+    }
+    pool->uv = uv;
+    pool->running_limit = uv->threads() / 2;
+    if (!pool->running_limit)
+        pool->running_limit = 1;
+    return pool;
 }
 
 static struct xw_pool *
@@ -633,12 +767,71 @@ xw_release(struct xw_pool *pool, size_t bytes)
     pthread_mutex_unlock(&pool->mutex);
 }
 
+/* Starts queued jobs on libuv's pool while this interpreter is below its
+ * share. Only the owning interpreter calls this, since it owns the loop.
+ * A cancelled job at the head finishes without taking a pool thread. */
+static void
+xw_fill(struct xw_pool *pool)
+{
+    for (;;) {
+        struct xw_job *job;
+        struct xw_job **link;
+        int error;
+
+        pthread_mutex_lock(&pool->mutex);
+        job = pool->head;
+        if (!job || pool->stopping
+            || (!job->cancelled
+                && (pool->barrier || pool->running_count >= pool->running_limit))) {
+            pthread_mutex_unlock(&pool->mutex);
+            return;
+        }
+        pool->head = job->next;
+        if (!pool->head)
+            pool->tail = NULL;
+        --pool->queued;
+        if (job->cancelled) {
+            xw_skip(job, ECANCELED);
+            xw_publish(pool, job);
+            pthread_mutex_unlock(&pool->mutex);
+            continue;
+        }
+        job->next = pool->running;
+        pool->running = job;
+        ++pool->running_count;
+        pool->active = job;
+        if (job->operation == XW_TEST_WAIT)
+            pool->barrier = 1;
+        pthread_mutex_unlock(&pool->mutex);
+
+        error = pool->uv->submit(pool->uv_loop, xw_pool_work, job);
+        if (!error)
+            continue;
+
+        /* No pool thread has the job, so it fails here. */
+        pthread_mutex_lock(&pool->mutex);
+        for (link = &pool->running; *link != job; link = &(*link)->next)
+            ;
+        *link = job->next;
+        --pool->running_count;
+        if (pool->active == job)
+            pool->active = NULL;
+        if (job->operation == XW_TEST_WAIT)
+            pool->barrier = 0;
+        xw_skip(job, error);
+        xw_publish(pool, job);
+        pthread_mutex_unlock(&pool->mutex);
+        return;
+    }
+}
+
 static uint64_t
 xw_submit(struct xw_pool *pool, struct xw_job *job)
 {
     uint64_t id;
     pthread_mutex_lock(&pool->mutex);
     job->id = ++pool->next_id;
+    job->pool = pool;
     id = job->id;
     if (pool->tail) pool->tail->next = job;
     else pool->head = job;
@@ -646,21 +839,29 @@ xw_submit(struct xw_pool *pool, struct xw_job *job)
     ++pool->queued;
     pthread_cond_broadcast(&pool->condition);
     pthread_mutex_unlock(&pool->mutex);
+    if (pool->uv)
+        xw_fill(pool);
     return id;
 }
 
+/* Collection is also when a pool service starts more work, since only the
+ * owning interpreter may submit to libuv. */
 static struct xw_job *
 xw_take(struct xw_pool *pool)
 {
     char buffer[64];
     ssize_t count;
     struct xw_job *jobs;
+    if (pool->uv)
+        pool->uv->collect(pool->uv_loop);
     pthread_mutex_lock(&pool->mutex);
     do { count = read(pool->notify[0], buffer, sizeof(buffer)); }
     while (count > 0 || (count < 0 && errno == EINTR));
     jobs = pool->done;
     pool->done = pool->done_tail = NULL;
     pthread_mutex_unlock(&pool->mutex);
+    if (pool->uv)
+        xw_fill(pool);
     return jobs;
 }
 
@@ -670,6 +871,8 @@ xw_cancel(struct xw_pool *pool, uint64_t id)
     struct xw_job *job;
     pthread_mutex_lock(&pool->mutex);
     if (pool->active && pool->active->id == id) pool->active->cancelled = 1;
+    for (job = pool->running; job; job = job->next)
+        if (job->id == id) job->cancelled = 1;
     for (job = pool->head; job; job = job->next)
         if (job->id == id) job->cancelled = 1;
     for (job = pool->done; job; job = job->next)
@@ -677,13 +880,47 @@ xw_cancel(struct xw_pool *pool, uint64_t id)
     pthread_mutex_unlock(&pool->mutex);
 }
 
+/* Abandons the pool. A pool service frees its queued and undelivered jobs
+ * here. Running jobs free themselves, and the last one frees the pool. Its
+ * loop goes back to the UV extension, which keeps it until that work is
+ * retired. */
 static void
 xw_stop(struct xw_pool *pool)
 {
+    const struct xperl_uv_pool *uv;
+    struct xw_job *queued, *done;
+    void *loop;
+    int last;
     if (!pool || pool->owner != getpid()) return;
     pthread_mutex_lock(&pool->mutex);
     pool->stopping = 1;
     pthread_cond_broadcast(&pool->condition);
+    uv = pool->uv;
+    if (!uv) {
+        pthread_mutex_unlock(&pool->mutex);
+        return;
+    }
+    queued = pool->head;
+    done = pool->done;
+    pool->head = pool->tail = pool->done = pool->done_tail = NULL;
+    pool->queued = 0;
+    loop = pool->uv_loop;
+    pool->uv_loop = NULL;
+    last = !pool->running_count;
     pthread_mutex_unlock(&pool->mutex);
+
+    while (queued) {
+        struct xw_job *job = queued;
+        queued = job->next;
+        xw_job_free(job);
+    }
+    while (done) {
+        struct xw_job *job = done;
+        done = job->next;
+        xw_job_free(job);
+    }
+    uv->release(loop);
+    if (last)
+        xw_dispose(pool);
 }
 #endif
