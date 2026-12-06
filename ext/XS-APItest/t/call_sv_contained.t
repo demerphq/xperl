@@ -44,21 +44,30 @@ for my $jump ('last OUTER', 'next OUTER', 'redo OUTER', 'last', 'goto OUTER') {
 XS::APItest::contained::call(sub { die "inside\n" });
 is $@, "inside\n", 'G_EVAL catches a die';
 
-# exit, with and without the trap.
+# With PERL_CALL_CONTAINED_EXIT_NOW, exit ends the process at once: no
+# scope is unwound, so neither destructors nor END blocks run.
 my $file = "call_sv_contained_$$.pl";
 open my $fh, '>', $file or die "Can't write $file: $!";
 print $fh <<'EOT';
 use XS::APItest;
+package Guard { sub DESTROY { print "DESTROY ran\n" } }
 END { print "END ran\n" }
 $| = 1;
-XS::APItest::contained::call_trap_exit(sub { exit 5 });
-print "returned\n";
+{
+    my $guard = bless {}, 'Guard';
+    XS::APItest::contained::call_exit_now(sub { eval { exit 5 }; print "eval caught exit\n" });
+    print "returned\n";
+}
 EOT
 close $fh;
 my @inc = map { "-I$_" } grep { !ref } @INC;
 my $out = `"$^X" @inc $file 2>&1`;
 is $? >> 8, 5, 'a trapped exit keeps its status';
-is $out, "exited with 5\n", 'the caller sees the exit and END does not run';
+is $out, '', 'nothing runs after a trapped exit';
+
+$out = `"$^X" @inc -MXS::APItest -e "END { print qq{END ran\\n} } XS::APItest::contained::call(sub { exit 3 })" 2>&1`;
+is $? >> 8, 3, 'without the flag exit is a normal exit';
+is $out, "END ran\n", 'and runs END blocks';
 unlink $file;
 
 done_testing;

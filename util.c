@@ -4752,17 +4752,130 @@ run in a frame they cannot leave. A C<die> in a hook is reported rather
 than caught by an outer C<eval>, and loop control cannot leave the hook.
 C<exception> may be an C<XPerl::Exception>, a reference, or a message.
 
-The process then flushes its output handles and calls C<_exit(code)>, so
-C<END> blocks, object destructors and global destruction do not run. This
-is the exit for a forked child that must not continue: its C<END> blocks
-and destructors belong to the parent, and running them in the child would
-delete the parent's temporary files or print a second test summary.
+The process then ends through L</exit_now>, so C<END> blocks, object
+destructors and global destruction do not run. This is the exit for a
+forked child that must not continue: its C<END> blocks and destructors
+belong to the parent, and running them in the child would delete the
+parent's temporary files or print a second test summary.
+
+Every path ends with C<code>. An C<exit> in a hook ends the process at
+once, before it unwinds any scope, and with C<code> rather than its own
+status. The message is rendered before any hook runs. If the hooks fail,
+or replace the message, or its delivery does not finish, the original
+message is written straight to file descriptor 2, so a failing hook
+cannot hide it. C<SIGPIPE> is ignored from the start, so a closed
+C<STDERR> pipe cannot end the process with a signal instead.
 
 With C<PERL_DIE_AND_EXIT_NORMAL> in C<flags> it calls C<my_exit(code)>
 instead, which runs C<END> blocks and global destruction as C<exit> does.
 
+=for apidoc exit_now
+
+Ends the process at once with exit status C<code>. No C<END> block,
+object destructor or other Perl code runs. Output handles are flushed
+only when every layer of the handle is one of the core C layers, such as
+C<:unix>, C<:perlio> and C<:crlf>: a layer such as C<:via> or
+C<:encoding> could run Perl code, and its buffered output is lost.
+C<SIGPIPE> is ignored first, so the flush cannot end the process with a
+signal instead of C<code>. It never returns.
+
 =cut
 */
+
+/* Ignore SIGPIPE: the process is about to end, and a reader that has
+ * gone away must not change its exit status. */
+static void
+S_exit_ignore_sigpipe(void)
+{
+#ifdef SIGPIPE
+    (void)PerlProc_signal(SIGPIPE, SIG_IGN);
+#endif
+}
+
+/* Write a diagnostic straight to file descriptor 2, bypassing PerlIO and
+ * every layer and hook on STDERR. Errors are ignored: there is nowhere
+ * else to report them. */
+static void
+S_exit_write_fd2(const char *text, STRLEN len)
+{
+    while (len) {
+        const SSize_t n = PerlLIO_write(2, text, len);
+
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            return;
+        }
+        text += n;
+        len -= n;
+    }
+}
+
+void
+Perl_exit_now(pTHX_ int code)
+{
+    S_exit_ignore_sigpipe();
+    (void)flush_core_layers();
+
+#if defined(WIN32) && defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)
+    /* A pseudo-process from the fork emulation is a thread, and _exit()
+     * would end every process in the emulation. Ending just the thread
+     * is not done yet, so fall back to a normal exit, which runs END
+     * blocks and global destruction. */
+    if (w32_pseudo_id) {
+        PL_exit_trap = NULL;
+        my_exit((U32)code);
+    }
+#endif
+    PerlProc__exit(code);
+    NORETURN_FUNCTION_END;
+}
+
+/* Called by my_exit_jump() while an exit trap is installed. status is the
+ * status the exit asked for. */
+void
+Perl_exit_trap_fire(pTHX_ int status)
+{
+    const perl_exit_trap * const trap = (const perl_exit_trap *)PL_exit_trap;
+    const int code = trap->code >= 0 ? trap->code : status;
+
+    S_exit_ignore_sigpipe();
+    if (trap->pending)
+        S_exit_write_fd2(trap->pending, trap->pending_len);
+    exit_now(code);
+}
+
+/* Whether the delivery of exception printed the exception itself: its
+ * output finished, and no hook replaced the message. */
+static bool
+S_die_and_exit_reported(pTHX_ SV *exception)
+{
+    HV * const fields = MUTABLE_HV(SvRV(exception));
+    SV ** const complete = hv_fetchs(fields, "_delivery_output_complete",
+                                     FALSE);
+    SV ** const records = hv_fetchs(fields, "_delivery", FALSE);
+    SSize_t i;
+
+    if (!complete || !SvTRUE(*complete))
+        return FALSE;
+    if (!records || !SvROK(*records) || SvTYPE(SvRV(*records)) != SVt_PVAV)
+        return TRUE;
+
+    for (i = 0; i <= av_top_index(MUTABLE_AV(SvRV(*records))); i++) {
+        SV ** const record = av_fetch(MUTABLE_AV(SvRV(*records)), i, FALSE);
+        SV **status;
+
+        if (!record || !SvROK(*record) || SvTYPE(SvRV(*record)) != SVt_PVHV)
+            continue;
+        status = hv_fetchs(MUTABLE_HV(SvRV(*record)), "status", FALSE);
+        if (status && SvPOK(*status) && strEQ(SvPVX(*status), "replaced"))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+/* The longest message die_and_exit() keeps to write to descriptor 2. */
+#define PERL_DIE_AND_EXIT_TEXT_MAX 65536
 
 void
 Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
@@ -4770,9 +4883,16 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
     dSP;
     SV *ex = NULL;
     int ret;
+    /* On the heap, so its contents survive a longjmp: we never return or
+     * free it. */
+    perl_exit_trap * volatile trap;
+    char *text;
     dJMPENV;
 
     PERL_ARGS_ASSERT_DIE_AND_EXIT;
+
+    if (!(flags & PERL_DIE_AND_EXIT_NORMAL))
+        S_exit_ignore_sigpipe();
 
     if (sv_is_xperl_exception(exception))
         ex = exception;
@@ -4782,6 +4902,14 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
     /* Keep the exception through any FREETMPS in the hooks. We do not
      * return, so the reference is never released. */
     SvREFCNT_inc_simple_void_NN(ex);
+
+    /* From here an exit, from a hook or anywhere else, ends the process
+     * with code before it unwinds anything. The trap is never removed:
+     * this function does not return. */
+    Newxz(trap, 1, perl_exit_trap);
+    trap->code = code;
+    if (!(flags & PERL_DIE_AND_EXIT_NORMAL))
+        PL_exit_trap = trap;
 
     ENTER;
 
@@ -4794,29 +4922,42 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
 
     /* A fresh stack holds no loop or eval frame, so loop control in a hook
      * cannot reach the caller's loops. The hooks run under G_EVAL, and the
-     * JMPENV catches anything that unwinds past them, including an exit. */
+     * JMPENV catches anything that unwinds past them. */
     PUSHSTACKi(PERLSI_DIEHOOK);
     JMPENV_PUSH(ret);
     if (ret == 0) {
+        /* Render the message before any hook can change or hide it. */
+        SV * const rendered = sv_2mortal(newSVpvf("%" SVf, SVfARG(ex)));
+        STRLEN len;
+        const char * const pv = SvPV_const(rendered, len);
+
+        if (len > PERL_DIE_AND_EXIT_TEXT_MAX)
+            len = PERL_DIE_AND_EXIT_TEXT_MAX;
+        Newx(text, len + 1, char);
+        Copy(pv, text, len, char);
+        text[len] = '\0';
+        trap->pending = text;
+        trap->pending_len = len;
+
         if (!Perl_diag_error_count(aTHX_ ex))
             Perl_diag_increment_error_count(aTHX_ ex);
         (void)Perl_diag_process_delivery(aTHX_ ex, 0, TRUE);
         /* Prints nothing if the delivery already reported it. */
         write_to_stderr(ex);
+        if (S_die_and_exit_reported(aTHX_ ex))
+            trap->pending = NULL;
     }
     JMPENV_POP;
 
-#if defined(WIN32) && defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)
-    /* A pseudo-process from the fork emulation is a thread, and _exit()
-     * would end every process in the emulation. */
-    if (w32_pseudo_id)
-        flags |= PERL_DIE_AND_EXIT_NORMAL;
-#endif
-    if (flags & PERL_DIE_AND_EXIT_NORMAL)
+    if (flags & PERL_DIE_AND_EXIT_NORMAL) {
+        if (trap->pending)
+            S_exit_write_fd2(trap->pending, trap->pending_len);
         my_exit((U32)code);
+    }
 
-    PERL_FLUSHALL_FOR_CHILD;
-    PerlProc__exit(code);
+    if (trap->pending)
+        S_exit_write_fd2(trap->pending, trap->pending_len);
+    exit_now(code);
     NORETURN_FUNCTION_END;
 }
 

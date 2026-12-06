@@ -3454,32 +3454,39 @@ The C<nargs> arguments in C<args> are passed to the sub. Unless C<flags>
 has C<G_DISCARD>, the results are pushed onto the caller's stack, and the
 count is returned as by C<call_sv>.
 
-If C<exited> is not NULL, an C<exit> inside the sub is caught as well:
-C<*exited> is set to true and 0 is returned, with the requested status in
-C<STATUS_EXIT>. By then C<exit> has unwound the interpreter's stacks to
-the main stack, as it always does, so the caller can only end the process
-or report the exit; it must not return into Perl code. Fork code uses
-this to end a child with C<_exit> rather than run the parent's C<END>
-blocks. When C<exited> is NULL, C<exit> behaves as usual.
+With C<PERL_CALL_CONTAINED_EXIT_NOW> in C<cflags>, an C<exit> anywhere
+inside the call ends the process at once through L</exit_now>, with the
+status the C<exit> asked for. Nothing is unwound first, so neither the
+destructors of the scopes the exit would leave nor C<END> blocks run.
+Fork code uses this for code running in a new child, whose scopes and
+C<END> blocks belong to the parent. Without the flag, C<exit> behaves as
+usual, unless an enclosing call installed such a trap.
 
 =cut
 */
 
 SSize_t
 Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs,
-                       bool *exited)
+                       U32 cflags)
 {
     dSP;
-    SSize_t count = 0;
+    SSize_t count;
     SSize_t i;
     AV *results = NULL;
-    int ret = 0;
-    dJMPENV;
+    perl_exit_trap trap;
 
     PERL_ARGS_ASSERT_CALL_SV_CONTAINED;
 
-    if (exited)
-        *exited = FALSE;
+    ENTER;
+    if (cflags & PERL_CALL_CONTAINED_EXIT_NOW) {
+        /* my_exit_jump() checks the trap before it unwinds anything. A die
+         * that leaves the call restores the previous trap on its way. */
+        trap.code = -1;
+        trap.pending = NULL;
+        trap.pending_len = 0;
+        SAVEVPTR(PL_exit_trap);
+        PL_exit_trap = &trap;
+    }
 
     PUSHSTACKi(PERLSI_CONTAINED);
     PUSHMARK(SP);
@@ -3488,21 +3495,7 @@ Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs,
         PUSHs(args[i]);
     PUTBACK;
 
-    if (exited) {
-        JMPENV_PUSH(ret);
-        if (ret == 0)
-            count = call_sv(sv, flags);
-        JMPENV_POP;
-        if (ret == 2) {
-            /* exit: my_exit_jump() has already popped every stackinfo. */
-            *exited = TRUE;
-            return 0;
-        }
-        if (ret)
-            JMPENV_JUMP(ret);
-    }
-    else
-        count = call_sv(sv, flags);
+    count = call_sv(sv, flags);
 
     /* Keep the results alive across the stack switch. */
     if (!(flags & G_DISCARD) && count > 0) {
@@ -3514,6 +3507,7 @@ Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs,
         PUTBACK;
     }
     POPSTACK;
+    LEAVE;
 
     if (results) {
         SPAGAIN;
@@ -5772,6 +5766,11 @@ void
 Perl_my_exit_jump(pTHX)
 {
     PERL_ARGS_ASSERT_MY_EXIT_JUMP;
+
+    /* A trapped exit ends the process before anything is unwound: the
+     * scopes it would leave belong to code that must not run again. */
+    if (UNLIKELY(PL_exit_trap))
+        exit_trap_fire((int)STATUS_EXIT);
 
     if (PL_e_script) {
         SvREFCNT_dec(PL_e_script);
