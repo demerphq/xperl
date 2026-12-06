@@ -1860,6 +1860,39 @@ struct win32_fork_params {
 #endif
 };
 
+/* End a pseudo-process at once, as _exit() ends a real one, after
+ * exit_now() has jumped back to win32_start_child(). No Perl code runs:
+ * no END block, destructor or PerlIO layer method. The pseudo-process's
+ * descriptors are released, so that pipes to its parent reach end of file,
+ * its thread's window and timer are destroyed, and its host is deleted.
+ * The host's private memory pool tracks every allocation the interpreter
+ * made from it, including the interpreter itself, and frees them all.
+ *
+ * What lives elsewhere is not released. Allocations from the shared and
+ * parse pools, such as ops compiled in the pseudo-process and shared
+ * strings, leak, as do resources an extension holds outside Perl's
+ * memory. The pseudo-process's own children are neither waited for nor
+ * signalled; only the handles to them are closed. */
+static void
+win32_end_child_now(pTHX)
+{
+    CPerlHost * const host = (CPerlHost *)w32_internal_host;
+    int i;
+
+    w32_hard_exit_env = NULL;
+    PL_top_env = &PL_start_env;
+
+    Perl_close_handles_now(aTHX);
+
+    for (i = 0; i < w32_num_children; i++)
+        CloseHandle(w32_child_handles[i]);
+    for (i = 0; i < w32_num_pseudo_children; i++)
+        CloseHandle(w32_pseudo_child_handles[i]);
+    Perl_sys_intern_clear(aTHX);
+
+    delete host;
+}
+
 PERL_STACK_REALIGN
 static THREAD_RET_TYPE
 win32_start_child(LPVOID arg)
@@ -1867,6 +1900,7 @@ win32_start_child(LPVOID arg)
     win32_fork_params *params = (win32_fork_params *)arg;
     PerlInterpreter *my_perl = params->perl;
     int status;
+    JMPENV hard_exit_env;       /* exit_now() lands here; see below */
     HWND parent_message_hwnd;
 #ifdef PERL_SYNC_FORK
     static long sync_fork_id = 0;
@@ -1904,6 +1938,21 @@ win32_start_child(LPVOID arg)
     if (parent_message_hwnd != NULL)
         PostMessage(parent_message_hwnd, WM_USER_MESSAGE, w32_pseudo_id, (LPARAM)w32_message_hwnd);
 
+    /* exit_now() in this pseudo-process jumps here, until perl_destruct()
+     * starts freeing its Windows state, and the thread ends at once, as
+     * _exit() would end a process. The buffer is not on the JMPENV chain,
+     * so no die or ordinary exit can land here. */
+    if (PerlProc_setjmp(hard_exit_env.je_buf, 0)) {
+        status = w32_hard_exit_status;
+        win32_end_child_now(aTHX);
+#ifdef PERL_SYNC_FORK
+        return id;
+#else
+        return (DWORD)status;
+#endif
+    }
+    w32_hard_exit_env = &hard_exit_env;
+
     /* push a zero on the stack (we are the child) */
     {
         dSP;
@@ -1918,11 +1967,21 @@ win32_start_child(LPVOID arg)
     {
         dJMPENV;
         volatile int oldscope = 1; /* We are responsible for all scopes */
+        volatile bool child_hooks_done = FALSE;
 
 restart:
         JMPENV_PUSH(status);
         switch (status) {
         case 0:
+            /* The fork hooks of the pseudo-process, which starts here
+             * rather than returning from pp_fork. perl_clone() has run
+             * CLONE by now, so CLONE runs before FORK_CHILD. A child
+             * hook that fails ends the pseudo-process through exit_now()
+             * above. */
+            if (!child_hooks_done) {
+                child_hooks_done = TRUE;
+                Perl_fork_child_hooks(aTHX_ NULL);
+            }
             CALLRUNOPS(aTHX);
             /* We may have additional unclosed scopes if fork() was called
              * from within a BEGIN block.  See perlfork.pod for more details.

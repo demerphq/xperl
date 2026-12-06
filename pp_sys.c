@@ -4670,19 +4670,37 @@ PP_wrapped(pp_fork, 0, 0)
 #elif (defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)) || defined(__amigaos4__)
     dSP; dTARGET;
     Pid_t childpid;
+    AV *hooks;
 
-    /* Fork hooks do not run for the Windows fork emulation yet. Its child
-     * starts at the next op in a cloned interpreter rather than returning
-     * here, and it has no way yet to end the pseudo-process alone when a
-     * child hook fails. */
+    /* On Windows the fork is emulated by cloning the interpreter into a
+     * new thread, and perl_clone() runs CLONE. The prepare hooks run here
+     * before the clone and the parent hooks in the parent after it. The
+     * child starts at the next op rather than returning here, so
+     * win32_start_child() in win32/perlhost.h runs its child hooks. The
+     * call in the child branch below serves fork emulations that do
+     * return here. */
+    /* Flush before the prepare hooks: a layer such as :via can run Perl
+     * code and die, and it must not do so while the hooks hold locks. */
     EXTEND(SP, 1);
     PERL_FLUSHALL_FOR_CHILD;
+
+    PUTBACK;
+    hooks = fork_prepare_hooks();
+    SPAGAIN;
+
     childpid = PerlProc_fork();
-    if (childpid == -1)
+    if (childpid == -1) {
+        PUTBACK;
+        (void)fork_parent_hooks(hooks, childpid, FALSE);
+        SPAGAIN;
         RETPUSHUNDEF;
+    }
     else if (childpid) {
-        /* we are in the parent */
+        /* we are in the parent; a Windows pseudo-process has a negative PID */
         PERL_SRAND_OVERRIDE_NEXT_PARENT();
+        PUTBACK;
+        (void)fork_parent_hooks(hooks, childpid, TRUE);
+        SPAGAIN;
     }
     else {
         /* This is part of the logic supporting the env var
@@ -4692,6 +4710,9 @@ PP_wrapped(pp_fork, 0, 0)
          * deterministic but different srand seed.
          */
         PERL_SRAND_OVERRIDE_NEXT_CHILD();
+        PUTBACK;
+        fork_child_hooks(hooks);
+        SPAGAIN;
     }
     PUSHi(childpid);
     RETURN;

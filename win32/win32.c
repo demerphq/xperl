@@ -5692,6 +5692,8 @@ Perl_sys_intern_init(pTHX)
     Newx(w32_pseudo_children, 1, pseudo_child_tab);
     w32_num_pseudo_children	= 0;
     PL_sys_intern.cur_tid = GetCurrentThreadId();
+    w32_hard_exit_env		= NULL;
+    w32_hard_exit_status	= 0;
 #endif
     w32_timerid                 = 0;
     w32_message_hwnd            = CAST_HWND__(INVALID_HANDLE_VALUE);
@@ -5726,6 +5728,11 @@ Perl_sys_intern_clear(pTHX)
 {
     PERL_ARGS_ASSERT_SYS_INTERN_CLEAR;
 
+#  ifdef USE_ITHREADS
+    /* What win32_start_child() would release after exit_now() is being
+     * freed here, so from now on exit_now() ends the process. */
+    w32_hard_exit_env = NULL;
+#  endif
     Safefree(w32_perlshell_tokens);
     Safefree(w32_perlshell_vec);
     Safefree(w32_children);
@@ -5770,6 +5777,8 @@ Perl_sys_intern_dup(pTHX_ struct interp_intern *src, struct interp_intern *dst)
     dst->pseudo_id		= 0;
     dst->cur_tid = 0;
     Newxz(dst->pseudo_children, 1, pseudo_child_tab);
+    dst->hard_exit_env		= NULL;
+    dst->hard_exit_status	= 0;
     dst->timerid                = 0;
     dst->message_hwnd		= CAST_HWND__(INVALID_HANDLE_VALUE);
     dst->poll_count             = 0;
