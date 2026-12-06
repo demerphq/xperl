@@ -3087,6 +3087,14 @@ Perl_finish_export_lexical(pTHX)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV SV *
+Perl_flush_all_contained(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FLUSH_ALL_CONTAINED    \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV int
 Perl_flush_core_layers(pTHX)
         Perl_attribute_nonnull_aTHX
@@ -9752,10 +9760,11 @@ Perl_sub_index_cvs(pTHX_ U32 id, AV *stashes)
     } STMT_END
 
 PERL_CALLCONV AV *
-Perl_sub_index_stashes(pTHX)
+Perl_sub_index_stashes(pTHX_ AV *seqs)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_SUB_INDEX_STASHES      \
-    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    STMT_START { Perl_assert_aTHX; assert(!seqs || SvTYPE(seqs) == SVt_PVAV);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                          \
     } STMT_END
 
 PERL_CALLCONV void

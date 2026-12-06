@@ -3484,6 +3484,7 @@ Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs,
         trap.code = -1;
         trap.pending = NULL;
         trap.pending_len = 0;
+        trap.flush_all = TRUE;
         SAVEVPTR(PL_exit_trap);
         PL_exit_trap = &trap;
     }

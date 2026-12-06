@@ -474,6 +474,11 @@ Perl_gv_init_pvn(pTHX_ GV *gv, HV *stash, const char *name, STRLEN len, U32 flag
 
     assert (!(proto && has_constant));
 
+    /* Every glob is made here, by gv_fetchpvn_flags() or by an extension
+     * calling gv_init() itself, as Package::Stash::XS does. */
+    if (stash)
+        sub_index_note(stash, name, len);
+
     if (has_constant) {
         /* The constant has to be a scalar, array or subroutine.  */
         switch (SvTYPE(has_constant)) {
@@ -2086,12 +2091,16 @@ S_sub_index_id(const char *name, STRLEN len)
 /* Record that stash has created a glob with an indexed name. A stash is
  * recorded once, in the order the stashes first created any indexed glob,
  * so that every name sees the packages in the same order. The list holds
- * weak references, so a freed stash leaves an undefined entry, and those
- * are dropped here as the list is scanned. The sub need not exist yet, or
- * ever: the lookups check at call time. */
+ * pairs: a weak reference to the stash and the registration sequence
+ * number it got from PL_registration_seq. A freed stash leaves an
+ * undefined reference, and its pair is dropped here as the list is
+ * scanned. The sub need not exist yet, or ever: the lookups check at call
+ * time. */
 static void
 S_sub_index_note(pTHX_ HV *stash, const char *name, STRLEN len)
 {
+    PERL_ARGS_ASSERT_SUB_INDEX_NOTE;
+
     AV *list;
     SV **svp;
     SSize_t i;
@@ -2106,19 +2115,22 @@ S_sub_index_note(pTHX_ HV *stash, const char *name, STRLEN len)
     if (!list)
         list = PL_sub_index = newAV();
 
-    /* Compact out the entries of freed stashes, keeping the order. */
+    /* Compact out the pairs of freed stashes, keeping the order. */
     svp = AvARRAY(list);
     top = AvFILLp(list);
-    for (i = 0; i <= top; i++) {
+    for (i = 0; i + 1 <= top; i += 2) {
         SV * const entry = svp[i];
 
         if (entry && SvROK(entry)) {
             if (SvRV(entry) == MUTABLE_SV(stash))
                 seen = TRUE;
             svp[keep++] = entry;
+            svp[keep++] = svp[i + 1];
         }
-        else
+        else {
             SvREFCNT_dec(entry);
+            SvREFCNT_dec(svp[i + 1]);
+        }
     }
     for (i = keep; i <= top; i++)
         svp[i] = NULL;
@@ -2131,6 +2143,7 @@ S_sub_index_note(pTHX_ HV *stash, const char *name, STRLEN len)
         SV * const ref = newRV_inc(MUTABLE_SV(stash));
         sv_rvweaken(ref);
         av_push_simple(list, ref);
+        av_push_simple(list, newSVuv(++PL_registration_seq));
     }
 }
 
@@ -2144,6 +2157,11 @@ definition: any mention of the name, even a lookup, creates the glob
 before the sub may exist. A package that has been freed or removed from
 the symbol table is left out. Use L</sub_index_cv> to find each
 package's sub.
+
+If C<seqs> is not NULL, each package's registration sequence number is
+pushed onto it, so that it runs parallel to the returned array. The
+numbers come from the counter that C<XPerl::Fork::at_fork()> also uses,
+so they order the packages among other registrations.
 
 =for apidoc sub_index_cv
 
@@ -2169,16 +2187,19 @@ The caller decides how to call the subs.
 */
 
 AV *
-Perl_sub_index_stashes(pTHX)
+Perl_sub_index_stashes(pTHX_ AV *seqs)
 {
+    PERL_ARGS_ASSERT_SUB_INDEX_STASHES;
+
     AV * const found = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
     SSize_t i;
 
     if (!PL_sub_index)
         return found;
 
-    for (i = 0; i <= av_top_index(PL_sub_index); i++) {
+    for (i = 0; i + 1 <= av_top_index(PL_sub_index); i += 2) {
         SV ** const entry = av_fetch(PL_sub_index, i, FALSE);
+        SV ** const seq = av_fetch(PL_sub_index, i + 1, FALSE);
         HV *stash;
 
         if (!entry || !SvROK(*entry))
@@ -2187,6 +2208,8 @@ Perl_sub_index_stashes(pTHX)
         if (!HvHasENAME(stash))
             continue;
         av_push_simple(found, SvREFCNT_inc_simple_NN(MUTABLE_SV(stash)));
+        if (seqs)
+            av_push(seqs, newSVuv(seq ? SvUV(*seq) : 0));
     }
     return found;
 }
@@ -2225,8 +2248,10 @@ Perl_sub_index_cv(pTHX_ HV *stash, U32 id)
 AV *
 Perl_sub_index_cvs(pTHX_ U32 id, AV *stashes)
 {
+    PERL_ARGS_ASSERT_SUB_INDEX_CVS;
+
     AV * const found = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
-    AV * const packages = sub_index_stashes();
+    AV * const packages = sub_index_stashes(NULL);
     SSize_t i;
 
     for (i = 0; i <= av_top_index(packages); i++) {
@@ -2255,6 +2280,8 @@ void
 Perl_sub_index_check(void)
 {
     int id;
+
+    PERL_ARGS_ASSERT_SUB_INDEX_CHECK;
 
     for (id = 0; id < PERL_SUB_INDEX_COUNT; id++) {
         assert(S_sub_index_names[id].len >= PERL_SUB_INDEX_MIN_LEN);
@@ -2291,9 +2318,6 @@ S_gv_magicalize(pTHX_ GV *gv, HV *stash, const char *name, STRLEN len,
     if (len == 0) {
         return false;
     }
-
-    /* This does not make the glob magical, so the result is unaffected. */
-    sub_index_note(stash, name, len);
 
     if (! generic_isCC_(*name, CC_MAGICAL_)) {
 

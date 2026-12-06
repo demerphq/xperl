@@ -4539,54 +4539,68 @@ Starts a Perl fork attempt: takes a snapshot of the fork hook
 registrations, then runs their C<prepare> hooks in reverse registration
 order. It returns the snapshot, which the caller passes to
 L</fork_parent_hooks> and L</fork_child_hooks> for the same attempt. The
-snapshot is mortal and holds the hooks, so registrations added or removed
-during the attempt take part from the next one.
+snapshot is mortal and holds the hooks, so registrations added or
+removed during the attempt take part from the next one.
 
 It refuses, with C<ERROR_FORK_NESTED_IN_HOOK>, to start an attempt while
-fork hooks are running.
+fork hooks are running. It holds safe signals (C<PL_sig_hold>) until
+L</fork_parent_hooks> or L</fork_child_hooks> releases them, so a signal
+handler cannot run inside a hook. Once the hooks have run it flushes
+every handle, so that what they buffered is not copied into the child;
+the caller should flush before calling it, since a layer such as C<:via>
+may run Perl code while the hooks hold locks.
 
-If a C<prepare> hook dies, the attempt is abandoned at once. The
-C<parent> hooks of the registrations that had finished preparing run with
-C<undef>, in the inverse of the order they prepared in, and then the
-hook's exception propagates. The caller must not fork.
+If a C<prepare> hook or that flush dies, the attempt is abandoned at
+once. The C<parent> hooks of the registrations whose C<prepare> hook ran
+to completion run with C<undef>, in the inverse of the order they
+prepared in, the signals are released, and the exception propagates
+without being passed to C<$SIG{__DIE__}> again. The caller must not
+fork.
 
 =for apidoc fork_parent_hooks
 
-Runs the C<parent> hooks of the snapshot C<hooks>, in registration order,
-in the parent after a fork attempt. If C<forked> is true, the fork created
-the child C<pid>, which each hook receives. Otherwise the attempt was
+Runs the C<parent> hooks of the snapshot C<hooks>, in registration
+order, in the parent after a fork attempt, then releases the signals
+L</fork_prepare_hooks> held. If C<forked> is true, the fork created the
+child C<pid>, which each hook receives. Otherwise the attempt was
 abandoned after the C<prepare> hooks had run, because the fork or the
-caller's own setup failed, and each hook receives C<undef>.
+caller's own setup failed; only the registrations with a C<prepare> hook
+take part, and each hook receives C<undef>.
 
 A hook that dies does not stop the others, and does not make the fork
 fail. Each failure is reported as a warning in the C<misc> category once
 every hook has run. The warnings are delivered inside an C<eval>, so a
-C<__WARN__> handler that dies, or a fatal warning, cannot hide the child;
-what it throws is added to the returned exception. After a successful fork, the failures are also
-returned together as one exception, each wrapped in
-C<ERROR_FORK_PARENT_HOOK_FAILED> with the child's PID as its C<pid>
-parameter; otherwise, or when every hook succeeded, it returns NULL. The
-exception is mortal.
+C<__WARN__> handler that dies, or a fatal warning, cannot hide the
+child; what it throws is added to the returned exception. After a
+successful fork, the failures are also returned together as one
+exception, each wrapped in C<ERROR_FORK_PARENT_HOOK_FAILED> with the
+child's PID as its C<pid> parameter; otherwise, or when every hook
+succeeded, it returns NULL. The exception is mortal.
 
 =for apidoc fork_child_hooks
 
 Runs the C<child> hooks of the snapshot C<hooks>, in registration order,
-in the child after a fork. C<hooks> may be NULL, for a child that cannot
-see its parent's snapshot, and then the current hooks run.
+in the child after a fork, then releases the signals the parent held.
+C<hooks> may be NULL, for a child that cannot see its parent's snapshot,
+and then the current hooks run.
 
 If a hook dies, the child reports the exception, wrapped in
 C<ERROR_FORK_CHILD_HOOK_FAILED>, and ends with C<_exit> through
-L</die_and_exit>, with the exit code C<PERL_FORK_EXIT_CHILD_HOOK_FAILED>.
-If a hook calls C<exit>, the child ends at once through L</exit_now>
-with the status it asked for, before anything is unwound. Neither runs C<END> blocks or destructors, which belong to the
-parent, and this function does not return in either case.
+C<die_and_exit()>, with the exit code
+C<PERL_FORK_EXIT_CHILD_HOOK_FAILED>. If a hook calls C<exit>, the child
+ends at once through C<exit_now()> with the status it asked for, before
+anything is unwound. Neither runs C<END> blocks or destructors, which
+belong to the parent, and this function does not return in either case.
 
-These functions are defined in F<xperl_fork.inc>.
+Every hook runs with C<$@> localized, and with errno, C<$?> and
+C<${^CHILD_ERROR_NATIVE}> preserved.
+
+These functions are defined in F<xperl_fork.c>.
 
 =cut
 */
 
-#include "xperl_fork.inc"
+#include "xperl_fork.c"
 
 /* Process control. */
 
@@ -4600,13 +4614,17 @@ PP_wrapped(pp_fork, 0, 0)
     sigset_t oldmask, newmask;
 #endif
 
+    /* Flush before the prepare hooks: a layer such as :via can run Perl
+     * code and die, and it must not do so while the hooks hold locks.
+     * fork_prepare_hooks() flushes what the hooks themselves buffer. */
+    EXTEND(SP, 1);
+    PERL_FLUSHALL_FOR_CHILD;
+
     /* A dying prepare hook abandons the fork. */
     PUTBACK;
     hooks = fork_prepare_hooks();
     SPAGAIN;
 
-    EXTEND(SP, 1);
-    PERL_FLUSHALL_FOR_CHILD;
 #ifdef HAS_SIGPROCMASK
     sigfillset(&newmask);
     sigprocmask(SIG_SETMASK, &newmask, &oldmask);

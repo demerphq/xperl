@@ -4752,11 +4752,14 @@ run in a frame they cannot leave. A C<die> in a hook is reported rather
 than caught by an outer C<eval>, and loop control cannot leave the hook.
 C<exception> may be an C<XPerl::Exception>, a reference, or a message.
 
-The process then ends through L</exit_now>, so C<END> blocks, object
-destructors and global destruction do not run. This is the exit for a
-forked child that must not continue: its C<END> blocks and destructors
-belong to the parent, and running them in the child would delete the
-parent's temporary files or print a second test summary.
+The process then ends with C<_exit()>, after flushing the handles whose
+layers are all core C layers, as C<exit_now()> describes; a handle with a
+layer such as C<:encoding> is not flushed, since the process is ending
+because something failed. C<END> blocks, object destructors and global
+destruction do not run. This is the exit for a forked child that must
+not continue: its C<END> blocks and destructors belong to the parent,
+and running them in the child would delete the parent's temporary files
+or print a second test summary.
 
 Every path ends with C<code>. An C<exit> in a hook ends the process at
 once, before it unwinds any scope, and with C<code> rather than its own
@@ -4767,17 +4770,26 @@ cannot hide it. C<SIGPIPE> is ignored from the start, so a closed
 C<STDERR> pipe cannot end the process with a signal instead.
 
 With C<PERL_DIE_AND_EXIT_NORMAL> in C<flags> it calls C<my_exit(code)>
-instead, which runs C<END> blocks and global destruction as C<exit> does.
+instead, which runs C<END> blocks and global destruction as C<exit>
+does.
+
+With C<PERL_DIE_AND_EXIT_SEEN> in C<flags>, C<$SIG{__DIE__}> is not
+called. Pass it when C<exception> wraps a failure that C<$SIG{__DIE__}>
+already saw where it was first thrown.
 
 =for apidoc exit_now
 
-Ends the process at once with exit status C<code>. No C<END> block,
-object destructor or other Perl code runs. Output handles are flushed
-only when every layer of the handle is one of the core C layers, such as
-C<:unix>, C<:perlio> and C<:crlf>: a layer such as C<:via> or
-C<:encoding> could run Perl code, and its buffered output is lost.
-C<SIGPIPE> is ignored first, so the flush cannot end the process with a
-signal instead of C<code>. It never returns.
+Ends the process at once with exit status C<code>. No C<END> block or
+object destructor runs, and nothing is unwound. It never returns.
+
+Every open handle is flushed first, in a frame of its own, so that a
+layer such as C<:encoding> or C<:via> still writes the output it holds.
+That is the only Perl code that runs. A C<die> in a layer stops that
+flush, and an C<exit> in one ends the process at once with C<code>. The
+handles whose layers are all core C layers, such as C<:unix>, C<:perlio>
+and C<:crlf>, are then flushed again without running any Perl code.
+C<SIGPIPE> is ignored first, so a reader that has gone away cannot end
+the process with a signal instead of C<code>.
 
 =cut
 */
@@ -4811,10 +4823,72 @@ S_exit_write_fd2(const char *text, STRLEN len)
     }
 }
 
-void
-Perl_exit_now(pTHX_ int code)
+/* An XSUB that flushes every handle, for flush_all_contained(). */
+static void
+S_flush_all_xsub(pTHX_ CV *cv)
 {
+    const I32 ax = POPMARK;
+
+    PERL_UNUSED_ARG(cv);
+    PL_stack_sp = PL_stack_base + ax;
+    (void)PerlIO_flush(NULL);
+}
+
+/* Flush every handle, as PerlIO_flush(NULL) does, in a frame of its own:
+ * a layer such as :via runs Perl code, and that code can neither die nor
+ * use loop control past this call. Returns the exception the flush threw,
+ * as a mortal, or NULL. $@ is left as it was. */
+SV *
+Perl_flush_all_contained(pTHX)
+{
+    PERL_ARGS_ASSERT_FLUSH_ALL_CONTAINED;
+
+    CV * const flusher = MUTABLE_CV(sv_2mortal(MUTABLE_SV(
+        newXS_flags(NULL, S_flush_all_xsub, __FILE__, NULL, 0))));
+    SV *failure = NULL;
+    dSAVE_ERRNO;
+
+    ENTER;
+    SAVETMPS;
+    save_scalar(PL_errgv);
+    (void)call_sv_contained(MUTABLE_SV(flusher), G_VOID | G_DISCARD | G_EVAL,
+                            NULL, 0, 0);
+    if (SvROK(ERRSV) || SvTRUE(ERRSV))
+        failure = newSVsv(SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
+    FREETMPS;
+    LEAVE;
+    RESTORE_ERRNO;
+
+    return failure ? sv_2mortal(failure) : NULL;
+}
+
+/* End the process with code. With flush_all, every handle is flushed
+ * first, layers that run Perl code included; an exit in that code ends
+ * the process with code at once, and a die only stops the full flush.
+ * The core layers are always flushed last. */
+PERL_STATIC_NO_RET void
+S_exit_now(pTHX_ int code, bool flush_all)
+{
+    PERL_ARGS_ASSERT_EXIT_NOW;
+
     S_exit_ignore_sigpipe();
+
+    if (PL_exit_now_code >= 0) {
+        /* An exit from a layer during the full flush below. */
+        code = PL_exit_now_code;
+        flush_all = FALSE;
+    }
+    if (flush_all) {
+        perl_exit_trap trap;
+
+        trap.code = code;
+        trap.pending = NULL;
+        trap.pending_len = 0;
+        trap.flush_all = FALSE;
+        PL_exit_trap = &trap;
+        PL_exit_now_code = code;
+        (void)flush_all_contained();
+    }
     (void)flush_core_layers();
 
 #if defined(WIN32) && defined(USE_ITHREADS) && defined(PERL_IMPLICIT_SYS)
@@ -4831,18 +4905,28 @@ Perl_exit_now(pTHX_ int code)
     NORETURN_FUNCTION_END;
 }
 
+void
+Perl_exit_now(pTHX_ int code)
+{
+    S_exit_now(aTHX_ code, TRUE);
+    NORETURN_FUNCTION_END;
+}
+
 /* Called by my_exit_jump() while an exit trap is installed. status is the
  * status the exit asked for. */
 void
 Perl_exit_trap_fire(pTHX_ int status)
 {
+    PERL_ARGS_ASSERT_EXIT_TRAP_FIRE;
+
     const perl_exit_trap * const trap = (const perl_exit_trap *)PL_exit_trap;
     const int code = trap->code >= 0 ? trap->code : status;
 
     S_exit_ignore_sigpipe();
     if (trap->pending)
         S_exit_write_fd2(trap->pending, trap->pending_len);
-    exit_now(code);
+    S_exit_now(aTHX_ code, trap->flush_all);
+    NORETURN_FUNCTION_END;
 }
 
 /* Whether the delivery of exception printed the exception itself: its
@@ -4919,6 +5003,10 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
     PL_in_eval = 0;
     SAVEVPTR(PL_perl_diag_hook_capture);
     PL_perl_diag_hook_capture = NULL;
+    if (flags & PERL_DIE_AND_EXIT_SEEN) {
+        SAVESPTR(PL_diehook);
+        PL_diehook = NULL;
+    }
 
     /* A fresh stack holds no loop or eval frame, so loop control in a hook
      * cannot reach the caller's loops. The hooks run under G_EVAL, and the
@@ -4957,7 +5045,7 @@ Perl_die_and_exit(pTHX_ SV *exception, int code, U32 flags)
 
     if (trap->pending)
         S_exit_write_fd2(trap->pending, trap->pending_len);
-    exit_now(code);
+    S_exit_now(aTHX_ code, FALSE);
     NORETURN_FUNCTION_END;
 }
 
@@ -5528,12 +5616,14 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
     int pp[2];
     AV *hooks = NULL;
 
+    PERL_FLUSHALL_FOR_CHILD;
+
     /* Without a command the child returns into Perl code, so this is a
-     * Perl fork and its hooks run. A dying prepare hook abandons it. */
+     * Perl fork and its hooks run. A dying prepare hook abandons it. The
+     * flush above comes first, since a layer such as :via can run Perl
+     * code and die, and must not do so while the hooks hold locks. */
     if (!doexec)
         hooks = fork_prepare_hooks();
-
-    PERL_FLUSHALL_FOR_CHILD;
 #ifdef OS2
     if (doexec) {
         return my_syspopen(aTHX_ cmd,mode);

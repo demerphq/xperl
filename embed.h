@@ -55,9 +55,6 @@
 #   undef F_pow_amg
 #   undef F_sin_amg
 #   undef F_sqrt_amg
-#   undef FORK_ENTRY_HOOK
-#   undef FORK_ENTRY_KEY
-#   undef FORK_ENTRY_SLOTS
 #   undef GET_aTHX_if_NULL
 #   undef HASATTRIBUTE_UNINITIALIZED
 #   undef HvAUXf_IS_CLASS_SEALED
@@ -888,7 +885,7 @@
 # define str_to_version(a)                      Perl_str_to_version(aTHX_ a)
 # define sub_index_cv(a,b)                      Perl_sub_index_cv(aTHX_ a,b)
 # define sub_index_cvs(a,b)                     Perl_sub_index_cvs(aTHX_ a,b)
-# define sub_index_stashes()                    Perl_sub_index_stashes(aTHX)
+# define sub_index_stashes(a)                   Perl_sub_index_stashes(aTHX_ a)
 # define suspend_compcv(a)                      Perl_suspend_compcv(aTHX_ a)
 # define sv_2bool_flags(a,b)                    Perl_sv_2bool_flags(aTHX_ a,b)
 # define sv_2cv(a,b,c,d)                        Perl_sv_2cv(aTHX_ a,b,c,d)
@@ -1302,6 +1299,7 @@
 #   define find_lexical_cv(a)                   Perl_find_lexical_cv(aTHX_ a)
 #   define find_runcv_where(a,b,c)              Perl_find_runcv_where(aTHX_ a,b,c)
 #   define find_script(a,b,c,d)                 Perl_find_script(aTHX_ a,b,c,d)
+#   define flush_all_contained()                Perl_flush_all_contained(aTHX)
 #   define flush_core_layers()                  Perl_flush_core_layers(aTHX)
 #   define force_locale_unlock()                Perl_force_locale_unlock(aTHX)
 #   define free_tied_hv_pool()                  Perl_free_tied_hv_pool(aTHX)
