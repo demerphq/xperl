@@ -1,7 +1,7 @@
 package XPerl::Async::IO::UV;
 use v5.40;
 use Exporter 'import';
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 our @EXPORT_OK = qw(
     _handle_valid
     _next_id _publish_read _adopt _submit _release _withdraw _watch _has_service _usable

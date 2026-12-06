@@ -135,7 +135,7 @@ WriteMakefile(
     LDDLFLAGS => $lddlflags,
     MAN3PODS => {},
     depend => {"$xs_base\$(OBJ_EXT)" => 'Makefile ' . join(' ', @headers,
-        $available ? ('../../xperl_task_publish.h', 'process_native.h') : ())},
+        $available ? ('../../xperl_task_publish.h', 'process_native.h', 'xperl_uv_pool.h') : ())},
     clean => {FILES => 'UV.c UV_unavailable.c uv_build_probe.log uv_build_probe* uv_*$(OBJ_EXT)'},
 );
 

@@ -37,6 +37,7 @@
 #  include <sys/socket.h>
 #  include <pthread.h>
 #  include <poll.h>
+#  include "xperl_uv_pool.h"
 #endif
 
 /* Thread and process primitives. Unix uses POSIX threads with a key
@@ -1999,6 +2000,191 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
 }
 #endif
 
+#ifndef WIN32
+/* libuv's thread pool for XPerl's other extensions, described in
+ * xperl_uv_pool.h. Each user gets a private loop that only accounts for
+ * its submissions. A loop released with work still running cannot close,
+ * because libuv cannot cancel started work and still touches the loop when
+ * that work returns. Such loops wait on a process-wide list, reachable
+ * rather than leaked, and later calls retire them once their work is done.
+ * Loops inherited by a forked child belong to the parent's pool and are
+ * never touched. */
+typedef struct proof_pool_loop {
+    uv_loop_t loop;
+    pid_t pid;
+    struct proof_pool_loop *next;
+} proof_pool_loop;
+
+typedef struct {
+    uv_work_t request;
+    void (*work)(void *);
+    void *argument;
+} proof_pool_job;
+
+static proof_mutex_t proof_pool_lock = PROOF_MUTEX_INITIALIZER;
+static proof_pool_loop *proof_pool_abandoned;
+static unsigned int proof_pool_size;
+static pid_t proof_pool_size_pid;
+
+/* libuv reads UV_THREADPOOL_SIZE once, when the first job starts its
+ * threads, and again in a forked child. Apply its rules to the same
+ * variable, once per process. */
+static unsigned int
+proof_pool_threads(void)
+{
+    char buffer[16];
+    size_t length = sizeof(buffer);
+    unsigned int threads = 4;
+    pid_t pid = proof_getpid();
+    if (proof_mutex_lock(&proof_pool_lock)) abort();
+    if (proof_pool_size && proof_pool_size_pid == pid) {
+        threads = proof_pool_size;
+        if (proof_mutex_unlock(&proof_pool_lock)) abort();
+        return threads;
+    }
+    if (uv_os_getenv("UV_THREADPOOL_SIZE", buffer, &length) == 0)
+        threads = (unsigned int)atoi(buffer);
+    if (threads == 0)
+        threads = 1;
+    if (threads > 1024)
+        threads = 1024;
+    proof_pool_size = threads;
+    proof_pool_size_pid = pid;
+    if (proof_mutex_unlock(&proof_pool_lock)) abort();
+    return threads;
+}
+
+static int
+proof_pool_close(proof_pool_loop *pool_loop)
+{
+    uv_run(&pool_loop->loop, UV_RUN_NOWAIT);
+    if (uv_loop_close(&pool_loop->loop))
+        return 0;
+    free(pool_loop);
+    return 1;
+}
+
+/* Each caller takes the whole list, so no loop runs on two threads. */
+static void
+proof_pool_sweep(void)
+{
+    pid_t pid = proof_getpid();
+    proof_pool_loop *pending, *kept = NULL, *last = NULL;
+    if (proof_mutex_lock(&proof_pool_lock)) abort();
+    pending = proof_pool_abandoned;
+    proof_pool_abandoned = NULL;
+    if (proof_mutex_unlock(&proof_pool_lock)) abort();
+    while (pending) {
+        proof_pool_loop *pool_loop = pending;
+        pending = pool_loop->next;
+        if (pool_loop->pid == pid && proof_pool_close(pool_loop))
+            continue;
+        pool_loop->next = kept;
+        kept = pool_loop;
+        if (!last) last = pool_loop;
+    }
+    if (!kept) return;
+    if (proof_mutex_lock(&proof_pool_lock)) abort();
+    last->next = proof_pool_abandoned;
+    proof_pool_abandoned = kept;
+    if (proof_mutex_unlock(&proof_pool_lock)) abort();
+}
+
+static void *
+proof_pool_loop_new(int *error)
+{
+    proof_pool_loop *pool_loop;
+    int result;
+    proof_pool_sweep();
+    pool_loop = (proof_pool_loop *)calloc(1, sizeof(*pool_loop));
+    if (!pool_loop) {
+        *error = ENOMEM;
+        return NULL;
+    }
+    result = uv_loop_init(&pool_loop->loop);
+    if (result) {
+        free(pool_loop);
+        *error = -result;
+        return NULL;
+    }
+    pool_loop->pid = proof_getpid();
+    return pool_loop;
+}
+
+static void
+proof_pool_run(uv_work_t *request)
+{
+    proof_pool_job *job = (proof_pool_job *)request;
+    job->work(job->argument);
+}
+
+static void
+proof_pool_done(uv_work_t *request, int status)
+{
+    PERL_UNUSED_ARG(status);
+    free(request);
+}
+
+static int
+proof_pool_submit(void *loop, void (*work)(void *), void *argument)
+{
+    proof_pool_loop *pool_loop = (proof_pool_loop *)loop;
+    proof_pool_job *job = (proof_pool_job *)malloc(sizeof(*job));
+    sigset_t all_signals, previous_mask;
+    int result;
+    if (!job)
+        return ENOMEM;
+    job->work = work;
+    job->argument = argument;
+    /* The first submission in a process starts libuv's threads, and they
+     * inherit this thread's signal mask. A Perl signal handler must never
+     * run on one, since it would have no interpreter. */
+    sigfillset(&all_signals);
+    result = pthread_sigmask(SIG_BLOCK, &all_signals, &previous_mask);
+    if (result) {
+        free(job);
+        return result;
+    }
+    result = uv_queue_work(&pool_loop->loop, &job->request, proof_pool_run, proof_pool_done);
+    pthread_sigmask(SIG_SETMASK, &previous_mask, NULL);
+    if (result) {
+        free(job);
+        return -result;
+    }
+    return 0;
+}
+
+static void
+proof_pool_collect(void *loop)
+{
+    uv_run(&((proof_pool_loop *)loop)->loop, UV_RUN_NOWAIT);
+}
+
+static void
+proof_pool_release(void *loop)
+{
+    proof_pool_loop *pool_loop = (proof_pool_loop *)loop;
+    if (!pool_loop || pool_loop->pid != proof_getpid())
+        return;
+    if (!proof_pool_close(pool_loop)) {
+        if (proof_mutex_lock(&proof_pool_lock)) abort();
+        pool_loop->next = proof_pool_abandoned;
+        proof_pool_abandoned = pool_loop;
+        if (proof_mutex_unlock(&proof_pool_lock)) abort();
+    }
+    proof_pool_sweep();
+}
+
+static const struct xperl_uv_pool proof_pool_table = {
+    XPERL_UV_POOL_VERSION,
+    proof_pool_threads,
+    proof_pool_loop_new,
+    proof_pool_submit,
+    proof_pool_collect,
+    proof_pool_release,
+};
+#endif
+
 MODULE = XPerl::Async::IO::UV PACKAGE = XPerl::Async::IO::UV
 PROTOTYPES: DISABLE
 
@@ -2130,6 +2316,9 @@ BOOT:
     MY_CXT.owner = (void *)aTHX;
 #endif
     Perl_call_atexit(aTHX_ proof_shutdown, NULL);
+#ifndef WIN32
+    (void)hv_stores(PL_modglobal, XPERL_UV_POOL_KEY, newSViv(PTR2IV(&proof_pool_table)));
+#endif
 
 void
 CLONE(...)
