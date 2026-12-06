@@ -106,5 +106,42 @@ my $payload = 'P' x (16 * 1024 * 1024 - 1);
     XPerl::Async::IO::UV::_reset();
 }
 
+# libuv's Windows poll requests are exclusive, so two polls of one socket
+# would cancel each other in a loop. Unix allows both.
+SKIP: {
+    skip 'only Windows polls each socket once', 4 unless $^O eq 'MSWin32';
+    my ($peer, $handle) = tcp_pair();
+    my $root = async sub () {
+        my $wait = XPerl::Task::_io_wait($handle, XPerl::Task::_READ(), undef, 'closed', 'timeout');
+        await XPerl::Task->delay(0);
+        my $ok = eval { XPerl::Task::Backend::Libuv::adopt_duplicate($handle); 1 };
+        my $error = ${^ERROR_OBJ};
+        $wait->cancel;
+        return [$ok, $error];
+    };
+    my ($ok, $error) = @{run($root->())};
+    ok(!$ok, 'a watched socket cannot be adopted');
+    ok(builtin::blessed($error) && $error->has_diagnostic('ERROR_ASYNC_IO_FAILURE',
+        operation => 'adopt', message => 'The socket is watched for readiness'),
+        'the refusal names the watch') or diag("$error");
+    XPerl::Async::IO::UV::_reset();
+
+    my $stream = XPerl::Task::Backend::Libuv::adopt_duplicate($handle);
+    $root = async sub () {
+        my $ok = eval {
+            await XPerl::Task::_io_wait($handle, XPerl::Task::_READ(), 0.5, 'closed', 'timeout');
+            1;
+        };
+        return [$ok, ${^ERROR_OBJ}];
+    };
+    ($ok, $error) = @{run($root->())};
+    ok(!$ok, 'an adopted socket cannot be watched');
+    ok(builtin::blessed($error) && $error->has_diagnostic('ERROR_ASYNC_IO_FAILURE',
+        message => 'The socket is polled by an adopted stream or another interpreter'),
+        'the refusal names the adopted stream') or diag("$error");
+    undef $stream;
+    XPerl::Async::IO::UV::_reset();
+}
+
 alarm 0;
 done_testing;

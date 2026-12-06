@@ -284,19 +284,34 @@ Adoption rules:
   is shared with the original handle, as the nonblocking flag is on Unix.
 - Adopted sockets do not use libuv's TCP stream. Perl opens sockets
   without `WSA_FLAG_OVERLAPPED`, and a duplicate shares that synchronous
-  socket object, so `CreateIoCompletionPort` fails and libuv emulates its
-  port. Overlapped calls on such a socket wait inside the call: the
-  zero-byte `WSARecv` that starts every libuv TCP read blocked the thread
-  until input arrived. The stream instead polls for readiness and calls
-  `recv` and `send` itself (`proof_sock_ready` in `UV.xs`). A write sends
-  at most `SO_SNDBUF` bytes per call, because Winsock accepts a whole send
-  whenever its buffer is not full and would keep sending a large accepted
-  payload after cancellation. Write and shutdown results arrive on a later
-  loop turn, cancellation stops sending at once, and closing the stream
-  closes the socket at once, as libuv does on Unix.
+  socket object, so `CreateIoCompletionPort` fails and libuv emulates
+  its port. Overlapped calls on such a socket wait inside the call: the
+  zero-byte `WSARecv` that starts every libuv TCP read blocked the
+  thread until input arrived. The stream instead polls for readiness and
+  calls `recv` and `send` itself (`proof_sock_ready` in `UV.xs`). A
+  write sends at most `SO_SNDBUF` bytes per call, because Winsock
+  accepts a whole send whenever its buffer is not full and would keep
+  sending a large accepted payload after cancellation. libuv asks AFD
+  about a reset only for `UV_READABLE`, so a write polls readable as
+  well until it sees unread input or EOF; after that it relies on the
+  writable wakeup, which a reset also produced in testing. Write and
+  shutdown results arrive on a later loop turn, also when the stream is
+  closing, and cancellation stops sending at once. Closing the stream
+  closes the duplicate at once on AFD sockets, as libuv does on Unix,
+  and in the close callback on libuv's slow poll, whose helper thread
+  may still be selecting on it.
 - A second owner of the same kernel object and direction is rejected
   while the first is open. Other rejections report errno as system
-  failures, as on Linux.
+  failures, as on Linux. libuv's AFD poll requests are exclusive, so two
+  poll handles on one socket cancel each other without end, even in
+  separate interpreters. A process-wide list of polled sockets therefore
+  refuses a second poll: adopting a watched socket, watching an adopted
+  one, or using a socket from two interpreters. A service shares one
+  watch among its subscriptions, and a subscription without interest may
+  sit beside the service's own adopted stream, since it never polls.
+  Without `CompareObjectHandles`, before Windows 10 1607, sockets match
+  only through the same caller handle value, so a socket reached through
+  two different handles goes undetected there.
 - Pipe input arrives through a helper thread, so a nonblocking pump just
   after the peer writes may not see it yet. The driver waits for
   completions; only tests assumed that one pump delivers them.
