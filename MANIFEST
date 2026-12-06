@@ -8298,6 +8298,7 @@ t/op/async_collect.t			Task collections and borrowed input ownership
 t/op/async_coordination.t		Public async request and connection lifetimes
 t/op/async_deferred.t			Library task producer ownership and settlement
 t/op/async_disk.t			Native disk tasks and lifecycle tests
+t/op/async_disk_pool.t			Disk work on the libuv thread pool
 t/op/async_dns.t			Native resolver tasks and lifecycle tests
 t/op/async_event_slices.t		Budgeted async event delivery and queued results
 t/op/async_framed_reader.t		Buffered byte-stream framing operations
