@@ -2181,6 +2181,7 @@ cpan/IO-Socket-SSL/t/01loadmodule.t			IO-Socket-SSL test
 cpan/IO-Socket-SSL/t/acceptSSL-timeout.t		IO-Socket-SSL test
 cpan/IO-Socket-SSL/t/alpn.t				IO-Socket-SSL test
 cpan/IO-Socket-SSL/t/auto_verify_hostname.t		IO-Socket-SSL test
+cpan/IO-Socket-SSL/t/builtin_dh.t			IO-Socket-SSL test
 cpan/IO-Socket-SSL/t/cert_formats.t			IO-Socket-SSL test
 cpan/IO-Socket-SSL/t/cert_no_file.t			IO-Socket-SSL test
 cpan/IO-Socket-SSL/t/certs/client-cert.pem		IO-Socket-SSL test fixture
