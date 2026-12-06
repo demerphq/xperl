@@ -164,109 +164,166 @@ also trap `exit`: an `exit` in a `child` hook ends the child with
 `_exit` and the requested status, without the parent's `END` blocks or
 global destruction. `fork_sub` will reuse the helper for its body.
 
-On Windows `fork` is emulated by cloning the interpreter into a new thread.
-`perl_clone` runs `CLONE` and copies the index and the `at_fork`
-registrations. `prepare` runs in the parent before the clone, `parent` in the
-parent after it, and `child` in the new pseudo-process, before `fork` returns
-there. The code compiles for that path but is untested.
+On Windows `fork` is emulated by cloning the interpreter into a new
+thread, the pseudo-process. `perl_clone` runs `CLONE` and copies the
+index and the `at_fork` registrations. `prepare` runs in the parent
+before the clone and `parent` in the parent after it. The pseudo-process
+never returns through `pp_fork`: it starts in `win32_start_child` at the
+op after the fork. Its `child` hooks run there, after its pseudo-PID is
+assigned and before the first op, from a fresh snapshot of its cloned
+registrations; `CLONE` therefore precedes `FORK_CHILD`.
+
+Where a real child would call `_exit`, `exit_now` in a pseudo-process
+jumps straight back to a buffer set up in `win32_start_child`. That
+buffer is not on the JMPENV chain, so no ordinary die or exit lands
+there. The thread then skips `perl_destruct`: no `END`, `DESTROY` or
+PerlIO layer method runs. It drops the PerlIO reference count of each
+descriptor under its handles and closes those no other handle uses, so
+pipes to the parent reach end of file. It closes its handles to its own
+children without waiting, clears its Windows state, which destroys its
+message window and timer, and deletes its `CPerlHost`. The host's
+private `VMem` pool tracks every allocation on a linked list and frees
+them all in its destructor, interpreter included. The thread returns the
+exit status, which `waitpid` in the parent reads as for a normal
+pseudo-process exit. Shared- and parse-pool allocations, such as ops
+compiled in the pseudo-process, leak, as do resources extensions hold
+outside Perl memory. Once `perl_destruct` reaches `sys_intern_clear`,
+`exit_now` ends the whole process instead.
+
+None of the Windows code has been compiled or run here. It needs a build
+and the fork hook and `die_and_exit` tests on the Windows VM and in
+Windows CI. An `exit_now` in an ithread started inside a pseudo-process
+still calls `_exit` and ends the real process; the Linux equivalent ends
+the process too, but here that process includes the parent.
 
 ## 4. Child records, process objects and the exit hook
 
-Each interpreter keeps a table of the children it forked. `pp_fork`
-creates a record per child with the PID, the start time, the status, how
-the child was reaped, and any `parent` hook failures. A new thread and a
-forked child start with an empty table: the interpreter that forked owns
-the child.
+Revised after the cross-checks (Sol, Astra, Fable and the second Codex
+review). The reference is the decisions section of
+`fork-infra-summary.md`; this section follows it.
 
-A record leaves the table when the program collects it with `wait`,
-`waitpid`, `XPerl::Fork::reap()` or the `close` of a piped open. After
-that it lives only while someone holds the returned object.
-`XPerl::Fork::children()` lists the table: running children, and exited
-ones whose exit hook has not run.
+### The common pool
 
-### Reaping
+Each interpreter keeps a table of every child it creates: the common
+pool. It is not a user array, and there is no default user array. A new
+child and a new thread or clone start with an empty table, and the
+interpreter generation is bumped there; a record from another generation
+gets no wait, kill or callbacks.
 
-The exit hook fires exactly once per tracked child. Core never sweeps on
-its own: not at `fork`, and not in `wait` or `waitpid`. Callers and
-higher layers decide when to collect. A pool with two kinds of worker
-might wait for list A and then list B, and an implicit sweep would break
-that order; it would also take statuses away from native waiters and
-make a specific-PID wait cost time proportional to the number of tracked
-children.
+Every child gets a record flagged with how it started: `fork`, a pipe
+open without a command, a pipe open with a command, `system`, or
+backticks. Only `fork` and commandless pipe children run Perl hooks, and
+only they fire `FORK_EXIT`, once, whichever path completes them.
+`children()` lists all records with their kind. `fork` and `open` keep
+returning plain PIDs; `XPerl::Fork::child($pid)` reaches the object.
 
-1. `wait` and `waitpid` record only the child they actually collect, and
-   fire that child's exit hook before returning.
-2. `XPerl::Fork::reap()` is the explicit, nonblocking sweep. It checks
-   each running tracked child with `waitpid(pid, WNOHANG)`, records the
-   statuses it gets, and fires their exit hooks. It returns the process
-   objects of the children it completed.
-3. The `close` of a piped open collects its child as before; the record
-   is completed and the exit hook fires there.
+The record is published and pinned in C before any Perl code or signal
+check runs after the fork, before the first `parent` hook and before the
+signal mask is restored. A status found while the hook bracket is open
+is recorded at once, and the record's exit hooks are queued. Exit hooks
+never run inside the bracket: they run at the next hook point outside
+it. Implicit pipe closes during global destruction are queued the same
+way and dropped if no hook point follows. On PID reuse, the new record
+is published before the old child's exit hooks run.
 
-Core installs no `SIGCHLD` handler of its own. A handler makes `sleep`
-and `select` return early in every program that forks: `sleep 1`
-returned after 0.11 s with one installed.
+### Completed versus delivered
 
-The record is updated in C immediately after the kernel returns the
-status, with no safe point in between. In the Perl prototype, a deferred
-signal handler ran in that gap and the status was lost.
+Completing a record and delivering it are separate. `reap()`, a sweep,
+or the first wait that collects the child completes it: the kernel reap,
+the stored status and the exit hooks. Delivery hands the status to a
+waiter. A later `waitpid` for that PID or object answers from the record
+and sets `$?`, and `wait` and `waitpid(-1)` hand out completed,
+undelivered records before asking the kernel. The table holds a
+completed record until it is delivered, which costs no more than the
+zombie it replaces. A record completed as lost has nothing to deliver
+and is dropped once its exit hooks have run. So reaping everything
+changes when exit hooks fire, never what a wait returns.
 
-Stop and continue events (`WUNTRACED`, `WCONTINUED`) are not terminal.
-The record stays open and the exit hook stays pending; only a real exit
-or death by signal completes a record.
+`reap()` with no arguments reaps the whole common pool;
+`reap(@children)` reaps only those. It is nonblocking and returns the
+objects it completed, including losses. Core never sweeps on its own;
+`fork_sub` sweeps by default.
 
-Statuses that cannot be known:
+### Pipe, system and backtick children
 
-1. Under `$SIG{CHLD} = 'IGNORE'` the kernel reaps the child itself, and
-   a wait for it fails with `ECHILD`. There is no emulation. The record
-   completes with the status unknown and `lost_by` set to `ignored`.
-2. XS or C code that calls `waitpid(2)` directly can take the status
-   first. The record is then marked unknown with `lost_by` set to
-   `foreign`.
-3. Another Perl thread can collect the status; the owning interpreter
-   just gets `ECHILD`, which cannot be told apart from a foreign XS
-   reap. For now this is also `foreign`. Routing statuses back to the
-   owning interpreter is a follow-up.
+A pipe handle points at its record: `PL_fdpid` maps to the record rather
+than a bare PID. `close` (`my_pclose`, `wait4pid`) delivers that record.
+If `reap()` completed it earlier, `close` returns the stored status
+rather than setting `$?` to -1, and still reports real I/O errors. If
+`close` collects first, it completes the same record, so `FORK_EXIT`
+fires once either way. A record owned by a handle counts as delivered to
+it: `wait` and `waitpid(-1)` skip it without an error. An explicit
+`waitpid($pid)` on a pipe child, polling with `WNOHANG` or after a
+`kill`, gets the status without taking it from the handle, so `close`
+still returns the right status.
 
-In C, "unknown" is a flag beside the integer status, never a sentinel
-value, so it cannot be confused with "not yet known".
+`system` and backticks deliver their own records before returning. This
+also stops a `$SIG{CHLD}` handler calling `waitpid(-1)` from taking
+their statuses (Fable probe p11).
 
-A PID that already has an open record when `fork` returns it means the
-old child was reaped without our knowledge and the PID reused. The old
-record completes first, as a `foreign` loss with its exit hook, and then
-the new record is created. This is not a sweep: it touches only the PID
-the kernel just handed back.
+### Reconciliation
 
-`POSIX::waitpid` is `CORE::waitpid`, so it is covered without changes.
+At `fork`, before the `prepare` hooks, open records are checked with
+`waitid(P_PID, pid, WEXITED|WNOHANG|WNOWAIT)`. That collects nothing, so
+a waitable zombie is left for its waiter. A record whose child is gone
+completes as lost: `lost_by => 'ignored'` when the real disposition,
+queried with `sigaction` and including `SA_NOCLDWAIT`, discards
+statuses, and `'foreign'` otherwise. Under IGNORE or `SA_NOCLDWAIT` this
+runs at every fork, otherwise when the table has doubled since the last
+pass. `children()` peeks the same way. `ECHILD` from `wait` or
+`waitpid(-1)` completes every open record as lost. Every PID the
+interpreter creates (`my_popen` with a command, `my_popen_list`,
+`pp_system`, the async spawn) is checked against the table.
+`XPerl::Fork::report_exit($pid, $status)` and a C equivalent let a loop
+that reaps in C hand a status over.
 
-A dying exit hook does not stop the other exit hooks for that child, and
-does not fail the wait that ran it, which has already collected the
-child. Each failure is issued as a structured warning and attached to
-the record, as for `parent` hooks.
+Another Perl thread that collects a status leaves the owner with
+`ECHILD`, recorded as `foreign` for now. Routing statuses to the owning
+interpreter is a follow-up. In C, "unknown" is a flag beside the integer
+status, never a sentinel value.
+
+Stop and continue events (`WUNTRACED`, `WCONTINUED`) are not terminal:
+the record stays open and nothing fires. Core installs no `SIGCHLD`
+handler of its own; one makes `sleep` and `select` return early in every
+program that forks. A dying exit hook does not stop the others or fail
+the wait that ran it; each failure becomes a structured warning attached
+to the record. Exit hooks may fork, since respawning is their obvious
+use, which is why they never run inside the bracket. Nested waits inside
+exit hooks save and restore the outer wait's result, `$?`,
+`${^CHILD_ERROR_NATIVE}` and errno.
 
 ### Process objects
 
 `wait` and `waitpid` return an `XPerl::Fork::Process` object when they
-have actually reaped a child, with no feature gate: XPerl itself is the
-feature bundle. -1 and 0 (no child, or nothing ready under `WNOHANG`)
-stay plain integers, and so does the PID returned for a stop or continue
-event, since nothing was reaped.
-`while ((my $p = waitpid(-1, WNOHANG)) > 0)` keeps working. The object
-numifies and stringifies to the PID, and `$?` and
-`${^CHILD_ERROR_NATIVE}` are set exactly as now. `ref`, serializers and
-XS type checks can see the object; callers who care can coerce it. It
-has a `TO_JSON` method.
+deliver a terminal status. -1, 0 and the PID of a stop or continue event
+stay plain integers. `while ((my $p = waitpid(-1, WNOHANG)) > 0)` keeps
+working: the object numifies and stringifies to the PID, and `$?` and
+`${^CHILD_ERROR_NATIVE}` are set as now. It has a `TO_JSON` method. The
+object keeps its status and whether it has exited after delivery, so
+every holder can read them.
 
-Accessors: `pid`, `exited`, `has_status`, `status`, `lost_by`,
-`reaped_by`, `started`, `exit_code`, `signal`, `core_dumped` and
-`hook_failures`. `status` is undefined while the child runs and dies
-with `ERROR_FORK_STATUS_LOST` once the status is known to be lost, so a
-lost status is never mistaken for one not yet known. `fork` itself keeps
-returning a plain integer.
+Accessors: `pid`, `kind`, `generation`, `exited`, `has_status`,
+`status`, `lost_by`, `reaped_by`, `started`, `exit_code`, `signal`,
+`core_dumped` and `hook_failures`. `status` is undefined while the child
+runs and dies with `ERROR_FORK_STATUS_LOST` once the status is known to
+be lost.
+
+`kill` and `syscall` numify process objects. `$child->kill($sig)`
+refuses once the record is complete and uses a pidfd when one is held. A
+pidfd per child costs a descriptor for the child's life, so whether
+every record holds one is still open.
+
+### Forks for children that exec
+
+A fork for a child that will exec skips the `child` hooks and is allowed
+inside hooks, like POSIX `_Fork`. XPerl's IPC::Open3 uses it, so a
+`child` hook that starts a helper, and every `open3` child, no longer
+run all `child` hooks before exec (Fable h11).
 
 ## 5. Later layers
 
-Not for this branch:
+Not for this branch. Phase 4 (records) follows the decisions above;
+these layers come after it:
 
 - Awaiting a child from async code. On Linux `pidfd_open(pid)` gives a
   descriptor to watch; the await is a wait and fires the exit hook. Elsewhere

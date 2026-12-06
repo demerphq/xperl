@@ -6589,6 +6589,76 @@ Perl_noperl_die(const char* pat, ...)
     exit(1);
 }
 
+/* Drop the PerlIO reference count of fd, as PerlIOUnix_refcnt_dec() does,
+ * but return -1 rather than throw if fd is not counted. */
+static int
+S_refcnt_dec_quietly(pTHX_ int fd)
+{
+    int cnt = -1;
+
+    PERL_UNUSED_CONTEXT;
+    if (fd < 0)
+        return -1;
+
+    MUTEX_LOCK(&PL_perlio_mutex);
+    if (fd < PL_perlio_fd_refcnt_size && PL_perlio_fd_refcnt[fd] > 0)
+        cnt = --PL_perlio_fd_refcnt[fd];
+    MUTEX_UNLOCK(&PL_perlio_mutex);
+
+    return cnt;
+}
+
+/* Release the file descriptor under every open handle without running
+ * any layer's Close or Popped method, which could run Perl code, and
+ * without flushing. Each descriptor's PerlIO reference count is dropped,
+ * and it is closed only when no other handle, in this interpreter or
+ * another, still uses it. A :stdio handle's stream is closed in the same
+ * way; one whose descriptor is still shared is left open. The handles
+ * themselves are not freed. For a pseudo-process of the Windows fork
+ * emulation that ends at once, whose memory is released wholesale
+ * afterwards, so that pipes to its parent reach end of file. */
+void
+Perl_close_handles_now(pTHX)
+{
+    PERL_ARGS_ASSERT_CLOSE_HANDLES_NOW;
+
+    PerlIOl **table = &PL_perlio;
+    PerlIOl *ff;
+
+    while ((ff = *table)) {
+        int i;
+        table = &ff->next;
+        ff++;
+        for (i = 1; i < PERLIO_TABLE_SIZE; i++, ff++) {
+            PerlIO *f = &(ff->next);
+
+            if (!PerlIOValid(f))
+                continue;
+
+            /* The bottom layer owns the descriptor. */
+            while (PerlIOValid(PerlIONext(f)))
+                f = PerlIONext(f);
+
+            if (PerlIOBase(f)->tab == &PerlIO_unix) {
+                PerlIOUnix * const u = PerlIOSelf(f, PerlIOUnix);
+                const int fd = u->fd;
+
+                u->fd = -1;
+                if (S_refcnt_dec_quietly(aTHX_ fd) == 0)
+                    (void)PerlLIO_close(fd);
+            }
+            else if (PerlIOBase(f)->tab == &PerlIO_stdio) {
+                PerlIOStdio * const s = PerlIOSelf(f, PerlIOStdio);
+                FILE * const stdio = s->stdio;
+
+                s->stdio = NULL;
+                if (stdio && S_refcnt_dec_quietly(aTHX_ PerlSIO_fileno(stdio)) == 0)
+                    (void)PerlSIO_fclose(stdio);
+            }
+        }
+    }
+}
+
 /*
  * ex: set ts=8 sts=4 sw=4 et:
  */

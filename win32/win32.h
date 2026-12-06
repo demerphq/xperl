@@ -584,6 +584,9 @@ struct interp_intern {
     unsigned 	poll_count;
 #ifdef USE_ITHREADS
     DWORD       cur_tid;
+    /* Set up by win32_start_child() in perlhost.h for exit_now() */
+    void *	hard_exit_env;
+    int		hard_exit_status;
 #endif
     Sighandler_t sigtable[SIG_SIZE];
 };
@@ -601,6 +604,8 @@ struct interp_intern {
 #define w32_child_handles	(w32_children->handles)
 #define w32_pseudo_id		(PL_sys_intern.pseudo_id)
 #define w32_pseudo_children	(PL_sys_intern.pseudo_children)
+#define w32_hard_exit_env	(PL_sys_intern.hard_exit_env)
+#define w32_hard_exit_status	(PL_sys_intern.hard_exit_status)
 #define w32_num_pseudo_children		(w32_pseudo_children->num)
 #define w32_pseudo_child_pids		(w32_pseudo_children->pids)
 #define w32_pseudo_child_handles	(w32_pseudo_children->handles)
