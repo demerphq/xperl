@@ -93916,6 +93916,188 @@ $CONF = {
             ]
           }
         },
+        "WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES" => {
+          "number" => 2915,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES",
+          "macro" => "PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:conflict_duplicate",
+            "subject:process_system_calls"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => {
+                "child" => "الدالة الفرعية %{sub} هي خطاف FORK_CHILD لكل من %{first} و%{second}، وتعمل مرة واحدة لكل fork",
+                "exit" => "الدالة الفرعية %{sub} هي خطاف FORK_EXIT لكل من %{first} و%{second}، وتعمل مرة واحدة لكل fork",
+                "parent" => "الدالة الفرعية %{sub} هي خطاف FORK_PARENT لكل من %{first} و%{second}، وتعمل مرة واحدة لكل fork",
+                "prepare" => "الدالة الفرعية %{sub} هي خطاف FORK_PREPARE لكل من %{first} و%{second}، وتعمل مرة واحدة لكل fork"
+              },
+              "cy" => {
+                "child" => "Is-reolwaith %{sub} yw bachyn FORK_CHILD %{first} a %{second}, ac mae'n rhedeg unwaith ym mhob fork",
+                "exit" => "Is-reolwaith %{sub} yw bachyn FORK_EXIT %{first} a %{second}, ac mae'n rhedeg unwaith ym mhob fork",
+                "parent" => "Is-reolwaith %{sub} yw bachyn FORK_PARENT %{first} a %{second}, ac mae'n rhedeg unwaith ym mhob fork",
+                "prepare" => "Is-reolwaith %{sub} yw bachyn FORK_PREPARE %{first} a %{second}, ac mae'n rhedeg unwaith ym mhob fork"
+              },
+              "de" => {
+                "child" => "Subroutine %{sub} ist der FORK_CHILD-Hook von %{first} und %{second} und läuft einmal pro fork",
+                "exit" => "Subroutine %{sub} ist der FORK_EXIT-Hook von %{first} und %{second} und läuft einmal pro fork",
+                "parent" => "Subroutine %{sub} ist der FORK_PARENT-Hook von %{first} und %{second} und läuft einmal pro fork",
+                "prepare" => "Subroutine %{sub} ist der FORK_PREPARE-Hook von %{first} und %{second} und läuft einmal pro fork"
+              },
+              "en" => {
+                "child" => "Sub %{sub} is the FORK_CHILD hook of both %{first} and %{second} and runs once per fork",
+                "exit" => "Sub %{sub} is the FORK_EXIT hook of both %{first} and %{second} and runs once per fork",
+                "parent" => "Sub %{sub} is the FORK_PARENT hook of both %{first} and %{second} and runs once per fork",
+                "prepare" => "Sub %{sub} is the FORK_PREPARE hook of both %{first} and %{second} and runs once per fork"
+              },
+              "es" => {
+                "child" => "La subrutina %{sub} es el hook FORK_CHILD de %{first} y de %{second}, y se ejecuta una vez por fork",
+                "exit" => "La subrutina %{sub} es el hook FORK_EXIT de %{first} y de %{second}, y se ejecuta una vez por fork",
+                "parent" => "La subrutina %{sub} es el hook FORK_PARENT de %{first} y de %{second}, y se ejecuta una vez por fork",
+                "prepare" => "La subrutina %{sub} es el hook FORK_PREPARE de %{first} y de %{second}, y se ejecuta una vez por fork"
+              },
+              "fa" => {
+                "child" => "زیرروال %{sub} قلاب FORK_CHILD هر دو %{first} و %{second} است و در هر fork یک بار اجرا می\N{ZERO WIDTH NON-JOINER}شود",
+                "exit" => "زیرروال %{sub} قلاب FORK_EXIT هر دو %{first} و %{second} است و در هر fork یک بار اجرا می\N{ZERO WIDTH NON-JOINER}شود",
+                "parent" => "زیرروال %{sub} قلاب FORK_PARENT هر دو %{first} و %{second} است و در هر fork یک بار اجرا می\N{ZERO WIDTH NON-JOINER}شود",
+                "prepare" => "زیرروال %{sub} قلاب FORK_PREPARE هر دو %{first} و %{second} است و در هر fork یک بار اجرا می\N{ZERO WIDTH NON-JOINER}شود"
+              },
+              "fi" => {
+                "child" => "Aliohjelma %{sub} on sekä paketin %{first} että paketin %{second} FORK_CHILD-koukku, ja se ajetaan kerran jokaisessa forkissa",
+                "exit" => "Aliohjelma %{sub} on sekä paketin %{first} että paketin %{second} FORK_EXIT-koukku, ja se ajetaan kerran jokaisessa forkissa",
+                "parent" => "Aliohjelma %{sub} on sekä paketin %{first} että paketin %{second} FORK_PARENT-koukku, ja se ajetaan kerran jokaisessa forkissa",
+                "prepare" => "Aliohjelma %{sub} on sekä paketin %{first} että paketin %{second} FORK_PREPARE-koukku, ja se ajetaan kerran jokaisessa forkissa"
+              },
+              "fr" => {
+                "child" => "La sous-routine %{sub} est le hook FORK_CHILD de %{first} et de %{second}, et ne s'exécute qu'une fois par fork",
+                "exit" => "La sous-routine %{sub} est le hook FORK_EXIT de %{first} et de %{second}, et ne s'exécute qu'une fois par fork",
+                "parent" => "La sous-routine %{sub} est le hook FORK_PARENT de %{first} et de %{second}, et ne s'exécute qu'une fois par fork",
+                "prepare" => "La sous-routine %{sub} est le hook FORK_PREPARE de %{first} et de %{second}, et ne s'exécute qu'une fois par fork"
+              },
+              "he" => {
+                "child" => "תת־השגרה %{sub} היא ה־hook FORK_CHILD של %{first} וגם של %{second}, והיא רצה פעם אחת בכל fork",
+                "exit" => "תת־השגרה %{sub} היא ה־hook FORK_EXIT של %{first} וגם של %{second}, והיא רצה פעם אחת בכל fork",
+                "parent" => "תת־השגרה %{sub} היא ה־hook FORK_PARENT של %{first} וגם של %{second}, והיא רצה פעם אחת בכל fork",
+                "prepare" => "תת־השגרה %{sub} היא ה־hook FORK_PREPARE של %{first} וגם של %{second}, והיא רצה פעם אחת בכל fork"
+              },
+              "hu" => {
+                "child" => "A(z) %{sub} szubrutin a(z) %{first} és a(z) %{second} FORK_CHILD hookja is, és forkonként egyszer fut",
+                "exit" => "A(z) %{sub} szubrutin a(z) %{first} és a(z) %{second} FORK_EXIT hookja is, és forkonként egyszer fut",
+                "parent" => "A(z) %{sub} szubrutin a(z) %{first} és a(z) %{second} FORK_PARENT hookja is, és forkonként egyszer fut",
+                "prepare" => "A(z) %{sub} szubrutin a(z) %{first} és a(z) %{second} FORK_PREPARE hookja is, és forkonként egyszer fut"
+              },
+              "is" => {
+                "child" => "Undirforritið %{sub} er FORK_CHILD-krókur bæði %{first} og %{second} og keyrir einu sinni í hverju forki",
+                "exit" => "Undirforritið %{sub} er FORK_EXIT-krókur bæði %{first} og %{second} og keyrir einu sinni í hverju forki",
+                "parent" => "Undirforritið %{sub} er FORK_PARENT-krókur bæði %{first} og %{second} og keyrir einu sinni í hverju forki",
+                "prepare" => "Undirforritið %{sub} er FORK_PREPARE-krókur bæði %{first} og %{second} og keyrir einu sinni í hverju forki"
+              },
+              "it" => {
+                "child" => "La subroutine %{sub} è l'hook FORK_CHILD sia di %{first} sia di %{second}, e viene eseguita una volta per fork",
+                "exit" => "La subroutine %{sub} è l'hook FORK_EXIT sia di %{first} sia di %{second}, e viene eseguita una volta per fork",
+                "parent" => "La subroutine %{sub} è l'hook FORK_PARENT sia di %{first} sia di %{second}, e viene eseguita una volta per fork",
+                "prepare" => "La subroutine %{sub} è l'hook FORK_PREPARE sia di %{first} sia di %{second}, e viene eseguita una volta per fork"
+              },
+              "nl" => {
+                "child" => "Subroutine %{sub} is de FORK_CHILD-hook van zowel %{first} als %{second} en draait eenmaal per fork",
+                "exit" => "Subroutine %{sub} is de FORK_EXIT-hook van zowel %{first} als %{second} en draait eenmaal per fork",
+                "parent" => "Subroutine %{sub} is de FORK_PARENT-hook van zowel %{first} als %{second} en draait eenmaal per fork",
+                "prepare" => "Subroutine %{sub} is de FORK_PREPARE-hook van zowel %{first} als %{second} en draait eenmaal per fork"
+              },
+              "pl" => {
+                "child" => "Podprocedura %{sub} jest hakiem FORK_CHILD zarówno %{first}, jak i %{second}, i jest wywoływana raz na fork",
+                "exit" => "Podprocedura %{sub} jest hakiem FORK_EXIT zarówno %{first}, jak i %{second}, i jest wywoływana raz na fork",
+                "parent" => "Podprocedura %{sub} jest hakiem FORK_PARENT zarówno %{first}, jak i %{second}, i jest wywoływana raz na fork",
+                "prepare" => "Podprocedura %{sub} jest hakiem FORK_PREPARE zarówno %{first}, jak i %{second}, i jest wywoływana raz na fork"
+              },
+              "pt" => {
+                "child" => "A sub-rotina %{sub} é o gancho FORK_CHILD de %{first} e de %{second}, e é executada uma vez por fork",
+                "exit" => "A sub-rotina %{sub} é o gancho FORK_EXIT de %{first} e de %{second}, e é executada uma vez por fork",
+                "parent" => "A sub-rotina %{sub} é o gancho FORK_PARENT de %{first} e de %{second}, e é executada uma vez por fork",
+                "prepare" => "A sub-rotina %{sub} é o gancho FORK_PREPARE de %{first} e de %{second}, e é executada uma vez por fork"
+              },
+              "ru" => {
+                "child" => "Подпрограмма %{sub} является обработчиком FORK_CHILD и в %{first}, и в %{second}, и выполняется один раз за fork",
+                "exit" => "Подпрограмма %{sub} является обработчиком FORK_EXIT и в %{first}, и в %{second}, и выполняется один раз за fork",
+                "parent" => "Подпрограмма %{sub} является обработчиком FORK_PARENT и в %{first}, и в %{second}, и выполняется один раз за fork",
+                "prepare" => "Подпрограмма %{sub} является обработчиком FORK_PREPARE и в %{first}, и в %{second}, и выполняется один раз за fork"
+              },
+              "sr" => {
+                "child" => "Потпрограм %{sub} је кука FORK_CHILD и за %{first} и за %{second} и извршава се једном по fork-у",
+                "exit" => "Потпрограм %{sub} је кука FORK_EXIT и за %{first} и за %{second} и извршава се једном по fork-у",
+                "parent" => "Потпрограм %{sub} је кука FORK_PARENT и за %{first} и за %{second} и извршава се једном по fork-у",
+                "prepare" => "Потпрограм %{sub} је кука FORK_PREPARE и за %{first} и за %{second} и извршава се једном по fork-у"
+              },
+              "tlh" => {
+                "child" => "%{first} %{second} je FORK_CHILD hook ghaH %{sub} sub'e', fork Hoch wa'logh Qap",
+                "exit" => "%{first} %{second} je FORK_EXIT hook ghaH %{sub} sub'e', fork Hoch wa'logh Qap",
+                "parent" => "%{first} %{second} je FORK_PARENT hook ghaH %{sub} sub'e', fork Hoch wa'logh Qap",
+                "prepare" => "%{first} %{second} je FORK_PREPARE hook ghaH %{sub} sub'e', fork Hoch wa'logh Qap"
+              },
+              "tr" => {
+                "child" => "%{sub} alt yordamı hem %{first} hem de %{second} için FORK_CHILD kancasıdır ve her fork'ta bir kez çalışır",
+                "exit" => "%{sub} alt yordamı hem %{first} hem de %{second} için FORK_EXIT kancasıdır ve her fork'ta bir kez çalışır",
+                "parent" => "%{sub} alt yordamı hem %{first} hem de %{second} için FORK_PARENT kancasıdır ve her fork'ta bir kez çalışır",
+                "prepare" => "%{sub} alt yordamı hem %{first} hem de %{second} için FORK_PREPARE kancasıdır ve her fork'ta bir kez çalışır"
+              },
+              "uk" => {
+                "child" => "Підпрограма %{sub} є обробником FORK_CHILD і в %{first}, і в %{second}, і виконується один раз на fork",
+                "exit" => "Підпрограма %{sub} є обробником FORK_EXIT і в %{first}, і в %{second}, і виконується один раз на fork",
+                "parent" => "Підпрограма %{sub} є обробником FORK_PARENT і в %{first}, і в %{second}, і виконується один раз на fork",
+                "prepare" => "Підпрограма %{sub} є обробником FORK_PREPARE і в %{first}, і в %{second}, і виконується один раз на fork"
+              },
+              "zh" => {
+                "child" => "子程序 %{sub} 同时是 %{first} 和 %{second} 的 FORK_CHILD 钩子，每次 fork 只运行一次",
+                "exit" => "子程序 %{sub} 同时是 %{first} 和 %{second} 的 FORK_EXIT 钩子，每次 fork 只运行一次",
+                "parent" => "子程序 %{sub} 同时是 %{first} 和 %{second} 的 FORK_PARENT 钩子，每次 fork 只运行一次",
+                "prepare" => "子程序 %{sub} 同时是 %{first} 和 %{second} 的 FORK_PREPARE 钩子，每次 fork 只运行一次"
+              }
+            },
+            "args" => [
+              {
+                "name" => "kind",
+                "type" => "text",
+                "format_str" => "s",
+                "selector_values" => [
+                  "child",
+                  "exit",
+                  "parent",
+                  "prepare"
+                ]
+              },
+              {
+                "name" => "sub",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "first",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "second",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER",
+            "warning_categories" => [
+              "WARN_MISC"
+            ]
+          }
+        },
         "WARNING_MISC_FORK_PARENT_HOOK_FAILED" => {
           "number" => 2911,
           "severity" => "WARNING",
@@ -120114,6 +120296,16 @@ $CONF = {
         "text" => "(P) Overloading resolution over \@ISA tree may be broken by importation\nstubs.  Stubs should never be implicitly created, but explicit calls to\nC<can> may break this.\n\n"
       },
       {
+        "code" => "PERLDIAG_1218",
+        "headings" => [
+          "Sub %s is the FORK_CHILD hook of both %s and %s and runs once per fork\n\n",
+          "Sub %s is the FORK_EXIT hook of both %s and %s and runs once per fork\n\n",
+          "Sub %s is the FORK_PARENT hook of both %s and %s and runs once per fork\n\n",
+          "Sub %s is the FORK_PREPARE hook of both %s and %s and runs once per fork\n\n"
+        ],
+        "text" => "(W misc) The same sub was installed as a fork hook in two packages,\nneither of which is the package it belongs to, as when one anonymous sub\nis assigned to C<*FORK_CHILD> in several packages.  Perl calls each\nunique hook sub once per fork however many packages hold it, so it does\nnot run once for each package.  If each package needs its own call,\ninstall a separate sub, such as a new closure, in each.  See\nL<XPerl::Fork>.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0961",
         "headings" => [
           "Subroutine attributes must come before the signature\n\n"
@@ -122340,6 +122532,7 @@ $CONF = {
     "WARNING_INTERNAL_SYSTEM_PROCESS_LEAK_DUMP_CHILD_REPORTED_FAILURE:0" => "PRESENCE",
     "WARNING_IO_EXEC_SELECTED_LAUNCH_OPERATION_FAILED:0" => "PROCESS_LAUNCH",
     "WARNING_IO_LSTAT_ON_FILEHANDLE:0" => "LSTAT_HANDLE_FORM",
+    "WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES:0" => "FORK_HOOK_KIND",
     "WARNING_REGEXP_CHAR_CLASS_POSIX_OUTER_BRACKETS_MISSING:0" => "POSIX_BRACKET_FORM",
     "WARNING_REGEXP_MODIFIER_INLINE_GLOBAL_OR_ONCE_IGNORED:0" => "REGEX_MODIFIER",
     "WARNING_SHADOW_DECLARATION_MASKS_EARLIER_BINDING:1" => "SHADOW_LOCATION",
