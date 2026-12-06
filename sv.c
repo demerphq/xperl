@@ -7853,6 +7853,19 @@ S_anonymise_cv_maybe(pTHX_ GV *gv, CV* cv)
         return;
     }
 
+    /* The CV keeps its name when it was compiled in the package the GV
+     * belonged to and that package still has a name. It then carries the
+     * name itself, as a sub declared without a GV does, and CvGV()
+     * creates a detached GV of that name if anything asks for one. A copy
+     * of the deleted glob can still call the sub, and caller() should not
+     * report a named sub as __ANON__ just because its stash entry went
+     * away. */
+    if (CvSTASH(cv) && CvSTASH(cv) == GvSTASH(gv) && HvHasENAME(CvSTASH(cv))) {
+        SvANY(cv)->xcv_gv_u.xcv_gv = NULL;
+        CvNAME_HEK_set(cv, share_hek_hek(GvNAME_HEK(gv)));
+        return;
+    }
+
     /* if not, anonymise: */
     gvname = (GvSTASH(gv) && HvHasNAME(GvSTASH(gv)) && HvHasENAME(GvSTASH(gv)))
                     ? newSVhek(HvENAME_HEK(GvSTASH(gv)))
