@@ -1874,6 +1874,16 @@ published by a signal handler just before a timer-only sleep may wait until
 that sleep ends. Other drivers can use the same private execution
 operations; those operations are experimental too.
 
+A child forked inside a run inherits that run, but not the native service
+behind its I/O. If the run has used native I/O, the child's next use of the
+event backend raises C<ERROR_ASYNC_LIBUV_FORKED> rather than touch state the
+parent still owns. That includes the cleanup after the child's root returns,
+which cancels the inherited operations. Nothing the child does affects the
+parent's pending operations. Once the inherited run has failed, the child
+can start a new run, which uses the fallback backend. Where possible, fork
+before starting a run, as L<XPerl::Async::IO::Disk> advises for the native
+workers.
+
 =head1 OPERATIONS
 
 C<XPerl::Task-E<gt>resolved($value)> creates an available result.
