@@ -43,6 +43,8 @@ class Conn {
 
 sub reset_log () { @log = (); $destroyed = 0; $started = 0 }
 
+sub io_count () { scalar keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)} }
+
 SKIP: {
     skip('requires POSIX pipes', 4) if $^O eq 'MSWin32' || !$Config::Config{d_pipe};
     reset_log();
@@ -112,11 +114,16 @@ SKIP: {
     pipe(my $r, my $w) or die $!;
     my $root = async sub () {
         my $pending_io;
+        my $io_before = io_count();
         {
             my $nested = Nested->new(fh => $r);
             $nested->start;
-            await XPerl::Task->delay(0.01);
-            $pending_io = keys %{XPerl::Task::_sched_get_io($XPerl::Task::SCHEDULER)};
+            # The nested read registers its I/O only once the scheduler has
+            # run it, which a fixed delay does not guarantee under load.
+            my $waiting = time;
+            await XPerl::Task->delay(0.001)
+                until io_count() > $io_before || time - $waiting > 4;
+            $pending_io = io_count();
         }
         is($destroyed, 1, 'copies of $self and awaited method calls do not keep the owner');
         await XPerl::Task->delay(0);
