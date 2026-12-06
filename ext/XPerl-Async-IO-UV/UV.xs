@@ -220,19 +220,22 @@ static proof_once_t proof_pid_once = PROOF_ONCE_INIT;
  * caller's handle value and confirms a match by asking the kernel whether
  * two handles name the same object. Values alone are not enough because
  * a closed handle's value can be reused while our duplicate keeps the old
- * object alive. */
+ * object alive.
+ *
+ * CompareObjectHandles arrived in Windows 10 1607. Without it a match
+ * falls back to the caller's handle value at registration, so a socket
+ * reached through two different caller handles goes unrecognized there. */
 #ifdef WIN32
 typedef UV proof_dev_t;
 typedef UV proof_ino_t;
 
 typedef BOOL (WINAPI *proof_compare_handles)(HANDLE, HANDLE);
 
-static bool
-proof_same_object(HANDLE first, HANDLE second)
+static proof_compare_handles
+proof_comparer(void)
 {
     static proof_compare_handles compare;
     static int resolved;
-    if (first == second) return TRUE;
     if (!resolved) {
         HMODULE kernel = GetModuleHandleW(L"kernelbase.dll");
         if (kernel)
@@ -240,7 +243,92 @@ proof_same_object(HANDLE first, HANDLE second)
                 "CompareObjectHandles");
         resolved = 1;
     }
-    return compare && compare(first, second);
+    return compare;
+}
+
+/* Whether copy, our duplicate of the caller's handle registered, names
+ * the same object as the caller's handle original. */
+static bool
+proof_same_object(HANDLE copy, HANDLE registered, HANDLE original)
+{
+    proof_compare_handles compare = proof_comparer();
+    if (compare) return copy == original || compare(copy, original);
+    return registered == original;
+}
+
+/* libuv polls a Windows socket with exclusive AFD requests, so each poll
+ * handle's request cancels any other handle's request on that socket. Two
+ * handles then resubmit and cancel each other without end, even from
+ * separate loops. Watches and adopted streams therefore list each socket
+ * they poll here, process-wide. A service shares one watch among its
+ * subscriptions to a socket, and any other second poll is refused. */
+typedef struct proof_polled proof_polled;
+struct proof_polled {
+    proof_polled *next;
+    HANDLE copy, registered;    /* as for proof_same_object */
+    const void *service;        /* the owning service */
+    void *watch;                /* the owning watch, or NULL for a stream */
+};
+
+static proof_mutex_t proof_polled_lock = PROOF_MUTEX_INITIALIZER;
+static proof_polled *proof_polled_list;
+
+static proof_polled *
+proof_poll_find(HANDLE original)
+{
+    proof_polled *entry;
+    for (entry = proof_polled_list; entry; entry = entry->next)
+        if (proof_same_object(entry->copy, entry->registered, original)) break;
+    return entry;
+}
+
+/* Whether the caller's socket is polled: 0 if not, 1 if by this service
+ * and 2 if by another. This service's watch is returned through watch. */
+static int
+proof_poll_busy(HANDLE original, const void *service, void **watch)
+{
+    proof_polled *entry;
+    int busy;
+    proof_mutex_lock(&proof_polled_lock);
+    entry = proof_poll_find(original);
+    busy = !entry ? 0 : entry->service == service ? 1 : 2;
+    *watch = busy == 1 ? entry->watch : NULL;
+    proof_mutex_unlock(&proof_polled_lock);
+    return busy;
+}
+
+/* List a socket before its poll starts, unless another poll got there
+ * first. */
+static bool
+proof_poll_claim(proof_polled *entry, HANDLE copy, HANDLE original,
+                 const void *service, void *watch)
+{
+    bool claimed;
+    proof_mutex_lock(&proof_polled_lock);
+    claimed = !proof_poll_find(original);
+    if (claimed) {
+        entry->copy = copy;
+        entry->registered = original;
+        entry->service = service;
+        entry->watch = watch;
+        entry->next = proof_polled_list;
+        proof_polled_list = entry;
+    }
+    proof_mutex_unlock(&proof_polled_lock);
+    return claimed;
+}
+
+static void
+proof_poll_release(proof_polled *entry)
+{
+    proof_polled **slot;
+    proof_mutex_lock(&proof_polled_lock);
+    for (slot = &proof_polled_list; *slot; slot = &(*slot)->next)
+        if (*slot == entry) {
+            *slot = entry->next;
+            break;
+        }
+    proof_mutex_unlock(&proof_polled_lock);
 }
 
 /* Perl creates Winsock sockets as IFS handles, which are ordinary kernel
@@ -334,6 +422,7 @@ struct proof_watch {
 #ifdef WIN32
     /* The duplicate socket. fd is 0 while it is open and -1 after. */
     HANDLE os_socket;
+    proof_polled polled;
 #endif
 };
 
@@ -368,6 +457,7 @@ struct proof_stream {
 #ifdef WIN32
     HANDLE os_handle;       /* libuv's handle, for duplicate checks */
     SOCKET sock;            /* an adopted socket's duplicate */
+    proof_polled polled;    /* its entry in the list of polled sockets */
     int sock_quiet;         /* the writer has seen unread input */
     int finish_pending, finish_status;  /* a write result for the next turn */
     size_t sent;            /* bytes the socket accepted for the writer */
@@ -1337,6 +1427,7 @@ proof_close_stream(proof_stream *stream)
          * close callback, so that path closes it there. The close callback
          * can take more than one loop turn, so report the writer on the
          * next turn as an open stream would. */
+        proof_poll_release(&stream->polled);
         uv_close((uv_handle_t *)&stream->handle.poll, proof_sock_closed);
         if (stream->handle.poll.peer_socket) {
             closesocket(stream->sock);
@@ -1639,6 +1730,9 @@ proof_unwatch(proof_watch *watch)
         if (watch->hash_next) watch->hash_next->hash_previous = watch->hash_previous;
         watch->hash_previous = NULL;
     }
+#ifdef WIN32
+    proof_poll_release(&watch->polled);
+#endif
     uv_close((uv_handle_t *)&watch->handle, proof_watch_closed);
 #ifndef WIN32
     /* On the bundled Linux backend, uv_close unregisters this poll fd
@@ -1828,8 +1922,16 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
     }
     /* A closing stream's handle may already be closed and its value reused. */
     for (other = service->streams; other; other = other->next)
-        if (!other->closing && proof_same_object(other->os_handle, original))
+        if (!other->closing && proof_same_object(other->os_handle,
+                (HANDLE)(uintptr_t)other->inode, original))
             proof_failure(aTHX_ "adopt", "The endpoint is already adopted");
+    if (kind == 1) {
+        void *watch;
+        int busy = proof_poll_busy(original, service, &watch);
+        if (busy)
+            proof_failure(aTHX_ "adopt", busy == 2 ? "The socket is polled by another interpreter"
+                : watch ? "The socket is watched for readiness" : "The endpoint is already adopted");
+    }
     if (service->stream_count >= PROOF_STREAMS) {
         if (capacity_optional) return FALSE;
         proof_limit_error(aTHX_ "adopt", "streams", PROOF_STREAMS, service->stream_count, 1);
@@ -1852,8 +1954,14 @@ proof_adopt_windows(pTHX_ proof_service *service, UV id, int fd,
     else {
         /* Perl's sockets are synchronous, so overlapped reads would wait
          * inside libuv. Poll for readiness and transfer without blocking. */
+        if (!proof_poll_claim(&stream->polled, duplicate, original, service, NULL)) {
+            closesocket((SOCKET)duplicate);
+            free(stream);
+            proof_failure(aTHX_ "adopt", "The socket is polled by another interpreter");
+        }
         error = uv_poll_init_socket(&service->loop, &stream->handle.poll, (SOCKET)duplicate);
         stream->sock = (SOCKET)duplicate;
+        if (error) proof_poll_release(&stream->polled);
     }
     if (error) {
         proof_close_handle(duplicate, stream->socket);
@@ -2355,10 +2463,10 @@ _watch(id, fd, interest)
     int error, events = 0;
 #ifdef WIN32
     /* libuv polls only sockets on Windows. Pipes have no readiness
-     * notification there. Index by the caller's socket value, and share a
-     * watch only when the kernel confirms the same socket. */
+     * notification there. */
     HANDLE original = (HANDLE)_get_osfhandle(fd);
-    int socket_type;
+    int socket_type, busy;
+    void *shared;
     if (original == INVALID_HANDLE_VALUE)
         proof_system_error(aTHX_ "libuv watch identification", EBADF);
     if (proof_handle_kind(original, &socket_type) != 1)
@@ -2367,10 +2475,15 @@ _watch(id, fd, interest)
     if (proof_find_interest(service, id)) PERL_THROW_ERROR_ASYNC_LIBUV_ID_DUPLICATE();
     if (!proof_reserve_indexes(service))
         proof_system_error(aTHX_ "libuv watch index allocation", ENOMEM);
-    for (watch = service->socket_index[proof_socket_bucket(service, 0, (UV)(uintptr_t)original)];
-         watch; watch = watch->hash_next)
-        if (watch->inode == (UV)(uintptr_t)original
-            && proof_same_object(watch->os_socket, original)) break;
+    /* Share this service's watch of the socket, whichever caller handle
+     * reached it. A subscription without interest never polls, so it may
+     * sit beside this service's adopted stream on an unlisted watch. Any
+     * other second poll of the socket would conflict. */
+    busy = proof_poll_busy(original, service, &shared);
+    watch = (proof_watch *)shared;
+    if (busy && !watch && (busy == 2 || (interest & 3)))
+        proof_error(aTHX_ "libuv watch identification", 0, PROOF_ERROR_FAILURE, FALSE,
+            "The socket is polled by an adopted stream or another interpreter");
     subscription = (proof_interest *)calloc(1, sizeof(*subscription));
     if (!subscription)
         proof_system_error(aTHX_ "libuv subscription allocation", ENOMEM);
@@ -2389,9 +2502,17 @@ _watch(id, fd, interest)
         watch->service = service;
         watch->socket = 1;
         watch->inode = (UV)(uintptr_t)original;
+        if (!busy && !proof_poll_claim(&watch->polled, watch->os_socket, original, service, watch)) {
+            closesocket((SOCKET)watch->os_socket);
+            free(subscription);
+            free(watch);
+            proof_error(aTHX_ "libuv watch identification", 0, PROOF_ERROR_FAILURE, FALSE,
+                "The socket is polled by another interpreter");
+        }
         error = uv_poll_init_socket(&service->loop, &watch->handle,
             (uv_os_sock_t)watch->os_socket);
         if (error) {
+            proof_poll_release(&watch->polled);
             closesocket((SOCKET)watch->os_socket);
             free(subscription);
             free(watch);
