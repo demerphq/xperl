@@ -4543,9 +4543,11 @@ snapshot is mortal and holds the hooks, so registrations added or
 removed during the attempt take part from the next one.
 
 It refuses, with C<ERROR_FORK_NESTED_IN_HOOK>, to start an attempt while
-fork hooks are running. It holds safe signals (C<PL_sig_hold>) until
-L</fork_parent_hooks> or L</fork_child_hooks> releases them, so a signal
-handler cannot run inside a hook. Once the hooks have run it flushes
+fork hooks are running. It holds safe signals until L</fork_parent_hooks> or
+L</fork_child_hooks> releases them, so a signal handler cannot run inside
+a hook, even in a generator or task the hook runs. The hold is a count of
+its own (C<PL_fork_bracket>), not C<PL_sig_hold>, which each execution
+context has separately. Once the hooks have run it flushes
 every handle, so that what they buffered is not copied into the child;
 the caller should flush before calling it, since a layer such as C<:via>
 may run Perl code while the hooks hold locks.
