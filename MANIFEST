@@ -6725,6 +6725,7 @@ ext/XPerl-Async-IO-UV/t/watch_groups.c				Native readiness fault injection
 ext/XPerl-Async-IO-UV/t/watch_groups.t				Readiness group failure and recovery
 ext/XPerl-Async-IO-UV/UV.xs					Native libuv event backend
 ext/XPerl-Async-IO-UV/UV_unavailable.xs				Native libuv event backend
+ext/XPerl-Async-IO-UV/xperl_uv_pool.h				libuv thread pool table for other extensions
 ext/XPerl-Async-IO-Worker/file_layer.h			Worker-backed regular-file PerlIO transport
 ext/XPerl-Async-IO-Worker/lib/XPerl/Async/IO/Worker.pm	Native I/O service loader
 ext/XPerl-Async-IO-Worker/Makefile.PL			Native I/O worker build configuration
