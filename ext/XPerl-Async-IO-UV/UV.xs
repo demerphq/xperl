@@ -368,7 +368,7 @@ struct proof_stream {
 #ifdef WIN32
     HANDLE os_handle;       /* libuv's handle, for duplicate checks */
     SOCKET sock;            /* an adopted socket's duplicate */
-    int sock_events;        /* the events its poll watches */
+    int sock_quiet;         /* the writer has seen unread input */
     int finish_pending, finish_status;  /* a write result for the next turn */
     size_t sent;            /* bytes the socket accepted for the writer */
     size_t send_limit;      /* the largest single send, see proof_sock_send */
@@ -914,6 +914,7 @@ proof_start_write(proof_request *request)
         stream->send_limit = (size_t)size;
         stream->writer = request;
         stream->sent = 0;
+        stream->sock_quiet = 0;
         request->submitted = 1;
         request->active = 1;
         proof_sock_send(stream, 0, FALSE);
@@ -1022,7 +1023,7 @@ proof_trace_stream(const char *where, proof_stream *stream)
 {
     proof_trace("%s stream=%lu events=%d sent=%lu finish=%d/%d used=%lu end=%d "
         "reader=%p writer=%p shutdown=%p",
-        where, (unsigned long)stream->id, stream->sock_events,
+        where, (unsigned long)stream->id, (int)stream->handle.poll.events,
         (unsigned long)stream->sent, stream->finish_pending, stream->finish_status,
         (unsigned long)stream->used, stream->end, (void *)stream->reader,
         (void *)stream->writer, (void *)stream->shutdown);
@@ -1166,8 +1167,14 @@ proof_sock_ready(uv_poll_t *handle, int status, int events)
         }
     }
     if (writer && writer->active && !stream->finish_pending
-        && (status < 0 || (events & UV_WRITABLE)))
+        && (status < 0 || (events & (UV_WRITABLE | UV_READABLE)))) {
+        /* A readable wakeup without a reader is unread input, the peer's
+         * EOF or a reset. Sending reports a reset, and the other two stay
+         * readable, so stop asking for them until the next write. */
+        if (!status && !(events & UV_WRITABLE) && !(reader && reader->active))
+            stream->sock_quiet = 1;
         proof_sock_send(stream, status, TRUE);
+    }
     proof_sock_rearm(stream);
 }
 
@@ -1216,7 +1223,16 @@ proof_sock_fail(proof_stream *stream, int error)
 }
 
 /* Poll for what the active requests need, and schedule a shutdown once
- * no write remains in progress. */
+ * no write remains in progress.
+ *
+ * libuv's Windows poll asks AFD about a reset only for UV_READABLE, so a
+ * write also polls readable until it sees unread input or EOF. Without
+ * that, a write to a peer that stopped reading would learn of a reset only
+ * from the next writable wakeup.
+ *
+ * libuv can stop the poll by itself, after an error or when the socket
+ * closes, and then clears the handle's events. Compare with those rather
+ * than a saved copy, so that a stopped poll is started again. */
 static void
 proof_sock_rearm(proof_stream *stream)
 {
@@ -1225,13 +1241,36 @@ proof_sock_rearm(proof_stream *stream)
     int events = 0, error = 0;
     if (stream->closing) return;
     if (stream->reader && stream->reader->active) events |= UV_READABLE;
-    if (writing && !stream->finish_pending) events |= UV_WRITABLE;
+    if (writing && !stream->finish_pending) {
+        events |= UV_WRITABLE;
+        if (!stream->sock_quiet) events |= UV_READABLE;
+    }
     if (stream->shutdown && stream->shutdown->active && !writing) proof_sock_defer(stream);
-    if (events == stream->sock_events) return;
-    if (events) error = uv_poll_start(&stream->handle.poll, events, proof_sock_ready);
-    if (!events || error) uv_poll_stop(&stream->handle.poll);
-    stream->sock_events = error ? 0 : events;
-    if (error) proof_sock_fail(stream, error);
+    if (!events) {
+        uv_poll_stop(&stream->handle.poll);
+        return;
+    }
+    if (events == stream->handle.poll.events) return;
+    error = uv_poll_start(&stream->handle.poll, events, proof_sock_ready);
+    if (error) {
+        uv_poll_stop(&stream->handle.poll);
+        proof_sock_fail(stream, error);
+    }
+}
+
+/* As libuv does when closing a stream, report an unfinished write or
+ * shutdown as cancelled. A finished write keeps its result. */
+static void
+proof_sock_cancel(proof_stream *stream)
+{
+    proof_request *writer = stream->writer;
+    if (writer && writer->active) {
+        int status = stream->finish_pending ? stream->finish_status : UV_ECANCELED;
+        stream->finish_pending = 0;
+        proof_write_finished(writer, status, stream->sent);
+    }
+    if (stream->shutdown && stream->shutdown->active)
+        proof_shutdown_finished(stream->shutdown, UV_ECANCELED);
 }
 
 static void
@@ -1242,7 +1281,11 @@ proof_sock_deferred(uv_idle_t *idle)
     uv_idle_stop(idle);
     for (stream = service->streams; stream; stream = stream->next) {
         proof_request *request;
-        if (!stream->socket || stream->closing) continue;
+        if (!stream->socket) continue;
+        if (stream->closing) {
+            proof_sock_cancel(stream);
+            continue;
+        }
         if (stream->finish_pending) {
             stream->finish_pending = 0;
             proof_write_finished(stream->writer, stream->finish_status, stream->sent);
@@ -1264,20 +1307,12 @@ proof_sock_defer(proof_stream *stream)
     uv_idle_start(&stream->service->deferred, proof_sock_deferred);
 }
 
-/* As libuv does when closing a stream, report an unfinished write or
- * shutdown as cancelled. A finished write keeps its result. */
 static void
 proof_sock_closed(uv_handle_t *handle)
 {
     proof_stream *stream = (proof_stream *)handle->data;
-    proof_request *writer = stream->writer;
-    if (writer && writer->active) {
-        int status = stream->finish_pending ? stream->finish_status : UV_ECANCELED;
-        stream->finish_pending = 0;
-        proof_write_finished(writer, status, stream->sent);
-    }
-    if (stream->shutdown && stream->shutdown->active)
-        proof_shutdown_finished(stream->shutdown, UV_ECANCELED);
+    proof_sock_cancel(stream);
+    if (stream->sock != INVALID_SOCKET) closesocket(stream->sock);
     proof_closed(handle);
 }
 #endif
@@ -1295,11 +1330,19 @@ proof_close_stream(proof_stream *stream)
     }
 #ifdef WIN32
     if (stream->socket) {
-        /* Close the socket now, as libuv closes a Unix stream's descriptor,
-         * so the peer sees it at once. uv_close has already cancelled the
-         * outstanding polls, which then complete as the socket closes. */
+        /* Close the duplicate at once, as libuv closes a Unix stream's
+         * descriptor, once uv_close has cancelled the AFD polls. libuv's
+         * slow poll, for sockets without an AFD provider, has no peer
+         * socket and may be selecting on ours on a helper thread until the
+         * close callback, so that path closes it there. The close callback
+         * can take more than one loop turn, so report the writer on the
+         * next turn as an open stream would. */
         uv_close((uv_handle_t *)&stream->handle.poll, proof_sock_closed);
-        closesocket(stream->sock);
+        if (stream->handle.poll.peer_socket) {
+            closesocket(stream->sock);
+            stream->sock = INVALID_SOCKET;
+        }
+        if (!stream->service->closing) proof_sock_defer(stream);
         return;
     }
 #endif
@@ -1659,6 +1702,10 @@ proof_withdraw(proof_request *request)
         request->status = UV_ECANCELED;
     }
     else if (request->kind == 2 && request->active) {
+        /* Closing the stream has already cancelled the write, and libuv
+         * refuses a second cancellation. The result arrives on the next
+         * turn either way. */
+        if (stream->closing) return 0;
         request->cancel_called = 1;
         request->cancel_status = proof_cancel_write(request);
         return request->cancel_status;
