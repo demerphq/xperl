@@ -308,7 +308,8 @@ S_fork_check_nesting(pTHX)
  * The hook runs inside an eval with $@ localized, and the exception it
  * threw is returned as a mortal, or NULL if it returned normally; $@ is
  * left as it was. errno, $? and ${^CHILD_ERROR_NATIVE} are preserved,
- * so they still describe what the code around the fork did.
+ * so they still describe what the code around the fork did. So is the
+ * execution context's signal hold.
  * cflags go to call_sv_contained(). */
 static SV *
 S_fork_call_args(pTHX_ CV *cv, SV **args, SSize_t nargs, U32 cflags)
@@ -326,6 +327,9 @@ S_fork_call_args(pTHX_ CV *cv, SV **args, SSize_t nargs, U32 cflags)
 #ifdef VMS
     save_I32((I32 *)&PL_statusvalue_vms);
 #endif
+    /* $XPerl::Task::SIGNAL_HOLD assigned without local must not outlast
+     * the hook. */
+    SAVEI32(PL_sig_hold);
 
     (void)call_sv_contained(MUTABLE_SV(cv), G_VOID | G_DISCARD | G_EVAL,
                             args, nargs, cflags);
@@ -532,12 +536,15 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, Pid_t pid, bool forked, HV *prepared)
 /* Safe signals are held from the first prepare hook to the last parent
  * hook, and in the child until its child hooks are done, so a handler
  * that forks or dies does not run inside a hook. The handlers run once
- * the hold ends, right after the fork. */
+ * the hold ends, right after the fork. The hold is its own
+ * interpreter-wide count, not PL_sig_hold, which belongs to an execution
+ * context: a generator a hook runs starts with its own, and Perl code can
+ * set it through $XPerl::Task::SIGNAL_HOLD. */
 static void
 S_fork_release_signals(pTHX)
 {
-    if (PL_sig_hold)
-        PL_sig_hold--;
+    if (PL_fork_bracket)
+        PL_fork_bracket--;
 }
 
 /* S_fork_release_signals() as a destructor, so that a release is tied to
@@ -582,7 +589,7 @@ Perl_fork_prepare_hooks(pTHX)
     snap = S_fork_snapshot(aTHX);
     prepared = S_fork_cv_set(aTHX);
     S_fork_warn_shared_hooks(aTHX_ snap);
-    PL_sig_hold++;
+    PL_fork_bracket++;
 
     ENTER;
     SAVEI32(PL_fork_hook_phase);

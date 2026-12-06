@@ -130,6 +130,7 @@
 # define PL_filemode                            (vTHX->Ifilemode)
 # define PL_firstgv                             (vTHX->Ifirstgv)
 # define PL_fold_locale                         (vTHX->Ifold_locale)
+# define PL_fork_bracket                        (vTHX->Ifork_bracket)
 # define PL_fork_hook_phase                     (vTHX->Ifork_hook_phase)
 # define PL_fork_hook_warned                    (vTHX->Ifork_hook_warned)
 # define PL_fork_hooks                          (vTHX->Ifork_hooks)

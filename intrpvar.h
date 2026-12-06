@@ -1209,6 +1209,12 @@ PERLVARI(I, fork_hook_warned, HV *, NULL)
  * set. */
 PERLVARI(I, fork_hook_phase, I32, 0)
 
+/* While fork hooks run, the number of fork hook brackets that hold safe
+ * signals. Unlike PL_sig_hold it is not per execution context, so a
+ * generator or task run by a hook cannot lapse it, and Perl code cannot
+ * reach it. See xperl_fork.c. */
+PERLVARI(I, fork_bracket, U32, 0)
+
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
 
