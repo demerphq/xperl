@@ -351,6 +351,7 @@
 # define defer_error(a)                         Perl_defer_error(aTHX_ a)
 # define delimcpy                               Perl_delimcpy
 # define despatch_signals()                     Perl_despatch_signals(aTHX)
+# define die_and_exit(a,b,c)                    Perl_die_and_exit(aTHX_ a,b,c)
 # define die_sv(a)                              Perl_die_sv(aTHX_ a)
 # define do_close(a,b)                          Perl_do_close(aTHX_ a,b)
 # define do_gv_dump(a,b,c,d)                    Perl_do_gv_dump(aTHX_ a,b,c,d)
