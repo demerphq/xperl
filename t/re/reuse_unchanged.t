@@ -1,10 +1,11 @@
 #!./perl
 
 # A run-time pattern whose text has not changed reuses its compiled
-# program.  re_op_compile() takes a shortcut for plain strings and qr//
-# objects; these check that it still sees every change that matters.
-# t/re/recompile.t counts compilations, but it does so through regex
-# debugging, which turns the shortcut off.
+# program, and a match against a bare qr// object reuses the op's copy of
+# it.  Both take shortcuts for the plain cases; these check that the
+# shortcuts still see every change that matters.  t/re/recompile.t counts
+# compilations, but it does so through regex debugging, which turns the
+# shortcuts off.
 
 BEGIN {
     chdir 't' if -d 't';
@@ -122,6 +123,46 @@ use warnings;
     "abc" =~ /c/;
     ok("xcx" =~ /$empty/, "an empty pattern still means the last pattern");
     ok("xcx" =~ /$empty/, "... and still does when reused");
+}
+
+# Matching a bare qr// object reuses the op's copy of the regexp when the
+# object shares its compiled program and code-block closure
+{
+    my @got;
+    for my $qr (qr/a/, qr/b/, qr/b/, qr/a/) {
+        push @got, join ",", map { $_ =~ $qr ? 1 : 0 } "a", "b";
+    }
+    is("@got", "1,0 0,1 0,1 1,0", "bare qr// objects of different patterns");
+
+    my @qrs = map { qr/(\w)(\d)?/ } 1 .. 3;
+    @got = ();
+    for my $i (0 .. $#qrs) {
+        my $subject = ("x1", "y", "z3")[$i];
+        push @got, $subject =~ $qrs[$i]
+                       ? join(":", $1, $2 // "undef") : "none";
+    }
+    is("@got", "x:1 y:undef z:3", "captures from qr// objects sharing a program");
+
+    my @closures;
+    for my $n (1, 2) {
+        push @closures, qr/a(?{ $n })/;
+    }
+    @got = ();
+    for my $qr (@closures, @closures) {
+        "a" =~ $qr;
+        push @got, $^R;
+    }
+    is("@got", "1 2 1 2", "qr// closures sharing a program keep their own code");
+
+    my @changing;
+    for my $text ("a", "b") {
+        push @changing, qr/$text/;
+    }
+    @got = ();
+    for my $qr (@changing, @changing) {
+        push @got, "a" =~ $qr ? 1 : 0;
+    }
+    is("@got", "1 0 1 0", "qr// objects from one op compiled twice");
 }
 
 done_testing();
