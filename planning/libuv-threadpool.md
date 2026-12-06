@@ -73,7 +73,7 @@ the UV copy through a function table or move its disk service into the UV
 extension. The pure-Perl Poll backend never runs a libuv loop, but Disk
 works under it today.
 
-Decisions needed before coding:
+Yves accepted these recommendations on 2026-12-06:
 
 1. Which loop owns the work. A private loop per interpreter, run with
    UV_RUN_NOWAIT when results are collected, keeps the notification pipe and
@@ -98,6 +98,22 @@ Decisions needed before coding:
    would leak into child processes.
 4. Platforms without the libuv backend. Recommended: keep the worker thread
    there, sharing the job functions, until the backend is wider.
+
+Stage 1 is implemented on xperl/libuv-threadpool. The UV extension publishes
+the pool through a function table in PL_modglobal (xperl_uv_pool.h), and the
+disk service uses it when the UV extension was loaded before the service
+started; WorkerService loads it for Disk. Async opens share that service, so
+they also start on the pool, while the files they open keep their threads
+until stage 3.
+
+Two findings changed the plan. libuv's automatic library destructor joins
+every pool thread at process exit, so a hung syscall held the process open.
+patches/03-pool-exit.patch adds an embedder opt-out,
+UV_NO_LIBRARY_DESTRUCTOR, which our Unix build defines; the explicit
+uv_library_shutdown() is unchanged. And the existing tests use a private
+barrier operation to keep later jobs queued behind it. That barrier still
+holds back its whole queue on the pool, and a new hold operation blocks one
+pool thread without doing so.
 
 ## Stages
 
