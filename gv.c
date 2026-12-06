@@ -2053,6 +2053,222 @@ S_find_default_stash(pTHX_ HV **stash, const char *name, STRLEN len,
     return TRUE;
 }
 
+#define PERL_SUB_INDEX_ENTRY_(name) { STR_WITH_LEN(#name) },
+static const struct {
+    const char *name;
+    STRLEN len;
+} S_sub_index_names[PERL_SUB_INDEX_COUNT] = {
+    PERL_SUB_INDEX_NAMES(PERL_SUB_INDEX_ENTRY_)
+};
+#undef PERL_SUB_INDEX_ENTRY_
+
+/* Return the index id for an indexed sub name, or -1. Most names fail the
+ * prefilter, so this costs a comparison or two per new glob. The lengths
+ * are compared first, so a longer name never reads past a shorter one. */
+PERL_STATIC_INLINE int
+S_sub_index_id(const char *name, STRLEN len)
+{
+    int id;
+
+    if (   len < PERL_SUB_INDEX_MIN_LEN
+        || len > PERL_SUB_INDEX_MAX_LEN
+        || !PERL_SUB_INDEX_FIRST_CHAR(*name))
+    {
+        return -1;
+    }
+    for (id = 0; id < PERL_SUB_INDEX_COUNT; id++) {
+        if (   len == S_sub_index_names[id].len
+            && memEQ(name, S_sub_index_names[id].name, len))
+        {
+            return id;
+        }
+    }
+    return -1;
+}
+
+/* Record that stash has created a glob with an indexed name. A stash is
+ * recorded once, in the order the stashes first created any indexed glob,
+ * so that every name sees the packages in the same order. The list holds
+ * weak references, so a freed stash leaves an undefined entry, and those
+ * are dropped here as the list is scanned. The sub need not exist yet, or
+ * ever: the lookups check at call time. */
+static void
+S_sub_index_note(pTHX_ HV *stash, const char *name, STRLEN len)
+{
+    AV *list;
+    SV **svp;
+    SSize_t i;
+    SSize_t top;
+    SSize_t keep = 0;
+    bool seen = FALSE;
+
+    if (S_sub_index_id(name, len) < 0)
+        return;
+
+    list = PL_sub_index;
+    if (!list)
+        list = PL_sub_index = newAV();
+
+    /* Compact out the entries of freed stashes, keeping the order. */
+    svp = AvARRAY(list);
+    top = AvFILLp(list);
+    for (i = 0; i <= top; i++) {
+        SV * const entry = svp[i];
+
+        if (entry && SvROK(entry)) {
+            if (SvRV(entry) == MUTABLE_SV(stash))
+                seen = TRUE;
+            svp[keep++] = entry;
+        }
+        else
+            SvREFCNT_dec(entry);
+    }
+    for (i = keep; i <= top; i++)
+        svp[i] = NULL;
+    AvFILLp(list) = keep - 1;
+
+    if (seen)
+        return;
+
+    {
+        SV * const ref = newRV_inc(MUTABLE_SV(stash));
+        sv_rvweaken(ref);
+        av_push_simple(list, ref);
+    }
+}
+
+/*
+=for apidoc sub_index_stashes
+
+Returns a mortal array of the packages that have created a glob with any
+of the names in C<PERL_SUB_INDEX_NAMES> in F<perl.h>, in the order they
+first did so. The order is that of the first creation, not the first
+definition: any mention of the name, even a lookup, creates the glob
+before the sub may exist. A package that has been freed or removed from
+the symbol table is left out. Use L</sub_index_cv> to find each
+package's sub.
+
+=for apidoc sub_index_cv
+
+Returns the sub defined in C<stash> under the indexed name C<id>, one of
+the C<PERL_SUB_INDEX_*> constants generated from C<PERL_SUB_INDEX_NAMES>,
+or NULL if there is none. The sub is found by name in that package, with
+no method resolution and no inheritance, and a glob that only caches a
+sub inherited through method resolution does not count. The caller does
+not own a reference to the returned CV.
+
+=for apidoc sub_index_cvs
+
+Returns a mortal array of the subs currently defined under the indexed
+name C<id>, in the order of L</sub_index_stashes>, as found by
+L</sub_index_cv>. A sub aliased into several packages appears once, at
+its first package. If C<stashes> is not NULL, the package each sub was
+found in is pushed onto it, so that it runs parallel to the returned
+array. The caller owns the references pushed.
+
+The caller decides how to call the subs.
+
+=cut
+*/
+
+AV *
+Perl_sub_index_stashes(pTHX)
+{
+    AV * const found = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    SSize_t i;
+
+    if (!PL_sub_index)
+        return found;
+
+    for (i = 0; i <= av_top_index(PL_sub_index); i++) {
+        SV ** const entry = av_fetch(PL_sub_index, i, FALSE);
+        HV *stash;
+
+        if (!entry || !SvROK(*entry))
+            continue;
+        stash = MUTABLE_HV(SvRV(*entry));
+        if (!HvHasENAME(stash))
+            continue;
+        av_push_simple(found, SvREFCNT_inc_simple_NN(MUTABLE_SV(stash)));
+    }
+    return found;
+}
+
+CV *
+Perl_sub_index_cv(pTHX_ HV *stash, U32 id)
+{
+    SV **gvp;
+    CV *cv = NULL;
+
+    PERL_ARGS_ASSERT_SUB_INDEX_CV;
+
+    assert(id < PERL_SUB_INDEX_COUNT);
+    if (id >= PERL_SUB_INDEX_COUNT)
+        return NULL;
+
+    gvp = hv_fetch(stash, S_sub_index_names[id].name,
+                   S_sub_index_names[id].len, 0);
+    if (!gvp)
+        return NULL;
+
+    /* A nonzero GvCVGEN marks a method-cache entry: calling an inherited
+     * sub through this package stored it here. */
+    if (isGV_with_GP(*gvp)) {
+        if (!GvCVGEN((GV *)*gvp))
+            cv = GvCV((GV *)*gvp);
+    }
+    else if (SvROK(*gvp) && SvTYPE(SvRV(*gvp)) == SVt_PVCV)
+        cv = MUTABLE_CV(SvRV(*gvp));
+
+    if (!cv || (!CvROOT(cv) && !CvXSUB(cv)))
+        return NULL;
+    return cv;
+}
+
+AV *
+Perl_sub_index_cvs(pTHX_ U32 id, AV *stashes)
+{
+    AV * const found = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    AV * const packages = sub_index_stashes();
+    SSize_t i;
+
+    for (i = 0; i <= av_top_index(packages); i++) {
+        HV * const stash = MUTABLE_HV(AvARRAY(packages)[i]);
+        CV * const cv = sub_index_cv(stash, id);
+        SSize_t j;
+
+        if (!cv)
+            continue;
+        for (j = 0; j <= av_top_index(found); j++)
+            if (AvARRAY(found)[j] == MUTABLE_SV(cv))
+                break;
+        if (j <= av_top_index(found))
+            continue;
+
+        av_push_simple(found, SvREFCNT_inc_simple_NN(MUTABLE_SV(cv)));
+        if (stashes)
+            av_push_simple(stashes, SvREFCNT_inc_simple_NN(MUTABLE_SV(stash)));
+    }
+    return found;
+}
+
+#ifdef DEBUGGING
+/* The prefilter constants in perl.h must admit every indexed name. */
+void
+Perl_sub_index_check(void)
+{
+    int id;
+
+    for (id = 0; id < PERL_SUB_INDEX_COUNT; id++) {
+        assert(S_sub_index_names[id].len >= PERL_SUB_INDEX_MIN_LEN);
+        assert(S_sub_index_names[id].len <= PERL_SUB_INDEX_MAX_LEN);
+        assert(PERL_SUB_INDEX_FIRST_CHAR(S_sub_index_names[id].name[0]));
+        assert(S_sub_index_id(S_sub_index_names[id].name,
+                              S_sub_index_names[id].len) == id);
+    }
+}
+#endif
+
 /* gv_magicalize only turns on the SVf_READONLY flag, not SVf_PROTECT.  So
    make a special-purpose macro just for that. */
 #define SvREADONLY_NOPROTECT_on(sv) (SvFLAGS(sv) |= SVf_READONLY)
@@ -2078,6 +2294,9 @@ S_gv_magicalize(pTHX_ GV *gv, HV *stash, const char *name, STRLEN len,
     if (len == 0) {
         return false;
     }
+
+    /* This does not make the glob magical, so the result is unaffected. */
+    sub_index_note(stash, name, len);
 
     if (! generic_isCC_(*name, CC_MAGICAL_)) {
 

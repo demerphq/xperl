@@ -6873,6 +6873,7 @@ ext/XS-APItest/APItest_rwmacro.xs		XS::APItest RWMacro-related XS split
 ext/XS-APItest/APItest_savestack.xs		XS::APItest savestack-related XS split
 ext/XS-APItest/APItest_strtab.xs		Isolated string table test interface
 ext/XS-APItest/APItest_strtab_support.inc	String table test handle helpers
+ext/XS-APItest/APItest_sub_index.xs		XS::APItest sub name index XS split
 ext/XS-APItest/APItest_sv_compare_custom.xs	XS::APItest SV compare and custom XS split
 ext/XS-APItest/APItest_sv_copy.xs		XS::APItest scalar copy failure tests
 ext/XS-APItest/APItest_temp_lv.xs		XS::APItest temp lvalue XS split
@@ -7009,6 +7010,7 @@ ext/XS-APItest/t/stmtsasexpr.t			test recursive descent statement-sequence parsi
 ext/XS-APItest/t/strtab.t			Independent shared-key table tests
 ext/XS-APItest/t/stuff_modify_bug.t		test for eval side-effecting source string
 ext/XS-APItest/t/stuff_svcur_bug.t		test for a bug in lex_stuff_pvn
+ext/XS-APItest/t/sub_index.t			Test the sub name index
 ext/XS-APItest/t/subcall.t			Test XSUB calls
 ext/XS-APItest/t/subsignature.t			Test parse_subsignature()
 ext/XS-APItest/t/sv.t				Test other parts of SV API
