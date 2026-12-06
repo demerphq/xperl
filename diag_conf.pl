@@ -66837,7 +66837,8 @@ $CONF = {
           "source_files" => [
             "pp_ctl.c",
             "util.c",
-            "xperl_exception.inc"
+            "xperl_exception.inc",
+            "xperl_fork.c"
           ],
           "tags" => [
             "role:opaque_payload",

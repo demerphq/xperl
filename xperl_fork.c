@@ -535,6 +535,89 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, Pid_t pid, bool forked, HV *prepared)
     return exception;
 }
 
+/* Whether a child hook's failure is a reference that the hook-failure
+ * diagnostic would not show: a reference thrown as is, or an exception
+ * that holds one. */
+static bool
+S_fork_failure_holds_reference(pTHX_ SV *failure)
+{
+    SV **contents;
+    SSize_t i;
+
+    if (!SvROK(failure))
+        return FALSE;
+    if (!sv_is_xperl_exception(failure)
+        || SvTYPE(SvRV(failure)) != SVt_PVHV)
+        return TRUE;
+    contents = hv_fetchs(MUTABLE_HV(SvRV(failure)), "contents", FALSE);
+    if (!contents || !SvROK(*contents)
+        || SvTYPE(SvRV(*contents)) != SVt_PVAV)
+        return TRUE;
+    for (i = 0; i <= av_top_index(MUTABLE_AV(SvRV(*contents))); i++) {
+        SV ** const message = av_fetch(MUTABLE_AV(SvRV(*contents)), i, FALSE);
+        SV **code;
+
+        if (!message || !SvROK(*message)
+            || SvTYPE(SvRV(*message)) != SVt_PVHV)
+            continue;
+        code = hv_fetchs(MUTABLE_HV(SvRV(*message)), "code", FALSE);
+        if (code && SvPOK(*code)
+            && strEQ(SvPVX(*code), "ERROR_USER_REFERENCE"))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/* Render a failure as text into the second argument. Called through
+ * call_sv_contained() with G_EVAL. */
+XS(XS_XPerl_Fork_render_failure);
+XS(XS_XPerl_Fork_render_failure)
+{
+    dXSARGS;
+    SV *text;
+
+    PERL_UNUSED_VAR(items);
+    text = sv_2mortal(newSVpvf("%" SVf, SVfARG(ST(0))));
+    if (!SvCUR(text) || SvPVX(text)[SvCUR(text) - 1] != '\n')
+        sv_catpvs(text, "\n");
+    sv_setsv(ST(1), text);
+    XSRETURN_EMPTY;
+}
+
+/* Render a child hook's failure as text, so that the report shows a
+ * thrown object as the parent's warning does; the hook-failure
+ * diagnostic alone does not. The render can run Perl code, a string
+ * overload, so it runs contained, under an exit trap that writes fallback
+ * and ends the child with the hook-failure status. Returns the text as a
+ * mortal, or NULL if the failure needs no rendering or rendering died. */
+static SV *
+S_fork_render_child_failure(pTHX_ SV *failure, SV *fallback)
+{
+    CV *renderer;
+    perl_exit_trap trap;
+    SV * const text = sv_newmortal();
+    SV *args[2];
+    SV *thrown;
+
+    if (!S_fork_failure_holds_reference(aTHX_ failure))
+        return NULL;
+    renderer = MUTABLE_CV(sv_2mortal(MUTABLE_SV(
+        newXS_flags(NULL, XS_XPerl_Fork_render_failure, __FILE__, NULL, 0))));
+
+    ENTER;
+    trap.code = PERL_FORK_EXIT_CHILD_HOOK_FAILED;
+    trap.pending = SvPV_const(fallback, trap.pending_len);
+    trap.flush_all = FALSE;
+    SAVEVPTR(PL_exit_trap);
+    PL_exit_trap = &trap;
+    args[0] = failure;
+    args[1] = text;
+    thrown = S_fork_call_args(aTHX_ renderer, args, 2, 0);
+    LEAVE;
+
+    return !thrown && SvOK(text) ? text : NULL;
+}
+
 /* Safe signals are held from the first prepare hook to the last parent
  * hook, and in the child until its child hooks are done, so a handler
  * that forks or dies does not run inside a hook. The handlers run once
@@ -677,14 +760,16 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
         if (failure) {
             SV *exception = NULL;
             SV *fallback = NULL;
+            SV *text;
 
-            /* What is reported if rendering the exception dies or exits:
+            /* What is reported if rendering the failure dies or exits:
              * the diagnostic naming the hook, which runs no Perl code. */
             S_fork_wrap_failure(aTHX_ &fallback, NULL, FORK_HOOK_CHILD,
                                 cv, 0);
             fallback = sv_2mortal(newSVpvf("%" SVf, SVfARG(fallback)));
-            S_fork_wrap_failure(aTHX_ &exception, failure, FORK_HOOK_CHILD,
-                                cv, 0);
+            text = S_fork_render_child_failure(aTHX_ failure, fallback);
+            S_fork_wrap_failure(aTHX_ &exception, text ? text : failure,
+                                FORK_HOOK_CHILD, cv, 0);
             die_and_exit_fallback(exception,
                                   PERL_FORK_EXIT_CHILD_HOOK_FAILED,
                                   PERL_DIE_AND_EXIT_SEEN, fallback);
