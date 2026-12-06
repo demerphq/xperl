@@ -54,6 +54,7 @@
 # define PL_comppad_name_fill                   (vTHX->Icomppad_name_fill)
 # define PL_comppad_name_floor                  (vTHX->Icomppad_name_floor)
 # define PL_constpadix                          (vTHX->Iconstpadix)
+# define PL_contained_kind                      (vTHX->Icontained_kind)
 # define PL_cop_seqmax                          (vTHX->Icop_seqmax)
 # define PL_ctype_name                          (vTHX->Ictype_name)
 # define PL_cur_LC_ALL                          (vTHX->Icur_LC_ALL)

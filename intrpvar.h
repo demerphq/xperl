@@ -1125,6 +1125,10 @@ PERLVARI(I, exit_trap, void *, NULL)
  * so that an exit from a layer keeps it; otherwise -1. */
 PERLVARI(I, exit_now_code, int, -1)
 
+/* The kind of code the innermost call_sv_contained() runs, a
+ * PERL_CONTAINED_* value. */
+PERLVARI(I, contained_kind, U8, PERL_CONTAINED_SUB)
+
 /* Perl_load_mathoms is defined in mathoms.c, so this forces the loading of the
  * functions in that file when NO_MATHOMS isn't defined.  Otherwise, it is just
  * a pointer to a function that is always going to exist.  The use of

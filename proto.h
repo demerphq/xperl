@@ -16583,6 +16583,15 @@ Perl_to_upper_title_latin1_(pTHX_ const U8 c, U8 *p, STRLEN *lenp, const char S_
 
 #endif /* defined(PERL_IN_PP_C) || defined(PERL_IN_UTF8_C) */
 #if defined(PERL_IN_PP_CTL_C)
+static void
+S_check_contained_escape(pTHX_ const char *opname, bool via_die)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_CHECK_CONTAINED_ESCAPE \
+     STMT_START { Perl_assert_aTHX; assert(opname);     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 static PerlIO *
 S_check_type_and_open(pTHX_ SV *name)
         Perl_attribute_nonnull_aTHX

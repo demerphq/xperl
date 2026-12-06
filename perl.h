@@ -1911,6 +1911,15 @@ typedef enum {
 /* Flags for call_sv_contained() */
 #define PERL_CALL_CONTAINED_EXIT_NOW  0x01  /* exit ends the process at once */
 
+/* What call_sv_contained() runs, named by the error raised when loop
+ * control or goto tries to leave it. Pass one in its cflags with
+ * PERL_CALL_CONTAINED_KIND(). */
+#define PERL_CONTAINED_SUB            0  /* anything else */
+#define PERL_CONTAINED_FORK_HOOK      1
+#define PERL_CONTAINED_FORK_SUB_BODY  2
+#define PERL_CALL_CONTAINED_KIND(k)        ((U32)(k) << 8)
+#define PERL_CALL_CONTAINED_KIND_OF(flags) ((U8)(((flags) >> 8) & 0xFF))
+
 /* An exit trap, installed by die_and_exit() and call_sv_contained(). While
  * PL_exit_trap points to one, my_exit_jump() ends the process with
  * exit_now() before it unwinds anything, so an exit cannot run the

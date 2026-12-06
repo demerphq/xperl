@@ -383,9 +383,32 @@ OUT: for my \$i (1) {
 }
 EOT
     like $out, qr/^child exit: 120$/m, "$jump in a child hook ends the child";
-    like $out, qr/Label not found|Can't find label|Can't "last" outside/,
-        "$jump in a child hook reports the failed jump";
+    my ($op) = $jump =~ /^(\w+)/;
+    like $out, qr/Can't "$op" out of a fork hook/,
+        "$jump in a child hook reports a contained escape";
     unlike $out, qr/child body/, "$jump in a child hook does not escape";
+}
+
+# The same jumps from a prepare hook abandon the fork with the error, and
+# the loop around the fork carries on.
+for my $jump ('goto OUT', 'last OUT', 'next OUT', 'redo OUT', 'last') {
+    my ($op) = $jump =~ /^(\w+)/;
+    my $out = fresh_perl(<<"EOT");
+\$| = 1;
+my \$passes = 0;
+OUT: for my \$i (1) {
+    exit 9 if \$passes++;
+    my \$g = XPerl::Fork::at_fork(prepare => sub { $jump });
+    my \$pid = eval { fork };
+    print defined \$pid ? "forked\\n" : "error: \$@";
+    print "loop carried on\\n";
+}
+print "after loop: \$passes\\n";
+EOT
+    like $out, qr/^error: Can't "$op" out of a fork hook/m,
+        "$jump in a prepare hook fails the fork with a contained escape";
+    like $out, qr/^loop carried on\nafter loop: 1$/m,
+        "$jump in a prepare hook leaves the caller's loop running";
 }
 
 {

@@ -1917,6 +1917,7 @@
 #     define to_upper_title_latin1_(a,b,c,d)    Perl_to_upper_title_latin1_(aTHX_ a,b,c,d)
 #   endif
 #   if defined(PERL_IN_PP_CTL_C)
+#     define check_contained_escape(a,b)        S_check_contained_escape(aTHX_ a,b)
 #     define check_type_and_open(a)             S_check_type_and_open(aTHX_ a)
 #     define destroy_matcher(a)                 S_destroy_matcher(aTHX_ a)
 #     define do_smartmatch(a,b,c)               S_do_smartmatch(aTHX_ a,b,c)

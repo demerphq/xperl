@@ -6840,6 +6840,40 @@ PP(pp_return)
     }
 }
 
+/* A label or loop search that failed inside call_sv_contained() may have
+ * been aimed at the caller's code, which the contained call's own stack
+ * hides. Say so rather than reporting a missing label. Called only after
+ * the search failed, so a label inside the contained code is unaffected.
+ * goto reports through die(), as its other label errors do. */
+static void
+S_check_contained_escape(pTHX_ const char *opname, bool via_die)
+{
+    PERL_ARGS_ASSERT_CHECK_CONTAINED_ESCAPE;
+
+    const PERL_SI *si = PL_curstackinfo;
+    U16 kind;
+
+    if (si->si_type != PERLSI_CONTAINED || !si->si_prev
+        || si->si_prev->si_cxix < 0)
+        return;
+
+    switch (PL_contained_kind) {
+    case PERL_CONTAINED_FORK_HOOK:
+        kind = PERL_DIAG_SEL_CONTAINED_KIND_FORK_HOOK;
+        break;
+    case PERL_CONTAINED_FORK_SUB_BODY:
+        kind = PERL_DIAG_SEL_CONTAINED_KIND_FORK_SUB_BODY;
+        break;
+    default:
+        kind = PERL_DIAG_SEL_CONTAINED_KIND_CONTAINED_SUB;
+        break;
+    }
+
+    if (via_die)
+        PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE_DIE(kind, opname);
+    PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE(kind, opname);
+}
+
 /* find the enclosing loop or labelled loop and dounwind() back to it. */
 
 static PERL_CONTEXT *
@@ -6848,9 +6882,11 @@ S_unwind_loop(pTHX)
     I32 cxix;
     if (PL_op->op_flags & OPf_SPECIAL) {
         cxix = dopoptoloop(cxstack_ix);
-        if (cxix < 0)
+        if (cxix < 0) {
+            S_check_contained_escape(aTHX_ OP_NAME(PL_op), FALSE);
             /* diag_listed_as: Can't "last" outside a loop block */
             PERL_THROW_ERROR_CONTROL_FLOW_LOOP_OUTSIDE_LOOP_BLOCK(OP_NAME(PL_op));
+        }
     }
     else {
         STRLEN label_len;
@@ -6871,7 +6907,8 @@ S_unwind_loop(pTHX)
         }
 
         cxix = dopoptolabel(label, label_len, label_flags);
-        if (cxix < 0)
+        if (cxix < 0) {
+            S_check_contained_escape(aTHX_ OP_NAME(PL_op), FALSE);
             /* diag_listed_as: Label not found for "last %s" */
             PERL_THROW_ERROR_CONTROL_FLOW_LOOP_LABEL_NOT_FOUND(OP_NAME(PL_op),
                                        (PL_op->op_flags & OPf_STACKED
@@ -6880,6 +6917,7 @@ S_unwind_loop(pTHX)
                                               : newSVpvn_flags(label,
                                                     label_len,
                                                     label_flags | SVs_TEMP)));
+        }
         if (PL_op->op_flags & OPf_STACKED)
             rpp_popfree_1_NN();
     }
@@ -7585,8 +7623,10 @@ PP(pp_goto)
                 PERL_THROW_ERROR_CONTROL_FLOW_GOTO_CANNOT_LEAVE_PSEUDO_BLOCK();
             PL_lastgotoprobe = gotoprobe;
         }
-        if (!retop)
+        if (!retop) {
+            S_check_contained_escape(aTHX_ "goto", TRUE);
             PERL_THROW_ERROR_CONTROL_FLOW_GOTO_LABEL_NOT_FOUND(label_flags, label_len, label);
+        }
 
         /* if we're leaving an eval, check before we pop any frames
            that we're not going to punt, otherwise the error

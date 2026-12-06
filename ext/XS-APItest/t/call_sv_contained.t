@@ -24,9 +24,32 @@ for my $jump ('last OUTER', 'next OUTER', 'redo OUTER', 'last', 'goto OUTER') {
         XS::APItest::contained::call($code);
         $after = 1;
     }
+    my ($op) = $jump =~ /^(\w+)/;
     is $after, 1, "$jump cannot leave the sub";
-    like $@, qr/Label not found|Can't find label|Can't "last" outside/,
-        "$jump fails with the usual error";
+    like $@, qr/^Can't "$op" out of a contained sub/,
+        "$jump reports a contained escape";
+}
+
+# The kind passed in cflags names the code in the message.
+for my $kind ([ 'call_as_fork_hook',     'a fork hook' ],
+              [ 'call_as_fork_sub_body', 'a fork_sub body' ]) {
+    my ($func, $what) = @$kind;
+    my $call = \&{"XS::APItest::contained::$func"};
+    my $after = 0;
+    OUTER: for my $i (1) {
+        $call->(sub { no warnings 'exiting'; next OUTER });
+        $after = 1;
+    }
+    is $after, 1, "$func: the caller's loop carries on";
+    like $@, qr/^Can't "next" out of \Q$what\E/, "$func names $what";
+}
+
+# A label found nowhere is reported the same way: the sub cannot see the
+# caller's code to tell whether the caller has it.
+{
+    my $code = eval "sub { no warnings 'exiting'; last NOWHERE }" or die $@;
+    XS::APItest::contained::call($code);
+    like $@, qr/^Can't "last" out of a contained sub/, 'a label found nowhere';
 }
 
 {

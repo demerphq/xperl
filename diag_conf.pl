@@ -26051,6 +26051,157 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::ControlFlow::Scope"
         },
+        "ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE" => {
+          "number" => 2914,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE",
+          "macro" => "PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "tags" => [
+            "condition:invalid_control_scope",
+            "subject:control_flow_scope"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => {
+                "*" => "لا يمكن استخدام \"%{op}\" للخروج من دالة فرعية محصورة",
+                "fork_hook" => "لا يمكن استخدام \"%{op}\" للخروج من خطاف fork",
+                "fork_sub_body" => "لا يمكن استخدام \"%{op}\" للخروج من جسم fork_sub"
+              },
+              "cy" => {
+                "*" => "Ni ellir defnyddio \"%{op}\" i adael is-reolwaith gaeedig",
+                "fork_hook" => "Ni ellir defnyddio \"%{op}\" i adael bachyn fork",
+                "fork_sub_body" => "Ni ellir defnyddio \"%{op}\" i adael corff fork_sub"
+              },
+              "de" => {
+                "*" => "\"%{op}\" kann nicht aus einer abgeschotteten Subroutine heraus ausgeführt werden",
+                "fork_hook" => "\"%{op}\" kann nicht aus einem Fork-Hook heraus ausgeführt werden",
+                "fork_sub_body" => "\"%{op}\" kann nicht aus einem fork_sub-Rumpf heraus ausgeführt werden"
+              },
+              "en" => {
+                "*" => "Can't \"%{op}\" out of a contained sub",
+                "fork_hook" => "Can't \"%{op}\" out of a fork hook",
+                "fork_sub_body" => "Can't \"%{op}\" out of a fork_sub body"
+              },
+              "es" => {
+                "*" => "No se puede ejecutar «%{op}» para salir de una subrutina aislada",
+                "fork_hook" => "No se puede ejecutar «%{op}» para salir de un hook de fork",
+                "fork_sub_body" => "No se puede ejecutar «%{op}» para salir de un cuerpo de fork_sub"
+              },
+              "fa" => {
+                "*" => "نمی\N{ZERO WIDTH NON-JOINER}توان از یک زیرروال محصور با «%{op}» خارج شد",
+                "fork_hook" => "نمی\N{ZERO WIDTH NON-JOINER}توان از یک قلاب fork با «%{op}» خارج شد",
+                "fork_sub_body" => "نمی\N{ZERO WIDTH NON-JOINER}توان از بدنهٔ fork_sub با «%{op}» خارج شد"
+              },
+              "fi" => {
+                "*" => "Käskyllä \"%{op}\" ei voi poistua eristetystä aliohjelmasta",
+                "fork_hook" => "Käskyllä \"%{op}\" ei voi poistua fork-koukusta",
+                "fork_sub_body" => "Käskyllä \"%{op}\" ei voi poistua fork_sub-rungosta"
+              },
+              "fr" => {
+                "*" => "Impossible d'utiliser \"%{op}\" pour sortir d'une sous-routine isolée",
+                "fork_hook" => "Impossible d'utiliser \"%{op}\" pour sortir d'un hook de fork",
+                "fork_sub_body" => "Impossible d'utiliser \"%{op}\" pour sortir d'un corps de fork_sub"
+              },
+              "he" => {
+                "*" => "אי אפשר לבצע \"%{op}\" מחוץ לתת־שגרה מבודדת",
+                "fork_hook" => "אי אפשר לבצע \"%{op}\" מחוץ ל־hook של fork",
+                "fork_sub_body" => "אי אפשר לבצע \"%{op}\" מחוץ לגוף של fork_sub"
+              },
+              "hu" => {
+                "*" => "Nem lehet „%{op}” utasítással kilépni egy elzárt szubrutinból.",
+                "fork_hook" => "Nem lehet „%{op}” utasítással kilépni egy fork hookból.",
+                "fork_sub_body" => "Nem lehet „%{op}” utasítással kilépni egy fork_sub törzsből."
+              },
+              "is" => {
+                "*" => "Get ekki „%{op}“ út úr einangruðu undirforriti",
+                "fork_hook" => "Get ekki „%{op}“ út úr fork-krók",
+                "fork_sub_body" => "Get ekki „%{op}“ út úr fork_sub-meginmáli"
+              },
+              "it" => {
+                "*" => "Impossibile uscire da una subroutine isolata con \"%{op}\"",
+                "fork_hook" => "Impossibile uscire da un hook di fork con \"%{op}\"",
+                "fork_sub_body" => "Impossibile uscire da un corpo di fork_sub con \"%{op}\""
+              },
+              "nl" => {
+                "*" => "Kan \"%{op}\" niet uitvoeren vanuit een afgeschermde subroutine",
+                "fork_hook" => "Kan \"%{op}\" niet uitvoeren vanuit een fork-hook",
+                "fork_sub_body" => "Kan \"%{op}\" niet uitvoeren vanuit een fork_sub-body"
+              },
+              "pl" => {
+                "*" => "Nie można wykonać „%{op}” poza odizolowaną podprocedurą",
+                "fork_hook" => "Nie można wykonać „%{op}” poza hakiem fork",
+                "fork_sub_body" => "Nie można wykonać „%{op}” poza ciałem fork_sub"
+              },
+              "pt" => {
+                "*" => "Não é possível executar \"%{op}\" para sair de uma sub-rotina isolada",
+                "fork_hook" => "Não é possível executar \"%{op}\" para sair de um gancho de fork",
+                "fork_sub_body" => "Não é possível executar \"%{op}\" para sair de um corpo de fork_sub"
+              },
+              "ru" => {
+                "*" => "Нельзя выполнить \"%{op}\" для выхода за пределы изолированной подпрограммы",
+                "fork_hook" => "Нельзя выполнить \"%{op}\" для выхода за пределы обработчика fork",
+                "fork_sub_body" => "Нельзя выполнить \"%{op}\" для выхода за пределы тела fork_sub"
+              },
+              "sr" => {
+                "*" => "Није могуће изаћи из изолованог потпрограма помоћу „%{op}“",
+                "fork_hook" => "Није могуће изаћи из куке за fork помоћу „%{op}“",
+                "fork_sub_body" => "Није могуће изаћи из тела fork_sub помоћу „%{op}“"
+              },
+              "tlh" => {
+                "*" => "so'lu'bogh sub'vo' \"%{op}\" mejlaHbe'",
+                "fork_hook" => "fork hookvo' \"%{op}\" mejlaHbe'",
+                "fork_sub_body" => "fork_sub porghvo' \"%{op}\" mejlaHbe'"
+              },
+              "tr" => {
+                "*" => "Yalıtılmış bir alt yordamın dışına \"%{op}\" ile çıkılamaz",
+                "fork_hook" => "Bir fork kancasının dışına \"%{op}\" ile çıkılamaz",
+                "fork_sub_body" => "Bir fork_sub gövdesinin dışına \"%{op}\" ile çıkılamaz"
+              },
+              "uk" => {
+                "*" => "Не можна вийти за межі ізольованої підпрограми за допомогою \"%{op}\"",
+                "fork_hook" => "Не можна вийти за межі обробника fork за допомогою \"%{op}\"",
+                "fork_sub_body" => "Не можна вийти за межі тіла fork_sub за допомогою \"%{op}\""
+              },
+              "zh" => {
+                "*" => "无法从隔离的子程序中跳出“%{op}”",
+                "fork_hook" => "无法从 fork 钩子中跳出“%{op}”",
+                "fork_sub_body" => "无法从 fork_sub 主体中跳出“%{op}”"
+              }
+            },
+            "args" => [
+              {
+                "name" => "contained",
+                "type" => "text",
+                "format_str" => "s",
+                "selector_values" => [
+                  "contained_sub",
+                  "fork_hook",
+                  "fork_sub_body"
+                ]
+              },
+              {
+                "name" => "op",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK",
+            "aliases" => [
+              {
+                "api" => "DIE",
+                "macro" => "PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE_DIE"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::ControlFlow::Scope"
+        },
         "ERROR_CONTROL_FLOW_SCOPE_ESCAPE_FORBIDDEN" => {
           "number" => 1474,
           "severity" => "FATAL_ERROR",
@@ -27869,7 +28020,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Fork child hook %{hook} failed"
+              "ar" => "فشل خطاف fork للعملية الابنة %{hook}",
+              "cy" => "Methodd bachyn plentyn fork %{hook}",
+              "de" => "Fork-Kind-Hook %{hook} ist fehlgeschlagen",
+              "en" => "Fork child hook %{hook} failed",
+              "es" => "Falló el hook hijo de fork %{hook}",
+              "fa" => "قلاب فرزند fork %{hook} شکست خورد",
+              "fi" => "Forkin lapsikoukku %{hook} epäonnistui",
+              "fr" => "Le hook enfant de fork %{hook} a échoué",
+              "he" => "hook הילד של fork %{hook} נכשל",
+              "hu" => "A(z) %{hook} fork gyermekhook sikertelen",
+              "is" => "Fork-barnakrókurinn %{hook} mistókst",
+              "it" => "L'hook figlio di fork %{hook} non è riuscito",
+              "nl" => "Fork-kindhook %{hook} is mislukt",
+              "pl" => "Hak potomka fork %{hook} nie powiódł się",
+              "pt" => "O gancho filho de fork %{hook} falhou",
+              "ru" => "Обработчик fork для дочернего процесса %{hook} завершился ошибкой",
+              "sr" => "Кука детета за fork %{hook} није успела",
+              "tlh" => "fork puq hook %{hook} Qapbe'",
+              "tr" => "Fork çocuk kancası %{hook} başarısız oldu",
+              "uk" => "Обробник fork для дочірнього процесу %{hook} завершився помилкою",
+              "zh" => "fork 子进程钩子 %{hook} 失败"
             },
             "args" => [
               {
@@ -27903,7 +28074,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Odd number of arguments passed to XPerl::Fork::at_fork"
+              "ar" => "تم تمرير عدد فردي من الوسائط إلى XPerl::Fork::at_fork",
+              "cy" => "Pasiwyd odrif o ddadleuon i XPerl::Fork::at_fork",
+              "de" => "Ungerade Anzahl von Argumenten an XPerl::Fork::at_fork übergeben",
+              "en" => "Odd number of arguments passed to XPerl::Fork::at_fork",
+              "es" => "Número impar de argumentos pasados a XPerl::Fork::at_fork",
+              "fa" => "تعداد فردی آرگومان به XPerl::Fork::at_fork داده شد",
+              "fi" => "XPerl::Fork::at_fork sai parittoman määrän argumentteja",
+              "fr" => "Nombre impair d'arguments passés à XPerl::Fork::at_fork",
+              "he" => "הועבר מספר אי־זוגי של ארגומנטים ל־XPerl::Fork::at_fork",
+              "hu" => "Páratlan számú argumentum lett átadva az XPerl::Fork::at_fork függvénynek",
+              "is" => "Oddatala viðfanga send til XPerl::Fork::at_fork",
+              "it" => "Numero dispari di argomenti passati a XPerl::Fork::at_fork",
+              "nl" => "Oneven aantal argumenten doorgegeven aan XPerl::Fork::at_fork",
+              "pl" => "Nieparzysta liczba argumentów przekazana do XPerl::Fork::at_fork",
+              "pt" => "Número ímpar de argumentos passados para XPerl::Fork::at_fork",
+              "ru" => "В XPerl::Fork::at_fork передано нечётное число аргументов",
+              "sr" => "Непаран број аргумената прослеђен функцији XPerl::Fork::at_fork",
+              "tlh" => "XPerl::Fork::at_fork-Daq mI' ghoch rap law'be' nobta'",
+              "tr" => "XPerl::Fork::at_fork'a tek sayıda argüman geçirildi",
+              "uk" => "До XPerl::Fork::at_fork передано непарну кількість аргументів",
+              "zh" => "传给 XPerl::Fork::at_fork 的参数个数为奇数"
             },
             "args" => []
           },
@@ -27924,7 +28115,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unknown fork hook kind '%{kind}' passed to XPerl::Fork::at_fork"
+              "ar" => "تم تمرير نوع خطاف fork غير معروف '%{kind}' إلى XPerl::Fork::at_fork",
+              "cy" => "Pasiwyd math anhysbys o fachyn fork '%{kind}' i XPerl::Fork::at_fork",
+              "de" => "Unbekannte Fork-Hook-Art '%{kind}' an XPerl::Fork::at_fork übergeben",
+              "en" => "Unknown fork hook kind '%{kind}' passed to XPerl::Fork::at_fork",
+              "es" => "Tipo de hook de fork desconocido '%{kind}' pasado a XPerl::Fork::at_fork",
+              "fa" => "نوع ناشناختهٔ قلاب fork «%{kind}» به XPerl::Fork::at_fork داده شد",
+              "fi" => "XPerl::Fork::at_fork sai tuntemattoman fork-koukun lajin '%{kind}'",
+              "fr" => "Type de hook de fork inconnu '%{kind}' passé à XPerl::Fork::at_fork",
+              "he" => "סוג hook של fork לא מוכר '%{kind}' הועבר ל־XPerl::Fork::at_fork",
+              "hu" => "Ismeretlen fork hook fajta („%{kind}”) lett átadva az XPerl::Fork::at_fork függvénynek",
+              "is" => "Óþekkt tegund fork-króks '%{kind}' send til XPerl::Fork::at_fork",
+              "it" => "Tipo di hook di fork sconosciuto '%{kind}' passato a XPerl::Fork::at_fork",
+              "nl" => "Onbekend soort fork-hook '%{kind}' doorgegeven aan XPerl::Fork::at_fork",
+              "pl" => "Nieznany rodzaj haka fork „%{kind}” przekazany do XPerl::Fork::at_fork",
+              "pt" => "Tipo de gancho de fork desconhecido '%{kind}' passado para XPerl::Fork::at_fork",
+              "ru" => "В XPerl::Fork::at_fork передан неизвестный вид обработчика fork '%{kind}'",
+              "sr" => "Непозната врста куке за fork „%{kind}“ прослеђена функцији XPerl::Fork::at_fork",
+              "tlh" => "XPerl::Fork::at_fork-Daq Sovbe'lu'bogh fork hook Segh '%{kind}' nobta'",
+              "tr" => "XPerl::Fork::at_fork'a bilinmeyen fork kancası türü '%{kind}' geçirildi",
+              "uk" => "До XPerl::Fork::at_fork передано невідомий вид обробника fork '%{kind}'",
+              "zh" => "传给 XPerl::Fork::at_fork 的 fork 钩子类型“%{kind}”未知"
             },
             "args" => [
               {
@@ -27952,7 +28163,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Fork hook '%{kind}' passed to XPerl::Fork::at_fork is not a code reference"
+              "ar" => "خطاف fork '%{kind}' الممرر إلى XPerl::Fork::at_fork ليس مرجعًا إلى شيفرة",
+              "cy" => "Nid yw bachyn fork '%{kind}' a basiwyd i XPerl::Fork::at_fork yn gyfeirnod cod",
+              "de" => "Fork-Hook '%{kind}' für XPerl::Fork::at_fork ist keine Code-Referenz",
+              "en" => "Fork hook '%{kind}' passed to XPerl::Fork::at_fork is not a code reference",
+              "es" => "El hook de fork '%{kind}' pasado a XPerl::Fork::at_fork no es una referencia a código",
+              "fa" => "قلاب fork «%{kind}» که به XPerl::Fork::at_fork داده شد ارجاع کد نیست",
+              "fi" => "XPerl::Fork::at_fork-funktiolle annettu fork-koukku '%{kind}' ei ole koodiviittaus",
+              "fr" => "Le hook de fork '%{kind}' passé à XPerl::Fork::at_fork n'est pas une référence de code",
+              "he" => "ה־hook של fork '%{kind}' שהועבר ל־XPerl::Fork::at_fork אינו הפניה לקוד",
+              "hu" => "Az XPerl::Fork::at_fork függvénynek átadott „%{kind}” fork hook nem kódhivatkozás",
+              "is" => "Fork-krókurinn '%{kind}' sem var sendur til XPerl::Fork::at_fork er ekki kóðatilvísun",
+              "it" => "L'hook di fork '%{kind}' passato a XPerl::Fork::at_fork non è un riferimento a codice",
+              "nl" => "Fork-hook '%{kind}' doorgegeven aan XPerl::Fork::at_fork is geen codereferentie",
+              "pl" => "Hak fork „%{kind}” przekazany do XPerl::Fork::at_fork nie jest referencją do kodu",
+              "pt" => "O gancho de fork '%{kind}' passado para XPerl::Fork::at_fork não é uma referência de código",
+              "ru" => "Обработчик fork '%{kind}', переданный в XPerl::Fork::at_fork, не является ссылкой на код",
+              "sr" => "Кука за fork „%{kind}“ прослеђена функцији XPerl::Fork::at_fork није референца на код",
+              "tlh" => "XPerl::Fork::at_fork-Daq nobta'bogh fork hook '%{kind}' ngoq lurDech ghaHbe'",
+              "tr" => "XPerl::Fork::at_fork'a geçirilen '%{kind}' fork kancası bir kod başvurusu değil",
+              "uk" => "Обробник fork '%{kind}', переданий до XPerl::Fork::at_fork, не є посиланням на код",
+              "zh" => "传给 XPerl::Fork::at_fork 的 fork 钩子“%{kind}”不是代码引用"
             },
             "args" => [
               {
@@ -27980,7 +28211,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot fork while fork %{phase} hooks are running"
+              "ar" => "لا يمكن تنفيذ fork أثناء تشغيل خطافات fork من نوع %{phase}",
+              "cy" => "Ni ellir fforchio tra bo bachau fork %{phase} yn rhedeg",
+              "de" => "fork ist nicht möglich, während Fork-Hooks der Art %{phase} laufen",
+              "en" => "Cannot fork while fork %{phase} hooks are running",
+              "es" => "No se puede hacer fork mientras se ejecutan hooks de fork de tipo %{phase}",
+              "fa" => "وقتی قلاب\N{ZERO WIDTH NON-JOINER}های fork از نوع %{phase} در حال اجرا هستند نمی\N{ZERO WIDTH NON-JOINER}توان fork کرد",
+              "fi" => "Fork ei ole mahdollinen, kun %{phase}-lajin fork-koukut ovat käynnissä",
+              "fr" => "Impossible d'appeler fork pendant l'exécution des hooks de fork %{phase}",
+              "he" => "לא ניתן לבצע fork בזמן ש־hooks של fork מסוג %{phase} רצים",
+              "hu" => "Nem lehet forkolni, amíg %{phase} fajtájú fork hookok futnak",
+              "is" => "Ekki er hægt að kalla á fork meðan fork-krókar af tegundinni %{phase} keyra",
+              "it" => "Impossibile eseguire fork mentre sono in esecuzione hook di fork di tipo %{phase}",
+              "nl" => "Kan geen fork uitvoeren terwijl fork-hooks van soort %{phase} draaien",
+              "pl" => "Nie można wykonać fork, gdy działają haki fork rodzaju %{phase}",
+              "pt" => "Não é possível fazer fork enquanto ganchos de fork do tipo %{phase} estão em execução",
+              "ru" => "Нельзя вызвать fork, пока выполняются обработчики fork вида %{phase}",
+              "sr" => "Није могуће позвати fork док раде куке за fork врсте %{phase}",
+              "tlh" => "fork %{phase} hook Qu'taHvIS fork laHbe'",
+              "tr" => "%{phase} türündeki fork kancaları çalışırken fork yapılamaz",
+              "uk" => "Не можна викликати fork, поки виконуються обробники fork виду %{phase}",
+              "zh" => "%{phase} 类 fork 钩子运行期间不能调用 fork"
             },
             "args" => [
               {
@@ -28008,7 +28259,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Fork parent hook %{hook} failed after fork created child process %{pid}"
+              "ar" => "فشل خطاف fork للعملية الأم %{hook} بعد أن أنشأ fork العملية الابنة %{pid}",
+              "cy" => "Methodd bachyn rhiant fork %{hook} ar ôl i fork greu proses blentyn %{pid}",
+              "de" => "Fork-Eltern-Hook %{hook} ist fehlgeschlagen, nachdem fork den Kindprozess %{pid} erzeugt hatte",
+              "en" => "Fork parent hook %{hook} failed after fork created child process %{pid}",
+              "es" => "Falló el hook padre de fork %{hook} después de que fork creara el proceso hijo %{pid}",
+              "fa" => "قلاب والد fork %{hook} پس از آنکه fork فرایند فرزند %{pid} را ساخت شکست خورد",
+              "fi" => "Forkin vanhempikoukku %{hook} epäonnistui, kun fork oli jo luonut lapsiprosessin %{pid}",
+              "fr" => "Le hook parent de fork %{hook} a échoué après que fork a créé le processus enfant %{pid}",
+              "he" => "hook ההורה של fork %{hook} נכשל לאחר ש־fork יצר את תהליך הבן %{pid}",
+              "hu" => "A(z) %{hook} fork szülőhook sikertelen, miután a fork létrehozta a(z) %{pid} gyermekfolyamatot",
+              "is" => "Fork-foreldrakrókurinn %{hook} mistókst eftir að fork bjó til barnaferlið %{pid}",
+              "it" => "L'hook padre di fork %{hook} non è riuscito dopo che fork ha creato il processo figlio %{pid}",
+              "nl" => "Fork-ouderhook %{hook} is mislukt nadat fork kindproces %{pid} had gemaakt",
+              "pl" => "Hak rodzica fork %{hook} nie powiódł się po utworzeniu przez fork procesu potomnego %{pid}",
+              "pt" => "O gancho pai de fork %{hook} falhou depois de fork criar o processo filho %{pid}",
+              "ru" => "Обработчик fork для родительского процесса %{hook} завершился ошибкой после того, как fork создал дочерний процесс %{pid}",
+              "sr" => "Кука родитеља за fork %{hook} није успела након што је fork направио процес дете %{pid}",
+              "tlh" => "fork puq ghot %{pid} chenmoHpu'DI' fork vav hook %{hook} Qapbe'",
+              "tr" => "Fork ebeveyn kancası %{hook}, fork %{pid} çocuk sürecini oluşturduktan sonra başarısız oldu",
+              "uk" => "Обробник fork для батьківського процесу %{hook} завершився помилкою після того, як fork створив дочірній процес %{pid}",
+              "zh" => "fork 创建子进程 %{pid} 后，fork 父进程钩子 %{hook} 失败"
             },
             "args" => [
               {
@@ -93623,7 +93894,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Fork parent hook %{hook} failed after fork created child process %{pid}: %{error}"
+              "ar" => "فشل خطاف fork للعملية الأم %{hook} بعد أن أنشأ fork العملية الابنة %{pid}: %{error}",
+              "cy" => "Methodd bachyn rhiant fork %{hook} ar ôl i fork greu proses blentyn %{pid}: %{error}",
+              "de" => "Fork-Eltern-Hook %{hook} ist fehlgeschlagen, nachdem fork den Kindprozess %{pid} erzeugt hatte: %{error}",
+              "en" => "Fork parent hook %{hook} failed after fork created child process %{pid}: %{error}",
+              "es" => "Falló el hook padre de fork %{hook} después de que fork creara el proceso hijo %{pid}: %{error}",
+              "fa" => "قلاب والد fork %{hook} پس از آنکه fork فرایند فرزند %{pid} را ساخت شکست خورد: %{error}",
+              "fi" => "Forkin vanhempikoukku %{hook} epäonnistui, kun fork oli jo luonut lapsiprosessin %{pid}: %{error}",
+              "fr" => "Le hook parent de fork %{hook} a échoué après que fork a créé le processus enfant %{pid} : %{error}",
+              "he" => "hook ההורה של fork %{hook} נכשל לאחר ש־fork יצר את תהליך הבן %{pid}: %{error}",
+              "hu" => "A(z) %{hook} fork szülőhook sikertelen, miután a fork létrehozta a(z) %{pid} gyermekfolyamatot: %{error}",
+              "is" => "Fork-foreldrakrókurinn %{hook} mistókst eftir að fork bjó til barnaferlið %{pid}: %{error}",
+              "it" => "L'hook padre di fork %{hook} non è riuscito dopo che fork ha creato il processo figlio %{pid}: %{error}",
+              "nl" => "Fork-ouderhook %{hook} is mislukt nadat fork kindproces %{pid} had gemaakt: %{error}",
+              "pl" => "Hak rodzica fork %{hook} nie powiódł się po utworzeniu przez fork procesu potomnego %{pid}: %{error}",
+              "pt" => "O gancho pai de fork %{hook} falhou depois de fork criar o processo filho %{pid}: %{error}",
+              "ru" => "Обработчик fork для родительского процесса %{hook} завершился ошибкой после того, как fork создал дочерний процесс %{pid}: %{error}",
+              "sr" => "Кука родитеља за fork %{hook} није успела након што је fork направио процес дете %{pid}: %{error}",
+              "tlh" => "fork puq ghot %{pid} chenmoHpu'DI' fork vav hook %{hook} Qapbe': %{error}",
+              "tr" => "Fork ebeveyn kancası %{hook}, fork %{pid} çocuk sürecini oluşturduktan sonra başarısız oldu: %{error}",
+              "uk" => "Обробник fork для батьківського процесу %{hook} завершився помилкою після того, як fork створив дочірній процес %{pid}: %{error}",
+              "zh" => "fork 创建子进程 %{pid} 后，fork 父进程钩子 %{hook} 失败：%{error}"
             },
             "args" => [
               {
@@ -93664,7 +93955,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Fork parent hook %{hook} failed while a fork was abandoned: %{error}"
+              "ar" => "فشل خطاف fork للعملية الأم %{hook} أثناء التخلي عن fork: %{error}",
+              "cy" => "Methodd bachyn rhiant fork %{hook} wrth i fork gael ei adael: %{error}",
+              "de" => "Fork-Eltern-Hook %{hook} ist fehlgeschlagen, während ein fork abgebrochen wurde: %{error}",
+              "en" => "Fork parent hook %{hook} failed while a fork was abandoned: %{error}",
+              "es" => "Falló el hook padre de fork %{hook} mientras se abandonaba un fork: %{error}",
+              "fa" => "قلاب والد fork %{hook} هنگام رها کردن یک fork شکست خورد: %{error}",
+              "fi" => "Forkin vanhempikoukku %{hook} epäonnistui, kun fork hylättiin: %{error}",
+              "fr" => "Le hook parent de fork %{hook} a échoué pendant l'abandon d'un fork : %{error}",
+              "he" => "hook ההורה של fork %{hook} נכשל בזמן ביטול fork: %{error}",
+              "hu" => "A(z) %{hook} fork szülőhook sikertelen egy fork megszakítása közben: %{error}",
+              "is" => "Fork-foreldrakrókurinn %{hook} mistókst meðan hætt var við fork: %{error}",
+              "it" => "L'hook padre di fork %{hook} non è riuscito mentre un fork veniva abbandonato: %{error}",
+              "nl" => "Fork-ouderhook %{hook} is mislukt terwijl een fork werd afgebroken: %{error}",
+              "pl" => "Hak rodzica fork %{hook} nie powiódł się podczas porzucania fork: %{error}",
+              "pt" => "O gancho pai de fork %{hook} falhou enquanto um fork era abandonado: %{error}",
+              "ru" => "Обработчик fork для родительского процесса %{hook} завершился ошибкой при отмене fork: %{error}",
+              "sr" => "Кука родитеља за fork %{hook} није успела током одустајања од fork: %{error}",
+              "tlh" => "fork lonlu'taHvIS fork vav hook %{hook} Qapbe': %{error}",
+              "tr" => "Fork ebeveyn kancası %{hook}, bir fork bırakılırken başarısız oldu: %{error}",
+              "uk" => "Обробник fork для батьківського процесу %{hook} завершився помилкою під час скасування fork: %{error}",
+              "zh" => "放弃 fork 时，fork 父进程钩子 %{hook} 失败：%{error}"
             },
             "args" => [
               {
@@ -113952,6 +114263,15 @@ $CONF = {
         "text" => "(F) Similar to above, but involving a C<finally> block at the end of a\nC<try>/C<catch> construction rather than a C<defer> block.\n\n"
       },
       {
+        "code" => "PERLDIAG_1217",
+        "headings" => [
+          "Can't \"%s\" out of a contained sub\n\n",
+          "Can't \"%s\" out of a fork hook\n\n",
+          "Can't \"%s\" out of a fork_sub body\n\n"
+        ],
+        "text" => "(F) Loop control or C<goto> named a label, or a loop, outside code that\nran in a context Perl seals off from its caller, such as a fork hook.\nThe caller's labels and loops cannot be reached from there.  Use\nC<return> to leave the code, or C<die> and catch the exception outside.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0135",
         "headings" => [
           "Can't assign reference to %s into a GLOB\n\n"
@@ -121953,6 +122273,7 @@ $CONF = {
     "ERROR_CALL_BINDING_TYPE_HASH_REFERENCE_REQUIRED:0" => "HASH_ARG",
     "ERROR_CALL_BINDING_TYPE_REFERENCE_TYPE_UNSUPPORTED:0" => "REF_ARG",
     "ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT:0" => "PARSER_CONTEXT",
+    "ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE:0" => "CONTAINED_KIND",
     "ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED:0" => "FORMAT_FUNCTION",
     "ERROR_IO_INPLACE_EDIT_PATH_CONTEXT_INVALID:0" => "INPLACE_EDIT_PATH",
     "ERROR_IO_RECORDSEPARATOR_LENGTH_NOT_POSITIVE:0" => "RECORD_SEPARATOR_LENGTH",
