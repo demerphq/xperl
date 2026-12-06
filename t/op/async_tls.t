@@ -808,6 +808,8 @@ SKIP: {
 # fail with a typed error, queue behind the active one, or close the
 # connection cleanly. None may enter OpenSSL on the borrowed object.
 {
+    require Config;
+    my $usr1 = grep { $_ eq 'USR1' } split ' ', $Config::Config{sig_name};
     my %expect = (
         read => 'Another TLS reader operation is active',
         shutdown => 'A TLS I/O operation is active',
@@ -817,7 +819,8 @@ SKIP: {
         my ($client, $server) = @{run(connect_pair($a, $b))};
         my $original = \&Net::SSLeay::read;
         my ($inner, $inner_error, $entered);
-        local $SIG{USR1} = sub { $client->close };
+        my $close = sub { $client->close };
+        local $SIG{USR1} = $close if $usr1;
         my ($got, $error);
         {
             no warnings 'redefine';
@@ -827,8 +830,10 @@ SKIP: {
                     elsif ($case eq 'write') { $inner = $client->write('y', 1) }
                     elsif ($case eq 'shutdown') { $inner = $client->shutdown(1) }
                     else {
-                        # Deliver the signal while still inside the borrowed call.
-                        kill 'USR1', $$;
+                        # Deliver the signal while still inside the borrowed
+                        # call. Windows cannot signal its own process, so
+                        # there the handler's code runs directly.
+                        if ($usr1) { kill 'USR1', $$ } else { $close->() }
                         my $spin = 0;
                         $spin++ for 1 .. 1000;
                     }
@@ -836,8 +841,17 @@ SKIP: {
                 return $original->(@_);
             };
             my $outer = async sub () {
+                # Send the input only once the nested operation has run. A
+                # nested operation starts on a later scheduler turn, and
+                # if the bytes were already there the borrowed read could
+                # finish first and leave a nested read nothing to refuse.
+                my $read = $client->read(5, 1);
+                for (1 .. 200) {
+                    last if $entered && (!$inner || $inner->completed || $inner->failed);
+                    await XPerl::Task->delay(0.01);
+                }
                 my $peer = $server->write('hello', 1);
-                my $bytes = await $client->read(5, 1);
+                my $bytes = await $read;
                 await $peer;
                 # Settle the nested operation in this run. A later run would
                 # find it already cancelled by this run's cleanup.
