@@ -1013,6 +1013,17 @@ not permitted.
 (F) Similar to above, but involving a C<finally> block at the end of a
 C<try>/C<catch> construction rather than a C<defer> block.
 
+=item Can't "%s" out of a contained sub
+
+=item Can't "%s" out of a fork hook
+
+=item Can't "%s" out of a fork_sub body
+
+(F) Loop control or C<goto> named a label, or a loop, outside code that
+ran in a context Perl seals off from its caller, such as a fork hook.
+The caller's labels and loops cannot be reached from there.  Use
+C<return> to leave the code, or C<die> and catch the exception outside.
+
 =item Can't assign reference to %s into a GLOB
 
 (F) An attempt was made to assign a reference to something into a GLOB, but

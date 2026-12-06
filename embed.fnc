@@ -6295,6 +6295,9 @@ p	|UV	|to_upper_title_latin1_ 				\
 				|const char S_or_s
 #endif
 #if defined(PERL_IN_PP_CTL_C)
+S	|void	|check_contained_escape 				\
+				|NN const char *opname			\
+				|bool via_die
 RS	|PerlIO *|check_type_and_open					\
 				|NN SV *name
 S	|void	|destroy_matcher|NN PMOP *matcher

@@ -3445,17 +3445,21 @@ Perl_call_sv(pTHX_ SV *sv, I32 arg_flags)
 Calls the Perl sub C<sv> as L</call_sv> does with C<flags>, but on a fresh
 stack of its own, so the sub cannot leave the call by control flow. The
 new stack holds no loop, block or label of the caller, so C<last>,
-C<next>, C<redo> or C<goto> naming a label outside the sub fails with the
-usual "Label not found" or "Can't find label" error, as it does in a
-signal handler. With C<G_EVAL> in C<flags> that error is caught like any
-other exception; without it, it propagates.
+C<next>, C<redo> or C<goto> that finds no loop or label inside the sub
+fails with C<ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE>, as in
+C<Can't "last" out of a contained sub>. With C<G_EVAL> in C<flags> that error is caught like
+any other exception; without it, it propagates.
+
+C<PERL_CALL_CONTAINED_KIND(kind)> in C<cflags> names what the sub is for
+that message: C<PERL_CONTAINED_FORK_HOOK>, C<PERL_CONTAINED_FORK_SUB_BODY>,
+or the default C<PERL_CONTAINED_SUB>.
 
 The C<nargs> arguments in C<args> are passed to the sub. Unless C<flags>
 has C<G_DISCARD>, the results are pushed onto the caller's stack, and the
 count is returned as by C<call_sv>.
 
 With C<PERL_CALL_CONTAINED_EXIT_NOW> in C<cflags>, an C<exit> anywhere
-inside the call ends the process at once through L</exit_now>, with the
+inside the call ends the process at once through C<exit_now()>, with the
 status the C<exit> asked for. Nothing is unwound first, so neither the
 destructors of the scopes the exit would leave nor C<END> blocks run.
 Fork code uses this for code running in a new child, whose scopes and
@@ -3488,6 +3492,11 @@ Perl_call_sv_contained(pTHX_ SV *sv, I32 flags, SV **args, SSize_t nargs,
         SAVEVPTR(PL_exit_trap);
         PL_exit_trap = &trap;
     }
+
+    /* Name what runs here, for the error raised if loop control or goto
+     * tries to leave it. */
+    SAVEI8(PL_contained_kind);
+    PL_contained_kind = PERL_CALL_CONTAINED_KIND_OF(cflags);
 
     PUSHSTACKi(PERLSI_CONTAINED);
     PUSHMARK(SP);

@@ -5,6 +5,8 @@ call(sub, ...)
         SV *sub
     ALIAS:
         call_exit_now = 1
+        call_as_fork_hook = 2
+        call_as_fork_sub_body = 3
     PREINIT:
         AV *args;
         I32 i;
@@ -15,5 +17,8 @@ call(sub, ...)
         PUTBACK;
         (void)call_sv_contained(sub, G_LIST | G_EVAL, AvARRAY(args),
                                 items - 1,
-                                ix ? PERL_CALL_CONTAINED_EXIT_NOW : 0);
+                                ix == 1 ? PERL_CALL_CONTAINED_EXIT_NOW
+                              : ix == 2 ? PERL_CALL_CONTAINED_KIND(PERL_CONTAINED_FORK_HOOK)
+                              : ix == 3 ? PERL_CALL_CONTAINED_KIND(PERL_CONTAINED_FORK_SUB_BODY)
+                              : 0);
         SPAGAIN;
