@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 273f846e003d779409ee60ca5419311ded63779e1702b6419103fde9d7627ccc */
+/* Language-scoped rendered data SHA-256: 962aa69c54dd69d4664691f47e3a9b75a91db5b9f9956ec0c372576d44877437 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -962,6 +962,7 @@ static const char perl_diag_template_text_d5e44cfd[] = "%%ENV \303\250 un alias 
 static const char perl_diag_template_text_d020a2c7[] = "%1$s";
 static const char perl_diag_template_text_4b3c5e3b[] = "%1$s\t...intercettata in %2$s alla riga %3$s.\n";
 static const char perl_diag_template_text_e1c016a2[] = "%1$s (...) interpretato come funzione";
+static const char perl_diag_template_text_282f4929[] = "%1$s attende tutti i figli solo con all => 1 quando il pool \303\250 undef";
 static const char perl_diag_template_text_65847932[] = "%1$s avrebbe dovuto essere '%2$s', invece \303\250 '%3$s'";
 static const char perl_diag_template_text_af506594[] = "%1$s contiene troppi errori.\n";
 static const char perl_diag_template_text_b6e7b80e[] = "%1$s corrisponde molte volte alla stringa vuota";
@@ -5612,6 +5613,7 @@ enum {
     perl_diag_template_start_it_2924,
     perl_diag_template_start_it_2925,
     perl_diag_template_start_it_2926,
+    perl_diag_template_start_it_2927,
     perl_diag_template_end_it,
 };
 
@@ -7474,6 +7476,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_it[] = {
     { perl_diag_error_fork_option_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_70a48548,  2,   1 },
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_3a2e572c,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_e4ad2bca,  1,   1 },
+    { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_282f4929,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9089,6 +9092,7 @@ static const perl_diag_template_t perl_diag_templates_it[] = {
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_it_2924, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_it_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_it_2926, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_it_2927, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17567,6 +17571,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2926 = {
     perl_diagpack_param_schema_ids + 749, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
+    2927, "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_it[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18105,7 +18114,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_it[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

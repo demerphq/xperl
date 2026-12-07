@@ -23,6 +23,7 @@ my %WAIT_OPTIONS = (
     child_timeout => 'seconds',
     kill_after    => 'seconds',
     callback      => 'code',
+    all           => 'any',
 );
 
 # When wait_for_children() sent TERM to a child it is escalating, so a
@@ -75,6 +76,12 @@ sub wait_for_children {
     my ($pool, @options) = @_;
     my $opt = _wait_options('XPerl::Fork::wait_for_children',
                             \%WAIT_OPTIONS, $pool, @options);
+
+    # undef with all => 1 waits for every child of this interpreter. The
+    # pool is a snapshot: children forked later, even by a callback, are
+    # not added to it.
+    $pool = [children()] unless defined $pool;
+
     my %wait_args = (@options, pool => $pool);
     my $limit = $opt->{child_timeout};
     my $kill_after = $opt->{kill_after};
@@ -646,6 +653,18 @@ returns the delivered objects in the order they were delivered, or in
 scalar context their number. By default it waits until the pool is
 empty.
 
+With C<undef> for the pool and the C<all> option, it waits for every
+child in this interpreter's table, as L</children> returns them when it
+is called:
+
+    XPerl::Fork::wait_for_children(undef, all => 1, timeout => 30);
+
+That includes children that other modules started and are waiting for
+themselves, and C<child_timeout> and C<kill_after> signal them too, so
+prefer a pool of your own. C<undef> without C<all> is an error,
+C<ERROR_FORK_WAIT_ALL_NOT_REQUESTED>, so that an unset pool variable
+cannot reach every child by accident.
+
 Only the pool's own members are waited for and delivered; other children
 stay for C<wait>, C<waitpid> or another pool. A member that another
 pool, or C<waitpid>, has already delivered is delivered again here, so
@@ -699,6 +718,12 @@ seconds after C<TERM> was due. Without it, only C<TERM> is sent.
 =item callback
 
 A code reference called for each member delivered.
+
+=item all
+
+A true value, with C<undef> for the pool, to wait for every child of
+this interpreter. It is an error, C<ERROR_FORK_OPTION_INVALID>, with a
+pool.
 
 =back
 

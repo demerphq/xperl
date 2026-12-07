@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 4af4c19d83add40bd852ef361965ec4a47a25f229d634ca5c13be4657d2f2ac5 */
+/* Language-scoped rendered data SHA-256: 100caf9062761240a244053f00dcc655da8c112a16fb19a65ea9a33bf5616b7b */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -958,6 +958,7 @@ static const char perl_diag_template_text_8b15f2d6[] = "%%ENV jest aliasem %1$s 
 static const char perl_diag_template_text_d020a2c7[] = "%1$s";
 static const char perl_diag_template_text_ebd13566[] = "%1$s\t...przechwycono w %2$s w linii %3$s.\n";
 static const char perl_diag_template_text_ac430224[] = "%1$s (...) zinterpretowano jako wywo\305\202anie funkcji";
+static const char perl_diag_template_text_b11bfbfb[] = "%1$s czeka na wszystkie procesy potomne tylko z all => 1, gdy pula to undef";
 static const char perl_diag_template_text_f14d8d6d[] = "%1$s jest przestarza\305\202e";
 static const char perl_diag_template_text_d77fc54b[] = "%1$s jest przestarza\305\202e i w Perlu %2$s b\304\231dzie powodowa\304\207 b\305\202\304\205d krytyczny";
 static const char perl_diag_template_text_72946054[] = "%1$s jest przestarza\305\202e i zniknie w Perlu %2$s";
@@ -6257,6 +6258,7 @@ enum {
     perl_diag_template_start_pl_2924,
     perl_diag_template_start_pl_2925,
     perl_diag_template_start_pl_2926,
+    perl_diag_template_start_pl_2927,
     perl_diag_template_end_pl,
 };
 
@@ -8183,6 +8185,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_pl[] = {
     { perl_diag_error_fork_option_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_bbd77b1c,  2,   1 },
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_420ee2c0,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_c1a3384a,  1,   1 },
+    { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_b11bfbfb,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9798,6 +9801,7 @@ static const perl_diag_template_t perl_diag_templates_pl[] = {
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_pl_2924, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pl_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pl_2926, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pl_2927, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18276,6 +18280,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2926 = {
     perl_diagpack_param_schema_ids + 749, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
+    2927, "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_pl[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18814,7 +18823,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_pl[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
