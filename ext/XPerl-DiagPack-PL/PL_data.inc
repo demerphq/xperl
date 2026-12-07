@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: fe92aab225d6afa31a68dfe5754e86cd467b15512d4146fea67a62252ec37f24 */
+/* Language-scoped rendered data SHA-256: 2da1b3dfd7aea05d499bbbc05ee586bee36fdd3fbc79c183bd5e3cd07fb3218a */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -8140,16 +8140,16 @@ static const perl_diag_template_case_t perl_diag_template_cases_pl[] = {
     { perl_diag_error_fork_hook_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_0c26a72d,  0,   0 },
     { perl_diag_error_fork_hook_kind_unknown_number,                                              UINT64_C(         0), perl_diag_template_text_128bd496,  1,   1 },
     { perl_diag_error_fork_hook_not_code_number,                                                  UINT64_C(         0), perl_diag_template_text_2c23c4c4,  1,   1 },
-    { perl_diag_warning_misc_fork_parent_hook_failed_number,                                      UINT64_C(         0), perl_diag_template_text_1afe77ce,  3,   1 },
-    { perl_diag_warning_misc_fork_parent_hook_failed_unwinding_number,                            UINT64_C(         0), perl_diag_template_text_b9983ba7,  2,   1 },
+    { perl_diag_warning_system_process_fork_parent_hook_failed_number,                            UINT64_C(         0), perl_diag_template_text_1afe77ce,  3,   1 },
+    { perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_number,                  UINT64_C(         0), perl_diag_template_text_b9983ba7,  2,   1 },
     { perl_diag_error_fork_nested_in_hook_number,                                                 UINT64_C(         0), perl_diag_template_text_a8d54c56,  1,   1 },
     { perl_diag_error_control_flow_scope_contained_escape_number,                                 UINT64_C(      0x02), perl_diag_template_text_e4781b06,  1,   2 },
     { perl_diag_error_control_flow_scope_contained_escape_number,                                 UINT64_C(      0x03), perl_diag_template_text_6c6e2262,  1,   2 },
     { perl_diag_error_control_flow_scope_contained_escape_number,                                 UINT64_C(      0x00), perl_diag_template_text_8e56d881,  1,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x01), perl_diag_template_text_a0723b0a,  3,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x02), perl_diag_template_text_40ab5be1,  3,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x03), perl_diag_template_text_323e2e41,  3,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x04), perl_diag_template_text_f5e59192,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x01), perl_diag_template_text_a0723b0a,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x02), perl_diag_template_text_40ab5be1,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x03), perl_diag_template_text_323e2e41,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x04), perl_diag_template_text_f5e59192,  3,   2 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -18151,12 +18151,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2910 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2911 = {
-    2911, "WARNING_MISC_FORK_PARENT_HOOK_FAILED",
+    2911, "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED",
     perl_diagpack_param_schema_ids + 541, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2912 = {
-    2912, "WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
+    2912, "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING",
     perl_diagpack_param_schema_ids + 694, 2
 };
 
@@ -18171,7 +18171,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2914 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2915 = {
-    2915, "WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES",
+    2915, "WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES",
     perl_diagpack_param_schema_ids + 327, 4
 };
 
