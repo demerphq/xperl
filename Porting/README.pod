@@ -740,4 +740,12 @@ leaks.
 
 Guide for Vote Administrators for running Steering Council elections.
 
+=head2 F<xperl-rebase-main>
+
+Rebases a copy of xperl/main onto Perl5 C<blead>, records which new
+commit each old main commit became, and uses that record to replay copies
+of the XPerl branches onto the rebased main. Real branches move only when
+each copy is accepted. Run it without arguments for a read-only plan, and
+see its C<--help> for the full workflow.
+
 =cut
