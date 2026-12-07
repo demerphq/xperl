@@ -4560,8 +4560,6 @@ sub main {
         validate_diagnostic( $conf, $_ ) for @$diagnostics;
     }
 
-    Diag::Migration::update_diagnostic_source_files($diagnostics);
-
     my @diag_table = sort { $a->{code} cmp $b->{code} } @$diagnostics;
     die "too many diagnostics for the generated U16 table index\n"
       if @diag_table > 0xFFFF;
@@ -4581,6 +4579,11 @@ sub main {
             $conf->{languages}, $conf->{plural_rules}, '.' );
         return;
     }
+
+    # The normalized catalog records which files reference each diagnostic.
+    # The packs never use those lists, and scanning the tree is a large part
+    # of a pack run, so pack mode returns before the scan.
+    Diag::Migration::update_diagnostic_source_files($diagnostics);
 
     my $prepared = prepare_generation( $conf, $meta, $diagnostics, \@diag_table, \%diag_index, \%warning_categories );
 
