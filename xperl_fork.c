@@ -855,6 +855,74 @@ XS(XS_XPerl_Fork_Hook_DESTROY)
     XSRETURN_EMPTY;
 }
 
+/* XPerl::Fork::fork_for_exec(): fork for a child that will exec, as POSIX
+ * _Fork() does. No fork hook runs: the prepare and parent hooks would
+ * only get the parent ready for a child that runs Perl code, and the
+ * child hooks would make running a command depend on every library's
+ * child hook succeeding. Since no hook runs, it is allowed inside hooks.
+ * It returns as fork does: the PID in the parent, 0 in the child, undef
+ * with $! set if the fork failed.
+ *
+ * Where fork is emulated by cloning the interpreter into a thread, the
+ * child starts at the op after the fork, which an XSUB cannot provide,
+ * so it is unavailable there. */
+XS(XS_XPerl_Fork_fork_for_exec);
+XS(XS_XPerl_Fork_fork_for_exec)
+{
+    dXSARGS;
+#ifdef HAS_FORK
+    Pid_t childpid;
+#  ifdef HAS_SIGPROCMASK
+    sigset_t oldmask, newmask;
+#  endif
+
+    if (items)
+        croak_xs_usage(cv, "");
+
+    /* Buffered output would otherwise be written by both processes if the
+     * child exits instead of execing. */
+    PERL_FLUSHALL_FOR_CHILD;
+
+#  ifdef HAS_SIGPROCMASK
+    sigfillset(&newmask);
+    sigprocmask(SIG_SETMASK, &newmask, &oldmask);
+#  endif
+    childpid = PerlProc_fork();
+    if (childpid == 0) {
+        /* Signals the parent had pending are the parent's to handle. */
+        int sig;
+
+        PL_sig_pending = 0;
+        if (PL_psig_pend)
+            for (sig = 1; sig < SIG_SIZE; sig++)
+                PL_psig_pend[sig] = 0;
+    }
+#  ifdef HAS_SIGPROCMASK
+    {
+        dSAVE_ERRNO;
+        sigprocmask(SIG_SETMASK, &oldmask, NULL);
+        RESTORE_ERRNO;
+    }
+#  endif
+
+    if (childpid < 0)
+        XSRETURN_UNDEF;
+    if (childpid == 0) {
+#  ifdef PERL_USES_PL_PIDSTATUS
+        hv_clear(PL_pidstatus);
+#  endif
+        PERL_SRAND_OVERRIDE_NEXT_CHILD();
+    }
+    else
+        PERL_SRAND_OVERRIDE_NEXT_PARENT();
+    XSRETURN_IV(childpid);
+#else
+    PERL_UNUSED_VAR(items);
+    PERL_THROW_ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE_DIE(
+        "XPerl::Fork::fork_for_exec");
+#endif
+}
+
 /* XPerl::Fork::EXIT_CHILD_HOOK_FAILED(). An XSUB rather than a constant
  * sub, which B::Deparse would emit into every program it deparses. */
 XS(XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED);
@@ -878,6 +946,8 @@ Perl_boot_core_fork(pTHX)
     newXS_flags("XPerl::Fork::at_fork", XS_XPerl_Fork_at_fork, file, NULL, 0);
     newXS_flags("XPerl::Fork::Hook::DESTROY", XS_XPerl_Fork_Hook_DESTROY,
                 file, "$", 0);
+    newXS_flags("XPerl::Fork::fork_for_exec", XS_XPerl_Fork_fork_for_exec,
+                file, "", 0);
     newXS_flags("XPerl::Fork::EXIT_CHILD_HOOK_FAILED",
                 XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED, file, "", 0);
 }
