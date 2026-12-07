@@ -1413,12 +1413,13 @@ S_class_reader_common(pTHX_ CV *cv)
 {
     dXSARGS;
     if (items != 1) {
-        UV expected = 1; /* Done like this for t/porting/diag.t */
-        GV* gv = CvGV(cv);
         SV* cvname = newSV_type_mortal(SVt_PV);
-        gv_fullname4(cvname, gv, NULL, TRUE);
-        croak("Too many arguments for subroutine '%" SVf "' (got %" STACK_OFFdf "; expected %" UVuf ")",
-            cvname, items, expected);
+        gv_fullname4(cvname, CvGV(cv), NULL, TRUE);
+
+        /* diag_listed_as: Too many arguments for subroutine '%s' (got %d; expected %d) */
+        PERL_THROW_ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH(
+            PERL_DIAG_SEL_ARGUMENT_COUNT_TOO_MANY, cvname, (UV)items,
+            PERL_DIAG_SEL_ARG_BOUND_EXACT, 1);
     }
 
     SV *objr = *PL_stack_sp;
@@ -1596,17 +1597,15 @@ XS(class_writer_sv_xsub)
     dXSARGS;
 
     if (items != 2) {
-        UV expected = 2; /* Done like this for t/porting/diag.t */
-        GV* gv = CvGV(cv);
         SV* cvname = newSV_type_mortal(SVt_PV);
-        gv_fullname4(cvname, gv, NULL, TRUE);
-        if (items < 2) {
-            croak("Too few arguments for subroutine '%" SVf "' (got %" UVuf "; expected %" UVuf ")",
-                cvname, (UV)items, expected);
-        } else {
-            croak("Too many arguments for subroutine '%" SVf "' (got %" UVuf "; expected %" UVuf ")",
-                cvname, (UV)items, expected);
-        }
+        gv_fullname4(cvname, CvGV(cv), NULL, TRUE);
+
+        /* diag_listed_as: Too few arguments for subroutine '%s' (got %d; expected %d) */
+        /* diag_listed_as: Too many arguments for subroutine '%s' (got %d; expected %d) */
+        PERL_THROW_ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH(
+            items < 2 ? PERL_DIAG_SEL_ARGUMENT_COUNT_TOO_FEW
+                      : PERL_DIAG_SEL_ARGUMENT_COUNT_TOO_MANY,
+            cvname, (UV)items, PERL_DIAG_SEL_ARG_BOUND_EXACT, 2);
     }
 
     SV *const fsv = S_class_accessor_field(aTHX_ cv, ST(0));

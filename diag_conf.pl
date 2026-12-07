@@ -23271,6 +23271,7 @@ $CONF = {
           "code" => "ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH",
           "macro" => "PERL_THROW_ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH",
           "source_files" => [
+            "class.c",
             "pp.c"
           ],
           "tags" => [
@@ -38165,7 +38166,8 @@ $CONF = {
           "code" => "ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW",
           "macro" => "PERL_THROW_ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW",
           "source_files" => [
-            "pp.c"
+            "pp.c",
+            "pp_hot.c"
           ],
           "tags" => [
             "condition:size_count_range",
@@ -38200,7 +38202,13 @@ $CONF = {
           },
           "counts_as_error" => 1,
           "emit" => {
-            "api" => "CROAK"
+            "api" => "CROAK",
+            "aliases" => [
+              {
+                "api" => "CROAK_NOCONTEXT",
+                "macro" => "PERL_THROW_ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW_NO_CONTEXT"
+              }
+            ]
           },
           "class" => "XPerl::Diagnostic::Error::Memory::Size"
         },
@@ -68105,7 +68113,7 @@ $CONF = {
           "code" => "ERROR_INTERNAL_EMBEDDING_HANDSHAKE_KEY_OVERFLOW",
           "macro" => "PERL_PANIC_ERROR_INTERNAL_EMBEDDING_HANDSHAKE_KEY_OVERFLOW",
           "source_files" => [
-            "util.h"
+            "perl_util.h"
           ],
           "tags" => [
             "condition:size_count_range",
@@ -77320,9 +77328,7 @@ $CONF = {
           "kind" => "CORE_RUNTIME",
           "code" => "ERROR_INTERNAL_REGEXP_EXECUTION_SUBSTITUTION_STATE_MISSING",
           "macro" => "PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_SUBSTITUTION_STATE_MISSING",
-          "source_files" => [
-            "pp_hot.c"
-          ],
+          "source_files" => [],
           "tags" => [
             "condition:missing_absent",
             "subject:regexp"
