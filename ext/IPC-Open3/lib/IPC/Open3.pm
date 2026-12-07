@@ -8,7 +8,7 @@ use Exporter 'import';
 use Carp;
 use Symbol qw(gensym qualify);
 
-our $VERSION = '1.24';
+our $VERSION = '1.25';
 our @EXPORT  = qw(open3);
 
 =head1 NAME
@@ -133,6 +133,11 @@ Note: if you specify C<-> as the command, in an analogous fashion to
 C<open(my $fh, "-|")> the child process will just be the forked Perl
 process rather than an external command.  This feature isn't yet
 supported on Win32 platforms.
+
+Where C<open3> forks, a child that runs a command is created with
+L<XPerl::Fork/fork_for_exec>, so no fork hooks run for it, and a failing
+C<FORK_CHILD> hook cannot stop the command. With C<-> the child is an
+ordinary C<fork> and runs them.
 
 C<open3> does not wait for and reap the child process after it exits.
 Except for short programs where it's acceptable to let the operating system
@@ -313,7 +318,13 @@ sub _open3 {
 	# Used to communicate exec failures.
 	xpipe my $stat_r, my $stat_w;
 
-	$kidpid = fork;
+	# A child that execs a command runs no fork hooks, so a failing
+	# child hook cannot stop the command. With "-" the child returns
+	# into Perl code, which needs them. A tied command that dies when
+	# fetched is taken for a command: the child fetches it again when
+	# it execs and reports the error as it always has.
+	my $perl_child = do { local $@; eval { $_[0] eq '-' } };
+	$kidpid = $perl_child ? fork : XPerl::Fork::fork_for_exec();
 	croak "$Me: fork failed: $!" unless defined $kidpid;
 	if ($kidpid == 0) {  # Kid
 	    eval {
@@ -468,7 +479,7 @@ sub spawn_with_handles {
     unless (@errs) {
 	if (FORCE_DEBUG_SPAWN) {
 	    pipe my $r, my $w or die "Pipe failed: $!";
-	    $pid = fork;
+	    $pid = XPerl::Fork::fork_for_exec();
 	    die "Fork failed: $!" unless defined $pid;
 	    if (!$pid) {
 		{ no warnings; exec @_ }

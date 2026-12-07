@@ -59958,7 +59958,8 @@ $CONF = {
             "doio.c",
             "os2/os2.c",
             "pp_sys.c",
-            "util.c"
+            "util.c",
+            "xperl_fork.c"
           ],
           "tags" => [
             "condition:unavailable_unsupported",

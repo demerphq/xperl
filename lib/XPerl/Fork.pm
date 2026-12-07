@@ -37,7 +37,8 @@ Fork hooks let a library act around every Perl fork, wherever the fork
 comes from. They run for C<fork> and for a piped open with no command
 (C<open my $fh, '-|'> or C<'|-'>), which fork and return into Perl code
 in the child. They do not run for C<system>, backticks, or a piped open
-with a command, whose child runs another program straight away.
+with a command, whose child runs another program straight away. Nor do
+they run for L</fork_for_exec>, a fork for a child that will exec.
 
 There are three kinds of hook:
 
@@ -214,6 +215,33 @@ nothing for that kind. It returns an C<XPerl::Fork::Hook> guard object;
 when the guard is destroyed, the hooks are deregistered. Called in void
 context, where nothing could hold the guard, the hooks stay registered
 for the life of the interpreter.
+
+=head2 fork_for_exec
+
+    my $pid = XPerl::Fork::fork_for_exec() // die "fork: $!";
+    if (!$pid) { exec @command or POSIX::_exit(127) }
+
+Forks like C<fork>, for a child that will exec another program, as POSIX
+C<_Fork> does. It returns the child's PID in the parent, 0 in the child,
+and C<undef> with C<$!> set if the fork failed.
+
+No fork hooks run: neither the C<prepare> and C<parent> hooks, which get
+the parent ready for a child that runs Perl code, nor the C<child>
+hooks. So running a command never depends on every library's C<child>
+hook succeeding, and C<fork_for_exec> is allowed inside fork hooks,
+where C<fork> is refused. L<IPC::Open3> uses it for every command except
+C<->.
+
+The child inherits the parent's state as it is, including locks and
+connections that the hooks would have dealt with, and continues from
+where C<fork_for_exec> was called, inside a hook if it was called from
+one. It should do no more than set up descriptors and exec, and should
+end with C<POSIX::_exit> if the exec fails. Its C<END> blocks and
+destructors, if it reaches them, belong to the parent. Handles are
+flushed before the fork, as C<system> does.
+
+It is unavailable where C<fork> is emulated, as on Windows, and dies
+there with C<ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE>.
 
 =head1 CONSTANTS
 
