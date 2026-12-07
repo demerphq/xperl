@@ -128,6 +128,29 @@ pool 2 left 0
 pool 1 left 0
 EXPECT
 
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'undef with all waits for every child');
+use XPerl::Fork;
+my ($one, $two) = ([], []);
+XPerl::Fork::fork_sub($one, sub { exit 3 });
+XPerl::Fork::fork_sub($two, sub { exit 4 });
+my $raw = fork // die "fork: $!";
+exit 5 unless $raw;
+my $late;
+my @got = XPerl::Fork::wait_for_children(undef, all => 1, callback => sub {
+    $late //= XPerl::Fork::fork_sub(undef, sub { exit 6 });
+});
+print join(" ", sort map { $_->exit_code } @got), "\n";
+print "late child not in the snapshot\n" unless grep { $_ == $late } @got;
+print "pools still hold their own: ", scalar(@$one) + scalar(@$two), "\n";
+XPerl::Fork::wait_for_children($_) for $one, $two;
+print "late ", $late->wait->exit_code, "\n";
+EOT
+3 4 5
+late child not in the snapshot
+pools still hold their own: 2
+late 6
+EXPECT
+
 fresh_perl_like(<<'EOT', qr/\Asecond failed at - line \d+\.\nfirst failed at - line \d+\.\n.*all 3 delivered\n?\z/s, {stderr => 1}, 'a dying callback does not stop the others');
 use XPerl::Fork;
 $| = 1;
@@ -222,11 +245,14 @@ check(sub { XPerl::Fork::fork_sub({}, sub {}) });
 check(sub { XPerl::Fork::fork_sub([], sub {}, callback => 1) });
 check(sub { XPerl::Fork::fork_sub([], sub {}, jitter => -1) });
 check(sub { XPerl::Fork::wait_for_children(undef) });
+check(sub { XPerl::Fork::wait_for_children(undef, all => 0) });
+check(sub { XPerl::Fork::wait_for_children([], all => 1) });
+check(sub { XPerl::Fork::wait_for_children("pool") });
 check(sub { XPerl::Fork::wait_for_children([], timeout => 'soon') });
 check(sub { XPerl::Fork::wait_for_children([], 1) });
 check(sub { XPerl::Fork::wait_for_children([1]) });
 eval { XPerl::Fork::fork_sub([], sub {}, bogus => 1) };
-print "$@" =~ / at \S+ line 14\./ ? "caller's line\n" : "wrong line: $@";
+print "$@" =~ / at \S+ line 17\./ ? "caller's line\n" : "wrong line: $@";
 EOT
 Unknown option 'bogus' passed to XPerl::Fork::fork_sub
 Odd number of option arguments passed to XPerl::Fork::fork_sub
@@ -234,6 +260,9 @@ XPerl::Fork::fork_sub expects a code reference
 XPerl::Fork::fork_sub expects an array reference or undef for the pool
 Invalid value for option 'callback' passed to XPerl::Fork::fork_sub
 Invalid value for option 'jitter' passed to XPerl::Fork::fork_sub
+XPerl::Fork::wait_for_children waits for every child only with all => 1 when the pool is undef
+XPerl::Fork::wait_for_children waits for every child only with all => 1 when the pool is undef
+Invalid value for option 'all' passed to XPerl::Fork::wait_for_children
 XPerl::Fork::wait_for_children expects an array reference or undef for the pool
 Invalid value for option 'timeout' passed to XPerl::Fork::wait_for_children
 Odd number of option arguments passed to XPerl::Fork::wait_for_children

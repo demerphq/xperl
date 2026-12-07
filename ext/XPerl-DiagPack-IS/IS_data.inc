@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 26043bc2ee23a03f501bf41de697563fff434d32b2007769cc9e395f63f8482c */
+/* Language-scoped rendered data SHA-256: 0c5fdb2f18b0023142a0beddee3dfd77a2b408b80a4133c11bead5cf5d4dd54d */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -957,6 +957,7 @@ static const char perl_diag_template_text_d020a2c7[] = "%1$s";
 static const char perl_diag_template_text_2713b5d4[] = "%1$s\t...gripi\303\260 \303\255 %2$s l\303\255nu %3$s.\n";
 static const char perl_diag_template_text_2add3636[] = "%1$s (...) t\303\272lka\303\260 sem fall";
 static const char perl_diag_template_text_18e972f7[] = "%1$s aldrei kynnt";
+static const char perl_diag_template_text_25d2b1bd[] = "%1$s b\303\255\303\260ur eftir \303\266llum b\303\266rnum a\303\260eins me\303\260 all => 1 \303\276egar safni\303\260 er undef";
 static const char perl_diag_template_text_1a55ee5a[] = "%1$s er ekki f\303\246ranlegt";
 static const char perl_diag_template_text_b20544bc[] = "%1$s er ekki gilt heiti \303\241 myndu\303\260u a\303\260falli";
 static const char perl_diag_template_text_fb35aedd[] = "%1$s er ekki \303\272tf\303\246rt!\n";
@@ -5642,6 +5643,7 @@ enum {
     perl_diag_template_start_is_2924,
     perl_diag_template_start_is_2925,
     perl_diag_template_start_is_2926,
+    perl_diag_template_start_is_2927,
     perl_diag_template_end_is,
 };
 
@@ -7542,6 +7544,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_is[] = {
     { perl_diag_error_fork_option_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_28a4d896,  2,   1 },
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_9fe94b91,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_e8f4aff6,  1,   1 },
+    { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_25d2b1bd,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9157,6 +9160,7 @@ static const perl_diag_template_t perl_diag_templates_is[] = {
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_is_2924, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_is_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_is_2926, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_is_2927, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17635,6 +17639,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2926 = {
     perl_diagpack_param_schema_ids + 749, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
+    2927, "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_is[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18173,7 +18182,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_is[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

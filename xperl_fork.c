@@ -2688,8 +2688,12 @@ XS(XS_XPerl_Fork__options)
     options = newHV();
     sv_2mortal(MUTABLE_SV(options));
 
+    /* wait_for_children takes undef for every child of this interpreter,
+     * checked against the all option below. */
     SvGETMAGIC(pool);
-    if (!SvROK(pool) || SvTYPE(SvRV(pool)) != SVt_PVAV || SvOBJECT(SvRV(pool))) {
+    if (!ix && !SvOK(pool))
+        pool = NULL;
+    else if (!SvROK(pool) || SvTYPE(SvRV(pool)) != SVt_PVAV || SvOBJECT(SvRV(pool))) {
         S_fork_blame_caller(aTHX);
         PERL_THROW_ERROR_FORK_POOL_NOT_ARRAY(function);
     }
@@ -2730,6 +2734,25 @@ XS(XS_XPerl_Fork__options)
             PERL_THROW_ERROR_FORK_OPTION_INVALID(name, function);
         }
         (void)hv_store_ent(options, name, newSVsv_nomg(value), 0);
+    }
+
+    /* Waiting for every child also waits for, and with kill_after
+     * signals, children that other code started. An unset pool variable
+     * must not do that by accident, so it takes an explicit all => 1, and
+     * all makes no sense with a pool. */
+    if (!ix) {
+        SV ** const all = hv_fetchs(options, "all", FALSE);
+        const bool want_all = all && SvTRUE_nomg(*all);
+
+        if (!pool && !want_all) {
+            S_fork_blame_caller(aTHX);
+            PERL_THROW_ERROR_FORK_WAIT_ALL_NOT_REQUESTED(function);
+        }
+        if (pool && all) {
+            S_fork_blame_caller(aTHX);
+            PERL_THROW_ERROR_FORK_OPTION_INVALID(
+                newSVpvs_flags("all", SVs_TEMP), function);
+        }
     }
 
     ST(0) = sv_2mortal(newRV_inc(MUTABLE_SV(options)));
