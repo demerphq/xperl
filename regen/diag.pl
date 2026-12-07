@@ -1113,29 +1113,33 @@ sub collect_parameter_metadata {
     return ( \@pairs, \@lists );
 }
 
-# Find the first existing contiguous span equal to an ID sequence.
+# Encode IDs as fixed-width words so a span search can use index().
+sub pack_metadata_ids {
+    my ($ids) = @_;
+
+    for my $id (@$ids) {
+        die "invalid diagnostic metadata ID span lookup\n"
+          unless defined $id && $id =~ /\A[0-9]+\z/ && $id <= 0xFFFFFFFF;
+    }
+    return pack 'N*', @$ids;
+}
+
+# Find the first existing contiguous span equal to an ID sequence. The
+# stream is also kept packed, four bytes per ID, because comparing element
+# by element at every offset made pack generation quadratic in the stream
+# length. Only word-aligned matches are spans, and offset 0 is reserved.
 sub find_metadata_id_span {
-    my ( $stream, $ids ) = @_;
+    my ( $packed_stream, $ids ) = @_;
 
     return 0 unless @$ids;
-    my $last_offset = scalar(@$stream) - scalar(@$ids);
-    return unless $last_offset >= 1;
+    my $needle   = pack_metadata_ids($ids);
+    my $position = 4;
 
-    for my $offset ( 1 .. $last_offset ) {
-        my $matches = 1;
-        for my $index ( 0 .. $#$ids ) {
-            my $stream_index = $offset + $index;
-            die "invalid diagnostic metadata ID span lookup\n"
-              if $stream_index > $#$stream
-              || !defined $stream->[$stream_index]
-              || !defined $ids->[$index];
+    while ( ( $position = index( $packed_stream, $needle, $position ) ) >= 0 ) {
+        return $position / 4 unless $position % 4;
 
-            if ( $stream->[$stream_index] != $ids->[$index] ) {
-                $matches = 0;
-                last;
-            }
-        }
-        return $offset if $matches;
+        # A match straddling two IDs is not a span; resume at the next ID.
+        $position += 4 - $position % 4;
     }
 
     return;
@@ -1145,18 +1149,20 @@ sub find_metadata_id_span {
 sub pack_metadata_id_sequences {
     my ($lists) = @_;
 
-    my @stream = (0);
+    my @stream        = (0);
+    my $packed_stream = pack_metadata_ids( \@stream );
     my %spans;
     for my $list ( sort { @{ $b->{ids} } <=> @{ $a->{ids} } || $a->{diagnostic}{number} <=> $b->{diagnostic}{number} }
         @$lists )
     {
         my $ids    = $list->{ids};
-        my $offset = find_metadata_id_span( \@stream, $ids );
+        my $offset = find_metadata_id_span( $packed_stream, $ids );
         if ( !defined $offset && @$ids ) {
             $offset = scalar @stream;
             die "diagnostic metadata ID table exceeds U32 offsets\n"
               if $offset > 0xFFFFFFFF || @$ids > 0xFFFFFFFF - $offset;
             push @stream, @$ids;
+            $packed_stream .= pack_metadata_ids($ids);
         }
         $offset = 0 unless @$ids;
         $spans{ $list->{diagnostic}{code} } = {
