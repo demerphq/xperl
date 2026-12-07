@@ -656,6 +656,13 @@ File::Find::find(
         },
         wanted => sub {
             return unless -f $_ && /\.(?:c|h|xs)\z/;
+
+            # Both passes below report only lines naming OP_DESC or
+            # PL_op_desc. Most of the tree names neither, so skip those
+            # files instead of scanning them line by line twice.
+            my $source = Diag::Migration::read_source($_);
+            return if index( $source, 'OP_DESC' ) < 0 && index( $source, 'PL_op_desc' ) < 0;
+
             open my $fh, '<', $_ or die "Can't read $_: $!\n";
             my $line_number = 0;
             my $in_c_comment = 0;
