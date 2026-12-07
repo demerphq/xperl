@@ -28886,6 +28886,55 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
+        "ERROR_FORK_SUB_RESULT_IO" => {
+          "number" => 2928,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_SUB_RESULT_IO",
+          "macro" => "PERL_THROW_ERROR_FORK_SUB_RESULT_IO",
+          "source_files" => [],
+          "tags" => [
+            "subject:io_handles_filesystem"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تعذر نقل نتيجة fork_sub إلى العملية الأم: %{error}",
+              "cy" => "Methu trosglwyddo canlyniad fork_sub i'r rhiant: %{error}",
+              "de" => "Das Ergebnis von fork_sub konnte nicht an den Elternprozess übergeben werden: %{error}",
+              "en" => "Cannot pass the fork_sub result to the parent: %{error}",
+              "es" => "No se puede pasar el resultado de fork_sub al proceso padre: %{error}",
+              "fa" => "انتقال نتیجه fork_sub به فرایند والد ممکن نیست: %{error}",
+              "fi" => "fork_sub-tulosta ei voi välittää vanhemmalle: %{error}",
+              "fr" => "Impossible de transmettre le résultat de fork_sub au parent : %{error}",
+              "he" => "לא ניתן להעביר את תוצאת fork_sub לתהליך ההורה: %{error}",
+              "hu" => "A fork_sub eredménye nem adható át a szülőnek: %{error}",
+              "is" => "Ekki tókst að senda niðurstöðu fork_sub til foreldrisins: %{error}",
+              "it" => "Impossibile passare il risultato di fork_sub al processo padre: %{error}",
+              "nl" => "Kan het resultaat van fork_sub niet aan de ouder doorgeven: %{error}",
+              "pl" => "Nie można przekazać wyniku fork_sub do procesu nadrzędnego: %{error}",
+              "pt" => "Não é possível passar o resultado de fork_sub ao processo pai: %{error}",
+              "ru" => "Не удалось передать результат fork_sub родительскому процессу: %{error}",
+              "sr" => "Није могуће проследити резултат fork_sub родитељу: %{error}",
+              "tlh" => "fork_sub ghot'e' vavDaq ngeHlaHbe': %{error}",
+              "tr" => "fork_sub sonucu üst sürece aktarılamıyor: %{error}",
+              "uk" => "Не вдалося передати результат fork_sub батьківському процесу: %{error}",
+              "zh" => "无法将 fork_sub 的结果传给父进程：%{error}"
+            },
+            "args" => [
+              {
+                "name" => "error",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
         "ERROR_FORK_WAIT_ALL_NOT_REQUESTED" => {
           "number" => 2927,
           "severity" => "FATAL_ERROR",
