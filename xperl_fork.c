@@ -436,14 +436,18 @@ XS(XS_XPerl_Fork_warn_hook_failure)
     XSRETURN_EMPTY;
 }
 
-/* The failure as text that runs no Perl code: for a reference, its class,
- * type and address, as overload::StrVal() gives them. Used when the
- * failure's own rendering threw. */
+/* The failure as text that runs no Perl code: what an XPerl::Exception
+ * stores, or for another reference, its class, type and address, as
+ * overload::StrVal() gives them. Used when the failure's own rendering
+ * threw. */
 static SV *
 S_fork_plain_text(pTHX_ SV *failure)
 {
+    SV * const stored = Perl_diag_exception_plain_text(aTHX_ failure);
     SV *rv;
 
+    if (stored)
+        return stored;
     if (!SvROK(failure))
         return sv_2mortal(newSVpvs("?"));
     rv = SvRV(failure);
@@ -609,12 +613,41 @@ XS(XS_XPerl_Fork_render_failure)
     XSRETURN_EMPTY;
 }
 
+/* The text reported for a failure in the child if rendering it dies or
+ * exits: the diagnostic that names what failed, rendered already, then
+ * what the failure stores, if it is an XPerl::Exception, read without
+ * running Perl code. */
+static SV *
+S_fork_child_fallback(pTHX_ SV *named, SV *failure)
+{
+    SV * const text = sv_2mortal(newSVpvf("%" SVf, SVfARG(named)));
+    SV * const stored = Perl_diag_exception_plain_text(aTHX_ failure);
+
+    if (stored) {
+        const char *s = SvPV_nolen_const(stored);
+        const char *nl;
+
+        while (SvCUR(text) && SvPVX(text)[SvCUR(text) - 1] == '\n')
+            SvCUR_set(text, SvCUR(text) - 1);
+        while (*s) {
+            nl = strchr(s, '\n');
+            sv_catpvs(text, "\n  ");
+            sv_catpvn(text, s, nl ? (STRLEN)(nl - s) : strlen(s));
+            s = nl ? nl + 1 : s + strlen(s);
+        }
+    }
+    if (!SvCUR(text) || SvPVX(text)[SvCUR(text) - 1] != '\n')
+        sv_catpvs(text, "\n");
+    return text;
+}
+
 /* Render a child hook's failure as text, so that the report shows a
  * thrown object as the parent's warning does; the hook-failure
  * diagnostic alone does not. The render can run Perl code, a string
  * overload, so it runs contained, under an exit trap that writes fallback
  * and ends the child with code. Returns the text as a mortal, or NULL if
- * the failure needs no rendering or rendering died. Also used for a
+ * the failure needs no rendering. If rendering dies, the text is what the
+ * failure stores, read without running Perl code. Also used for a
  * fork_sub body's failure. */
 static SV *
 S_fork_render_child_failure(pTHX_ SV *failure, SV *fallback, int code)
@@ -641,7 +674,10 @@ S_fork_render_child_failure(pTHX_ SV *failure, SV *fallback, int code)
     thrown = S_fork_call_args(aTHX_ renderer, args, 2, 0);
     LEAVE;
 
-    return !thrown && SvOK(text) ? text : NULL;
+    /* A render that died is replaced by what the failure stores. */
+    if (thrown)
+        return S_fork_plain_text(aTHX_ failure);
+    return SvOK(text) ? text : NULL;
 }
 
 /* Safe signals are held from the first prepare hook to the last parent
@@ -788,11 +824,10 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
             SV *fallback = NULL;
             SV *text;
 
-            /* What is reported if rendering the failure dies or exits:
-             * the diagnostic naming the hook, which runs no Perl code. */
+            /* What is reported if rendering the failure dies or exits. */
             S_fork_wrap_failure(aTHX_ &fallback, NULL, FORK_HOOK_CHILD,
                                 cv, 0);
-            fallback = sv_2mortal(newSVpvf("%" SVf, SVfARG(fallback)));
+            fallback = S_fork_child_fallback(aTHX_ fallback, failure);
             text = S_fork_render_child_failure(aTHX_ failure, fallback,
                                     PERL_FORK_EXIT_CHILD_HOOK_FAILED);
             S_fork_wrap_failure(aTHX_ &exception, text ? text : failure,
@@ -2738,7 +2773,7 @@ XS(XS_XPerl_Fork__run_body)
         S_fork_blame_caller(aTHX);
         /* What is reported if rendering the failure dies or exits. */
         S_fork_wrap_failure(aTHX_ &fallback, NULL, FORK_SUB_BODY, body, 0);
-        fallback = sv_2mortal(newSVpvf("%" SVf, SVfARG(fallback)));
+        fallback = S_fork_child_fallback(aTHX_ fallback, failure);
         text = S_fork_render_child_failure(aTHX_ failure, fallback,
                                            PERL_FORK_EXIT_SUB_FAILED);
         S_fork_wrap_failure(aTHX_ &exception, text ? text : failure,

@@ -799,8 +799,8 @@ print "signals: \$usr1\\n";
 waitpid \$_, 0 for \@pids;
 EOT
     like $out, qr/^pid returned\nloop done\n/, "render that does $render: fork returns the PID";
-    like $out, qr/^warning: Fork parent hook main::__ANON__ failed after fork created child process \d+: [\w:]+=[A-Z]+\(0x[0-9a-f]+\)/m,
-        "render that does $render: the warning shows the plain reference";
+    like $out, qr/^warning: Fork parent hook main::__ANON__ failed after fork created child process \d+: ERROR_USER_REFERENCE Bad=ARRAY\(0x[0-9a-f]+\) \(\S+ line \d+\)/m,
+        "render that does $render: the warning shows what the exception stores";
     like $out, qr/^signals: 1$/m, "render that does $render: signals are delivered afterwards";
 }
 
@@ -894,11 +894,12 @@ EXPECT
 
 # A child hook that dies with an object has the object rendered in its
 # report, as the parent's warning does. If rendering exits or dies, the
-# report still names the hook and the child ends with status 120.
+# report names the hook and gives what the exception stores, read
+# without running Perl code, and the child ends with status 120.
 for my $case (
     [ 'renders'   => q{"OBJ-STRING"},          qr/^Fork child hook main::__ANON__ failed\n  OBJ-STRING$/m ],
-    [ 'exits'     => q{exit 47},               qr/^Fork child hook main::__ANON__ failed at - line \d+\.$/m ],
-    [ 'dies'      => q{die "render died\n"},   qr/^Fork child hook main::__ANON__ failed at - line \d+\.$/m ],
+    [ 'exits'     => q{exit 47},               qr/^Fork child hook main::__ANON__ failed.*\n  ERROR_USER_REFERENCE Obj=ARRAY\(0x[0-9a-f]+\) \(\S+ line 2\)/m ],
+    [ 'dies'      => q{die "render died\n"},   qr/^Fork child hook main::__ANON__ failed\n  ERROR_USER_REFERENCE Obj=ARRAY\(0x[0-9a-f]+\) \(\S+ line 2\)/m ],
 ) {
     my ($what, $render, $want) = @$case;
     my $out = fresh_perl(<<"EOT");
