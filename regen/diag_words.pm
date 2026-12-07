@@ -19,14 +19,30 @@ sub catalog {
 
 # Reference descriptions do not prove that an opcode can reach a diagnostic.
 # Each binding retains its separately audited operation domain.
+#
+# Word resolution calls this once per operation, and parsing regen/opcodes
+# each time dominated the vocabulary tests. Reuse the parse while the file
+# is unchanged, keyed by its identity because review tools change directory.
+# Every caller still gets its own hash.
+my %source_words_cache;
+
 sub source_words {
-    my %words = ( do_block => 'do block' );
-    for my $line ( split /\n/, Diag::Migration::read_source('regen/opcodes') ) {
-        next if $line =~ /\A(?:\s*#|\s*\z)/;
-        my ( $name, $description ) = split /\t+/, $line;
-        $words{$name} = $description;
+    my $path = 'regen/opcodes';
+    my @stat = stat $path;
+    my $key  = @stat ? join( ':', @stat[ 0, 1, 7, 9, 10 ] ) : undef;
+
+    my $words = defined $key ? $source_words_cache{$key} : undef;
+    if ( !$words ) {
+        $words = { do_block => 'do block' };
+        for my $line ( split /\n/, Diag::Migration::read_source($path) ) {
+            next if $line =~ /\A(?:\s*#|\s*\z)/;
+            my ( $name, $description ) = split /\t+/, $line;
+            $words->{$name} = $description;
+        }
+        $source_words_cache{$key} = $words if defined $key;
     }
-    return \%words;
+
+    return {%$words};
 }
 
 sub valid_name {
