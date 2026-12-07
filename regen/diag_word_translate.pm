@@ -6,8 +6,29 @@ use warnings;
 use Encode qw(encode);
 
 # Keep candidate mutations independent of the loaded config and shared arrays.
+# The copy matches a canonical JSON round trip: every hash and array is new,
+# so shared config arrays are no longer aliased, and non-ASCII text becomes
+# character data. Copying plain data directly avoids serializing the whole
+# vocabulary for every candidate. Any other reference, such as a JSON
+# boolean, still takes the round trip and keeps its conversion and errors.
 sub clone {
-    return Diag::Translation::json()->decode( Diag::Translation::json()->encode( $_[0] ) );
+    my ($value) = @_;
+    my $type = ref $value;
+
+    if ( $type eq 'HASH' ) {
+        my %copy;
+        $copy{$_} = clone( $value->{$_} ) for sort keys %$value;
+        return \%copy;
+    }
+    return [ map { clone($_) } @$value ] if $type eq 'ARRAY';
+
+    if ( !$type ) {
+        my $copy = $value;
+        utf8::upgrade($copy) if defined $copy && $copy =~ /[^\x00-\x7F]/;
+        return $copy;
+    }
+
+    return Diag::Translation::json()->decode( Diag::Translation::json()->encode($value) );
 }
 
 # Index independent word usages. Sentences are attached once at batch level,
