@@ -11,7 +11,7 @@ __END__
 
 =head1 NAME
 
-XPerl::Fork - hooks around fork
+XPerl::Fork - hooks around fork, and records of children
 
 =head1 SYNOPSIS
 
@@ -28,6 +28,11 @@ XPerl::Fork - hooks around fork
         child   => sub { ... },
     );
     undef $guard;    # deregisters the hooks
+
+    # Collect children that have ended, without blocking:
+    for my $child (XPerl::Fork::reap()) {
+        printf "%d exited with %d\n", $child->pid, $child->status >> 8;
+    }
 
 =head1 DESCRIPTION
 
@@ -203,16 +208,86 @@ C<child> hooks run in registration order, as with C<pthread_atfork>.
 Lower-level libraries tend to load first, so their C<prepare> hooks run
 last, closest to the fork, and their C<child> hooks run first.
 
+=head1 CHILD RECORDS
+
+The interpreter keeps a record of each child it creates: by C<fork>, a
+piped open with or without a command, C<system>, backticks and
+L</fork_for_exec>. A record is made in the parent straight after the
+fork, before any hook or signal handler can run, and stays until the
+child's exit status has been handed to a waiter, or until it is known
+that there is no status to hand over. Each record is an
+L</XPerl::Fork::Process> object, and the same object is returned every
+time.
+
+Every wait in the core updates the record of the child it collects at
+once, with no chance for Perl code to run in between: C<wait>,
+C<waitpid>, closing a piped handle, C<system> and backticks. L</reap>
+collects children without handing their statuses to anyone, and a later
+C<wait> or C<waitpid> answers from the record as the kernel would have,
+in the order the children were created. C<waitpid(0, ...)> and
+C<waitpid(-$pgid, ...)> match the process group the child was in when it
+was created or last reaped. C<wait> and C<waitpid> still return plain
+PIDs.
+
+A piped handle and C<system> each keep their own claim on their child's
+status. If a C<$SIG{CHLD}> handler or another wait collects the child
+first, C<close> and C<system> still return the child's real status
+rather than failing with C<ECHILD>. Statuses of C<system> and backtick
+children are never handed to C<wait>.
+
+A status can be lost: C<$SIG{CHLD} = 'IGNORE'> makes the kernel discard
+it, and code outside the interpreter, such as an XS event loop, can reap
+a child itself. A wait that fails with C<ECHILD> completes the records
+it covers as lost, and each fork, and each piped open with no command,
+probes a few open records in turn for children whose statuses have gone.
+L</children> and L</child> probe the records they return. On Linux each
+record holds a pidfd while its child runs, so a probe cannot mistake an
+unrelated process that was given the same PID for the child; if no
+descriptor is available, the record does without one.
+
+A child process starts with no records: the records of its parent's
+children are left alone, and objects it inherits are inert. They report
+what they knew, and nothing waits for them, completes them or runs hooks
+for them. Objects copied into a new thread are inert in the same way.
+
+=head2 Exit hooks
+
+    package My::Pool;
+    sub FORK_EXIT { my ($child) = @_; forget_worker($child->pid) }
+
+    my $guard = XPerl::Fork::at_fork(
+        exit => sub { my ($child) = @_; ... },
+    );
+
+A C<FORK_EXIT> package sub, or an C<exit> hook registered with
+L</at_fork>, runs once for each child that ran the fork hooks, those of
+C<fork> and of a piped open with no command, when the interpreter learns
+how the child ended, whichever wait collected it. It runs in the process
+that created the child, with the child's L</XPerl::Fork::Process> object
+as its argument. Registrations are taken as they stand when the hooks
+run, in registration order, and each unique sub runs once per child.
+
+Exit hooks never run inside a wait or a signal handler. They run at the
+next C<fork>, C<wait>, C<waitpid>, explicit C<close>, piped open with no
+command, or call to one of the functions below, outside any fork hook,
+with C<$@> localized and C<$!>, C<$?> and C<${^CHILD_ERROR_NATIVE}>
+preserved. A hook that dies does not stop the others. Each failure is
+reported as a warning in the C<misc> category once all the hooks for
+that child have run, and kept as an C<ERROR_FORK_EXIT_HOOK_FAILED>
+diagnostic in the object's C<exit_hook_failures>. Exit hooks that are
+still due when the interpreter is destroyed do not run.
+
 =head1 FUNCTIONS
 
 =head2 at_fork
 
     my $guard = XPerl::Fork::at_fork(prepare => $code, parent => $code,
-                                     child => $code);
+                                     child => $code, exit => $code);
 
 Registers hooks. Each key is optional, and an undefined value registers
-nothing for that kind. It returns an C<XPerl::Fork::Hook> guard object;
-when the guard is destroyed, the hooks are deregistered. Called in void
+nothing for that kind. The C<exit> hook is described under
+L</Exit hooks>. It returns an C<XPerl::Fork::Hook> guard object; when
+the guard is destroyed, the hooks are deregistered. Called in void
 context, where nothing could hold the guard, the hooks stay registered
 for the life of the interpreter.
 
@@ -243,6 +318,62 @@ flushed before the fork, as C<system> does.
 It is unavailable where C<fork> is emulated, as on Windows, and dies
 there with C<ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE>.
 
+=head2 reap
+
+    my @done  = XPerl::Fork::reap();
+    my @done  = XPerl::Fork::reap(\@children);
+    my $count = XPerl::Fork::reap(deliver => 0);
+
+Collects, without blocking, children that have ended. With no array
+reference it covers every child in the table; with one, only the
+L</XPerl::Fork::Process> objects in the array, each once, skipping inert
+ones. An element that is not such an object is an error,
+C<ERROR_FORK_NOT_A_PROCESS>. An empty array covers no children.
+
+It returns the objects of the children it covered that have ended and
+whose statuses no waiter has had, including ones collected earlier and
+not yet handed over, together with any it found lost. In list context
+their statuses count as handed over, so a later C<wait> does not return
+them again. In scalar context it returns how many there are and hands
+nothing over, leaving the statuses for C<wait> and C<waitpid>. The
+C<deliver> option overrides the context: C<< deliver => 0 >> leaves the
+statuses for a later wait, and C<< deliver => 1 >> hands them over. An
+option other than C<deliver> is an error,
+C<ERROR_FORK_REAP_OPTION_UNKNOWN>, and so is an odd number of option
+arguments, C<ERROR_FORK_REAP_ARGUMENTS_ODD>.
+
+=head2 children
+
+    my @children = XPerl::Fork::children();
+
+Returns the objects of the children in the table, in the order they were
+created, after probing each that is still open for a lost status. A
+child found lost is returned this once. In scalar context it returns
+their number.
+
+=head2 child
+
+    my $child = XPerl::Fork::child($pid);
+
+Returns the object of the most recent child with this PID that is still
+in the table, probing it if it is open, or C<undef> if there is none.
+
+=head2 report_exit
+
+    XPerl::Fork::report_exit($child, $status);
+
+Hands over the raw wait status of a child that code outside the
+interpreter reaped, such as an event loop's own C<SIGCHLD> handling.
+C<$child> is the child's L</XPerl::Fork::Process> object, taken while
+the child was running; the object names one child, so a late report
+cannot complete a later child given the same PID. The record completes
+with the status, which a later C<wait> or C<waitpid> returns, and the
+child's exit hooks run. It returns true if it completed the record, and
+false if the record was already complete, is inert, or C<$status>
+describes a stopped or continued child. Passing anything else is an
+error, C<ERROR_FORK_NOT_A_PROCESS>. XS code uses C<fork_child_token()>
+and C<fork_report_exit()> from L<perlapi>.
+
 =head1 CONSTANTS
 
 =head2 EXIT_CHILD_HOOK_FAILED
@@ -252,6 +383,90 @@ from C<die>'s usual 255, the shell's 126, 127 and 128 plus a signal
 number, C<timeout>'s 124, C<git bisect>'s 125, and the F<sysexits.h>
 codes 64 to 78. C<die> can exit with any C<errno> value, and 120 is
 C<EISNAM> on Linux, which no current system call returns.
+
+=head1 XPerl::Fork::Process
+
+The objects that describe children. The interpreter creates them, and
+they have no constructor. Each accessor takes no arguments:
+
+=over 4
+
+=item pid
+
+The child's process ID.
+
+=item kind
+
+How the child was created: C<fork>, C<pipe> for a piped open with no
+command, C<command_pipe> for one with a command, C<system>,
+C<backticks>, or C<fork_for_exec>.
+
+=item started
+
+When the child was created, in seconds since the epoch, with a
+fractional part where the system provides one.
+
+=item exited
+
+True once the interpreter knows how the child ended: it was reaped, its
+status was reported, or its status was found lost.
+
+=item has_status
+
+True if the child has ended and its exit status is known.
+
+=item status
+
+The raw wait status, as C<$?> would hold it, or C<undef> while the child
+runs. If the status was lost it dies with C<ERROR_FORK_STATUS_LOST>,
+naming the cause.
+
+=item lost_by
+
+Why the status is unknown, or C<undef> if it is not: C<ignored> if the
+C<SIGCHLD> disposition discarded it, C<foreign> if something else reaped
+the child, or C<unknown> if the disposition changed while the child ran,
+so either could be true.
+
+=item delivered
+
+True once the status has been handed to a waiter: a wait that collected
+the child, a C<wait> answered from the record, C<close>, C<system>, or
+L</reap> in list context.
+
+=item pgid
+
+The child's process group, as read when the child was created or last
+reaped, or C<undef> if it could not be read.
+
+=item has_pidfd
+
+True while the record holds a pidfd for the child.
+
+=item hook_failures
+
+The exception collecting what the C<parent> hooks threw at the child's
+fork, or C<undef>.
+
+=item exit_hook_failures
+
+The exception collecting what the exit hooks threw for the child, or
+C<undef>.
+
+=item generation
+
+The fork generation of the process that created the child. It changes in
+each new child process.
+
+=item is_current
+
+False if the object is inert: it was inherited from the parent process
+or copied into another thread.
+
+=back
+
+The class is minimal by design and will grow. Do not rely on the objects
+being scalars of any particular kind.
 
 =head1 THREADS AND WINDOWS
 
@@ -273,6 +488,10 @@ parent's C<waitpid> gets the exit status, and the memory its interpreter
 allocated is released wholesale. Memory shared between interpreters and
 resources held by extensions outside Perl's memory are not released.
 Unlike a real process's children, its own pseudo-processes keep running.
+
+The parent keeps a record of each pseudo-process, and the pseudo-process
+starts with no records of its own, as a forked child does. No pidfd is
+taken, and lost statuses are not probed for.
 
 =head1 SEE ALSO
 

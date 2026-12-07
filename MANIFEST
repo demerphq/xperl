@@ -8417,6 +8417,7 @@ t/op/for.t				See if for loops work
 t/op/for-many.t				See if n-at-a-time for loops work
 t/op/fork.t				See if fork works
 t/op/fork_hooks.t			See if fork hooks work
+t/op/fork_records.t			See if child records work
 t/op/fresh_perl_utf8.t			UTF8 tests for pads and gvs
 t/op/generator.t			See if generator blocks work
 t/op/generator_aggregate_local.t	Generator whole aggregate localization

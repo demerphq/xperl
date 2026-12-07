@@ -18076,6 +18076,10 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_fork_hook_phase = 0;
     PL_fork_bracket = 0;
     PL_fork_hook_warned = NULL;
+    /* A new interpreter starts with no children; records copied into it
+     * are made inert when they are duplicated. */
+    PL_fork_table = NULL;
+    PL_fork_generation = 1;
     PL_custom_op_names  = hv_dup_inc(proto_perl->Icustom_op_names,param);
     PL_custom_op_descs  = hv_dup_inc(proto_perl->Icustom_op_descs,param);
     PL_custom_ops	= hv_dup_inc(proto_perl->Icustom_ops, param);

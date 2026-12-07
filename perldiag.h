@@ -211,11 +211,16 @@ enum perl_diag_index {
     perl_diag_error_dispatch_capture_capacity_exceeded_idx,
     perl_diag_error_fatalized_warning_wrapper_idx,
     perl_diag_error_fork_child_hook_failed_idx,
+    perl_diag_error_fork_exit_hook_failed_idx,
     perl_diag_error_fork_hook_arguments_odd_idx,
     perl_diag_error_fork_hook_kind_unknown_idx,
     perl_diag_error_fork_hook_not_code_idx,
     perl_diag_error_fork_nested_in_hook_idx,
+    perl_diag_error_fork_not_a_process_idx,
     perl_diag_error_fork_parent_hook_failed_idx,
+    perl_diag_error_fork_reap_arguments_odd_idx,
+    perl_diag_error_fork_reap_option_unknown_idx,
+    perl_diag_error_fork_status_lost_idx,
     perl_diag_error_format_printf_nonfinite_character_conversion_idx,
     perl_diag_error_format_printf_n_argument_required_idx,
     perl_diag_error_format_printf_overflow_field_value_too_large_idx,
@@ -1700,6 +1705,7 @@ enum perl_diag_index {
     perl_diag_warning_system_platform_vms_crtl_environment_unavailable_idx,
     perl_diag_warning_system_platform_vms_password_entry_uic_invalid_idx,
     perl_diag_warning_system_platform_vms_utc_offset_unavailable_idx,
+    perl_diag_warning_system_process_fork_exit_hook_failed_idx,
     perl_diag_warning_system_process_fork_hook_shared_by_packages_idx,
     perl_diag_warning_system_process_fork_parent_hook_failed_idx,
     perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_idx,
@@ -1927,11 +1933,16 @@ enum perl_diag_number {
     perl_diag_error_dispatch_capture_capacity_exceeded_number                                  = 1829,
     perl_diag_error_fatalized_warning_wrapper_number                                           = 2719,
     perl_diag_error_fork_child_hook_failed_number                                              = 2906,
+    perl_diag_error_fork_exit_hook_failed_number                                               = 2916,
     perl_diag_error_fork_hook_arguments_odd_number                                             = 2908,
     perl_diag_error_fork_hook_kind_unknown_number                                              = 2909,
     perl_diag_error_fork_hook_not_code_number                                                  = 2910,
     perl_diag_error_fork_nested_in_hook_number                                                 = 2913,
+    perl_diag_error_fork_not_a_process_number                                                  = 2919,
     perl_diag_error_fork_parent_hook_failed_number                                             = 2907,
+    perl_diag_error_fork_reap_arguments_odd_number                                             = 2920,
+    perl_diag_error_fork_reap_option_unknown_number                                            = 2921,
+    perl_diag_error_fork_status_lost_number                                                    = 2918,
     perl_diag_error_format_printf_nonfinite_character_conversion_number                        = 1723,
     perl_diag_error_format_printf_n_argument_required_number                                   = 1635,
     perl_diag_error_format_printf_overflow_field_value_too_large_number                        = 1209,
@@ -3416,6 +3427,7 @@ enum perl_diag_number {
     perl_diag_warning_system_platform_vms_crtl_environment_unavailable_number                  = 1384,
     perl_diag_warning_system_platform_vms_password_entry_uic_invalid_number                    = 1385,
     perl_diag_warning_system_platform_vms_utc_offset_unavailable_number                        = 1145,
+    perl_diag_warning_system_process_fork_exit_hook_failed_number                              = 2917,
     perl_diag_warning_system_process_fork_hook_shared_by_packages_number                       = 2915,
     perl_diag_warning_system_process_fork_parent_hook_failed_number                            = 2911,
     perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_number                  = 2912,
@@ -5332,7 +5344,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1712
+#define PERL_DIAG_METADATA_COUNT 1718
 
 #endif
 
@@ -21708,6 +21720,59 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_MISC) \
     )
 
+#define PERL_APPEND_ERROR_FORK_EXIT_HOOK_FAILED(exception_slot, ma_hook, ma_pid) \
+    Perl_throw_append_exception_2_2907( \
+        aTHX_ perl_diag_error_fork_exit_hook_failed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        (SV *)(ma_hook), \
+        ma_pid \
+    )
+
+#define PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED(ma_hook, ma_pid, ma_error) \
+    Perl_throw_ck_warner_d_3_2911( \
+        aTHX_ perl_diag_warning_system_process_fork_exit_hook_failed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_hook), \
+        ma_pid, \
+        (SV *)(ma_error), \
+        packWARN(WARN_MISC) \
+    )
+
+#define PERL_THROW_ERROR_FORK_STATUS_LOST(ma_pid, ma_lost_by) \
+    Perl_throw_croak_context_2_2918( \
+        aTHX_ perl_diag_error_fork_status_lost_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_pid, \
+        (SV *)(ma_lost_by) \
+    )
+
+#define PERL_THROW_ERROR_FORK_NOT_A_PROCESS(ma_function) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_not_a_process_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_function) \
+    )
+
+#define PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_fork_reap_arguments_odd_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN(ma_option) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_reap_option_unknown_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_option) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22246,6 +22311,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_APPEND_ERROR_COMPILATION_UNCLASSIFIED_ERROR => ERROR_COMPILATION_UNCLASSIFIED_ERROR */
 /* PERL_APPEND_ERROR_FATALIZED_WARNING_WRAPPER => ERROR_FATALIZED_WARNING_WRAPPER */
 /* PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED => ERROR_FORK_CHILD_HOOK_FAILED */
+/* PERL_APPEND_ERROR_FORK_EXIT_HOOK_FAILED => ERROR_FORK_EXIT_HOOK_FAILED */
 /* PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED => ERROR_FORK_PARENT_HOOK_FAILED */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING => ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN => ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN */
@@ -22920,6 +22986,10 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN => ERROR_FORK_HOOK_KIND_UNKNOWN */
 /* PERL_THROW_ERROR_FORK_HOOK_NOT_CODE => ERROR_FORK_HOOK_NOT_CODE */
 /* PERL_THROW_ERROR_FORK_NESTED_IN_HOOK => ERROR_FORK_NESTED_IN_HOOK */
+/* PERL_THROW_ERROR_FORK_NOT_A_PROCESS => ERROR_FORK_NOT_A_PROCESS */
+/* PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD => ERROR_FORK_REAP_ARGUMENTS_ODD */
+/* PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN => ERROR_FORK_REAP_OPTION_UNKNOWN */
+/* PERL_THROW_ERROR_FORK_STATUS_LOST => ERROR_FORK_STATUS_LOST */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION => ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED => ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE => ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE */
@@ -24059,6 +24129,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE => WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE */
 /* PERL_WARN_WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID => WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID */
 /* PERL_WARN_WARNING_SYSTEM_PLATFORM_VMS_UTC_OFFSET_UNAVAILABLE => WARNING_SYSTEM_PLATFORM_VMS_UTC_OFFSET_UNAVAILABLE */
+/* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED => WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED */
 /* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES => WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES */
 /* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED => WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED */
 /* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING => WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING */
@@ -24105,7 +24176,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * b93f6642d366bf593596f5519f0f257c58bf78831c4500b7e47661c7e37c51e8 diag_conf.pl
+ * d6d8d6a2326f841dd665bba98db6873f38b81dca6f4de5b2732d4c3812b84f1a diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */
