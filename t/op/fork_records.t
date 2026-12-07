@@ -585,6 +585,86 @@ sprintf
 EXPECT
 
 
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'kill, wait and try_wait methods');
+my $pid = fork // die "fork: $!";
+if (!$pid) { $SIG{TERM} = 'DEFAULT'; sleep 10; exit 0 }
+my $child = XPerl::Fork::child($pid);
+print defined $child->try_wait ? "ended\n" : "running\n";
+print $child->kill ? "sent\n" : "not sent: $!\n";
+my $got = $child->wait;
+print $got == $child && ref $got ? "same object\n" : "other\n";
+print $child->state, " ", $child->signal, " ", $? & 127, "\n";
+print $child->delivered ? "delivered\n" : "undelivered\n";
+print $child->kill('KILL') ? "sent\n" : "refused\n";
+print $!{ESRCH} ? "ESRCH\n" : "errno $!\n";
+print waitpid($pid, 0), "\n";
+print $child->wait == $pid ? "wait again\n" : "no wait\n";
+print eval { $child->kill('NOSUCHSIGNAL'); 1 } ? "lived\n" : "bad name\n";
+$pid = fork // die "fork: $!";
+if (!$pid) { exit 4 }
+$child = XPerl::Fork::child($pid);
+select undef, undef, undef, 0.3;
+print $child->try_wait ? "try " . $child->exit_code . " " . ($? >> 8) . "\n" : "still running\n";
+EOT
+running
+sent
+same object
+signalled 15 15
+delivered
+refused
+ESRCH
+-1
+wait again
+bad name
+try 4 4
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'on_exit callbacks');
+$| = 1;
+my @log;
+sub FORK_EXIT { push @log, "hook " . $_[0]->exit_code }
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 2 }
+my $child = XPerl::Fork::child($pid);
+$child->on_exit(sub { push @log, "first " . $_[0]->exit_code });
+$child->on_exit(sub {
+    push @log, 'second';
+    $_[0]->on_exit(sub { push @log, 'added by a callback' });
+});
+waitpid $pid, 0;
+print "$_\n" for @log;
+@log = ();
+$child->on_exit(sub { push @log, 'late' });
+print "@log\n";
+my $out = `$^X -e "exit 3"`;
+my ($bt) = grep { $_->kind eq 'backticks' } XPerl::Fork::children();
+print defined $bt ? "kept\n" : "not kept\n";
+my $warned = '';
+local $SIG{__WARN__} = sub { $warned .= $_[0] };
+$pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+$child = XPerl::Fork::child($pid);
+$child->on_exit(sub { die "callback failed\n" });
+$child->on_exit(sub { push @log, 'after the failure' });
+waitpid $pid, 0;
+print $warned =~ /callback failed/ ? "warned\n" : "no warning: $warned\n";
+print defined $child->exit_hook_failures ? "recorded\n" : "not recorded\n";
+print "$log[-1]\n";
+print eval { $child->on_exit('not code'); 1 } ? "lived\n" : "not code\n";
+EOT
+hook 2
+first 2
+second
+added by a callback
+late
+not kept
+warned
+recorded
+after the failure
+not code
+EXPECT
+
+
 SKIP: {
     skip_if_miniperl('threads need XS', 1);
     skip 'no ithreads', 1 unless $Config::Config{useithreads};

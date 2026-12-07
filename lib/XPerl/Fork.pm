@@ -519,6 +519,56 @@ or copied into another thread.
 
 =back
 
+The objects also have these methods:
+
+=over 4
+
+=item kill
+
+    $child->kill;            # TERM
+    $child->kill('HUP');
+    $child->kill(9);
+
+Sends a signal, by name or number, to the child, and returns true if it
+was sent. Once the interpreter knows the child has ended, its PID may
+belong to another process, so the signal is refused: C<kill> returns
+false with C<$!> set to C<ESRCH>, as it does for an inert object. On
+Linux, while the record holds a pidfd, the signal is sent through it and
+reaches no other process. An unknown signal name dies as it does for the
+built-in C<kill>.
+
+=item wait
+
+    my $child = $child->wait;
+
+Waits for this child only, blocking, and returns the object once the
+child has ended, with C<$?> and C<${^CHILD_ERROR_NATIVE}> set as
+C<waitpid> sets them and the status counted as delivered. If the status
+was lost, C<$?> is -1. If the child had already ended, it returns at
+once. An inert object returns C<undef> with C<$!> set to C<ECHILD>.
+
+=item try_wait
+
+    if ($child->try_wait) { ... }
+
+As C<wait>, without blocking: returns C<undef> while the child runs.
+
+=item on_exit
+
+    $child->on_exit(sub { my ($child) = @_; ... });
+
+Adds a callback that runs once, with the object as its argument, when
+the interpreter learns how the child ended. It runs where the exit hooks
+run, after them, and failures are reported as theirs are, as described
+under L</Exit hooks>. Callbacks run in the order they were added. If the
+child has already ended, the callback runs before C<on_exit> returns.
+Unlike the exit hooks, callbacks run for children of every kind. A
+callback that is not a code reference dies with
+C<ERROR_FORK_CALLBACK_NOT_CODE>; for an inert object nothing is added
+and C<on_exit> returns false.
+
+=back
+
 An object reads as its child's PID, as a number and as a string, so it
 can be compared with C<==>, used as a hash key or formatted with C<%d>
 as the PID can. C<kill> and C<syscall> take one in place of a PID.
