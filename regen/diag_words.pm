@@ -272,6 +272,10 @@ sub validate_bindings {
         die "$where needs an English rule\n"    unless exists $binding->{rules}{en};
         die "$where selectors must be a hash\n" unless ref( $binding->{selectors} ) eq 'HASH';
 
+        # Only described operations need forms. Their class does not depend
+        # on the language, so classify the domain once rather than per rule.
+        my @described = grep { operation_class( $data, $source, $_ ) eq 'description' } sort keys %$operations;
+
         for my $output ( sort keys %{ $binding->{selectors} } ) {
             my $selector = $binding->{selectors}{$output};
             die "$where has an invalid selector mapping\n" unless valid_name($output) && valid_name($selector);
@@ -293,8 +297,7 @@ sub validate_bindings {
                   unless exists $binding->{selectors}{$output};
                 $used_outputs{$output} = 1;
             }
-            for my $operation ( sort keys %$operations ) {
-                next unless operation_class( $data, $source, $operation ) eq 'description';
+            for my $operation (@described) {
                 my $word = $profile->{words}{$operation};
                 die "$where language $language operation $operation rule $rule_name needs form $rule->{form}\n"
                   if !$allow_missing_forms && $word && !exists $word->{forms}{ $rule->{form} };
