@@ -1156,7 +1156,7 @@ S_fork_pgid_of(Pid_t pid)
 }
 
 static NV
-S_fork_now(void)
+S_fork_now(pTHX)
 {
 #ifdef HAS_GETTIMEOFDAY
     struct timeval tv;
@@ -1877,7 +1877,7 @@ Perl_fork_child_publish(pTHX_ Pid_t pid, U32 kind, int fd)
 #ifdef MULTIPLICITY
     rec->owner = aTHX;
 #endif
-    rec->started = S_fork_now();
+    rec->started = S_fork_now(aTHX);
     rec->pgid = S_fork_pgid_of(pid);
     rec->pidfd = S_fork_pidfd_open(aTHX_ pid, &rec->pidfd_errno);
     if (rec->pidfd >= 0) {
