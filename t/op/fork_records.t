@@ -486,6 +486,105 @@ no args
 EXPECT
 
 
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'wait and waitpid return process objects');
+use POSIX ();
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 3 }
+my $got = waitpid($pid, 0);
+print ref $got, "\n";
+print $got == $pid ? "pid\n" : "not pid\n";
+print $got->exit_code, " ", $? >> 8, "\n";
+my $none = wait;
+print defined ref $none && !ref $none ? "$none plain\n" : "object\n";
+$pid = fork // die "fork: $!";
+if (!$pid) { sleep 10; exit 0 }
+my $poll = waitpid($pid, POSIX::WNOHANG());
+print ref $poll ? "object\n" : "$poll plain\n";
+kill 'STOP', $pid;
+my $stopped = waitpid($pid, POSIX::WUNTRACED());
+print ref $stopped ? "stop object\n" : ($stopped == $pid ? "stop plain\n" : "stop $stopped\n");
+kill 'KILL', $pid;
+kill 'CONT', $pid;
+my $killed;
+$killed = waitpid($pid, 0);
+print ref $killed, " ", $killed->signal, "\n";
+my $lexical;
+$pid = fork // die "fork: $!";
+if (!$pid) { exit 5 }
+$lexical = wait;
+print ref $lexical, " ", $lexical->exit_code, "\n";
+$pid = fork // die "fork: $!";
+if (!$pid) { exit 6 }
+select undef, undef, undef, 0.3;
+XPerl::Fork::reap(deliver => 0);
+my $replayed = waitpid(-1, 0);
+print ref $replayed, " ", $replayed->exit_code, "\n";
+EOT
+XPerl::Fork::Process
+pid
+3 3
+-1 plain
+0 plain
+stop plain
+XPerl::Fork::Process 9
+XPerl::Fork::Process 5
+XPerl::Fork::Process 6
+EXPECT
+
+SKIP: {
+    skip 'needs the x86_64 Linux fork system call', 1
+        unless $^O eq 'linux' && $Config{archname} =~ /^x86_64/;
+
+    fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a child with no record gets a status-only object');
+use POSIX ();
+# SYS_fork on x86_64 Linux: a child the interpreter does not know about.
+my $pid = syscall(57);
+if ($pid == 0) { POSIX::_exit(8) }
+die "fork: $!" if $pid < 0;
+print defined XPerl::Fork::child($pid) ? "recorded\n" : "unrecorded\n";
+my $got = waitpid($pid, 0);
+print ref $got, "\n";
+print join(' ', $got->kind, $got->state, $got->exit_code,
+           defined $got->started ? 'started' : 'no start',
+           $got->delivered ? 'delivered' : 'undelivered'), "\n";
+EOT
+unrecorded
+XPerl::Fork::Process
+unknown exited 8 no start delivered
+EXPECT
+}
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'returned objects in existing idioms');
+my %kids;
+for my $code (1 .. 3) {
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { exit $code }
+    $kids{$pid} = $code;
+}
+my @order;
+while ((my $pid = wait) > 0) {
+    push @order, delete $kids{$pid};
+    print "bad\n" unless $pid == $pid->pid;
+}
+print join(',', sort @order), "\n";
+print scalar(keys %kids), "\n";
+require JSON::PP;
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+my $done = waitpid $pid, 0;
+my $json = JSON::PP->new->convert_blessed->canonical;
+print $json->encode({ pid => $done }) eq qq({"pid":$pid}) ? "json\n" : "no json\n";
+print eval { JSON::PP->new->encode([$done]); 1 } ? "plain json\n" : "plain json refuses\n";
+print sprintf('%05d', 7) eq '00007' && sprintf('%d', $done) == $pid ? "sprintf\n" : "no sprintf\n";
+EOT
+1,2,3
+0
+json
+plain json refuses
+sprintf
+EXPECT
+
+
 SKIP: {
     skip_if_miniperl('threads need XS', 1);
     skip 'no ithreads', 1 unless $Config::Config{useithreads};

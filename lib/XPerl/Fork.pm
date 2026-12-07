@@ -226,8 +226,16 @@ collects children without handing their statuses to anyone, and a later
 C<wait> or C<waitpid> answers from the record as the kernel would have,
 in the order the children were created. C<waitpid(0, ...)> and
 C<waitpid(-$pgid, ...)> match the process group the child was in when it
-was created or last reaped. C<wait> and C<waitpid> still return plain
-PIDs.
+was created or last reaped.
+
+When C<wait> or C<waitpid> hands over the status of a child that has
+ended, it returns the child's L</XPerl::Fork::Process> object instead of
+its PID: the same object L</child> and L</reap> give for a child the
+interpreter created, or one holding only the PID and status, of kind
+C<unknown>, for a child it did not. The object reads as the PID, so code
+that compares, formats or stores the result as before keeps working.
+C<-1>, C<0> and the PID of a stopped or continued child are still plain
+numbers. C<fork> and C<open> still return plain PIDs.
 
 A piped handle and C<system> each keep their own claim on their child's
 status. If a C<$SIG{CHLD}> handler or another wait collects the child
@@ -411,12 +419,14 @@ The child's process ID.
 
 How the child was created: C<fork>, C<pipe> for a piped open with no
 command, C<command_pipe> for one with a command, C<system>,
-C<backticks>, or C<fork_for_exec>.
+C<backticks>, or C<fork_for_exec>. It is C<unknown> for an object
+C<wait> or C<waitpid> made for a child the interpreter did not create.
 
 =item started
 
 When the child was created, in seconds since the epoch, with a
-fractional part where the system provides one.
+fractional part where the system provides one. C<undef> if the
+interpreter did not create the child.
 
 =item exited
 
