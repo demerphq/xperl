@@ -79,10 +79,10 @@ main(int argc, char **argv, char **env)
         "run(XPerl::Async::IO::Disk->read_at($ENV{XPERL_REPLACEMENT_FILE}, 0, 8, 5)) eq '#!./perl';";
     char first_disk[] =
         "use XPerl::Async::IO::Worker; use XPerl::Task::Backend::Libuv; use Time::HiRes (); "
-        "my $id = XPerl::Async::IO::Worker::_submit_fd(10, $ENV{XPERL_WORKER_RELEASE_FD}, 0, 1) // die $!; "
+        "XPerl::Async::IO::Worker::_submit_fd(20, $ENV{XPERL_WORKER_RELEASE_FD}, 0, 1) // die $!; "
         "my $end = Time::HiRes::time() + 5; "
-        "while (XPerl::Async::IO::Worker::_debug_state()->{active} != $id) { "
-        "die 'worker did not start' if Time::HiRes::time() > $end; Time::HiRes::sleep(.001); } "
+        "while (XPerl::Async::IO::Worker::_debug_state()->{holding} != 1) { "
+        "die 'worker did not block' if Time::HiRes::time() > $end; Time::HiRes::sleep(.001); } "
         "XPerl::Async::IO::UV::_watch(XPerl::Async::IO::UV::_next_id(), XPerl::Async::IO::Worker::_notification_fd(), 1);";
     if (argc != 3 || (strcmp(argv[2], "disk") && strcmp(argv[2], "dns"))) return 2;
     service = strcmp(argv[2], "disk") ? 1 : 0;
