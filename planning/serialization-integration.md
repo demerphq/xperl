@@ -73,13 +73,13 @@ previous observations, not compatibility of the new releases.
 
 - [ ] Obtain and fingerprint the selected upstream release archives; inspect
   their licenses, dependencies and build requirements.
-- [ ] Compare the existing Decoder and Encoder compatibility patches with
+- [x] Compare the existing Decoder and Encoder compatibility patches with
   the selected sources. Verify equivalent upstream fixes or register the
   required exact-release patches in `xperl-cpan-ports`.
 - [ ] Build and test Decoder, Encoder and the Sereal wrapper with the target
   interpreter before importing them. Make upstream fixes in the upstream
   checkout, with corresponding ports records where required.
-- [ ] Import the distributions using the core module workflow. Update module
+- [x] Import the distributions using the core module workflow. Update module
   ownership, distribution mappings, customization fingerprints, MANIFEST,
   documentation and release notes together.
 - [ ] Validate compression support, shared and cyclic structures, Unicode,
