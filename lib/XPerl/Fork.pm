@@ -283,13 +283,25 @@ still due when the interpreter is destroyed do not run.
 
     my $guard = XPerl::Fork::at_fork(prepare => $code, parent => $code,
                                      child => $code, exit => $code);
+    XPerl::Fork::at_fork(child => $code, permanent => 1);
 
 Registers hooks. Each key is optional, and an undefined value registers
 nothing for that kind. The C<exit> hook is described under
 L</Exit hooks>. It returns an C<XPerl::Fork::Hook> guard object; when
-the guard is destroyed, the hooks are deregistered. Called in void
-context, where nothing could hold the guard, the hooks stay registered
-for the life of the interpreter.
+the guard is destroyed, the hooks are deregistered.
+
+With C<< permanent => 1 >> the hooks stay registered for the life of the
+interpreter, and C<at_fork> returns nothing. Without it, calling
+C<at_fork> in void context is an error,
+C<ERROR_FORK_AT_FORK_VOID_CONTEXT>, since nothing could hold the guard.
+The context is not taken as a request for a permanent registration,
+because a call inside a wrapper sub takes its context from however the
+wrapper is called.
+
+A guard dropped in the same statement is not detected. In
+C<< XPerl::Fork::at_fork(...) or die >> the guard is a temporary, freed
+at the end of the statement, and the hooks are deregistered at once.
+Keep the guard in a variable that lives as long as the hooks should.
 
 =head2 fork_for_exec
 

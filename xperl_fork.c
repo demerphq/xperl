@@ -2224,15 +2224,18 @@ XS(XS_XPerl_Fork_Process_accessor)
 }
 
 /* XPerl::Fork::at_fork(prepare => ..., parent => ..., child => ...,
- * exit => ...): register hooks, returning a guard that deregisters them.
- * In void context nothing could hold the guard, so the hooks stay for the
- * life of the interpreter. */
+ * exit => ..., permanent => BOOL): register hooks, returning a guard that
+ * deregisters them. With permanent, the hooks stay for the life of the
+ * interpreter and there is no guard. Void context without it is an error
+ * rather than a permanent registration, as the context of a call inside a
+ * wrapper sub depends on how the wrapper is called. */
 XS(XS_XPerl_Fork_at_fork);
 XS(XS_XPerl_Fork_at_fork)
 {
     dXSARGS;
     AV *slots;
     I32 i;
+    bool permanent = FALSE;
 
     if (items % 2)
         PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD();
@@ -2247,6 +2250,10 @@ XS(XS_XPerl_Fork_at_fork)
         const char * const name = SvPV_const(key, len);
         int kind;
 
+        if (len == 9 && memEQ(name, "permanent", 9)) {
+            permanent = SvTRUE(value);
+            continue;
+        }
         for (kind = 0; kind < FORK_HOOK_KINDS; kind++)
             if (len == S_fork_hook_kinds[kind].len
                 && memEQ(name, S_fork_hook_kinds[kind].name, len))
@@ -2261,12 +2268,16 @@ XS(XS_XPerl_Fork_at_fork)
         av_store(slots, kind, newRV_inc(SvRV(value)));
     }
 
+    /* Checked before anything is registered. */
+    if (!permanent && GIMME_V == G_VOID)
+        PERL_THROW_ERROR_FORK_AT_FORK_VOID_CONTEXT();
+
     av_store(slots, FORK_SLOT_SEQ, newSVuv(++PL_registration_seq));
     if (!PL_fork_hooks)
         PL_fork_hooks = newAV();
     av_push(PL_fork_hooks, newRV_inc(MUTABLE_SV(slots)));
 
-    if (GIMME_V == G_VOID)
+    if (permanent)
         XSRETURN_EMPTY;
 
     {

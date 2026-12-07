@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: dd575e3784c17337f54aaa20963b85c5cb42248112167e07e1a108f6c26b2cfd */
+/* Language-scoped rendered data SHA-256: 0d457fae8a4ba1f5a9bdcfe53e6a5f7efedd9492fe1273782015ba7aec58dc10 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -2001,6 +2001,7 @@ static const char perl_diag_template_text_c99c39a3[] = "\345\234\250\346\255\243
 static const char perl_diag_template_text_c306aff9[] = "\345\234\250\346\255\243\345\210\231\350\241\250\350\276\276\345\274\217\344\270\255\357\274\214\351\231\244\351\235\236\344\275\277\347\224\250 /x\357\274\214\345\220\246\345\210\231\345\255\227\347\254\246\347\261\273\344\270\255\347\232\204\345\255\227\351\235\242\345\236\202\347\233\264\347\251\272\347\231\275\345\255\227\347\254\246\344\270\215\345\220\210\346\263\225\357\274\233\344\275\215\347\275\256\347\224\261 m/%1$s <-- HERE %2$s/ \344\270\255\347\232\204 <-- HERE \346\240\207\345\207\272";
 static const char perl_diag_template_text_5179b50c[] = "\345\234\250\346\255\243\345\210\231\350\241\250\350\276\276\345\274\217\344\270\255\357\274\233\344\275\215\347\275\256\346\240\207\350\256\260\344\270\272 <-- HERE\357\274\214\344\275\215\344\272\216 m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_f8e4f0a5[] = "\345\234\250\346\255\244\345\271\263\345\217\260\345\212\240\350\275\275 %1$s \346\227\266\357\274\214\346\227\240\346\263\225\345\260\206\345\267\262\345\212\240\350\275\275\347\232\204\347\254\246\345\217\267\350\256\276\344\270\272\345\205\250\345\261\200\345\217\257\350\247\201";
+static const char perl_diag_template_text_02008376[] = "\345\234\250\347\251\272\344\270\212\344\270\213\346\226\207\344\270\255\350\260\203\347\224\250 XPerl::Fork::at_fork \344\274\232\347\253\213\345\215\263\344\270\242\345\274\203\345\205\266\345\256\210\345\215\253\345\257\271\350\261\241\357\274\232\350\257\267\344\277\235\347\225\231\350\277\224\345\233\236\347\232\204\345\256\210\345\215\253\345\257\271\350\261\241\357\274\214\346\210\226\344\274\240\345\205\245 permanent => 1";
 static const char perl_diag_template_text_62e61b56[] = "\345\234\250\350\241\250\350\276\276\345\274\217\344\270\255\357\274\214\344\270\215\350\203\275\347\224\250 \\%1$s \350\241\250\347\244\272 $%2$s";
 static const char perl_diag_template_text_8fde8322[] = "\345\234\250\350\275\254\345\206\231\350\277\220\347\256\227\347\254\246\344\270\255\344\275\277\347\224\250 /d \344\277\256\351\245\260\347\254\246\346\262\241\346\234\211\344\275\234\347\224\250";
 static const char perl_diag_template_text_242aea4c[] = "\345\234\250\350\277\220\350\241\214\344\270\255\347\232\204 gen \344\271\213\345\244\226\350\260\203\347\224\250\344\272\206 yield";
@@ -5215,6 +5216,7 @@ enum {
     perl_diag_template_start_zh_2919,
     perl_diag_template_start_zh_2920,
     perl_diag_template_start_zh_2921,
+    perl_diag_template_start_zh_2922,
     perl_diag_template_end_zh,
 };
 
@@ -7114,6 +7116,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_zh[] = {
     { perl_diag_error_fork_not_a_process_number,                                                  UINT64_C(         0), perl_diag_template_text_bc8baec0,  1,   1 },
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_b37909c9,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_9a6e0a64,  1,   1 },
+    { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_02008376,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -8724,6 +8727,7 @@ static const perl_diag_template_t perl_diag_templates_zh[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_zh_2919, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_zh_2920, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_zh_2921, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_zh_2922, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17176,6 +17180,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2921 = {
     perl_diagpack_param_schema_ids + 727, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
+    2922, "ERROR_FORK_AT_FORK_VOID_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_zh[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -17712,7 +17721,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_zh[] = {
     &perl_diagpack_schema_2911, &perl_diagpack_schema_2912, &perl_diagpack_schema_2913,
     &perl_diagpack_schema_2914, &perl_diagpack_schema_2915, &perl_diagpack_schema_2916,
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
-    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921,
+    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

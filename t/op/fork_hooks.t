@@ -100,7 +100,7 @@ EXPECT
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'parent hooks get the PID; guards deregister');
 my ($got, @log);
 my $guard = XPerl::Fork::at_fork(parent => sub { $got = $_[0] });
-XPerl::Fork::at_fork(parent => sub { push @log, 'void context' });
+XPerl::Fork::at_fork(parent => sub { push @log, 'permanent' }, permanent => 1);
 my $pid = fork // die "fork: $!";
 if (!$pid) { exit 0 }
 waitpid $pid, 0;
@@ -115,8 +115,8 @@ print "$_\n" for @log;
 EOT
 pid ok
 unchanged
-void context
-void context
+permanent
+permanent
 EXPECT
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'subs defined at run time take part');
@@ -992,5 +992,34 @@ child hook ran
 perl child
 perl child status 0
 EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'at_fork in void context needs permanent');
+my @log;
+sub install { XPerl::Fork::at_fork(parent => sub { push @log, 'scoped' }) }
+eval { install(); 1 } and print "void context lived\n";
+print $@ =~ /^XPerl::Fork::at_fork in void context would drop its guard at once: keep the returned guard, or pass permanent => 1 at/
+    ? "refused\n" : "other: $@";
+print ${^ERROR_OBJ}->has_diagnostic('ERROR_FORK_AT_FORK_VOID_CONTEXT')
+    ? "diagnostic\n" : "no diagnostic\n";
+my $guard = install();
+my @none = XPerl::Fork::at_fork(parent => sub { push @log, 'permanent' },
+                                permanent => 1);
+print scalar(@none), "\n";
+eval { XPerl::Fork::at_fork(parent => sub { push @log, 'zero' },
+                            permanent => 0); 1 }
+    or print "permanent => 0 is still void\n";
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print "$_\n" for @log;
+EOT
+refused
+diagnostic
+0
+permanent => 0 is still void
+scoped
+permanent
+EXPECT
+
 
 done_testing();

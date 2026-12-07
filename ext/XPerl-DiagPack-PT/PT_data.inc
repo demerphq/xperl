@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 59f4d77d24171b88f006c42f003a38a5523e7e00aa7009d8aefcb64015c7fd4b */
+/* Language-scoped rendered data SHA-256: c87ae7fb7c949f7b70c93da3b8b5827d6e465a0989fc6afaf553e9c4d24c2e47 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -3137,6 +3137,7 @@ static const char perl_diag_template_text_cad83c1d[] = "verifica\303\247\303\243
 static const char perl_diag_template_text_5ca08751[] = "vms_image_init: $getjpiw recusa os comprimentos em bytes de RIGHTSLIST (necess\303\241rio=%1$s, buffer=%2$s).\nVerifique se a sua base de dados de direitos est\303\241 corrompida.\n";
 static const char perl_diag_template_text_b1b0c640[] = "wait n\303\243o est\303\241 dispon\303\255vel, tente usar waitpid\n";
 static const char perl_diag_template_text_f3b84e91[] = "waitpid: o processo %1$s n\303\243o \303\251 filho do processo %2$s";
+static const char perl_diag_template_text_e5faa6a7[] = "XPerl::Fork::at_fork em contexto vazio descartaria a sua guarda de imediato: guarde a guarda devolvida ou passe permanent => 1";
 static const char perl_diag_template_text_5a8c2c55[] = "yield fora de um gerador";
 static const char perl_diag_template_text_c17afb29[] = "yield fora de um gerador em execu\303\247\303\243o";
 static const char perl_diag_template_text_18f21ffb[] = "\303\202mbitos desequilibrados (mais ENTERs do que LEAVEs): %1$s\n";
@@ -5656,6 +5657,7 @@ enum {
     perl_diag_template_start_pt_2919,
     perl_diag_template_start_pt_2920,
     perl_diag_template_start_pt_2921,
+    perl_diag_template_start_pt_2922,
     perl_diag_template_end_pt,
 };
 
@@ -7595,6 +7597,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_pt[] = {
     { perl_diag_error_fork_not_a_process_number,                                                  UINT64_C(         0), perl_diag_template_text_39f98d8a,  1,   1 },
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_acf6e429,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_5d66ef2c,  1,   1 },
+    { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_e5faa6a7,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9205,6 +9208,7 @@ static const perl_diag_template_t perl_diag_templates_pt[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2919, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2920, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2921, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2922, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17657,6 +17661,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2921 = {
     perl_diagpack_param_schema_ids + 727, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
+    2922, "ERROR_FORK_AT_FORK_VOID_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18193,7 +18202,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     &perl_diagpack_schema_2911, &perl_diagpack_schema_2912, &perl_diagpack_schema_2913,
     &perl_diagpack_schema_2914, &perl_diagpack_schema_2915, &perl_diagpack_schema_2916,
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
-    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921,
+    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

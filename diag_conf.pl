@@ -28012,6 +28012,51 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::FatalizedWarning"
         },
+        "ERROR_FORK_AT_FORK_VOID_CONTEXT" => {
+          "number" => 2922,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_AT_FORK_VOID_CONTEXT",
+          "macro" => "PERL_THROW_ERROR_FORK_AT_FORK_VOID_CONTEXT",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "استدعاء XPerl::Fork::at_fork في سياق فارغ يُسقط حارسه فورًا: احتفظ بالحارس المُعاد، أو مرّر permanent => 1",
+              "cy" => "Byddai XPerl::Fork::at_fork mewn cyd-destun gwag yn gollwng ei warchodwr ar unwaith: cadwch y gwarchodwr a ddychwelir, neu pasiwch permanent => 1",
+              "de" => "XPerl::Fork::at_fork im Void-Kontext würde seinen Wächter sofort verwerfen: Behalten Sie den zurückgegebenen Wächter oder übergeben Sie permanent => 1",
+              "en" => "XPerl::Fork::at_fork in void context would drop its guard at once: keep the returned guard, or pass permanent => 1",
+              "es" => "XPerl::Fork::at_fork en contexto vacío descartaría su guarda de inmediato: conserve la guarda devuelta o pase permanent => 1",
+              "fa" => "XPerl::Fork::at_fork در بافت تهی نگهبان خود را بی\N{ZERO WIDTH NON-JOINER}درنگ رها می\N{ZERO WIDTH NON-JOINER}کند: نگهبان برگردانده\N{ZERO WIDTH NON-JOINER}شده را نگه دارید یا permanent => 1 را بدهید",
+              "fi" => "XPerl::Fork::at_fork tyhjässä kontekstissa hylkäisi vartijansa heti: säilytä palautettu vartija tai anna permanent => 1",
+              "fr" => "XPerl::Fork::at_fork en contexte vide abandonnerait aussitôt sa garde : conservez la garde renvoyée ou passez permanent => 1",
+              "he" => "XPerl::Fork::at_fork בהקשר ריק ישחרר מיד את השומר שלו: שמרו את השומר המוחזר, או העבירו permanent => 1",
+              "hu" => "Az XPerl::Fork::at_fork üres környezetben azonnal eldobná az őrét: tartsa meg a visszaadott őrt, vagy adja át a permanent => 1 opciót",
+              "is" => "XPerl::Fork::at_fork í tómu samhengi myndi sleppa verði sínum strax: haldið skilaða verðinum eða sendið permanent => 1",
+              "it" => "XPerl::Fork::at_fork in contesto void scarterebbe subito la sua guardia: conservate la guardia restituita o passate permanent => 1",
+              "nl" => "XPerl::Fork::at_fork in void-context zou zijn bewaker meteen laten vallen: bewaar de teruggegeven bewaker of geef permanent => 1 mee",
+              "pl" => "XPerl::Fork::at_fork w kontekście pustym od razu porzuciłby swojego strażnika: zachowaj zwróconego strażnika albo przekaż permanent => 1",
+              "pt" => "XPerl::Fork::at_fork em contexto vazio descartaria a sua guarda de imediato: guarde a guarda devolvida ou passe permanent => 1",
+              "ru" => "XPerl::Fork::at_fork в пустом контексте сразу потеряет свой страж: сохраните возвращённый страж или передайте permanent => 1",
+              "sr" => "XPerl::Fork::at_fork у празном контексту би одмах одбацио свог чувара: сачувајте враћеног чувара или проследите permanent => 1",
+              "tlh" => "pagh ghu'Daq XPerl::Fork::at_fork lo'chugh SIbI' 'avwI'Daj chaghlu': 'avwI' nobta'bogh yIpol, pagh permanent => 1 yInob",
+              "tr" => "XPerl::Fork::at_fork boş bağlamda korumasını hemen bırakır: döndürülen korumayı saklayın ya da permanent => 1 verin",
+              "uk" => "XPerl::Fork::at_fork у порожньому контексті одразу втратить свого охоронця: збережіть повернутого охоронця або передайте permanent => 1",
+              "zh" => "在空上下文中调用 XPerl::Fork::at_fork 会立即丢弃其守卫对象：请保留返回的守卫对象，或传入 permanent => 1"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding"
+        },
         "ERROR_FORK_CHILD_HOOK_FAILED" => {
           "number" => 2906,
           "severity" => "FATAL_ERROR",
