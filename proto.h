@@ -3291,6 +3291,17 @@ Perl_fork_prepare_hooks(pTHX)
     } STMT_END
 
 PERL_CALLCONV bool
+Perl_fork_process_pid(pTHX_ SV *sv, IV *pidp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_PROCESS_PID       \
+    STMT_START { Perl_assert_aTHX; assert(sv); assert(pidp);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+    } STMT_END
+
+PERL_CALLCONV bool
 Perl_fork_report_exit(pTHX_ SV *token, int status)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);

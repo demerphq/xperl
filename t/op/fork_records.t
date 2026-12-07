@@ -405,6 +405,87 @@ parent current: 1
 parent status: 0
 EXPECT
 
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'state and the status helpers');
+my @kids = map {
+    my $how = $_;
+    my $pid = fork // die "fork: $!";
+    if (!$pid) {
+        exit 7 if $how eq 'exit';
+        $SIG{TERM} = 'DEFAULT';
+        sleep 10;
+        exit 0;
+    }
+    XPerl::Fork::child($pid);
+} qw(exit signal);
+print $kids[1]->state, "\n";
+print defined $kids[1]->exit_code ? "code\n" : "no code\n";
+kill 'TERM', $kids[1];
+waitpid $_, 0 for @kids;
+for my $child (@kids) {
+    print join(' ', $child->state, $child->exit_code // 'undef',
+               $child->signal // 'undef', $child->core_dumped ? 1 : 0), "\n";
+}
+$SIG{CHLD} = 'IGNORE';
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+my $lost = XPerl::Fork::child($pid);
+waitpid $pid, 0;
+print $lost->state, "\n";
+for my $method (qw(status exit_code signal core_dumped)) {
+    print eval { $lost->$method; 1 } ? "$method lived\n" : "$method died\n";
+}
+EOT
+running
+no code
+exited 7 undef 0
+signalled undef 15 0
+lost
+status died
+exit_code died
+signal died
+core_dumped died
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'an object reads as its PID');
+use Config;
+my $pid = fork // die "fork: $!";
+if (!$pid) { sleep 10; exit 0 }
+my $child = XPerl::Fork::child($pid);
+print $child == $pid ? "==\n" : "!=\n";
+print "$child" eq $pid ? "eq\n" : "ne\n";
+print sprintf('%d', $child) == $pid ? "%d\n" : "not %d\n";
+my %seen = ($child => 1);
+print exists $seen{$pid} ? "key\n" : "no key\n";
+print $child->TO_JSON == $pid && !ref $child->TO_JSON ? "json\n" : "no json\n";
+print kill(0, $child) ? "kill\n" : "no kill\n";
+if ($^O eq 'linux' && $Config::Config{archname} =~ /^x86_64/) {
+    # SYS_kill on x86_64 Linux
+    print syscall(62, $child, 0) == 0 ? "syscall\n" : "no syscall: $!\n";
+}
+else {
+    print "syscall\n";
+}
+require Storable;
+my $copy = Storable::thaw(Storable::freeze([$child]))->[0];
+print $copy == $pid ? "copy\n" : "no copy\n";
+print eval { $copy->state; 1 } ? "copy works\n" : "copy is inert\n";
+print defined $child->args ? "args\n" : "no args\n";
+kill 'KILL', $child;
+waitpid $pid, 0;
+EOT
+==
+eq
+%d
+key
+json
+kill
+syscall
+copy
+copy is inert
+no args
+EXPECT
+
+
 SKIP: {
     skip_if_miniperl('threads need XS', 1);
     skip 'no ithreads', 1 unless $Config::Config{useithreads};

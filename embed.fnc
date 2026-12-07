@@ -1937,6 +1937,9 @@ Cdp	|SV *	|fork_parent_hooks					\
 				|Pid_t pid				\
 				|bool forked
 Cdp	|AV *	|fork_prepare_hooks
+p	|bool	|fork_process_pid					\
+				|NN SV *sv				\
+				|NN IV *pidp
 Cdp	|bool	|fork_report_exit					\
 				|NN SV *token				\
 				|int status

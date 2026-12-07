@@ -2733,10 +2733,16 @@ nothing in the core.
 
         while (++mark <= sp) {
             Pid_t proc;
+            IV object_pid;
+
             SvGETMAGIC(*mark);
-            if (!(SvNIOK(*mark) || looks_like_number(*mark)))
+            /* A process object, as wait returns, names its PID. */
+            if (fork_process_pid(*mark, &object_pid))
+                proc = (Pid_t)object_pid;
+            else if (!(SvNIOK(*mark) || looks_like_number(*mark)))
                 PERL_THROW_ERROR_SYSTEM_SIGNAL_KILL_PROCESS_ID_NOT_NUMERIC();
-            proc = SvIV_nomg(*mark);
+            else
+                proc = SvIV_nomg(*mark);
             APPLY_TAINT_PROPER();
 #ifdef HAS_KILLPG
             /* use killpg in preference, as the killpg() wrapper for Win32

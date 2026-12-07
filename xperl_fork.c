@@ -907,6 +907,7 @@ struct perl_fork_child {
     struct perl_fork_child *exit_next;  /* the exit hook queue */
     SV *hook_failures;              /* what the parent hooks threw */
     SV *exit_failures;              /* what the exit hooks threw */
+    SV *args;                       /* the caller's data, from fork_sub */
 #ifdef MULTIPLICITY
     PerlInterpreter *owner;
 #endif
@@ -981,6 +982,7 @@ S_fork_child_mg_free(pTHX_ SV *sv, MAGIC *mg)
     }
     SvREFCNT_dec(rec->hook_failures);
     SvREFCNT_dec(rec->exit_failures);
+    SvREFCNT_dec(rec->args);
     Safefree(rec);
     return 0;
 }
@@ -1008,6 +1010,7 @@ S_fork_child_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
                     | FORK_CHILD_CLAIMED);
     rec->hook_failures = sv_dup_inc(old->hook_failures, param);
     rec->exit_failures = sv_dup_inc(old->exit_failures, param);
+    rec->args = sv_dup_inc(old->args, param);
     mg->mg_ptr = (char *)rec;
     return 0;
 }
@@ -1666,12 +1669,31 @@ Perl_fork_children_before_fork(pTHX)
     S_fork_exit_dispatch(aTHX);
 }
 
+/* Make the object that owns a record. Its referent holds the PID as an
+ * integer, which the numeric and string overloads read, so that a copy
+ * made without the magic, as Storable makes, still turns into the PID. */
+static SV *
+S_fork_child_new_sv(pTHX_ struct perl_fork_child *rec)
+{
+    SV * const sv = newSV_type(SVt_PVMG);
+    MAGIC * const mg = sv_magicext(sv, NULL, PERL_MAGIC_ext,
+                                   &S_fork_child_vtbl, (const char *)rec, 0);
+
+    mg->mg_flags |= MGf_DUP;
+    SvIV_set(sv, (IV)rec->pid);
+    SvIOK_on(sv);
+    rec->sv = sv;
+    (void)sv_bless(sv_2mortal(newRV_inc(sv)),
+                   gv_stashpvs("XPerl::Fork::Process", GV_ADD));
+    SvREADONLY_on(sv);
+    return sv;
+}
+
 SV *
 Perl_fork_child_publish(pTHX_ Pid_t pid, U32 kind, int fd)
 {
     struct perl_fork_table *t;
     struct perl_fork_child *rec, *stale;
-    MAGIC *mg;
     SV *sv;
     dSAVE_ERRNO;
 
@@ -1715,14 +1737,7 @@ Perl_fork_child_publish(pTHX_ Pid_t pid, U32 kind, int fd)
     if (S_fork_sigchld_discards(aTHX))
         rec->flags |= FORK_CHILD_DISCARDING;
 
-    sv = newSV_type(SVt_PVMG);
-    mg = sv_magicext(sv, NULL, PERL_MAGIC_ext, &S_fork_child_vtbl,
-                     (const char *)rec, 0);
-    mg->mg_flags |= MGf_DUP;
-    rec->sv = sv;
-    (void)sv_bless(sv_2mortal(newRV_inc(sv)),
-                   gv_stashpvs("XPerl::Fork::Process", GV_ADD));
-    SvREADONLY_on(sv);
+    sv = S_fork_child_new_sv(aTHX_ rec);
 
     /* The table holds the reference newSV_type() made. */
     rec->prev = t->tail;
@@ -1917,6 +1932,22 @@ Perl_fork_child_token(pTHX_ Pid_t pid)
 
     PERL_ARGS_ASSERT_FORK_CHILD_TOKEN;
     return rec ? newRV_inc(rec->sv) : NULL;
+}
+
+bool
+Perl_fork_process_pid(pTHX_ SV *sv, IV *pidp)
+{
+    SV *referent;
+
+    PERL_ARGS_ASSERT_FORK_PROCESS_PID;
+    if (!SvROK(sv))
+        return FALSE;
+    referent = SvRV(sv);
+    if (!SvOBJECT(referent) || !SvIOK(referent)
+        || !sv_derived_from_pv(sv, "XPerl::Fork::Process", 0))
+        return FALSE;
+    *pidp = SvIVX(referent);
+    return TRUE;
 }
 
 /* Relabel the record of a piped open's child; backticks use a command
@@ -2122,6 +2153,35 @@ XS(XS_XPerl_Fork_report_exit)
     XSRETURN(1);
 }
 
+/* A raw wait status read as $? is read, which is how Perl decodes it on
+ * every platform: the signal in the low seven bits, the core flag in the
+ * eighth, and the exit code above them. */
+#define FORK_STATUS_SIGNAL(status)  ((status) & 0x7f)
+#define FORK_STATUS_CORE(status)    ((status) & 0x80)
+#define FORK_STATUS_CODE(status)    (((status) >> 8) & 0xff)
+
+/* What became of a child, for the state accessor. */
+static const char *
+S_fork_child_state(const struct perl_fork_child *rec)
+{
+    if (!(rec->flags & FORK_CHILD_COMPLETE))
+        return "running";
+    if (!(rec->flags & FORK_CHILD_HAS_STATUS))
+        return "lost";
+    return FORK_STATUS_SIGNAL(rec->status) ? "signalled" : "exited";
+}
+
+/* Die because a complete record's status was lost. */
+PERL_STATIC_NO_RET void
+S_fork_child_status_lost(pTHX_ const struct perl_fork_child *rec)
+{
+    const char * const by = S_fork_lost_names[rec->lost_by];
+
+    PERL_THROW_ERROR_FORK_STATUS_LOST((IV)rec->pid,
+        newSVpvn_flags(by, strlen(by), SVs_TEMP));
+    NOT_REACHED; /* NOTREACHED */
+}
+
 /* The XPerl::Fork::Process accessors, one XSUB told apart by its index. */
 enum {
     FORK_PROC_PID,
@@ -2138,13 +2198,20 @@ enum {
     FORK_PROC_HOOK_FAILURES,
     FORK_PROC_EXIT_HOOK_FAILURES,
     FORK_PROC_IS_CURRENT,
+    FORK_PROC_STATE,
+    FORK_PROC_EXIT_CODE,
+    FORK_PROC_SIGNAL,
+    FORK_PROC_CORE_DUMPED,
+    FORK_PROC_ARGS,
+    FORK_PROC_TO_JSON,
     FORK_PROC_ACCESSORS
 };
 
 static const char * const S_fork_proc_accessors[FORK_PROC_ACCESSORS] = {
     "pid", "kind", "generation", "started", "exited", "has_status",
     "status", "lost_by", "delivered", "pgid", "has_pidfd", "hook_failures",
-    "exit_hook_failures", "is_current"
+    "exit_hook_failures", "is_current", "state", "exit_code", "signal",
+    "core_dumped", "args", "TO_JSON"
 };
 
 XS(XS_XPerl_Fork_Process_accessor);
@@ -2184,10 +2251,7 @@ XS(XS_XPerl_Fork_Process_accessor)
         else if (rec->flags & FORK_CHILD_HAS_STATUS)
             ret = newSViv((IV)rec->status);
         else
-            PERL_THROW_ERROR_FORK_STATUS_LOST((IV)rec->pid,
-                newSVpvn_flags(S_fork_lost_names[rec->lost_by],
-                               strlen(S_fork_lost_names[rec->lost_by]),
-                               SVs_TEMP));
+            S_fork_child_status_lost(aTHX_ rec);
         break;
     case FORK_PROC_LOST_BY:
         ret = rec->lost_by ? newSVpv(S_fork_lost_names[rec->lost_by], 0)
@@ -2211,6 +2275,35 @@ XS(XS_XPerl_Fork_Process_accessor)
         ret = rec->exit_failures ? newSVsv(rec->exit_failures)
                                  : &PL_sv_undef;
         break;
+    case FORK_PROC_STATE:
+        ret = newSVpv(S_fork_child_state(rec), 0);
+        break;
+    case FORK_PROC_EXIT_CODE:
+    case FORK_PROC_SIGNAL:
+    case FORK_PROC_CORE_DUMPED:
+        /* These read the status, and die as status does if it was lost. */
+        if (!(rec->flags & FORK_CHILD_COMPLETE)) {
+            ret = &PL_sv_undef;
+            break;
+        }
+        if (!(rec->flags & FORK_CHILD_HAS_STATUS))
+            S_fork_child_status_lost(aTHX_ rec);
+        if (ix == FORK_PROC_CORE_DUMPED)
+            ret = boolSV(FORK_STATUS_SIGNAL(rec->status)
+                         && FORK_STATUS_CORE(rec->status));
+        else if (ix == FORK_PROC_SIGNAL)
+            ret = FORK_STATUS_SIGNAL(rec->status)
+                ? newSViv(FORK_STATUS_SIGNAL(rec->status)) : &PL_sv_undef;
+        else
+            ret = FORK_STATUS_SIGNAL(rec->status)
+                ? &PL_sv_undef : newSViv(FORK_STATUS_CODE(rec->status));
+        break;
+    case FORK_PROC_ARGS:
+        ret = rec->args ? newSVsv(rec->args) : &PL_sv_undef;
+        break;
+    case FORK_PROC_TO_JSON:
+        ret = newSViv((IV)rec->pid);
+        break;
     case FORK_PROC_IS_CURRENT:
     default:
         ret = boolSV(S_fork_child_ours(aTHX_ rec));
@@ -2221,6 +2314,34 @@ XS(XS_XPerl_Fork_Process_accessor)
         sv_2mortal(ret);
     ST(0) = ret;
     XSRETURN(1);
+}
+
+/* The overloads of XPerl::Fork::Process: an object reads as its PID, as a
+ * number and as a string, so code written for wait and waitpid returning
+ * PIDs keeps working. The PID is read from the referent's integer value,
+ * which a copy without the record keeps. */
+XS(XS_XPerl_Fork_Process_as_pid);
+XS(XS_XPerl_Fork_Process_as_pid)
+{
+    dXSARGS;
+    dXSI32;
+    SV * const self = items ? ST(0) : &PL_sv_undef;
+    IV pid = 0;
+
+    if (SvROK(self) && SvIOK(SvRV(self)))
+        pid = SvIVX(SvRV(self));
+    ST(0) = ix ? sv_2mortal(newSVpvf("%" IVdf, pid))
+               : sv_2mortal(newSViv(pid));
+    XSRETURN(1);
+}
+
+/* The placeholder overload.pm installs as the "()" and "((" methods. */
+XS(XS_XPerl_Fork_Process_nil);
+XS(XS_XPerl_Fork_Process_nil)
+{
+    dXSARGS;
+    PERL_UNUSED_VAR(items);
+    XSRETURN_EMPTY;
 }
 
 /* XPerl::Fork::at_fork(prepare => ..., parent => ..., child => ...,
@@ -2428,6 +2549,28 @@ Perl_boot_core_fork(pTHX)
             CvXSUBANY(accessor).any_i32 = ix;
             SvREFCNT_dec_NN(name);
         }
+    }
+
+    /* Overloading, as "use overload '0+' => ..., '""' => ...,
+     * fallback => 1" would set it up. */
+    {
+        HV * const stash = gv_stashpvs("XPerl::Fork::Process", GV_ADD);
+        CV *as_pid;
+        GV *fallback;
+
+        newXS_flags("XPerl::Fork::Process::((", XS_XPerl_Fork_Process_nil,
+                    file, NULL, 0);
+        newXS_flags("XPerl::Fork::Process::()", XS_XPerl_Fork_Process_nil,
+                    file, NULL, 0);
+        fallback = gv_fetchpvs("XPerl::Fork::Process::()", GV_ADD, SVt_PV);
+        sv_setsv(GvSVn(fallback), &PL_sv_yes);
+        as_pid = newXS_flags("XPerl::Fork::Process::(0+",
+                             XS_XPerl_Fork_Process_as_pid, file, NULL, 0);
+        CvXSUBANY(as_pid).any_i32 = 0;
+        as_pid = newXS_flags("XPerl::Fork::Process::(\"\"",
+                             XS_XPerl_Fork_Process_as_pid, file, NULL, 0);
+        CvXSUBANY(as_pid).any_i32 = 1;
+        HvOVERLOAD_on(stash);
     }
 }
 

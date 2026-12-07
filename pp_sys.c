@@ -6306,7 +6306,13 @@ PP_wrapped(pp_syscall, 0, 1)
      * not likely have syscall implemented either, so who cares?
      */
     while (++MARK <= SP) {
-        if (SvNIOK(*MARK) || !i)
+        IV object_pid;
+
+        /* A process object, as wait returns, is passed as its PID rather
+         * than as a pointer to its string form. */
+        if (fork_process_pid(*MARK, &object_pid))
+            a[i++] = (unsigned long)object_pid;
+        else if (SvNIOK(*MARK) || !i)
             a[i++] = SvIV(*MARK);
         else if (*MARK == &PL_sv_undef)
             a[i++] = 0;

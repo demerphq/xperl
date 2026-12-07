@@ -440,6 +440,38 @@ C<SIGCHLD> disposition discarded it, C<foreign> if something else reaped
 the child, or C<unknown> if the disposition changed while the child ran,
 so either could be true.
 
+=item state
+
+What became of the child, as one word: C<running> until the interpreter
+knows how it ended, then C<exited> if it ended by calling C<exit> or
+returning from C<main>, C<signalled> if a signal ended it, or C<lost> if
+its status was lost. Unlike C<status>, it never dies.
+
+=item exit_code
+
+The child's exit code, C<< $status >> 8 >> as with C<$?>, if it exited.
+C<undef> while it runs or if a signal ended it. Dies as C<status> does
+if the status was lost.
+
+=item signal
+
+The number of the signal that ended the child, or C<undef> while it runs
+or if it exited. Dies as C<status> does if the status was lost.
+
+=item core_dumped
+
+True if a signal ended the child and it left a core dump. Dies as
+C<status> does if the status was lost.
+
+=item args
+
+The caller's data the child was started with, or C<undef>.
+
+=item TO_JSON
+
+The PID, for JSON encoders with C<convert_blessed>, so that an object
+encodes as the PID it stands for.
+
 =item delivered
 
 True once the status has been handed to a waiter: a wait that collected
@@ -477,8 +509,17 @@ or copied into another thread.
 
 =back
 
+An object reads as its child's PID, as a number and as a string, so it
+can be compared with C<==>, used as a hash key or formatted with C<%d>
+as the PID can. C<kill> and C<syscall> take one in place of a PID.
+Anything that tells references apart, such as C<ref>, or that refuses
+objects, such as a JSON encoder without C<convert_blessed>, sees the
+object; C<< 0+$child >> or C<< $child->pid >> gives the plain number.
+
 The class is minimal by design and will grow. Do not rely on the objects
-being scalars of any particular kind.
+being scalars of any particular kind. A copy made without the
+interpreter's help, as L<Storable> makes, still reads as the PID, but
+its accessors die with C<ERROR_FORK_NOT_A_PROCESS>.
 
 =head1 THREADS AND WINDOWS
 
