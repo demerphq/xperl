@@ -1937,6 +1937,7 @@ typedef struct perl_exit_trap {
  * errno value, and 120 is EISNAM on Linux, which no current system call
  * returns. */
 #define PERL_FORK_EXIT_CHILD_HOOK_FAILED  120
+#define PERL_FORK_EXIT_SUB_FAILED         121
 
 /* How a child in the child records table (see xperl_fork.c) was started. */
 #define PERL_FORK_KIND_FORK            0  /* fork */

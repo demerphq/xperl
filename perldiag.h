@@ -219,10 +219,13 @@ enum perl_diag_index {
     perl_diag_error_fork_hook_not_code_idx,
     perl_diag_error_fork_nested_in_hook_idx,
     perl_diag_error_fork_not_a_process_idx,
+    perl_diag_error_fork_options_odd_idx,
+    perl_diag_error_fork_option_invalid_idx,
+    perl_diag_error_fork_option_unknown_idx,
     perl_diag_error_fork_parent_hook_failed_idx,
-    perl_diag_error_fork_reap_arguments_odd_idx,
-    perl_diag_error_fork_reap_option_unknown_idx,
+    perl_diag_error_fork_pool_not_array_idx,
     perl_diag_error_fork_status_lost_idx,
+    perl_diag_error_fork_sub_body_failed_idx,
     perl_diag_error_format_printf_nonfinite_character_conversion_idx,
     perl_diag_error_format_printf_n_argument_required_idx,
     perl_diag_error_format_printf_overflow_field_value_too_large_idx,
@@ -1943,10 +1946,13 @@ enum perl_diag_number {
     perl_diag_error_fork_hook_not_code_number                                                  = 2910,
     perl_diag_error_fork_nested_in_hook_number                                                 = 2913,
     perl_diag_error_fork_not_a_process_number                                                  = 2919,
+    perl_diag_error_fork_options_odd_number                                                    = 2920,
+    perl_diag_error_fork_option_invalid_number                                                 = 2924,
+    perl_diag_error_fork_option_unknown_number                                                 = 2921,
     perl_diag_error_fork_parent_hook_failed_number                                             = 2907,
-    perl_diag_error_fork_reap_arguments_odd_number                                             = 2920,
-    perl_diag_error_fork_reap_option_unknown_number                                            = 2921,
+    perl_diag_error_fork_pool_not_array_number                                                 = 2925,
     perl_diag_error_fork_status_lost_number                                                    = 2918,
+    perl_diag_error_fork_sub_body_failed_number                                                = 2926,
     perl_diag_error_format_printf_nonfinite_character_conversion_number                        = 1723,
     perl_diag_error_format_printf_n_argument_required_number                                   = 1635,
     perl_diag_error_format_printf_overflow_field_value_too_large_number                        = 1209,
@@ -5348,7 +5354,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1720
+#define PERL_DIAG_METADATA_COUNT 1723
 
 #endif
 
@@ -21762,19 +21768,21 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_function) \
     )
 
-#define PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD() \
-    Perl_throw_croak_0_1006( \
-        aTHX_ perl_diag_error_fork_reap_arguments_odd_idx, \
-        __FILE__, \
-        __LINE__ \
-    )
-
-#define PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN(ma_option) \
+#define PERL_THROW_ERROR_FORK_OPTIONS_ODD(ma_function) \
     Perl_throw_croak_1_1453( \
-        aTHX_ perl_diag_error_fork_reap_option_unknown_idx, \
+        aTHX_ perl_diag_error_fork_options_odd_idx, \
         __FILE__, \
         __LINE__, \
-        (SV *)(ma_option) \
+        (SV *)(ma_function) \
+    )
+
+#define PERL_THROW_ERROR_FORK_OPTION_UNKNOWN(ma_option, ma_function) \
+    Perl_throw_croak_2_1688( \
+        aTHX_ perl_diag_error_fork_option_unknown_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_option), \
+        (SV *)(ma_function) \
     )
 
 #define PERL_THROW_ERROR_FORK_AT_FORK_VOID_CONTEXT() \
@@ -21790,6 +21798,32 @@ enum perl_diag_selector_domain_id {
         __FILE__, \
         __LINE__, \
         (SV *)(ma_function) \
+    )
+
+#define PERL_THROW_ERROR_FORK_OPTION_INVALID(ma_option, ma_function) \
+    Perl_throw_croak_2_1688( \
+        aTHX_ perl_diag_error_fork_option_invalid_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_option), \
+        (SV *)(ma_function) \
+    )
+
+#define PERL_THROW_ERROR_FORK_POOL_NOT_ARRAY(ma_function) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_pool_not_array_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_function) \
+    )
+
+#define PERL_APPEND_ERROR_FORK_SUB_BODY_FAILED(exception_slot, ma_body) \
+    Perl_throw_append_exception_1_2438( \
+        aTHX_ perl_diag_error_fork_sub_body_failed_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV **)(exception_slot), \
+        (SV *)(ma_body) \
     )
 
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
@@ -22332,6 +22366,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED => ERROR_FORK_CHILD_HOOK_FAILED */
 /* PERL_APPEND_ERROR_FORK_EXIT_HOOK_FAILED => ERROR_FORK_EXIT_HOOK_FAILED */
 /* PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED => ERROR_FORK_PARENT_HOOK_FAILED */
+/* PERL_APPEND_ERROR_FORK_SUB_BODY_FAILED => ERROR_FORK_SUB_BODY_FAILED */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING => ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN => ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN */
 /* PERL_APPEND_ERROR_INTERNAL_LOCALE_DATA_CONVENTION_ITEM_UNKNOWN => ERROR_INTERNAL_LOCALE_DATA_CONVENTION_ITEM_UNKNOWN */
@@ -23008,8 +23043,10 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_FORK_HOOK_NOT_CODE => ERROR_FORK_HOOK_NOT_CODE */
 /* PERL_THROW_ERROR_FORK_NESTED_IN_HOOK => ERROR_FORK_NESTED_IN_HOOK */
 /* PERL_THROW_ERROR_FORK_NOT_A_PROCESS => ERROR_FORK_NOT_A_PROCESS */
-/* PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD => ERROR_FORK_REAP_ARGUMENTS_ODD */
-/* PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN => ERROR_FORK_REAP_OPTION_UNKNOWN */
+/* PERL_THROW_ERROR_FORK_OPTIONS_ODD => ERROR_FORK_OPTIONS_ODD */
+/* PERL_THROW_ERROR_FORK_OPTION_INVALID => ERROR_FORK_OPTION_INVALID */
+/* PERL_THROW_ERROR_FORK_OPTION_UNKNOWN => ERROR_FORK_OPTION_UNKNOWN */
+/* PERL_THROW_ERROR_FORK_POOL_NOT_ARRAY => ERROR_FORK_POOL_NOT_ARRAY */
 /* PERL_THROW_ERROR_FORK_STATUS_LOST => ERROR_FORK_STATUS_LOST */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION => ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED => ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED */
@@ -24197,7 +24234,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 4dcf69d9aee3305180481deb63941db8e12cc15e7b238877acf1011aee65bfe1 diag_conf.pl
+ * 61df10a64b6fca03473ecea1f89c633fc9d0e440efd1fac54e1661466585aa38 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */
