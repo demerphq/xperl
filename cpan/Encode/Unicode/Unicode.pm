@@ -3,7 +3,7 @@ package Encode::Unicode;
 use strict;
 use warnings;
 
-our $VERSION = '2.21';
+our $VERSION = '2.21_01';
 
 # XPerl revision of this module. See MODIFIED FOR XPERL in the documentation.
 our $XPERL_VERSION = 1;
