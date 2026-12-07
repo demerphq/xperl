@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: a8d0aa2cc86648394c361313f8893abe187743a7798f458558d971398f0242d7 */
+/* Language-scoped rendered data SHA-256: 5a0e352a1bf3592fc0ef6a8393721818095b79b95da0661908b7164ab6e74cd9 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1618,6 +1618,7 @@ static const char perl_diag_template_text_33ecfead[] = "fork puq ghot %2$s chenm
 static const char perl_diag_template_text_3ff748ac[] = "fork puq hook %1$s Qapbe'";
 static const char perl_diag_template_text_9ab01319[] = "fork Qagh: %1$s";
 static const char perl_diag_template_text_d5d5686d[] = "fork() tu'be'";
+static const char perl_diag_template_text_c611e5ab[] = "fork_sub ghot'e' vavDaq ngeHlaHbe': %1$s";
 static const char perl_diag_template_text_b89c2a6e[] = "fork_sub porghvo' \"%1$s\" mejlaHbe'";
 static const char perl_diag_template_text_ffe7f9e1[] = "Forked open '%1$s' <>Daq lo'laHbe'";
 static const char perl_diag_template_text_2815b978[] = "format \"%1$s\" tu'lu'be', lo'lu'.";
@@ -5227,6 +5228,7 @@ enum {
     perl_diag_template_start_tlh_2925,
     perl_diag_template_start_tlh_2926,
     perl_diag_template_start_tlh_2927,
+    perl_diag_template_start_tlh_2928,
     perl_diag_template_end_tlh,
 };
 
@@ -7121,6 +7123,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_tlh[] = {
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_82946f7a,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_e91b9e1b,  1,   1 },
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_478d7a6a,  1,   1 },
+    { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_c611e5ab,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -8737,6 +8740,7 @@ static const perl_diag_template_t perl_diag_templates_tlh[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tlh_2925, NULL                         },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tlh_2926, NULL                         },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tlh_2927, NULL                         },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tlh_2928, NULL                         },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17220,6 +17224,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
     perl_diagpack_param_schema_ids + 63, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2928 = {
+    2928, "ERROR_FORK_SUB_RESULT_IO",
+    perl_diagpack_param_schema_ids + 198, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_tlh[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -17758,7 +17767,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_tlh[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927, &perl_diagpack_schema_2928,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

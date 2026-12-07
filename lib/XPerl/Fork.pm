@@ -14,6 +14,7 @@ my %FORK_SUB_OPTIONS = (
     callback   => 'code',
     auto_sweep => 'any',
     jitter     => 'seconds',
+    result     => 'any',
 );
 
 my %WAIT_OPTIONS = (
@@ -36,6 +37,11 @@ Hash::Util::FieldHash::fieldhash(my %TERM_SENT);
 # KILL as the only way to end one, so a child that overruns gets KILL.
 my $TIMEOUT_SIGNAL = $^O eq 'MSWin32' ? 'KILL' : 'TERM';
 
+# For fork_sub(..., result => 1): the file a child writes its result to,
+# until the parent reads it, and then the decoded result.
+Hash::Util::FieldHash::fieldhash(my %RESULT_FILE);
+Hash::Util::FieldHash::fieldhash(my %RESULT);
+
 sub fork_sub {
     my $pool = $_[0];
 
@@ -50,6 +56,22 @@ sub fork_sub {
                                 $pool, $body, @options);
 
     reap($pool) if $opt->{auto_sweep} // 1;
+
+    # The result travels through a file opened before the fork: a pipe
+    # would block a child with a large result until the parent reads it.
+    # In scalar context tempfile() returns a file with no name, unlinked
+    # at once, or on Windows deleted once its last handle is closed. The
+    # child's handle shares the parent's open file, so the parent only
+    # has to seek back to read what the child wrote.
+    my $result_file;
+    if ($opt->{result}) {
+        require Sereal::Encoder;
+        require Sereal::Decoder;
+        require File::Temp;
+        require Sub::Util;
+        $result_file = File::Temp::tempfile();
+        binmode $result_file;
+    }
 
     my $pid = fork;
     return undef unless defined $pid;
@@ -67,6 +89,7 @@ sub fork_sub {
         }
         srand();
         select undef, undef, undef, rand $opt->{jitter} if $opt->{jitter};
+        $body = _result_writer($body, $result_file) if $result_file;
         _run_body($body, $opt->{args});
     }
 
@@ -76,9 +99,60 @@ sub fork_sub {
     my $child = child($pid) // return $pid;
     $child->_attach($opt->{args}, $opt->{callback})
         if exists $opt->{args} || exists $opt->{callback};
+    $RESULT_FILE{$child} = $result_file if $result_file;
     push @$pool, $child;
     return $child;
 }
+
+# Wrap a fork_sub body so that the child writes what it returns. The
+# wrapper takes the body's name, so a failure report still names the
+# caller's sub, and a result that cannot be encoded or written fails the
+# body like any other exception. The handle is closed, not only flushed:
+# the child ends without destructors, and close reports a full disk.
+sub _result_writer {
+    my ($body, $file) = @_;
+
+    my $writer = sub {
+        my @result = $body->(@_);
+        print {$file} Sereal::Encoder::encode_sereal(\@result)
+            or _result_failed();
+        close $file or _result_failed();
+        return;
+    };
+    return Sub::Util::set_subname(Sub::Util::subname($body), $writer);
+}
+
+sub _result_failed {
+    die XPerl::Exception->_from_code('ERROR_FORK_SUB_RESULT_IO',
+        error => "$!");
+}
+
+package XPerl::Fork::Process;
+
+sub result {
+    my ($child) = @_;
+
+    # Nothing to read before the child has ended, so keep the file.
+    if (exists $RESULT_FILE{$child} && $child->exited) {
+        my $file = delete $RESULT_FILE{$child};
+        my $data = '';
+
+        # Only a body that returned has written a result.
+        if ($child->exit_code == 0) {
+            seek $file, 0, 0 or XPerl::Fork::_result_failed();
+            local $/;
+            $data = <$file> // '';
+        }
+        close $file;
+        $RESULT{$child} = length $data
+            ? Sereal::Decoder::decode_sereal($data) : [];
+    }
+
+    my $result = $RESULT{$child} or return;
+    return wantarray ? @$result : $result->[0];
+}
+
+package XPerl::Fork;
 
 sub wait_for_children {
     my ($pool, @options) = @_;
@@ -640,6 +714,16 @@ A number of seconds. The child sleeps for a random time up to it before
 the body runs, so that many children started together do not start their
 work at the same moment.
 
+=item result
+
+A true value to send what the body returns back to the parent, where
+L</result> reads it. The body is called in list context, and its return
+values are encoded with L<Sereal::Encoder> and written to a temporary
+file that C<fork_sub> opens before forking. The file is deleted for you,
+so nothing is left behind, and its space is freed once the parent has
+read the result or the object is freed. A return value that Sereal cannot
+encode, such as a code reference, fails the body as an exception would.
+
 =back
 
 An unknown option is an error, C<ERROR_FORK_OPTION_UNKNOWN>, as is an
@@ -930,6 +1014,21 @@ Unlike the exit hooks, callbacks run for children of every kind. A
 callback that is not a code reference dies with
 C<ERROR_FORK_CALLBACK_NOT_CODE>; for an inert object nothing is added
 and C<on_exit> returns false.
+
+=item result
+
+    my $child = XPerl::Fork::fork_sub(\@pool,
+        sub { return \%summary }, result => 1);
+    XPerl::Fork::wait_for_children(\@pool);
+    my $summary = $child->result;
+
+Returns what the body of a C<fork_sub> child started with the C<result>
+option returned: the list in list context, its first value in scalar
+context. The first call after the child has ended reads the result and
+closes its file; later calls return the same values. Before the child
+has ended, and for a child that did not exit with 0, it returns an
+empty list, or C<undef> in scalar context. So does a body that ended by
+calling C<exit>, since it never returned.
 
 =back
 
