@@ -1,0 +1,234 @@
+#!./perl
+
+# Tests for XPerl::Fork::fork_sub() and wait_for_children().
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_without_config('d_fork');
+    skip_all_if_miniperl('XPerl::Fork loads Hash::Util::FieldHash');
+    skip_all('no fork') if $^O eq 'MSWin32';
+}
+
+use strict;
+use warnings;
+
+# Each test runs a fresh perl, since the child table belongs to the
+# interpreter.
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_sub runs the body in a child');
+use XPerl::Fork;
+END { print "END in $$\n" if $$ != $main::parent }
+$main::parent = $$;
+my $pool;
+my $ok = XPerl::Fork::fork_sub($pool, sub { 0 });
+my $exit = XPerl::Fork::fork_sub($pool, sub { exit 7 });
+my $data = XPerl::Fork::fork_sub($pool, sub { exit $_[0]{code} },
+                                 args => { code => 9 });
+print ref $pool, " ", scalar @$pool, "\n";
+print $pool->[0] == $ok && ref $ok ? "pushed\n" : "not pushed\n";
+print "args ", $data->args->{code}, "\n";
+XPerl::Fork::wait_for_children($pool);
+print join(" ", map { $_->exit_code } $ok, $exit, $data), "\n";
+print "left ", scalar @$pool, "\n";
+my $lit = XPerl::Fork::fork_sub(undef, sub { 0 });
+print ref $lit, "\n";
+$lit->wait;
+EOT
+ARRAY 3
+pushed
+args 9
+0 7 9
+left 0
+XPerl::Fork::Process
+EXPECT
+
+fresh_perl_like(<<'EOT', qr/\Afork_sub body main::__ANON__ failed in the child process\n  boom at - line 4\.\n121 121\nfork_sub body main::__ANON__ failed in the child process\n  Can.t "last" out of a fork_sub body at .*\n121 121\n?\z/, {stderr => 1}, 'a dying body exits with 121');
+use XPerl::Fork;
+$| = 1;
+my $pool = [];
+XPerl::Fork::fork_sub($pool, sub { die "boom" });
+XPerl::Fork::wait_for_children($pool, callback => sub {
+    print $_[0]->exit_code, " ", XPerl::Fork::EXIT_SUB_FAILED(), "\n";
+});
+for (1) { XPerl::Fork::fork_sub($pool, sub { last }) }
+XPerl::Fork::wait_for_children($pool, callback => sub {
+    print $_[0]->exit_code, " ", XPerl::Fork::EXIT_SUB_FAILED(), "\n";
+});
+EOT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'signal handlers are reset in the child');
+use XPerl::Fork;
+$SIG{TERM} = sub { print "parent handler in $$\n" };
+$SIG{USR1} = 'IGNORE';
+my $pool = [];
+XPerl::Fork::fork_sub($pool, sub { kill USR1 => $$; kill TERM => $$; sleep 5 },
+                      jitter => 0.05);
+XPerl::Fork::wait_for_children($pool, callback => sub {
+    print $_[0]->state, " ", $_[0]->signal, "\n";
+});
+EOT
+signalled 10
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_sub sweeps its pool first');
+use XPerl::Fork;
+my $pool = [];
+my $first = XPerl::Fork::fork_sub($pool, sub { 0 });
+sleep 1;
+XPerl::Fork::fork_sub($pool, sub { 0 }, auto_sweep => 0);
+print $first->exited ? "swept\n" : "running\n";
+my $other = [];
+my $next = XPerl::Fork::fork_sub($other, sub { 0 });
+sleep 1;
+XPerl::Fork::fork_sub($pool, sub { 0 });
+print $next->exited ? "swept\n" : "not swept\n";
+XPerl::Fork::wait_for_children($_) for $pool, $other;
+EOT
+running
+not swept
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'callbacks and the pool');
+use XPerl::Fork;
+my @log;
+my $pool = [];
+my $shared = XPerl::Fork::fork_sub($pool, sub { exit 1 },
+    callback => sub { push @log, "own " . $_[0]->exit_code });
+sleep 1;
+my %args = (callback => sub {
+    my ($child, $wait) = @_;
+    push @log, "pool " . $child->exit_code . " left " . @{ $wait->{pool} };
+    if ($child->exit_code == 1 && !$main::refilled++) {
+        XPerl::Fork::fork_sub($wait->{pool}, sub { exit 2 });
+    }
+});
+my @got = XPerl::Fork::wait_for_children($pool, %args, once => 1);
+print scalar @got, " delivered, ", scalar @$pool, " added\n";
+XPerl::Fork::wait_for_children($pool, %args);
+my $second = [$shared];
+XPerl::Fork::wait_for_children($second, %args);
+print "$_\n" for @log;
+EOT
+1 delivered, 1 added
+own 1
+pool 1 left 0
+pool 2 left 0
+pool 1 left 0
+EXPECT
+
+fresh_perl_like(<<'EOT', qr/\Asecond failed at - line \d+\.\nfirst failed at - line \d+\.\n.*all 3 delivered\n?\z/s, {stderr => 1}, 'a dying callback does not stop the others');
+use XPerl::Fork;
+$| = 1;
+my $pool = [];
+my $n = 0;
+XPerl::Fork::fork_sub($pool, sub { 0 }) for 1 .. 3;
+sleep 1;
+my @fail = ('first failed', 'second failed');
+my $ok = eval {
+    XPerl::Fork::wait_for_children($pool, callback => sub {
+        $n++;
+        die shift @fail if @fail;
+    });
+    1;
+};
+print STDERR $@ unless $ok;
+print "all $n delivered\n";
+EOT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'timeouts and escalation');
+use XPerl::Fork;
+use Time::HiRes qw(time);
+my $pool = [];
+my $sleeper = XPerl::Fork::fork_sub($pool, sub { sleep 30 });
+my $start = time;
+my $n = XPerl::Fork::wait_for_children($pool, timeout => 0.3);
+my $took = time - $start;
+print "$n delivered, ", scalar @$pool, " left, ",
+    ($took >= 0.25 && $took < 5 ? "timed out\n" : "took $took\n");
+$n = XPerl::Fork::wait_for_children($pool, deadline => time - 1);
+print "$n past the deadline\n";
+XPerl::Fork::wait_for_children($pool, child_timeout => 0.2);
+print $sleeper->state, " ", $sleeper->signal, "\n";
+my $stubborn = XPerl::Fork::fork_sub($pool, sub {
+    $SIG{TERM} = 'IGNORE';
+    sleep 30;
+});
+$start = time;
+XPerl::Fork::wait_for_children($pool, child_timeout => 0.2, kill_after => 0.2);
+print $stubborn->state, " ", $stubborn->signal, " ",
+    (time - $start < 10 ? "in time\n" : "late\n");
+my $polled = XPerl::Fork::fork_sub($pool, sub {
+    $SIG{TERM} = 'IGNORE';
+    sleep 30;
+});
+$start = time;
+until (!@$pool || time - $start > 20) {
+    XPerl::Fork::wait_for_children($pool, once => 1, child_timeout => 0.2,
+                                   kill_after => 0.3);
+    select undef, undef, undef, 0.05;
+}
+print $polled->state, " ", $polled->signal, "\n";
+EOT
+0 delivered, 1 left, timed out
+0 past the deadline
+signalled 15
+signalled 9 in time
+signalled 9
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'waiting without pidfds');
+use XPerl::Fork;
+use Time::HiRes qw(time);
+my $handled = 0;
+$SIG{CHLD} = sub { $handled++ };
+my $pool = [];
+XPerl::Fork::fork_sub($pool, sub { select undef, undef, undef, 0.2; 0 });
+my $start = time;
+my $woke = XPerl::Fork::_wait_any($pool, 10, 0);
+my $took = time - $start;
+print $woke ? "woke" : "timed out", ", ", ($took < 0.9 ? "early\n" : "took $took\n");
+select undef, undef, undef, 0.01 for 1 .. 10;
+print $handled ? "handler ran\n" : "handler did not run\n";
+print ref $SIG{CHLD}, "\n";
+XPerl::Fork::wait_for_children($pool);
+print XPerl::Fork::_wait_any($pool, 10, 0) ? "woke\n" : "nothing to wait for\n";
+EOT
+woke, early
+handler ran
+CODE
+nothing to wait for
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'argument errors');
+use XPerl::Fork;
+sub check { my ($code) = @_; eval { $code->(); 1 } and return print "lived\n";
+    my $e = "$@"; $e =~ s/ at .*//s; print "$e\n" }
+check(sub { XPerl::Fork::fork_sub([], sub {}, bogus => 1) });
+check(sub { XPerl::Fork::fork_sub([], sub {}, 'args') });
+check(sub { XPerl::Fork::fork_sub([], 'not code') });
+check(sub { XPerl::Fork::fork_sub({}, sub {}) });
+check(sub { XPerl::Fork::fork_sub([], sub {}, callback => 1) });
+check(sub { XPerl::Fork::fork_sub([], sub {}, jitter => -1) });
+check(sub { XPerl::Fork::wait_for_children(undef) });
+check(sub { XPerl::Fork::wait_for_children([], timeout => 'soon') });
+check(sub { XPerl::Fork::wait_for_children([], 1) });
+check(sub { XPerl::Fork::wait_for_children([1]) });
+eval { XPerl::Fork::fork_sub([], sub {}, bogus => 1) };
+print "$@" =~ / at \S+ line 14\./ ? "caller's line\n" : "wrong line: $@";
+EOT
+Unknown option 'bogus' passed to XPerl::Fork::fork_sub
+Odd number of option arguments passed to XPerl::Fork::fork_sub
+XPerl::Fork::fork_sub expects a code reference
+XPerl::Fork::fork_sub expects an array reference or undef for the pool
+Invalid value for option 'callback' passed to XPerl::Fork::fork_sub
+Invalid value for option 'jitter' passed to XPerl::Fork::fork_sub
+XPerl::Fork::wait_for_children expects an array reference or undef for the pool
+Invalid value for option 'timeout' passed to XPerl::Fork::wait_for_children
+Odd number of option arguments passed to XPerl::Fork::wait_for_children
+XPerl::Fork::reap expects an XPerl::Fork::Process object
+caller's line
+EXPECT
+
+done_testing();

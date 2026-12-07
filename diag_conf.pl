@@ -28486,6 +28486,174 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Call::Binding::Type"
         },
+        "ERROR_FORK_OPTIONS_ODD" => {
+          "number" => 2920,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_OPTIONS_ODD",
+          "macro" => "PERL_THROW_ERROR_FORK_OPTIONS_ODD",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:size_count_range",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تم تمرير عدد فردي من وسائط الخيارات إلى %{function}",
+              "cy" => "Pasiwyd odrif o ddadleuon dewis i %{function}",
+              "de" => "Ungerade Anzahl von Optionsargumenten an %{function} übergeben",
+              "en" => "Odd number of option arguments passed to %{function}",
+              "es" => "Número impar de argumentos de opción pasados a %{function}",
+              "fa" => "تعداد فردی آرگومان گزینه به %{function} داده شد",
+              "fi" => "%{function} sai parittoman määrän valitsinargumentteja",
+              "fr" => "Nombre impair d'arguments d'option passés à %{function}",
+              "he" => "הועבר מספר אי־זוגי של ארגומנטי אפשרויות ל־%{function}",
+              "hu" => "Páratlan számú opcióargumentum lett átadva a(z) %{function} függvénynek",
+              "is" => "Oddatala valkostaviðfanga send til %{function}",
+              "it" => "Numero dispari di argomenti di opzione passati a %{function}",
+              "nl" => "Oneven aantal optieargumenten doorgegeven aan %{function}",
+              "pl" => "Nieparzysta liczba argumentów opcji przekazana do %{function}",
+              "pt" => "Número ímpar de argumentos de opção passados para %{function}",
+              "ru" => "В %{function} передано нечётное число аргументов параметров",
+              "sr" => "Непаран број аргумената опција прослеђен функцији %{function}",
+              "tlh" => "%{function}-Daq DuH ghoch mI' law'be' nobta'",
+              "tr" => "%{function} işlevine tek sayıda seçenek argümanı geçirildi",
+              "uk" => "До %{function} передано непарну кількість аргументів параметрів",
+              "zh" => "传给 %{function} 的选项参数个数为奇数"
+            },
+            "args" => [
+              {
+                "name" => "function",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Arity"
+        },
+        "ERROR_FORK_OPTION_INVALID" => {
+          "number" => 2924,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_OPTION_INVALID",
+          "macro" => "PERL_THROW_ERROR_FORK_OPTION_INVALID",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "قيمة غير صالحة للخيار '%{option}' الممرر إلى %{function}",
+              "cy" => "Gwerth annilys i'r dewis '%{option}' a basiwyd i %{function}",
+              "de" => "Ungültiger Wert für die Option '%{option}' an %{function}",
+              "en" => "Invalid value for option '%{option}' passed to %{function}",
+              "es" => "Valor no válido para la opción '%{option}' pasada a %{function}",
+              "fa" => "مقدار نامعتبر برای گزینهٔ «%{option}» که به %{function} داده شد",
+              "fi" => "%{function} sai virheellisen arvon valitsimelle '%{option}'",
+              "fr" => "Valeur invalide pour l'option '%{option}' passée à %{function}",
+              "he" => "ערך לא תקין לאפשרות '%{option}' שהועברה ל־%{function}",
+              "hu" => "Érvénytelen érték a(z) %{function} függvénynek átadott „%{option}” opcióhoz",
+              "is" => "Ógilt gildi fyrir valkostinn '%{option}' sem var sendur til %{function}",
+              "it" => "Valore non valido per l'opzione '%{option}' passata a %{function}",
+              "nl" => "Ongeldige waarde voor optie '%{option}' doorgegeven aan %{function}",
+              "pl" => "Nieprawidłowa wartość opcji „%{option}” przekazanej do %{function}",
+              "pt" => "Valor inválido para a opção '%{option}' passada para %{function}",
+              "ru" => "Недопустимое значение параметра '%{option}', переданного в %{function}",
+              "sr" => "Неважећа вредност опције „%{option}“ прослеђене функцији %{function}",
+              "tlh" => "%{function}-Daq DuH '%{option}' lo'laHbe'bogh nobta'",
+              "tr" => "%{function} işlevine geçirilen '%{option}' seçeneği için geçersiz değer",
+              "uk" => "Неприпустиме значення параметра '%{option}', переданого до %{function}",
+              "zh" => "传给 %{function} 的选项“%{option}”的值无效"
+            },
+            "args" => [
+              {
+                "name" => "option",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "function",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding"
+        },
+        "ERROR_FORK_OPTION_UNKNOWN" => {
+          "number" => 2921,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_OPTION_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_FORK_OPTION_UNKNOWN",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تم تمرير خيار غير معروف '%{option}' إلى %{function}",
+              "cy" => "Pasiwyd dewis anhysbys '%{option}' i %{function}",
+              "de" => "Unbekannte Option '%{option}' an %{function} übergeben",
+              "en" => "Unknown option '%{option}' passed to %{function}",
+              "es" => "Opción desconocida '%{option}' pasada a %{function}",
+              "fa" => "گزینهٔ ناشناختهٔ «%{option}» به %{function} داده شد",
+              "fi" => "%{function} sai tuntemattoman valitsimen '%{option}'",
+              "fr" => "Option inconnue '%{option}' passée à %{function}",
+              "he" => "אפשרות לא מוכרת '%{option}' הועברה ל־%{function}",
+              "hu" => "Ismeretlen opció („%{option}”) lett átadva a(z) %{function} függvénynek",
+              "is" => "Óþekktur valkostur '%{option}' sendur til %{function}",
+              "it" => "Opzione sconosciuta '%{option}' passata a %{function}",
+              "nl" => "Onbekende optie '%{option}' doorgegeven aan %{function}",
+              "pl" => "Nieznana opcja „%{option}” przekazana do %{function}",
+              "pt" => "Opção desconhecida '%{option}' passada para %{function}",
+              "ru" => "В %{function} передан неизвестный параметр '%{option}'",
+              "sr" => "Непозната опција „%{option}“ прослеђена функцији %{function}",
+              "tlh" => "%{function}-Daq Sovbe'lu'bogh DuH '%{option}' nobta'",
+              "tr" => "%{function} işlevine bilinmeyen '%{option}' seçeneği geçirildi",
+              "uk" => "До %{function} передано невідомий параметр '%{option}'",
+              "zh" => "传给 %{function} 的选项“%{option}”未知"
+            },
+            "args" => [
+              {
+                "name" => "option",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "function",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding"
+        },
         "ERROR_FORK_PARENT_HOOK_FAILED" => {
           "number" => 2907,
           "severity" => "FATAL_ERROR",
@@ -28549,91 +28717,47 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
-        "ERROR_FORK_REAP_ARGUMENTS_ODD" => {
-          "number" => 2920,
+        "ERROR_FORK_POOL_NOT_ARRAY" => {
+          "number" => 2925,
           "severity" => "FATAL_ERROR",
           "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_FORK_REAP_ARGUMENTS_ODD",
-          "macro" => "PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD",
+          "code" => "ERROR_FORK_POOL_NOT_ARRAY",
+          "macro" => "PERL_THROW_ERROR_FORK_POOL_NOT_ARRAY",
           "source_files" => [
             "xperl_fork.c"
           ],
           "tags" => [
-            "condition:size_count_range",
-            "subject:call_callback_contracts"
+            "condition:type_mismatch",
+            "subject:call_callback_contracts",
+            "subject:reference_type"
           ],
           "message" => {
             "templates" => {
-              "ar" => "تم تمرير عدد فردي من وسائط الخيارات إلى XPerl::Fork::reap",
-              "cy" => "Pasiwyd odrif o ddadleuon dewis i XPerl::Fork::reap",
-              "de" => "Ungerade Anzahl von Optionsargumenten an XPerl::Fork::reap übergeben",
-              "en" => "Odd number of option arguments passed to XPerl::Fork::reap",
-              "es" => "Número impar de argumentos de opción pasados a XPerl::Fork::reap",
-              "fa" => "تعداد فردی آرگومان گزینه به XPerl::Fork::reap داده شد",
-              "fi" => "XPerl::Fork::reap sai parittoman määrän valitsinargumentteja",
-              "fr" => "Nombre impair d'arguments d'option passés à XPerl::Fork::reap",
-              "he" => "הועבר מספר אי־זוגי של ארגומנטי אפשרויות ל־XPerl::Fork::reap",
-              "hu" => "Páratlan számú opcióargumentum lett átadva az XPerl::Fork::reap függvénynek",
-              "is" => "Oddatala valkostaviðfanga send til XPerl::Fork::reap",
-              "it" => "Numero dispari di argomenti di opzione passati a XPerl::Fork::reap",
-              "nl" => "Oneven aantal optieargumenten doorgegeven aan XPerl::Fork::reap",
-              "pl" => "Nieparzysta liczba argumentów opcji przekazana do XPerl::Fork::reap",
-              "pt" => "Número ímpar de argumentos de opção passados para XPerl::Fork::reap",
-              "ru" => "В XPerl::Fork::reap передано нечётное число аргументов параметров",
-              "sr" => "Непаран број аргумената опција прослеђен функцији XPerl::Fork::reap",
-              "tlh" => "XPerl::Fork::reap-Daq DuH ghoch mI' law'be' nobta'",
-              "tr" => "XPerl::Fork::reap'e tek sayıda seçenek argümanı geçirildi",
-              "uk" => "До XPerl::Fork::reap передано непарну кількість аргументів параметрів",
-              "zh" => "传给 XPerl::Fork::reap 的选项参数个数为奇数"
-            },
-            "args" => []
-          },
-          "counts_as_error" => 1,
-          "emit" => {
-            "api" => "CROAK_CONTEXT"
-          },
-          "class" => "XPerl::Diagnostic::Error::Call::Binding::Arity"
-        },
-        "ERROR_FORK_REAP_OPTION_UNKNOWN" => {
-          "number" => 2921,
-          "severity" => "FATAL_ERROR",
-          "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_FORK_REAP_OPTION_UNKNOWN",
-          "macro" => "PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN",
-          "source_files" => [
-            "xperl_fork.c"
-          ],
-          "tags" => [
-            "condition:invalid_syntax_value_state",
-            "subject:call_callback_contracts"
-          ],
-          "message" => {
-            "templates" => {
-              "ar" => "تم تمرير خيار غير معروف '%{option}' إلى XPerl::Fork::reap",
-              "cy" => "Pasiwyd dewis anhysbys '%{option}' i XPerl::Fork::reap",
-              "de" => "Unbekannte Option '%{option}' an XPerl::Fork::reap übergeben",
-              "en" => "Unknown option '%{option}' passed to XPerl::Fork::reap",
-              "es" => "Opción desconocida '%{option}' pasada a XPerl::Fork::reap",
-              "fa" => "گزینهٔ ناشناختهٔ «%{option}» به XPerl::Fork::reap داده شد",
-              "fi" => "XPerl::Fork::reap sai tuntemattoman valitsimen '%{option}'",
-              "fr" => "Option inconnue '%{option}' passée à XPerl::Fork::reap",
-              "he" => "אפשרות לא מוכרת '%{option}' הועברה ל־XPerl::Fork::reap",
-              "hu" => "Ismeretlen opció („%{option}”) lett átadva az XPerl::Fork::reap függvénynek",
-              "is" => "Óþekktur valkostur '%{option}' sendur til XPerl::Fork::reap",
-              "it" => "Opzione sconosciuta '%{option}' passata a XPerl::Fork::reap",
-              "nl" => "Onbekende optie '%{option}' doorgegeven aan XPerl::Fork::reap",
-              "pl" => "Nieznana opcja „%{option}” przekazana do XPerl::Fork::reap",
-              "pt" => "Opção desconhecida '%{option}' passada para XPerl::Fork::reap",
-              "ru" => "В XPerl::Fork::reap передан неизвестный параметр '%{option}'",
-              "sr" => "Непозната опција „%{option}“ прослеђена функцији XPerl::Fork::reap",
-              "tlh" => "XPerl::Fork::reap-Daq Sovbe'lu'bogh DuH '%{option}' nobta'",
-              "tr" => "XPerl::Fork::reap'e bilinmeyen '%{option}' seçeneği geçirildi",
-              "uk" => "До XPerl::Fork::reap передано невідомий параметр '%{option}'",
-              "zh" => "传给 XPerl::Fork::reap 的选项“%{option}”未知"
+              "ar" => "تتوقع %{function} مرجع مصفوفة أو undef للمجمّع",
+              "cy" => "Mae %{function} yn disgwyl cyfeirnod arae neu undef ar gyfer y gronfa",
+              "de" => "%{function} erwartet eine Array-Referenz oder undef als Pool",
+              "en" => "%{function} expects an array reference or undef for the pool",
+              "es" => "%{function} espera una referencia a array o undef como grupo",
+              "fa" => "%{function} برای مخزن یک ارجاع آرایه یا undef انتظار دارد",
+              "fi" => "%{function} odottaa joukoksi taulukkoviittausta tai undef-arvoa",
+              "fr" => "%{function} attend une référence de tableau ou undef pour le groupe",
+              "he" => "%{function} מצפה להפניה למערך או ל־undef עבור המאגר",
+              "hu" => "A(z) %{function} tömbhivatkozást vagy undef értéket vár a készlethez",
+              "is" => "%{function} væntir fylkistilvísunar eða undef fyrir safnið",
+              "it" => "%{function} si aspetta un riferimento ad array o undef per il pool",
+              "nl" => "%{function} verwacht een arrayreferentie of undef voor de pool",
+              "pl" => "%{function} oczekuje referencji do tablicy lub undef jako puli",
+              "pt" => "%{function} espera uma referência de array ou undef para o conjunto",
+              "ru" => "%{function} ожидает ссылку на массив или undef для пула",
+              "sr" => "%{function} очекује референцу на низ или undef за скуп",
+              "tlh" => "ghom'a' DIlo' Doch pIH %{function}: tlhegh lurgh pagh undef",
+              "tr" => "%{function} havuz için bir dizi başvurusu ya da undef bekliyor",
+              "uk" => "%{function} очікує посилання на масив або undef для пулу",
+              "zh" => "%{function} 的进程池需要数组引用或 undef"
             },
             "args" => [
               {
-                "name" => "option",
+                "name" => "function",
                 "type" => "text",
                 "format_str" => "SVf",
                 "pass" => "SVfARG"
@@ -28644,7 +28768,7 @@ $CONF = {
           "emit" => {
             "api" => "CROAK_CONTEXT"
           },
-          "class" => "XPerl::Diagnostic::Error::Call::Binding"
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Type"
         },
         "ERROR_FORK_STATUS_LOST" => {
           "number" => 2918,
@@ -28700,6 +28824,64 @@ $CONF = {
           "counts_as_error" => 1,
           "emit" => {
             "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
+        "ERROR_FORK_SUB_BODY_FAILED" => {
+          "number" => 2926,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_SUB_BODY_FAILED",
+          "macro" => "PERL_APPEND_ERROR_FORK_SUB_BODY_FAILED",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "فشل جسم fork_sub %{body} في العملية الابنة",
+              "cy" => "Methodd corff fork_sub %{body} yn y broses blentyn",
+              "de" => "Der fork_sub-Rumpf %{body} ist im Kindprozess fehlgeschlagen",
+              "en" => "fork_sub body %{body} failed in the child process",
+              "es" => "El cuerpo de fork_sub %{body} falló en el proceso hijo",
+              "fa" => "بدنهٔ fork_sub %{body} در فرایند فرزند شکست خورد",
+              "fi" => "fork_sub-runko %{body} epäonnistui lapsiprosessissa",
+              "fr" => "Le corps de fork_sub %{body} a échoué dans le processus enfant",
+              "he" => "גוף ה־fork_sub %{body} נכשל בתהליך הבן",
+              "hu" => "A(z) %{body} fork_sub-törzs sikertelen a gyermekfolyamatban",
+              "is" => "fork_sub-meginmálið %{body} mistókst í barnaferlinu",
+              "it" => "Il corpo di fork_sub %{body} non è riuscito nel processo figlio",
+              "nl" => "fork_sub-body %{body} is mislukt in het kindproces",
+              "pl" => "Treść fork_sub %{body} nie powiodła się w procesie potomnym",
+              "pt" => "O corpo de fork_sub %{body} falhou no processo filho",
+              "ru" => "Тело fork_sub %{body} завершилось ошибкой в дочернем процессе",
+              "sr" => "Тело fork_sub %{body} није успело у процесу детету",
+              "tlh" => "puq ghotDaq fork_sub porgh %{body} Qapbe'",
+              "tr" => "fork_sub gövdesi %{body} çocuk süreçte başarısız oldu",
+              "uk" => "Тіло fork_sub %{body} завершилося помилкою в дочірньому процесі",
+              "zh" => "fork_sub 主体 %{body} 在子进程中失败"
+            },
+            "args" => [
+              {
+                "name" => "body",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },

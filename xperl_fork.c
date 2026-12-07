@@ -41,6 +41,9 @@ enum {
     FORK_HOOK_KINDS
 };
 
+/* Not a hook: a fork_sub body, for S_fork_wrap_failure(). */
+#define FORK_SUB_BODY  FORK_HOOK_KINDS
+
 static const struct {
     const char *name;
     STRLEN len;
@@ -374,6 +377,9 @@ S_fork_wrap_failure(pTHX_ SV **slot, SV *failure, int kind, CV *cv, IV pid)
     case FORK_HOOK_EXIT:
         PERL_APPEND_ERROR_FORK_EXIT_HOOK_FAILED(slot, hook, pid);
         break;
+    case FORK_SUB_BODY:
+        PERL_APPEND_ERROR_FORK_SUB_BODY_FAILED(slot, hook);
+        break;
     case FORK_HOOK_CHILD:
     default:
         PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED(slot, hook);
@@ -607,10 +613,11 @@ XS(XS_XPerl_Fork_render_failure)
  * thrown object as the parent's warning does; the hook-failure
  * diagnostic alone does not. The render can run Perl code, a string
  * overload, so it runs contained, under an exit trap that writes fallback
- * and ends the child with the hook-failure status. Returns the text as a
- * mortal, or NULL if the failure needs no rendering or rendering died. */
+ * and ends the child with code. Returns the text as a mortal, or NULL if
+ * the failure needs no rendering or rendering died. Also used for a
+ * fork_sub body's failure. */
 static SV *
-S_fork_render_child_failure(pTHX_ SV *failure, SV *fallback)
+S_fork_render_child_failure(pTHX_ SV *failure, SV *fallback, int code)
 {
     CV *renderer;
     perl_exit_trap trap;
@@ -624,7 +631,7 @@ S_fork_render_child_failure(pTHX_ SV *failure, SV *fallback)
         newXS_flags(NULL, XS_XPerl_Fork_render_failure, __FILE__, NULL, 0))));
 
     ENTER;
-    trap.code = PERL_FORK_EXIT_CHILD_HOOK_FAILED;
+    trap.code = code;
     trap.pending = SvPV_const(fallback, trap.pending_len);
     trap.flush_all = FALSE;
     SAVEVPTR(PL_exit_trap);
@@ -786,7 +793,8 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
             S_fork_wrap_failure(aTHX_ &fallback, NULL, FORK_HOOK_CHILD,
                                 cv, 0);
             fallback = sv_2mortal(newSVpvf("%" SVf, SVfARG(fallback)));
-            text = S_fork_render_child_failure(aTHX_ failure, fallback);
+            text = S_fork_render_child_failure(aTHX_ failure, fallback,
+                                    PERL_FORK_EXIT_CHILD_HOOK_FAILED);
             S_fork_wrap_failure(aTHX_ &exception, text ? text : failure,
                                 FORK_HOOK_CHILD, cv, 0);
             die_and_exit_fallback(exception,
@@ -838,6 +846,10 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
  * interpreter is inert: nothing waits for it, completes it or runs hooks
  * for it.
  */
+
+#if defined(I_POLL) && !defined(WIN32)
+#  include <poll.h>
+#endif
 
 #if defined(__linux__) && defined(HAS_SYSCALL) && defined(I_SYS_SYSCALL)
 #  include <sys/syscall.h>
@@ -911,6 +923,8 @@ struct perl_fork_child {
     SV *args;                       /* the caller's data, from fork_sub */
     AV *on_exit;                    /* callbacks still to run once the
                                      * child has ended */
+    SV *callback;                   /* fork_sub's callback, until a
+                                     * wait_for_children() takes it */
 #ifdef MULTIPLICITY
     PerlInterpreter *owner;
 #endif
@@ -990,6 +1004,7 @@ S_fork_child_mg_free(pTHX_ SV *sv, MAGIC *mg)
     SvREFCNT_dec(rec->exit_failures);
     SvREFCNT_dec(rec->args);
     SvREFCNT_dec(rec->on_exit);
+    SvREFCNT_dec(rec->callback);
     Safefree(rec);
     return 0;
 }
@@ -1020,6 +1035,7 @@ S_fork_child_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
     rec->args = sv_dup_inc(old->args, param);
     /* The callbacks belong to the interpreter that will run them. */
     rec->on_exit = NULL;
+    rec->callback = NULL;
     mg->mg_ptr = (char *)rec;
     return 0;
 }
@@ -2147,7 +2163,8 @@ XS(XS_XPerl_Fork_reap)
         first = 1;
     }
     if ((items - first) % 2)
-        PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD();
+        PERL_THROW_ERROR_FORK_OPTIONS_ODD(
+            newSVpvs_flags("XPerl::Fork::reap", SVs_TEMP));
     for (i = first; i < items; i += 2) {
         STRLEN len;
         const char * const name = SvPV_const(ST(i), len);
@@ -2155,7 +2172,8 @@ XS(XS_XPerl_Fork_reap)
         if (len == 7 && memEQ(name, "deliver", 7))
             deliver = SvTRUE(ST(i + 1));
         else
-            PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN(ST(i));
+            PERL_THROW_ERROR_FORK_OPTION_UNKNOWN(
+                ST(i), newSVpvs_flags("XPerl::Fork::reap", SVs_TEMP));
     }
     if (deliver < 0)
         deliver = gimme == G_LIST;
@@ -2596,6 +2614,392 @@ XS(XS_XPerl_Fork_Process_on_exit)
     XSRETURN_YES;
 }
 
+/* Point PL_curcop at the statement that called the Perl sub this XSUB
+ * runs for, so that an argument error names the caller's line rather
+ * than a line of XPerl/Fork.pm. */
+static void
+S_fork_blame_caller(pTHX)
+{
+    const PERL_CONTEXT * const cx = caller_cx(0, NULL);
+
+    if (cx)
+        PL_curcop = cx->blk_oldcop;
+}
+
+/* XPerl::Fork::_wait_options($function, $spec, $pool, @options) and
+ * _fork_sub_options($function, $spec, $pool, $body, @options): check the
+ * arguments of wait_for_children() and fork_sub() for the Perl code in
+ * XPerl/Fork.pm, and return the options as a hash reference. $spec maps
+ * each option's name to its kind: "code" for a code reference, "seconds"
+ * for a number that is not negative, or "any". An error is reported at
+ * the line that called the Perl sub. */
+XS(XS_XPerl_Fork__options);
+XS(XS_XPerl_Fork__options)
+{
+    dXSARGS;
+    dXSI32;
+    SV *function;
+    HV *spec;
+    HV *options;
+    SV *pool;
+    I32 first = ix ? 4 : 3;
+    I32 i;
+
+    if (items < first || !SvROK(ST(1)) || SvTYPE(SvRV(ST(1))) != SVt_PVHV)
+        croak_xs_usage(cv, "function, spec, pool, ...");
+    function = ST(0);
+    spec = MUTABLE_HV(SvRV(ST(1)));
+    pool = ST(2);
+    options = newHV();
+    sv_2mortal(MUTABLE_SV(options));
+
+    SvGETMAGIC(pool);
+    if (!SvROK(pool) || SvTYPE(SvRV(pool)) != SVt_PVAV || SvOBJECT(SvRV(pool))) {
+        S_fork_blame_caller(aTHX);
+        PERL_THROW_ERROR_FORK_POOL_NOT_ARRAY(function);
+    }
+    if (ix) {
+        SV * const body = ST(3);
+
+        SvGETMAGIC(body);
+        if (!SvROK(body) || SvTYPE(SvRV(body)) != SVt_PVCV) {
+            S_fork_blame_caller(aTHX);
+            PERL_THROW_ERROR_FORK_CALLBACK_NOT_CODE(function);
+        }
+    }
+    if ((items - first) % 2) {
+        S_fork_blame_caller(aTHX);
+        PERL_THROW_ERROR_FORK_OPTIONS_ODD(function);
+    }
+
+    for (i = first; i < items; i += 2) {
+        SV * const name = ST(i);
+        SV * const value = ST(i + 1);
+        HE * const kind_he = hv_fetch_ent(spec, name, FALSE, 0);
+        const char *kind;
+        bool valid = TRUE;
+
+        if (!kind_he) {
+            S_fork_blame_caller(aTHX);
+            PERL_THROW_ERROR_FORK_OPTION_UNKNOWN(name, function);
+        }
+        kind = SvPV_nolen_const(HeVAL(kind_he));
+        SvGETMAGIC(value);
+        if (strEQ(kind, "code"))
+            valid = SvROK(value) && SvTYPE(SvRV(value)) == SVt_PVCV;
+        else if (strEQ(kind, "seconds"))
+            valid = SvOK(value) && !SvROK(value) && looks_like_number(value)
+                 && SvNV_nomg(value) >= 0;
+        if (!valid) {
+            S_fork_blame_caller(aTHX);
+            PERL_THROW_ERROR_FORK_OPTION_INVALID(name, function);
+        }
+        (void)hv_store_ent(options, name, newSVsv_nomg(value), 0);
+    }
+
+    ST(0) = sv_2mortal(newRV_inc(MUTABLE_SV(options)));
+    XSRETURN(1);
+}
+
+/* XPerl::Fork::_run_body($body, $args): run a fork_sub body in the child
+ * and end the child. The body is contained like a child hook: it cannot
+ * leave with loop control or goto, and an exit inside it ends the child
+ * at once with the status it asked for. A body that returns ends the
+ * child with 0, and one that dies has its failure reported, wrapped in
+ * ERROR_FORK_SUB_BODY_FAILED, and ends it with PERL_FORK_EXIT_SUB_FAILED.
+ * None of them runs END blocks or destructors, which belong to the
+ * parent. Never returns. */
+XS(XS_XPerl_Fork__run_body);
+XS(XS_XPerl_Fork__run_body)
+{
+    dXSARGS;
+    CV *body;
+    SV *arg;
+    SV *failure;
+
+    if (items != 2 || !SvROK(ST(0)) || SvTYPE(SvRV(ST(0))) != SVt_PVCV)
+        croak_xs_usage(cv, "body, args");
+    body = MUTABLE_CV(SvRV(ST(0)));
+    arg = ST(1);
+
+    failure = S_fork_call_args(aTHX_ body, &arg, 1,
+        PERL_CALL_CONTAINED_EXIT_NOW
+        | PERL_CALL_CONTAINED_KIND(PERL_CONTAINED_FORK_SUB_BODY));
+    if (!failure)
+        exit_now(0);
+
+    {
+        SV *exception = NULL;
+        SV *fallback = NULL;
+        SV *text;
+
+        /* The report names the line that called fork_sub, not a line of
+         * XPerl/Fork.pm. The child ends here, so nothing needs it back. */
+        S_fork_blame_caller(aTHX);
+        /* What is reported if rendering the failure dies or exits. */
+        S_fork_wrap_failure(aTHX_ &fallback, NULL, FORK_SUB_BODY, body, 0);
+        fallback = sv_2mortal(newSVpvf("%" SVf, SVfARG(fallback)));
+        text = S_fork_render_child_failure(aTHX_ failure, fallback,
+                                           PERL_FORK_EXIT_SUB_FAILED);
+        S_fork_wrap_failure(aTHX_ &exception, text ? text : failure,
+                            FORK_SUB_BODY, body, 0);
+        die_and_exit_fallback(exception, PERL_FORK_EXIT_SUB_FAILED,
+                              PERL_DIE_AND_EXIT_SEEN, fallback);
+    }
+    NOT_REACHED; /* NOTREACHED */
+}
+
+/* $child->_attach($args, $callback): keep fork_sub's data and callback on
+ * the record. */
+XS(XS_XPerl_Fork_Process__attach);
+XS(XS_XPerl_Fork_Process__attach)
+{
+    dXSARGS;
+    struct perl_fork_child *rec;
+
+    if (items != 3)
+        croak_xs_usage(cv, "process, args, callback");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+    SvREFCNT_dec(rec->args);
+    rec->args = SvOK(ST(1)) ? newSVsv(ST(1)) : NULL;
+    SvREFCNT_dec(rec->callback);
+    rec->callback = SvOK(ST(2)) ? newSVsv(ST(2)) : NULL;
+    XSRETURN_EMPTY;
+}
+
+/* $child->_take_callback: remove fork_sub's callback from the record and
+ * return it, so that it runs once, or undef. */
+XS(XS_XPerl_Fork_Process__take_callback);
+XS(XS_XPerl_Fork_Process__take_callback)
+{
+    dXSARGS;
+    struct perl_fork_child *rec;
+
+    if (items != 1)
+        croak_xs_usage(cv, "process");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+    if (!rec->callback)
+        XSRETURN_UNDEF;
+    ST(0) = sv_2mortal(rec->callback);
+    rec->callback = NULL;
+    XSRETURN(1);
+}
+
+/* Sleep for up to ms milliseconds, or less if a signal arrives. */
+static void
+S_fork_nap(int ms)
+{
+#ifdef WIN32
+    Sleep((DWORD)ms);
+#else
+    struct timeval tv;
+
+    tv.tv_sec = ms / 1000;
+    tv.tv_usec = (ms % 1000) * 1000;
+    (void)select(0, NULL, NULL, NULL, &tv);
+#endif
+}
+
+/* The longest a wait sleeps without a pidfd before it looks again, in
+ * milliseconds, in case a SIGCHLD went elsewhere. */
+#define FORK_WAIT_SLICE_MS  1000
+
+#if defined(SIGCHLD) && defined(HAS_SIGACTION) && defined(I_POLL) \
+ && !defined(WIN32)
+#  define PERL_FORK_SELF_PIPE
+
+
+/* While a wait without pidfds sleeps, SIGCHLD writes a byte to this pipe,
+ * then calls whatever handler was installed before, which is put back when
+ * the wait ends. The handler is process-wide, so one wait at a time uses
+ * it; another thread's wait meanwhile sleeps in bounded slices. */
+static int S_fork_chld_pipe[2] = { -1, -1 };
+static struct sigaction S_fork_chld_old;
+static bool S_fork_chld_busy;
+
+static void
+S_fork_chld_handler(int sig
+#  ifdef SA_SIGINFO
+                    , siginfo_t *info, void *uap
+#  endif
+                    )
+{
+    const int saved = errno;
+    const char byte = 0;
+
+    if (S_fork_chld_pipe[1] >= 0)
+        (void)!write(S_fork_chld_pipe[1], &byte, 1);
+#  ifdef SA_SIGINFO
+    if (S_fork_chld_old.sa_flags & SA_SIGINFO) {
+        if (S_fork_chld_old.sa_sigaction)
+            S_fork_chld_old.sa_sigaction(sig, info, uap);
+    }
+    else
+#  endif
+    if (S_fork_chld_old.sa_handler != SIG_DFL
+        && S_fork_chld_old.sa_handler != SIG_IGN)
+        S_fork_chld_old.sa_handler(sig);
+    errno = saved;
+}
+
+/* Wait up to ms milliseconds, or forever if ms is negative, for SIGCHLD
+ * while any of the n records in recs is running. Returns -1 if the pipe
+ * could not be used, else whether anything happened. */
+static int
+S_fork_wait_self_pipe(pTHX_ struct perl_fork_child **recs, Size_t n, int ms)
+{
+    struct sigaction act;
+    struct pollfd pfd;
+    bool claimed = FALSE;
+    int result = -1;
+    Size_t i;
+
+    OP_REFCNT_LOCK;
+    if (!S_fork_chld_busy)
+        S_fork_chld_busy = claimed = TRUE;
+    OP_REFCNT_UNLOCK;
+    if (!claimed)
+        return -1;
+
+    if (sigaction(SIGCHLD, NULL, &S_fork_chld_old) != 0
+        || S_fork_chld_old.sa_handler == SIG_IGN
+        || PerlProc_pipe_cloexec(S_fork_chld_pipe) != 0)
+    {
+        /* With SIGCHLD ignored the kernel discards every status, and
+         * installing a handler would stop it doing so. */
+        goto release;
+    }
+    (void)fcntl(S_fork_chld_pipe[0], F_SETFL, O_NONBLOCK);
+    (void)fcntl(S_fork_chld_pipe[1], F_SETFL, O_NONBLOCK);
+
+    Zero(&act, 1, struct sigaction);
+    act.sa_mask = S_fork_chld_old.sa_mask;
+#  ifdef SA_SIGINFO
+    act.sa_sigaction = S_fork_chld_handler;
+    act.sa_flags = SA_SIGINFO;
+#  else
+    act.sa_handler = S_fork_chld_handler;
+#  endif
+    act.sa_flags |= S_fork_chld_old.sa_flags & (SA_RESTART | SA_NOCLDSTOP);
+    if (sigaction(SIGCHLD, &act, NULL) != 0)
+        goto close;
+
+    /* A child that ended before the handler was in place sent its signal
+     * already. */
+    result = 0;
+    for (i = 0; i < n; i++)
+        if (S_fork_child_probe(aTHX_ recs[i]) != FORK_PROBE_RUNNING) {
+            result = 1;
+            break;
+        }
+    if (!result) {
+        pfd.fd = S_fork_chld_pipe[0];
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        if (ms < 0 || ms > FORK_WAIT_SLICE_MS)
+            ms = FORK_WAIT_SLICE_MS;
+        result = poll(&pfd, 1, ms) != 0;
+    }
+
+    (void)sigaction(SIGCHLD, &S_fork_chld_old, NULL);
+  close:
+    PerlLIO_close(S_fork_chld_pipe[0]);
+    PerlLIO_close(S_fork_chld_pipe[1]);
+    S_fork_chld_pipe[0] = S_fork_chld_pipe[1] = -1;
+  release:
+    OP_REFCNT_LOCK;
+    S_fork_chld_busy = FALSE;
+    OP_REFCNT_UNLOCK;
+    return result;
+}
+#endif
+
+/* XPerl::Fork::_wait_any($pool, $timeout, $pidfds = 1): sleep until a
+ * running member of the pool may have ended, a signal arrives, or $timeout
+ * seconds pass; undef waits without a limit. On Linux, when every running
+ * member holds a pidfd, it polls them, which needs no signal handler.
+ * Elsewhere it watches SIGCHLD through a self-pipe, in bounded slices,
+ * and without either it sleeps in short slices. $pidfds false skips the
+ * pidfds, for tests. Returns true if a member may have ended, false if
+ * none is running or the time ran out. */
+XS(XS_XPerl_Fork__wait_any);
+XS(XS_XPerl_Fork__wait_any)
+{
+    dXSARGS;
+    SV * const function = newSVpvs_flags("XPerl::Fork::wait_for_children",
+                                         SVs_TEMP);
+    AV *pool;
+    struct perl_fork_child **recs;
+    Size_t n = 0;
+    Size_t i;
+    bool pidfds = TRUE;
+    int ms = -1;
+    int result = -1;
+
+    if (items < 2 || items > 3 || !SvROK(ST(0))
+        || SvTYPE(SvRV(ST(0))) != SVt_PVAV)
+        croak_xs_usage(cv, "pool, timeout, pidfds = 1");
+    pool = MUTABLE_AV(SvRV(ST(0)));
+    if (SvOK(ST(1))) {
+        const NV seconds = SvNV(ST(1));
+
+        ms = seconds <= 0 ? 0
+           : seconds >= (NV)(I32_MAX / 1000) ? I32_MAX
+           : (int)(seconds * 1000 + 0.999);
+    }
+    if (items > 2)
+        pidfds = SvTRUE(ST(2));
+
+    Newx(recs, av_count(pool) + 1, struct perl_fork_child *);
+    SAVEFREEPV(recs);
+    for (i = 0; i < av_count(pool); i++) {
+        SV ** const svp = av_fetch(pool, i, FALSE);
+        struct perl_fork_child * const rec =
+            S_fork_child_arg(aTHX_ svp ? *svp : &PL_sv_undef, function);
+
+        if (S_fork_child_ours(aTHX_ rec)
+            && !(rec->flags & FORK_CHILD_COMPLETE)
+            && (rec->flags & FORK_CHILD_IN_TABLE))
+            recs[n++] = rec;
+    }
+    if (!n)
+        XSRETURN_NO;
+
+#ifdef PERL_FORK_PIDFD
+    if (pidfds) {
+        struct pollfd *pfds;
+
+        Newx(pfds, n, struct pollfd);
+        SAVEFREEPV(pfds);
+        for (i = 0; i < n; i++) {
+            if (!S_fork_pidfd_held(aTHX_ recs[i]))
+                break;
+            pfds[i].fd = recs[i]->pidfd;
+            pfds[i].events = POLLIN;
+            pfds[i].revents = 0;
+        }
+        if (i == n) {
+            const int r = poll(pfds, (nfds_t)n, ms);
+
+            result = r > 0;
+        }
+    }
+#else
+    PERL_UNUSED_VAR(pidfds);
+#endif
+#ifdef PERL_FORK_SELF_PIPE
+    if (result < 0)
+        result = S_fork_wait_self_pipe(aTHX_ recs, n, ms);
+#endif
+    if (result < 0) {
+        /* No way to be told: look again soon. */
+        S_fork_nap(ms < 0 || ms > 50 ? 50 : ms);
+        result = 1;
+    }
+    ST(0) = boolSV(result);
+    XSRETURN(1);
+}
+
 /* The overloads of XPerl::Fork::Process: an object reads as its PID, as a
  * number and as a string, so code written for wait and waitpid returning
  * PIDs keeps working. The PID is read from the referent's integer value,
@@ -2783,16 +3187,19 @@ XS(XS_XPerl_Fork_fork_for_exec)
 #endif
 }
 
-/* XPerl::Fork::EXIT_CHILD_HOOK_FAILED(). An XSUB rather than a constant
- * sub, which B::Deparse would emit into every program it deparses. */
+/* XPerl::Fork::EXIT_CHILD_HOOK_FAILED() and EXIT_SUB_FAILED(). XSUBs
+ * rather than constant subs, which B::Deparse would emit into every
+ * program it deparses. */
 XS(XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED);
 XS(XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED)
 {
     dXSARGS;
+    dXSI32;
 
     if (items)
         croak_xs_usage(cv, "");
-    XSRETURN_IV(PERL_FORK_EXIT_CHILD_HOOK_FAILED);
+    XSRETURN_IV(ix ? PERL_FORK_EXIT_SUB_FAILED
+                   : PERL_FORK_EXIT_CHILD_HOOK_FAILED);
 }
 
 /* Register the XPerl::Fork functions. Called from perl_parse(). */
@@ -2844,6 +3251,22 @@ Perl_boot_core_fork(pTHX)
                              XS_XPerl_Fork_Process_wait, file, NULL, 0);
         CvXSUBANY(waiter).any_i32 = 1;
     }
+
+    CvXSUBANY(newXS_flags("XPerl::Fork::EXIT_SUB_FAILED",
+                          XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED, file, "",
+                          0)).any_i32 = 1;
+    newXS_flags("XPerl::Fork::_wait_options", XS_XPerl_Fork__options, file,
+                NULL, 0);
+    CvXSUBANY(newXS_flags("XPerl::Fork::_fork_sub_options",
+                          XS_XPerl_Fork__options, file, NULL, 0)).any_i32 = 1;
+    newXS_flags("XPerl::Fork::_run_body", XS_XPerl_Fork__run_body, file,
+                NULL, 0);
+    newXS_flags("XPerl::Fork::_wait_any", XS_XPerl_Fork__wait_any, file,
+                NULL, 0);
+    newXS_flags("XPerl::Fork::Process::_attach",
+                XS_XPerl_Fork_Process__attach, file, NULL, 0);
+    newXS_flags("XPerl::Fork::Process::_take_callback",
+                XS_XPerl_Fork_Process__take_callback, file, NULL, 0);
 
     /* Overloading, as "use overload '0+' => ..., '""' => ...,
      * fallback => 1" would set it up. */
