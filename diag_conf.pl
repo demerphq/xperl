@@ -23271,6 +23271,7 @@ $CONF = {
           "code" => "ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH",
           "macro" => "PERL_THROW_ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH",
           "source_files" => [
+            "class.c",
             "pp.c"
           ],
           "tags" => [
@@ -38165,7 +38166,8 @@ $CONF = {
           "code" => "ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW",
           "macro" => "PERL_THROW_ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW",
           "source_files" => [
-            "pp.c"
+            "pp.c",
+            "pp_hot.c"
           ],
           "tags" => [
             "condition:size_count_range",
@@ -38200,7 +38202,13 @@ $CONF = {
           },
           "counts_as_error" => 1,
           "emit" => {
-            "api" => "CROAK"
+            "api" => "CROAK",
+            "aliases" => [
+              {
+                "api" => "CROAK_NOCONTEXT",
+                "macro" => "PERL_THROW_ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW_NO_CONTEXT"
+              }
+            ]
           },
           "class" => "XPerl::Diagnostic::Error::Memory::Size"
         },

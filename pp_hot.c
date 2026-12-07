@@ -647,7 +647,7 @@ S_add_size_n(STRLEN grow, STRLEN size, UV n)
 
   bad:
     /* diag_listed_as: Out of memory during %s extend */
-    Perl_croak_nocontext("Out of memory during string extend");
+    PERL_THROW_ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW_NO_CONTEXT();
     NOT_REACHED; /* NOTREACHED */
 #else
     return grow + size * n;
