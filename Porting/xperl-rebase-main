@@ -1,0 +1,2509 @@
+#!/usr/bin/perl
+#
+# Rebase a copy of xperl/main onto Perl5 blead, migrate copies of the
+# XPerl branches onto it, and adopt each copy only when told to.
+#
+# The POD at the end is the user documentation and the --help text.
+
+use v5.20;
+use strict;
+use warnings;
+
+use Cwd qw(abs_path getcwd);
+use File::Basename qw(dirname);
+use File::Path qw(make_path remove_tree);
+use File::Spec;
+use File::Temp qw(tempfile);
+use Getopt::Long qw(GetOptionsFromArray :config no_ignore_case bundling);
+use JSON::PP ();
+use POSIX qw(strftime);
+use Pod::Usage qw(pod2usage);
+
+# Our own namespace. Copies, run maps, published maps and backups all
+# live under it, outside refs/heads, so they never show up as branches.
+my $NS            = 'refs/xperl-rebase';
+my $PUBLISHED_MAP = "$NS/maps";
+my $DECISION_RE   = qr/^XPERL-REBASE-DECISION:[ \t]*(resolved|drop|fail)\b[ \t]*(.*?)[ \t]*$/m;
+
+# Lines Git writes around a conflict, in all of its conflict styles.
+my $MARKER_RE = qr/^(?:<{7}|>{7}|\|{7})(?:[ \t]|$)|^={7}$/m;
+
+# Statuses that mean "the commit was left out of the copy".
+my %DROPPED = map { $_ => 1 }
+    qw(dropped-upstream dropped-empty dropped-resolver dropped-human);
+
+my %opt;        # command line options
+my $REPO;       # top level of the worktree we were started in
+my $COMMON;     # git common dir, shared by all worktrees
+my $TOOL_DIR;   # $COMMON/xperl-rebase
+my $CONTINUE;     # --continue: a stopped conflict was finished by hand
+my $DROP_CURRENT; # --drop-current: leave that commit out instead
+
+main(@ARGV);
+exit 0;
+
+#
+# Command line and dispatch
+#
+
+sub main {
+    my @args = @_;
+
+    %opt = (
+        upstream      => 'perl5/blead',
+        main          => 'xperl/main',
+        'main-remote' => 'xperl/xperl/main',
+        empty         => 'drop',
+        exclude       => [],
+        only          => [],
+        'resolver-arg' => [],
+    );
+
+    GetOptionsFromArray(\@args, \%opt,
+        'help|h', 'repo|C=s',
+        'plan', 'run', 'continue', 'status', 'accept=s@', 'discard:s',
+        'phase=s', 'drop-current', 'update-worktrees',
+        'upstream=s', 'main=s', 'main-remote=s',
+        'resolver=s', 'resolver-arg=s@', 'check-cmd=s',
+        'only=s@', 'exclude=s@', 'remotes=s',
+        'scratch-dir=s', 'keep-scratch',
+        'allow-extra-edits', 'empty=s', 'include-unrecorded', 'include-uncertain',
+    ) or pod2usage(-exitval => 2, -verbose => 1);
+
+    pod2usage(-exitval => 0, -verbose => 2, -noperldoc => 1) if $opt{help};
+    pod2usage(-exitval => 2, -message => "unexpected arguments: @args")
+        if @args;
+
+    my @modes = grep { defined $opt{$_} }
+        qw(plan run continue status accept discard);
+    die "Choose one of --plan, --run, --continue, --status, --accept"
+        . " or --discard\n" if @modes > 1;
+    my $mode = $modes[0] // 'plan';
+
+    die "--empty must be 'drop' or 'resolve'\n"
+        unless $opt{empty} =~ /\A(?:drop|resolve)\z/;
+    $opt{phase} //= 'all';
+    die "--phase must be main, branches or all\n"
+        unless $opt{phase} =~ /\A(?:main|branches|all)\z/;
+
+    # Backups are branches too, so leave them alone unless asked.
+    push @{ $opt{exclude} }, 'backup/*' unless @{ $opt{exclude} };
+
+    setup_repository();
+
+    if    ($mode eq 'plan')     { cmd_plan() }
+    elsif ($mode eq 'run')      { cmd_run() }
+    elsif ($mode eq 'continue') { cmd_continue() }
+    elsif ($mode eq 'status')   { cmd_status() }
+    elsif ($mode eq 'accept')   { cmd_accept(@{ $opt{accept} }) }
+    elsif ($mode eq 'discard')  { cmd_discard($opt{discard}) }
+}
+
+sub setup_repository {
+    # Locate the repository explicitly. Inherited GIT_DIR and friends
+    # would override -C and point every command at the wrong place.
+    delete @ENV{qw(GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+                   GIT_PREFIX GIT_OBJECT_DIRECTORY)};
+
+    my $start = $opt{repo} // getcwd();
+    $REPO   = git_in($start, qw(rev-parse --show-toplevel));
+    $COMMON = git_in($start, qw(rev-parse --git-common-dir));
+    $COMMON = File::Spec->rel2abs($COMMON, $start);
+    $COMMON = abs_path($COMMON) // $COMMON;
+    $TOOL_DIR = "$COMMON/xperl-rebase";
+
+    my ($major, $minor) = git(qw(version)) =~ /(\d+)\.(\d+)/
+        or die "Cannot parse the Git version\n";
+    die "Git 2.40 or later is needed for merge-tree --merge-base\n"
+        if $major < 2 || ($major == 2 && $minor < 40);
+}
+
+#
+# Running commands
+#
+
+# run_command(\%how, @command) runs a command without a shell and returns
+# its exit status and standard output. %how may give dir, env (undef
+# deletes a variable), stdin (a string), and stderr: 'show' (default),
+# 'quiet', 'merge' or 'capture', which returns it as a third value.
+sub run_command {
+    my ($how, @cmd) = @_;
+
+    my $input_file;
+    if (defined $how->{stdin}) {
+        (my $fh, $input_file) = tempfile('xperl-rebase-in-XXXXXX', TMPDIR => 1);
+        binmode $fh;
+        print {$fh} $how->{stdin};
+        close $fh or die "Cannot write $input_file: $!";
+    }
+
+    my $error_file;
+    if (($how->{stderr} // '') eq 'capture') {
+        (undef, $error_file) = tempfile('xperl-rebase-err-XXXXXX', TMPDIR => 1);
+    }
+
+    my $pid = open(my $out, '-|') // die "Cannot fork: $!";
+    if (!$pid) {
+        # The child must never return into the caller's code.
+        eval { child_setup($how, $input_file, $error_file) };
+        if ($@) {
+            print STDERR $@;
+            POSIX::_exit(127);
+        }
+        { no warnings 'exec'; exec { $cmd[0] } @cmd; }
+        print STDERR "Cannot run $cmd[0]: $!\n";
+        POSIX::_exit(127);
+    }
+
+    binmode $out;
+    my $output = do { local $/; <$out> } // '';
+    close $out;
+    my $status = $? == -1 ? 255 : $? & 127 ? 128 + ($? & 127) : $? >> 8;
+
+    unlink $input_file if defined $input_file;
+    my $errors = '';
+    if (defined $error_file) {
+        open my $fh, '<', $error_file or die;
+        $errors = do { local $/; <$fh> } // '';
+        close $fh;
+        unlink $error_file;
+    }
+    return ($status, $output, $errors);
+}
+
+# Runs in the forked child before exec: directory, environment and
+# standard streams.
+sub child_setup {
+    my ($how, $input_file, $error_file) = @_;
+
+    if (defined $how->{dir}) {
+        chdir $how->{dir} or die "Cannot chdir to $how->{dir}: $!\n";
+    }
+    while (my ($k, $v) = each %{ $how->{env} // {} }) {
+        if (defined $v) { $ENV{$k} = $v } else { delete $ENV{$k} }
+    }
+    open STDIN, '<', $input_file // File::Spec->devnull
+        or die "Cannot redirect stdin: $!\n";
+
+    my $stderr = $how->{stderr} // 'show';
+    if ($stderr eq 'quiet') {
+        open STDERR, '>', File::Spec->devnull or die "Cannot redirect stderr\n";
+    }
+    elsif ($stderr eq 'merge') {
+        open STDERR, '>&', \*STDOUT or die "Cannot redirect stderr\n";
+    }
+    elsif ($stderr eq 'capture') {
+        open STDERR, '>', $error_file or die "Cannot redirect stderr\n";
+    }
+}
+
+# git_in($dir, @args) runs Git in $dir, dies on failure and returns the
+# output without its final newline. git(@args) does the same in $REPO.
+sub git_in {
+    my ($dir, @args) = @_;
+    my ($status, $out, $errors) = run_command(
+        { dir => $dir, stderr => 'capture' }, 'git', @args);
+    die "git @args failed in $dir:\n$errors$out" if $status;
+    $out =~ s/\n\z//;
+    return $out;
+}
+
+sub git { return git_in($REPO, @_) }
+
+# Raw output, keeping every byte, for commit messages and file contents.
+sub git_raw {
+    my (@args) = @_;
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+                                     'git', @args);
+    die "git @args failed\n" if $status;
+    return $out;
+}
+
+# Exit status only, for commands that answer a question that way.
+sub git_status_in {
+    my ($dir, @args) = @_;
+    my ($status) = run_command({ dir => $dir, stderr => 'quiet' }, 'git', @args);
+    return $status;
+}
+
+sub git_lines { my $out = git(@_); return grep { length } split /\n/, $out }
+
+sub rev_parse {
+    my ($name) = @_;
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git rev-parse --verify --quiet), "$name^{commit}");
+    return undef if $status;
+    chomp $out;
+    return $out;
+}
+
+sub ref_value {
+    my ($ref) = @_;
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git rev-parse --verify --quiet), $ref);
+    return undef if $status;
+    chomp $out;
+    return $out;
+}
+
+sub is_ancestor {
+    my ($an, $br) = @_;
+    return git_status_in($REPO, qw(merge-base --is-ancestor), $an, $br) == 0;
+}
+
+sub merge_base {
+    my ($an, $br) = @_;
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git merge-base), $an, $br);
+    return undef if $status;
+    chomp $out;
+    return $out;
+}
+
+# Compare-and-swap ref update. An empty $old means "must not exist"; an
+# undefined $new deletes the ref.
+sub update_ref {
+    my ($ref, $new, $old, $why) = @_;
+    my @cmd = defined $new
+        ? (qw(update-ref -m), "xperl-rebase: $why", $ref, $new, $old // '')
+        : (qw(update-ref -m), "xperl-rebase: $why", '-d', $ref, $old // ());
+    git(@cmd);
+}
+
+sub short { return substr($_[0] // '', 0, 10) }
+
+sub plural {
+    my ($n, $word) = @_;
+    return "$n $word" . ($n == 1 ? '' : 's');
+}
+
+#
+# Commits, patch-ids and identities
+#
+
+# Metadata for every commit in a range, oldest first.
+my %INFO_CACHE;
+
+sub commit_infos {
+    my ($range) = @_;
+    return @{ $INFO_CACHE{$range} } if $INFO_CACHE{$range};
+    my @infos;
+    my $out = git(qw(log --reverse --no-color --date=raw),
+                  '--format=%H%x00%P%x00%ae%x00%ad%x00%s', $range);
+    for my $line (split /\n/, $out) {
+        my ($sha, $parents, $email, $date, $subject) = split /\0/, $line, 5;
+        push @infos, {
+            sha      => $sha,
+            parents  => [ split / /, $parents ],
+            identity => lc($email) . " $date",
+            subject  => normalise_subject($subject),
+        };
+    }
+    $INFO_CACHE{$range} = \@infos;
+    return @infos;
+}
+
+sub normalise_subject {
+    my ($s) = @_;
+    $s //= '';
+    $s =~ s/^\s*(?:\[[^\]]*\]\s*)+//;   # [PATCH] and similar prefixes
+    $s =~ s/\s+/ /g;
+    $s =~ s/^ | $//g;
+    return lc $s;
+}
+
+my %PATCH_ID_CACHE;     # range => { patch-id => sha }
+
+# Patch-ids for every non-merge commit in a range, as patch-id => sha.
+# Commits whose change is empty have no patch-id and are left out.
+sub patch_ids {
+    my ($range) = @_;
+    return $PATCH_ID_CACHE{$range} if $PATCH_ID_CACHE{$range};
+
+    my ($status, $out) = run_command({ stderr => 'show' },
+        'sh', '-c',
+        'git -C "$1" log -p --no-merges --no-color --no-ext-diff --no-textconv'
+        . ' --format="commit %H" "$2" | git -C "$1" patch-id --stable',
+        'sh', $REPO, $range);
+    die "Cannot compute patch-ids for $range\n" if $status;
+
+    my %ids;
+    for my $line (split /\n/, $out) {
+        my ($id, $sha) = split / /, $line;
+        $ids{$id} //= $sha;
+    }
+    return $PATCH_ID_CACHE{$range} = \%ids;
+}
+
+sub patch_id_of {
+    my ($sha) = @_;
+    my $ids = patch_ids("$sha^!");
+    my ($id) = keys %$ids;
+    return $id;
+}
+
+# The parts of a commit that a replay keeps: author and raw message.
+sub commit_parts {
+    my ($sha) = @_;
+    my $raw = git_raw(qw(cat-file commit), $sha);
+    my ($headers, $message) = split /\n\n/, $raw, 2;
+
+    my %parts = (message => $message // '');
+    for my $line (split /\n/, $headers) {
+        if ($line =~ /^author (.*) <(.*)> (\d+) ([-+]\d{4})$/) {
+            @parts{qw(author_name author_email author_date)}
+                = ($1, $2, "\@$3 $4");
+        }
+        elsif ($line =~ /^encoding (\S+)$/) {
+            $parts{encoding} = $1;
+        }
+        elsif ($line =~ /^tree (\S+)$/) {
+            $parts{tree} = $1;
+        }
+    }
+    return \%parts;
+}
+
+sub tree_of { return git(qw(rev-parse), "$_[0]^{tree}") }
+
+# Create the replayed commit: the original author and the exact original
+# message bytes, with today's committer. commit-tree runs no hooks, so
+# nothing can rewrite the message on the way.
+sub make_commit {
+    my ($original, $tree, $parent) = @_;
+    my $parts = commit_parts($original);
+
+    my @config = defined $parts->{encoding}
+        ? ('-c', "i18n.commitEncoding=$parts->{encoding}") : ();
+    my ($status, $out, $errors) = run_command({
+            dir    => $REPO,
+            stdin  => $parts->{message},
+            stderr => 'capture',
+            env    => {
+                GIT_AUTHOR_NAME  => $parts->{author_name},
+                GIT_AUTHOR_EMAIL => $parts->{author_email},
+                GIT_AUTHOR_DATE  => $parts->{author_date},
+            },
+        },
+        'git', @config, qw(commit-tree --no-gpg-sign), $tree, '-p', $parent);
+    die "commit-tree failed for $original:\n$errors" if $status;
+    chomp $out;
+    return $out;
+}
+
+#
+# Worktrees
+#
+
+# Every worktree, keyed by the branch ref it has checked out.
+sub worktrees_by_branch {
+    my %by_branch;
+    my %current;
+    my $out = git(qw(worktree list --porcelain));
+    for my $line (split(/\n/, $out), '') {
+        if ($line eq '') {
+            $by_branch{ $current{branch} } = { %current }
+                if $current{branch};
+            %current = ();
+        }
+        elsif ($line =~ /^worktree (.*)$/) { $current{path}   = $1 }
+        elsif ($line =~ /^branch (.*)$/)   { $current{branch} = $1 }
+        elsif ($line =~ /^prunable/)       { $current{prunable} = 1 }
+    }
+    return \%by_branch;
+}
+
+# A worktree is dirty if tracked files differ from HEAD or the index, or
+# an operation is half done. Untracked and ignored files such as build
+# products do not count.
+sub worktree_dirty {
+    my ($path) = @_;
+    return 'missing' unless -d $path;
+
+    my ($status, $out) = run_command({ dir => $path, stderr => 'quiet' },
+        qw(git status --porcelain=v1 --untracked-files=no));
+    return 'unreadable' if $status;
+    return 'modified' if length $out;
+
+    my $gitdir = git_in($path, qw(rev-parse --absolute-git-dir));
+    for my $marker (qw(MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG
+                       rebase-merge rebase-apply)) {
+        return "$marker in progress" if -e "$gitdir/$marker";
+    }
+    return '';
+}
+
+#
+# Maps
+#
+# A map records what one replay did to each commit. Maps are files in a
+# chain of commits: each run has its own unaccepted chain, and a map is
+# appended to the published chain only when its ref is accepted.
+
+sub map_text {
+    my ($op, $accepted) = @_;
+    my @lines = ('# xperl-rebase map v1');
+    push @lines, "run\t$op->{run}", "kind\t$op->{kind}",
+        "ref\t$op->{real_ref}", "copy\t$op->{copy_ref}";
+    push @lines, "upstream\t$op->{upstream}" if $op->{upstream};
+    push @lines, "old-base\t$op->{old_base}", "old-tip\t$op->{old_tip}",
+        "new-base\t$op->{onto}", "new-tip\t$op->{tip}";
+    push @lines, "accepted\t$accepted->{time}\t$accepted->{backup}"
+        if $accepted;
+    for my $e (@{ $op->{entries} }) {
+        push @lines, join "\t", 'map', $e->{old}, $e->{new} // 'dropped',
+            $e->{base}, $e->{status}, $e->{counterpart} // '-';
+    }
+    return join("\n", @lines) . "\n";
+}
+
+sub parse_map {
+    my ($text) = @_;
+    my %map = (entries => []);
+    for my $line (split /\n/, $text) {
+        next if $line =~ /^#/ || $line !~ /\S/;
+        my ($key, @fields) = split /\t/, $line;
+        if ($key eq 'map') {
+            my ($old, $new, $base, $status, $counterpart) = @fields;
+            push @{ $map{entries} }, {
+                old => $old, new => ($new eq 'dropped' ? undef : $new),
+                base => $base, status => $status,
+                counterpart => ($counterpart eq '-' ? undef : $counterpart),
+            };
+        }
+        else {
+            $map{$key} = $fields[0];
+        }
+    }
+    return \%map;
+}
+
+# Add one file to a map chain, creating the chain if needed.
+sub append_map {
+    my ($chain_ref, $path, $text, $why) = @_;
+
+    my $previous = ref_value($chain_ref);
+    my ($status, $blob) = run_command({ dir => $REPO, stdin => $text },
+        qw(git hash-object -w --stdin));
+    die "Cannot store map\n" if $status;
+    chomp $blob;
+
+    # Build the new tree in a private index so no worktree is involved.
+    my (undef, $index) = tempfile('xperl-rebase-index-XXXXXX', TMPDIR => 1);
+    unlink $index;
+    my %env = (GIT_INDEX_FILE => $index);
+    my @steps = (
+        [ $previous ? (qw(read-tree), $previous) : qw(read-tree --empty) ],
+        [ qw(update-index --add --cacheinfo), "100644,$blob,$path" ],
+    );
+    for my $step (@steps) {
+        my ($s, undef, $e) = run_command({ dir => $REPO, env => \%env,
+                                         stderr => 'capture' }, 'git', @$step);
+        die "git @$step failed:\n$e" if $s;
+    }
+    my ($s, $tree) = run_command({ dir => $REPO, env => \%env },
+                                 qw(git write-tree));
+    unlink $index;
+    die "Cannot write map tree\n" if $s;
+    chomp $tree;
+
+    ($s, my $commit) = run_command({ dir => $REPO, stdin => "$why\n" },
+        qw(git commit-tree --no-gpg-sign), $tree,
+        $previous ? ('-p', $previous) : ());
+    die "Cannot commit map\n" if $s;
+    chomp $commit;
+
+    update_ref($chain_ref, $commit, $previous // '', $why);
+}
+
+sub read_maps {
+    my ($chain_ref) = @_;
+    return () unless ref_value($chain_ref);
+    my @maps;
+    for my $path (git_lines(qw(ls-tree -r --name-only), $chain_ref)) {
+        my $map = parse_map(git_raw(qw(cat-file -p), "$chain_ref:$path"));
+        $map->{path} = $path;
+        push @maps, $map;
+    }
+    return @maps;
+}
+
+# The main maps that count as history: every published one, plus the
+# main map of the open run, which is not published yet.
+sub main_maps {
+    my ($state) = @_;
+    my @maps = grep { $_->{kind} eq 'main' } read_maps($PUBLISHED_MAP);
+    if ($state) {
+        my ($op) = grep { $_->{kind} eq 'main' && $_->{status} =~ /^(?:done|pending-worktree)$/ }
+            @{ $state->{ops} };
+        push @maps, parse_map(map_text($op)) if $op;
+    }
+    return sort { $b->{run} cmp $a->{run} } @maps;    # newest first
+}
+
+# Follow the descendant-base column through successive rebases until
+# reaching a commit that no map rewrites.
+sub resolve_base {
+    my ($maps, $commit) = @_;
+    my %base;
+    for my $map (@$maps) {
+        $base{ $_->{old} } = $_->{base} for @{ $map->{entries} };
+    }
+    my $steps = 0;
+    while (exists $base{$commit}) {
+        $commit = $base{$commit};
+        die "Map chain loops at $commit\n" if ++$steps > 1000;
+    }
+    return $commit;
+}
+
+#
+# Run state
+#
+
+sub run_dir { return "$TOOL_DIR/runs/$_[0]" }
+
+sub open_run_id {
+    my $file = "$TOOL_DIR/current";
+    return undef unless -e $file;
+    open my $fh, '<', $file or die "Cannot read $file: $!";
+    my $id = <$fh>;
+    chomp $id;
+    return $id;
+}
+
+sub load_state {
+    my ($id) = @_;
+    $id //= open_run_id() // return undef;
+    my $file = run_dir($id) . '/state.json';
+    open my $fh, '<', $file or die "Cannot read $file: $!";
+    my $text = do { local $/; <$fh> };
+    return JSON::PP->new->decode($text);
+}
+
+# Written after every replayed commit, so an interrupted run resumes.
+sub save_state {
+    my ($state) = @_;
+    my $dir = run_dir($state->{run});
+    make_path($dir);
+    my $file = "$dir/state.json";
+    open my $fh, '>', "$file.tmp" or die "Cannot write $file.tmp: $!";
+    print {$fh} JSON::PP->new->canonical->pretty->encode($state);
+    close $fh or die "Cannot write $file.tmp: $!";
+    rename "$file.tmp", $file or die "Cannot rename $file.tmp: $!";
+}
+
+sub set_open_run {
+    my ($id) = @_;
+    my $file = "$TOOL_DIR/current";
+    if (defined $id) {
+        make_path($TOOL_DIR);
+        open my $fh, '>', $file or die "Cannot write $file: $!";
+        print {$fh} "$id\n";
+        close $fh or die;
+    }
+    else {
+        unlink $file;
+    }
+}
+
+sub new_run_id {
+    my $base = strftime('%Y%m%dT%H%M%SZ', gmtime);
+    my $id = $base;
+    my $n = 1;
+    $id = $base . '-' . ++$n while -e run_dir($id);
+    return $id;
+}
+
+sub find_op {
+    my ($state, $name) = @_;
+    $name = $state->{options}{main} if $name eq 'main';
+    my ($op) = grep { $_->{name} eq $name } @{ $state->{ops} };
+    return $op;
+}
+
+#
+# Analysis
+#
+
+sub glob_matches {
+    my ($name, @globs) = @_;
+    for my $glob (@globs) {
+        (my $re = quotemeta $glob) =~ s/\\\*/.*/g;
+        $re =~ s/\\\?/./g;
+        return 1 if $name =~ /\A$re\z/;
+    }
+    return 0;
+}
+
+my @REMOTES;
+
+sub remote_of {
+    my ($tracking) = @_;
+    @REMOTES = sort { length $b <=> length $a } git_lines('remote')
+        unless @REMOTES;
+    for my $remote (@REMOTES) {
+        return $remote if index($tracking, "$remote/") == 0;
+    }
+    return undef;
+}
+
+# Gather everything the plan and the run need to know.
+sub analyse {
+    my ($state) = @_;
+    my $o = $state ? $state->{options} : \%opt;
+    my %an;
+
+    $an{upstream_name} = $o->{upstream};
+    $an{upstream} = rev_parse($o->{upstream})
+        // die "Upstream $o->{upstream} does not exist\n";
+    $an{main_ref} = "refs/heads/$o->{main}";
+    $an{main} = rev_parse($an{main_ref})
+        // die "Main branch $o->{main} does not exist\n";
+    $an{main_remote} = rev_parse("refs/remotes/$o->{'main-remote'}");
+    $an{main_base} = merge_base($an{main}, $an{upstream})
+        // die "$o->{main} and $o->{upstream} have no common ancestor\n";
+    $an{worktrees} = worktrees_by_branch();
+
+    # Main itself: what it holds, what is already upstream, and what
+    # looks as if it went upstream in another form.
+    $an{main_commits} = [ commit_infos("$an{main_base}..$an{main}") ];
+    $an{main_merges} = [ git_lines(qw(rev-list --merges),
+                                  "$an{main_base}..$an{main}") ];
+    $an{upstream_commits} = [ commit_infos("$an{main_base}..$an{upstream}") ];
+    index_upstream(\%an);
+    index_main(\%an);
+
+    $an{maps} = [ main_maps($state) ];
+    classify_branches(\%an, $o, $state);
+
+    # Before a run, branches on the current main move with it.
+    if (!$state && $an{main_base} ne $an{upstream}) {
+        $_->{pending_main} = 1 for grep {
+            $_->{local} && ($_->{target} // '') eq ($_->{fork} // '')
+                && $_->{class} =~ /^(?:current|uncertain)$/
+        } @{ $an{branches} };
+    }
+    return \%an;
+}
+
+sub index_upstream {
+    my ($an) = @_;
+    my $pos = 0;
+    for my $u (@{ $an->{upstream_commits} }) {
+        $an->{upstream_pos}{ $u->{sha} } = $pos++;
+        $an->{upstream_by_identity}{ $u->{identity} } //= $u->{sha};
+        $an->{upstream_by_subject}{ $u->{subject} } //= $u->{sha};
+    }
+    $an->{upstream_ids} = patch_ids("$an->{main_base}..$an->{upstream}");
+    my $main_ids = patch_ids("$an->{main_base}..$an->{main}");
+    my %id_of = reverse %$main_ids;
+
+    for my $c (@{ $an->{main_commits} }) {
+        my $id = $id_of{ $c->{sha} };
+        $c->{patch_id} = $id;
+        if (defined $id && $an->{upstream_ids}{$id}) {
+            $c->{upstream} = $an->{upstream_ids}{$id};
+            $c->{match} = 'patch-id';
+        }
+        elsif (my $u = $an->{upstream_by_identity}{ $c->{identity} }
+                    // $an->{upstream_by_subject}{ $c->{subject} }) {
+            $c->{upstream} = $u;
+            $c->{match} = 'likely';
+        }
+    }
+}
+
+# Main's commits by identity and patch-id, and the files XPerl added,
+# for recognising branches based on a main from before the tool.
+sub index_main {
+    my ($an) = @_;
+    for my $c (@{ $an->{main_commits} }) {
+        $an->{main_by_identity}{ $c->{identity} } //= $c->{sha};
+        $an->{main_by_patch_id}{ $c->{patch_id} } //= $c->{sha}
+            if defined $c->{patch_id};
+    }
+    $an->{xperl_files} = { map { $_ => 1 } git_lines(
+        qw(diff --name-only --no-renames --diff-filter=A),
+        $an->{main_base}, $an->{main}) };
+}
+
+sub classify_branches {
+    my ($an, $o, $state) = @_;
+
+    my $main_remote_name = remote_of($o->{'main-remote'});
+    my $remotes = $o->{remotes} // $main_remote_name // '';
+    my @patterns = ('refs/heads');
+    if ($remotes eq 'all') { push @patterns, 'refs/remotes' }
+    elsif (length $remotes) { push @patterns, "refs/remotes/$remotes" }
+
+    my %skip_ref = map { $_ => 1 } $an->{main_ref},
+        "refs/remotes/$o->{'main-remote'}";
+    my $upstream_full = git_status_in($REPO, qw(rev-parse --verify --quiet),
+        "refs/remotes/$o->{upstream}") == 0
+        ? "refs/remotes/$o->{upstream}" : "refs/heads/$o->{upstream}";
+    $skip_ref{$upstream_full} = 1;
+
+    my @branches;
+    my $refs = git(qw(for-each-ref --format=%(refname)%00%(objectname)%00%(symref)),
+                   @patterns);
+    for my $line (split /\n/, $refs) {
+        my ($ref, $sha, $symref) = split /\0/, $line;
+        next if length $symref || $skip_ref{$ref};
+
+        my ($local, $name, $remote);
+        if ($ref =~ m{^refs/heads/(.*)$}) {
+            ($local, $name) = (1, $1);
+        }
+        else {
+            ($name = $ref) =~ s{^refs/remotes/}{};
+            $remote = remote_of($name) // next;
+            next if $name eq "$remote/HEAD";
+        }
+
+        # Patterns apply to the branch part, whichever ref holds it.
+        my $branch_part = $name;
+        $branch_part =~ s{^\Q$remote\E/}{} if $remote;
+        my $excluded = glob_matches($branch_part, @{ $o->{exclude} })
+            || (@{ $o->{only} } && !glob_matches($branch_part, @{ $o->{only} }));
+
+        my $br = { ref => $ref, name => $name, tip => $sha,
+                  local => $local, remote => $remote };
+        if ($excluded) {
+            $br->{class} = 'excluded';
+        }
+        else {
+            classify_one($an, $br);
+        }
+        if ($local && (my $wt = $an->{worktrees}{$ref})) {
+            $br->{worktree} = $wt->{path};
+            $br->{dirty} = worktree_dirty($wt->{path});
+        }
+        if ($remote && $br->{class} =~ /^(?:current|migrate|unrecorded|uncertain)$/) {
+            (my $short = $name) =~ s{^\Q$remote\E/}{};
+            $br->{no_local} = !rev_parse("refs/heads/$short");
+        }
+        push @branches, $br;
+    }
+
+    find_stacks(\@branches);
+    $an->{branches} = \@branches;
+}
+
+# Decide what one branch is based on.
+sub classify_one {
+    my ($an, $br) = @_;
+    my $tip = $br->{tip};
+
+    # Anything already in blead's history is Perl5 work.
+    if (is_ancestor($tip, $an->{upstream})) {
+        $br->{class} = 'perl5';
+        return;
+    }
+
+    # Based on the current main, or contained in it.
+    my $mb = merge_base($tip, $an->{main});
+    if ($mb && !is_ancestor($mb, $an->{upstream})) {
+        if ($mb eq $tip) {
+            $br->{class} = 'contained';
+            return;
+        }
+        set_fork($an, $br, $mb, 'current main');
+        check_identity($an, $br,
+            scalar git_lines(qw(rev-list), "$an->{main_base}..$mb"));
+        return;
+    }
+
+    # Based on an old main that a recorded run rewrote.
+    for my $map (@{ $an->{maps} }) {
+        my %known = map { $_->{old} => 1 } @{ $map->{entries} };
+        my $old_mb = merge_base($tip, $map->{'old-tip'}) // next;
+        next unless $known{$old_mb};
+        return set_fork($an, $br, $old_mb, "main of run $map->{run}");
+    }
+
+    # Based on a main from a rebase made before the tool existed.
+    unrecorded_match($an, $br) or $br->{class} = 'perl5';
+}
+
+sub set_fork {
+    my ($an, $br, $fork, $version, $match_base) = @_;
+    $br->{fork} = $fork;
+    $br->{version} = $version;
+    $br->{own} = scalar git_lines(qw(rev-list), "$fork..$br->{tip}");
+    $br->{merges} = scalar git_lines(qw(rev-list --merges), "$fork..$br->{tip}");
+
+    # Where the branch belongs now. A main commit matched by identity
+    # maps through its current image.
+    my $target = resolve_base($an->{maps}, $match_base // $fork);
+    $br->{target} = $target;
+    $br->{behind} = scalar git_lines(qw(rev-list), "$target..$an->{main}")
+        if is_ancestor($target, $an->{main});
+    $br->{fork_age} = git(qw(log -1 --format=%cr), $fork);
+    $br->{class} = $target eq $fork ? 'current' : 'migrate';
+    return 1;
+}
+
+# A branch from before the tool: its oldest commits are old copies of
+# main's commits. Match them by identity or patch-id, then require the
+# fork point to hold files that only XPerl has.
+sub unrecorded_match {
+    my ($an, $br) = @_;
+    my $ub = merge_base($br->{tip}, $an->{upstream}) // return 0;
+    my @commits = commit_infos("$ub..$br->{tip}");
+
+    my (@matched, %how);
+    for my $c (@commits) {
+        last if @{ $c->{parents} } != 1;
+        my ($m, $kind);
+        if ($m = $an->{main_by_identity}{ $c->{identity} }) {
+            $kind = 'identity';
+        }
+        else {
+            my $id = patch_id_of($c->{sha});
+            $m = defined $id ? $an->{main_by_patch_id}{$id} : undef;
+            $kind = 'patch-id';
+        }
+        last unless $m;
+        push @matched, [ $c->{sha}, $m, $kind ];
+        $how{$kind}++;
+    }
+    return 0 unless @matched;
+
+    my ($fork, $main_commit) = @{ $matched[-1] };
+    return 0 unless fork_xperl_files($an, $fork);
+
+    # Commits further up that also match main mean the old main was
+    # reworked since, and a plain replay would carry old copies along.
+    my $later = grep { $an->{main_by_identity}{ $_->{identity} } }
+        @commits[ scalar(@matched) .. $#commits ];
+
+    set_fork($an, $br, $fork, 'unrecorded old main', $main_commit);
+    $br->{class} = 'unrecorded' if $br->{class} eq 'migrate';
+    $br->{evidence} = {
+        matched     => \@matched,
+        by_identity => $how{identity} // 0,
+        by_patch_id => $how{'patch-id'} // 0,
+        later       => $later,
+    };
+    check_identity($an, $br, scalar @matched);
+    return 1;
+}
+
+my %FORK_FILES;     # fork point => XPerl-only files in its tree
+
+sub fork_xperl_files {
+    my ($an, $fork) = @_;
+    $FORK_FILES{$fork} //= [ sort grep { $an->{xperl_files}{$_} }
+        git_lines(qw(ls-tree -r --name-only), $fork) ];
+    return @{ $FORK_FILES{$fork} };
+}
+
+# Ancestry alone cannot tell XPerl work from a branch that sits on main's
+# first commits, which are often portable fixes meant for blead too.
+# Require the fork point to hold a file that main added and whose name
+# marks it as XPerl. Otherwise the branch is uncertain and moves only
+# when asked.
+sub check_identity {
+    my ($an, $br, $shared) = @_;
+    my @files = fork_xperl_files($an, $br->{fork});
+    my @named = grep { /xperl/i } @files;
+    my @shown = @named ? @named : @files;
+
+    $br->{identity} = {
+        file_count  => scalar @files,
+        named_count => scalar @named,
+        files       => [ @shown[0 .. ($#shown < 2 ? $#shown : 2)] ],
+        shared      => $shared,
+    };
+    $br->{class} = 'uncertain' unless @named;
+}
+
+# A local branch whose history contains another migrating branch's tip
+# above the same fork point sits on that branch. Pick the nearest one.
+sub find_stacks {
+    my ($branches) = @_;
+    my @moving = grep { $_->{local} && ($_->{class} // '') =~ /^(?:current|migrate|unrecorded|uncertain)$/ }
+        @$branches;
+    for my $child (@moving) {
+        my ($best, $best_own);
+        for my $parent (@moving) {
+            next if $parent == $child;
+            next unless $parent->{fork} eq $child->{fork};
+            next if $parent->{tip} eq $child->{tip} && $parent->{name} gt $child->{name};
+            next unless is_ancestor($parent->{tip}, $child->{tip});
+            if (!$best || $parent->{own} > $best_own) {
+                ($best, $best_own) = ($parent, $parent->{own});
+            }
+        }
+        $child->{stacked_on} = $best->{name} if $best;
+    }
+}
+
+#
+# Plan
+#
+
+sub cmd_plan {
+    my $state = load_state();
+    my $an = analyse($state);
+    print_analysis($an, $state);
+    print_operations($an, $state);
+}
+
+sub print_analysis {
+    my ($an, $state) = @_;
+    my $o = $state ? $state->{options} : \%opt;
+
+    my $behind = scalar git_lines(qw(rev-list), "$an->{main_base}..$an->{upstream}");
+    printf "upstream  %-18s %s  (%s since main's base %s)\n",
+        $an->{upstream_name}, short($an->{upstream}), plural($behind, 'commit'),
+        short($an->{main_base});
+    printf "main      %-18s %s  %s, %s\n", $o->{main}, short($an->{main}),
+        plural(scalar @{ $an->{main_commits} }, 'commit'), main_remote_note($an, $o);
+    if (my $wt = $an->{worktrees}{ $an->{main_ref} }) {
+        my $dirty = worktree_dirty($wt->{path});
+        printf "          checked out in %s (%s)\n", $wt->{path},
+            $dirty ? "dirty: $dirty" : 'clean';
+    }
+    printf "maps      %s\n", @{ $an->{maps} }
+        ? join(', ', map { "run $_->{run}" } @{ $an->{maps} })
+        : 'no recorded runs';
+    printf "run       %s\n", $state
+        ? "$state->{run} is open (see --status)"
+        : 'none open';
+    print "          merges in main's range: @{ $an->{main_merges} }\n"
+        if @{ $an->{main_merges} };
+
+    my @dropped = grep { ($_->{match} // '') eq 'patch-id' } @{ $an->{main_commits} };
+    my @likely  = grep { ($_->{match} // '') eq 'likely' } @{ $an->{main_commits} };
+    print "\nmain commits already upstream (dropped by patch-id): ",
+        scalar @dropped, "\n";
+    printf "  %s  -> %s  %s\n", short($_->{sha}), short($_->{upstream}),
+        subject_of($_->{sha}) for @dropped;
+    print "main commits with a likely upstream counterpart (resolver/review): ",
+        scalar @likely, "\n";
+    printf "  %s  ~ %s  %s\n", short($_->{sha}), short($_->{upstream}),
+        subject_of($_->{sha}) for @likely;
+
+    my @branches = @{ $an->{branches} };
+    my @xperl  = grep { $_->{local} && $_->{class} =~ /^(?:current|migrate|unrecorded|uncertain|contained)$/ } @branches;
+    my @remote = grep { !$_->{local} && $_->{class} =~ /^(?:current|migrate|unrecorded|uncertain)$/ } @branches;
+    my @perl5  = grep { $_->{class} eq 'perl5' } @branches;
+    my @excl   = grep { $_->{class} eq 'excluded' } @branches;
+
+    print "\nXPerl branches\n";
+    print "  none\n" unless @xperl;
+    print_branch($_, $o) for @xperl;
+    if (@remote) {
+        print "remote-tracking (report only)\n";
+        print_branch($_, $o) for @remote;
+    }
+    printf "Perl5 or unrelated branches skipped: %d\n", scalar @perl5;
+    printf "excluded by pattern: %d\n", scalar @excl if @excl;
+}
+
+sub main_remote_note {
+    my ($an, $o) = @_;
+    return "no $o->{'main-remote'}" unless $an->{main_remote};
+    return "equal to $o->{'main-remote'}" if $an->{main_remote} eq $an->{main};
+    return "ahead of $o->{'main-remote'}" if is_ancestor($an->{main_remote}, $an->{main});
+    return "BEHIND $o->{'main-remote'}" if is_ancestor($an->{main}, $an->{main_remote});
+    return "DIVERGED from $o->{'main-remote'}";
+}
+
+sub subject_of { return git(qw(log -1 --format=%s), $_[0]) }
+
+sub print_branch {
+    my ($br, $o) = @_;
+    my $where = $br->{worktree}
+        ? "wt $br->{worktree} " . ($br->{dirty} ? "DIRTY ($br->{dirty})" : 'clean')
+        : $br->{local} ? 'no worktree' : 'remote';
+
+    my $action;
+    if ($br->{class} eq 'contained')    { $action = 'contained in main' }
+    elsif (!$br->{local})               { $action = $br->{no_local} ? 'report (no local branch)' : 'report' }
+    elsif ($br->{merges})               { $action = 'skip (contains merges)' }
+    elsif ($br->{class} eq 'uncertain'
+           && (!$o->{'include-uncertain'} || ($br->{version} eq 'unrecorded old main'
+                                            && !$o->{'include-unrecorded'}))) {
+        $action = 'needs --include-uncertain';
+        $action .= ' --include-unrecorded' if $br->{version} eq 'unrecorded old main';
+    }
+    elsif ($br->{pending_main}) {
+        $action = 'migrate with main';
+        $action .= " (stacked on $br->{stacked_on})" if $br->{stacked_on};
+        $action .= '; accept refused until clean' if $br->{dirty};
+    }
+    elsif ($br->{class} eq 'current')   { $action = 'current, not moved' }
+    elsif ($br->{class} eq 'unrecorded' && !$o->{'include-unrecorded'}) {
+        $action = 'needs --include-unrecorded';
+    }
+    else {
+        $action = 'migrate';
+        $action .= " (stacked on $br->{stacked_on})" if $br->{stacked_on};
+        $action .= '; accept refused until clean' if $br->{dirty};
+    }
+
+    my $base = $br->{class} eq 'contained' ? ''
+        : sprintf '%s @ %s  %s own%s', $br->{version}, short($br->{fork}),
+            $br->{own}, defined $br->{behind} ? ", $br->{behind} behind" : '';
+    printf "  %-24s %s  %s  -> %s\n", $br->{name}, $base, $where, $action;
+
+    if (my $e = $br->{evidence}) {
+        printf "      evidence: %d leading commits match main"
+            . " (%d by author+date, %d by patch-id); first %s ~ %s, last %s ~ %s\n",
+            scalar @{ $e->{matched} }, $e->{by_identity}, $e->{by_patch_id},
+            short($e->{matched}[0][0]), short($e->{matched}[0][1]),
+            short($e->{matched}[-1][0]), short($e->{matched}[-1][1]);
+        printf "      %d later commits also match main: the old main was reworked since\n",
+            $e->{later} if $e->{later};
+    }
+    if (my $i = $br->{identity}) {
+        printf "      fork point shares %s and has %s main added, %d named for XPerl%s\n",
+            plural($i->{shared}, "main commit"), plural($i->{file_count}, 'file'),
+            $i->{named_count},
+            @{ $i->{files} } ? ', e.g. ' . join(', ', @{ $i->{files} }) : ''
+            if $br->{class} eq 'uncertain' || $br->{evidence};
+    }
+}
+
+sub print_operations {
+    my ($an, $state) = @_;
+    my $o = $state ? $state->{options} : \%opt;
+    my $run = $state ? $state->{run} : '<new run>';
+
+    print "\nOperations (no real ref changes until --accept)\n";
+    my $n = 0;
+    if (!$state && $an->{main_base} eq $an->{upstream}) {
+        printf "  %d  main is already on %s; nothing to replay\n", ++$n, $o->{upstream};
+    }
+    elsif (!$state) {
+        printf "  %d  copy %s -> %s/runs/%s/heads/%s\n", ++$n, $o->{main},
+            $NS, $run, $o->{main};
+        printf "  %d  replay the copy: %s onto %s %s\n", ++$n,
+            plural(scalar @{ $an->{main_commits} }, 'commit'),
+            $o->{upstream}, short($an->{upstream});
+    }
+    for my $br (migrating_branches($an, $o)) {
+        my $onto = $br->{stacked_on} ? "the copy of $br->{stacked_on}"
+            : "the image of " . short($br->{target} eq $br->{fork}
+                                      ? $br->{fork} : $br->{target});
+        printf "  %d  copy + migrate %s onto %s\n", ++$n, $br->{name}, $onto;
+    }
+    print "  nothing to do\n" unless $n;
+}
+
+sub migrating_branches {
+    my ($an, $o) = @_;
+    my @list = grep {
+        $_->{local} && !$_->{merges}
+            && ($_->{class} eq 'migrate'
+                || ($_->{class} eq 'unrecorded' && $o->{'include-unrecorded'})
+                || ($_->{class} eq 'uncertain' && $o->{'include-uncertain'}
+                    && ($_->{version} ne 'unrecorded old main' || $o->{'include-unrecorded'})
+                    && ($_->{target} ne $_->{fork} || $_->{pending_main}))
+                # Before main is replayed, branches on it still need moving.
+                || ($_->{class} eq 'current' && $_->{pending_main}))
+    } @{ $an->{branches} };
+
+    # Parents before the branches stacked on them.
+    my %by_name = map { $_->{name} => $_ } @list;
+    my (%done, @ordered);
+    my $visit;
+    $visit = sub {
+        my ($br) = @_;
+        return if $done{ $br->{name} }++;
+        if (my $p = $br->{stacked_on} && $by_name{ $br->{stacked_on} }) {
+            $visit->($p);
+        }
+        else {
+            delete $br->{stacked_on};
+        }
+        push @ordered, $br;
+    };
+    $visit->($_) for sort { $a->{name} cmp $b->{name} } @list;
+    return @ordered;
+}
+
+#
+# Run
+#
+
+sub cmd_run {
+    die "--run needs --resolver (claude, codex, manual or command:CMD)\n"
+        unless defined $opt{resolver};
+    parse_resolver($opt{resolver});
+
+    my $state = load_state();
+    if ($state) {
+        # The only way to add to an open run is to start its branch phase.
+        my $main_op = find_op($state, 'main');
+        die "Run $state->{run} is open. Use --continue, --status, --accept"
+            . " or --discard.\n"
+            unless $opt{phase} eq 'branches'
+                && !$state->{branches_planned}
+                && (!$main_op || $main_op->{status} eq 'done'
+                    || $main_op->{status} eq 'accepted');
+        # Resolver settings belong to this invocation.
+        $state->{options}{$_} = $opt{$_}
+            for qw(resolver resolver-arg check-cmd allow-extra-edits
+                   include-unrecorded include-uncertain only exclude remotes empty
+                   keep-scratch);
+        add_branch_ops($state);
+        return drive($state);
+    }
+
+    my $an = analyse(undef);
+    die "Main has merge commits in its range; merges are not supported yet\n"
+        if @{ $an->{main_merges} };
+    if ($an->{main_remote} && !is_ancestor($an->{main_remote}, $an->{main})) {
+        # An accepted rebase that has not been pushed yet looks diverged.
+        die "$opt{'main-remote'} still has the main that run $_->{run} rewrote;"
+            . " push the accepted main first\n"
+            for grep { $_->{'old-tip'} eq $an->{main_remote} } @{ $an->{maps} };
+        die "$opt{main} is behind or has diverged from $opt{'main-remote'};"
+            . " bring it up to date first\n";
+    }
+
+    my $id = new_run_id();
+    my %options = %opt;
+    delete @options{qw(run plan continue status accept discard help repo)};
+    $state = {
+        run      => $id,
+        created  => strftime('%Y-%m-%d %H:%M:%S UTC', gmtime),
+        options  => \%options,
+        upstream => $an->{upstream},
+        ops      => [],
+        status   => 'open',
+    };
+
+    if ($opt{phase} ne 'branches' && $an->{main_base} ne $an->{upstream}) {
+        push @{ $state->{ops} }, new_op($state, 'main', $opt{main}, $an->{main}, {
+            old_base => $an->{main_base},
+            onto     => $an->{upstream},
+            upstream => $an->{upstream},
+        });
+    }
+    make_path(run_dir($id) . '/logs');
+    set_open_run($id);
+    for my $op (@{ $state->{ops} }) {
+        update_ref($op->{copy_ref}, $op->{old_tip}, '', 'copy');
+    }
+    save_state($state);
+    print "Started run $id\n";
+
+    add_branch_ops($state) if $opt{phase} eq 'branches';
+    drive($state);
+}
+
+sub new_op {
+    my ($state, $kind, $name, $tip, $extra) = @_;
+    return {
+        kind     => $kind,
+        name     => $name,
+        run      => $state->{run},
+        real_ref => "refs/heads/$name",
+        copy_ref => "$NS/runs/$state->{run}/heads/$name",
+        old_tip  => $tip,
+        status   => 'pending',
+        entries  => [],
+        %$extra,
+    };
+}
+
+# Branch operations are planned once main's replay is done, so their
+# targets come from this run's map of main.
+sub add_branch_ops {
+    my ($state) = @_;
+    my $an = analyse($state);
+    my $o = $state->{options};
+
+    for my $br (migrating_branches($an, $o)) {
+        next if find_op($state, $br->{name});
+        my $op = new_op($state, 'branch', $br->{name}, $br->{tip}, {
+            fork       => $br->{fork},
+            target     => $br->{target},
+            stacked_on => $br->{stacked_on},
+            version    => $br->{version},
+        });
+        update_ref($op->{copy_ref}, $op->{old_tip}, '', 'copy');
+        push @{ $state->{ops} }, $op;
+    }
+    $state->{branches_planned} = 1;
+    save_state($state);
+}
+
+sub cmd_continue {
+    my $state = load_state() // die "No run is open\n";
+    $CONTINUE = 1;
+    $DROP_CURRENT = $opt{'drop-current'} ? 1 : 0;
+    drive($state);
+}
+
+# Work through the operations in order until all are done or one stops.
+sub drive {
+    my ($state) = @_;
+    my $o = $state->{options};
+
+    for my $op (@{ $state->{ops} }) {
+        next if $op->{status} =~ /^(?:done|accepted|discarded|pending-worktree)$/;
+        replay_op($state, $op) or exit 3;
+    }
+
+    # Main is done; plan the branches unless only main was asked for.
+    if (!$state->{branches_planned} && $o->{phase} eq 'all') {
+        add_branch_ops($state);
+        for my $op (@{ $state->{ops} }) {
+            next if $op->{status} ne 'pending' && $op->{status} ne 'replaying'
+                 && $op->{status} ne 'stopped';
+            replay_op($state, $op) or exit 3;
+        }
+    }
+
+    remove_scratch($state) unless $o->{'keep-scratch'};
+    save_state($state);
+    write_report($state);
+    print "\nAll replays finished. Review with --status, then --accept or --discard.\n";
+}
+
+#
+# Replay engine
+#
+
+# Replay one operation's commits onto its new base, a commit at a time,
+# advancing the copy ref after each. Returns false when it stops.
+sub replay_op {
+    my ($state, $op) = @_;
+    my $o = $state->{options};
+
+    if ($op->{status} eq 'pending') {
+        prepare_op($state, $op) or return 1;
+    }
+    $op->{status} = 'replaying';
+    sync_copy_ref($op);
+
+    printf "\n%s %s: %s onto %s\n", $op->{kind}, $op->{name},
+        plural(scalar @{ $op->{commits} }, 'commit'), short($op->{onto});
+
+    while ($op->{index} < @{ $op->{commits} }) {
+        my $commit = $op->{commits}[ $op->{index} ];
+        my $entry = $op->{conflict}
+            ? finish_conflict($state, $op, $commit)
+            : replay_commit($state, $op, $commit);
+        if (!$entry) {
+            $op->{status} = 'stopped';
+            save_state($state);
+            return 0;
+        }
+        record_entry($state, $op, $entry);
+    }
+
+    $op->{status} = 'done';
+    delete $op->{conflict};
+    append_map("$NS/runs/$state->{run}/maps",
+        "$state->{run}/$op->{kind}/$op->{name}.tsv", map_text($op),
+        "xperl-rebase: unaccepted map of $op->{name}");
+    save_state($state);
+    printf "%s %s: done, copy at %s\n", $op->{kind}, $op->{name}, short($op->{tip});
+    return 1;
+}
+
+sub prepare_op {
+    my ($state, $op) = @_;
+
+    if ($op->{kind} eq 'branch') {
+        # A stacked branch goes on its parent's new tip, provided the
+        # parent was replayed; otherwise it carries the parent's commits.
+        my $parent = $op->{stacked_on} && find_op($state, $op->{stacked_on});
+        if ($parent && $parent->{status} =~ /^(?:done|accepted|pending-worktree)$/) {
+            $op->{old_base} = $parent->{old_tip};
+            $op->{onto} = $parent->{tip};
+        }
+        else {
+            $op->{old_base} = $op->{fork};
+            $op->{onto} = resolve_base([ main_maps($state) ],
+                                       $op->{target} // $op->{fork});
+        }
+        $op->{drop_ids} = 1;
+    }
+
+    $op->{commits} = [ git_lines(qw(rev-list --reverse --topo-order),
+                                 "$op->{old_base}..$op->{old_tip}") ];
+    $op->{index} = 0;
+    $op->{tip} = $op->{onto};
+
+    if ($op->{onto} eq $op->{old_base}) {
+        # Already in place: the copy is the branch itself.
+        $op->{tip} = $op->{old_tip};
+        $op->{entries} = [ map { { old => $_, new => $_, base => $_,
+                                   status => 'reused' } } @{ $op->{commits} } ];
+        $op->{index} = @{ $op->{commits} };
+        $op->{status} = 'done';
+        save_state($state);
+        return 0;
+    }
+    return 1;
+}
+
+# The copy ref follows the state. After a crash between writing a commit
+# and moving the ref, catch the ref up; anything else is a conflict.
+sub sync_copy_ref {
+    my ($op) = @_;
+    my $copy = ref_value($op->{copy_ref})
+        // die "Copy $op->{copy_ref} has gone; discard the run\n";
+    my $tip = $op->{index} ? $op->{tip} : $op->{onto};
+    return if $copy eq $tip;
+    if ($copy eq $op->{old_tip} && !$op->{index}) {
+        update_ref($op->{copy_ref}, $op->{onto}, $copy, "start $op->{name}");
+        return;
+    }
+    if (is_ancestor($copy, $tip)) {
+        update_ref($op->{copy_ref}, $tip, $copy, "resume $op->{name}");
+        return;
+    }
+    die "Copy $op->{copy_ref} is at $copy but the state expects $tip\n";
+}
+
+sub record_entry {
+    my ($state, $op, $entry) = @_;
+    my $previous = $op->{tip};
+    $op->{tip} = $entry->{new} if defined $entry->{new};
+    $entry->{base} = $op->{tip};
+    push @{ $op->{entries} }, $entry;
+    $op->{index}++;
+    delete $op->{conflict};
+
+    # State first, then the ref: a resume can catch the ref up.
+    save_state($state);
+    update_ref($op->{copy_ref}, $op->{tip}, $previous, "replay $entry->{old}")
+        if $op->{tip} ne $previous;
+
+    printf "  %-16s %s %s\n", $entry->{status}, short($entry->{old}),
+        defined $entry->{new} ? '-> ' . short($entry->{new}) : '';
+}
+
+# Patch-ids of the commits the new base has and the branch lacks: a
+# commit whose change is among them is already there.
+sub drop_ids {
+    my ($state, $op) = @_;
+    if ($op->{kind} eq 'main') {
+        return patch_ids("$op->{old_base}..$op->{upstream}");
+    }
+    my $mb = merge_base($op->{onto}, $op->{old_tip}) // return {};
+    return patch_ids("$mb..$op->{onto}");
+}
+
+sub upstream_counterpart {
+    my ($op, $commit) = @_;
+    return undef unless $op->{kind} eq 'main';
+    my ($info) = commit_infos("$commit^!");
+    my @upstream = commit_infos("$op->{old_base}..$op->{upstream}");
+    for my $u (@upstream) {
+        return $u->{sha} if $u->{identity} eq $info->{identity};
+    }
+    for my $u (@upstream) {
+        return $u->{sha} if $u->{subject} eq $info->{subject};
+    }
+    return undef;
+}
+
+sub replay_commit {
+    my ($state, $op, $commit) = @_;
+    my $o = $state->{options};
+    my $tip = $op->{tip};
+
+    my @parents = split / /, git(qw(rev-list --parents -n1), $commit);
+    shift @parents;
+    die "$commit is a merge; merges are not supported yet\n" if @parents != 1;
+    my $parent = $parents[0];
+
+    # Unchanged base: keep the commit as it is.
+    return { old => $commit, new => $commit, status => 'reused' }
+        if $parent eq $tip;
+
+    # 1. The same change is already in the new base.
+    my $id = patch_id_of($commit);
+    if (defined $id && (my $u = drop_ids($state, $op)->{$id})) {
+        return { old => $commit, status => 'dropped-upstream', counterpart => $u };
+    }
+
+    # 2. A three-way merge in memory, touching no worktree.
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git merge-tree --write-tree --no-messages),
+        "--merge-base=$parent", $tip, $commit);
+    die "merge-tree failed for $commit\n" if $status > 1;
+    my ($tree) = split /\n/, $out;
+    my $was_empty = tree_of($commit) eq tree_of($parent);
+
+    if ($status == 0) {
+        if ($tree eq tree_of($tip) && !$was_empty) {
+            # 3. Applies but changes nothing.
+            return { old => $commit, status => 'dropped-empty',
+                     counterpart => upstream_counterpart($op, $commit) }
+                if $o->{empty} eq 'drop';
+            return start_conflict($state, $op, $commit, 'empty');
+        }
+        return { old => $commit, status => 'clean',
+                 new => make_commit($commit, $tree, $tip) };
+    }
+
+    # 4. A conflict: materialise it and ask the resolver.
+    return start_conflict($state, $op, $commit, 'conflict');
+}
+
+#
+# Scratch worktree and conflicts
+#
+
+sub scratch_path {
+    my ($state) = @_;
+    return $state->{scratch} if $state->{scratch};
+    my $o = $state->{options};
+    my $dir = $o->{'scratch-dir'};
+    if (!defined $dir) {
+        my ($s, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+            qw(git config --get xperl-rebase.scratchDir));
+        chomp $out;
+        $dir = $s ? "$TOOL_DIR/worktrees" : $out;
+    }
+    $dir =~ s/^~(?=\/|$)/$ENV{HOME}/;
+    make_path($dir);
+    return $state->{scratch} = File::Spec->rel2abs("$dir/xperl-rebase-$state->{run}");
+}
+
+# The tool's own worktree: always detached, never anyone's checkout.
+sub scratch_at {
+    my ($state, $commit) = @_;
+    my $path = scratch_path($state);
+    if (!-d $path) {
+        git(qw(worktree add --detach --quiet), $path, $commit);
+        save_state($state);
+    }
+    git_in($path, qw(reset --quiet --hard), $commit);
+    git_in($path, qw(clean -fdq));
+    return $path;
+}
+
+sub remove_scratch {
+    my ($state) = @_;
+    my $path = $state->{scratch} or return;
+    if (-d $path) {
+        git(qw(worktree remove --force), $path);
+    }
+    git(qw(worktree prune));
+    delete $state->{scratch};
+}
+
+sub count_markers {
+    my ($text) = @_;
+    my $n = 0;
+    $n++ while $text =~ /$MARKER_RE/g;
+    return $n;
+}
+
+sub blob_text {
+    my ($spec) = @_;
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git cat-file -p), $spec);
+    return $status ? '' : $out;
+}
+
+# Stage-0 index entries, as path => "mode sha".
+sub index_entries {
+    my ($dir) = @_;
+    my %entries;
+    for my $line (paths_in($dir, qw(ls-files -s))) {
+        my ($meta, $path) = split /\t/, $line, 2;
+        my ($mode, $sha, $stage) = split / /, $meta;
+        $entries{$path} = "$mode $sha" if $stage == 0;
+    }
+    return \%entries;
+}
+
+# Paths from a Git command run with -z, so unusual names survive intact.
+sub paths_in {
+    my ($dir, @args) = @_;
+    my ($status, $out, $errors) = run_command(
+        { dir => $dir, stderr => 'capture' }, 'git', $args[0], '-z', @args[1 .. $#args]);
+    die "git @args failed in $dir:\n$errors" if $status;
+    return grep { length } split /\0/, $out;
+}
+
+sub untracked {
+    my ($dir) = @_;
+    return paths_in($dir, qw(ls-files --others --exclude-standard));
+}
+
+sub start_conflict {
+    my ($state, $op, $commit, $why) = @_;
+    my $o = $state->{options};
+    my $path = scratch_at($state, $op->{tip});
+
+    run_command({ dir => $path, stderr => 'quiet' },
+                qw(git cherry-pick --no-commit), $commit);
+    my @files = paths_in($path, qw(diff --name-only --diff-filter=U));
+    die "Cherry-picking $commit failed without conflicts\n"
+        if $why eq 'conflict' && !@files;
+
+    my %baseline;
+    for my $f (@files) {
+        my $an = count_markers(blob_text("$commit:$f"));
+        my $br = count_markers(blob_text("$op->{tip}:$f"));
+        $baseline{$f} = $an > $br ? $an : $br;
+    }
+
+    $op->{conflict} = {
+        commit      => $commit,
+        why         => $why,
+        files       => \@files,
+        markers     => \%baseline,
+        index       => index_entries($path),
+        untracked   => [ untracked($path) ],
+        counterpart => upstream_counterpart($op, $commit),
+    };
+    save_state($state);
+
+    printf "  %-16s %s %s\n", $why, short($commit), join(' ', @files);
+    return finish_conflict($state, $op, $commit, 1);
+}
+
+# Ask the resolver (or, on --continue, accept a human's resolution), then
+# check the result and commit it with the original message.
+sub finish_conflict {
+    my ($state, $op, $commit, $fresh) = @_;
+    my $o = $state->{options};
+    my $c = $op->{conflict};
+    my $path = $state->{scratch};
+    my ($kind) = parse_resolver($o->{resolver});
+    my ($decision, $reason);
+
+    if (!$fresh) {
+        # --continue: a human has finished, or decided to drop it.
+        die "The run stopped at $commit; use --continue\n" unless $CONTINUE;
+        ($decision, $reason) = $DROP_CURRENT
+            ? ('drop', 'dropped by hand') : ('resolved', 'resolved by hand');
+        $DROP_CURRENT = 0;
+    }
+    elsif ($kind eq 'manual') {
+        print_stop($state, $op, 'manual resolution requested');
+        return undef;
+    }
+    else {
+        ($decision, $reason) = invoke_resolver($state, $op, $commit);
+    }
+
+    if ($decision eq 'drop') {
+        git_in($path, qw(reset --quiet --hard), $op->{tip});
+        git_in($path, qw(clean -fdq));
+        return { old => $commit, counterpart => $c->{counterpart},
+                 status => $fresh ? 'dropped-resolver' : 'dropped-human',
+                 reason => $reason };
+    }
+    if ($decision ne 'resolved') {
+        print_stop($state, $op, "resolver gave up: $reason");
+        return undef;
+    }
+
+    my $problem = verify_resolution($state, $op, $path);
+    if ($problem) {
+        print_stop($state, $op, $problem);
+        return undef;
+    }
+
+    my $tree = git_in($path, 'write-tree');
+    my $was_empty = tree_of($commit) eq tree_of("$commit^");
+    if ($tree eq tree_of($op->{tip}) && !$was_empty) {
+        return { old => $commit, status => 'dropped-empty',
+                 counterpart => $c->{counterpart}, reason => $reason };
+    }
+    return { old => $commit, status => 'resolved', reason => $reason,
+             counterpart => $c->{counterpart}, extra => $c->{extra},
+             new => make_commit($commit, $tree, $op->{tip}) };
+}
+
+# Everything a resolver must not have done, and everything it must have.
+sub verify_resolution {
+    my ($state, $op, $path) = @_;
+    my $o = $state->{options};
+    my $c = $op->{conflict};
+
+    my $head = git_in($path, qw(rev-parse HEAD));
+    return "HEAD moved to $head; the resolver must not commit or reset"
+        if $head ne $op->{tip};
+
+    my %conflicted = map { $_ => 1 } @{ $c->{files} };
+    for my $f (@{ $c->{files} }) {
+        next unless -e "$path/$f";
+        open my $fh, '<:raw', "$path/$f" or return "Cannot read $f: $!";
+        my $text = do { local $/; <$fh> };
+        return "conflict markers left in $f"
+            if count_markers($text) > ($c->{markers}{$f} // 0);
+    }
+
+    # Files outside the conflict that changed, staged or not, or appeared.
+    my %extra;
+    my $now = index_entries($path);
+    for my $f (keys %{ { %$now, %{ $c->{index} } } }) {
+        next if $conflicted{$f};
+        $extra{$f} = 1 if ($now->{$f} // '') ne ($c->{index}{$f} // '');
+    }
+    $extra{$_} = 1 for grep { !$conflicted{$_} }
+        paths_in($path, qw(diff --name-only));
+    my %was_untracked = map { $_ => 1 } @{ $c->{untracked} };
+    $extra{$_} = 1 for grep { !$was_untracked{$_} && !$conflicted{$_} }
+        untracked($path);
+
+    if (%extra) {
+        return 'files outside the conflict changed: ' . join(' ', sort keys %extra)
+            . ' (use --allow-extra-edits on --run to permit this)'
+            unless $o->{'allow-extra-edits'};
+        $c->{extra} = [ sort keys %extra ];
+        git_in($path, qw(add -A --), sort keys %extra);
+    }
+
+    git_in($path, qw(add -A --), @{ $c->{files} }) if @{ $c->{files} };
+    my $unmerged = git_in($path, qw(ls-files -u));
+    return "unmerged paths remain" if length $unmerged;
+
+    if (defined(my $check = $o->{'check-cmd'})) {
+        my ($status, $out) = run_command({ dir => $path, stderr => 'merge' },
+                                         'sh', '-c', $check);
+        log_file($state, "check-$op->{index}.log", $out);
+        return "--check-cmd failed with status $status" if $status;
+    }
+    return '';
+}
+
+sub print_stop {
+    my ($state, $op, $why) = @_;
+    my $c = $op->{conflict};
+    print "\nStopped in $op->{kind} $op->{name} at ", short($c->{commit}),
+        ": $why\n";
+    print "Scratch worktree: $state->{scratch}\n";
+    print "Conflicted files: @{ $c->{files} }\n" if @{ $c->{files} };
+    print "Finish the resolution there without committing, then run --continue,\n"
+        . "or --continue --drop-current to leave this commit out.\n";
+}
+
+sub log_file {
+    my ($state, $name, $text) = @_;
+    my $dir = run_dir($state->{run}) . '/logs';
+    make_path($dir);
+    open my $fh, '>:raw', "$dir/$name" or die "Cannot write $dir/$name: $!";
+    print {$fh} $text;
+    close $fh or die;
+    return "$dir/$name";
+}
+
+#
+# Resolvers
+#
+
+sub parse_resolver {
+    my ($spec) = @_;
+    return ('command', $1) if $spec =~ /\Acommand:(.+)\z/s;
+    return ($spec) if $spec =~ /\A(?:claude|codex|manual)\z/;
+    die "Unknown resolver '$spec'; use claude, codex, manual or command:CMD\n";
+}
+
+sub truncated {
+    my ($text, $limit, $how_to_see) = @_;
+    return $text if length $text <= $limit;
+    return substr($text, 0, $limit)
+        . "\n[truncated; run '$how_to_see' to see the rest]\n";
+}
+
+sub resolver_prompt {
+    my ($state, $op, $commit) = @_;
+    my $c = $op->{conflict};
+    my $extra_ok = $state->{options}{'allow-extra-edits'};
+    my $what = $c->{why} eq 'empty'
+        ? 'It applied cleanly but changed nothing, which usually means'
+          . ' the change is already present.'
+        : 'It left conflicts.';
+
+    my $prompt = <<"END";
+You are resolving one step of a rebase of XPerl commits onto a new base
+($op->{kind} $op->{name}). The working directory is a scratch worktree
+with HEAD detached at $op->{tip}. The commit below has been cherry-picked
+there without committing. $what
+
+Rules:
+- Edit only the conflicted files listed below.@{[ $extra_ok
+    ? ' This run also allows edits to other files when the resolution needs them; keep them minimal.'
+    : '' ]}
+- Keep the intent of the original commit on top of the new base. If the
+  new base already contains the change, decide "drop".
+- Do not run Git commands that change state: no commit, add, rm, reset,
+  checkout, switch, stash, rebase, cherry-pick or merge. Read-only
+  commands such as git diff, git show and git log are fine.
+- Leave no conflict markers.
+- Add no attribution, co-author or AI trailers anywhere. The tool commits
+  with the original message.
+- Make no unrelated changes.
+- End your reply with exactly one line of this form:
+  XPERL-REBASE-DECISION: resolved|drop|fail <short reason>
+
+Conflicted files:
+@{[ join("\n", map { "  $_" } @{ $c->{files} }) || '  (none)' ]}
+
+END
+
+    $prompt .= "Original commit:\n"
+        . truncated(git(qw(show --stat --patch --no-color), $commit),
+                    200_000, "git show $commit") . "\n\n";
+    if (my $u = $c->{counterpart}) {
+        $prompt .= "Likely upstream counterpart:\n"
+            . truncated(git(qw(show --stat --patch --no-color), $u),
+                        100_000, "git show $u") . "\n\n";
+    }
+    if (@{ $c->{files} }) {
+        $prompt .= "Current conflict diff:\n"
+            . truncated(git_in($state->{scratch}, qw(diff --no-color)),
+                        200_000, 'git diff') . "\n";
+    }
+    return $prompt;
+}
+
+sub invoke_resolver {
+    my ($state, $op, $commit) = @_;
+    my $o = $state->{options};
+    my ($kind, $command) = parse_resolver($o->{resolver});
+    my $path = $state->{scratch};
+    my $tag = sprintf '%s-%03d-%s', $op->{name} =~ s{/}{_}gr, $op->{index},
+        short($commit);
+
+    my $prompt = resolver_prompt($state, $op, $commit);
+    my $prompt_file = log_file($state, "$tag.prompt", $prompt);
+    my @extra = @{ $o->{'resolver-arg'} // [] };
+
+    my (@cmd, $answer_file);
+    if ($kind eq 'claude') {
+        @cmd = (qw(claude -p --permission-mode acceptEdits --allowedTools),
+            'Read Edit Grep Glob Bash(git diff:*) Bash(git show:*) Bash(git log:*)',
+            @extra);
+    }
+    elsif ($kind eq 'codex') {
+        $answer_file = run_dir($state->{run}) . "/logs/$tag.answer";
+        @cmd = (qw(codex exec --cd), $path, qw(--sandbox workspace-write
+                --output-last-message), $answer_file, @extra, '-');
+    }
+    else {
+        @cmd = ('sh', '-c', $command);
+    }
+
+    my ($status, $out) = run_command({
+            dir    => $path,
+            stdin  => $prompt,
+            stderr => 'merge',
+            env    => {
+                XPERL_REBASE_PROMPT    => $prompt_file,
+                XPERL_REBASE_COMMIT    => $commit,
+                XPERL_REBASE_UPSTREAM  => $op->{conflict}{counterpart} // '',
+                XPERL_REBASE_CONFLICTS => join("\n", @{ $op->{conflict}{files} }),
+            },
+        }, @cmd);
+    log_file($state, "$tag.transcript", $out);
+
+    my $answer = $out;
+    if ($answer_file && -e $answer_file) {
+        open my $fh, '<', $answer_file or die;
+        $answer = do { local $/; <$fh> };
+    }
+    my @decisions;
+    push @decisions, [ $1, $2 ] while $answer =~ /$DECISION_RE/g;
+    return ('fail', "resolver exited with status $status") if $status;
+    return ('fail', 'no XPERL-REBASE-DECISION line') unless @decisions;
+    return @{ $decisions[-1] };
+}
+
+#
+# Accept and discard
+#
+
+sub cmd_accept {
+    my (@names) = @_;
+    my $state = load_state() // die "No run is open\n";
+    finalise_pending($state);
+
+    my @ops;
+    for my $name (@names) {
+        if ($name eq 'all') {
+            push @ops, grep { $_->{status} eq 'done' } @{ $state->{ops} };
+        }
+        else {
+            my $op = find_op($state, $name) // die "No copy of $name in this run\n";
+            push @ops, $op;
+        }
+    }
+    my %seen;
+    @ops = grep { !$seen{ $_->{name} }++ }
+        sort { ($a->{kind} eq q(main) ? 0 : 1) <=> ($b->{kind} eq q(main) ? 0 : 1) } @ops;
+
+    my $failed = 0;
+    for my $op (@ops) {
+        my $problem = accept_op($state, $op);
+        if ($problem) {
+            print "not accepted: $op->{name}: $problem\n";
+            $failed = 1;
+        }
+        save_state($state);
+    }
+    close_if_finished($state);
+    exit 1 if $failed;
+}
+
+sub accept_op {
+    my ($state, $op) = @_;
+    return 'already accepted' if $op->{status} eq 'accepted';
+    return "the copy is $op->{status}, not finished" if $op->{status} ne 'done';
+
+    # Branches sit on main's new commits, so main goes first.
+    my $main_op = find_op($state, 'main');
+    return 'accept main first'
+        if $op->{kind} eq 'branch' && $main_op && $main_op->{status} ne 'accepted';
+
+    my $real = ref_value($op->{real_ref});
+    return "$op->{real_ref} has moved since the run started"
+        . " (now " . short($real) . ", recorded " . short($op->{old_tip}) . ')'
+        if ($real // '') ne $op->{old_tip};
+
+    my $backup = "$NS/backup/$state->{run}/$op->{name}";
+    my $wt = worktrees_by_branch()->{ $op->{real_ref} };
+
+    if ($wt) {
+        my $dirty = worktree_dirty($wt->{path});
+        return "checked out in $wt->{path}, which is dirty ($dirty)" if $dirty;
+        update_ref($backup, $op->{old_tip}, ref_value($backup) // '', 'backup')
+            unless (ref_value($backup) // '') eq $op->{old_tip};
+        $op->{backup} = $backup;
+
+        my @cmd = ('git', '-C', $wt->{path}, qw(reset --keep), $op->{tip});
+        if (!$opt{'update-worktrees'}) {
+            $op->{status} = 'pending-worktree';
+            $op->{worktree} = $wt->{path};
+            print "$op->{name} is checked out in $wt->{path}. Backup: $backup\n"
+                . "Run this to move it, then --status to record it:\n  @cmd\n";
+            return '';
+        }
+
+        # Check again right before touching the user's checkout.
+        return "$wt->{path} changed while accepting"
+            if git_in($wt->{path}, qw(rev-parse HEAD)) ne $op->{old_tip}
+                || worktree_dirty($wt->{path});
+        my ($status, $out) = run_command({ stderr => 'merge' }, @cmd);
+        return "reset --keep failed:\n$out" if $status;
+    }
+    else {
+        update_ref($backup, $op->{old_tip}, ref_value($backup) // '', 'backup')
+            unless (ref_value($backup) // '') eq $op->{old_tip};
+        $op->{backup} = $backup;
+        update_ref($op->{real_ref}, $op->{tip}, $op->{old_tip},
+                   "accept run $state->{run}");
+    }
+
+    finish_accept($state, $op);
+    return '';
+}
+
+# Publish the map, drop the copy and remember what was accepted.
+sub finish_accept {
+    my ($state, $op) = @_;
+    my $time = strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
+    append_map($PUBLISHED_MAP, "$state->{run}/$op->{kind}/$op->{name}.tsv",
+        map_text($op, { time => $time, backup => $op->{backup} }),
+        "xperl-rebase: accepted $op->{name} from run $state->{run}");
+
+    my $copy = ref_value($op->{copy_ref});
+    update_ref($op->{copy_ref}, undef, $copy, 'accepted') if $copy;
+    $op->{status} = 'accepted';
+    $op->{accepted} = $time;
+    print "accepted $op->{name}: ", short($op->{old_tip}), ' -> ',
+        short($op->{tip}), " (backup $op->{backup})\n";
+}
+
+# A checked-out ref the user moved by hand counts once it is at the tip.
+sub finalise_pending {
+    my ($state) = @_;
+    for my $op (grep { $_->{status} eq 'pending-worktree' } @{ $state->{ops} }) {
+        finish_accept($state, $op)
+            if (ref_value($op->{real_ref}) // '') eq $op->{tip};
+    }
+    save_state($state);
+}
+
+sub close_if_finished {
+    my ($state) = @_;
+    return if grep { $_->{status} !~ /^(?:accepted|discarded)$/ } @{ $state->{ops} };
+    remove_scratch($state);
+    my $maps = ref_value("$NS/runs/$state->{run}/maps");
+    update_ref("$NS/runs/$state->{run}/maps", undef, $maps, 'close') if $maps;
+    $state->{status} = 'closed';
+    save_state($state);
+    write_report($state);
+    set_open_run(undef);
+    print "Run $state->{run} is closed.\n";
+}
+
+sub cmd_discard {
+    my ($name) = @_;
+    my $state = load_state() // die "No run is open\n";
+
+    if (length($name // '')) {
+        my $op = find_op($state, $name) // die "No copy of $name in this run\n";
+        die "$name is already $op->{status}\n"
+            if $op->{status} =~ /^(?:accepted|discarded)$/;
+        die "Main cannot be discarded while branch copies built on it remain;"
+            . " discard the run instead\n"
+            if $op->{kind} eq 'main' && grep {
+                $_->{kind} eq 'branch' && $_->{status} !~ /^(?:discarded)$/
+            } @{ $state->{ops} };
+        discard_op($state, $op);
+        save_state($state);
+        close_if_finished($state);
+        return;
+    }
+
+    discard_op($state, $_)
+        for grep { $_->{status} !~ /^(?:accepted|discarded)$/ } @{ $state->{ops} };
+    remove_scratch($state);
+    my $maps = ref_value("$NS/runs/$state->{run}/maps");
+    update_ref("$NS/runs/$state->{run}/maps", undef, $maps, 'discard') if $maps;
+    $state->{status} = 'discarded';
+    save_state($state);
+    write_report($state);
+    set_open_run(undef);
+    print "Run $state->{run} discarded. Accepted refs, backups and published"
+        . " maps are unchanged.\n";
+}
+
+sub discard_op {
+    my ($state, $op) = @_;
+    if ($op->{conflict} && $state->{scratch} && -d $state->{scratch}) {
+        git_in($state->{scratch}, qw(reset --quiet --hard));
+        git_in($state->{scratch}, qw(clean -fdq));
+    }
+    delete $op->{conflict};
+    my $copy = ref_value($op->{copy_ref});
+    update_ref($op->{copy_ref}, undef, $copy, 'discard') if $copy;
+    $op->{status} = 'discarded';
+    print "discarded the copy of $op->{name}\n";
+}
+
+#
+# Status and report
+#
+
+sub cmd_status {
+    my $state = load_state();
+    if (!$state) {
+        print "No run is open.\n";
+        return;
+    }
+    finalise_pending($state);
+    print write_report($state);
+    close_if_finished($state);
+}
+
+sub write_report {
+    my ($state) = @_;
+    my $o = $state->{options};
+    my $dir = run_dir($state->{run});
+    my $r = '';
+
+    $r .= "run       $state->{run} ($state->{status}), started $state->{created}\n";
+    $r .= "upstream  $o->{upstream} " . short($state->{upstream}) . "\n";
+    $r .= "scratch   $state->{scratch}\n" if $state->{scratch};
+    $r .= "extra edits allowed for this run\n" if $o->{'allow-extra-edits'};
+
+    my @push;
+    for my $op (@{ $state->{ops} }) {
+        $r .= "\n" . op_report($state, $op, $dir, \@push);
+    }
+
+    if (@push) {
+        $r .= "\nForce-push needed after accept (never run by this tool):\n";
+        $r .= "  $_\n" for @push;
+    }
+    $r .= "\nResolver logs: $dir/logs\n";
+
+    open my $fh, '>', "$dir/report.txt" or die "Cannot write report: $!";
+    print {$fh} $r;
+    close $fh or die;
+    return $r;
+}
+
+sub op_report {
+    my ($state, $op, $dir, $push) = @_;
+    my $r = sprintf "%s %s: %s\n", $op->{kind}, $op->{name}, $op->{status};
+    $r .= sprintf "  copy      %s\n", $op->{copy_ref}
+        unless $op->{status} =~ /^(?:accepted|discarded)$/;
+    return $r unless $op->{onto};
+
+    $r .= sprintf "  old       %s..%s\n", short($op->{old_base}), short($op->{old_tip});
+    $r .= sprintf "  new       %s..%s\n", short($op->{onto}), short($op->{tip});
+    $r .= sprintf "  based on  %s\n", $op->{version} if $op->{version};
+
+    my %count;
+    $count{ $_->{status} }++ for @{ $op->{entries} };
+    $r .= '  commits   ' . join(', ', map { "$_ $count{$_}" } sort keys %count) . "\n"
+        if %count;
+    my $left = @{ $op->{commits} // [] } - ($op->{index} // 0);
+    $r .= "  remaining $left\n" if $left > 0 && $op->{status} ne 'discarded';
+
+    # Things a human should look at.
+    my @review;
+    for my $e (@{ $op->{entries} }) {
+        my $u = $e->{counterpart};
+        if ($e->{status} =~ /^dropped-(?:empty|resolver|human)$/) {
+            push @review, sprintf '%s %s%s%s', $e->{status}, short($e->{old}),
+                $u ? " ~ upstream " . short($u) : ' (no upstream match)',
+                $e->{reason} ? ": $e->{reason}" : '';
+            push @review, "    git range-diff $e->{old}^! $u^!" if $u;
+        }
+        elsif (defined $e->{new} && $u) {
+            push @review, sprintf 'kept %s but upstream %s looks similar',
+                short($e->{old}), short($u);
+            push @review, "    git range-diff $e->{old}^! $u^!";
+        }
+        push @review, sprintf 'extra files edited in %s: %s', short($e->{old}),
+            join(' ', @{ $e->{extra} }) if $e->{extra};
+    }
+    push @review, out_of_order($op) if $op->{kind} eq 'main';
+    if (@review) {
+        $r .= "  review:\n";
+        $r .= "    $_\n" for @review;
+    }
+
+    if ($op->{status} =~ /^(?:done|accepted|pending-worktree)$/) {
+        $r .= range_diff_summary($op, $dir);
+        $r .= accept_preview($state, $op);
+        push @$push, push_command($state, $op);
+    }
+    $r .= "  backup    $op->{backup}\n"
+        . "  restore   git update-ref $op->{real_ref} $op->{old_tip} $op->{tip}\n"
+        if $op->{status} eq 'accepted';
+    return $r;
+}
+
+# Upstream counterparts of dropped main commits, out of main's order.
+sub out_of_order {
+    my ($op) = @_;
+    my $pos = 0;
+    my %upstream_pos = map { $_ => $pos++ }
+        git_lines(qw(rev-list --reverse), "$op->{old_base}..$op->{upstream}");
+    my @found;
+    my ($last, $last_old);
+    for my $e (grep { $_->{status} eq 'dropped-upstream' } @{ $op->{entries} }) {
+        my $p = $upstream_pos{ $e->{counterpart} } // next;
+        push @found, sprintf 'reordered upstream: %s (upstream %s) went in before %s',
+            short($e->{old}), short($e->{counterpart}), short($last_old)
+            if defined $last && $p < $last;
+        ($last, $last_old) = ($p, $e->{old});
+    }
+    return @found;
+}
+
+sub range_diff_summary {
+    my ($op, $dir) = @_;
+    return '' if $op->{onto} eq $op->{old_base};
+    my ($status, $out) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git range-diff --no-color),
+        "$op->{old_base}..$op->{old_tip}", "$op->{onto}..$op->{tip}");
+    return "  range-diff failed\n" if $status;
+
+    make_path("$dir/range-diff");
+    my $file = "$dir/range-diff/" . ($op->{name} =~ s{/}{_}gr) . '.txt';
+    open my $fh, '>', $file or die "Cannot write $file: $!";
+    print {$fh} $out;
+    close $fh or die;
+
+    my %n;
+    $n{$1}++ while $out =~ /^\s*(?:-|\d+):\s+\S+\s+([=!<>])/mg;
+    return sprintf "  range-diff = %d  ! %d  < %d  > %d   (%s)\n",
+        map({ $n{$_} // 0 } qw(= ! < >)), $file;
+}
+
+sub accept_preview {
+    my ($state, $op) = @_;
+    return '' if $op->{status} ne 'done';
+    my $real = ref_value($op->{real_ref}) // '';
+    my $r = sprintf "  accept    %s %s -> %s%s\n", $op->{real_ref},
+        short($op->{old_tip}), short($op->{tip}),
+        $real eq $op->{old_tip} ? '' : ' (REFUSED: the real ref moved to '
+            . short($real) . ')';
+    if (my $wt = worktrees_by_branch()->{ $op->{real_ref} }) {
+        my $dirty = worktree_dirty($wt->{path});
+        $r .= $dirty
+            ? "            checked out in $wt->{path}, dirty ($dirty): refused until clean\n"
+            : "            checked out in $wt->{path}: prints"
+              . " git -C $wt->{path} reset --keep " . short($op->{tip})
+              . " (or use --update-worktrees)\n";
+    }
+    return $r;
+}
+
+# The force-push an accepted ref will need, when it has a remote.
+sub push_command {
+    my ($state, $op) = @_;
+    my $name = $op->{name};
+    my ($s, $remote) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git config --get), "branch.$name.remote");
+    chomp $remote;
+    my ($s2, $merge) = run_command({ dir => $REPO, stderr => 'quiet' },
+        qw(git config --get), "branch.$name.merge");
+    chomp $merge;
+    $merge =~ s{^refs/heads/}{};
+
+    if ($s || $remote eq '.' || !length $remote) {
+        $remote = remote_of($state->{options}{'main-remote'}) // return ();
+        $merge = $name;
+    }
+    my $tracking = ref_value("refs/remotes/$remote/$merge") // return ();
+    return () if $tracking eq $op->{tip};
+    my $when = $op->{status} eq 'accepted' ? '' : '   # after accept';
+    return "git push --force-with-lease=$merge:$tracking $remote $name:$merge$when";
+}
+
+__END__
+
+=head1 NAME
+
+Porting/xperl-rebase-main - rebase xperl/main onto blead and migrate the XPerl branches
+
+=head1 SYNOPSIS
+
+  Porting/xperl-rebase-main [--plan]          # analyse only (default)
+  Porting/xperl-rebase-main --run --resolver=KIND
+      [--phase=main|branches|all]
+  Porting/xperl-rebase-main --continue [--drop-current]
+  Porting/xperl-rebase-main --status
+  Porting/xperl-rebase-main --accept main|BRANCH|all [--update-worktrees]
+  Porting/xperl-rebase-main --discard [BRANCH]
+  Porting/xperl-rebase-main --help
+
+=head1 DESCRIPTION
+
+xperl/main is kept linear by rebasing it onto Perl5's C<blead>. Each
+rebase gives every main commit a new ID and leaves the open XPerl branches
+on a main that no longer exists. This tool does that rebase and moves the
+branches after it, without touching any real branch until you accept the
+result.
+
+A B<run> works only on B<copies>. It copies xperl/main to
+F<refs/xperl-rebase/runs/RUN/heads/xperl/main> and replays the copy onto
+the upstream ref, one commit at a time. It then copies each XPerl branch
+and replays it onto the rebased copy of main. Your branches, your
+worktrees and any checkout of xperl/main are left alone. Conflicts are
+resolved in a scratch worktree that the tool creates and removes.
+
+When you are satisfied with a copy, C<--accept> moves the real branch to
+it, after saving the old tip as a backup. C<--discard> throws away a copy
+or the whole run.
+
+The tool never fetches and never pushes. Fetch the upstream and XPerl
+remotes yourself first. The report lists the force-pushes that accepted
+branches need.
+
+=head2 Which branches are XPerl branches
+
+Branches are classified by their history, never by their name. A branch
+is based on:
+
+=over 4
+
+=item the current main
+
+if its merge base with main is not part of the upstream history;
+
+=item an old main recorded by an earlier run
+
+if its merge base with that run's old main tip is one of the commits the
+run rewrote;
+
+=item an old main from before this tool
+
+if its oldest commits match main's commits by author and author date or
+by patch-id, and its fork point contains files that XPerl added and blead
+does not have. The plan prints this evidence for each such branch. They
+are migrated only with C<--include-unrecorded>.
+
+=back
+
+Main's first commits are often portable fixes that a Perl5 branch may
+also sit on, so ancestry alone is not enough. The fork point of a branch
+on the current or a pre-tool main must also contain a file that main
+added and whose name contains "xperl". A branch without one is reported
+as I<uncertain>, with the evidence, and is migrated only with
+C<--include-uncertain>.
+
+Anything else is a Perl5 branch, or unrelated, and is left alone.
+Branches whose history contains another migrating branch are I<stacked>
+and are placed on that branch's new tip. Remote-tracking branches are
+analysed and reported, never copied.
+
+=head2 Replaying
+
+Each commit of the copy is handled in turn:
+
+=over 4
+
+=item *
+
+If the new base already has a commit with the same patch-id, the commit is
+dropped as C<dropped-upstream>.
+
+=item *
+
+Otherwise it is merged onto the new tip in memory. A clean result is
+committed with the original author and the original message, byte for
+byte, with C<git commit-tree>, so no hook can change the message.
+
+=item *
+
+A commit that applies but changes nothing is dropped as C<dropped-empty>
+and listed for review. With C<--empty=resolve> the resolver decides
+instead.
+
+=item *
+
+A conflict is cherry-picked into the scratch worktree and handed to the
+resolver.
+
+=back
+
+Every result goes into a B<map>, one line per old commit: the new commit
+or C<dropped>, the I<descendant base> (where a branch forked at that commit
+belongs now), the status and any upstream counterpart. A run keeps its
+maps in F<refs/xperl-rebase/runs/RUN/maps>. When a ref is accepted, its
+map is added to F<refs/xperl-rebase/maps>, the published history that
+later runs follow. Following the descendant bases through successive maps
+moves a branch that missed several rebases in one step.
+
+=head2 Resolvers
+
+The resolver is given a prompt with the original commit, the conflicted
+files, the conflict diff, any likely upstream counterpart and these
+rules: edit only the conflicted files, keep the commit's intent, do not
+run Git commands that change state, add no attribution or co-author
+trailers, and end with a line
+
+  XPERL-REBASE-DECISION: resolved|drop|fail <reason>
+
+The tool then checks that HEAD did not move, that no new conflict markers
+remain (more marker lines than either side had), that no other files
+changed unless C<--allow-extra-edits> was given for this run, and that
+C<--check-cmd> passes. Only then does it stage and commit. A failed check
+stops the run; finish the resolution in the scratch worktree and use
+C<--continue>.
+
+=over 4
+
+=item claude
+
+C<claude -p --permission-mode acceptEdits> with read, edit and read-only
+Git tools, the prompt on standard input. The decision is read from its
+output.
+
+=item codex
+
+C<codex exec --cd SCRATCH --sandbox workspace-write --output-last-message
+FILE ->. The decision is read from FILE.
+
+=item manual
+
+Stop at every conflict for a human.
+
+=item command:CMD
+
+Run CMD with C<sh -c> in the scratch worktree, the prompt on standard
+input and in the file named by C<XPERL_REBASE_PROMPT>. C<XPERL_REBASE_COMMIT>
+names the commit, C<XPERL_REBASE_UPSTREAM> the counterpart if any, and
+C<XPERL_REBASE_CONFLICTS> the conflicted files, one per line. The decision
+is read from standard output.
+
+=back
+
+Prompts, transcripts and check logs are kept in the run's F<logs>
+directory under F<.git/xperl-rebase/runs/RUN/>.
+
+=head1 MODES
+
+=over 4
+
+=item B<--plan>
+
+The default. Print the analysis and the operations a run would perform.
+Changes nothing.
+
+=item B<--run>
+
+Start a run. Needs C<--resolver>. With C<--phase=main> only main is
+replayed, so you can build and test it before branches are moved; a later
+C<--run --phase=branches> on the same run migrates the branches. Without
+an open run, C<--phase=branches> migrates branches using the published
+maps alone.
+
+=item B<--continue>
+
+Resume after a stop or an interruption. A conflict left for a human is
+taken as resolved; add C<--drop-current> to leave the commit out instead.
+
+=item B<--status>
+
+Print the run report: copies, statuses, review items, range-diff
+summaries, what each accept would do, backups and push commands. It also
+records accepts finished by hand in a worktree.
+
+=item B<--accept> main|BRANCH|all
+
+Move real refs to their copies. Main must be accepted before the
+branches. An accept is refused if the real ref moved since the run
+started, or if the branch is checked out in a dirty worktree. For a
+branch checked out in a clean worktree the tool saves the backup and
+prints the C<git -C WORKTREE reset --keep TIP> command to run; with
+C<--update-worktrees> it runs that command itself. The option may be
+repeated.
+
+=item B<--discard> [BRANCH]
+
+Without an argument, delete every copy not yet accepted, the run's maps
+and its scratch worktree, and close the run. Accepted refs, backups and
+published maps stay. With a branch name, drop that copy only; the run
+continues with the others.
+
+=back
+
+=head1 OPTIONS
+
+=over 4
+
+=item B<--upstream> REF
+
+What main is rebased onto. Default perl5/blead.
+
+=item B<--main> BRANCH
+
+The local main branch. Default xperl/main.
+
+=item B<--main-remote> REF
+
+The published main. A run refuses to start if the local main is behind
+it or has diverged. Default xperl/xperl/main.
+
+=item B<--resolver> claude|codex|manual|command:CMD
+
+Who resolves conflicts.
+
+=item B<--resolver-arg> ARG
+
+Extra argument for the claude or codex command, such as C<--model>.
+Repeatable.
+
+=item B<--check-cmd> CMD
+
+Run in the scratch worktree after each resolved conflict, for example a
+build. A failure stops the run.
+
+=item B<--allow-extra-edits>
+
+Let the resolver change files that were not in conflict, for this run
+only. Such files are listed in the report.
+
+=item B<--empty> drop|resolve
+
+What to do with a commit that applies but changes nothing. Default
+C<drop>.
+
+=item B<--include-unrecorded>
+
+Migrate branches matched to a main from before the tool.
+
+=item B<--include-uncertain>
+
+Migrate branches that sit on main but whose fork point has no file named
+for XPerl.
+
+=item B<--only> GLOB, B<--exclude> GLOB
+
+Limit the branches considered, by branch name. Repeatable. The default
+exclusion is C<backup/*>.
+
+=item B<--remotes> NAME|all
+
+Remote whose tracking branches are analysed and reported. Default: the
+remote of C<--main-remote>.
+
+=item B<--scratch-dir> DIR
+
+Directory in which the scratch worktree is created. Defaults to the Git
+configuration value C<xperl-rebase.scratchDir>, then to
+F<.git/xperl-rebase/worktrees>.
+
+=item B<--keep-scratch>
+
+Keep the scratch worktree after the replays finish.
+
+=item B<--update-worktrees>
+
+With C<--accept>, update a clean worktree that has the branch checked
+out, using C<git reset --keep>.
+
+=item B<-C>, B<--repo> DIR
+
+Operate on the repository containing DIR instead of the current
+directory.
+
+=item B<-h>, B<--help>
+
+Show this documentation.
+
+=back
+
+=head1 EXAMPLE
+
+  git fetch perl5 && git fetch xperl
+  git config xperl-rebase.scratchDir ~/git_tree/perldev/topic
+  Porting/xperl-rebase-main
+  Porting/xperl-rebase-main --run --phase=main --resolver=codex \
+      --check-cmd 'make -j16 test_prep'
+  Porting/xperl-rebase-main --continue          # after fixing a stop
+  Porting/xperl-rebase-main --run --phase=branches --resolver=codex
+  Porting/xperl-rebase-main --status
+  Porting/xperl-rebase-main --accept main
+  Porting/xperl-rebase-main --accept xperl/some-branch
+
+=head1 FILES AND REFS
+
+=over 4
+
+=item F<refs/xperl-rebase/runs/RUN/heads/BRANCH>
+
+The copy being rewritten.
+
+=item F<refs/xperl-rebase/runs/RUN/maps>
+
+The run's maps, not yet accepted.
+
+=item F<refs/xperl-rebase/maps>
+
+Published maps of accepted refs.
+
+=item F<refs/xperl-rebase/backup/RUN/BRANCH>
+
+The old tip of an accepted branch.
+
+=item F<.git/xperl-rebase/>
+
+Run state, logs and reports. F<current> names the open run.
+
+=back
+
+=head1 LIMITATIONS
+
+Main and the branches must be linear; ranges containing merges are
+refused or skipped. A C<--check-cmd> runs in the scratch worktree, which
+starts without build products, so a build check there is a full build.
+
+=cut
