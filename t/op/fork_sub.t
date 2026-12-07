@@ -6,9 +6,10 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
-    skip_all_without_config('d_fork');
+    require Config;
+    skip_all('no fork')
+        unless $Config::Config{d_fork} || $Config::Config{d_pseudofork};
     skip_all_if_miniperl('XPerl::Fork loads Hash::Util::FieldHash');
-    skip_all('no fork') if $^O eq 'MSWin32';
 }
 
 use strict;
