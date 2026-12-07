@@ -1451,8 +1451,8 @@ _cleaner2:
 	-rm -f dist/Time-HiRes/xdefine
 	rm -f so_locations $(LIBPERL_NONSHR)
 	-rmdir lib/version lib/threads lib/inc/Test/Net/SSLeay
-	-rmdir lib/inc/Test/Net lib/inc/Test/Base lib/inc/Test
-	-rmdir lib/inc/ExtUtils lib/inc lib/encoding lib/bench
+	-rmdir lib/inc/Test/Net lib/inc/Test/Base lib/inc/Test lib/inc/Sereal
+	-rmdir lib/inc/ExtUtils lib/inc/Devel lib/inc lib/encoding lib/bench
 	-rmdir lib/autodie/exception lib/autodie/Scope lib/autodie lib/YAML/XS
 	-rmdir lib/YAML lib/XStats lib/XS lib/XPerl/DiagPack lib/XGraph/IO
 	-rmdir lib/XGraph lib/XBench lib/Win32API lib/Win32 lib/VMS
@@ -1477,7 +1477,8 @@ _cleaner2:
 	-rmdir lib/TAP/Parser/Result lib/TAP/Parser/Iterator lib/TAP/Parser
 	-rmdir lib/TAP/Harness lib/TAP/Formatter/File
 	-rmdir lib/TAP/Formatter/Console lib/TAP/Formatter lib/TAP
-	-rmdir lib/Sys/Syslog lib/Sys lib/Sub lib/Search lib/Scalar/List
+	-rmdir lib/Sys/Syslog lib/Sys lib/Sub lib/Sereal/Encoder
+	-rmdir lib/Sereal/Decoder lib/Sereal lib/Search lib/Scalar/List
 	-rmdir lib/Scalar lib/RNG/PCG lib/RNG lib/Pod/Text lib/Pod/Simple
 	-rmdir lib/Pod/Perldoc lib/Pod/Html lib/PerlIO/via lib/PerlIO
 	-rmdir lib/Perl/Tidy/VerticalAligner lib/Perl/Tidy lib/Perl
