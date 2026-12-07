@@ -138,6 +138,57 @@ pool 2 left 0
 pool 1 left 0
 EXPECT
 
+SKIP: {
+    skip 'no Sereal', 2 unless eval { require Sereal::Encoder; require Sereal::Decoder; 1 };
+
+    fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'result returns what the body returned');
+use XPerl::Fork;
+my $pool = [];
+my $data = XPerl::Fork::fork_sub($pool, sub {
+    return { pid => "child", list => [1 .. 3], text => "caf\x{e9} \x{263a}" };
+}, result => 1);
+my $list = XPerl::Fork::fork_sub($pool, sub { return (1, "two", [3]) }, result => 1);
+my $slow = XPerl::Fork::fork_sub($pool, sub { sleep 1; return "late" }, result => 1);
+print "before it ended: ", defined($slow->result) ? "defined" : "undef", "\n";
+my $big = XPerl::Fork::fork_sub($pool, sub { return "x" x 1_000_000 }, result => 1);
+my $plain = XPerl::Fork::fork_sub($pool, sub { return "ignored" });
+XPerl::Fork::wait_for_children($pool);
+my $got = $data->result;
+print "hash: $got->{pid} @{$got->{list}} ",
+    ($got->{text} eq "caf\x{e9} \x{263a}" ? "unicode kept" : "unicode lost"), "\n";
+my @l = $list->result;
+print "list: $l[0] $l[1] $l[2][0], scalar: ", scalar $list->result, "\n";
+print "again: ", join(",", map { ref || $_ } $list->result), "\n";
+print "slow: ", $slow->result, "\n";
+print "big: ", length $big->result, "\n";
+print "without the option: ", defined($plain->result) ? "defined" : "undef", "\n";
+EOT
+before it ended: undef
+hash: child 1 2 3 unicode kept
+list: 1 two 3, scalar: 1
+again: 1,two,ARRAY
+slow: late
+big: 1000000
+without the option: undef
+EXPECT
+
+    fresh_perl_like(<<'EOT', qr/\Afork_sub body main::__ANON__ failed in the child process\n.*\ncode: 121, result: none\nexit: 7, result: none\nfailed: 121, result: none\z/s, {stderr => 1}, 'no result unless the body returned');
+use XPerl::Fork;
+my $pool = [];
+my $code = XPerl::Fork::fork_sub($pool, sub { return sub { 1 } }, result => 1);
+XPerl::Fork::wait_for_children($pool);
+my $exit = XPerl::Fork::fork_sub($pool, sub { exit 7 }, result => 1);
+XPerl::Fork::wait_for_children($pool);
+my $failed = XPerl::Fork::fork_sub($pool, sub { die "no\n" }, result => 1);
+XPerl::Fork::wait_for_children($pool);
+for (['code', $code], ['exit', $exit], ['failed', $failed]) {
+    my ($what, $child) = @$_;
+    print "$what: ", $child->exit_code, ", result: ",
+        (defined $child->result ? "some" : "none"), "\n";
+}
+EOT
+}
+
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'undef with all waits for every child');
 use XPerl::Fork;
 my ($one, $two) = ([], []);

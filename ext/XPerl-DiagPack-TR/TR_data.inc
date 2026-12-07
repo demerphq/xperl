@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 4c84630ef7619febe4b2608a552b99e24280f1982b36d8434a0a41124bd532d5 */
+/* Language-scoped rendered data SHA-256: 372da4e0487afc26ae43a9c88bffc1c6a0eed1d1525437617957052660eab133 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1947,6 +1947,7 @@ static const char perl_diag_template_text_4a3b30aa[] = "Fork \303\247\304\261k\3
 static const char perl_diag_template_text_d48aab0b[] = "Fork \303\247\304\261k\304\261\305\237 kancas\304\261 %1$s, %2$s \303\247ocuk s\303\274reci i\303\247in ba\305\237ar\304\261s\304\261z oldu: %3$s";
 static const char perl_diag_template_text_ca436af5[] = "fork() kullan\304\261lam\304\261yor";
 static const char perl_diag_template_text_a3b879e7[] = "fork_sub g\303\266vdesi %1$s \303\247ocuk s\303\274re\303\247te ba\305\237ar\304\261s\304\261z oldu";
+static const char perl_diag_template_text_6ff814df[] = "fork_sub sonucu \303\274st s\303\274rece aktar\304\261lam\304\261yor: %1$s";
 static const char perl_diag_template_text_fe87b28c[] = "formline i\303\247inde bo\305\237 bi\303\247im resmi";
 static const char perl_diag_template_text_32ce93b3[] = "free() i\305\237leminde hizalama yanl\304\261\305\237";
 static const char perl_diag_template_text_a03b4fa9[] = "G/\303\207 borulamas\304\261 i\303\247in VMSPIPE.COM bulunam\304\261yor";
@@ -5364,6 +5365,7 @@ enum {
     perl_diag_template_start_tr_2925,
     perl_diag_template_start_tr_2926,
     perl_diag_template_start_tr_2927,
+    perl_diag_template_start_tr_2928,
     perl_diag_template_end_tr,
 };
 
@@ -7282,6 +7284,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_tr[] = {
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_b42b9499,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_a3b879e7,  1,   1 },
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_2b97b0a2,  1,   1 },
+    { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_6ff814df,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -8898,6 +8901,7 @@ static const perl_diag_template_t perl_diag_templates_tr[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tr_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tr_2926, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tr_2927, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tr_2928, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17381,6 +17385,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
     perl_diagpack_param_schema_ids + 63, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2928 = {
+    2928, "ERROR_FORK_SUB_RESULT_IO",
+    perl_diagpack_param_schema_ids + 198, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_tr[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -17919,7 +17928,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_tr[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927, &perl_diagpack_schema_2928,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

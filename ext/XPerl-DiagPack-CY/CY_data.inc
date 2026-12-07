@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 0ba08bfa5698c7bb194210ae13a739a883b0566c5fe3dc7682fd79046ce9f272 */
+/* Language-scoped rendered data SHA-256: 35c7fe2b0415a4ff4e232f5056d40fb07d5474f92ebe47027a52647b2371fdcc */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -2081,6 +2081,7 @@ static const char perl_diag_template_text_e9b17364[] = "Methu gwneud aseiniad rh
 static const char perl_diag_template_text_b61ea02b[] = "Methu gwneud fork, damia fo\n";
 static const char perl_diag_template_text_da22f5a7[] = "Methu llwytho DLL `%1$s', mae'n bosibl bod problem gyda'r modiwl `%2$s'";
 static const char perl_diag_template_text_5a69e64e[] = "Methu newid i'r locale byd-eang";
+static const char perl_diag_template_text_5923525f[] = "Methu trosglwyddo canlyniad fork_sub i'r rhiant: %1$s";
 static const char perl_diag_template_text_a37dc78f[] = "Methwyd \303\242 chau'r ffeil waith %1$s ar gyfer golygu yn ei lle: %2$s";
 static const char perl_diag_template_text_1ede52fa[] = "Methwyd \303\242 chreu bwced didau ffug";
 static const char perl_diag_template_text_98581ae8[] = "methwyd \303\242 gadael yr uid effeithiol";
@@ -5745,6 +5746,7 @@ enum {
     perl_diag_template_start_cy_2925,
     perl_diag_template_start_cy_2926,
     perl_diag_template_start_cy_2927,
+    perl_diag_template_start_cy_2928,
     perl_diag_template_end_cy,
 };
 
@@ -7646,6 +7648,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_e50bc1fc,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_a0fe8392,  1,   1 },
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_ffc4a23b,  1,   1 },
+    { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_5923525f,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9262,6 +9265,7 @@ static const perl_diag_template_t perl_diag_templates_cy[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_cy_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_cy_2926, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_cy_2927, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_cy_2928, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17745,6 +17749,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
     perl_diagpack_param_schema_ids + 63, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2928 = {
+    2928, "ERROR_FORK_SUB_RESULT_IO",
+    perl_diagpack_param_schema_ids + 198, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_cy[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18283,7 +18292,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_cy[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927, &perl_diagpack_schema_2928,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

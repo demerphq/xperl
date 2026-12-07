@@ -680,6 +680,10 @@ without running the parent's C<END> blocks or destructors, and
 C<wait_for_children> waits for a pool of children with timeouts,
 C<TERM>-then-C<KILL> escalation and callbacks. C<fork_for_exec> forks a
 child that will exec, without running the hooks.
+With its C<result> option, C<fork_sub> sends what the body returns back
+to the parent, encoded with L<Sereal>, for C<< $child->result >> to read.
+The Fork tests now run on Windows too, where pseudo-processes need a few
+differences that L<perlfork> describes.
 
 =item *
 
