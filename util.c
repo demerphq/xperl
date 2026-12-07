@@ -4767,8 +4767,10 @@ status. The message is rendered before any hook runs. If the hooks fail,
 or replace the message, or its delivery does not finish, the original
 message is written straight to file descriptor 2, so a failing hook
 cannot hide it. Rendering can run Perl code too, such as a string
-overload on the exception; if it dies or exits, C<Died> is written in
-its place. C<SIGPIPE> is ignored from the start, so a closed
+overload on the exception; if it dies or exits, what the exception
+stores is written in its place: the code and location of each
+diagnostic, read without running Perl code, or C<Died> if there are
+none. C<SIGPIPE> is ignored from the start, so a closed
 C<STDERR> pipe cannot end the process with a signal instead.
 
 With C<PERL_DIE_AND_EXIT_NORMAL> in C<flags> it calls C<my_exit(code)>
@@ -4782,9 +4784,9 @@ already saw where it was first thrown.
 =for apidoc die_and_exit_fallback
 
 As L<perlapi/die_and_exit>, with the text to write to file descriptor 2
-in place of C<Died> if the exception cannot be rendered. C<fallback> must
+if the exception cannot be rendered. C<fallback> must
 be rendered already, by code that runs no Perl code; it should name what
-failed. A C<NULL> C<fallback> means C<Died>.
+failed. A C<NULL> C<fallback> means what C<die_and_exit> writes.
 
 =for apidoc exit_now
 
@@ -5041,6 +5043,10 @@ Perl_die_and_exit_fallback(pTHX_ SV *exception, int code, U32 flags,
         STRLEN len = 4;
         const char *pv = "Died";
 
+        /* Without a fallback, what the exception stores, read without
+         * running Perl code. */
+        if (!fallback)
+            fallback = Perl_diag_exception_plain_text(aTHX_ ex);
         if (fallback)
             pv = SvPV_const(fallback, len);
         if (len > PERL_DIE_AND_EXIT_TEXT_MAX)

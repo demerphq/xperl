@@ -154,7 +154,8 @@ EOT
 }
 
 # Rendering the exception can run Perl code. If it exits or dies, the
-# status is still the one asked for and descriptor 2 still gets a report.
+# status is still the one asked for, and descriptor 2 gets what the
+# exception stores, read without running Perl code.
 for my $case (
     [ 'exits'      => q{use overload '""' => sub { exit 47 }, fallback => 1} ],
     [ 'dies'       => q{use overload '""' => sub { die "render died\n" }, fallback => 1} ],
@@ -166,7 +167,8 @@ XS::APItest::die_and_exit::die_and_exit(bless([], 'Bad'), 21);
 EOT
     is($code, 21, "a render that $what: exit status");
     is($signal, 0, "a render that $what: no signal");
-    like($out, qr/^Died$/m, "a render that $what: the fallback is written");
+    like($out, qr/^ERROR_USER_REFERENCE Bad=ARRAY\(0x[0-9a-f]+\) \(\S+ line \d+\)$/m,
+         "a render that $what: what the exception stores is written");
 }
 
 done_testing;
