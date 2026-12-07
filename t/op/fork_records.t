@@ -14,6 +14,7 @@ BEGIN {
 
 use strict;
 use warnings;
+use Config;
 
 # Each test runs a fresh perl, since the table and the hooks belong to the
 # interpreter. Children sleep briefly before they exit only where a test
@@ -403,5 +404,34 @@ child report: 0
 parent current: 1
 parent status: 0
 EXPECT
+
+SKIP: {
+    skip_if_miniperl('threads need XS', 1);
+    skip 'no ithreads', 1 unless $Config::Config{useithreads};
+
+    fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a thread gets inert copies of the records');
+use threads;
+my $pid = fork // die "fork: $!";
+if (!$pid) { select undef, undef, undef, 0.3; exit 0 }
+my $child = XPerl::Fork::child($pid);
+threads->create(sub {
+    print "thread current: ", ($child->is_current ? 1 : 0), "\n";
+    print "thread pid: ", ($child->pid == $pid ? 1 : 0), "\n";
+    print "thread table: ", scalar(my @c = XPerl::Fork::children()), "\n";
+    print "thread report: ",
+        (XPerl::Fork::report_exit($child, 0) ? 1 : 0), "\n";
+})->join;
+waitpid $pid, 0;
+print "parent current: ", ($child->is_current ? 1 : 0), "\n";
+print "parent status: ", $child->status, "\n";
+EOT
+thread current: 0
+thread pid: 1
+thread table: 0
+thread report: 0
+parent current: 1
+parent status: 0
+EXPECT
+}
 
 done_testing();
