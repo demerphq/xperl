@@ -4812,7 +4812,7 @@ C<_exit()>, which would end every process of the emulation.
 /* Ignore SIGPIPE: the process is about to end, and a reader that has
  * gone away must not change its exit status. */
 static void
-S_exit_ignore_sigpipe(void)
+S_exit_ignore_sigpipe(pTHX)
 {
 #ifdef SIGPIPE
     (void)PerlProc_signal(SIGPIPE, SIG_IGN);
@@ -4823,7 +4823,7 @@ S_exit_ignore_sigpipe(void)
  * every layer and hook on STDERR. Errors are ignored: there is nowhere
  * else to report them. */
 static void
-S_exit_write_fd2(const char *text, STRLEN len)
+S_exit_write_fd2(pTHX_ const char *text, STRLEN len)
 {
     while (len) {
         const SSize_t n = PerlLIO_write(2, text, len);
@@ -4886,7 +4886,7 @@ S_exit_now(pTHX_ int code, bool flush_all)
 {
     PERL_ARGS_ASSERT_EXIT_NOW;
 
-    S_exit_ignore_sigpipe();
+    S_exit_ignore_sigpipe(aTHX);
 
     if (PL_exit_now_code >= 0) {
         /* An exit from a layer during the full flush below. */
@@ -4937,9 +4937,9 @@ Perl_exit_trap_fire(pTHX_ int status)
     const perl_exit_trap * const trap = (const perl_exit_trap *)PL_exit_trap;
     const int code = trap->code >= 0 ? trap->code : status;
 
-    S_exit_ignore_sigpipe();
+    S_exit_ignore_sigpipe(aTHX);
     if (trap->pending)
-        S_exit_write_fd2(trap->pending, trap->pending_len);
+        S_exit_write_fd2(aTHX_ trap->pending, trap->pending_len);
     S_exit_now(aTHX_ code, trap->flush_all);
     NORETURN_FUNCTION_END;
 }
@@ -5001,7 +5001,7 @@ Perl_die_and_exit_fallback(pTHX_ SV *exception, int code, U32 flags,
     PERL_ARGS_ASSERT_DIE_AND_EXIT_FALLBACK;
 
     if (!(flags & PERL_DIE_AND_EXIT_NORMAL))
-        S_exit_ignore_sigpipe();
+        S_exit_ignore_sigpipe(aTHX);
 
     if (sv_is_xperl_exception(exception))
         ex = exception;
@@ -5088,12 +5088,12 @@ Perl_die_and_exit_fallback(pTHX_ SV *exception, int code, U32 flags,
 
     if (flags & PERL_DIE_AND_EXIT_NORMAL) {
         if (trap->pending)
-            S_exit_write_fd2(trap->pending, trap->pending_len);
+            S_exit_write_fd2(aTHX_ trap->pending, trap->pending_len);
         my_exit((U32)code);
     }
 
     if (trap->pending)
-        S_exit_write_fd2(trap->pending, trap->pending_len);
+        S_exit_write_fd2(aTHX_ trap->pending, trap->pending_len);
     S_exit_now(aTHX_ code, FALSE);
     NORETURN_FUNCTION_END;
 }
