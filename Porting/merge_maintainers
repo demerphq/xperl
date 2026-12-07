@@ -1,0 +1,394 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use File::Spec ();
+use File::Temp ();
+use FindBin ();
+
+BEGIN {
+    require "$FindBin::RealBin/merge_driver_lib.pl";
+}
+
+=head1 NAME
+
+Porting/merge_maintainers - git merge driver for Porting/Maintainers.pl
+
+=head1 SYNOPSIS
+
+    Porting/merge_maintainers --install
+    Porting/merge_maintainers --uninstall
+
+    # as run by git
+    Porting/merge_maintainers [--marker-size=N] BASE OURS THEIRS [PATH]
+
+=head1 DESCRIPTION
+
+Merges three versions of F<Porting/Maintainers.pl> one C<%Modules> entry at
+a time, so that updates to different distributions don't conflict merely
+because their entries are close together.
+
+Each version is split into the text before C<%Modules>, the entries, and
+the text after it. An entry runs from a line like
+
+    'Some::Module' => {
+
+indented by four spaces, to the next line consisting of four spaces and
+C<},>, and includes the blank lines and comments above it, so the spacing
+before an entry travels with it. If any version does not have this
+shape, the merge is declined.
+
+The text before and after C<%Modules> is taken from whichever side changed
+it. For each entry:
+
+=over 4
+
+=item *
+
+an entry added on one side, or added identically on both, is kept;
+
+=item *
+
+an entry removed on one side and unchanged on the other is removed;
+
+=item *
+
+an entry changed on one side only takes the change.
+
+=back
+
+An entry changed on both sides, removed on one side and changed on the
+other, or added on both sides with different text declines the merge, as
+does a change to the text before or after C<%Modules> on both sides.
+
+The merge keeps the order of the versions. A new entry goes between the
+same neighbours it has on the side that added it. When both sides added
+entries at the same place, the new entries are put in alphabetical order,
+ignoring case, which is the order the file mostly follows. The merge is
+declined if the entries there are not already in that order, or if the
+sides order the existing entries differently. The order of C<%Modules>
+does not affect its meaning, and the check below confirms that.
+
+Before accepting a result, the driver loads all three versions and the
+result in separate C<perl> processes and checks that the C<%Modules> the
+result defines is exactly what merging the other three gives. A failure
+to load, a warning while loading the result, or any difference declines
+the merge.
+
+Declining produces the same result as git's own text merge, by way of
+C<git merge-file>, including its exit status. Line endings and the final
+newline are preserved.
+
+=head1 OPTIONS
+
+See F<Porting/merge_manifest>: the options are the same, and B<--install>
+and B<--uninstall> manage both drivers. Its EXAMPLE section shows how to
+install them and what a merge looks like afterwards.
+
+=head1 SEE ALSO
+
+gitattributes(5), F<Porting/Maintainers.pl>, F<Porting/merge_manifest>
+
+=cut
+
+my $START_RE   = qr/\A    '([^'\\]+)' => \{\z/;
+my $END_RE     = qr/\A    \},\z/;
+my $COMMENT_RE = qr/\A    #/;
+
+sub parse_maintainers {
+    my ($lines, $what) = @_;
+
+    my @open = grep { $lines->[$_] eq 'our %Modules = (' } 0 .. $#$lines;
+    die "$what does not have exactly one '%Modules = (' line\n"
+        unless @open == 1;
+
+    my $i = $open[0] + 1;
+    my $prologue = [ @$lines[0 .. $open[0]] ];
+
+    # Each entry takes the blank lines and comments above it, so the
+    # layout between entries travels with the entry that follows it.
+    my (@order, %entry);
+    while (1) {
+        my $first = $i;
+        $i++ while $i < @$lines
+            && ($lines->[$i] eq '' || $lines->[$i] =~ $COMMENT_RE);
+
+        die "$what ends inside %Modules\n" if $i >= @$lines;
+        if ($lines->[$i] eq ');') {
+            $i = $first;
+            last;
+        }
+
+        die "$what line " . ($i + 1) . " is unexpected in %Modules: '"
+            . $lines->[$i] . "'\n"
+            unless $lines->[$i] =~ $START_RE;
+        my $name = $1;
+        $i++;
+
+        # The body is everything up to the closing line. Anything
+        # indented by four columns or fewer before it means the entry
+        # is not the shape we expect.
+        while (1) {
+            die "$what ends inside '$name'\n" if $i >= @$lines;
+            last if $lines->[$i] =~ $END_RE;
+            die "$what line " . ($i + 1) . " is unexpected in '$name'\n"
+                if $lines->[$i] =~ /\A {0,4}\S/;
+            $i++;
+        }
+
+        die "$what lists '$name' more than once\n" if $entry{$name};
+        $entry{$name} = join "\n", @$lines[$first .. $i];
+        push @order, $name;
+        $i++;
+    }
+
+    die "$what has an empty %Modules\n" unless @order;
+
+    my $epilogue = [ @$lines[$i .. $#$lines] ];
+
+    return {
+        prologue => join("\n", @$prologue),
+        epilogue => join("\n", @$epilogue),
+        entry    => \%entry,
+        order    => \@order,
+    };
+}
+
+# Die unless the names both lists share appear in the same order.
+sub check_order {
+    my ($x, $y, $what) = @_;
+
+    my %in_y = map { $_ => 1 } @$y;
+    my %in_x = map { $_ => 1 } @$x;
+    my @xs = grep { $in_y{$_} } @$x;
+    my @ys = grep { $in_x{$_} } @$y;
+
+    for my $i (0 .. $#xs) {
+        die "$what order the entries differently\n"
+            unless $xs[$i] eq $ys[$i];
+    }
+}
+
+# The order Porting/Maintainers.pl mostly uses for its entries.
+sub alpha_cmp {
+    my ($x, $y) = @_;
+    return lc $x cmp lc $y || $x cmp $y;
+}
+
+sub is_alpha_ordered {
+    my (@names) = @_;
+    for my $i (1 .. $#names) {
+        return 0 unless alpha_cmp($names[$i - 1], $names[$i]) < 0;
+    }
+    return 1;
+}
+
+# Work out the order of the merged entries: ours, less anything dropped,
+# with theirs' additions placed between the neighbours they have in
+# theirs. When ours also added entries between those neighbours, the
+# names decide, as long as everything there is in alphabetical order.
+sub merge_order {
+    my ($b, $o, $t, $keep) = @_;
+
+    check_order($b->{order}, $o->{order}, 'base and ours');
+    check_order($b->{order}, $t->{order}, 'base and theirs');
+    check_order($o->{order}, $t->{order}, 'ours and theirs');
+
+    my @result = grep { $keep->{$_} } @{ $o->{order} };
+    my %placed = map { $_ => 1 } @result;
+
+    my @t = @{ $t->{order} };
+    for my $i (0 .. $#t) {
+        my $name = $t[$i];
+        next if $placed{$name} || !$keep->{$name};
+
+        my ($prev) = grep { $placed{$_} } reverse @t[0 .. $i - 1];
+        my ($next) = grep { $placed{$_} } @t[$i + 1 .. $#t];
+
+        my %pos;
+        @pos{@result} = 0 .. $#result;
+        my $at = defined $prev ? $pos{$prev} + 1 : 0;
+        my $want = defined $next ? $pos{$next} : scalar @result;
+
+        # Both sides added entries at this spot. The order of %Modules
+        # doesn't change its meaning, and the file is kept roughly
+        # alphabetical, so put the new entry in its alphabetical place
+        # among them, provided they are in order themselves.
+        if ($at != $want) {
+            my @bounds = (
+                (defined $prev ? $prev : ()),
+                @result[$at .. $want - 1],
+                (defined $next ? $next : ()),
+            );
+            die "can't tell where to put '$name'\n"
+                unless is_alpha_ordered(@bounds)
+                    && (!defined $prev || alpha_cmp($prev, $name) < 0)
+                    && (!defined $next || alpha_cmp($name, $next) < 0);
+
+            $at++ while $at < $want && alpha_cmp($result[$at], $name) < 0;
+        }
+
+        splice @result, $at, 0, $name;
+        $placed{$name} = 1;
+    }
+
+    return @result;
+}
+
+# Load a version of the file in its own perl and return its %Modules as
+# name => Data::Dumper text. A file that fails to load, or (when $strict)
+# warns while loading, makes us decline.
+my $LOADER = <<'EOL';
+use strict;
+use warnings;
+use Data::Dumper;
+my $file = shift;
+my $ok = do {
+    package Maintainers;
+    do $file;
+};
+die "load failed: ", ($@ || $! || 'false return'), "\n" unless $ok;
+local $Data::Dumper::Sortkeys = 1;
+local $Data::Dumper::Useqq    = 1;
+local $Data::Dumper::Indent   = 0;
+local $Data::Dumper::Terse    = 1;
+binmode STDOUT;
+no warnings 'once';
+for my $name (sort keys %Maintainers::Modules) {
+    print Dumper($name), "\t", Dumper($Maintainers::Modules{$name}), "\n";
+}
+EOL
+
+sub load_modules {
+    my ($file, $what, $strict) = @_;
+
+    $file = File::Spec->rel2abs($file);
+
+    # The loader runs from a file: a multi-line -e argument does not
+    # survive the quoting of a Windows command line.
+    my $loader = File::Temp->new(SUFFIX => '.pl');
+    print $loader $LOADER;
+    close $loader or die "can't write the loader: $!\n";
+
+    # The loader inherits STDERR and STDIN, so point them at a temporary
+    # file and the null device while it starts. A list-form piped open
+    # works on Windows too, where an open of "-|" without a command does
+    # not.
+    my $err = File::Temp->new;
+    open my $saved_err, '>&', \*STDERR or die "can't dup STDERR: $!\n";
+    open my $saved_in,  '<&', \*STDIN  or die "can't dup STDIN: $!\n";
+    open STDERR, '>&', $err or die "can't redirect STDERR: $!\n";
+    open STDIN, '<', File::Spec->devnull or die "can't redirect STDIN: $!\n";
+
+    # Pass on our @INC, so an uninstalled perl finds Data::Dumper.
+    my $pid = open my $fh, '-|',
+        $^X, (map { "-I$_" } grep { !ref } @INC), $loader->filename, $file;
+    my $open_error = $!;
+
+    open STDERR, '>&', $saved_err or die "can't restore STDERR: $!\n";
+    open STDIN, '<&', $saved_in or die "can't restore STDIN: $!\n";
+    die "can't run $^X: $open_error\n" unless $pid;
+
+    binmode $fh;
+    my %mod;
+    while (my $line = <$fh>) {
+        chomp $line;
+        my ($name, $dump) = split /\t/, $line, 2;
+        die "can't read the %Modules of $what\n" unless defined $dump;
+        $mod{$name} = $dump;
+    }
+    my $ok = close $fh;
+
+    seek $err, 0, 0;
+    my $stderr = do { local $/; <$err> } // '';
+
+    die "loading $what failed: $stderr" unless $ok;
+    die "loading $what warned: $stderr" if $strict && length $stderr;
+    die "$what defines no %Modules\n" unless %mod;
+
+    return \%mod;
+}
+
+sub write_temp {
+    my ($lines) = @_;
+
+    my $tmp = File::Temp->new(SUFFIX => '.pl');
+    binmode $tmp;
+    print {$tmp} map { "$_\n" } @$lines;
+    close $tmp;
+
+    return $tmp;
+}
+
+# Check the merged text by evaluating it: its %Modules must be the
+# per-entry merge of the three evaluated inputs.
+sub verify {
+    my ($base, $ours, $theirs, $result) = @_;
+
+    my @tmp = map { write_temp($_) } $base, $ours, $theirs, $result;
+
+    my $b = load_modules($tmp[0], 'base',   0);
+    my $o = load_modules($tmp[1], 'ours',   0);
+    my $t = load_modules($tmp[2], 'theirs', 0);
+    my $r = load_modules($tmp[3], 'the merged result', 1);
+
+    my %names = map { %$_ } $b, $o, $t, $r;
+    for my $name (sort keys %names) {
+        my ($ok, $want) = MergeDriver::merge_value(
+            map { $_->{$name} } $b, $o, $t
+        );
+        die "evaluated entry $name conflicts\n" unless $ok;
+
+        my $got = $r->{$name};
+        die "evaluated entry $name is not what the merge intended\n"
+            unless defined $want && defined $got && $want eq $got
+                || !defined $want && !defined $got;
+    }
+
+    return;
+}
+
+sub merge_maintainers {
+    my ($base, $ours, $theirs) = @_;
+
+    my $b = parse_maintainers($base,   'base');
+    my $o = parse_maintainers($ours,   'ours');
+    my $t = parse_maintainers($theirs, 'theirs');
+
+    my %merged;
+    for my $part (qw(prologue epilogue)) {
+        my ($ok, $text) = MergeDriver::merge_value(
+            map { $_->{$part} } $b, $o, $t
+        );
+        die "the text around %Modules changed on both sides\n" unless $ok;
+        $merged{$part} = $text;
+    }
+
+    my %names = map { %{ $_->{entry} } } $b, $o, $t;
+    my (%entry, %keep);
+    for my $name (sort keys %names) {
+        my ($ok, $text) = MergeDriver::merge_value(
+            map { $_->{entry}{$name} } $b, $o, $t
+        );
+        die "'$name' changed in conflicting ways\n" unless $ok;
+        next unless defined $text;
+        $entry{$name} = $text;
+        $keep{$name}  = 1;
+    }
+
+    my @order = merge_order($b, $o, $t, \%keep);
+    die "no %Modules entries left\n" unless @order;
+
+    my @lines = (
+        split(/\n/, $merged{prologue}, -1),
+        split(/\n/, join("\n", map { $entry{$_} } @order), -1),
+        split(/\n/, $merged{epilogue}, -1),
+    );
+
+    verify($base, $ours, $theirs, \@lines);
+
+    return \@lines;
+}
+
+exit MergeDriver::run(\&merge_maintainers, $0, @ARGV);
