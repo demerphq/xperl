@@ -2548,6 +2548,20 @@ XS(XS_XPerl_Fork_Process_kill)
     }
 #endif
     r = PerlProc_kill(rec->pid, sig);
+#ifdef WIN32
+    /* KILL ends a pseudo-process by terminating its thread with exit code
+     * 9 and forgets it at once, so no wait can report it afterwards.
+     * win32_kill() treats signal 9 as KILL; MSVC declares no SIGKILL.
+     * Complete the record here with the status the thread was given,
+     * rather than leave it to be found lost by whoever waits next. */
+    if (r == 0 && sig == 9 && rec->pid < 0
+        && !(rec->flags & FORK_CHILD_COMPLETE))
+    {
+        S_fork_child_complete(aTHX_ rec, 9 << 8, FORK_LOST_NONE,
+                              FALSE);
+        S_fork_exit_dispatch(aTHX);
+    }
+#endif
     ST(0) = boolSV(r == 0);
     XSRETURN(1);
 }
