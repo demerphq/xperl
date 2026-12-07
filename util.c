@@ -6365,8 +6365,11 @@ Perl_wait4pid(pTHX_ Pid_t pid, int *statusp, int flags)
   finish:
 #endif
     /* Update the child's record before anything else runs, so that no
-     * signal handler can see the child gone without a record of it. */
-    fork_children_waited(pid, result, result > 0 ? *statusp : 0, errno);
+     * signal handler can see the child gone without a record of it.
+     * Windows pseudo-processes have negative PIDs, so only 0 and -1 mean
+     * no child was collected. */
+    fork_children_waited(pid, result,
+                         result != 0 && result != -1 ? *statusp : 0, errno);
     if (result < 0 && errno == EINTR) {
         PERL_ASYNC_CHECK();
         errno = EINTR; /* reset in case a signal handler changed $! */
