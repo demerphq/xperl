@@ -1,9 +1,160 @@
 package XPerl::Fork;
 
-# The functions documented here are built into the interpreter and are
-# available without loading this module. Loading it only sets $VERSION.
+# Most of the functions documented here are built into the interpreter
+# and are available without loading this module. fork_sub() and
+# wait_for_children() are defined here.
 
-our $VERSION = '0.01';
+use strict;
+use warnings;
+
+our $VERSION = '0.02';
+
+my %FORK_SUB_OPTIONS = (
+    args       => 'any',
+    callback   => 'code',
+    auto_sweep => 'any',
+    jitter     => 'seconds',
+);
+
+my %WAIT_OPTIONS = (
+    once          => 'any',
+    timeout       => 'seconds',
+    deadline      => 'seconds',
+    child_timeout => 'seconds',
+    kill_after    => 'seconds',
+    callback      => 'code',
+);
+
+# When wait_for_children() sent TERM to a child it is escalating, so a
+# later call, in single-pass use, does not send it again.
+use Hash::Util::FieldHash ();
+Hash::Util::FieldHash::fieldhash(my %TERM_SENT);
+
+sub fork_sub {
+    my $pool = $_[0];
+
+    # fork_sub(undef, ...) creates the pool, and stores it in the caller's
+    # variable when it was given one.
+    if (!defined $pool) {
+        $pool = [];
+        $_[0] = $pool unless Internals::SvREADONLY($_[0]);
+    }
+    my (undef, $body, @options) = @_;
+    my $opt = _fork_sub_options('XPerl::Fork::fork_sub', \%FORK_SUB_OPTIONS,
+                                $pool, $body, @options);
+
+    reap($pool) if $opt->{auto_sweep} // 1;
+
+    my $pid = fork;
+    return undef unless defined $pid;
+    if (!$pid) {
+        # The parent's handlers must not run in the child, and its
+        # random sequence must not be shared by every child.
+        for my $sig (keys %SIG) {
+            next if $sig =~ /^__/;
+            my $handler = $SIG{$sig};
+            $SIG{$sig} = 'DEFAULT'
+                if defined $handler && $handler ne 'DEFAULT';
+        }
+        srand();
+        select undef, undef, undef, rand $opt->{jitter} if $opt->{jitter};
+        _run_body($body, $opt->{args});
+    }
+
+    # A record leaves the table only once its child has ended and been
+    # delivered, which nothing can do between the fork and here, unless
+    # the kernel discards statuses because SIGCHLD is ignored.
+    my $child = child($pid) // return $pid;
+    $child->_attach($opt->{args}, $opt->{callback})
+        if exists $opt->{args} || exists $opt->{callback};
+    push @$pool, $child;
+    return $child;
+}
+
+sub wait_for_children {
+    my ($pool, @options) = @_;
+    my $opt = _wait_options('XPerl::Fork::wait_for_children',
+                            \%WAIT_OPTIONS, $pool, @options);
+    my %wait_args = (@options, pool => $pool);
+    my $limit = $opt->{child_timeout};
+    my $kill_after = $opt->{kill_after};
+    my (@delivered, @errors);
+
+    require Time::HiRes;
+    my $deadline = $opt->{deadline};
+    if (defined $opt->{timeout}) {
+        my $end = Time::HiRes::time() + $opt->{timeout};
+        $deadline = $end if !defined $deadline || $end < $deadline;
+    }
+
+    while (1) {
+        # Members a callback adds belong to the next pass.
+        my @members = @$pool;
+        my (%done, @done);
+
+        reap($pool, deliver => 1);
+        for my $child (@members) {
+            my $id = builtin::refaddr($child);
+
+            next if $done{$id};
+            next unless $child->exited || !$child->is_current;
+            $done{$id} = 1;
+            push @done, $child;
+        }
+
+        # Every member that has ended leaves the pool before any callback
+        # runs, so a callback sees the pool as it will be.
+        @$pool = grep { !$done{builtin::refaddr($_)} } @$pool if @done;
+        for my $child (@done) {
+            delete $TERM_SENT{$child};
+
+            # An inert member, inherited from a parent process or copied
+            # into another thread, has nothing to deliver here.
+            next unless $child->is_current;
+            push @delivered, $child;
+            for my $callback ($child->_take_callback, $opt->{callback}) {
+                next unless $callback;
+                local $@;
+                eval { $callback->($child, \%wait_args); 1 }
+                    or push @errors, $@;
+            }
+        }
+        last if @errors || !@$pool;
+
+        my $now = Time::HiRes::time();
+        my $wake = $deadline;
+        if (defined $limit) {
+            for my $child (@$pool) {
+                next if $child->exited || !$child->is_current;
+                my $started = $child->started // next;
+                my $term_at = $started + $limit;
+                my $kill_at = defined $kill_after
+                    ? $term_at + $kill_after : undef;
+
+                if ($now >= $term_at && !$TERM_SENT{$child}) {
+                    $child->kill('TERM');
+                    $TERM_SENT{$child} = 1;
+                }
+                if (defined $kill_at && $now >= $kill_at) {
+                    $child->kill('KILL');
+                    $kill_at = undef;
+                }
+                my @due = ($TERM_SENT{$child} ? () : $term_at, $kill_at // ());
+                for my $due (@due) {
+                    $wake = $due if !defined $wake || $due < $wake;
+                }
+            }
+        }
+        last if $opt->{once} || defined $deadline && $now >= $deadline;
+        _wait_any($pool, defined $wake ? $wake - $now : undef);
+    }
+
+    if (@errors) {
+        warn $errors[$_] for 1 .. $#errors;
+        die $errors[0];
+    }
+    return wantarray ? @delivered : scalar @delivered;
+}
 
 1;
 
@@ -33,6 +184,14 @@ XPerl::Fork - hooks around fork, and records of children
     for my $child (XPerl::Fork::reap()) {
         printf "%d exited with %d\n", $child->pid, $child->status >> 8;
     }
+
+    # Run workers and supervise them (needs "use XPerl::Fork"):
+    use XPerl::Fork;
+    my @pool;
+    XPerl::Fork::fork_sub(\@pool, sub { my ($job) = @_; work($job) },
+                          args => $_) for @jobs;
+    XPerl::Fork::wait_for_children(\@pool, child_timeout => 60,
+        callback => sub { my ($child) = @_; say $child->state });
 
 =head1 DESCRIPTION
 
@@ -359,8 +518,8 @@ nothing over, leaving the statuses for C<wait> and C<waitpid>. The
 C<deliver> option overrides the context: C<< deliver => 0 >> leaves the
 statuses for a later wait, and C<< deliver => 1 >> hands them over. An
 option other than C<deliver> is an error,
-C<ERROR_FORK_REAP_OPTION_UNKNOWN>, and so is an odd number of option
-arguments, C<ERROR_FORK_REAP_ARGUMENTS_ODD>.
+C<ERROR_FORK_OPTION_UNKNOWN>, and so is an odd number of option
+arguments, C<ERROR_FORK_OPTIONS_ODD>.
 
 =head2 children
 
@@ -394,6 +553,160 @@ describes a stopped or continued child. Passing anything else is an
 error, C<ERROR_FORK_NOT_A_PROCESS>. XS code uses C<fork_child_token()>
 and C<fork_report_exit()> from L<perlapi>.
 
+=head2 fork_sub
+
+    use XPerl::Fork;
+    my $child = XPerl::Fork::fork_sub(\@pool, sub { ... }, %options);
+    my $child = XPerl::Fork::fork_sub(my $pool, sub { ... });
+
+Runs a sub in a new child process and returns the child's
+L</XPerl::Fork::Process> object, after pushing it onto the pool, an
+array the caller owns. If the pool argument is an undefined variable, an
+array reference is stored in it first; a literal C<undef> gets a new
+array that nothing else refers to. An object may be in any number of
+pools. If the fork fails, C<fork_sub> returns C<undef> with C<$!> set,
+as C<fork> does.
+
+Unlike the functions above, C<fork_sub> and L</wait_for_children> are
+defined in this module, so a program must load it with
+C<use XPerl::Fork>.
+
+The child is forked as C<fork> forks one, so the fork hooks run and the
+child gets a record. In the child, every signal handler that is set is
+reset to its default, C<srand> is called so that the children do not
+share the parent's random sequence, and the body runs. Its argument is
+the C<args> option. The body is contained like a fork hook: loop control
+and C<goto> cannot leave it. The child then ends at once, without
+running C<END> blocks or destructors, which belong to the parent:
+
+=over 4
+
+=item *
+
+with 0 if the body returns;
+
+=item *
+
+with the status C<exit> asks for, if the body calls it;
+
+=item *
+
+with 121, L</EXIT_SUB_FAILED>, if the body dies. The child reports the
+exception on standard error first, wrapped in
+C<ERROR_FORK_SUB_BODY_FAILED>, which names the body.
+
+=back
+
+The options are:
+
+=over 4
+
+=item args
+
+The caller's data for this child. It is passed to the body and is kept
+on the object, as C<< $child->args >>. A reference is shared, not
+copied, within the parent.
+
+=item callback
+
+A code reference that L</wait_for_children> calls once, the first time
+it delivers this child, before its own callback. It is called as
+C<< $callback->($child, \%wait_args) >>.
+
+=item auto_sweep
+
+Before forking, C<fork_sub> collects the members of the pool that have
+ended, with L<< C<reap(\@pool)>|/reap >>, so that their statuses do not
+wait as zombies. A false value turns that off.
+
+=item jitter
+
+A number of seconds. The child sleeps for a random time up to it before
+the body runs, so that many children started together do not start their
+work at the same moment.
+
+=back
+
+An unknown option is an error, C<ERROR_FORK_OPTION_UNKNOWN>, as is an
+odd number of option arguments, C<ERROR_FORK_OPTIONS_ODD>. A C<callback>
+that is not a code reference, or a C<jitter> that is not a number of
+seconds, is C<ERROR_FORK_OPTION_INVALID>. A body that is not a code
+reference is C<ERROR_FORK_CALLBACK_NOT_CODE>, and a pool that is neither
+an array reference nor C<undef> is C<ERROR_FORK_POOL_NOT_ARRAY>.
+
+=head2 wait_for_children
+
+    use XPerl::Fork;
+    my @done = XPerl::Fork::wait_for_children(\@pool, %wait_args);
+    my $count = XPerl::Fork::wait_for_children(\@pool, once => 1);
+
+Waits for the members of a pool to end, and delivers them: each one that
+has ended is removed from the pool and handed to the callbacks. It
+returns the delivered objects in the order they were delivered, or in
+scalar context their number. By default it waits until the pool is
+empty.
+
+Only the pool's own members are waited for and delivered; other children
+stay for C<wait>, C<waitpid> or another pool. A member that another
+pool, or C<waitpid>, has already delivered is delivered again here, so
+each pool sees each of its members end once. An inert member, one
+inherited from a parent process or copied into another thread, is
+removed without being delivered.
+
+Each pass collects the members that have ended, removes them all from
+the pool, and then runs the callbacks for each in turn: the member's own
+C<callback> from L</fork_sub>, the first time it is delivered anywhere,
+then the C<callback> given here. Both are called as
+C<< $callback->($child, \%wait_args) >>, where C<%wait_args> holds the
+arguments given to C<wait_for_children> and C<pool>, the pool itself, so
+a callback can start more children into it. Members a callback adds are
+waited for from the next pass. If a callback dies, the other members of
+the pass are still delivered; then C<wait_for_children> dies with the
+first exception, after warning with any others.
+
+Between passes it sleeps until a member may have ended. On Linux it
+polls the members' pidfds, which needs no signal handler. Elsewhere it
+installs a C<SIGCHLD> handler only while it sleeps, which calls any
+handler installed before it, and looks again at least every second.
+
+The wait arguments are:
+
+=over 4
+
+=item once
+
+Make one pass, without sleeping, and return. This lets a caller that has
+its own loop deliver whatever has ended.
+
+=item timeout
+
+=item deadline
+
+Return once C<timeout> seconds have passed, or once the time, in seconds
+since the epoch, reaches C<deadline>, even if members are still running.
+They stay in the pool.
+
+=item child_timeout
+
+Send C<TERM> to a member still running this many seconds after it
+started, as its L</started> time gives it.
+
+=item kill_after
+
+With C<child_timeout>, send C<KILL> to a member still running this many
+seconds after C<TERM> was due. Without it, only C<TERM> is sent.
+
+=item callback
+
+A code reference called for each member delivered.
+
+=back
+
+The signals are sent with L</kill>, so a member known to have ended is
+never signalled. They are sent while C<wait_for_children> runs, so with
+C<once> they go out on the first pass after they fall due. Errors in the
+arguments are reported as for L</fork_sub>.
+
 =head1 CONSTANTS
 
 =head2 EXIT_CHILD_HOOK_FAILED
@@ -403,6 +716,11 @@ from C<die>'s usual 255, the shell's 126, 127 and 128 plus a signal
 number, C<timeout>'s 124, C<git bisect>'s 125, and the F<sysexits.h>
 codes 64 to 78. C<die> can exit with any C<errno> value, and 120 is
 C<EISNAM> on Linux, which no current system call returns.
+
+=head2 EXIT_SUB_FAILED
+
+The exit status of a L</fork_sub> child whose body died: 121, chosen for
+the same reasons as C<EXIT_CHILD_HOOK_FAILED> and distinct from it.
 
 =head1 XPerl::Fork::Process
 
