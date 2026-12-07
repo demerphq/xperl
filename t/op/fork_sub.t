@@ -58,6 +58,16 @@ XPerl::Fork::wait_for_children($pool, callback => sub {
 });
 EOT
 
+fresh_perl_like(<<'EOT', qr/^fork_sub body main::__ANON__ failed in the child process\n  ERROR_USER_REFERENCE Bad=HASH\(0x[0-9a-f]+\) \(\S+ line 4\)/m, {stderr => 1}, 'a body failure whose render dies');
+package Bad { use overload '""' => sub { die "render died\n" }, fallback => 1 }
+use XPerl::Fork;
+my $pool = [];
+XPerl::Fork::fork_sub($pool, sub { die bless {}, 'Bad' });
+XPerl::Fork::wait_for_children($pool, callback => sub {
+    print $_[0]->exit_code, "\n";
+});
+EOT
+
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'signal handlers are reset in the child');
 use XPerl::Fork;
 $SIG{TERM} = sub { print "parent handler in $$\n" };
