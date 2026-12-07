@@ -760,11 +760,17 @@ sub _readable_catalog_dump {
     return _literal_catalog_unicode_escapes($dump);
 }
 
+# A catalog holds under a thousand distinct non-ASCII characters but
+# hundreds of thousands of escapes, and each charnames lookup is slow. The
+# mapping in both directions is fixed for a given Perl, so cache it.
+my ( %catalog_name_escapes, %catalog_printable_names );
+
 sub _literal_catalog_unicode_escapes {
     my ($text) = @_;
     require charnames;
     $text =~ s{(?<!\\)((?:\\\\)*)\\N\{([^{}]+)\}}
-        {$1 . _catalog_printable_unicode(charnames::vianame($2), $2)}ge;
+        {$1 . ( $catalog_printable_names{$2} //=
+            _catalog_printable_unicode(charnames::vianame($2), $2) )}ge;
     return $text;
 }
 
@@ -804,9 +810,11 @@ sub _catalog_printable_unicode {
 sub _unicode_name_escape {
     my ($code_point) = @_;
     return sprintf( '\\N{U+%X}', $code_point ) if $code_point > 0x10FFFF;
-    require charnames;
-    my $name = charnames::viacode($code_point);
-    return defined($name) ? "\\N{$name}" : sprintf( '\\N{U+%X}', $code_point );
+    return $catalog_name_escapes{$code_point} //= do {
+        require charnames;
+        my $name = charnames::viacode($code_point);
+        defined($name) ? "\\N{$name}" : sprintf( '\\N{U+%X}', $code_point );
+    };
 }
 
 sub _upgrade_catalog_text {
