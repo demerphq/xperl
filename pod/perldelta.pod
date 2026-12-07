@@ -516,6 +516,16 @@ Scalar C</g> matches can borrow the subject when copy-on-write is
 unavailable.  Changing or destroying the subject makes borrowed captures
 undefined.  Use C</p> to preserve them.
 
+=head2 C<wait> and C<waitpid> return a process object
+
+When C<wait> or C<waitpid> reports that a child has ended, it now
+returns the child's C<XPerl::Fork::Process> object, described in
+L<XPerl::Fork>, instead of a plain PID. The object reads as the PID, so
+comparisons, C<< > 0 >> loops, hash keys and C<%d> formatting work as
+before, and -1, 0 and stopped or continued children are still plain
+numbers. Code that checks C<ref>, compares with C<is_deeply>, or passes
+the value to a JSON encoder without C<convert_blessed> sees the object.
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
@@ -668,6 +678,19 @@ release manager will have to investigate the situation carefully.)
 =head2 New Modules and Pragmata
 
 =over 4
+
+=item *
+
+L<XPerl::Fork> is experimental support for code that forks. Libraries
+can register hooks that run around every Perl C<fork>, to take locks in
+the parent and reopen connections in the child, and exit hooks that run
+when a child is collected. The interpreter keeps a record of each child
+it starts, so a status taken by one C<waitpid> is not lost to another
+part of the program. C<fork_sub> runs a sub in a child, which ends
+without running the parent's C<END> blocks or destructors, and
+C<wait_for_children> waits for a pool of children with timeouts,
+C<TERM>-then-C<KILL> escalation and callbacks. C<fork_for_exec> forks a
+child that will exec, without running the hooks.
 
 =item *
 
