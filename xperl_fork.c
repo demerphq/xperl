@@ -281,7 +281,7 @@ S_fork_warn_shared_hooks(pTHX_ AV *snap)
                 PL_fork_hook_warned = newHV();
             (void)hv_store(PL_fork_hook_warned, (const char *)&cv, sizeof(cv),
                            &PL_sv_yes, 0);
-            PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES(
+            PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES(
                 S_fork_hook_selector(kind), cv_name(cv, NULL, 0),
                 sv_2mortal(newSVhek(HvENAME_HEK(MUTABLE_HV(*seen)))),
                 sv_2mortal(newSVhek(HvENAME_HEK(MUTABLE_HV(key)))));
@@ -404,10 +404,11 @@ XS(XS_XPerl_Fork_warn_hook_failure)
     }
 
     if (SvTRUE(ST(0)))
-        PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED(ST(1), SvIV(ST(2)),
-                                                       text);
+        PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED(
+            ST(1), SvIV(ST(2)), text);
     else
-        PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING(ST(1), text);
+        PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING(
+            ST(1), text);
     XSRETURN_EMPTY;
 }
 

@@ -617,6 +617,7 @@ static const struct {
     { "XPerl::Diagnostic::Warning::System::Platform",                              "XPerl::Diagnostic::Warning::System",                            FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::System::Platform::OS2",                         "XPerl::Diagnostic::Warning::System::Platform",                  FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "XPerl::Diagnostic::Warning::System::Platform",                  FALSE, 0                                                 },
+    { "XPerl::Diagnostic::Warning::System::Process",                               "XPerl::Diagnostic::Warning::System",                            FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::System::Signal",                                "XPerl::Diagnostic::Warning::System",                            FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::System::Time",                                  "XPerl::Diagnostic::Warning::System",                            FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::Taint",                                         "XPerl::Diagnostic::Warning",                                    FALSE, WARN_TAINT + 1                                    },
@@ -3850,9 +3851,6 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "WARNING_MISC_ASSIGNMENT_TO_TEMPORARY",                                      2201,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED",                                2186,  "CORE_RUNTIME", "WARNING",        FALSE,  38,   1,   38,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_MISC_EXCEPTION_DURING_CLEANUP",                                     2196,  "CORE_RUNTIME", "WARNING",        FALSE,  38,   1,   38,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
-    { "WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES",                                 2915,  "CORE_RUNTIME", "WARNING",        FALSE, 358,   4,  366,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
-    { "WARNING_MISC_FORK_PARENT_HOOK_FAILED",                                      2911,  "CORE_RUNTIME", "WARNING",        FALSE, 575,   3,  604,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
-    { "WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",                            2912,  "CORE_RUNTIME", "WARNING",        FALSE, 734,   2,  775,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST",              2611,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT",                            2610,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_MISC_HASH_FIELD_INITIALIZER_ODD_ELEMENT_COUNT",                     2074,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Misc",                                          "XPerl::Diagnostic::Warning::Misc",                                          "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
@@ -4076,6 +4074,9 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE",                  1384,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "no fixed catalog category; producer review required",  "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, FALSE },
     { "WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID",                    1385,  "CORE_RUNTIME", "WARNING",        FALSE, 586,   2,  615,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "no fixed catalog category; producer review required",  "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, FALSE },
     { "WARNING_SYSTEM_PLATFORM_VMS_UTC_OFFSET_UNAVAILABLE",                        1145,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "XPerl::Diagnostic::Warning::System::Platform::VMS",                         "no fixed catalog category; producer review required",  "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, FALSE },
+    { "WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES",                       2915,  "CORE_RUNTIME", "WARNING",        FALSE, 358,   4,  366,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Process",                               "XPerl::Diagnostic::Warning::System::Process",                               "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED",                            2911,  "CORE_RUNTIME", "WARNING",        FALSE, 575,   3,  604,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Process",                               "XPerl::Diagnostic::Warning::System::Process",                               "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING",                  2912,  "CORE_RUNTIME", "WARNING",        FALSE, 734,   2,  775,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Process",                               "XPerl::Diagnostic::Warning::System::Process",                               "fixed: WARN_MISC",                                     "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "WARNING_SYSTEM_SIGNAL_WINDOWS_PROCESS_TERMINATING",                         1572,  "CORE_RUNTIME", "WARNING",        FALSE, 380,   2,  388,  FALSE, FALSE, "XPerl::Diagnostic::Warning::System::Signal",                                "XPerl::Diagnostic::Warning::System::Signal",                                "no fixed catalog category; producer review required",  "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, FALSE },
     { "WARNING_UNINITIALIZED_VALUE_WITHOUT_OPERATION",                             2251,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Uninitialized",                                 "XPerl::Diagnostic::Warning::Uninitialized",                                 "fixed: WARN_UNINITIALIZED",                            "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_UNINITIALIZED_VALUE_WITH_OPERATION",                                2250,  "CORE_RUNTIME", "WARNING",        FALSE, 266,   4,  270,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Uninitialized",                                 "XPerl::Diagnostic::Warning::Uninitialized",                                 "fixed: WARN_UNINITIALIZED",                            "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
@@ -13158,12 +13159,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2910 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2911 = {
-    2911, "WARNING_MISC_FORK_PARENT_HOOK_FAILED",
+    2911, "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED",
     perl_diagpack_param_schema_ids + 575, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2912 = {
-    2912, "WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING",
+    2912, "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING",
     perl_diagpack_param_schema_ids + 734, 2
 };
 
@@ -13178,7 +13179,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2914 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2915 = {
-    2915, "WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES",
+    2915, "WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES",
     perl_diagpack_param_schema_ids + 358, 4
 };
 
@@ -20617,16 +20618,16 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_hook_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_b52b06b3,  0,   0 },
     { perl_diag_error_fork_hook_kind_unknown_number,                                              UINT64_C(         0), perl_diag_template_text_f909215c,  1,   1 },
     { perl_diag_error_fork_hook_not_code_number,                                                  UINT64_C(         0), perl_diag_template_text_f74d7a3d,  1,   1 },
-    { perl_diag_warning_misc_fork_parent_hook_failed_number,                                      UINT64_C(         0), perl_diag_template_text_a33c5614,  3,   1 },
-    { perl_diag_warning_misc_fork_parent_hook_failed_unwinding_number,                            UINT64_C(         0), perl_diag_template_text_99b4eb4e,  2,   1 },
+    { perl_diag_warning_system_process_fork_parent_hook_failed_number,                            UINT64_C(         0), perl_diag_template_text_a33c5614,  3,   1 },
+    { perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_number,                  UINT64_C(         0), perl_diag_template_text_99b4eb4e,  2,   1 },
     { perl_diag_error_fork_nested_in_hook_number,                                                 UINT64_C(         0), perl_diag_template_text_e77143ef,  1,   1 },
     { perl_diag_error_control_flow_scope_contained_escape_number,                                 UINT64_C(      0x02), perl_diag_template_text_8ef0f51f,  1,   2 },
     { perl_diag_error_control_flow_scope_contained_escape_number,                                 UINT64_C(      0x03), perl_diag_template_text_f8b724ea,  1,   2 },
     { perl_diag_error_control_flow_scope_contained_escape_number,                                 UINT64_C(      0x00), perl_diag_template_text_52aca641,  1,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x01), perl_diag_template_text_bdec694e,  3,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x02), perl_diag_template_text_e43b0c34,  3,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x03), perl_diag_template_text_2b927c07,  3,   2 },
-    { perl_diag_warning_misc_fork_hook_shared_by_packages_number,                                 UINT64_C(      0x04), perl_diag_template_text_a8b8c72b,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x01), perl_diag_template_text_bdec694e,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x02), perl_diag_template_text_e43b0c34,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x03), perl_diag_template_text_2b927c07,  3,   2 },
+    { perl_diag_warning_system_process_fork_hook_shared_by_packages_number,                       UINT64_C(      0x04), perl_diag_template_text_a8b8c72b,  3,   2 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -23045,7 +23046,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * b19797ec0fcba7b2f7bfb539d4a364aef2e238ff411e9987455271dbca66b89b diag_conf.pl
+ * 811867869916b16607a8ad3708fcf4e3ba67bd62e0ad03612b8695b9e9e76fd0 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */
