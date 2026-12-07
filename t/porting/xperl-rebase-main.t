@@ -477,6 +477,13 @@ is(g($REPO, qw(rev-parse xperl/main)), $M6, '... without running it');
 ok(g($REPO, qw(rev-parse), "refs/xperl-rebase/backup/$RUN/xperl/main") eq $M6,
    'the backup is written first');
 run($REPO, 'sh', '-c', $cmd);
+
+# Land a fix-up on the accepted main first: a ref fast-forwarded past the
+# copy's tip still counts as accepted.
+my ($main_wt) = $cmd =~ /^git -C (\S+)/;
+write_file("$main_wt/fixup.txt", "fix-up\n");
+run($main_wt, qw(git add fixup.txt));
+run($main_wt, qw(git commit -q -m fixup));
 ($status, $out) = tool('--status');
 like($out, qr/accepted xperl\/main/, 'status records the accept done by hand');
 ok(map_of('refs/xperl-rebase/maps', "$RUN/main/xperl/main.tsv")->{$M4},

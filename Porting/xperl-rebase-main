@@ -1137,6 +1137,8 @@ sub cmd_run {
 
     my $state = load_state();
     if ($state) {
+        finalise_pending($state);
+
         # The only way to add to an open run is to start its branch phase.
         my $main_op = find_op($state, 'main');
         die "Run $state->{run} is open. Use --continue, --status, --accept"
@@ -1923,12 +1925,16 @@ sub finish_accept {
         short($op->{tip}), " (backup $op->{backup})\n";
 }
 
-# A checked-out ref the user moved by hand counts once it is at the tip.
+# A checked-out ref the user moved by hand counts once it is at the tip,
+# or has been fast-forwarded past it, as when fix-ups land on the accepted
+# main before its branches are migrated.
 sub finalise_pending {
     my ($state) = @_;
     for my $op (grep { $_->{status} eq 'pending-worktree' } @{ $state->{ops} }) {
+        my $real = ref_value($op->{real_ref}) // next;
+
         finish_accept($state, $op)
-            if (ref_value($op->{real_ref}) // '') eq $op->{tip};
+            if $real eq $op->{tip} || is_ancestor($op->{tip}, $real);
     }
     save_state($state);
 }
