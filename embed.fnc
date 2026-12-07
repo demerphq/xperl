@@ -1901,13 +1901,45 @@ Cp	|void	|force_out_malformed_utf8_message_			\
 				|EPTRgt const U8 * const e		\
 				|U32 flags				\
 				|const bool die_here
+p	|SV *	|fork_child_claimed					\
+				|Pid_t pid				\
+				|int fd
+p	|void	|fork_child_claim_release				\
+				|NN SV *child
+p	|int	|fork_child_claim_status				\
+				|NN SV *child				\
+				|NN int *statusp
 Cdp	|void	|fork_child_hooks					\
 				|NULLOK AV *hooks
+p	|void	|fork_child_note_hook_failures				\
+				|NN SV *child				\
+				|NULLOK SV *failures
+p	|void	|fork_child_pipe_moved					\
+				|Pid_t pid				\
+				|int from				\
+				|int to
+p	|SV *	|fork_child_publish					\
+				|Pid_t pid				\
+				|U32 kind				\
+				|int fd
+p	|void	|fork_children_before_fork
+p	|void	|fork_children_detach
+p	|void	|fork_children_free
+p	|void	|fork_children_waited					\
+				|Pid_t requested			\
+				|Pid_t result				\
+				|int status				\
+				|int err
+Cdp	|SV *	|fork_child_token					\
+				|Pid_t pid
 Cdp	|SV *	|fork_parent_hooks					\
 				|NN AV *hooks				\
 				|Pid_t pid				\
 				|bool forked
 Cdp	|AV *	|fork_prepare_hooks
+Cdp	|bool	|fork_report_exit					\
+				|NN SV *token				\
+				|int status
 Adfpt	|char * |form		|NN const char *pat			\
 				|...
 : Only used in perl.c

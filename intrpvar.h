@@ -1215,6 +1215,14 @@ PERLVARI(I, fork_hook_phase, I32, 0)
  * reach it. See xperl_fork.c. */
 PERLVARI(I, fork_bracket, U32, 0)
 
+/* The records of the children this interpreter has created, or NULL
+ * before the first. See xperl_fork.c. */
+PERLVARI(I, fork_table, struct perl_fork_table *, NULL)
+
+/* The generation of this interpreter's child records. A forked child
+ * moves to a new generation, so the records it inherits are inert. */
+PERLVARI(I, fork_generation, UV, 1)
+
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */
 

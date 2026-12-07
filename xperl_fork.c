@@ -371,6 +371,9 @@ S_fork_wrap_failure(pTHX_ SV **slot, SV *failure, int kind, CV *cv, IV pid)
     case FORK_HOOK_PARENT:
         PERL_APPEND_ERROR_FORK_PARENT_HOOK_FAILED(slot, hook, pid);
         break;
+    case FORK_HOOK_EXIT:
+        PERL_APPEND_ERROR_FORK_EXIT_HOOK_FAILED(slot, hook, pid);
+        break;
     case FORK_HOOK_CHILD:
     default:
         PERL_APPEND_ERROR_FORK_CHILD_HOOK_FAILED(slot, hook);
@@ -386,7 +389,14 @@ S_fork_wrap_failure(pTHX_ SV **slot, SV *failure, int kind, CV *cv, IV pid)
  * failure is rendered here, inside the protection, since a string
  * overload on it runs Perl code; the flag is set once it has been, so the
  * caller can tell a render that threw from a warning that did. When the
- * flag is already set, the failure is text to use as it is. */
+ * flag is already set, the failure is text to use as it is. The kind of
+ * warning is one of these: */
+enum {
+    FORK_WARN_UNWINDING,        /* a parent hook, while a fork was abandoned */
+    FORK_WARN_PARENT,           /* a parent hook, after a fork */
+    FORK_WARN_EXIT              /* an exit hook */
+};
+
 XS(XS_XPerl_Fork_warn_hook_failure);
 XS(XS_XPerl_Fork_warn_hook_failure)
 {
@@ -403,12 +413,20 @@ XS(XS_XPerl_Fork_warn_hook_failure)
         sv_setsv(ST(4), &PL_sv_yes);
     }
 
-    if (SvTRUE(ST(0)))
+    switch (SvIV(ST(0))) {
+    case FORK_WARN_PARENT:
         PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED(
             ST(1), SvIV(ST(2)), text);
-    else
+        break;
+    case FORK_WARN_EXIT:
+        PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED(
+            ST(1), SvIV(ST(2)), text);
+        break;
+    default:
         PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING(
             ST(1), text);
+        break;
+    }
     XSRETURN_EMPTY;
 }
 
@@ -431,13 +449,13 @@ S_fork_plain_text(pTHX_ SV *failure)
                                PTR2UV(rv)));
 }
 
-/* Warn about a failed parent hook without letting the rendering or the
- * warning unwind. This runs before the failure is wrapped, since wrapping
- * adds to the same object. If rendering the failure throws, the warning
- * is issued with S_fork_plain_text() instead. Returns what was thrown, as
- * a mortal, or NULL. */
+/* Warn about a failed parent or exit hook without letting the rendering
+ * or the warning unwind. This runs before the failure is wrapped, since
+ * wrapping adds to the same object. If rendering the failure throws, the
+ * warning is issued with S_fork_plain_text() instead. kind is one of the
+ * FORK_WARN_* values. Returns what was thrown, as a mortal, or NULL. */
 static SV *
-S_fork_warn_hook_failure(pTHX_ bool forked, CV *hook, Pid_t pid, SV *failure)
+S_fork_warn_hook_failure(pTHX_ int kind, CV *hook, Pid_t pid, SV *failure)
 {
     CV * const warner = MUTABLE_CV(sv_2mortal(MUTABLE_SV(
         newXS_flags(NULL, XS_XPerl_Fork_warn_hook_failure, __FILE__, NULL, 0))));
@@ -445,7 +463,7 @@ S_fork_warn_hook_failure(pTHX_ bool forked, CV *hook, Pid_t pid, SV *failure)
     SV *thrown;
     SV *args[5];
 
-    args[0] = forked ? &PL_sv_yes : &PL_sv_no;
+    args[0] = sv_2mortal(newSViv(kind));
     args[1] = cv_name(hook, NULL, 0);
     args[2] = sv_2mortal(newSViv((IV)pid));
     args[3] = failure;
@@ -518,8 +536,8 @@ S_fork_run_parent_hooks(pTHX_ AV *snap, Pid_t pid, bool forked, HV *prepared)
     for (i = 0; i < av_top_index(failed); i += 2) {
         CV * const cv = MUTABLE_CV(AvARRAY(failed)[i]);
         SV * const failure = AvARRAY(failed)[i + 1];
-        SV * const thrown = S_fork_warn_hook_failure(aTHX_ forked, cv, pid,
-                                                     failure);
+        SV * const thrown = S_fork_warn_hook_failure(aTHX_
+            forked ? FORK_WARN_PARENT : FORK_WARN_UNWINDING, cv, pid, failure);
 
         if (!forked)
             continue;
@@ -780,6 +798,1431 @@ Perl_fork_child_hooks(pTHX_ AV *hooks)
     S_fork_release_signals(aTHX);
 }
 
+/* Child records.
+ *
+ * Each interpreter keeps a table of the children it creates, whichever
+ * way it creates them: fork, a piped open with or without a command,
+ * system, backticks and fork_for_exec(). A record is published in C
+ * straight after the kernel fork, before any Perl code or signal check
+ * can run, so a parent hook or a signal handler that reaps the child
+ * cannot lose it.
+ *
+ * Completing a record and delivering it are separate. Completing it means
+ * learning how the child ended: a kernel reap, a status handed over with
+ * fork_report_exit(), or finding that the status is gone. Every kernel
+ * reap goes through wait4pid() or S_fork_child_try_reap(), each of which
+ * updates the record in C, with no safe point between the reap and the
+ * update. Delivering it means handing the status to a waiter. A wait that
+ * reaps the child delivers it at once; reap() completes records without
+ * delivering them, and a later wait answers from the record instead of
+ * the kernel (S_fork_replay). The table holds a record until it is
+ * complete and delivered, or complete with no status to deliver.
+ *
+ * A pipe handle and system() each keep their own claim on their child's
+ * status, apart from the public one: if a wait or a SIGCHLD handler
+ * collects the child first, close and system still return the real
+ * status. The claim keeps the record in the table until it is released.
+ *
+ * Children that ran fork hooks, those of fork and of a piped open with no
+ * command, get their FORK_EXIT hooks once, whatever completes them. The
+ * hooks run at the next hook point outside the fork hook bracket
+ * (S_fork_exit_dispatch); a completion queues them. Those still queued at
+ * global destruction are dropped.
+ *
+ * Each record is an XPerl::Fork::Process object: the C struct hangs off
+ * ext magic on a blessed scalar, which owns it. The table holds a
+ * reference to each scalar, and the same object is handed out every
+ * time. A forked child detaches the table it inherits without freeing
+ * anything, since that could run destructors that belong to the parent,
+ * and moves to a new generation. A record from another generation or
+ * interpreter is inert: nothing waits for it, completes it or runs hooks
+ * for it.
+ */
+
+#if defined(__linux__) && defined(HAS_SYSCALL) && defined(I_SYS_SYSCALL)
+#  include <sys/syscall.h>
+#  ifdef SYS_pidfd_open
+     /* A pidfd ties a record to its process, so a probe cannot mistake
+      * another process given the same PID for the child. */
+#    define PERL_FORK_PIDFD
+#    ifndef P_PIDFD
+#      define P_PIDFD 3
+#    endif
+#  endif
+#endif
+
+/* waitid() with WNOWAIT tells a running child, an exited one and one whose
+ * status is gone apart, without collecting anything. Configure does not
+ * probe for waitid(), but WEXITED and WNOWAIT are its flags: a system that
+ * defines them has it. P_PID is an enumerator, not a macro, in glibc. */
+#if defined(WNOWAIT) && defined(WEXITED) && defined(WNOHANG) \
+ && !defined(WIN32)
+#  define PERL_FORK_PROBE
+#endif
+
+/* Pidfds are moved to this descriptor or above, if the limit allows, so
+ * that they do not change which descriptor numbers the program's own
+ * opens get. */
+#define FORK_PIDFD_FLOOR  512
+
+/* How many open records each fork probes, in rotation. More are probed
+ * while SIGCHLD statuses are discarded, since every exited child is then
+ * lost at once. */
+#define FORK_PROBE_BATCH          4
+#define FORK_PROBE_BATCH_DISCARD  32
+
+/* Record flags. */
+#define FORK_CHILD_HOOKED       0x0001  /* ran fork hooks: FORK_EXIT is due */
+#define FORK_CHILD_COMPLETE     0x0002  /* reaped, reported or found lost */
+#define FORK_CHILD_HAS_STATUS   0x0004  /* complete with a known status */
+#define FORK_CHILD_DELIVERED    0x0008  /* the status went to a waiter */
+#define FORK_CHILD_CLAIMED      0x0010  /* a pipe handle or system() waits */
+#define FORK_CHILD_IN_TABLE     0x0020
+#define FORK_CHILD_EXIT_QUEUED  0x0040
+#define FORK_CHILD_EXIT_DONE    0x0080
+#define FORK_CHILD_DISCARDING   0x0100  /* SIGCHLD statuses were discarded
+                                         * when the child was created */
+
+/* Why the status of a complete record is unknown. */
+enum {
+    FORK_LOST_NONE,
+    FORK_LOST_IGNORED,          /* the SIGCHLD disposition discarded it */
+    FORK_LOST_FOREIGN,          /* something else reaped the child */
+    FORK_LOST_UNKNOWN           /* either; the disposition has changed */
+};
+
+static const char * const S_fork_kind_names[] = {
+    "fork", "pipe", "command_pipe", "system", "backticks", "fork_for_exec"
+};
+
+static const char * const S_fork_lost_names[] = {
+    "", "ignored", "foreign", "unknown"
+};
+
+struct perl_fork_child {
+    SV *sv;                         /* the object, which owns this */
+    struct perl_fork_child *prev;   /* the table, in creation order */
+    struct perl_fork_child *next;
+    struct perl_fork_child *older;  /* the previous record with this PID */
+    struct perl_fork_child *exit_next;  /* the exit hook queue */
+    SV *hook_failures;              /* what the parent hooks threw */
+    SV *exit_failures;              /* what the exit hooks threw */
+#ifdef MULTIPLICITY
+    PerlInterpreter *owner;
+#endif
+    UV generation;
+    NV started;
+    Pid_t pid;
+    Pid_t pgid;                     /* -1 if unknown */
+    int status;                     /* the raw wait status, if known */
+    int fd;                         /* the pipe's descriptor, or -1 */
+    int pidfd;                      /* -1 if none is held */
+    int pidfd_errno;                /* why none was taken, or 0 */
+    dev_t pidfd_dev;                /* what the pidfd was when taken */
+    ino_t pidfd_ino;
+    U16 flags;
+    U8 kind;                        /* PERL_FORK_KIND_* */
+    U8 lost_by;                     /* FORK_LOST_* */
+};
+
+struct perl_fork_table {
+    struct perl_fork_child *head;   /* in creation order */
+    struct perl_fork_child *tail;
+    struct perl_fork_child *cursor; /* the next record to probe */
+    struct perl_fork_child *exit_head;  /* exit hooks to run, in order */
+    struct perl_fork_child *exit_tail;
+    HV *by_pid;                     /* PID -> its newest record */
+    Size_t count;
+    Size_t undelivered;             /* complete with an undelivered status */
+    bool dispatching;               /* exit hooks are running */
+};
+
+static int S_fork_child_mg_free(pTHX_ SV *sv, MAGIC *mg);
+static void S_fork_pidfd_close(pTHX_ struct perl_fork_child *rec);
+#ifdef USE_ITHREADS
+static int S_fork_child_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param);
+#endif
+
+static const MGVTBL S_fork_child_vtbl = {
+    NULL, NULL, NULL, NULL, S_fork_child_mg_free, NULL,
+#ifdef USE_ITHREADS
+    S_fork_child_mg_dup,
+#else
+    NULL,
+#endif
+    NULL
+};
+
+/* Whether a record belongs to this interpreter's current generation. */
+static bool
+S_fork_child_ours(pTHX_ const struct perl_fork_child *rec)
+{
+#ifdef MULTIPLICITY
+    if (rec->owner != aTHX)
+        return FALSE;
+#endif
+    return rec->generation == PL_fork_generation;
+}
+
+static int
+S_fork_child_mg_free(pTHX_ SV *sv, MAGIC *mg)
+{
+    struct perl_fork_child * const rec = (struct perl_fork_child *)mg->mg_ptr;
+
+    PERL_UNUSED_ARG(sv);
+    if (!rec)
+        return 0;
+    mg->mg_ptr = NULL;
+
+    /* What an inert record holds belongs to the interpreter or process
+     * that made it, so it is left alone. */
+    if (S_fork_child_ours(aTHX_ rec)) {
+        S_fork_pidfd_close(aTHX_ rec);
+    }
+    SvREFCNT_dec(rec->hook_failures);
+    SvREFCNT_dec(rec->exit_failures);
+    Safefree(rec);
+    return 0;
+}
+
+#ifdef USE_ITHREADS
+/* An object copied into a new interpreter gets an inert copy of its
+ * record. */
+static int
+S_fork_child_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
+{
+    const struct perl_fork_child * const old =
+        (const struct perl_fork_child *)mg->mg_ptr;
+    struct perl_fork_child *rec;
+
+    if (!old)
+        return 0;
+    Newx(rec, 1, struct perl_fork_child);
+    StructCopy(old, rec, struct perl_fork_child);
+    rec->sv = NULL;
+    rec->prev = rec->next = rec->older = rec->exit_next = NULL;
+    rec->owner = NULL;
+    rec->generation = 0;
+    rec->pidfd = -1;
+    rec->flags &= ~(FORK_CHILD_IN_TABLE | FORK_CHILD_EXIT_QUEUED
+                    | FORK_CHILD_CLAIMED);
+    rec->hook_failures = sv_dup_inc(old->hook_failures, param);
+    rec->exit_failures = sv_dup_inc(old->exit_failures, param);
+    mg->mg_ptr = (char *)rec;
+    return 0;
+}
+#endif
+
+/* The record of an object's referent, or NULL. */
+static struct perl_fork_child *
+S_fork_child_of(pTHX_ SV *sv)
+{
+    MAGIC *mg;
+
+    if (!sv || SvTYPE(sv) < SVt_PVMG)
+        return NULL;
+    mg = mg_findext(sv, PERL_MAGIC_ext, &S_fork_child_vtbl);
+    return mg ? (struct perl_fork_child *)mg->mg_ptr : NULL;
+}
+
+/* Whether a PID names one child rather than a set of them. Windows
+ * pseudo-processes have negative PIDs, and Windows has no process
+ * groups. */
+static bool
+S_fork_pid_specific(Pid_t pid)
+{
+#ifdef WIN32
+    return pid != 0 && pid != -1;
+#else
+    return pid > 0;
+#endif
+}
+
+/* Whether a wait status says the child has ended, rather than stopped or
+ * continued. */
+static bool
+S_fork_status_terminal(int status)
+{
+#ifdef WIFSTOPPED
+    if (WIFSTOPPED(status))
+        return FALSE;
+#endif
+#ifdef WIFCONTINUED
+    if (WIFCONTINUED(status))
+        return FALSE;
+#endif
+    PERL_UNUSED_ARG(status);
+    return TRUE;
+}
+
+/* Whether the kernel discards child statuses now, as it does under
+ * $SIG{CHLD} = 'IGNORE' or with SA_NOCLDWAIT. */
+static bool
+S_fork_sigchld_discards(pTHX)
+{
+#if defined(SIGCHLD) && defined(HAS_SIGACTION)
+    struct sigaction sa;
+
+    if (sigaction(SIGCHLD, NULL, &sa) == 0) {
+        if (sa.sa_handler == SIG_IGN)
+            return TRUE;
+#  ifdef SA_NOCLDWAIT
+        if (sa.sa_flags & SA_NOCLDWAIT)
+            return TRUE;
+#  endif
+    }
+#endif
+    PERL_UNUSED_CONTEXT;
+    return FALSE;
+}
+
+/* The process group of a child, or -1 if it cannot be read. */
+static Pid_t
+S_fork_pgid_of(Pid_t pid)
+{
+#ifdef HAS_GETPGID
+    dSAVE_ERRNO;
+    const Pid_t pgid = getpgid(pid);
+
+    RESTORE_ERRNO;
+    return pgid >= 0 ? pgid : -1;
+#else
+    PERL_UNUSED_ARG(pid);
+    return -1;
+#endif
+}
+
+static NV
+S_fork_now(void)
+{
+#ifdef HAS_GETTIMEOFDAY
+    struct timeval tv;
+
+    if (PerlProc_gettimeofday(&tv, NULL) == 0)
+        return (NV)tv.tv_sec + (NV)tv.tv_usec / 1e6;
+#endif
+    return (NV)time(NULL);
+}
+
+/* Take a pidfd for a child just forked, before anything else can reap it.
+ * Returns -1, with the reason in *err, if none could be taken. */
+static int
+S_fork_pidfd_open(pTHX_ Pid_t pid, int *err)
+{
+#ifdef PERL_FORK_PIDFD
+    int fd = (int)syscall(SYS_pidfd_open, (int)pid, 0);
+    int high;
+
+    if (fd < 0) {
+        *err = errno;
+        return -1;
+    }
+    *err = 0;
+#  ifdef F_DUPFD_CLOEXEC
+    high = fcntl(fd, F_DUPFD_CLOEXEC, FORK_PIDFD_FLOOR);
+    if (high >= 0) {
+        PerlLIO_close(fd);
+        fd = high;
+    }
+#  else
+    PERL_UNUSED_VAR(high);
+#  endif
+    PERL_UNUSED_CONTEXT;
+    return fd;
+#else
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(pid);
+    *err = ENOSYS;
+    return -1;
+#endif
+}
+
+/* Whether a record still holds its pidfd. Code that closes descriptors
+ * wholesale, as a daemon does on start, can close it behind the record's
+ * back, and the number can then be reused for something else, which must
+ * not be closed or waited on in its place. The descriptor is checked
+ * against what it was when taken; one that has changed is forgotten. */
+static bool
+S_fork_pidfd_held(pTHX_ struct perl_fork_child *rec)
+{
+    Stat_t st;
+    dSAVE_ERRNO;
+
+    PERL_UNUSED_CONTEXT;
+    if (rec->pidfd < 0)
+        return FALSE;
+    if (PerlLIO_fstat(rec->pidfd, &st) == 0
+        && st.st_dev == rec->pidfd_dev && st.st_ino == rec->pidfd_ino)
+    {
+        RESTORE_ERRNO;
+        return TRUE;
+    }
+    rec->pidfd = -1;
+    RESTORE_ERRNO;
+    return FALSE;
+}
+
+/* Close a record's pidfd, if it still holds one. errno is preserved. */
+static void
+S_fork_pidfd_close(pTHX_ struct perl_fork_child *rec)
+{
+    if (S_fork_pidfd_held(aTHX_ rec)) {
+        dSAVE_ERRNO;
+
+        PerlLIO_close(rec->pidfd);
+        RESTORE_ERRNO;
+    }
+    rec->pidfd = -1;
+}
+
+static struct perl_fork_table *
+S_fork_table(pTHX)
+{
+    if (!PL_fork_table) {
+        Newxz(PL_fork_table, 1, struct perl_fork_table);
+        PL_fork_table->by_pid = newHV();
+    }
+    return PL_fork_table;
+}
+
+/* The newest record with this PID, whatever its state. */
+static struct perl_fork_child *
+S_fork_newest(pTHX_ struct perl_fork_table *t, Pid_t pid)
+{
+    SV ** const svp = hv_fetch(t->by_pid, (const char *)&pid, sizeof(pid), 0);
+
+    return svp ? INT2PTR(struct perl_fork_child *, SvIVX(*svp)) : NULL;
+}
+
+static void
+S_fork_index_set(pTHX_ struct perl_fork_table *t, Pid_t pid,
+                 struct perl_fork_child *rec)
+{
+    if (rec)
+        (void)hv_store(t->by_pid, (const char *)&pid, sizeof(pid),
+                       newSViv(PTR2IV(rec)), 0);
+    else
+        (void)hv_delete(t->by_pid, (const char *)&pid, sizeof(pid),
+                        G_DISCARD);
+}
+
+/* The record of a child that has not completed, which the kernel may still
+ * hold, or NULL. There is at most one, as two processes cannot share a
+ * PID. */
+static struct perl_fork_child *
+S_fork_open_child(pTHX_ Pid_t pid)
+{
+    struct perl_fork_child *rec;
+
+    if (!PL_fork_table)
+        return NULL;
+    for (rec = S_fork_newest(aTHX_ PL_fork_table, pid); rec; rec = rec->older)
+        if (!(rec->flags & FORK_CHILD_COMPLETE))
+            return rec;
+    return NULL;
+}
+
+/* Take a record out of the table. The table's reference is dropped as a
+ * mortal, so a caller still looking at the record can finish with it. */
+static void
+S_fork_table_remove(pTHX_ struct perl_fork_table *t,
+                    struct perl_fork_child *rec)
+{
+    struct perl_fork_child *newest;
+
+    if (rec->prev)
+        rec->prev->next = rec->next;
+    else
+        t->head = rec->next;
+    if (rec->next)
+        rec->next->prev = rec->prev;
+    else
+        t->tail = rec->prev;
+    if (t->cursor == rec)
+        t->cursor = rec->next;
+
+    newest = S_fork_newest(aTHX_ t, rec->pid);
+    if (newest == rec)
+        S_fork_index_set(aTHX_ t, rec->pid, rec->older);
+    else {
+        while (newest && newest->older != rec)
+            newest = newest->older;
+        if (newest)
+            newest->older = rec->older;
+    }
+
+    rec->prev = rec->next = rec->older = NULL;
+    rec->flags &= ~FORK_CHILD_IN_TABLE;
+    t->count--;
+    sv_2mortal(rec->sv);
+}
+
+/* Drop a record from the table once nothing more can come of it: it is
+ * complete, its status has been delivered or is unknown, no handle or
+ * system() still waits for it, and its exit hooks have run. */
+static void
+S_fork_child_settle(pTHX_ struct perl_fork_child *rec)
+{
+    if (!PL_fork_table || !(rec->flags & FORK_CHILD_IN_TABLE))
+        return;
+    if (!(rec->flags & FORK_CHILD_COMPLETE)
+        || (rec->flags & (FORK_CHILD_CLAIMED | FORK_CHILD_EXIT_QUEUED)))
+        return;
+    if ((rec->flags & (FORK_CHILD_HAS_STATUS | FORK_CHILD_DELIVERED))
+        == FORK_CHILD_HAS_STATUS)
+        return;
+    S_fork_table_remove(aTHX_ PL_fork_table, rec);
+}
+
+/* Complete a record with the status a wait returned, or as lost if lost_by
+ * says why there is none. If delivered, the status has gone to the waiter
+ * that collected it. Exit hooks are queued for a child that ran fork
+ * hooks. errno is preserved. */
+static void
+S_fork_child_complete(pTHX_ struct perl_fork_child *rec, int status,
+                      U8 lost_by, bool delivered)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+    dSAVE_ERRNO;
+
+    assert(t);
+    assert(!(rec->flags & FORK_CHILD_COMPLETE));
+    rec->flags |= FORK_CHILD_COMPLETE;
+    if (lost_by)
+        rec->lost_by = lost_by;
+    else {
+        rec->status = status;
+        rec->flags |= FORK_CHILD_HAS_STATUS;
+        if (delivered)
+            rec->flags |= FORK_CHILD_DELIVERED;
+        else
+            t->undelivered++;
+    }
+
+    S_fork_pidfd_close(aTHX_ rec);
+
+    if ((rec->flags & FORK_CHILD_HOOKED)
+        && !(rec->flags & (FORK_CHILD_EXIT_QUEUED | FORK_CHILD_EXIT_DONE)))
+    {
+        /* The queue holds its own reference until the hooks have run. */
+        rec->flags |= FORK_CHILD_EXIT_QUEUED;
+        SvREFCNT_inc_simple_void_NN(rec->sv);
+        rec->exit_next = NULL;
+        if (t->exit_tail)
+            t->exit_tail->exit_next = rec;
+        else
+            t->exit_head = rec;
+        t->exit_tail = rec;
+    }
+
+    S_fork_child_settle(aTHX_ rec);
+    RESTORE_ERRNO;
+}
+
+/* Complete a record whose status is gone. The cause is judged from the
+ * SIGCHLD disposition now and when the child was created. */
+static void
+S_fork_child_lost(pTHX_ struct perl_fork_child *rec)
+{
+    const bool now = S_fork_sigchld_discards(aTHX);
+    const bool then = cBOOL(rec->flags & FORK_CHILD_DISCARDING);
+
+    S_fork_child_complete(aTHX_ rec, 0,
+                          now != then ? FORK_LOST_UNKNOWN
+                          : now       ? FORK_LOST_IGNORED
+                          :             FORK_LOST_FOREIGN,
+                          FALSE);
+}
+
+/* Mark a complete record's status as handed to a waiter. */
+static void
+S_fork_child_deliver(pTHX_ struct perl_fork_child *rec)
+{
+    if ((rec->flags & (FORK_CHILD_HAS_STATUS | FORK_CHILD_DELIVERED))
+        == FORK_CHILD_HAS_STATUS)
+    {
+        rec->flags |= FORK_CHILD_DELIVERED;
+        if (PL_fork_table && (rec->flags & FORK_CHILD_IN_TABLE))
+            PL_fork_table->undelivered--;
+    }
+    S_fork_child_settle(aTHX_ rec);
+}
+
+/* The results of a probe. */
+enum {
+    FORK_PROBE_RUNNING,
+    FORK_PROBE_EXITED,          /* a zombie, waitable */
+    FORK_PROBE_GONE,            /* no status left to collect */
+    FORK_PROBE_UNKNOWN          /* the system cannot tell */
+};
+
+/* Ask the kernel about an open record's child without collecting
+ * anything, so a waitable zombie stays for its waiter. errno is
+ * preserved. */
+static int
+S_fork_child_probe(pTHX_ struct perl_fork_child *rec)
+{
+#ifdef PERL_FORK_PROBE
+    siginfo_t info;
+    int result = FORK_PROBE_UNKNOWN;
+    int r;
+    bool by_pid = TRUE;
+    dSAVE_ERRNO;
+
+#  ifdef PERL_FORK_PIDFD
+    if (S_fork_pidfd_held(aTHX_ rec)) {
+        do {
+            Zero(&info, 1, siginfo_t);
+            r = waitid((idtype_t)P_PIDFD, (id_t)rec->pidfd, &info,
+                       WEXITED | WNOHANG | WNOWAIT);
+        } while (r < 0 && errno == EINTR);
+
+        /* A kernel without P_PIDFD rejects it: ask by PID instead. */
+        by_pid = r < 0 && errno == EINVAL;
+    }
+#  endif
+    if (by_pid) {
+        do {
+            Zero(&info, 1, siginfo_t);
+            r = waitid(P_PID, (id_t)rec->pid, &info,
+                       WEXITED | WNOHANG | WNOWAIT);
+        } while (r < 0 && errno == EINTR);
+    }
+
+    if (r == 0)
+        result = info.si_pid ? FORK_PROBE_EXITED : FORK_PROBE_RUNNING;
+    else if (errno == ECHILD)
+        result = FORK_PROBE_GONE;
+    RESTORE_ERRNO;
+    PERL_UNUSED_CONTEXT;
+    return result;
+#else
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(rec);
+    return FORK_PROBE_UNKNOWN;
+#endif
+}
+
+/* Complete an open record as lost if a probe finds its status gone. */
+static void
+S_fork_child_check(pTHX_ struct perl_fork_child *rec)
+{
+    if (!(rec->flags & FORK_CHILD_COMPLETE)
+        && S_fork_child_probe(aTHX_ rec) == FORK_PROBE_GONE)
+        S_fork_child_lost(aTHX_ rec);
+}
+
+/* Probe open records for children whose status is gone. With limit 0
+ * every record is probed; otherwise up to limit open records, continuing
+ * in rotation from where the last pass stopped, so a burst of forks costs
+ * time in proportion to their number. */
+static void
+S_fork_reconcile(pTHX_ Size_t limit)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+    struct perl_fork_child *rec;
+    Size_t probed = 0, steps = 0;
+
+    if (!t || !t->head)
+        return;
+
+    if (!limit) {
+        struct perl_fork_child *next;
+
+        for (rec = t->head; rec; rec = next) {
+            next = rec->next;
+            S_fork_child_check(aTHX_ rec);
+        }
+        return;
+    }
+
+    rec = t->cursor ? t->cursor : t->head;
+    while (rec && probed < limit && steps < t->count) {
+        struct perl_fork_child * const next = rec->next ? rec->next : t->head;
+
+        steps++;
+        if (!(rec->flags & FORK_CHILD_COMPLETE)) {
+            probed++;
+            t->cursor = next;
+            S_fork_child_check(aTHX_ rec);
+        }
+        rec = next;
+    }
+}
+
+/* Complete every open record as lost: a wait for any child found none. */
+static void
+S_fork_all_lost(pTHX)
+{
+    struct perl_fork_child *rec, *next;
+
+    for (rec = PL_fork_table->head; rec; rec = next) {
+        next = rec->next;
+        if (!(rec->flags & FORK_CHILD_COMPLETE))
+            S_fork_child_lost(aTHX_ rec);
+    }
+}
+
+/* Answer a wait from a complete record whose status no waiter has had, as
+ * the kernel would have answered it had the child not been reaped
+ * already. pid selects as waitpid's does. Returns the PID, setting
+ * *statusp, or 0 if no record matches. system and backtick children
+ * deliver their own statuses and are never handed out. */
+static Pid_t
+S_fork_replay(pTHX_ Pid_t pid, int *statusp)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+    struct perl_fork_child *rec, *found = NULL;
+
+    if (!t || !t->undelivered)
+        return 0;
+
+#define FORK_CHILD_REPLAYABLE(rec)                                      \
+    (((rec)->flags & (FORK_CHILD_COMPLETE | FORK_CHILD_HAS_STATUS       \
+                      | FORK_CHILD_DELIVERED))                          \
+         == (FORK_CHILD_COMPLETE | FORK_CHILD_HAS_STATUS)               \
+     && (rec)->kind != PERL_FORK_KIND_SYSTEM                            \
+     && (rec)->kind != PERL_FORK_KIND_BACKTICKS)
+
+    if (S_fork_pid_specific(pid)) {
+        /* The oldest, which the PID named first. */
+        for (rec = S_fork_newest(aTHX_ t, pid); rec; rec = rec->older)
+            if (FORK_CHILD_REPLAYABLE(rec))
+                found = rec;
+    }
+    else {
+        Pid_t group = -1;
+
+        if (pid == 0)
+            group = S_fork_pgid_of(0);
+        else if (pid < -1)
+            group = -pid;
+#ifdef WIN32
+        group = -1;
+#endif
+        for (rec = t->head; rec; rec = rec->next) {
+            if (!FORK_CHILD_REPLAYABLE(rec))
+                continue;
+            if (pid == -1 || (group > 0 && rec->pgid == group)) {
+                found = rec;
+                break;
+            }
+        }
+    }
+#undef FORK_CHILD_REPLAYABLE
+
+    if (!found)
+        return 0;
+    *statusp = found->status;
+    pid = found->pid;
+    S_fork_child_deliver(aTHX_ found);
+    return pid;
+}
+
+/* Reap one open record's child if it has ended, without blocking and
+ * without delivering its status. errno is preserved. */
+static void
+S_fork_child_try_reap(pTHX_ struct perl_fork_child *rec)
+{
+#ifdef HAS_WAITPID
+    Pid_t result;
+    int status = 0;
+    dSAVE_ERRNO;
+
+    /* The group, for waitpid(0) and waitpid(-PGID) to answer from this
+     * record later: read now, while the child still exists. */
+    {
+        const Pid_t pgid = S_fork_pgid_of(rec->pid);
+
+        if (pgid >= 0)
+            rec->pgid = pgid;
+    }
+
+    do {
+        result = PerlProc_waitpid(rec->pid, &status, WNOHANG);
+    } while (result == -1 && errno == EINTR);
+
+    if (result == rec->pid) {
+        if (S_fork_status_terminal(status))
+            S_fork_child_complete(aTHX_ rec, status, FORK_LOST_NONE, FALSE);
+    }
+    else if (result == -1 && errno == ECHILD)
+        S_fork_child_lost(aTHX_ rec);
+    RESTORE_ERRNO;
+#else
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(rec);
+#endif
+}
+
+/* Run the exit hooks of the snapshot for one completed child, which each
+ * unique sub receives once. A hook that dies does not stop the others;
+ * each failure is reported as a warning once they have all run, and kept
+ * on the record. */
+static void
+S_fork_run_exit_hooks(pTHX_ AV *snap, struct perl_fork_child *rec, SV *arg)
+{
+    HV * const called = S_fork_cv_set(aTHX);
+    AV * const failed = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    const UV generation = PL_fork_generation;
+    SV *exception = NULL;
+    SSize_t i;
+
+    for (i = 0; i <= av_top_index(snap); i++) {
+        CV * const cv = S_fork_entry_hook(aTHX_ S_fork_entry(aTHX_ snap, i),
+                                          FORK_HOOK_EXIT);
+        SV *failure;
+
+        if (!cv || S_fork_cv_seen(aTHX_ called, cv))
+            continue;
+        S_fork_cv_add(aTHX_ called, cv);
+        failure = S_fork_call_hook(aTHX_ cv, arg, 0);
+
+        /* A hook that forked returns in the child too, which must not run
+         * the parent's hooks. */
+        if (PL_fork_generation != generation)
+            return;
+        if (!failure)
+            continue;
+        av_push_simple(failed, SvREFCNT_inc_simple_NN(MUTABLE_SV(cv)));
+        av_push_simple(failed, SvREFCNT_inc_simple_NN(failure));
+    }
+
+    for (i = 0; i < av_top_index(failed); i += 2) {
+        CV * const cv = MUTABLE_CV(AvARRAY(failed)[i]);
+        SV * const failure = AvARRAY(failed)[i + 1];
+        SV * const thrown = S_fork_warn_hook_failure(aTHX_ FORK_WARN_EXIT,
+                                                     cv, rec->pid, failure);
+
+        S_fork_wrap_failure(aTHX_ &exception, failure, FORK_HOOK_EXIT, cv,
+                            (IV)rec->pid);
+        if (thrown)
+            Perl_diag_append_exception(aTHX_ &exception, thrown);
+    }
+    if (exception && !rec->exit_failures)
+        rec->exit_failures = newSVsv(exception);
+}
+
+/* Run the queued exit hooks, unless fork hooks are running, where a hook
+ * that forks would be refused, or exit hooks already are, whose loop
+ * takes what is queued now. Called at the hook points: fork, wait,
+ * waitpid, an explicit close, and the XPerl::Fork functions. Each hook
+ * runs with $?, ${^CHILD_ERROR_NATIVE}, $! and $@ preserved. */
+static void
+S_fork_exit_dispatch(pTHX)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+    const UV generation = PL_fork_generation;
+    AV *snap;
+
+    if (!t || !t->exit_head || t->dispatching)
+        return;
+    if (PL_fork_bracket || PL_fork_hook_phase
+        || PL_phase == PERL_PHASE_DESTRUCT)
+        return;
+
+    ENTER;
+    SAVEBOOL(t->dispatching);
+    t->dispatching = TRUE;
+    snap = S_fork_snapshot(aTHX);
+
+    while (PL_fork_table == t && PL_fork_generation == generation
+           && t->exit_head)
+    {
+        struct perl_fork_child * const rec = t->exit_head;
+        SV *arg;
+
+        t->exit_head = rec->exit_next;
+        if (!t->exit_head)
+            t->exit_tail = NULL;
+        rec->exit_next = NULL;
+        rec->flags = (rec->flags & ~FORK_CHILD_EXIT_QUEUED)
+                   | FORK_CHILD_EXIT_DONE;
+
+        ENTER;
+        SAVETMPS;
+        /* The argument takes over the queue's reference. */
+        arg = sv_2mortal(newRV_noinc(rec->sv));
+        S_fork_run_exit_hooks(aTHX_ snap, rec, arg);
+        S_fork_child_settle(aTHX_ rec);
+        FREETMPS;
+        LEAVE;
+    }
+    LEAVE;
+}
+
+/* Probe a bounded batch of records and run any exit hooks that are due,
+ * before a fork's prepare hooks. Inside fork hooks the fork is about to be
+ * refused, and nothing is probed. */
+void
+Perl_fork_children_before_fork(pTHX)
+{
+    PERL_ARGS_ASSERT_FORK_CHILDREN_BEFORE_FORK;
+
+    if (!PL_fork_table || PL_fork_bracket || PL_fork_hook_phase)
+        return;
+    S_fork_reconcile(aTHX_ S_fork_sigchld_discards(aTHX)
+                           ? FORK_PROBE_BATCH_DISCARD : FORK_PROBE_BATCH);
+    S_fork_exit_dispatch(aTHX);
+}
+
+SV *
+Perl_fork_child_publish(pTHX_ Pid_t pid, U32 kind, int fd)
+{
+    struct perl_fork_table *t;
+    struct perl_fork_child *rec, *stale;
+    MAGIC *mg;
+    SV *sv;
+    dSAVE_ERRNO;
+
+    PERL_ARGS_ASSERT_FORK_CHILD_PUBLISH;
+    assert(kind < C_ARRAY_LENGTH(S_fork_kind_names));
+
+    t = S_fork_table(aTHX);
+
+    /* The kernel has given the PID to a new child, so a record still open
+     * for it is stale: something else collected that child's status. */
+    while ((stale = S_fork_open_child(aTHX_ pid)))
+        S_fork_child_lost(aTHX_ stale);
+
+    Newxz(rec, 1, struct perl_fork_child);
+    rec->pid = pid;
+    rec->kind = (U8)kind;
+    rec->fd = fd;
+    rec->generation = PL_fork_generation;
+#ifdef MULTIPLICITY
+    rec->owner = aTHX;
+#endif
+    rec->started = S_fork_now();
+    rec->pgid = S_fork_pgid_of(pid);
+    rec->pidfd = S_fork_pidfd_open(aTHX_ pid, &rec->pidfd_errno);
+    if (rec->pidfd >= 0) {
+        Stat_t st;
+
+        if (PerlLIO_fstat(rec->pidfd, &st) == 0) {
+            rec->pidfd_dev = st.st_dev;
+            rec->pidfd_ino = st.st_ino;
+        }
+        else {
+            PerlLIO_close(rec->pidfd);
+            rec->pidfd = -1;
+        }
+    }
+    if (kind == PERL_FORK_KIND_FORK || kind == PERL_FORK_KIND_PIPE)
+        rec->flags |= FORK_CHILD_HOOKED;
+    if (kind != PERL_FORK_KIND_FORK && kind != PERL_FORK_KIND_FORK_FOR_EXEC)
+        rec->flags |= FORK_CHILD_CLAIMED;
+    if (S_fork_sigchld_discards(aTHX))
+        rec->flags |= FORK_CHILD_DISCARDING;
+
+    sv = newSV_type(SVt_PVMG);
+    mg = sv_magicext(sv, NULL, PERL_MAGIC_ext, &S_fork_child_vtbl,
+                     (const char *)rec, 0);
+    mg->mg_flags |= MGf_DUP;
+    rec->sv = sv;
+    (void)sv_bless(sv_2mortal(newRV_inc(sv)),
+                   gv_stashpvs("XPerl::Fork::Process", GV_ADD));
+    SvREADONLY_on(sv);
+
+    /* The table holds the reference newSV_type() made. */
+    rec->prev = t->tail;
+    if (t->tail)
+        t->tail->next = rec;
+    else
+        t->head = rec;
+    t->tail = rec;
+    rec->older = S_fork_newest(aTHX_ t, pid);
+    S_fork_index_set(aTHX_ t, pid, rec);
+    rec->flags |= FORK_CHILD_IN_TABLE;
+    t->count++;
+
+    RESTORE_ERRNO;
+    return sv_2mortal(newRV_inc(sv));
+}
+
+void
+Perl_fork_child_note_hook_failures(pTHX_ SV *child, SV *failures)
+{
+    struct perl_fork_child * const rec =
+        SvROK(child) ? S_fork_child_of(aTHX_ SvRV(child)) : NULL;
+
+    PERL_ARGS_ASSERT_FORK_CHILD_NOTE_HOOK_FAILURES;
+    if (rec && failures && !rec->hook_failures)
+        rec->hook_failures = newSVsv(failures);
+}
+
+void
+Perl_fork_children_detach(pTHX)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+    struct perl_fork_child *rec;
+
+    PERL_ARGS_ASSERT_FORK_CHILDREN_DETACH;
+
+    PL_fork_generation++;
+    if (!t)
+        return;
+
+    /* The pidfds are this process's own descriptors for its parent's
+     * children: close them. Everything else stays allocated, unreachable
+     * from the new table, so that no destructor runs here. */
+    for (rec = t->head; rec; rec = rec->next) {
+        S_fork_pidfd_close(aTHX_ rec);
+    }
+    PL_fork_table = NULL;
+}
+
+void
+Perl_fork_children_waited(pTHX_ Pid_t requested, Pid_t result, int status,
+                          int err)
+{
+    struct perl_fork_child *rec;
+
+    PERL_ARGS_ASSERT_FORK_CHILDREN_WAITED;
+
+    if (!PL_fork_table)
+        return;
+
+    if (S_fork_pid_specific(result)) {
+        if (S_fork_status_terminal(status)
+            && (rec = S_fork_open_child(aTHX_ result)))
+            S_fork_child_complete(aTHX_ rec, status, FORK_LOST_NONE, TRUE);
+    }
+    else if (result == -1 && err == ECHILD) {
+        /* The kernel has no status for the child, or for any child: those
+         * still open were reaped elsewhere or discarded. */
+        if (S_fork_pid_specific(requested)) {
+            if ((rec = S_fork_open_child(aTHX_ requested)))
+                S_fork_child_lost(aTHX_ rec);
+        }
+        else if (requested == -1)
+            S_fork_all_lost(aTHX);
+    }
+}
+
+SV *
+Perl_fork_child_claimed(pTHX_ Pid_t pid, int fd)
+{
+    struct perl_fork_child *rec;
+
+    PERL_ARGS_ASSERT_FORK_CHILD_CLAIMED;
+
+    if (!PL_fork_table)
+        return NULL;
+    for (rec = S_fork_newest(aTHX_ PL_fork_table, pid); rec; rec = rec->older)
+        if ((rec->flags & FORK_CHILD_CLAIMED) && rec->fd == fd)
+            return sv_2mortal(newRV_inc(rec->sv));
+    return NULL;
+}
+
+int
+Perl_fork_child_claim_status(pTHX_ SV *child, int *statusp)
+{
+    struct perl_fork_child * const rec =
+        SvROK(child) ? S_fork_child_of(aTHX_ SvRV(child)) : NULL;
+
+    PERL_ARGS_ASSERT_FORK_CHILD_CLAIM_STATUS;
+    if (!rec || !(rec->flags & FORK_CHILD_COMPLETE))
+        return 0;
+    if (!(rec->flags & FORK_CHILD_HAS_STATUS))
+        return -1;
+    *statusp = rec->status;
+    return 1;
+}
+
+void
+Perl_fork_child_claim_release(pTHX_ SV *child)
+{
+    struct perl_fork_child * const rec =
+        SvROK(child) ? S_fork_child_of(aTHX_ SvRV(child)) : NULL;
+
+    PERL_ARGS_ASSERT_FORK_CHILD_CLAIM_RELEASE;
+    if (!rec || !(rec->flags & FORK_CHILD_CLAIMED))
+        return;
+
+    /* Whoever released the claim has the status, so no wait gets it
+     * again, as none would have once close or system had reaped the
+     * child itself. */
+    rec->flags &= ~FORK_CHILD_CLAIMED;
+    S_fork_child_deliver(aTHX_ rec);
+}
+
+void
+Perl_fork_child_pipe_moved(pTHX_ Pid_t pid, int from, int to)
+{
+    struct perl_fork_child *rec;
+
+    PERL_ARGS_ASSERT_FORK_CHILD_PIPE_MOVED;
+
+    if (!PL_fork_table)
+        return;
+    for (rec = S_fork_newest(aTHX_ PL_fork_table, pid); rec; rec = rec->older)
+        if ((rec->flags & FORK_CHILD_CLAIMED) && rec->fd == from) {
+            rec->fd = to;
+            return;
+        }
+}
+
+void
+Perl_fork_children_free(pTHX)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+    struct perl_fork_child *rec, *next;
+
+    PERL_ARGS_ASSERT_FORK_CHILDREN_FREE;
+
+    if (!t)
+        return;
+    PL_fork_table = NULL;
+
+    /* Exit hooks still queued are dropped. Each queued record is still in
+     * the table, so dropping the queue's reference frees nothing. */
+    for (rec = t->exit_head; rec; rec = next) {
+        next = rec->exit_next;
+        rec->exit_next = NULL;
+        rec->flags &= ~FORK_CHILD_EXIT_QUEUED;
+        SvREFCNT_dec(rec->sv);
+    }
+    for (rec = t->head; rec; rec = next) {
+        next = rec->next;
+        rec->prev = rec->next = rec->older = NULL;
+        rec->flags &= ~FORK_CHILD_IN_TABLE;
+        SvREFCNT_dec(rec->sv);
+    }
+    SvREFCNT_dec(t->by_pid);
+    Safefree(t);
+}
+
+bool
+Perl_fork_report_exit(pTHX_ SV *token, int status)
+{
+    struct perl_fork_child *rec = NULL;
+
+    PERL_ARGS_ASSERT_FORK_REPORT_EXIT;
+    if (SvROK(token))
+        rec = S_fork_child_of(aTHX_ SvRV(token));
+    if (!rec || !S_fork_child_ours(aTHX_ rec)
+        || !(rec->flags & FORK_CHILD_IN_TABLE)
+        || (rec->flags & FORK_CHILD_COMPLETE)
+        || !S_fork_status_terminal(status))
+        return FALSE;
+    S_fork_child_complete(aTHX_ rec, status, FORK_LOST_NONE, FALSE);
+    return TRUE;
+}
+
+SV *
+Perl_fork_child_token(pTHX_ Pid_t pid)
+{
+    struct perl_fork_child * const rec = S_fork_open_child(aTHX_ pid);
+
+    PERL_ARGS_ASSERT_FORK_CHILD_TOKEN;
+    return rec ? newRV_inc(rec->sv) : NULL;
+}
+
+/* Relabel the record of a piped open's child; backticks use a command
+ * pipe. */
+static void
+S_fork_child_relabel_pipe(pTHX_ PerlIO *fp, U8 kind)
+{
+    const int fd = PerlIO_fileno(fp);
+    SV **svp;
+    SV *child;
+
+    if (fd < 0 || !PL_fork_table)
+        return;
+    svp = av_fetch(PL_fdpid, fd, FALSE);
+    if (!svp || SvTYPE(*svp) != SVt_IV)
+        return;
+    child = fork_child_claimed((Pid_t)SvIVX(*svp), fd);
+    if (child)
+        S_fork_child_of(aTHX_ SvRV(child))->kind = kind;
+}
+
+/* The record an argument refers to; croaks naming the function if it is
+ * not an XPerl::Fork::Process. */
+static struct perl_fork_child *
+S_fork_child_arg(pTHX_ SV *arg, SV *function)
+{
+    struct perl_fork_child *rec = NULL;
+
+    SvGETMAGIC(arg);
+    if (SvROK(arg))
+        rec = S_fork_child_of(aTHX_ SvRV(arg));
+    if (!rec)
+        PERL_THROW_ERROR_FORK_NOT_A_PROCESS(function);
+    return rec;
+}
+
+/* Return the records' objects held in av: as a list in list context, as
+ * their number in scalar context. */
+#define FORK_RETURN_LIST(av, gimme)                                     \
+    STMT_START {                                                        \
+        const SSize_t n_ = av_count(av);                                \
+        SSize_t i_;                                                     \
+                                                                        \
+        if ((gimme) == G_SCALAR)                                        \
+            XSRETURN_IV((IV)n_);                                        \
+        if ((gimme) != G_LIST)                                          \
+            XSRETURN_EMPTY;                                             \
+        SP = PL_stack_base + ax - 1;                                    \
+        EXTEND(SP, n_);                                                 \
+        for (i_ = 0; i_ < n_; i_++)                                     \
+            PUSHs(AvARRAY(av)[i_]);                                     \
+        PUTBACK;                                                        \
+        return;                                                         \
+    } STMT_END
+
+/* XPerl::Fork::reap([\@children], deliver => BOOL): complete the records
+ * of children that have ended, without blocking. */
+XS(XS_XPerl_Fork_reap);
+XS(XS_XPerl_Fork_reap)
+{
+    dXSARGS;
+    const U8 gimme = GIMME_V;
+    AV * const targets = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    AV * const results = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    AV *scope = NULL;
+    I32 first = 0;
+    I32 i;
+    int deliver = -1;
+    Size_t t;
+
+    /* An array reference comes first, as reap(@pool) with an empty pool
+     * would mean every child. */
+    if (items && SvROK(ST(0)) && SvTYPE(SvRV(ST(0))) == SVt_PVAV
+        && !SvOBJECT(SvRV(ST(0))))
+    {
+        scope = MUTABLE_AV(SvRV(ST(0)));
+        first = 1;
+    }
+    if ((items - first) % 2)
+        PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD();
+    for (i = first; i < items; i += 2) {
+        STRLEN len;
+        const char * const name = SvPV_const(ST(i), len);
+
+        if (len == 7 && memEQ(name, "deliver", 7))
+            deliver = SvTRUE(ST(i + 1));
+        else
+            PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN(ST(i));
+    }
+    if (deliver < 0)
+        deliver = gimme == G_LIST;
+
+    /* Take the targets first: completing a record can drop it from the
+     * table. Each is listed once, however often the array holds it. */
+    if (scope) {
+        HV * const seen = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
+        SV * const function = newSVpvs_flags("XPerl::Fork::reap", SVs_TEMP);
+
+        for (t = 0; t < av_count(scope); t++) {
+            SV ** const svp = av_fetch(scope, t, FALSE);
+            struct perl_fork_child * const rec =
+                S_fork_child_arg(aTHX_ svp ? *svp : &PL_sv_undef, function);
+
+            if (!S_fork_child_ours(aTHX_ rec)
+                || hv_exists(seen, (const char *)&rec, sizeof(rec)))
+                continue;
+            (void)hv_store(seen, (const char *)&rec, sizeof(rec),
+                           &PL_sv_yes, 0);
+            av_push_simple(targets, newRV_inc(rec->sv));
+        }
+    }
+    else if (PL_fork_table) {
+        struct perl_fork_child *rec;
+
+        for (rec = PL_fork_table->head; rec; rec = rec->next)
+            av_push_simple(targets, newRV_inc(rec->sv));
+    }
+
+    /* A record completed earlier and still undelivered counts too, so that
+     * a reap in list context consumes everything it finds; one completed
+     * as lost has nothing to deliver and is returned only by the call that
+     * completed it. */
+    for (t = 0; t < av_count(targets); t++) {
+        SV * const rv = AvARRAY(targets)[t];
+        struct perl_fork_child * const rec = S_fork_child_of(aTHX_ SvRV(rv));
+        const bool was_complete = cBOOL(rec->flags & FORK_CHILD_COMPLETE);
+
+        if (!was_complete && (rec->flags & FORK_CHILD_IN_TABLE))
+            S_fork_child_try_reap(aTHX_ rec);
+        if (!(rec->flags & FORK_CHILD_COMPLETE))
+            continue;
+        if ((rec->flags & FORK_CHILD_HAS_STATUS)
+            ? !(rec->flags & FORK_CHILD_DELIVERED) : !was_complete)
+            av_push_simple(results, SvREFCNT_inc_simple_NN(rv));
+    }
+    if (deliver)
+        for (t = 0; t < av_count(results); t++)
+            S_fork_child_deliver(aTHX_
+                S_fork_child_of(aTHX_ SvRV(AvARRAY(results)[t])));
+
+    S_fork_exit_dispatch(aTHX);
+    FORK_RETURN_LIST(results, gimme);
+}
+
+/* XPerl::Fork::children(): every record in the table, after probing each
+ * open one. The list is taken before probing, so that a child found lost
+ * is returned once, though its record then leaves the table. */
+XS(XS_XPerl_Fork_children);
+XS(XS_XPerl_Fork_children)
+{
+    dXSARGS;
+    const U8 gimme = GIMME_V;
+    AV * const found = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    struct perl_fork_child *rec;
+
+    if (items)
+        croak_xs_usage(cv, "");
+    if (PL_fork_table)
+        for (rec = PL_fork_table->head; rec; rec = rec->next)
+            av_push_simple(found, newRV_inc(rec->sv));
+    S_fork_reconcile(aTHX_ 0);
+    S_fork_exit_dispatch(aTHX);
+    FORK_RETURN_LIST(found, gimme);
+}
+
+/* XPerl::Fork::child($pid): the newest record for the PID, probed if it
+ * is open, or undef. */
+XS(XS_XPerl_Fork_child);
+XS(XS_XPerl_Fork_child)
+{
+    dXSARGS;
+    struct perl_fork_child *rec = NULL;
+    SV *rv;
+
+    if (items != 1)
+        croak_xs_usage(cv, "pid");
+    if (PL_fork_table)
+        rec = S_fork_newest(aTHX_ PL_fork_table, (Pid_t)SvIV(ST(0)));
+    if (!rec)
+        XSRETURN_UNDEF;
+    rv = sv_2mortal(newRV_inc(rec->sv));
+    S_fork_child_check(aTHX_ rec);
+    S_fork_exit_dispatch(aTHX);
+    ST(0) = rv;
+    XSRETURN(1);
+}
+
+/* XPerl::Fork::report_exit($child, $status): complete an open record with
+ * a status reaped by other code. */
+XS(XS_XPerl_Fork_report_exit);
+XS(XS_XPerl_Fork_report_exit)
+{
+    dXSARGS;
+    bool done;
+
+    if (items != 2)
+        croak_xs_usage(cv, "child, status");
+    (void)S_fork_child_arg(aTHX_ ST(0),
+        newSVpvs_flags("XPerl::Fork::report_exit", SVs_TEMP));
+    done = fork_report_exit(ST(0), (int)SvIV(ST(1)));
+    S_fork_exit_dispatch(aTHX);
+    ST(0) = boolSV(done);
+    XSRETURN(1);
+}
+
+/* The XPerl::Fork::Process accessors, one XSUB told apart by its index. */
+enum {
+    FORK_PROC_PID,
+    FORK_PROC_KIND,
+    FORK_PROC_GENERATION,
+    FORK_PROC_STARTED,
+    FORK_PROC_EXITED,
+    FORK_PROC_HAS_STATUS,
+    FORK_PROC_STATUS,
+    FORK_PROC_LOST_BY,
+    FORK_PROC_DELIVERED,
+    FORK_PROC_PGID,
+    FORK_PROC_HAS_PIDFD,
+    FORK_PROC_HOOK_FAILURES,
+    FORK_PROC_EXIT_HOOK_FAILURES,
+    FORK_PROC_IS_CURRENT,
+    FORK_PROC_ACCESSORS
+};
+
+static const char * const S_fork_proc_accessors[FORK_PROC_ACCESSORS] = {
+    "pid", "kind", "generation", "started", "exited", "has_status",
+    "status", "lost_by", "delivered", "pgid", "has_pidfd", "hook_failures",
+    "exit_hook_failures", "is_current"
+};
+
+XS(XS_XPerl_Fork_Process_accessor);
+XS(XS_XPerl_Fork_Process_accessor)
+{
+    dXSARGS;
+    dXSI32;
+    struct perl_fork_child *rec;
+    SV *ret;
+
+    if (items != 1)
+        croak_xs_usage(cv, "process");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+
+    switch (ix) {
+    case FORK_PROC_PID:
+        ret = newSViv((IV)rec->pid);
+        break;
+    case FORK_PROC_KIND:
+        ret = newSVpv(S_fork_kind_names[rec->kind], 0);
+        break;
+    case FORK_PROC_GENERATION:
+        ret = newSVuv(rec->generation);
+        break;
+    case FORK_PROC_STARTED:
+        ret = newSVnv(rec->started);
+        break;
+    case FORK_PROC_EXITED:
+        ret = boolSV(rec->flags & FORK_CHILD_COMPLETE);
+        break;
+    case FORK_PROC_HAS_STATUS:
+        ret = boolSV(rec->flags & FORK_CHILD_HAS_STATUS);
+        break;
+    case FORK_PROC_STATUS:
+        if (!(rec->flags & FORK_CHILD_COMPLETE))
+            ret = &PL_sv_undef;
+        else if (rec->flags & FORK_CHILD_HAS_STATUS)
+            ret = newSViv((IV)rec->status);
+        else
+            PERL_THROW_ERROR_FORK_STATUS_LOST((IV)rec->pid,
+                newSVpvn_flags(S_fork_lost_names[rec->lost_by],
+                               strlen(S_fork_lost_names[rec->lost_by]),
+                               SVs_TEMP));
+        break;
+    case FORK_PROC_LOST_BY:
+        ret = rec->lost_by ? newSVpv(S_fork_lost_names[rec->lost_by], 0)
+                           : &PL_sv_undef;
+        break;
+    case FORK_PROC_DELIVERED:
+        ret = boolSV(rec->flags & FORK_CHILD_DELIVERED);
+        break;
+    case FORK_PROC_PGID:
+        ret = rec->pgid >= 0 ? newSViv((IV)rec->pgid) : &PL_sv_undef;
+        break;
+    case FORK_PROC_HAS_PIDFD:
+        ret = boolSV(S_fork_child_ours(aTHX_ rec)
+                     && S_fork_pidfd_held(aTHX_ rec));
+        break;
+    case FORK_PROC_HOOK_FAILURES:
+        ret = rec->hook_failures ? newSVsv(rec->hook_failures)
+                                 : &PL_sv_undef;
+        break;
+    case FORK_PROC_EXIT_HOOK_FAILURES:
+        ret = rec->exit_failures ? newSVsv(rec->exit_failures)
+                                 : &PL_sv_undef;
+        break;
+    case FORK_PROC_IS_CURRENT:
+    default:
+        ret = boolSV(S_fork_child_ours(aTHX_ rec));
+        break;
+    }
+
+    if (!SvIMMORTAL(ret))
+        sv_2mortal(ret);
+    ST(0) = ret;
+    XSRETURN(1);
+}
+
 /* XPerl::Fork::at_fork(prepare => ..., parent => ..., child => ...,
  * exit => ...): register hooks, returning a guard that deregisters them.
  * In void context nothing could hold the guard, so the hooks stay for the
@@ -888,6 +2331,10 @@ XS(XS_XPerl_Fork_fork_for_exec)
     sigprocmask(SIG_SETMASK, &newmask, &oldmask);
 #  endif
     childpid = PerlProc_fork();
+    /* Publish the record before any signal handler can run and reap the
+     * child. */
+    if (childpid > 0)
+        (void)fork_child_publish(childpid, PERL_FORK_KIND_FORK_FOR_EXEC, -1);
     if (childpid == 0) {
         /* Signals the parent had pending are the parent's to handle. */
         int sig;
@@ -911,6 +2358,7 @@ XS(XS_XPerl_Fork_fork_for_exec)
 #  ifdef PERL_USES_PL_PIDSTATUS
         hv_clear(PL_pidstatus);
 #  endif
+        fork_children_detach();
         PERL_SRAND_OVERRIDE_NEXT_CHILD();
     }
     else
@@ -950,5 +2398,25 @@ Perl_boot_core_fork(pTHX)
                 file, "", 0);
     newXS_flags("XPerl::Fork::EXIT_CHILD_HOOK_FAILED",
                 XS_XPerl_Fork_EXIT_CHILD_HOOK_FAILED, file, "", 0);
+    newXS_flags("XPerl::Fork::reap", XS_XPerl_Fork_reap, file, NULL, 0);
+    newXS_flags("XPerl::Fork::children", XS_XPerl_Fork_children, file, "",
+                0);
+    newXS_flags("XPerl::Fork::child", XS_XPerl_Fork_child, file, "$", 0);
+    newXS_flags("XPerl::Fork::report_exit", XS_XPerl_Fork_report_exit, file,
+                "$$", 0);
+
+    {
+        int ix;
+
+        for (ix = 0; ix < FORK_PROC_ACCESSORS; ix++) {
+            SV * const name = newSVpvf("XPerl::Fork::Process::%s",
+                                       S_fork_proc_accessors[ix]);
+            CV * const accessor = newXS_flags(SvPVX(name),
+                XS_XPerl_Fork_Process_accessor, file, "$", 0);
+
+            CvXSUBANY(accessor).any_i32 = ix;
+            SvREFCNT_dec_NN(name);
+        }
+    }
 }
 

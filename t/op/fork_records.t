@@ -1,0 +1,407 @@
+#!./perl
+
+# Tests for the child records: XPerl::Fork::reap(), children(), child(),
+# report_exit(), the XPerl::Fork::Process objects, FORK_EXIT hooks, and
+# how wait, waitpid, close and system use the records.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_without_config('d_fork');
+    skip_all('no waitid with WNOWAIT') if $^O eq 'MSWin32';
+}
+
+use strict;
+use warnings;
+
+# Each test runs a fresh perl, since the table and the hooks belong to the
+# interpreter. Children sleep briefly before they exit only where a test
+# needs them to end after something the parent does; otherwise the parent
+# sleeps to let them end.
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'reap in list context delivers');
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 3 }
+select undef, undef, undef, 0.3;
+my @done = XPerl::Fork::reap();
+print scalar(@done), "\n";
+print $done[0]->pid == $pid ? "pid\n" : "wrong pid\n";
+print $done[0]->status >> 8, "\n";
+print $done[0]->delivered ? "delivered\n" : "undelivered\n";
+print wait(), "\n";
+print scalar(my @left = XPerl::Fork::children()), "\n";
+EOT
+1
+pid
+3
+delivered
+-1
+0
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'reap in scalar context leaves the status for wait');
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 4 }
+select undef, undef, undef, 0.3;
+my $count = XPerl::Fork::reap();
+print "$count\n";
+my $child = XPerl::Fork::child($pid);
+print $child->exited ? "exited\n" : "running\n";
+print $child->delivered ? "delivered\n" : "undelivered\n";
+print waitpid($pid, 0) == $pid ? "replayed\n" : "not replayed\n";
+print $? >> 8, "\n";
+print $child->delivered ? "delivered\n" : "undelivered\n";
+print waitpid($pid, 0), "\n";
+EOT
+1
+exited
+undelivered
+replayed
+4
+delivered
+-1
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'wait and waitpid(0) replay in creation order');
+my @pids = map {
+    my $code = $_;
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { exit $code }
+    $pid;
+} 5, 6, 7;
+select undef, undef, undef, 0.3;
+XPerl::Fork::reap(deliver => 0);
+print wait() == $pids[0] ? "first\n" : "not first\n";
+print $? >> 8, "\n";
+print waitpid(0, 0) == $pids[1] ? "second\n" : "not second\n";
+print $? >> 8, "\n";
+print waitpid(-getpgrp(), 0) == $pids[2] ? "third\n" : "not third\n";
+print $? >> 8, "\n";
+print wait(), "\n";
+EOT
+first
+5
+second
+6
+third
+7
+-1
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'reap with a list of children');
+my @pids = map {
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { exit 0 }
+    $pid;
+} 1, 2;
+select undef, undef, undef, 0.3;
+my @mine = (XPerl::Fork::child($pids[0])) x 2;
+my @done = XPerl::Fork::reap(\@mine);
+print scalar(@done), "\n";
+print $done[0]->pid == $pids[0] ? "first\n" : "other\n";
+print scalar(my @none = XPerl::Fork::reap([])), "\n";
+print XPerl::Fork::child($pids[1])->exited ? "exited\n" : "open\n";
+print scalar(@done = XPerl::Fork::reap()), "\n";
+EOT
+1
+first
+0
+open
+1
+EXPECT
+
+fresh_perl_like(<<'EOT', qr/\A1\n1\n?\z/, {}, 'reap returns each child once');
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+select undef, undef, undef, 0.3;
+my $child = XPerl::Fork::child($pid);
+my @done = XPerl::Fork::reap([$child, $child]);
+print scalar(@done), "\n";
+print $done[0] == $child ? "1\n" : "0\n";
+EOT
+
+fresh_perl_like(<<'EOT', qr/^odd: .*Odd number of option arguments passed to XPerl::Fork::reap.*\n^unknown: .*Unknown option 'deliverr' passed to XPerl::Fork::reap.*\n^not: .*XPerl::Fork::reap expects an XPerl::Fork::Process object.*\n^report: .*XPerl::Fork::report_exit expects an XPerl::Fork::Process object/m, {}, 'argument errors');
+for my $try (
+    [ odd     => sub { XPerl::Fork::reap('deliver') } ],
+    [ unknown => sub { XPerl::Fork::reap(deliverr => 1) } ],
+    [ not     => sub { XPerl::Fork::reap([1]) } ],
+    [ report  => sub { XPerl::Fork::report_exit({}, 0) } ],
+) {
+    eval { $try->[1]->(); 1 } and die "$try->[0] lived";
+    print "$try->[0]: $@";
+}
+EOT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'the process object');
+my $pid = fork // die "fork: $!";
+if (!$pid) { select undef, undef, undef, 0.3; exit 2 }
+my $child = XPerl::Fork::child($pid);
+print ref $child, "\n";
+print $child == XPerl::Fork::child($pid) ? "same\n" : "different\n";
+print $child->kind, "\n";
+print $child->is_current ? "current\n" : "inert\n";
+print defined $child->status ? "status\n" : "no status\n";
+print abs($child->started - time) < 60 ? "started\n" : "wrong time\n";
+print $child->pgid == getpgrp() ? "pgid\n" : "other pgid\n";
+print defined XPerl::Fork::child(-5) ? "found\n" : "none\n";
+waitpid $pid, 0;
+print $child->exited && $child->has_status ? "exited\n" : "open\n";
+print $child->status >> 8, "\n";
+print defined $child->lost_by ? "lost\n" : "not lost\n";
+EOT
+XPerl::Fork::Process
+same
+fork
+current
+no status
+started
+pgid
+none
+exited
+2
+not lost
+EXPECT
+
+SKIP: {
+    skip 'pidfds are taken on Linux only', 1 unless $^O eq 'linux';
+
+    fresh_perl_like(<<'EOT', qr/\A(?:pidfd|old kernel)\nclosed\n?\z/, {}, 'a pidfd is held while the child runs');
+my $pid = fork // die "fork: $!";
+if (!$pid) { select undef, undef, undef, 0.3; exit 0 }
+my $child = XPerl::Fork::child($pid);
+print $child->has_pidfd ? "pidfd\n" : "old kernel\n";
+waitpid $pid, 0;
+print $child->has_pidfd ? "open\n" : "closed\n";
+EOT
+}
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'kinds of child');
+$| = 1;
+my %kind;
+my $sub = sub { $kind{$_[0]->kind}++ };
+my $guard = XPerl::Fork::at_fork(exit => $sub);
+open my $cmd, '-|', 'echo command' or die;
+my $cmd_pid = (XPerl::Fork::children())[-1];
+print $cmd_pid->kind, "\n";
+print scalar <$cmd>;
+close $cmd;
+my $pid = open my $perl, '-|' // die;
+if (!$pid) { print "perl\n"; exit 0 }
+print XPerl::Fork::child($pid)->kind, "\n";
+print scalar <$perl>;
+close $perl;
+$pid = XPerl::Fork::fork_for_exec() // die;
+if (!$pid) { exec $^X, '-e', 'exit 0' or POSIX::_exit(1) }
+print XPerl::Fork::child($pid)->kind, "\n";
+waitpid $pid, 0;
+$pid = fork // die;
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+system $^X, '-e', 'exit 0';
+my $out = `$^X -e 0`;
+XPerl::Fork::children();
+print join(',', map "$_=$kind{$_}", sort keys %kind), "\n";
+EOT
+command_pipe
+command
+pipe
+perl
+fork_for_exec
+fork=1,pipe=1
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'FORK_EXIT runs once per child, whatever reaps it');
+$| = 1;
+my @log;
+sub FORK_EXIT { push @log, $_[0]->pid . ' ' . ($_[0]->status >> 8) }
+my @pids;
+for my $code (1 .. 3) {
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { exit $code }
+    push @pids, $pid;
+}
+select undef, undef, undef, 0.3;
+waitpid $pids[0], 0;
+my @done = XPerl::Fork::reap([XPerl::Fork::child($pids[1])]);
+wait;
+XPerl::Fork::reap();
+wait;
+my %want = map { $pids[$_ - 1] => "$pids[$_ - 1] $_" } 1 .. 3;
+print scalar(@log), "\n";
+print join(',', map { $_ eq $want{(split ' ', $_)[0]} ? 'ok' : $_ } @log), "\n";
+EOT
+3
+ok,ok,ok
+EXPECT
+
+fresh_perl_like(<<'EOT', qr/\Awarned: .*boom.*\nrecorded: .*boom.*\nran\n?\z/, {}, 'a failing FORK_EXIT hook warns');
+my $warned = '';
+$SIG{__WARN__} = sub { $warned .= $_[0] };
+my $ran;
+my $g1 = XPerl::Fork::at_fork(exit => sub { die "boom\n" });
+my $g2 = XPerl::Fork::at_fork(exit => sub { $ran++ });
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+my $child = XPerl::Fork::child($pid);
+waitpid $pid, 0;
+$warned =~ s/\n(?!\z)/ /g;
+print "warned: $warned";
+my $failures = $child->exit_hook_failures // 'none';
+$failures =~ s/\n(?!\z)/ /g;
+$failures =~ s/\n?\z/\n/;
+print "recorded: $failures";
+print $ran ? "ran\n" : "skipped\n";
+EOT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a pipe keeps its status from a SIGCHLD reaper');
+my @reaped;
+$SIG{CHLD} = sub {
+    local ($?, $!);
+    while ((my $pid = waitpid(-1, 1)) > 0) { push @reaped, $pid }
+};
+open my $fh, '-|', 'echo x; exit 5' or die "open: $!";
+my @lines = <$fh>;
+select undef, undef, undef, 0.3 for 1 .. 5;
+print scalar(@reaped), "\n";
+print close($fh) ? "closed\n" : "close failed\n";
+print $? >> 8, "\n";
+EOT
+1
+close failed
+5
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'system and backticks keep their statuses');
+my @reaped;
+$SIG{CHLD} = sub {
+    local ($?, $!);
+    while ((my $pid = waitpid(-1, 1)) > 0) { push @reaped, $pid }
+};
+system $^X, '-e', 'exit 6';
+print $? >> 8, "\n";
+my $out = `$^X -e "exit 7"`;
+print $? >> 8, "\n";
+print wait(), "\n";
+print scalar(my @left = XPerl::Fork::children()), "\n";
+EOT
+6
+7
+-1
+0
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'statuses lost to IGNORE');
+$SIG{CHLD} = 'IGNORE';
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+my $child = XPerl::Fork::child($pid);
+print waitpid($pid, 0), "\n";
+print $child->exited ? "complete\n" : "open\n";
+print $child->lost_by, "\n";
+print eval { $child->status; 1 } ? "lived\n" : "died\n";
+print $@ =~ /^The exit status of child process $pid was lost \(ignored\)/
+    ? "message\n" : "other: $@";
+EOT
+-1
+complete
+ignored
+died
+message
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'foreign and unknown losses are found by probing');
+my $foreign = fork // die "fork: $!";
+if (!$foreign) { select undef, undef, undef, 0.3; exit 0 }
+$SIG{CHLD} = 'IGNORE';
+my $unknown = fork // die "fork: $!";
+if (!$unknown) { select undef, undef, undef, 0.3; exit 0 }
+my ($f, $u) = map XPerl::Fork::child($_), $foreign, $unknown;
+select undef, undef, undef, 0.3 for 1 .. 3;
+$SIG{CHLD} = 'DEFAULT';
+my @all = XPerl::Fork::children();
+print scalar(@all), "\n";
+print $f->lost_by, "\n";
+print $u->lost_by, "\n";
+print scalar(@all = XPerl::Fork::children()), "\n";
+EOT
+2
+foreign
+unknown
+0
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'each fork probes for lost statuses');
+my $first = fork // die "fork: $!";
+if (!$first) { select undef, undef, undef, 0.2; exit 0 }
+my $child = XPerl::Fork::child($first);
+$SIG{CHLD} = 'IGNORE';
+select undef, undef, undef, 0.3 for 1 .. 3;
+$SIG{CHLD} = 'DEFAULT';
+print $child->exited ? "complete\n" : "open\n";
+my $next = fork // die "fork: $!";
+if (!$next) { exit 0 }
+print $child->lost_by // 'open', "\n";
+waitpid $next, 0;
+EOT
+open
+foreign
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'wait without children completes open records as lost');
+$SIG{CHLD} = 'IGNORE';
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+my $child = XPerl::Fork::child($pid);
+print wait(), "\n";
+print $child->lost_by, "\n";
+EOT
+-1
+ignored
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'report_exit');
+$SIG{CHLD} = 'IGNORE';
+my $pid = fork // die "fork: $!";
+if (!$pid) { select undef, undef, undef, 0.5; exit 0 }
+my $child = XPerl::Fork::child($pid);
+$SIG{CHLD} = 'DEFAULT';
+print XPerl::Fork::report_exit($child, 9 << 8) ? "reported\n" : "refused\n";
+print XPerl::Fork::report_exit($child, 0) ? "reported\n" : "refused\n";
+print $child->status >> 8, "\n";
+print waitpid($pid, 0) == $pid ? "replayed\n" : "not replayed\n";
+print $? >> 8, "\n";
+EOT
+reported
+refused
+9
+replayed
+9
+EXPECT
+
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a forked child inherits records only as inert objects');
+$| = 1;
+my $first = fork // die "fork: $!";
+if (!$first) { select undef, undef, undef, 0.5; exit 0 }
+my $child = XPerl::Fork::child($first);
+my $pid = fork // die "fork: $!";
+if (!$pid) {
+    print "child current: ", ($child->is_current ? 1 : 0), "\n";
+    print "child table: ", scalar(my @c = XPerl::Fork::children()), "\n";
+    print "child report: ",
+        (XPerl::Fork::report_exit($child, 0) ? 1 : 0), "\n";
+    exit 0;
+}
+waitpid $pid, 0;
+waitpid $first, 0;
+print "parent current: ", ($child->is_current ? 1 : 0), "\n";
+print "parent status: ", $child->status, "\n";
+EOT
+child current: 0
+child table: 0
+child report: 0
+parent current: 1
+parent status: 0
+EXPECT
+
+done_testing();

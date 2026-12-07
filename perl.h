@@ -1938,6 +1938,16 @@ typedef struct perl_exit_trap {
  * returns. */
 #define PERL_FORK_EXIT_CHILD_HOOK_FAILED  120
 
+/* How a child in the child records table (see xperl_fork.c) was started. */
+#define PERL_FORK_KIND_FORK            0  /* fork */
+#define PERL_FORK_KIND_PIPE            1  /* a piped open with no command */
+#define PERL_FORK_KIND_COMMAND_PIPE    2  /* a piped open of a command */
+#define PERL_FORK_KIND_SYSTEM          3
+#define PERL_FORK_KIND_BACKTICKS       4
+#define PERL_FORK_KIND_FORK_FOR_EXEC   5  /* XPerl::Fork::fork_for_exec() */
+
+struct perl_fork_table;
+
 #if !defined(OS2) && !defined(WIN32)
 #define PERL_DEFAULT_DO_EXEC3_IMPLEMENTATION
 #endif

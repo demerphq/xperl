@@ -1047,6 +1047,8 @@ S_openn_cleanup(pTHX_ GV *gv, IO *io, PerlIO *fp, char *mode, const char *oname,
                 sv = *av_fetch(PL_fdpid,savefd,TRUE);
                 SvUPGRADE(sv, SVt_IV);
                 SvIV_set(sv, pid);
+                if (pid > 0)
+                    fork_child_pipe_moved(pid, fd, savefd);
             }
 
             if (was_fdopen) {
