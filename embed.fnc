@@ -1489,6 +1489,8 @@ Cop	|UV	|diag_error_count					\
 				|NULLOK SV *exception
 QXop	|SSize_t|diag_exception_message_count				\
 				|NULLOK SV **exception_slot
+op	|SV *	|diag_exception_plain_text				\
+				|NN SV *exception
 op	|SV *	|diag_fatalized_warning 				\
 				|NN SV *warning 			\
 				|NN const char *reason
