@@ -1211,6 +1211,80 @@ our %Modules = (
         'EXCLUDED'     => ['t/00pod.t'],
     },
 
+    'Sereal' => {
+        'DISTRIBUTION' => 'YVES/Sereal-7.009.tar.gz',
+        'FILES'        => q[cpan/Sereal],
+        'EXCLUDED'     => [
+            qw( SECURITY ),
+        ],
+        'CUSTOMIZED'   => [
+            qw( Makefile.PL
+                inc/Sereal/BuildTools.pm
+                t/002_have_enc_and_dec.t
+                t/030_canonical_vs_test_deep.t
+                t/096_build_tools.t
+                t/300_fail.t
+                t/700_roundtrip/v6/checksum.t
+                t/901_regr_segv.t
+                t/lib/Sereal/BulkTest.pm
+                t/lib/Sereal/TestSet.pm
+                ),
+        ],
+    },
+
+    'Sereal::Decoder' => {
+        'DISTRIBUTION' => 'YVES/Sereal-Decoder-7.009.tar.gz',
+        'FILES'        => q[cpan/Sereal-Decoder],
+        'EXCLUDED'     => [
+            qr{^author_tools/(?!hobodecoder\.pl$)},
+            qr{^xt/},
+            qw( SECURITY ),
+        ],
+        'CUSTOMIZED'   => [
+            qw( Makefile.PL
+                inc/Sereal/BuildTools.pm
+                snappy/csnappy_internal_userspace.h
+                t/001_load.t
+                t/002_have_enc_and_dec.t
+                t/096_build_tools.t
+                t/700_roundtrip/v6/checksum.t
+                t/901_regr_segv.t
+                t/904_regr_thaw_state_reuse.t
+                t/914_undef_deadly.t
+                t/936_regr_output_scalar_reuse.t
+                t/938_regr_huge_decompressed_size.t
+                t/941_regr_regexp_copies.t
+                t/lib/Sereal/BulkTest.pm
+                t/lib/Sereal/TestSet.pm
+                zstd/Makefile.PL
+                ),
+        ],
+    },
+
+    'Sereal::Encoder' => {
+        'DISTRIBUTION' => 'YVES/Sereal-Encoder-7.009.tar.gz',
+        'FILES'        => q[cpan/Sereal-Encoder],
+        'EXCLUDED'     => [
+            qr{^author_tools/(?!hobodecoder\.pl$)},
+            qw( SECURITY ),
+        ],
+        'CUSTOMIZED'   => [
+            qw( Makefile.PL
+                inc/Sereal/BuildTools.pm
+                snappy/csnappy_internal_userspace.h
+                t/002_have_enc_and_dec.t
+                t/030_canonical_vs_test_deep.t
+                t/044_magical_arrays.t
+                t/096_build_tools.t
+                t/300_fail.t
+                t/700_roundtrip/v6/checksum.t
+                t/lib/Sereal/BulkTest.pm
+                t/lib/Sereal/TestSet.pm
+                zstd/Makefile.PL
+                ),
+        ],
+    },
+
     'Socket' => {
         'DISTRIBUTION' => 'PEVANS/Socket-2.043.tar.gz',
         'SYNCINFO'     => 'jkeenan on Wed Aug 19 06:36:31 2026',
