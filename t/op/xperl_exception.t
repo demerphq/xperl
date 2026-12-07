@@ -5606,7 +5606,10 @@ my $not_shared_lexical_warning;
 {
     local $SIG{__EXCEPT__} = sub { $not_shared_lexical_warning = $_[0] };
     local $SIG{__WARN__}   = sub { };
+    # Use a private package: named subs outlive the eval, and an x or y
+    # sub in main would change later strict-vars diagnostics in this file.
     eval q{
+        package XPerlExceptionTest::Closure;
         use warnings 'closure';
         sub x { my $x; sub y { $x } }
     };
@@ -8579,9 +8582,11 @@ is(
 }
 
 {
-    my ( $calls, $value );
-    local $SIG{__DIE__} = sub { $calls++; $value = $_[0] };
+    my ( $calls, $value, @warnings );
+    local $SIG{__DIE__}  = sub { $calls++; $value = $_[0] };
+    local $SIG{__WARN__} = sub { push @warnings, $_[0] };
     eval q[use strict; $x=$y+$z;];
+    is( "@warnings", '', 'undeclared variables produce no extra warnings' );
     is( $calls, 1, 'one compilation error batch produces one die hook call' );
     is( ref($value), '', 'the compiler die hook receives rendered text' );
     like(
