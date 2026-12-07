@@ -45,6 +45,12 @@ asks for a different approach.
   codebase, not the checkout directory or branch name.
 - Add or update tests for behavior changes, bug fixes, generated-file checks,
   and regression-sensitive refactors.
+- Keep test output clean. A test run must not print warnings or other
+  stray text between the harness result lines, even when every test
+  passes. Treat any such output as a bug, usually a missing
+  `$SIG{__WARN__}` capture or a test that leaks state into a later one.
+  Fix it as soon as you see it, including output that predates your
+  change.
 - Update documentation when behavior, APIs, diagnostics, build behavior,
   release process, or contributor workflow changes.
 - Consider whether `pod/perldelta.pod` needs an entry for user-visible,
