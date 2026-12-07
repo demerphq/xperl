@@ -28886,6 +28886,58 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
+        "ERROR_FORK_WAIT_ALL_NOT_REQUESTED" => {
+          "number" => 2927,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+          "macro" => "PERL_THROW_ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تنتظر %{function} جميع الأبناء فقط مع all => 1 عندما يكون المجمّع undef",
+              "cy" => "Dim ond gydag all => 1 y mae %{function} yn aros am bob plentyn pan fo'r gronfa'n undef",
+              "de" => "%{function} wartet nur mit all => 1 auf alle Kinder, wenn der Pool undef ist",
+              "en" => "%{function} waits for every child only with all => 1 when the pool is undef",
+              "es" => "%{function} solo espera a todos los hijos con all => 1 cuando el grupo es undef",
+              "fa" => "%{function} تنها با all => 1 منتظر همه فرزندان می\N{ZERO WIDTH NON-JOINER}ماند وقتی مخزن undef است",
+              "fi" => "%{function} odottaa kaikkia lapsia vain asetuksella all => 1, kun joukko on undef",
+              "fr" => "%{function} n'attend tous les enfants qu'avec all => 1 lorsque le groupe est undef",
+              "he" => "%{function} ממתינה לכל הצאצאים רק עם all => 1 כשהמאגר הוא undef",
+              "hu" => "A(z) %{function} csak all => 1 esetén vár minden gyermekre, ha a készlet undef",
+              "is" => "%{function} bíður eftir öllum börnum aðeins með all => 1 þegar safnið er undef",
+              "it" => "%{function} attende tutti i figli solo con all => 1 quando il pool è undef",
+              "nl" => "%{function} wacht alleen met all => 1 op alle kinderen als de pool undef is",
+              "pl" => "%{function} czeka na wszystkie procesy potomne tylko z all => 1, gdy pula to undef",
+              "pt" => "%{function} só espera por todos os filhos com all => 1 quando o conjunto é undef",
+              "ru" => "%{function} ожидает всех потомков только с all => 1, когда пул равен undef",
+              "sr" => "%{function} чека сву децу само уз all => 1 када је скуп undef",
+              "tlh" => "Hoch puq loS %{function} all => 1 neH, undef ghom'a'",
+              "tr" => "%{function}, havuz undef olduğunda yalnızca all => 1 ile tüm alt süreçleri bekler",
+              "uk" => "%{function} чекає на всіх нащадків лише з all => 1, коли пул дорівнює undef",
+              "zh" => "进程池为 undef 时，%{function} 仅在 all => 1 下等待所有子进程"
+            },
+            "args" => [
+              {
+                "name" => "function",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding"
+        },
         "ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION" => {
           "number" => 1723,
           "severity" => "FATAL_ERROR",

@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 5237c3a33c9a45d7a39743fc3e73a8970059db2155a67d9bd0bc449a88861e2e */
+/* Language-scoped rendered data SHA-256: 9a2e458d21865cd83fa9a1dea9bcc6f582f9d57425a318d265953031068fb46c */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1012,6 +1012,7 @@ static const char perl_diag_template_text_a4469101[] = "%1$s n\303\243o pode ser
 static const char perl_diag_template_text_63cf2bc0[] = "%1$s n\303\243o \303\251 port\303\241vel";
 static const char perl_diag_template_text_dbfb2238[] = "%1$s n\303\243o \303\251 reconhecido como uma fun\303\247\303\243o incorporada";
 static const char perl_diag_template_text_a01dfed3[] = "%1$s n\303\243o \303\251 um nome v\303\241lido para um m\303\251todo gerado";
+static const char perl_diag_template_text_464b628f[] = "%1$s s\303\263 espera por todos os filhos com all => 1 quando o conjunto \303\251 undef";
 static const char perl_diag_template_text_cc5c0d87[] = "%1$s tem demasiados erros.\n";
 static const char perl_diag_template_text_4c068377[] = "%1$s%2$s[Nenhuma descri\303\247\303\243o encontrada em OSO001.MSG]";
 static const char perl_diag_template_text_1363f4c1[] = "%1$s(%2$s) falhou";
@@ -5666,6 +5667,7 @@ enum {
     perl_diag_template_start_pt_2924,
     perl_diag_template_start_pt_2925,
     perl_diag_template_start_pt_2926,
+    perl_diag_template_start_pt_2927,
     perl_diag_template_end_pt,
 };
 
@@ -7610,6 +7612,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_pt[] = {
     { perl_diag_error_fork_option_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_d1edaf5b,  2,   1 },
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_5e3f56ba,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_a1ad1237,  1,   1 },
+    { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_464b628f,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9225,6 +9228,7 @@ static const perl_diag_template_t perl_diag_templates_pt[] = {
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_pt_2924, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2926, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2927, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17703,6 +17707,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2926 = {
     perl_diagpack_param_schema_ids + 749, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
+    2927, "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18241,7 +18250,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

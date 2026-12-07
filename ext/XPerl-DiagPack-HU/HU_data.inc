@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 6dbb7b6a6b3f7683052420ac3d18e99048a6bfbe0c413171b049bb689bc9788d */
+/* Language-scoped rendered data SHA-256: 4eac3c1ab292b2ac5968cb644a6703f6ee0f81b1e131ce2b1ac535497bee606f */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1470,6 +1470,7 @@ static const char perl_diag_template_text_fd47c175[] = "A(z) %1$s (...) f\303\27
 static const char perl_diag_template_text_0ed8d03e[] = "A(z) %1$s alkalmaz\303\241sa erre: %2$s skal\303\241rk\303\251nt fog m\305\261k\303\266dni (%3$s)";
 static const char perl_diag_template_text_7769f115[] = "A(z) %1$s alprogram \303\272jradefini\303\241lva";
 static const char perl_diag_template_text_78353a3b[] = "A(z) %1$s alprogramhoz nem adhat\303\263 meg csomagn\303\251v az \342\200\236our\342\200\235 deklar\303\241ci\303\263ban";
+static const char perl_diag_template_text_0fcbe86d[] = "A(z) %1$s csak all => 1 eset\303\251n v\303\241r minden gyermekre, ha a k\303\251szlet undef";
 static const char perl_diag_template_text_5123041a[] = "A(z) %1$s csomag objektum\303\241ban nem tal\303\241lhat\303\263 az \342\200\236INC\342\200\235 objektummet\303\263dus, sem az \342\200\236INCDIR\342\200\235, sem a stringes t\303\272lterhel\303\251s az @INC hookban";
 static const char perl_diag_template_text_728e3c35[] = "A(z) %1$s csomag objektum\303\241ban nem tal\303\241lhat\303\263 az \342\200\236INC\342\200\235 objektummet\303\263dus, sem az \342\200\236INCDIR\342\200\235, sem a stringes t\303\272lterhel\303\251s az ARRAY hookban az @INC-ben";
 static const char perl_diag_template_text_130bfa0b[] = "A(z) %1$s c\303\251lba nem lehet m\303\241solni a(z) %2$s m\305\261veletben";
@@ -5324,6 +5325,7 @@ enum {
     perl_diag_template_start_hu_2924,
     perl_diag_template_start_hu_2925,
     perl_diag_template_start_hu_2926,
+    perl_diag_template_start_hu_2927,
     perl_diag_template_end_hu,
 };
 
@@ -7234,6 +7236,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_fork_option_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_7d011d7a,  2,   1 },
     { perl_diag_error_fork_pool_not_array_number,                                                 UINT64_C(         0), perl_diag_template_text_b2a72e5d,  1,   1 },
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_f4ba131c,  1,   1 },
+    { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_0fcbe86d,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -8849,6 +8852,7 @@ static const perl_diag_template_t perl_diag_templates_hu[] = {
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_hu_2924, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2925, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2926, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2927, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17327,6 +17331,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2926 = {
     perl_diagpack_param_schema_ids + 749, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
+    2927, "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_hu[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -17865,7 +17874,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_hu[] = {
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
     &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926,
+    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

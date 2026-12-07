@@ -226,6 +226,7 @@ enum perl_diag_index {
     perl_diag_error_fork_pool_not_array_idx,
     perl_diag_error_fork_status_lost_idx,
     perl_diag_error_fork_sub_body_failed_idx,
+    perl_diag_error_fork_wait_all_not_requested_idx,
     perl_diag_error_format_printf_nonfinite_character_conversion_idx,
     perl_diag_error_format_printf_n_argument_required_idx,
     perl_diag_error_format_printf_overflow_field_value_too_large_idx,
@@ -1953,6 +1954,7 @@ enum perl_diag_number {
     perl_diag_error_fork_pool_not_array_number                                                 = 2925,
     perl_diag_error_fork_status_lost_number                                                    = 2918,
     perl_diag_error_fork_sub_body_failed_number                                                = 2926,
+    perl_diag_error_fork_wait_all_not_requested_number                                         = 2927,
     perl_diag_error_format_printf_nonfinite_character_conversion_number                        = 1723,
     perl_diag_error_format_printf_n_argument_required_number                                   = 1635,
     perl_diag_error_format_printf_overflow_field_value_too_large_number                        = 1209,
@@ -5354,7 +5356,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1723
+#define PERL_DIAG_METADATA_COUNT 1724
 
 #endif
 
@@ -21833,6 +21835,14 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_body) \
     )
 
+#define PERL_THROW_ERROR_FORK_WAIT_ALL_NOT_REQUESTED(ma_function) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_fork_wait_all_not_requested_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_function) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23055,6 +23065,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_FORK_OPTION_UNKNOWN => ERROR_FORK_OPTION_UNKNOWN */
 /* PERL_THROW_ERROR_FORK_POOL_NOT_ARRAY => ERROR_FORK_POOL_NOT_ARRAY */
 /* PERL_THROW_ERROR_FORK_STATUS_LOST => ERROR_FORK_STATUS_LOST */
+/* PERL_THROW_ERROR_FORK_WAIT_ALL_NOT_REQUESTED => ERROR_FORK_WAIT_ALL_NOT_REQUESTED */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION => ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED => ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED */
 /* PERL_THROW_ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE => ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE */
@@ -24242,7 +24253,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 899b579d0872fafb078bb6b16644d10a1290de62970e7eced10946be65e7b82b diag_conf.pl
+ * c1a0555bc9a4f610adfb7b4d7485ba5742f7ed52d405227cb12b5d2cae2017cf diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */
