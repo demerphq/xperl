@@ -15,6 +15,12 @@ BEGIN {
 use strict;
 use warnings;
 
+# What the Windows fork emulation cannot do, for the tests that need it.
+my %WINDOWS = (
+    usr1 => 'Windows has no USR1 signal',
+    chld => 'Windows has no SIGCHLD',
+);
+
 # Each test runs a fresh perl, since the child table belongs to the
 # interpreter.
 
@@ -69,6 +75,8 @@ XPerl::Fork::wait_for_children($pool, callback => sub {
 });
 EOT
 
+SKIP: {
+    skip $WINDOWS{usr1}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'signal handlers are reset in the child');
 use XPerl::Fork;
 $SIG{TERM} = sub { print "parent handler in $$\n" };
@@ -82,6 +90,7 @@ XPerl::Fork::wait_for_children($pool, callback => sub {
 EOT
 signalled 10
 EXPECT
+}
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_sub sweeps its pool first');
 use XPerl::Fork;
@@ -171,7 +180,17 @@ print STDERR $@ unless $ok;
 print "all $n delivered\n";
 EOT
 
-fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'timeouts and escalation');
+# On Windows child_timeout sends KILL, since TERM would end the parent too.
+my $escalated = <<'EXPECT';
+0 delivered, 1 left, timed out
+0 past the deadline
+signalled 15
+signalled 9 in time
+signalled 9
+EXPECT
+# On Windows that KILL ends the pseudo-process with exit code 9.
+$escalated =~ s/^signalled (?:15|9)/exited 9/mg if $^O eq 'MSWin32';
+fresh_perl_is(<<'EOT', $escalated, {}, 'timeouts and escalation');
 use XPerl::Fork;
 use Time::HiRes qw(time);
 my $pool = [];
@@ -184,14 +203,14 @@ print "$n delivered, ", scalar @$pool, " left, ",
 $n = XPerl::Fork::wait_for_children($pool, deadline => time - 1);
 print "$n past the deadline\n";
 XPerl::Fork::wait_for_children($pool, child_timeout => 0.2);
-print $sleeper->state, " ", $sleeper->signal, "\n";
+print $sleeper->state, " ", $sleeper->signal // $sleeper->exit_code, "\n";
 my $stubborn = XPerl::Fork::fork_sub($pool, sub {
     $SIG{TERM} = 'IGNORE';
     sleep 30;
 });
 $start = time;
 XPerl::Fork::wait_for_children($pool, child_timeout => 0.2, kill_after => 0.2);
-print $stubborn->state, " ", $stubborn->signal, " ",
+print $stubborn->state, " ", $stubborn->signal // $stubborn->exit_code, " ",
     (time - $start < 10 ? "in time\n" : "late\n");
 my $polled = XPerl::Fork::fork_sub($pool, sub {
     $SIG{TERM} = 'IGNORE';
@@ -203,15 +222,11 @@ until (!@$pool || time - $start > 20) {
                                    kill_after => 0.3);
     select undef, undef, undef, 0.05;
 }
-print $polled->state, " ", $polled->signal, "\n";
+print $polled->state, " ", $polled->signal // $polled->exit_code, "\n";
 EOT
-0 delivered, 1 left, timed out
-0 past the deadline
-signalled 15
-signalled 9 in time
-signalled 9
-EXPECT
 
+SKIP: {
+    skip $WINDOWS{chld}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'waiting without pidfds');
 use XPerl::Fork;
 use Time::HiRes qw(time);
@@ -234,6 +249,7 @@ handler ran
 CODE
 nothing to wait for
 EXPECT
+}
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'argument errors');
 use XPerl::Fork;

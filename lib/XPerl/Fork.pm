@@ -31,6 +31,11 @@ my %WAIT_OPTIONS = (
 use Hash::Util::FieldHash ();
 Hash::Util::FieldHash::fieldhash(my %TERM_SENT);
 
+# On Windows a child is a pseudo-process, a thread of this process. TERM
+# sent to one ends the whole process, parent included, and perlfork names
+# KILL as the only way to end one, so a child that overruns gets KILL.
+my $TIMEOUT_SIGNAL = $^O eq 'MSWin32' ? 'KILL' : 'TERM';
+
 sub fork_sub {
     my $pool = $_[0];
 
@@ -51,6 +56,9 @@ sub fork_sub {
     if (!$pid) {
         # The parent's handlers must not run in the child, and its
         # random sequence must not be shared by every child.
+        # %SIG can hold names this platform has no signal for, as on
+        # Windows, and resetting those only warns.
+        no warnings 'signal';
         for my $sig (keys %SIG) {
             next if $sig =~ /^__/;
             my $handler = $SIG{$sig};
@@ -135,11 +143,11 @@ sub wait_for_children {
                 next if $child->exited || !$child->is_current;
                 my $started = $child->started // next;
                 my $term_at = $started + $limit;
-                my $kill_at = defined $kill_after
+                my $kill_at = defined $kill_after && $TIMEOUT_SIGNAL ne 'KILL'
                     ? $term_at + $kill_after : undef;
 
                 if ($now >= $term_at && !$TERM_SENT{$child}) {
-                    $child->kill('TERM');
+                    $child->kill($TIMEOUT_SIGNAL);
                     $TERM_SENT{$child} = 1;
                 }
                 if (defined $kill_at && $now >= $kill_at) {
@@ -710,10 +718,16 @@ They stay in the pool.
 Send C<TERM> to a member still running this many seconds after it
 started, as its L</started> time gives it.
 
+On Windows, where a child is a pseudo-process, it sends C<KILL> instead:
+C<TERM> sent to a pseudo-process ends the whole process, the parent
+included. See L<perlfork>.
+
 =item kill_after
 
 With C<child_timeout>, send C<KILL> to a member still running this many
 seconds after C<TERM> was due. Without it, only C<TERM> is sent.
+It has no effect on Windows, where C<child_timeout> already sends
+C<KILL>.
 
 =item callback
 
@@ -879,6 +893,13 @@ false with C<$!> set to C<ESRCH>, as it does for an inert object. On
 Linux, while the record holds a pidfd, the signal is sent through it and
 reaches no other process. An unknown signal name dies as it does for the
 built-in C<kill>.
+
+On Windows the child is a pseudo-process. As with the built-in C<kill>,
+C<TERM> sent to one ends the whole process, the parent included, so use
+C<KILL> there. See L<perlfork>.
+C<KILL> ends the child at once with exit code 9, and since Windows then
+forgets the child, C<kill> records that status itself for the next wait
+to deliver.
 
 =item wait
 
