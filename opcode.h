@@ -2315,8 +2315,8 @@ EXTCONST U32 PL_opargs[] INIT({
 	0x00006b04,	/* rewinddir */
 	0x00006b04,	/* closedir */
 	0x0000000c,	/* fork */
-	0x0000001c,	/* wait */
-	0x0001141c,	/* waitpid */
+	0x00000004,	/* wait */
+	0x00011404,	/* waitpid */
 	0x0002941d,	/* system */
 	0x0002941d,	/* exec */
 	0x0000241d,	/* kill */
@@ -3127,8 +3127,8 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
        0, /* rewinddir */
        0, /* closedir */
       -1, /* fork */
-     251, /* wait */
-     109, /* waitpid */
+      -1, /* wait */
+      61, /* waitpid */
      109, /* system */
      109, /* exec */
      109, /* kill */
@@ -3275,7 +3275,7 @@ EXTCONST U16  PL_op_private_bitdefs[] INIT( {
     0x4c3c, 0x1418, 0x1174, 0x014c, 0x6f28, 0x6c24, 0x0003, /* rv2cv */
     0x08b4, 0x0950, 0x0003, /* ref, blessed */
     0x4a7c, 0x0218, 0x66b4, 0x4250, 0x030f, /* ref_cmp */
-    0x02af, /* bless, glob, sprintf, formline, unpack, pack, join, anonlist, anonhash, splice, warn, die, reset, exit, close, pipe_op, fileno, umask, binmode, tie, dbmopen, sselect, select, getc, read, enterwrite, sysopen, sysseek, sysread, syswrite, eof, tell, seek, truncate, fcntl, ioctl, send, recv, socket, sockpair, bind, connect, listen, accept, shutdown, gsockopt, ssockopt, chdir, open_dir, seekdir, gmtime, shmget, shmctl, shmread, shmwrite, msgget, msgctl, msgsnd, msgrcv, semop, semget, semctl, ghbyaddr, gnbyaddr, gpbynumber, gsbyname, gsbyport, syscall */
+    0x02af, /* bless, glob, sprintf, formline, unpack, pack, join, anonlist, anonhash, splice, warn, die, reset, exit, close, pipe_op, fileno, umask, binmode, tie, dbmopen, sselect, select, getc, read, enterwrite, sysopen, sysseek, sysread, syswrite, eof, tell, seek, truncate, fcntl, ioctl, send, recv, socket, sockpair, bind, connect, listen, accept, shutdown, gsockopt, ssockopt, chdir, open_dir, seekdir, waitpid, gmtime, shmget, shmctl, shmread, shmwrite, msgget, msgctl, msgsnd, msgrcv, semop, semget, semctl, ghbyaddr, gnbyaddr, gpbynumber, gsbyname, gsbyport, syscall */
     0x563c, 0x5558, 0x3494, 0x33d0, 0x0003, /* backtick */
     0x3e5d, /* match */
     0x08b5, /* subst */
@@ -3289,7 +3289,7 @@ EXTCONST U16  PL_op_private_bitdefs[] INIT( {
     0x18d8, 0x0067, /* repeat */
     0x591c, 0x4b58, 0x6fd0, 0x0067, /* concat */
     0x473c, 0x03b8, 0x20b4, 0x6fd0, 0x6d0c, 0x0003, /* multiconcat */
-    0x6fd0, 0x02af, /* stringify, atan2, rand, srand, crypt, push, unshift, flock, chown, unlink, chmod, utime, rename, link, symlink, mkdir, waitpid, system, exec, kill, getpgrp, setpgrp, getpriority, setpriority, sleep */
+    0x6fd0, 0x02af, /* stringify, atan2, rand, srand, crypt, push, unshift, flock, chown, unlink, chmod, utime, rename, link, symlink, mkdir, system, exec, kill, getpgrp, setpgrp, getpriority, setpriority, sleep */
     0x6fd0, 0x72a9, /* left_shift, right_shift, nbit_and, nbit_xor, nbit_or, ncomplement */
     0x72a9, /* bit_and, bit_xor, bit_or, sbit_and, sbit_xor, sbit_or, complement */
     0x08b4, 0x6fd0, 0x0003, /* length */
@@ -3332,7 +3332,7 @@ EXTCONST U16  PL_op_private_bitdefs[] INIT( {
     0x563c, 0x5558, 0x3494, 0x33d0, 0x02af, /* open */
     0x24f0, 0x274c, 0x2608, 0x23c4, 0x0003, /* ftrread, ftrwrite, ftrexec, fteread, ftewrite, fteexec */
     0x24f0, 0x274c, 0x2608, 0x0003, /* ftis, ftsize, ftmtime, ftatime, ftctime, ftrowned, fteowned, ftzero, ftsock, ftchr, ftblk, ftfile, ftdir, ftpipe, ftsuid, ftsgid, ftsvtx, ftlink, fttty, fttext, ftbinary */
-    0x6fd1, /* wait, getppid, time */
+    0x6fd1, /* getppid, time */
     0x1ef8, 0x5db4, 0x1230, 0x0a0c, 0x7228, 0x2ba4, 0x0003, /* entereval */
     0x48fc, 0x0018, 0x1744, 0x1661, /* coreargs */
     0x482c, 0x01e7, /* avhvswitch */
@@ -3691,8 +3691,8 @@ EXTCONST U8 PL_op_private_valid[] INIT( {
     /* REWINDDIR  */ (OPpARG1_MASK),
     /* CLOSEDIR   */ (OPpARG1_MASK),
     /* FORK       */ (0),
-    /* WAIT       */ (OPpTARGET_MY),
-    /* WAITPID    */ (OPpARG4_MASK|OPpTARGET_MY),
+    /* WAIT       */ (0),
+    /* WAITPID    */ (OPpARG4_MASK),
     /* SYSTEM     */ (OPpARG4_MASK|OPpTARGET_MY),
     /* EXEC       */ (OPpARG4_MASK|OPpTARGET_MY),
     /* KILL       */ (OPpARG4_MASK|OPpTARGET_MY),

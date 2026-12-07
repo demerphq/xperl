@@ -17933,6 +17933,6 @@ static const perl_diagpack_catalog perl_diagpack_catalog_hu = {
  * 1d7dd04943a63f7299d94cfb6aeb0d73e32612b648eb24d699cce735936140ff regen/diag_lib.pm
  * b081c1e7f063cf8ffbaa36cba2bd01fac310e9ef0ecff9f272acd7d9ac6804a9 regen/diag_pack.pm
  * 577bdc05d60819f7044bd0386a3e195a31739cf9c8b668dc35c63a61eeb97ef8 regen/diag_words.pm
- * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
+ * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * 0a33b277abba3b0937d05fb632a994e58ae0af6bc2c464ff002f009f914005e2 regen/regen_lib.pl
  * ex: set ro ft=c: */

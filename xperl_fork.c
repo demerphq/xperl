@@ -892,7 +892,8 @@ enum {
 };
 
 static const char * const S_fork_kind_names[] = {
-    "fork", "pipe", "command_pipe", "system", "backticks", "fork_for_exec"
+    "fork", "pipe", "command_pipe", "system", "backticks", "fork_for_exec",
+    "unknown"
 };
 
 static const char * const S_fork_lost_names[] = {
@@ -935,11 +936,14 @@ struct perl_fork_table {
     HV *by_pid;                     /* PID -> its newest record */
     Size_t count;
     Size_t undelivered;             /* complete with an undelivered status */
+    SV *last_waited;                /* the object of the child the last
+                                     * kernel wait collected */
     bool dispatching;               /* exit hooks are running */
 };
 
 static int S_fork_child_mg_free(pTHX_ SV *sv, MAGIC *mg);
 static void S_fork_pidfd_close(pTHX_ struct perl_fork_child *rec);
+static SV *S_fork_child_new_sv(pTHX_ struct perl_fork_child *rec);
 #ifdef USE_ITHREADS
 static int S_fork_child_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param);
 #endif
@@ -1469,10 +1473,11 @@ S_fork_all_lost(pTHX)
 /* Answer a wait from a complete record whose status no waiter has had, as
  * the kernel would have answered it had the child not been reaped
  * already. pid selects as waitpid's does. Returns the PID, setting
- * *statusp, or 0 if no record matches. system and backtick children
+ * *statusp and *recp, or 0 if no record matches. system and backtick children
  * deliver their own statuses and are never handed out. */
 static Pid_t
-S_fork_replay(pTHX_ Pid_t pid, int *statusp)
+S_fork_replay(pTHX_ Pid_t pid, int *statusp,
+              struct perl_fork_child **recp)
 {
     struct perl_fork_table * const t = PL_fork_table;
     struct perl_fork_child *rec, *found = NULL;
@@ -1518,8 +1523,53 @@ S_fork_replay(pTHX_ Pid_t pid, int *statusp)
         return 0;
     *statusp = found->status;
     pid = found->pid;
+    *recp = found;
     S_fork_child_deliver(aTHX_ found);
     return pid;
+}
+
+/* What wait or waitpid returns for result and the raw status it got: the
+ * child's process object when the status is terminal, otherwise the plain
+ * number, as for -1, 0, or a stopped or continued child. rec is the
+ * record a replay answered from, or NULL after a kernel wait. A child
+ * with no record, which code outside the interpreter created, gets an
+ * object holding only its PID and status. Returns a mortal. */
+static SV *
+S_fork_wait_result(pTHX_ Pid_t result, int status,
+                   struct perl_fork_child *rec)
+{
+    struct perl_fork_table * const t = PL_fork_table;
+
+    if (!S_fork_pid_specific(result) || !S_fork_status_terminal(status))
+        return sv_2mortal(newSViv((IV)result));
+
+    if (rec)
+        return sv_2mortal(newRV_inc(rec->sv));
+
+    if (t && t->last_waited) {
+        SV * const sv = t->last_waited;
+        struct perl_fork_child * const found = S_fork_child_of(aTHX_ sv);
+
+        t->last_waited = NULL;
+        if (found && found->pid == result)
+            return sv_2mortal(newRV_noinc(sv));
+        SvREFCNT_dec_NN(sv);
+    }
+
+    Newxz(rec, 1, struct perl_fork_child);
+    rec->pid = result;
+    rec->pgid = -1;
+    rec->fd = -1;
+    rec->pidfd = -1;
+    rec->status = status;
+    rec->kind = PERL_FORK_KIND_UNKNOWN;
+    rec->generation = PL_fork_generation;
+#ifdef MULTIPLICITY
+    rec->owner = aTHX;
+#endif
+    rec->flags = FORK_CHILD_COMPLETE | FORK_CHILD_HAS_STATUS
+               | FORK_CHILD_DELIVERED;
+    return sv_2mortal(newRV_noinc(S_fork_child_new_sv(aTHX_ rec)));
 }
 
 /* Reap one open record's child if it has ended, without blocking and
@@ -1799,9 +1849,17 @@ Perl_fork_children_waited(pTHX_ Pid_t requested, Pid_t result, int status,
         return;
 
     if (S_fork_pid_specific(result)) {
+        SV * const old = PL_fork_table->last_waited;
+
+        /* wait and waitpid return the object of the child collected. */
+        PL_fork_table->last_waited = NULL;
         if (S_fork_status_terminal(status)
             && (rec = S_fork_open_child(aTHX_ result)))
+        {
+            PL_fork_table->last_waited = SvREFCNT_inc_simple_NN(rec->sv);
             S_fork_child_complete(aTHX_ rec, status, FORK_LOST_NONE, TRUE);
+        }
+        SvREFCNT_dec(old);
     }
     else if (result == -1 && err == ECHILD) {
         /* The kernel has no status for the child, or for any child: those
@@ -1904,6 +1962,7 @@ Perl_fork_children_free(pTHX)
         rec->flags &= ~FORK_CHILD_IN_TABLE;
         SvREFCNT_dec(rec->sv);
     }
+    SvREFCNT_dec(t->last_waited);
     SvREFCNT_dec(t->by_pid);
     Safefree(t);
 }
@@ -2237,7 +2296,8 @@ XS(XS_XPerl_Fork_Process_accessor)
         ret = newSVuv(rec->generation);
         break;
     case FORK_PROC_STARTED:
-        ret = newSVnv(rec->started);
+        ret = rec->kind == PERL_FORK_KIND_UNKNOWN ? &PL_sv_undef
+                                                  : newSVnv(rec->started);
         break;
     case FORK_PROC_EXITED:
         ret = boolSV(rec->flags & FORK_CHILD_COMPLETE);
