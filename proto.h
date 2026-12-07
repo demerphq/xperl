@@ -2005,6 +2005,16 @@ Perl_diag_exception_message_count(pTHX_ SV **exception_slot)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV SV *
+Perl_diag_exception_plain_text(pTHX_ SV *exception)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_DIAG_EXCEPTION_PLAIN_TEXT \
+    STMT_START { Perl_assert_aTHX; assert(exception);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV void
 Perl_diag_fatal_warner(pTHX_ UV diag_index, AV *params, U32 category, const char *pat, ...)
         Perl_attribute_nonnull_aTHX

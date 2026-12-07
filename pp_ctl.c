@@ -5183,6 +5183,137 @@ Perl_diag_exception_message_count(pTHX_ SV **exception_slot)
     return messages ? av_top_index(messages) + 1 : 0;
 }
 
+/* Whether reading sv could run Perl code: tie magic. Other magic, such as
+ * the ext magic diagnostics carry, does not. */
+#define S_diag_plain_tied(sv) \
+    (SvRMAGICAL(sv) && mg_find((const SV *)(sv), PERL_MAGIC_tied))
+
+/* Fetch key from a diagnostic or exception hash without running Perl code:
+ * NULL if sv is not a reference to a plain hash, or the hash is tied. */
+static SV *
+S_diag_plain_fetch(pTHX_ SV *sv, const char *key, I32 klen)
+{
+    HV *hv;
+    SV **slot;
+
+    if (!sv || !SvROK(sv) || SvTYPE(SvRV(sv)) != SVt_PVHV)
+        return NULL;
+    hv = MUTABLE_HV(SvRV(sv));
+    if (S_diag_plain_tied(hv))
+        return NULL;
+    slot = hv_fetch(hv, key, klen, FALSE);
+    return slot && !SvGMAGICAL(*slot) ? *slot : NULL;
+}
+
+#define S_diag_plain_fetchs(sv, key) \
+    S_diag_plain_fetch(aTHX_ sv, STR_WITH_LEN(key))
+
+/* A reference as overload::StrVal() shows it, without calling overloads. */
+static void
+S_diag_plain_reference(pTHX_ SV *text, SV *ref)
+{
+    SV * const rv = SvRV(ref);
+
+    if (SvOBJECT(rv) && HvHasNAME(SvSTASH(rv)))
+        sv_catpvf(text, "%" HEKf "=", HEKfARG(HvNAME_HEK(SvSTASH(rv))));
+    sv_catpvf(text, "%s(0x%" UVxf ")", sv_reftype(rv, 0), PTR2UV(rv));
+}
+
+static void
+S_diag_plain_messages(pTHX_ SV *text, AV *messages, int depth)
+{
+    SSize_t i;
+
+    if (depth > 16 || S_diag_plain_tied(messages))
+        return;
+    for (i = 0; i <= av_top_index(messages); i++) {
+        SV ** const message = av_fetch(messages, i, FALSE);
+        SV *code;
+        SV *params;
+        SV *location;
+        SV *contents;
+
+        if (!message || SvGMAGICAL(*message))
+            continue;
+        code = S_diag_plain_fetchs(*message, "code");
+        if (!code || !SvPOK(code))
+            continue;
+        if (SvCUR(text))
+            sv_catpvs(text, "\n");
+        sv_catpvf(text, "%*s%" SVf, depth * 2, "", SVfARG(code));
+
+        /* The thrower's own words, or the object it threw. Other
+         * parameters are left out: the codes name the diagnostics. */
+        params = S_diag_plain_fetchs(*message, "params");
+        if (params && SvROK(params) && SvTYPE(SvRV(params)) == SVt_PVAV
+            && !S_diag_plain_tied(SvRV(params)))
+        {
+            AV * const list = MUTABLE_AV(SvRV(params));
+            SSize_t p;
+
+            for (p = 0; p <= av_top_index(list); p++) {
+                SV ** const param = av_fetch(list, p, FALSE);
+                SV *value;
+
+                if (!param || SvGMAGICAL(*param))
+                    continue;
+                value = S_diag_plain_fetchs(*param, "value");
+                if (!value)
+                    continue;
+                if (SvROK(value)) {
+                    sv_catpvs(text, " ");
+                    S_diag_plain_reference(aTHX_ text, value);
+                }
+                else if (SvPOK(value)
+                         && strEQ(SvPVX(code), "ERROR_USER_TEXT"))
+                {
+                    sv_catpvf(text, " \"%" SVf "\"", SVfARG(value));
+                }
+            }
+        }
+
+        location = S_diag_plain_fetchs(*message, "location");
+        if (location) {
+            SV * const file = S_diag_plain_fetchs(location, "file");
+            SV * const line = S_diag_plain_fetchs(location, "line");
+
+            if (file && SvPOK(file) && SvCUR(file) && line && SvIOK(line))
+                sv_catpvf(text, " (%" SVf " line %" IVdf ")",
+                          SVfARG(file), SvIVX(line));
+        }
+
+        contents = S_diag_plain_fetchs(*message, "contents");
+        if (contents && SvROK(contents) && SvTYPE(SvRV(contents)) == SVt_PVAV)
+            S_diag_plain_messages(aTHX_ text, MUTABLE_AV(SvRV(contents)),
+                                  depth + 1);
+    }
+}
+
+/* A description of an XPerl::Exception built from what it stores, running
+ * no Perl code: no overload, method or tie. Each diagnostic gives a line
+ * with its code, the text or object the thrower supplied, and where it
+ * was raised, with nested diagnostics indented beneath. For reporting a
+ * failure whose own rendering threw. Returns a mortal, or NULL if
+ * exception is not an XPerl::Exception or holds no diagnostics. */
+SV *
+Perl_diag_exception_plain_text(pTHX_ SV *exception)
+{
+    SV *contents;
+    SV *text;
+
+    PERL_ARGS_ASSERT_DIAG_EXCEPTION_PLAIN_TEXT;
+
+    if (!sv_is_xperl_exception(exception))
+        return NULL;
+    contents = S_diag_plain_fetchs(exception, "contents");
+    if (!contents || !SvROK(contents) || SvTYPE(SvRV(contents)) != SVt_PVAV)
+        return NULL;
+    text = sv_newmortal();
+    sv_setpvs(text, "");
+    S_diag_plain_messages(aTHX_ text, MUTABLE_AV(SvRV(contents)), 0);
+    return SvCUR(text) ? text : NULL;
+}
+
 static UV
 Perl_diag_removed_error_count(pTHX_ SV *root, AV *visited)
 {
