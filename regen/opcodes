@@ -484,8 +484,8 @@ closedir	closedir		ck_fun		is%	DF
 # Process control.
 
 fork		fork			ck_null		ist0	
-wait		wait			ck_null		isT0	
-waitpid		waitpid			ck_fun		isT@	S S
+wait		wait			ck_null		is0	
+waitpid		waitpid			ck_fun		is@	S S
 system		system			ck_exec		imsT@	S? L
 exec		exec			ck_exec		imsT@	S? L
 kill		kill			ck_fun		imsT@	L

@@ -1945,6 +1945,8 @@ typedef struct perl_exit_trap {
 #define PERL_FORK_KIND_SYSTEM          3
 #define PERL_FORK_KIND_BACKTICKS       4
 #define PERL_FORK_KIND_FORK_FOR_EXEC   5  /* XPerl::Fork::fork_for_exec() */
+#define PERL_FORK_KIND_UNKNOWN         6  /* a status-only object for a child
+                                           * with no record */
 
 struct perl_fork_table;
 

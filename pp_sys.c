@@ -4787,13 +4787,15 @@ PP_wrapped(pp_fork, 0, 0)
 PP_wrapped(pp_wait, 0, 0)
 {
 #if (!defined(DOSISH) || defined(OS2) || defined(WIN32)) && !defined(__LIBCATAMOUNT__)
-    dSP; dTARGET;
+    dSP;
     Pid_t childpid;
-    int argflags;
+    int argflags = 0;
+    struct perl_fork_child *replayed = NULL;
+    SV *result;
 
     /* A child that reap() completed comes first, as its zombie would
      * have. */
-    childpid = S_fork_replay(aTHX_ -1, &argflags);
+    childpid = S_fork_replay(aTHX_ -1, &argflags, &replayed);
     if (childpid)
         NOOP;
     else if (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
@@ -4810,10 +4812,12 @@ PP_wrapped(pp_wait, 0, 0)
 #  else
     STATUS_NATIVE_CHILD_SET((childpid > 0) ? argflags : -1);
 #  endif
+    /* A terminal status comes back as the child's process object. */
+    result = S_fork_wait_result(aTHX_ childpid, argflags, replayed);
     PUTBACK;
     S_fork_exit_dispatch(aTHX);
     SPAGAIN;
-    XPUSHi(childpid);
+    XPUSHs(result);
     RETURN;
 #else
     PERL_THROW_ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE_DIE("wait");
@@ -4823,7 +4827,10 @@ PP_wrapped(pp_wait, 0, 0)
 PP_wrapped(pp_waitpid, 2, 0)
 {
 #if (!defined(DOSISH) || defined(OS2) || defined(WIN32)) && !defined(__LIBCATAMOUNT__)
-    dSP; dTARGET;
+    dSP;
+#ifdef __amigaos4__
+    dTARGET;
+#endif
     const int optype = POPi;
     const Pid_t pid = TOPi;
     Pid_t result;
@@ -4832,11 +4839,14 @@ PP_wrapped(pp_waitpid, 2, 0)
     result = amigaos_waitpid(aTHX_ optype, pid, &argflags);
     STATUS_NATIVE_CHILD_SET((result >= 0) ? argflags : -1);
     result = result == 0 ? pid : -1;
+    SETi(result);
 #else
-    int argflags;
+    int argflags = 0;
+    struct perl_fork_child *replayed = NULL;
+    SV *object;
 
     /* A child that reap() completed answers from its record. */
-    result = S_fork_replay(aTHX_ pid, &argflags);
+    result = S_fork_replay(aTHX_ pid, &argflags, &replayed);
     if (result)
         NOOP;
     else if (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
@@ -4853,11 +4863,13 @@ PP_wrapped(pp_waitpid, 2, 0)
 #  else
     STATUS_NATIVE_CHILD_SET((result > 0) ? argflags : -1);
 #  endif
+    /* A terminal status comes back as the child's process object. */
+    object = S_fork_wait_result(aTHX_ result, argflags, replayed);
     PUTBACK;
     S_fork_exit_dispatch(aTHX);
     SPAGAIN;
+    SETs(object);
 # endif /* __amigaos4__ */
-    SETi(result);
     RETURN;
 #else
     PERL_THROW_ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE_DIE("waitpid");

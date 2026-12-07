@@ -11033,6 +11033,11 @@ L<C<${^CHILD_ERROR_NATIVE}>|perlvar/${^CHILD_ERROR_NATIVE}>.
 Note that a return value of C<-1> could mean that child processes are
 being automatically reaped, as described in L<perlipc>.
 
+When the status says the child has ended, the value returned is the
+child's L<XPerl::Fork::Process|XPerl::Fork/XPerl::Fork::Process> object,
+which reads as the pid in numeric and string use. A C<-1>, a C<0> or the
+pid of a stopped or continued child is returned as a plain number.
+
 If you use C<wait> in your handler for
 L<C<$SIG{CHLD}>|perlvar/%SIG>, it may accidentally wait for the child
 created by L<C<qx>|/qxE<sol>STRINGE<sol>> or L<C<system>|/system LIST>.
@@ -11053,6 +11058,11 @@ non-blocking wait (with L<WNOHANG|POSIX/C<WNOHANG>> in FLAGS) can return 0 if
 there are child processes matching PID but none have terminated yet.
 The status is returned in L<C<$?>|perlvar/$?> and
 L<C<${^CHILD_ERROR_NATIVE}>|perlvar/${^CHILD_ERROR_NATIVE}>.
+
+When the status says the child has ended, the value returned is the
+child's L<XPerl::Fork::Process|XPerl::Fork/XPerl::Fork::Process> object,
+which reads as the pid in numeric and string use. A C<-1>, a C<0> or the
+pid of a stopped or continued child is returned as a plain number.
 
 A PID of C<0> indicates to wait for any child process whose process group ID is
 equal to that of the current process.  A PID of less than C<-1> indicates to
