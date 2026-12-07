@@ -15,6 +15,14 @@ BEGIN {
 use strict;
 use warnings;
 
+# What the Windows fork emulation cannot do, for the tests that need it.
+my %WINDOWS = (
+    pipe_open     => 'Windows has no piped open without a command',
+    usr1          => 'Windows has no USR1 signal',
+    errno         => 'fork on Windows does not preserve $!',
+    fork_for_exec => 'fork_for_exec is not available on Windows',
+);
+
 # Most tests run a fresh perl, since hooks are global to the interpreter.
 # Each child writes its lines first and exits; the parent waits before it
 # prints, so the output order is fixed.
@@ -420,7 +428,7 @@ local $SIG{__WARN__} = sub { die "warn handler\n" };
 my $pid = eval { fork };
 die "fork: $!" unless defined $pid || $@;
 exit 0 if defined $pid && !$pid;
-print defined $pid && $pid > 0 ? "got the pid\n" : "lost the pid: $@";
+print defined $pid && $pid ? "got the pid\n" : "lost the pid: $@";
 print "reaped\n" if waitpid($pid, 0) == $pid;
 EOT
 got the pid
@@ -486,6 +494,8 @@ g3 prepare
 g3 parent undef
 EXPECT
 
+SKIP: {
+    skip $WINDOWS{pipe_open}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'a failed pipe abandons a piped open');
 # Rerun under a low descriptor limit, so using them all up is quick.
 unless ($ENV{FORK_HOOKS_LOW_FD}) {
@@ -512,6 +522,7 @@ failed: EMFILE
 prepare
 parent undef
 EXPECT
+}
 
 {
     my $out = fresh_perl(<<'EOT');
@@ -522,7 +533,7 @@ my $g2 = XPerl::Fork::at_fork(parent => sub { $ran = 1 });
 my $pid = fork;
 die "fork: $!" unless defined $pid;
 exit 0 unless $pid;
-print "fork returned the child\n" if $pid > 0;
+print "fork returned the child\n" if $pid;
 print "other hook ran\n" if $ran;
 print "reaped: ", (waitpid($pid, 0) == $pid ? 'yes' : 'no'), "\n";
 print "warnings: ", scalar(@warnings), "\n";
@@ -532,7 +543,7 @@ EOT
     like $out, qr/^other hook ran$/m, 'the other parent hooks still run';
     like $out, qr/^reaped: yes$/m, 'the child can be waited for';
     like $out, qr/^warnings: 1$/m, 'one warning';
-    like $out, qr/^warning: Fork parent hook main::__ANON__ failed after fork created child process \d+: first failure at - line \d+\.$/m,
+    like $out, qr/^warning: Fork parent hook main::__ANON__ failed after fork created child process -?\d+: first failure at - line \d+\.$/m,
         'the warning names the hook, the child and the failure';
 }
 
@@ -617,6 +628,8 @@ EOT
     is scalar(() = $out =~ /^END ran/mg), 1, 'END blocks do not run in the child';
 }
 
+SKIP: {
+    skip $WINDOWS{pipe_open}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'piped open without a command runs the hooks');
 my @log;
 my $g = XPerl::Fork::at_fork(prepare => sub { push @log, 'prepare' },
@@ -634,6 +647,7 @@ child body
 prepare
 parent
 EXPECT
+}
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'commands do not run the hooks');
 my $count = 0;
@@ -686,6 +700,8 @@ EOT
 prepare: 1
 EXPECT
 
+SKIP: {
+    skip $WINDOWS{usr1}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'signals wait until the hooks are done');
 my @log;
 local $SIG{USR1} = sub { push @log, 'handler' };
@@ -702,6 +718,7 @@ parent
 handler
 after fork
 EXPECT
+}
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'output buffered by a prepare hook is written once');
 my $file = "fork_hooks_$$.tmp";
@@ -731,6 +748,8 @@ EOT
 from the child
 EXPECT
 
+SKIP: {
+    skip $WINDOWS{errno}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, '$@ and $! survive the hooks');
 my $g = XPerl::Fork::at_fork(parent => sub { eval { die "inner\n" }; $! = 1 });
 eval { die "outer\n" };
@@ -744,6 +763,7 @@ EOT
 errno: 2
 eval error: outer
 EXPECT
+}
 
 SKIP: {
     require Config;
@@ -775,6 +795,8 @@ EXPECT
 # A failure whose rendering throws or jumps is rendered inside the
 # protection: the fork still returns the PID, the warning falls back to
 # the plain reference, and the signal hold is released.
+SKIP: {
+    skip $WINDOWS{usr1}, 6 if $^O eq 'MSWin32';
 for my $render ('die "stringify died\n"', 'next OUTER') {
     my $out = fresh_perl(<<"EOT");
 \$| = 1;
@@ -805,7 +827,10 @@ EOT
         "render that does $render: the warning shows what the exception stores";
     like $out, qr/^signals: 1$/m, "render that does $render: signals are delivered afterwards";
 }
+}
 
+SKIP: {
+    skip $WINDOWS{usr1}, 1 if $^O eq 'MSWin32';
 {
     my $out = fresh_perl(<<'EOT');
 $| = 1;
@@ -825,6 +850,7 @@ print "signals: $usr1\n";
 EOT
     is $out, "error: prepare failed\n1 warning\nsignals: 1",
         'an abandoned fork keeps its own error when a cleanup render throws';
+}
 }
 
 {
@@ -860,6 +886,8 @@ EOT
 # The hold is the interpreter's, so a generator or task a hook runs does
 # not lapse it, and a hook that sets $XPerl::Task::SIGNAL_HOLD without
 # local leaves nothing behind.
+SKIP: {
+    skip $WINDOWS{usr1}, 8 if $^O eq 'MSWin32';
 for my $case (
     [ 'a resumed generator'  => 'my $g = $outside; $g->()' ],
     [ 'a new generator'      => 'my $g = gen { kill USR1 => $$; my $n = 0; $n++ for 1 .. 1000; yield 1 }; $g->()' ],
@@ -893,6 +921,7 @@ pid ok
 EXPECT
     }
 }
+}
 
 # A child hook that dies with an object has the object rendered in its
 # report, as the parent's warning does. If rendering exits or dies, the
@@ -916,6 +945,8 @@ EOT
 
 # XPerl::Fork::fork_for_exec() runs no hooks of any kind, so a child that
 # only execs a command does not depend on every child hook succeeding.
+SKIP: {
+    skip $WINDOWS{fork_for_exec}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_for_exec runs no hooks');
 $| = 1;
 my @log;
@@ -934,9 +965,12 @@ command ran
 status 0
 hooks: []
 EXPECT
+}
 
 # It is allowed inside hooks, where a hooked fork is refused, so a child
 # hook can start a helper command.
+SKIP: {
+    skip $WINDOWS{fork_for_exec}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_for_exec inside hooks');
 $| = 1;
 my @helpers;
@@ -965,14 +999,20 @@ child body
 child status 0
 prepare helper status 3
 EXPECT
+}
 
+SKIP: {
+    skip $WINDOWS{fork_for_exec}, 1 if $^O eq 'MSWin32';
 fresh_perl_like(<<'EOT', qr/^Usage: XPerl::Fork::fork_for_exec\(\)/,
 &XPerl::Fork::fork_for_exec(1);
 EOT
                 {}, 'fork_for_exec takes no arguments');
+}
 
 # IPC::Open3 forks with fork_for_exec unless the command is "-", whose
 # child returns into Perl code and runs the child hooks.
+SKIP: {
+    skip $WINDOWS{pipe_open}, 1 if $^O eq 'MSWin32';
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'open3 children and child hooks');
 use IPC::Open3;
 $| = 1;
@@ -995,6 +1035,7 @@ child hook ran
 perl child
 perl child status 0
 EXPECT
+}
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'at_fork in void context needs permanent');
 my @log;
