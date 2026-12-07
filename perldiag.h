@@ -210,6 +210,7 @@ enum perl_diag_index {
     perl_diag_error_dispatch_call_target_missing_idx,
     perl_diag_error_dispatch_capture_capacity_exceeded_idx,
     perl_diag_error_fatalized_warning_wrapper_idx,
+    perl_diag_error_fork_at_fork_void_context_idx,
     perl_diag_error_fork_child_hook_failed_idx,
     perl_diag_error_fork_exit_hook_failed_idx,
     perl_diag_error_fork_hook_arguments_odd_idx,
@@ -1932,6 +1933,7 @@ enum perl_diag_number {
     perl_diag_error_dispatch_call_target_missing_number                                        = 1861,
     perl_diag_error_dispatch_capture_capacity_exceeded_number                                  = 1829,
     perl_diag_error_fatalized_warning_wrapper_number                                           = 2719,
+    perl_diag_error_fork_at_fork_void_context_number                                           = 2922,
     perl_diag_error_fork_child_hook_failed_number                                              = 2906,
     perl_diag_error_fork_exit_hook_failed_number                                               = 2916,
     perl_diag_error_fork_hook_arguments_odd_number                                             = 2908,
@@ -5344,7 +5346,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1718
+#define PERL_DIAG_METADATA_COUNT 1719
 
 #endif
 
@@ -21770,6 +21772,13 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_option) \
     )
 
+#define PERL_THROW_ERROR_FORK_AT_FORK_VOID_CONTEXT() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_fork_at_fork_void_context_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22979,6 +22988,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_DISPATCH_CALL_PREDICATE_REQUIRED => ERROR_DISPATCH_CALL_PREDICATE_REQUIRED */
 /* PERL_THROW_ERROR_DISPATCH_CALL_TARGET_MISSING => ERROR_DISPATCH_CALL_TARGET_MISSING */
 /* PERL_THROW_ERROR_DISPATCH_CAPTURE_CAPACITY_EXCEEDED => ERROR_DISPATCH_CAPTURE_CAPACITY_EXCEEDED */
+/* PERL_THROW_ERROR_FORK_AT_FORK_VOID_CONTEXT => ERROR_FORK_AT_FORK_VOID_CONTEXT */
 /* PERL_THROW_ERROR_FORK_HOOK_ARGUMENTS_ODD => ERROR_FORK_HOOK_ARGUMENTS_ODD */
 /* PERL_THROW_ERROR_FORK_HOOK_KIND_UNKNOWN => ERROR_FORK_HOOK_KIND_UNKNOWN */
 /* PERL_THROW_ERROR_FORK_HOOK_NOT_CODE => ERROR_FORK_HOOK_NOT_CODE */
@@ -24173,7 +24183,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 00ed2cdfafbacce316c0ae05c1799d5885d720ddff15bf3fdbdf2d6d4527c597 diag_conf.pl
+ * d8062bd99a1b685d2b1491856eeca975ee9f447143fde937f07143e93203476d diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

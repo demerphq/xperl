@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: f173aadab1ff2197f91997d4fddcc2fc8ee670910a8023a271c0a3c09877b7cc */
+/* Language-scoped rendered data SHA-256: 895a71f7c90f4e0352bdf7b93f13ad5a1791e80bdfc7981963f1448fbd1448e4 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -2022,6 +2022,7 @@ static const char perl_diag_template_text_d358809a[] = "packDaq unsigned integer
 static const char perl_diag_template_text_519daa7b[] = "packDaq UTF-8 string lughbe'";
 static const char perl_diag_template_text_fbcc99b7[] = "padsv vay' assignment";
 static const char perl_diag_template_text_fad123bc[] = "page overflow";
+static const char perl_diag_template_text_380da4a6[] = "pagh ghu'Daq XPerl::Fork::at_fork lo'chugh SIbI' 'avwI'Daj chaghlu': 'avwI' nobta'bogh yIpol, pagh permanent => 1 yInob";
 static const char perl_diag_template_text_14230d73[] = "pagh: restartop\n";
 static const char perl_diag_template_text_4ecf9a9e[] = "pagh: top_env, v=%1$s\n";
 static const char perl_diag_template_text_fcc04795[] = "paghchoHlaHbe'pu'bogh thread'e' joinlu'chugh, Qagh: panic";
@@ -5215,6 +5216,7 @@ enum {
     perl_diag_template_start_tlh_2919,
     perl_diag_template_start_tlh_2920,
     perl_diag_template_start_tlh_2921,
+    perl_diag_template_start_tlh_2922,
     perl_diag_template_end_tlh,
 };
 
@@ -7103,6 +7105,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_tlh[] = {
     { perl_diag_error_fork_not_a_process_number,                                                  UINT64_C(         0), perl_diag_template_text_d89d2860,  1,   1 },
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_4689ec3e,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_ad6eff1a,  1,   1 },
+    { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_380da4a6,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -8713,6 +8716,7 @@ static const perl_diag_template_t perl_diag_templates_tlh[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tlh_2919, NULL                         },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_tlh_2920, NULL                         },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_tlh_2921, NULL                         },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_tlh_2922, NULL                         },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17165,6 +17169,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2921 = {
     perl_diagpack_param_schema_ids + 727, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
+    2922, "ERROR_FORK_AT_FORK_VOID_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_tlh[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -17701,7 +17710,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_tlh[] = {
     &perl_diagpack_schema_2911, &perl_diagpack_schema_2912, &perl_diagpack_schema_2913,
     &perl_diagpack_schema_2914, &perl_diagpack_schema_2915, &perl_diagpack_schema_2916,
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
-    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921,
+    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

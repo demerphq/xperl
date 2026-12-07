@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: bdb6d82c4c67c1b284aed618f896cf98223cb0039237bdff3d31bf88a73089f1 */
+/* Language-scoped rendered data SHA-256: 5cac489c5fc4bc971ff06a2d282f3e3d0bddba77f733f630e02be0605f8a2b31 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -3112,6 +3112,7 @@ static const char perl_diag_template_text_a245593d[] = "wrong alignment in free(
 static const char perl_diag_template_text_e648dbe6[] = "Wrong procedure type";
 static const char perl_diag_template_text_147d941c[] = "Wrong size of loadOrdinals array: expected %1$s, actual %2$s";
 static const char perl_diag_template_text_49a0f022[] = "Wrong syntax (suid) fd script name \"%1$s\"\n";
+static const char perl_diag_template_text_2ff67cde[] = "XPerl::Fork::at_fork in void context would drop its guard at once: keep the returned guard, or pass permanent => 1";
 static const char perl_diag_template_text_63d61c28[] = "XPerl::Heap options cmp and keys cannot be combined";
 static const char perl_diag_template_text_3ba1a4b2[] = "XPerl::Heap->new expects option names and values in pairs";
 static const char perl_diag_template_text_09b38c22[] = "XPerl::JSON: %1$s needs the %2$s backend";
@@ -5566,6 +5567,7 @@ enum {
     perl_diag_template_start_en_2919,
     perl_diag_template_start_en_2920,
     perl_diag_template_start_en_2921,
+    perl_diag_template_start_en_2922,
     perl_diag_template_end_en,
 };
 
@@ -7611,6 +7613,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_not_a_process_number,                                                  UINT64_C(         0), perl_diag_template_text_7d69d6f6,  1,   1 },
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_aec86918,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_ebbfa945,  1,   1 },
+    { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_2ff67cde,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9331,6 +9334,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2919, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2920, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2921, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2922, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18346,6 +18350,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2921 = {
     perl_diagpack_param_schema_ids + 204, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
+    2922, "ERROR_FORK_AT_FORK_VOID_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18919,7 +18928,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2912, &perl_diagpack_schema_2913, &perl_diagpack_schema_2914,
     &perl_diagpack_schema_2915, &perl_diagpack_schema_2916, &perl_diagpack_schema_2917,
     &perl_diagpack_schema_2918, &perl_diagpack_schema_2919, &perl_diagpack_schema_2920,
-    &perl_diagpack_schema_2921,
+    &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

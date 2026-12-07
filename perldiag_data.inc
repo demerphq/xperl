@@ -2586,6 +2586,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_DISPATCH_CALL_TARGET_MISSING",                                        1861,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Dispatch::Call",                                  "XPerl::Diagnostic::Error::Dispatch::Call",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_DISPATCH_CAPTURE_CAPACITY_EXCEEDED",                                  1829,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Dispatch::Capture",                               "XPerl::Diagnostic::Error::Dispatch::Capture",                               "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_FATALIZED_WARNING_WRAPPER",                                           2719,  "CORE_RUNTIME", "FATAL_ERROR",    FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::FatalizedWarning",                                "XPerl::Diagnostic::Error::FatalizedWarning",                                "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_FORK_AT_FORK_VOID_CONTEXT",                                           2922,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Call::Binding",                                   "XPerl::Diagnostic::Error::Call::Binding",                                   "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_FORK_CHILD_HOOK_FAILED",                                              2906,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  578,   1,  600,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Process",                                 "XPerl::Diagnostic::Error::System::Process",                                 "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_FORK_EXIT_HOOK_FAILED",                                               2916,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  578,   2,  600,  FALSE, FALSE, "XPerl::Diagnostic::Error::System::Process",                                 "XPerl::Diagnostic::Error::System::Process",                                 "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_FORK_HOOK_ARGUMENTS_ODD",                                             2908,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Call::Binding::Arity",                            "XPerl::Diagnostic::Error::Call::Binding::Arity",                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13222,6 +13223,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2921 = {
     perl_diagpack_param_schema_ids + 199, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
+    2922, "ERROR_FORK_AT_FORK_VOID_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -15428,6 +15434,7 @@ static const char perl_diag_template_text_a245593d[] = "wrong alignment in free(
 static const char perl_diag_template_text_e648dbe6[] = "Wrong procedure type";
 static const char perl_diag_template_text_147d941c[] = "Wrong size of loadOrdinals array: expected %1$s, actual %2$s";
 static const char perl_diag_template_text_49a0f022[] = "Wrong syntax (suid) fd script name \"%1$s\"\n";
+static const char perl_diag_template_text_2ff67cde[] = "XPerl::Fork::at_fork in void context would drop its guard at once: keep the returned guard, or pass permanent => 1";
 static const char perl_diag_template_text_63d61c28[] = "XPerl::Heap options cmp and keys cannot be combined";
 static const char perl_diag_template_text_3ba1a4b2[] = "XPerl::Heap->new expects option names and values in pairs";
 static const char perl_diag_template_text_09b38c22[] = "XPerl::JSON: %1$s needs the %2$s backend";
@@ -18640,6 +18647,7 @@ enum {
     perl_diag_template_start_en_2919,
     perl_diag_template_start_en_2920,
     perl_diag_template_start_en_2921,
+    perl_diag_template_start_en_2922,
     perl_diag_template_end_en,
 };
 
@@ -20685,6 +20693,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_not_a_process_number,                                                  UINT64_C(         0), perl_diag_template_text_7d69d6f6,  1,   1 },
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_aec86918,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_ebbfa945,  1,   1 },
+    { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_2ff67cde,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22405,6 +22414,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2919, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2920, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2921, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2922, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -22980,7 +22990,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2912, &perl_diagpack_schema_2913, &perl_diagpack_schema_2914,
     &perl_diagpack_schema_2915, &perl_diagpack_schema_2916, &perl_diagpack_schema_2917,
     &perl_diagpack_schema_2918, &perl_diagpack_schema_2919, &perl_diagpack_schema_2920,
-    &perl_diagpack_schema_2921,
+    &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23111,7 +23121,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 00ed2cdfafbacce316c0ae05c1799d5885d720ddff15bf3fdbdf2d6d4527c597 diag_conf.pl
+ * d8062bd99a1b685d2b1491856eeca975ee9f447143fde937f07143e93203476d diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */
