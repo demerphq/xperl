@@ -911,4 +911,86 @@ EOT
     like $out, qr/^status 120$/m, "a child hook object whose render $what: status 120";
 }
 
+# XPerl::Fork::fork_for_exec() runs no hooks of any kind, so a child that
+# only execs a command does not depend on every child hook succeeding.
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_for_exec runs no hooks');
+$| = 1;
+my @log;
+package Lib {
+    sub FORK_PREPARE { push @log, 'prepare' }
+    sub FORK_PARENT  { push @log, 'parent' }
+    sub FORK_CHILD   { die "child hook\n" }
+}
+my $pid = XPerl::Fork::fork_for_exec() // die "fork: $!";
+if (!$pid) { exec $^X, '-le', 'print "command ran"' or POSIX::_exit(99) }
+waitpid $pid, 0;
+print "status $?\n";
+print "hooks: [@log]\n";
+EOT
+command ran
+status 0
+hooks: []
+EXPECT
+
+# It is allowed inside hooks, where a hooked fork is refused, so a child
+# hook can start a helper command.
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'fork_for_exec inside hooks');
+$| = 1;
+my @helpers;
+my $g = XPerl::Fork::at_fork(
+    prepare => sub {
+        my $pid = XPerl::Fork::fork_for_exec() // die "fork: $!";
+        if (!$pid) { exec $^X, '-e', 'exit 3' or POSIX::_exit(99) }
+        push @helpers, $pid;
+    },
+    child => sub {
+        my $pid = XPerl::Fork::fork_for_exec() // die "fork: $!";
+        if (!$pid) { exec $^X, '-le', 'print "helper ran"' or POSIX::_exit(99) }
+        waitpid $pid, 0;
+        print "helper status $?\n";
+    },
+);
+my $pid = fork // die "fork: $!";
+if (!$pid) { print "child body\n"; exit 0 }
+waitpid $pid, 0;
+print "child status $?\n";
+waitpid $_, 0 and print "prepare helper status ", $? >> 8, "\n" for @helpers;
+EOT
+helper ran
+helper status 0
+child body
+child status 0
+prepare helper status 3
+EXPECT
+
+fresh_perl_like(<<'EOT', qr/^Usage: XPerl::Fork::fork_for_exec\(\)/,
+&XPerl::Fork::fork_for_exec(1);
+EOT
+                {}, 'fork_for_exec takes no arguments');
+
+# IPC::Open3 forks with fork_for_exec unless the command is "-", whose
+# child returns into Perl code and runs the child hooks.
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'open3 children and child hooks');
+use IPC::Open3;
+$| = 1;
+my $g = XPerl::Fork::at_fork(child => sub { die "child hook failed\n" });
+my $pid = open3(my $in, my $out, undef, $^X, '-le', 'print "command ran"');
+print scalar <$out>;
+waitpid $pid, 0;
+print "command status $?\n";
+undef $g;
+$g = XPerl::Fork::at_fork(child => sub { print STDOUT "child hook ran\n" });
+$pid = open3($in, $out, undef, '-');
+if (!$pid) { print "perl child\n"; exit 0 }
+print while <$out>;
+waitpid $pid, 0;
+print "perl child status $?\n";
+EOT
+command ran
+command status 0
+child hook ran
+perl child
+perl child status 0
+EXPECT
+
 done_testing();
