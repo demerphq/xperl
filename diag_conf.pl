@@ -28057,6 +28057,59 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Call::Binding"
         },
+        "ERROR_FORK_CALLBACK_NOT_CODE" => {
+          "number" => 2923,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_CALLBACK_NOT_CODE",
+          "macro" => "PERL_THROW_ERROR_FORK_CALLBACK_NOT_CODE",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:call_callback_contracts",
+            "subject:reference_type"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تتوقع %{function} مرجع شيفرة",
+              "cy" => "Mae %{function} yn disgwyl cyfeirnod cod",
+              "de" => "%{function} erwartet eine Code-Referenz",
+              "en" => "%{function} expects a code reference",
+              "es" => "%{function} espera una referencia a código",
+              "fa" => "%{function} یک ارجاع کد انتظار دارد",
+              "fi" => "%{function} odottaa koodiviittausta",
+              "fr" => "%{function} attend une référence de code",
+              "he" => "%{function} מצפה להפניה לקוד",
+              "hu" => "A(z) %{function} kódhivatkozást vár",
+              "is" => "%{function} væntir kóðatilvísunar",
+              "it" => "%{function} si aspetta un riferimento a codice",
+              "nl" => "%{function} verwacht een codereferentie",
+              "pl" => "%{function} oczekuje referencji do kodu",
+              "pt" => "%{function} espera uma referência de código",
+              "ru" => "%{function} ожидает ссылку на код",
+              "sr" => "%{function} очекује референцу на код",
+              "tlh" => "ngoq lurgh Doch pIH %{function}",
+              "tr" => "%{function} bir kod başvurusu bekliyor",
+              "uk" => "%{function} очікує посилання на код",
+              "zh" => "%{function} 需要代码引用"
+            },
+            "args" => [
+              {
+                "name" => "function",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Type"
+        },
         "ERROR_FORK_CHILD_HOOK_FAILED" => {
           "number" => 2906,
           "severity" => "FATAL_ERROR",
@@ -59991,7 +60044,8 @@ $CONF = {
           "code" => "ERROR_SYSTEM_SIGNAL_KILL_SIGNAL_NAME_UNKNOWN",
           "macro" => "PERL_THROW_ERROR_SYSTEM_SIGNAL_KILL_SIGNAL_NAME_UNKNOWN",
           "source_files" => [
-            "doio.c"
+            "doio.c",
+            "xperl_fork.c"
           ],
           "tags" => [
             "condition:invalid_syntax_value_state",

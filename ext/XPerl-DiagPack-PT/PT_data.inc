@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: c87ae7fb7c949f7b70c93da3b8b5827d6e465a0989fc6afaf553e9c4d24c2e47 */
+/* Language-scoped rendered data SHA-256: 8740b7875c492b5569a3aaf2ae8a4c552c4ccc23d0aae8520cfac682a163d2ce */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -990,6 +990,7 @@ static const char perl_diag_template_text_4f304570[] = "%1$s em %2$s, linha %3$s
 static const char perl_diag_template_text_3c89b266[] = "%1$s em %2$s, linha %3$s, pr\303\263ximo car\303\241cter %4$s\n";
 static const char perl_diag_template_text_f0918a56[] = "%1$s em %2$s, linha %3$s, pr\303\263ximo token ???\n";
 static const char perl_diag_template_text_39f98d8a[] = "%1$s espera um objeto XPerl::Fork::Process";
+static const char perl_diag_template_text_21ffcb1f[] = "%1$s espera uma refer\303\252ncia de c\303\263digo";
 static const char perl_diag_template_text_20523628[] = "%1$s est\303\241 obsoleto";
 static const char perl_diag_template_text_a0a4c2bd[] = "%1$s est\303\241 obsoleto e passar\303\241 a ser um erro fatal no Perl %2$s";
 static const char perl_diag_template_text_58716fbe[] = "%1$s est\303\241 obsoleto e ser\303\241 removido no Perl %2$s";
@@ -5658,6 +5659,7 @@ enum {
     perl_diag_template_start_pt_2920,
     perl_diag_template_start_pt_2921,
     perl_diag_template_start_pt_2922,
+    perl_diag_template_start_pt_2923,
     perl_diag_template_end_pt,
 };
 
@@ -7598,6 +7600,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_pt[] = {
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_acf6e429,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_5d66ef2c,  1,   1 },
     { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_e5faa6a7,  0,   0 },
+    { perl_diag_error_fork_callback_not_code_number,                                              UINT64_C(         0), perl_diag_template_text_21ffcb1f,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9209,6 +9212,7 @@ static const perl_diag_template_t perl_diag_templates_pt[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2920, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2921, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2922, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2923, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17666,6 +17670,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2923 = {
+    2923, "ERROR_FORK_CALLBACK_NOT_CODE",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18203,6 +18212,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     &perl_diagpack_schema_2914, &perl_diagpack_schema_2915, &perl_diagpack_schema_2916,
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
+    &perl_diagpack_schema_2923,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
