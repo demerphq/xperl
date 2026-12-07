@@ -1316,6 +1316,7 @@
 #   define fork_children_detach()               Perl_fork_children_detach(aTHX)
 #   define fork_children_free()                 Perl_fork_children_free(aTHX)
 #   define fork_children_waited(a,b,c,d)        Perl_fork_children_waited(aTHX_ a,b,c,d)
+#   define fork_process_pid(a,b)                Perl_fork_process_pid(aTHX_ a,b)
 #   define free_tied_hv_pool()                  Perl_free_tied_hv_pool(aTHX)
 #   define get_hash_seed(a)                     Perl_get_hash_seed(aTHX_ a)
 #   define gv_override(a,b)                     Perl_gv_override(aTHX_ a,b)
