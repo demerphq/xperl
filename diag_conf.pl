@@ -28070,6 +28070,69 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
+        "ERROR_FORK_EXIT_HOOK_FAILED" => {
+          "number" => 2916,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_EXIT_HOOK_FAILED",
+          "macro" => "PERL_APPEND_ERROR_FORK_EXIT_HOOK_FAILED",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "فشل خطاف fork للإنهاء %{hook} للعملية الابنة %{pid}",
+              "cy" => "Methodd bachyn gorffen fork %{hook} ar gyfer proses blentyn %{pid}",
+              "de" => "Fork-Exit-Hook %{hook} ist für den Kindprozess %{pid} fehlgeschlagen",
+              "en" => "Fork exit hook %{hook} failed for child process %{pid}",
+              "es" => "Falló el hook de salida de fork %{hook} para el proceso hijo %{pid}",
+              "fa" => "قلاب خروج fork %{hook} برای فرایند فرزند %{pid} شکست خورد",
+              "fi" => "Forkin lopetuskoukku %{hook} epäonnistui lapsiprosessille %{pid}",
+              "fr" => "Le hook de sortie de fork %{hook} a échoué pour le processus enfant %{pid}",
+              "he" => "hook היציאה של fork %{hook} נכשל עבור תהליך הבן %{pid}",
+              "hu" => "A(z) %{hook} fork kilépési hook sikertelen a(z) %{pid} gyermekfolyamatnál",
+              "is" => "Fork-lokakrókurinn %{hook} mistókst fyrir barnaferlið %{pid}",
+              "it" => "L'hook di uscita di fork %{hook} non è riuscito per il processo figlio %{pid}",
+              "nl" => "Fork-exithook %{hook} is mislukt voor kindproces %{pid}",
+              "pl" => "Hak zakończenia fork %{hook} nie powiódł się dla procesu potomnego %{pid}",
+              "pt" => "O gancho de saída de fork %{hook} falhou para o processo filho %{pid}",
+              "ru" => "Обработчик завершения fork %{hook} завершился ошибкой для дочернего процесса %{pid}",
+              "sr" => "Кука завршетка за fork %{hook} није успела за процес дете %{pid}",
+              "tlh" => "puq ghot %{pid} fork mev hook %{hook} Qapbe'",
+              "tr" => "Fork çıkış kancası %{hook}, %{pid} çocuk süreci için başarısız oldu",
+              "uk" => "Обробник завершення fork %{hook} завершився помилкою для дочірнього процесу %{pid}",
+              "zh" => "子进程 %{pid} 的 fork 退出钩子 %{hook} 失败"
+            },
+            "args" => [
+              {
+                "name" => "hook",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "pid",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
         "ERROR_FORK_HOOK_ARGUMENTS_ODD" => {
           "number" => 2908,
           "severity" => "FATAL_ERROR",
@@ -28272,6 +28335,59 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
+        "ERROR_FORK_NOT_A_PROCESS" => {
+          "number" => 2919,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_NOT_A_PROCESS",
+          "macro" => "PERL_THROW_ERROR_FORK_NOT_A_PROCESS",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:call_callback_contracts",
+            "subject:reference_type"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تتوقع %{function} كائن XPerl::Fork::Process",
+              "cy" => "Mae %{function} yn disgwyl gwrthrych XPerl::Fork::Process",
+              "de" => "%{function} erwartet ein XPerl::Fork::Process-Objekt",
+              "en" => "%{function} expects an XPerl::Fork::Process object",
+              "es" => "%{function} espera un objeto XPerl::Fork::Process",
+              "fa" => "%{function} یک شیء XPerl::Fork::Process انتظار دارد",
+              "fi" => "%{function} odottaa XPerl::Fork::Process-oliota",
+              "fr" => "%{function} attend un objet XPerl::Fork::Process",
+              "he" => "%{function} מצפה לאובייקט XPerl::Fork::Process",
+              "hu" => "A(z) %{function} XPerl::Fork::Process objektumot vár",
+              "is" => "%{function} væntir XPerl::Fork::Process-hlutar",
+              "it" => "%{function} si aspetta un oggetto XPerl::Fork::Process",
+              "nl" => "%{function} verwacht een XPerl::Fork::Process-object",
+              "pl" => "%{function} oczekuje obiektu XPerl::Fork::Process",
+              "pt" => "%{function} espera um objeto XPerl::Fork::Process",
+              "ru" => "%{function} ожидает объект XPerl::Fork::Process",
+              "sr" => "%{function} очекује објекат XPerl::Fork::Process",
+              "tlh" => "XPerl::Fork::Process Doch pIH %{function}",
+              "tr" => "%{function} bir XPerl::Fork::Process nesnesi bekliyor",
+              "uk" => "%{function} очікує об'єкт XPerl::Fork::Process",
+              "zh" => "%{function} 需要 XPerl::Fork::Process 对象"
+            },
+            "args" => [
+              {
+                "name" => "function",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Type"
+        },
         "ERROR_FORK_PARENT_HOOK_FAILED" => {
           "number" => 2907,
           "severity" => "FATAL_ERROR",
@@ -28332,6 +28448,160 @@ $CONF = {
                 "type" => "ptr"
               }
             ]
+          },
+          "class" => "XPerl::Diagnostic::Error::System::Process"
+        },
+        "ERROR_FORK_REAP_ARGUMENTS_ODD" => {
+          "number" => 2920,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_REAP_ARGUMENTS_ODD",
+          "macro" => "PERL_THROW_ERROR_FORK_REAP_ARGUMENTS_ODD",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:size_count_range",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تم تمرير عدد فردي من وسائط الخيارات إلى XPerl::Fork::reap",
+              "cy" => "Pasiwyd odrif o ddadleuon dewis i XPerl::Fork::reap",
+              "de" => "Ungerade Anzahl von Optionsargumenten an XPerl::Fork::reap übergeben",
+              "en" => "Odd number of option arguments passed to XPerl::Fork::reap",
+              "es" => "Número impar de argumentos de opción pasados a XPerl::Fork::reap",
+              "fa" => "تعداد فردی آرگومان گزینه به XPerl::Fork::reap داده شد",
+              "fi" => "XPerl::Fork::reap sai parittoman määrän valitsinargumentteja",
+              "fr" => "Nombre impair d'arguments d'option passés à XPerl::Fork::reap",
+              "he" => "הועבר מספר אי־זוגי של ארגומנטי אפשרויות ל־XPerl::Fork::reap",
+              "hu" => "Páratlan számú opcióargumentum lett átadva az XPerl::Fork::reap függvénynek",
+              "is" => "Oddatala valkostaviðfanga send til XPerl::Fork::reap",
+              "it" => "Numero dispari di argomenti di opzione passati a XPerl::Fork::reap",
+              "nl" => "Oneven aantal optieargumenten doorgegeven aan XPerl::Fork::reap",
+              "pl" => "Nieparzysta liczba argumentów opcji przekazana do XPerl::Fork::reap",
+              "pt" => "Número ímpar de argumentos de opção passados para XPerl::Fork::reap",
+              "ru" => "В XPerl::Fork::reap передано нечётное число аргументов параметров",
+              "sr" => "Непаран број аргумената опција прослеђен функцији XPerl::Fork::reap",
+              "tlh" => "XPerl::Fork::reap-Daq DuH ghoch mI' law'be' nobta'",
+              "tr" => "XPerl::Fork::reap'e tek sayıda seçenek argümanı geçirildi",
+              "uk" => "До XPerl::Fork::reap передано непарну кількість аргументів параметрів",
+              "zh" => "传给 XPerl::Fork::reap 的选项参数个数为奇数"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding::Arity"
+        },
+        "ERROR_FORK_REAP_OPTION_UNKNOWN" => {
+          "number" => 2921,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_REAP_OPTION_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_FORK_REAP_OPTION_UNKNOWN",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:call_callback_contracts"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "تم تمرير خيار غير معروف '%{option}' إلى XPerl::Fork::reap",
+              "cy" => "Pasiwyd dewis anhysbys '%{option}' i XPerl::Fork::reap",
+              "de" => "Unbekannte Option '%{option}' an XPerl::Fork::reap übergeben",
+              "en" => "Unknown option '%{option}' passed to XPerl::Fork::reap",
+              "es" => "Opción desconocida '%{option}' pasada a XPerl::Fork::reap",
+              "fa" => "گزینهٔ ناشناختهٔ «%{option}» به XPerl::Fork::reap داده شد",
+              "fi" => "XPerl::Fork::reap sai tuntemattoman valitsimen '%{option}'",
+              "fr" => "Option inconnue '%{option}' passée à XPerl::Fork::reap",
+              "he" => "אפשרות לא מוכרת '%{option}' הועברה ל־XPerl::Fork::reap",
+              "hu" => "Ismeretlen opció („%{option}”) lett átadva az XPerl::Fork::reap függvénynek",
+              "is" => "Óþekktur valkostur '%{option}' sendur til XPerl::Fork::reap",
+              "it" => "Opzione sconosciuta '%{option}' passata a XPerl::Fork::reap",
+              "nl" => "Onbekende optie '%{option}' doorgegeven aan XPerl::Fork::reap",
+              "pl" => "Nieznana opcja „%{option}” przekazana do XPerl::Fork::reap",
+              "pt" => "Opção desconhecida '%{option}' passada para XPerl::Fork::reap",
+              "ru" => "В XPerl::Fork::reap передан неизвестный параметр '%{option}'",
+              "sr" => "Непозната опција „%{option}“ прослеђена функцији XPerl::Fork::reap",
+              "tlh" => "XPerl::Fork::reap-Daq Sovbe'lu'bogh DuH '%{option}' nobta'",
+              "tr" => "XPerl::Fork::reap'e bilinmeyen '%{option}' seçeneği geçirildi",
+              "uk" => "До XPerl::Fork::reap передано невідомий параметр '%{option}'",
+              "zh" => "传给 XPerl::Fork::reap 的选项“%{option}”未知"
+            },
+            "args" => [
+              {
+                "name" => "option",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Call::Binding"
+        },
+        "ERROR_FORK_STATUS_LOST" => {
+          "number" => 2918,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_FORK_STATUS_LOST",
+          "macro" => "PERL_THROW_ERROR_FORK_STATUS_LOST",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:missing_absent",
+            "subject:process_system_calls"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "فُقدت حالة خروج العملية الابنة %{pid} (%{lost_by})",
+              "cy" => "Collwyd statws gadael proses blentyn %{pid} (%{lost_by})",
+              "de" => "Der Exit-Status des Kindprozesses %{pid} ging verloren (%{lost_by})",
+              "en" => "The exit status of child process %{pid} was lost (%{lost_by})",
+              "es" => "Se perdió el estado de salida del proceso hijo %{pid} (%{lost_by})",
+              "fa" => "وضعیت خروج فرایند فرزند %{pid} از دست رفت (%{lost_by})",
+              "fi" => "Lapsiprosessin %{pid} paluutila menetettiin (%{lost_by})",
+              "fr" => "Le statut de sortie du processus enfant %{pid} a été perdu (%{lost_by})",
+              "he" => "סטטוס היציאה של תהליך הבן %{pid} אבד (%{lost_by})",
+              "hu" => "A(z) %{pid} gyermekfolyamat kilépési állapota elveszett (%{lost_by})",
+              "is" => "Lokastaða barnaferlisins %{pid} glataðist (%{lost_by})",
+              "it" => "Lo stato di uscita del processo figlio %{pid} è andato perso (%{lost_by})",
+              "nl" => "De exitstatus van kindproces %{pid} is verloren gegaan (%{lost_by})",
+              "pl" => "Status zakończenia procesu potomnego %{pid} został utracony (%{lost_by})",
+              "pt" => "O estado de saída do processo filho %{pid} foi perdido (%{lost_by})",
+              "ru" => "Код завершения дочернего процесса %{pid} утерян (%{lost_by})",
+              "sr" => "Излазни статус процеса детета %{pid} је изгубљен (%{lost_by})",
+              "tlh" => "puq ghot %{pid} mev Dotlh chIllu' (%{lost_by})",
+              "tr" => "%{pid} çocuk sürecinin çıkış durumu kayboldu (%{lost_by})",
+              "uk" => "Код завершення дочірнього процесу %{pid} втрачено (%{lost_by})",
+              "zh" => "子进程 %{pid} 的退出状态已丢失（%{lost_by}）"
+            },
+            "args" => [
+              {
+                "name" => "pid",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              },
+              {
+                "name" => "lost_by",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
           },
           "class" => "XPerl::Diagnostic::Error::System::Process"
         },
@@ -108095,6 +108365,72 @@ $CONF = {
             "api" => "WARN"
           },
           "class" => "XPerl::Diagnostic::Warning::System::Platform::VMS"
+        },
+        "WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED" => {
+          "number" => 2917,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED",
+          "macro" => "PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED",
+          "source_files" => [
+            "xperl_fork.c"
+          ],
+          "tags" => [
+            "condition:operation_failed",
+            "subject:process_system_calls"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "فشل خطاف fork للإنهاء %{hook} للعملية الابنة %{pid}: %{error}",
+              "cy" => "Methodd bachyn gorffen fork %{hook} ar gyfer proses blentyn %{pid}: %{error}",
+              "de" => "Fork-Exit-Hook %{hook} ist für den Kindprozess %{pid} fehlgeschlagen: %{error}",
+              "en" => "Fork exit hook %{hook} failed for child process %{pid}: %{error}",
+              "es" => "Falló el hook de salida de fork %{hook} para el proceso hijo %{pid}: %{error}",
+              "fa" => "قلاب خروج fork %{hook} برای فرایند فرزند %{pid} شکست خورد: %{error}",
+              "fi" => "Forkin lopetuskoukku %{hook} epäonnistui lapsiprosessille %{pid}: %{error}",
+              "fr" => "Le hook de sortie de fork %{hook} a échoué pour le processus enfant %{pid} : %{error}",
+              "he" => "hook היציאה של fork %{hook} נכשל עבור תהליך הבן %{pid}: %{error}",
+              "hu" => "A(z) %{hook} fork kilépési hook sikertelen a(z) %{pid} gyermekfolyamatnál: %{error}",
+              "is" => "Fork-lokakrókurinn %{hook} mistókst fyrir barnaferlið %{pid}: %{error}",
+              "it" => "L'hook di uscita di fork %{hook} non è riuscito per il processo figlio %{pid}: %{error}",
+              "nl" => "Fork-exithook %{hook} is mislukt voor kindproces %{pid}: %{error}",
+              "pl" => "Hak zakończenia fork %{hook} nie powiódł się dla procesu potomnego %{pid}: %{error}",
+              "pt" => "O gancho de saída de fork %{hook} falhou para o processo filho %{pid}: %{error}",
+              "ru" => "Обработчик завершения fork %{hook} завершился ошибкой для дочернего процесса %{pid}: %{error}",
+              "sr" => "Кука завршетка за fork %{hook} није успела за процес дете %{pid}: %{error}",
+              "tlh" => "puq ghot %{pid} fork mev hook %{hook} Qapbe': %{error}",
+              "tr" => "Fork çıkış kancası %{hook}, %{pid} çocuk süreci için başarısız oldu: %{error}",
+              "uk" => "Обробник завершення fork %{hook} завершився помилкою для дочірнього процесу %{pid}: %{error}",
+              "zh" => "子进程 %{pid} 的 fork 退出钩子 %{hook} 失败：%{error}"
+            },
+            "args" => [
+              {
+                "name" => "hook",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "pid",
+                "type" => "iv",
+                "format_str" => "IVdf"
+              },
+              {
+                "name" => "error",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
+            "warning_categories" => [
+              "WARN_MISC"
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Warning::System::Process"
         },
         "WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES" => {
           "number" => 2915,

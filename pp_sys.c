@@ -278,6 +278,10 @@ S_emulate_eaccess(pTHX_ const char* path, Mode_t mode)
 #   define PERL_EFF_ACCESS(p,f) (S_emulate_eaccess(aTHX_ (p), (f)))
 #endif
 
+/* Defined in xperl_fork.c, which is included further down. */
+static void S_fork_exit_dispatch(pTHX);
+static void S_fork_child_relabel_pipe(pTHX_ PerlIO *fp, U8 kind);
+
 PP(pp_backtick)
 {
     dTARGET;
@@ -294,7 +298,12 @@ PP(pp_backtick)
     fp = PerlProc_popen(tmps, mode);
     rpp_popfree_1();
     if (fp) {
-        const char * const type = Perl_PerlIO_context_layers(aTHX_ NULL);
+        const char *type;
+
+        /* The child's record says backticks, and keeps backticks' claim on
+         * its status. */
+        S_fork_child_relabel_pipe(aTHX_ fp, PERL_FORK_KIND_BACKTICKS);
+        type = Perl_PerlIO_context_layers(aTHX_ NULL);
         if (type && *type)
             PerlIO_apply_layers(aTHX_ fp,mode,type);
 
@@ -946,7 +955,17 @@ PP_wrapped(pp_close, MAXARG, 0)
             }
         }
     }
-    PUSHs(boolSV(do_close(gv, TRUE)));
+    {
+        const bool closed = do_close(gv, TRUE);
+
+        /* Closing a pipe can complete its child, whose exit hooks run
+         * here rather than at an implicit close, which can happen at any
+         * scope exit. */
+        PUTBACK;
+        S_fork_exit_dispatch(aTHX);
+        SPAGAIN;
+        PUSHs(boolSV(closed));
+    }
     RETURN;
 }
 
@@ -4597,6 +4616,30 @@ belong to the parent, and this function does not return in either case.
 Every hook runs with C<$@> localized, and with errno, C<$?> and
 C<${^CHILD_ERROR_NATIVE}> preserved.
 
+=for apidoc fork_child_token
+
+Returns a new reference to the C<XPerl::Fork::Process> object of the
+child C<pid>, if this interpreter created it and has not yet learned how
+it ended, or NULL. An event loop that reaps children itself takes the
+token when it starts watching the child, and passes it to
+L</fork_report_exit> with the status it reaps. The caller owns the
+reference.
+
+=for apidoc fork_report_exit
+
+Hands over the raw wait status of a child that code outside the core
+reaped, such as an event loop's C<SIGCHLD> handler. C<token> is a
+reference to the child's C<XPerl::Fork::Process> object, from
+L</fork_child_token> or C<XPerl::Fork::child()>. The child's record
+completes with the status, which a later C<wait> or C<waitpid> returns
+as if the kernel still held it, and the child's C<FORK_EXIT> hooks run at
+the next point where Perl code may run them; this function runs no Perl
+code. Returns true if it completed the record, and false if the record
+was already complete, belongs to another interpreter or an earlier
+generation, or C<status> describes a stop or continue rather than an
+exit. Because the token names one child, a late report cannot complete a
+later child that the kernel gave the same PID.
+
 These functions are defined in F<xperl_fork.c>.
 
 =cut
@@ -4615,6 +4658,7 @@ PP_wrapped(pp_fork, 0, 0)
 #ifdef HAS_SIGPROCMASK
     sigset_t oldmask, newmask;
 #endif
+    SV *child = NULL;
 
     /* Flush before the prepare hooks: a layer such as :via can run Perl
      * code and die, and it must not do so while the hooks hold locks.
@@ -4622,8 +4666,11 @@ PP_wrapped(pp_fork, 0, 0)
     EXTEND(SP, 1);
     PERL_FLUSHALL_FOR_CHILD;
 
-    /* A dying prepare hook abandons the fork. */
+    /* Notice children whose statuses were lost, and run the exit hooks
+     * that are due, before the prepare hooks. A dying prepare hook
+     * abandons the fork. */
     PUTBACK;
+    fork_children_before_fork();
     hooks = fork_prepare_hooks();
     SPAGAIN;
 
@@ -4632,6 +4679,10 @@ PP_wrapped(pp_fork, 0, 0)
     sigprocmask(SIG_SETMASK, &newmask, &oldmask);
 #endif
     childpid = PerlProc_fork();
+    /* Publish the record before any signal handler can run and reap the
+     * child. */
+    if (childpid > 0)
+        child = fork_child_publish(childpid, PERL_FORK_KIND_FORK, -1);
     if (childpid == 0) {
         int sig;
         PL_sig_pending = 0;
@@ -4657,6 +4708,7 @@ PP_wrapped(pp_fork, 0, 0)
 #ifdef PERL_USES_PL_PIDSTATUS
         hv_clear(PL_pidstatus);	/* no kids, so don't wait for 'em */
 #endif
+        fork_children_detach();
         PERL_SRAND_OVERRIDE_NEXT_CHILD();
         PUTBACK;
         fork_child_hooks(hooks);
@@ -4664,7 +4716,9 @@ PP_wrapped(pp_fork, 0, 0)
     } else {
         PERL_SRAND_OVERRIDE_NEXT_PARENT();
         PUTBACK;
-        (void)fork_parent_hooks(hooks, childpid, TRUE);
+        fork_child_note_hook_failures(child,
+            fork_parent_hooks(hooks, childpid, TRUE));
+        S_fork_exit_dispatch(aTHX);
         SPAGAIN;
     }
     PUSHi(childpid);
@@ -4673,6 +4727,7 @@ PP_wrapped(pp_fork, 0, 0)
     dSP; dTARGET;
     Pid_t childpid;
     AV *hooks;
+    SV *child;
 
     /* On Windows the fork is emulated by cloning the interpreter into a
      * new thread, and perl_clone() runs CLONE. The prepare hooks run here
@@ -4687,6 +4742,7 @@ PP_wrapped(pp_fork, 0, 0)
     PERL_FLUSHALL_FOR_CHILD;
 
     PUTBACK;
+    fork_children_before_fork();
     hooks = fork_prepare_hooks();
     SPAGAIN;
 
@@ -4698,10 +4754,14 @@ PP_wrapped(pp_fork, 0, 0)
         RETPUSHUNDEF;
     }
     else if (childpid) {
-        /* we are in the parent; a Windows pseudo-process has a negative PID */
+        /* we are in the parent; a Windows pseudo-process has a negative PID.
+         * The pseudo-process starts with a table of its own. */
+        child = fork_child_publish(childpid, PERL_FORK_KIND_FORK, -1);
         PERL_SRAND_OVERRIDE_NEXT_PARENT();
         PUTBACK;
-        (void)fork_parent_hooks(hooks, childpid, TRUE);
+        fork_child_note_hook_failures(child,
+            fork_parent_hooks(hooks, childpid, TRUE));
+        S_fork_exit_dispatch(aTHX);
         SPAGAIN;
     }
     else {
@@ -4711,6 +4771,7 @@ PP_wrapped(pp_fork, 0, 0)
          * intended to give most forked children of a process a
          * deterministic but different srand seed.
          */
+        fork_children_detach();
         PERL_SRAND_OVERRIDE_NEXT_CHILD();
         PUTBACK;
         fork_child_hooks(hooks);
@@ -4730,7 +4791,12 @@ PP_wrapped(pp_wait, 0, 0)
     Pid_t childpid;
     int argflags;
 
-    if (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
+    /* A child that reap() completed comes first, as its zombie would
+     * have. */
+    childpid = S_fork_replay(aTHX_ -1, &argflags);
+    if (childpid)
+        NOOP;
+    else if (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
         childpid = wait4pid(-1, &argflags, 0);
     else {
         while ((childpid = wait4pid(-1, &argflags, 0)) == -1 &&
@@ -4744,6 +4810,9 @@ PP_wrapped(pp_wait, 0, 0)
 #  else
     STATUS_NATIVE_CHILD_SET((childpid > 0) ? argflags : -1);
 #  endif
+    PUTBACK;
+    S_fork_exit_dispatch(aTHX);
+    SPAGAIN;
     XPUSHi(childpid);
     RETURN;
 #else
@@ -4766,7 +4835,11 @@ PP_wrapped(pp_waitpid, 2, 0)
 #else
     int argflags;
 
-    if (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
+    /* A child that reap() completed answers from its record. */
+    result = S_fork_replay(aTHX_ pid, &argflags);
+    if (result)
+        NOOP;
+    else if (PL_signals & PERL_SIGNALS_UNSAFE_FLAG)
         result = wait4pid(pid, &argflags, optype);
     else {
         while ((result = wait4pid(pid, &argflags, optype)) == -1 &&
@@ -4780,6 +4853,9 @@ PP_wrapped(pp_waitpid, 2, 0)
 #  else
     STATUS_NATIVE_CHILD_SET((result > 0) ? argflags : -1);
 #  endif
+    PUTBACK;
+    S_fork_exit_dispatch(aTHX);
+    SPAGAIN;
 # endif /* __amigaos4__ */
     SETi(result);
     RETURN;
@@ -4855,6 +4931,7 @@ PP_wrapped(pp_system, 0, 1)
         int pp[2];
         I32 did_pipes = 0;
         bool child_success = FALSE;
+        SV *child = NULL;
 #ifdef HAS_SIGPROCMASK
         sigset_t newset, oldset;
 #endif
@@ -4893,6 +4970,10 @@ PP_wrapped(pp_system, 0, 1)
             sleep(5);
         }
         child_success = childpid > 0;
+        /* The record keeps a claim of system's own on the status, so a
+         * signal handler that reaps the child cannot take it. */
+        if (child_success)
+            child = fork_child_publish(childpid, PERL_FORK_KIND_SYSTEM, -1);
 #endif
         if (child_success) {
             Sigsave_t ihand,qhand; /* place to save signals during system() */
@@ -4910,6 +4991,17 @@ PP_wrapped(pp_system, 0, 1)
             do {
                 result = wait4pid(childpid, &status, 0);
             } while (result == -1 && errno == EINTR);
+            if (child) {
+                int claimed;
+
+                if (result == -1
+                    && fork_child_claim_status(child, &claimed) == 1)
+                {
+                    result = childpid;
+                    status = claimed;
+                }
+                fork_child_claim_release(child);
+            }
 #endif
 #ifdef HAS_SIGPROCMASK
             sigprocmask(SIG_SETMASK, &oldset, NULL);

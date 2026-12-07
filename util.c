@@ -5476,6 +5476,7 @@ Perl_my_popen_list(pTHX_ const char *mode, int n, SV **args)
     I32 This, that;
     Pid_t pid;
     SV *sv;
+    SV *child;
     I32 did_pipes = 0;
     int pp[2];
 
@@ -5555,6 +5556,9 @@ Perl_my_popen_list(pTHX_ const char *mode, int n, SV **args)
     else
         PerlLIO_close(p[that]);		/* close child's end of pipe */
 
+    /* The record keeps the handle's own claim on the child's status. */
+    child = fork_child_publish(pid, PERL_FORK_KIND_COMMAND_PIPE, p[This]);
+
     sv = *av_fetch(PL_fdpid,p[This],TRUE);
     SvUPGRADE(sv,SVt_IV);
     SvIV_set(sv, pid);
@@ -5582,6 +5586,7 @@ Perl_my_popen_list(pTHX_ const char *mode, int n, SV **args)
             do {
                 pid2 = wait4pid(pid, &status, 0);
             } while (pid2 == -1 && errno == EINTR);
+            fork_child_claim_release(child);
             errno = errkid;		/* Propagate errno from kid */
             return NULL;
         }
@@ -5659,15 +5664,19 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
     I32 did_pipes = 0;
     int pp[2];
     AV *hooks = NULL;
+    SV *child;
 
     PERL_FLUSHALL_FOR_CHILD;
 
     /* Without a command the child returns into Perl code, so this is a
      * Perl fork and its hooks run. A dying prepare hook abandons it. The
      * flush above comes first, since a layer such as :via can run Perl
-     * code and die, and must not do so while the hooks hold locks. */
-    if (!doexec)
+     * code and die, and must not do so while the hooks hold locks. As at
+     * fork, lost statuses are looked for and due exit hooks run first. */
+    if (!doexec) {
+        fork_children_before_fork();
         hooks = fork_prepare_hooks();
+    }
 #ifdef OS2
     if (doexec) {
         return my_syspopen(aTHX_ cmd,mode);
@@ -5768,6 +5777,7 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
 #ifdef PERL_USES_PL_PIDSTATUS
         hv_clear(PL_pidstatus);	/* we have no children */
 #endif
+        fork_children_detach();
         fork_child_hooks(hooks);
         return NULL;
 #undef THIS
@@ -5782,6 +5792,14 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
     }
     else
         PerlLIO_close(p[that]);
+
+    /* The record keeps the handle's own claim on the child's status. A
+     * child that runs Perl code ran the fork hooks, so its FORK_EXIT hooks
+     * are due when it ends. */
+    child = fork_child_publish(pid,
+                               doexec ? PERL_FORK_KIND_COMMAND_PIPE
+                                      : PERL_FORK_KIND_PIPE,
+                               p[This]);
 
     sv = *av_fetch(PL_fdpid,p[This],TRUE);
     SvUPGRADE(sv,SVt_IV);
@@ -5809,6 +5827,7 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
             do {
                 pid2 = wait4pid(pid, &status, 0);
             } while (pid2 == -1 && errno == EINTR);
+            fork_child_claim_release(child);
             errno = errkid;		/* Propagate errno from kid */
             return NULL;
         }
@@ -5820,7 +5839,8 @@ Perl_my_popen(pTHX_ const char *cmd, const char *mode)
          * exists, and the failure is reported as a warning. */
         dSAVE_ERRNO;
 
-        (void)fork_parent_hooks(hooks, pid, TRUE);
+        fork_child_note_hook_failures(child,
+                                      fork_parent_hooks(hooks, pid, TRUE));
         RESTORE_ERRNO;
     }
     return PerlIO_fdopen(p[This], mode);
@@ -6180,6 +6200,7 @@ Perl_my_pclose(pTHX_ PerlIO *ptr)
     dSAVEDERRNO;
     const int fd = PerlIO_fileno(ptr);
     bool should_wait;
+    SV *child = NULL;
 
     svp = av_fetch(PL_fdpid, fd, FALSE);
     if (svp) {
@@ -6189,6 +6210,11 @@ Perl_my_pclose(pTHX_ PerlIO *ptr)
     } else {
         pid = -1;
     }
+
+    /* The child's record holds this handle's claim on its status, which
+     * survives a wait or a SIGCHLD handler collecting the child first. */
+    if (pid > 0)
+        child = fork_child_claimed(pid, fd);
 
 #if defined(USE_PERLIO)
     /* Find out whether the refcount is low enough for us to wait for the
@@ -6205,9 +6231,30 @@ Perl_my_pclose(pTHX_ PerlIO *ptr)
 #endif
     close_failed = (PerlIO_close(ptr) == EOF);
     SAVE_ERRNO;
-    if (should_wait) do {
-        pid2 = wait4pid(pid, &status, 0);
-    } while (pid2 == -1 && errno == EINTR);
+    if (should_wait) {
+        const int known = child ? fork_child_claim_status(child, &status) : 0;
+
+        if (known > 0)
+            pid2 = pid;
+        else if (known < 0) {
+            /* The status was lost before anything could collect it. */
+            pid2 = -1;
+            errno = ECHILD;
+        }
+        else {
+            do {
+                pid2 = wait4pid(pid, &status, 0);
+            } while (pid2 == -1 && errno == EINTR);
+
+            /* A signal handler that ran while this waited may have
+             * collected the child. */
+            if (pid2 == -1 && child
+                && fork_child_claim_status(child, &status) > 0)
+                pid2 = pid;
+        }
+    }
+    if (child)
+        fork_child_claim_release(child);
     if (close_failed) {
         RESTORE_ERRNO;
         return -1;
@@ -6312,6 +6359,9 @@ Perl_wait4pid(pTHX_ Pid_t pid, int *statusp, int flags)
 #if defined(HAS_WAITPID) || defined(HAS_WAIT4)
   finish:
 #endif
+    /* Update the child's record before anything else runs, so that no
+     * signal handler can see the child gone without a record of it. */
+    fork_children_waited(pid, result, result > 0 ? *statusp : 0, errno);
     if (result < 0 && errno == EINTR) {
         PERL_ASYNC_CHECK();
         errno = EINTR; /* reset in case a signal handler changed $! */

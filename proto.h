@@ -3171,12 +3171,106 @@ Perl_force_out_malformed_utf8_message_(pTHX_ const U8 * const p, const U8 * cons
     } STMT_END
 
 PERL_CALLCONV void
+Perl_fork_child_claim_release(pTHX_ SV *child)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILD_CLAIM_RELEASE \
+    STMT_START { Perl_assert_aTHX; assert(child);      \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV int
+Perl_fork_child_claim_status(pTHX_ SV *child, int *statusp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILD_CLAIM_STATUS \
+    STMT_START { Perl_assert_aTHX; assert(child); assert(statusp);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_fork_child_claimed(pTHX_ Pid_t pid, int fd)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILD_CLAIMED     \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
 Perl_fork_child_hooks(pTHX_ AV *hooks)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_FORK_CHILD_HOOKS       \
     STMT_START { Perl_assert_aTHX;                             \
                  assert(!hooks || SvTYPE(hooks) == SVt_PVAV);  \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_child_note_hook_failures(pTHX_ SV *child, SV *failures)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILD_NOTE_HOOK_FAILURES \
+    STMT_START { Perl_assert_aTHX; assert(child);       \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;   \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_child_pipe_moved(pTHX_ Pid_t pid, int from, int to)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILD_PIPE_MOVED  \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_fork_child_publish(pTHX_ Pid_t pid, U32 kind, int fd)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILD_PUBLISH     \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_fork_child_token(pTHX_ Pid_t pid)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_FORK_CHILD_TOKEN       \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_children_before_fork(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILDREN_BEFORE_FORK \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_children_detach(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILDREN_DETACH   \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_children_free(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILDREN_FREE     \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_fork_children_waited(pTHX_ Pid_t requested, Pid_t result, int status, int err)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FORK_CHILDREN_WAITED   \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV SV *
@@ -3194,6 +3288,15 @@ Perl_fork_prepare_hooks(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_FORK_PREPARE_HOOKS     \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV bool
+Perl_fork_report_exit(pTHX_ SV *token, int status)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_FORK_REPORT_EXIT       \
+    STMT_START { Perl_assert_aTHX; assert(token);      \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV char *
