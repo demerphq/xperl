@@ -7907,6 +7907,7 @@ Porting/updateAUTHORS.pl			Tool to automatically update AUTHORS and .mailmap fro
 Porting/updateAUTHORS.pm			Brains of updateAUTHORS.pl
 Porting/valgrindpp.pl				Summarize valgrind reports
 Porting/vote_admin_guide.pod			Perlgov Vote Administrator guide
+Porting/xperl-rebase-main			Rebase xperl/main onto blead and migrate XPerl branches
 qnx/ar					QNX implementation of "ar" utility
 qnx/cpp					QNX implementation of preprocessor filter
 qnx/qnx.c				QNX silent matherr callback
