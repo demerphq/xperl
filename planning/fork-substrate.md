@@ -168,7 +168,7 @@ an imported named sub to its home package only.
 A sub that is the same kind of hook of two packages, while the package
 it belongs to (the stash of its glob, when that stash holds it under the
 same name) does not hold it, gets a `misc` warning,
-`WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES`, once per sub per
+`WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES`, once per sub per
 interpreter. It is checked when a fork takes its snapshot, since subs
 reach stashes by too many paths to catch at install time, and it honours
 the warnings in effect at the `fork`. A library hook imported into
@@ -193,7 +193,7 @@ Errors:
 - A dying `parent` hook does not stop the other `parent` hooks, and does
   not fail the fork: `fork` returns the PID as usual, so retry code
   cannot mistake a live child for a failed spawn. Each failure is issued
-  as the structured warning `WARNING_MISC_FORK_PARENT_HOOK_FAILED` once
+  as the structured warning `WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED` once
   the hooks have run, and the failures, wrapped in
   `ERROR_FORK_PARENT_HOOK_FAILED` with the child's PID, are attached to
   the child's record. A stricter policy belongs in `fork_sub`.

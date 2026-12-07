@@ -284,6 +284,23 @@ EOT
 Sub main::__ANON__ is the FORK_CHILD hook of both One and Two and runs once per fork at - line 9.
 EXPECT
 
+fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'the shared hook warning is a process warning');
+use warnings;
+no warnings 'once';
+my $diagnostic;
+$SIG{__WARN__} = sub { $diagnostic = ${^CUR_ERROR_OBJ}->contents->[0] };
+my $hook = sub { 1 };
+*One::FORK_CHILD = $hook;
+*Two::FORK_CHILD = $hook;
+my $pid = fork // die "fork: $!";
+if (!$pid) { exit 0 }
+waitpid $pid, 0;
+print $diagnostic->code, "\n", ref $diagnostic, "\n";
+EOT
+WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES
+XPerl::Diagnostic::Warning::System::Process
+EXPECT
+
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'no warning about a shared hook under no warnings');
 use warnings;
 no warnings 'once';

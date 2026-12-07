@@ -1477,9 +1477,6 @@ enum perl_diag_index {
     perl_diag_warning_misc_assignment_to_temporary_idx,
     perl_diag_warning_misc_constant_subroutine_undefined_idx,
     perl_diag_warning_misc_exception_during_cleanup_idx,
-    perl_diag_warning_misc_fork_hook_shared_by_packages_idx,
-    perl_diag_warning_misc_fork_parent_hook_failed_idx,
-    perl_diag_warning_misc_fork_parent_hook_failed_unwinding_idx,
     perl_diag_warning_misc_hash_assignment_aggregate_reference_in_odd_list_idx,
     perl_diag_warning_misc_hash_assignment_odd_element_count_idx,
     perl_diag_warning_misc_hash_field_initializer_odd_element_count_idx,
@@ -1703,6 +1700,9 @@ enum perl_diag_index {
     perl_diag_warning_system_platform_vms_crtl_environment_unavailable_idx,
     perl_diag_warning_system_platform_vms_password_entry_uic_invalid_idx,
     perl_diag_warning_system_platform_vms_utc_offset_unavailable_idx,
+    perl_diag_warning_system_process_fork_hook_shared_by_packages_idx,
+    perl_diag_warning_system_process_fork_parent_hook_failed_idx,
+    perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_idx,
     perl_diag_warning_system_signal_windows_process_terminating_idx,
     perl_diag_warning_uninitialized_value_without_operation_idx,
     perl_diag_warning_uninitialized_value_with_operation_idx,
@@ -3193,9 +3193,6 @@ enum perl_diag_number {
     perl_diag_warning_misc_assignment_to_temporary_number                                      = 2201,
     perl_diag_warning_misc_constant_subroutine_undefined_number                                = 2186,
     perl_diag_warning_misc_exception_during_cleanup_number                                     = 2196,
-    perl_diag_warning_misc_fork_hook_shared_by_packages_number                                 = 2915,
-    perl_diag_warning_misc_fork_parent_hook_failed_number                                      = 2911,
-    perl_diag_warning_misc_fork_parent_hook_failed_unwinding_number                            = 2912,
     perl_diag_warning_misc_hash_assignment_aggregate_reference_in_odd_list_number              = 2611,
     perl_diag_warning_misc_hash_assignment_odd_element_count_number                            = 2610,
     perl_diag_warning_misc_hash_field_initializer_odd_element_count_number                     = 2074,
@@ -3419,6 +3416,9 @@ enum perl_diag_number {
     perl_diag_warning_system_platform_vms_crtl_environment_unavailable_number                  = 1384,
     perl_diag_warning_system_platform_vms_password_entry_uic_invalid_number                    = 1385,
     perl_diag_warning_system_platform_vms_utc_offset_unavailable_number                        = 1145,
+    perl_diag_warning_system_process_fork_hook_shared_by_packages_number                       = 2915,
+    perl_diag_warning_system_process_fork_parent_hook_failed_number                            = 2911,
+    perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_number                  = 2912,
     perl_diag_warning_system_signal_windows_process_terminating_number                         = 1572,
     perl_diag_warning_uninitialized_value_without_operation_number                             = 2251,
     perl_diag_warning_uninitialized_value_with_operation_number                                = 2250,
@@ -5324,10 +5324,10 @@ enum perl_diag_selector_domain_id {
 #define PERL_DIAG_SELECTOR_KEY_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE(ma_contained) \
     ( ((U64)PERL_DIAG_SELECTOR_ENCODE_2914_0(ma_contained) << 0) )
 
-#define PERL_DIAG_SELECTOR_FROM_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES_KIND(ma_value) \
+#define PERL_DIAG_SELECTOR_FROM_WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES_KIND(ma_value) \
     Perl_diag_selector_from_cstr(aTHX_ perl_diag_selector_domain_2915_0_id, (ma_value))
 
-#define PERL_DIAG_SELECTOR_KEY_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES(ma_kind) \
+#define PERL_DIAG_SELECTOR_KEY_WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES(ma_kind) \
     ( ((U64)PERL_DIAG_SELECTOR_ENCODE_2915_0(ma_kind) << 0) )
 
 
@@ -21644,9 +21644,9 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_kind) \
     )
 
-#define PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED(ma_hook, ma_pid, ma_error) \
+#define PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED(ma_hook, ma_pid, ma_error) \
     Perl_throw_ck_warner_d_3_2911( \
-        aTHX_ perl_diag_warning_misc_fork_parent_hook_failed_idx, \
+        aTHX_ perl_diag_warning_system_process_fork_parent_hook_failed_idx, \
         __FILE__, \
         __LINE__, \
         (SV *)(ma_hook), \
@@ -21655,9 +21655,9 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_MISC) \
     )
 
-#define PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING(ma_hook, ma_error) \
+#define PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING(ma_hook, ma_error) \
     Perl_throw_ck_warner_d_2_2912( \
-        aTHX_ perl_diag_warning_misc_fork_parent_hook_failed_unwinding_idx, \
+        aTHX_ perl_diag_warning_system_process_fork_parent_hook_failed_unwinding_idx, \
         __FILE__, \
         __LINE__, \
         (SV *)(ma_hook), \
@@ -21693,9 +21693,9 @@ enum perl_diag_selector_domain_id {
         (const char *)(ma_op) \
     )
 
-#define PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES(ma_kind, ma_sub, ma_first, ma_second) \
+#define PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES(ma_kind, ma_sub, ma_first, ma_second) \
     Perl_throw_ck_warner_4_2915( \
-        aTHX_ perl_diag_warning_misc_fork_hook_shared_by_packages_idx, \
+        aTHX_ perl_diag_warning_system_process_fork_hook_shared_by_packages_idx, \
         __FILE__, \
         __LINE__, \
         ma_kind, \
@@ -23836,9 +23836,6 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_MISC_ASSIGNMENT_TO_TEMPORARY => WARNING_MISC_ASSIGNMENT_TO_TEMPORARY */
 /* PERL_WARN_WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED => WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED */
 /* PERL_WARN_WARNING_MISC_EXCEPTION_DURING_CLEANUP => WARNING_MISC_EXCEPTION_DURING_CLEANUP */
-/* PERL_WARN_WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES => WARNING_MISC_FORK_HOOK_SHARED_BY_PACKAGES */
-/* PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED => WARNING_MISC_FORK_PARENT_HOOK_FAILED */
-/* PERL_WARN_WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING => WARNING_MISC_FORK_PARENT_HOOK_FAILED_UNWINDING */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST => WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST_UNCHECKED => WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST */
 /* PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT => WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT */
@@ -24059,6 +24056,9 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE => WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE */
 /* PERL_WARN_WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID => WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID */
 /* PERL_WARN_WARNING_SYSTEM_PLATFORM_VMS_UTC_OFFSET_UNAVAILABLE => WARNING_SYSTEM_PLATFORM_VMS_UTC_OFFSET_UNAVAILABLE */
+/* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES => WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES */
+/* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED => WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED */
+/* PERL_WARN_WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING => WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING */
 /* PERL_WARN_WARNING_SYSTEM_SIGNAL_WINDOWS_PROCESS_TERMINATING => WARNING_SYSTEM_SIGNAL_WINDOWS_PROCESS_TERMINATING */
 /* PERL_WARN_WARNING_UNINITIALIZED_VALUE_WITHOUT_OPERATION => WARNING_UNINITIALIZED_VALUE_WITHOUT_OPERATION */
 /* PERL_WARN_WARNING_UNINITIALIZED_VALUE_WITH_OPERATION => WARNING_UNINITIALIZED_VALUE_WITH_OPERATION */
@@ -24102,7 +24102,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * b2140f53b4ddbb119522d3b302121f21b45534f67a47319feb4ba7cefdcbfe95 diag_conf.pl
+ * 9b6d611d4f8e7d5722bab9a9c047bc97126898fb433170cd472ec39b0e34addd diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 4bd80a48c6df78f369e189eac3b291d2b9bdc67741adbe8f323730d82b3dac04 regen/opcodes
  * ex: set ro ft=c: */

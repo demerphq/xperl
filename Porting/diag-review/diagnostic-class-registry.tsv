@@ -521,6 +521,7 @@ XPerl::Diagnostic::Warning::System	XPerl::Diagnostic::Warning	0	catalog class	-
 XPerl::Diagnostic::Warning::System::Platform	XPerl::Diagnostic::Warning::System	0	catalog class	-
 XPerl::Diagnostic::Warning::System::Platform::OS2	XPerl::Diagnostic::Warning::System::Platform	0	catalog class	-
 XPerl::Diagnostic::Warning::System::Platform::VMS	XPerl::Diagnostic::Warning::System::Platform	0	catalog class	-
+XPerl::Diagnostic::Warning::System::Process	XPerl::Diagnostic::Warning::System	0	catalog class	-
 XPerl::Diagnostic::Warning::System::Signal	XPerl::Diagnostic::Warning::System	0	catalog class	-
 XPerl::Diagnostic::Warning::System::Time	XPerl::Diagnostic::Warning::System	0	catalog class	-
 XPerl::Diagnostic::Warning::Taint	XPerl::Diagnostic::Warning	0	WARNING_TREE category	taint
