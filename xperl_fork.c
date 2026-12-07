@@ -909,6 +909,8 @@ struct perl_fork_child {
     SV *hook_failures;              /* what the parent hooks threw */
     SV *exit_failures;              /* what the exit hooks threw */
     SV *args;                       /* the caller's data, from fork_sub */
+    AV *on_exit;                    /* callbacks still to run once the
+                                     * child has ended */
 #ifdef MULTIPLICITY
     PerlInterpreter *owner;
 #endif
@@ -987,6 +989,7 @@ S_fork_child_mg_free(pTHX_ SV *sv, MAGIC *mg)
     SvREFCNT_dec(rec->hook_failures);
     SvREFCNT_dec(rec->exit_failures);
     SvREFCNT_dec(rec->args);
+    SvREFCNT_dec(rec->on_exit);
     Safefree(rec);
     return 0;
 }
@@ -1015,6 +1018,8 @@ S_fork_child_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
     rec->hook_failures = sv_dup_inc(old->hook_failures, param);
     rec->exit_failures = sv_dup_inc(old->exit_failures, param);
     rec->args = sv_dup_inc(old->args, param);
+    /* The callbacks belong to the interpreter that will run them. */
+    rec->on_exit = NULL;
     mg->mg_ptr = (char *)rec;
     return 0;
 }
@@ -1281,10 +1286,35 @@ S_fork_child_settle(pTHX_ struct perl_fork_child *rec)
     S_fork_table_remove(aTHX_ PL_fork_table, rec);
 }
 
+/* Queue a complete record for its exit hooks and callbacks, unless it is
+ * queued already. The queue holds its own reference until they have run. */
+static void
+S_fork_queue_exit(pTHX_ struct perl_fork_child *rec)
+{
+    struct perl_fork_table * const t = S_fork_table(aTHX);
+
+    if (rec->flags & FORK_CHILD_EXIT_QUEUED)
+        return;
+    rec->flags |= FORK_CHILD_EXIT_QUEUED;
+    SvREFCNT_inc_simple_void_NN(rec->sv);
+    rec->exit_next = NULL;
+    if (t->exit_tail)
+        t->exit_tail->exit_next = rec;
+    else
+        t->exit_head = rec;
+    t->exit_tail = rec;
+}
+
+/* Whether a complete record has exit hooks or callbacks still to run. */
+#define FORK_CHILD_EXIT_DUE(rec)                                        \
+    ((((rec)->flags & (FORK_CHILD_HOOKED | FORK_CHILD_EXIT_DONE))       \
+          == FORK_CHILD_HOOKED)                                         \
+     || ((rec)->on_exit && av_count((rec)->on_exit)))
+
 /* Complete a record with the status a wait returned, or as lost if lost_by
  * says why there is none. If delivered, the status has gone to the waiter
  * that collected it. Exit hooks are queued for a child that ran fork
- * hooks. errno is preserved. */
+ * hooks, and callbacks for one that has them. errno is preserved. */
 static void
 S_fork_child_complete(pTHX_ struct perl_fork_child *rec, int status,
                       U8 lost_by, bool delivered)
@@ -1308,19 +1338,8 @@ S_fork_child_complete(pTHX_ struct perl_fork_child *rec, int status,
 
     S_fork_pidfd_close(aTHX_ rec);
 
-    if ((rec->flags & FORK_CHILD_HOOKED)
-        && !(rec->flags & (FORK_CHILD_EXIT_QUEUED | FORK_CHILD_EXIT_DONE)))
-    {
-        /* The queue holds its own reference until the hooks have run. */
-        rec->flags |= FORK_CHILD_EXIT_QUEUED;
-        SvREFCNT_inc_simple_void_NN(rec->sv);
-        rec->exit_next = NULL;
-        if (t->exit_tail)
-            t->exit_tail->exit_next = rec;
-        else
-            t->exit_head = rec;
-        t->exit_tail = rec;
-    }
+    if (FORK_CHILD_EXIT_DUE(rec))
+        S_fork_queue_exit(aTHX_ rec);
 
     S_fork_child_settle(aTHX_ rec);
     RESTORE_ERRNO;
@@ -1608,6 +1627,29 @@ S_fork_child_try_reap(pTHX_ struct perl_fork_child *rec)
 #endif
 }
 
+/* Report the exit hook or callback failures in failed, pairs of sub and
+ * failure, as warnings, and keep them on the record. */
+static void
+S_fork_report_exit_failures(pTHX_ struct perl_fork_child *rec, AV *failed)
+{
+    SV *exception = NULL;
+    SSize_t i;
+
+    for (i = 0; i < av_top_index(failed); i += 2) {
+        CV * const cv = MUTABLE_CV(AvARRAY(failed)[i]);
+        SV * const failure = AvARRAY(failed)[i + 1];
+        SV * const thrown = S_fork_warn_hook_failure(aTHX_ FORK_WARN_EXIT,
+                                                     cv, rec->pid, failure);
+
+        S_fork_wrap_failure(aTHX_ &exception, failure, FORK_HOOK_EXIT, cv,
+                            (IV)rec->pid);
+        if (thrown)
+            Perl_diag_append_exception(aTHX_ &exception, thrown);
+    }
+    if (exception && !rec->exit_failures)
+        rec->exit_failures = newSVsv(exception);
+}
+
 /* Run the exit hooks of the snapshot for one completed child, which each
  * unique sub receives once. A hook that dies does not stop the others;
  * each failure is reported as a warning once they have all run, and kept
@@ -1618,7 +1660,6 @@ S_fork_run_exit_hooks(pTHX_ AV *snap, struct perl_fork_child *rec, SV *arg)
     HV * const called = S_fork_cv_set(aTHX);
     AV * const failed = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
     const UV generation = PL_fork_generation;
-    SV *exception = NULL;
     SSize_t i;
 
     for (i = 0; i <= av_top_index(snap); i++) {
@@ -1641,19 +1682,31 @@ S_fork_run_exit_hooks(pTHX_ AV *snap, struct perl_fork_child *rec, SV *arg)
         av_push_simple(failed, SvREFCNT_inc_simple_NN(failure));
     }
 
-    for (i = 0; i < av_top_index(failed); i += 2) {
-        CV * const cv = MUTABLE_CV(AvARRAY(failed)[i]);
-        SV * const failure = AvARRAY(failed)[i + 1];
-        SV * const thrown = S_fork_warn_hook_failure(aTHX_ FORK_WARN_EXIT,
-                                                     cv, rec->pid, failure);
+    S_fork_report_exit_failures(aTHX_ rec, failed);
+}
 
-        S_fork_wrap_failure(aTHX_ &exception, failure, FORK_HOOK_EXIT, cv,
-                            (IV)rec->pid);
-        if (thrown)
-            Perl_diag_append_exception(aTHX_ &exception, thrown);
+/* Run a record's own exit callbacks, each once, in the order they were
+ * added; one added by a callback runs in the same pass. Failures are
+ * reported as for the exit hooks. */
+static void
+S_fork_run_exit_callbacks(pTHX_ struct perl_fork_child *rec, SV *arg)
+{
+    AV * const failed = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    const UV generation = PL_fork_generation;
+
+    while (rec->on_exit && av_count(rec->on_exit)) {
+        SV * const code = sv_2mortal(av_shift(rec->on_exit));
+        CV * const cv = MUTABLE_CV(SvRV(code));
+        SV * const failure = S_fork_call_hook(aTHX_ cv, arg, 0);
+
+        if (PL_fork_generation != generation)
+            return;
+        if (!failure)
+            continue;
+        av_push_simple(failed, SvREFCNT_inc_simple_NN(MUTABLE_SV(cv)));
+        av_push_simple(failed, SvREFCNT_inc_simple_NN(failure));
     }
-    if (exception && !rec->exit_failures)
-        rec->exit_failures = newSVsv(exception);
+    S_fork_report_exit_failures(aTHX_ rec, failed);
 }
 
 /* Run the queued exit hooks, unless fork hooks are running, where a hook
@@ -1689,14 +1742,22 @@ S_fork_exit_dispatch(pTHX)
         if (!t->exit_head)
             t->exit_tail = NULL;
         rec->exit_next = NULL;
-        rec->flags = (rec->flags & ~FORK_CHILD_EXIT_QUEUED)
-                   | FORK_CHILD_EXIT_DONE;
+        rec->flags &= ~FORK_CHILD_EXIT_QUEUED;
 
         ENTER;
         SAVETMPS;
-        /* The argument takes over the queue's reference. */
+        /* The argument takes over the queue's reference. The hooks run
+         * once for a child that ran fork hooks; its own callbacks run
+         * after them. */
         arg = sv_2mortal(newRV_noinc(rec->sv));
-        S_fork_run_exit_hooks(aTHX_ snap, rec, arg);
+        if ((rec->flags & (FORK_CHILD_HOOKED | FORK_CHILD_EXIT_DONE))
+            == FORK_CHILD_HOOKED)
+        {
+            rec->flags |= FORK_CHILD_EXIT_DONE;
+            S_fork_run_exit_hooks(aTHX_ snap, rec, arg);
+        }
+        if (PL_fork_generation == generation)
+            S_fork_run_exit_callbacks(aTHX_ rec, arg);
         S_fork_child_settle(aTHX_ rec);
         FREETMPS;
         LEAVE;
@@ -2376,6 +2437,165 @@ XS(XS_XPerl_Fork_Process_accessor)
     XSRETURN(1);
 }
 
+/* $child->kill([$signal]): signal a running child, TERM by default. Once
+ * the record is complete the PID may belong to another process, so the
+ * signal is refused, as it is for an inert object: returns false with $!
+ * set to ESRCH. Where the record holds a pidfd the signal goes through
+ * it, which reaches this child and no other. */
+XS(XS_XPerl_Fork_Process_kill);
+XS(XS_XPerl_Fork_Process_kill)
+{
+    dXSARGS;
+    struct perl_fork_child *rec;
+    int sig = SIGTERM;
+    int r;
+
+    if (items < 1 || items > 2)
+        croak_xs_usage(cv, "process, signal = 'TERM'");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+
+    if (items > 1) {
+        SV * const arg = ST(1);
+        STRLEN len;
+        const char *s;
+
+        SvGETMAGIC(arg);
+        s = SvPV_nomg_const(arg, len);
+        if (SvIOK(arg) || SvNOK(arg) || !isALPHA(*s)) {
+            sig = (int)SvIV_nomg(arg);
+            if (sig < 0 || sig >= SIG_SIZE)
+                PERL_THROW_ERROR_SYSTEM_SIGNAL_KILL_SIGNAL_NAME_UNKNOWN(arg);
+        }
+        else {
+            if (len > 3 && memBEGINs(s, len, "SIG")) {
+                s += 3;
+                len -= 3;
+            }
+            if ((sig = whichsig_pvn(s, len)) < 0)
+                PERL_THROW_ERROR_SYSTEM_SIGNAL_KILL_SIGNAL_NAME_UNKNOWN(arg);
+        }
+    }
+
+    if (!S_fork_child_ours(aTHX_ rec)
+        || (rec->flags & FORK_CHILD_COMPLETE))
+    {
+        SETERRNO(ESRCH, SS_NOSUCHPROCESS);
+        XSRETURN_NO;
+    }
+
+#if defined(PERL_FORK_PIDFD) && defined(SYS_pidfd_send_signal)
+    if (S_fork_pidfd_held(aTHX_ rec)) {
+        r = (int)syscall(SYS_pidfd_send_signal, rec->pidfd, sig, NULL, 0);
+        if (r == 0 || errno != ENOSYS) {
+            /* ESRCH from a pidfd means the child has exited and is not
+             * yet reaped: report it as kill would. */
+            ST(0) = boolSV(r == 0);
+            XSRETURN(1);
+        }
+    }
+#endif
+    r = PerlProc_kill(rec->pid, sig);
+    ST(0) = boolSV(r == 0);
+    XSRETURN(1);
+}
+
+/* Hand the status of a complete record to the caller: set $? as waitpid
+ * would, mark the status delivered, and return the object. */
+static void
+S_fork_child_collect(pTHX_ struct perl_fork_child *rec)
+{
+    if (rec->flags & FORK_CHILD_HAS_STATUS) {
+        STATUS_NATIVE_CHILD_SET(rec->status);
+        S_fork_child_deliver(aTHX_ rec);
+    }
+    else
+        STATUS_NATIVE_CHILD_SET(-1);
+}
+
+/* $child->wait and $child->try_wait: wait for this child only, blocking
+ * or not. Each returns the object once the child has ended, with $? set
+ * as waitpid sets it, and try_wait returns undef while the child runs.
+ * An inert object returns undef with $! set to ECHILD. */
+XS(XS_XPerl_Fork_Process_wait);
+XS(XS_XPerl_Fork_Process_wait)
+{
+    dXSARGS;
+    dXSI32;
+    struct perl_fork_child *rec;
+    SV *self;
+
+    if (items != 1)
+        croak_xs_usage(cv, "process");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+    self = sv_2mortal(newRV_inc(rec->sv));
+
+    if (!S_fork_child_ours(aTHX_ rec)) {
+        SETERRNO(ECHILD, SS_NOSUCHPROCESS);
+        XSRETURN_UNDEF;
+    }
+
+    while (!(rec->flags & FORK_CHILD_COMPLETE)) {
+        int status = 0;
+        Pid_t result;
+
+        if (!(rec->flags & FORK_CHILD_IN_TABLE)) {
+            /* Nothing will complete a record outside the table. */
+            SETERRNO(ECHILD, SS_NOSUCHPROCESS);
+            XSRETURN_UNDEF;
+        }
+
+        /* wait4pid() completes the record, or completes it as lost. */
+        result = wait4pid(rec->pid, &status, ix ? WNOHANG : 0);
+        if (result == 0)
+            break;
+        if (result == -1 && errno == EINTR) {
+            PERL_ASYNC_CHECK();
+            continue;
+        }
+        if (result == -1 && !(rec->flags & FORK_CHILD_COMPLETE))
+            S_fork_child_lost(aTHX_ rec);
+    }
+
+    if (!(rec->flags & FORK_CHILD_COMPLETE)) {
+        S_fork_exit_dispatch(aTHX);
+        XSRETURN_UNDEF;
+    }
+    S_fork_child_collect(aTHX_ rec);
+    S_fork_exit_dispatch(aTHX);
+    ST(0) = self;
+    XSRETURN(1);
+}
+
+/* $child->on_exit($code): run $code with the object once the interpreter
+ * learns how the child ended, at the point the exit hooks run, after
+ * them. If it already knows, the callback runs before on_exit returns.
+ * Returns false, registering nothing, for an inert object. */
+XS(XS_XPerl_Fork_Process_on_exit);
+XS(XS_XPerl_Fork_Process_on_exit)
+{
+    dXSARGS;
+    struct perl_fork_child *rec;
+    SV *code;
+
+    if (items != 2)
+        croak_xs_usage(cv, "process, code");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+    code = ST(1);
+    SvGETMAGIC(code);
+    if (!SvROK(code) || SvTYPE(SvRV(code)) != SVt_PVCV)
+        PERL_THROW_ERROR_FORK_CALLBACK_NOT_CODE(cv_name(cv, NULL, 0));
+
+    if (!S_fork_child_ours(aTHX_ rec))
+        XSRETURN_NO;
+    if (!rec->on_exit)
+        rec->on_exit = newAV();
+    av_push(rec->on_exit, newRV_inc(SvRV(code)));
+    if (rec->flags & FORK_CHILD_COMPLETE)
+        S_fork_queue_exit(aTHX_ rec);
+    S_fork_exit_dispatch(aTHX);
+    XSRETURN_YES;
+}
+
 /* The overloads of XPerl::Fork::Process: an object reads as its PID, as a
  * number and as a string, so code written for wait and waitpid returning
  * PIDs keeps working. The PID is read from the referent's integer value,
@@ -2609,6 +2829,20 @@ Perl_boot_core_fork(pTHX)
             CvXSUBANY(accessor).any_i32 = ix;
             SvREFCNT_dec_NN(name);
         }
+    }
+
+    newXS_flags("XPerl::Fork::Process::kill", XS_XPerl_Fork_Process_kill,
+                file, NULL, 0);
+    newXS_flags("XPerl::Fork::Process::on_exit",
+                XS_XPerl_Fork_Process_on_exit, file, NULL, 0);
+    {
+        CV *waiter = newXS_flags("XPerl::Fork::Process::wait",
+                                 XS_XPerl_Fork_Process_wait, file, NULL, 0);
+
+        CvXSUBANY(waiter).any_i32 = 0;
+        waiter = newXS_flags("XPerl::Fork::Process::try_wait",
+                             XS_XPerl_Fork_Process_wait, file, NULL, 0);
+        CvXSUBANY(waiter).any_i32 = 1;
     }
 
     /* Overloading, as "use overload '0+' => ..., '""' => ...,

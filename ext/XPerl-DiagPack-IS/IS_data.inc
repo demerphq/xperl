@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 1e2cdb8046fad504f503725ef8dbfd7be4660d213cecbceb10bb2d97f5e8180a */
+/* Language-scoped rendered data SHA-256: 32959e00d5689c2a1045a3b4e4ee53b0e649156374c584857c055939afde4080 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -969,6 +969,7 @@ static const char perl_diag_template_text_e495c45d[] = "%1$s mist\303\263kst--bi
 static const char perl_diag_template_text_3fcbd54d[] = "%1$s m\303\241 ekki vera nefnd runa \303\255 umritunara\303\260ger\303\260";
 static const char perl_diag_template_text_26350ef8[] = "%1$s passar vi\303\260 n\303\272llstrenginn margsinnis";
 static const char perl_diag_template_text_8952934b[] = "%1$s skila\303\260i ekki s\303\266nnu gildi";
+static const char perl_diag_template_text_ec3f3747[] = "%1$s v\303\246ntir k\303\263\303\260atilv\303\255sunar";
 static const char perl_diag_template_text_21f9b0d9[] = "%1$s v\303\246ntir XPerl::Fork::Process-hlutar";
 static const char perl_diag_template_text_b90ee9ed[] = "%1$s \303\241 loka\303\260ri tengis\303\266kkli";
 static const char perl_diag_template_text_ddf037eb[] = "%1$s \303\241 loka\303\260ri tengis\303\266kkli %2$s";
@@ -5634,6 +5635,7 @@ enum {
     perl_diag_template_start_is_2920,
     perl_diag_template_start_is_2921,
     perl_diag_template_start_is_2922,
+    perl_diag_template_start_is_2923,
     perl_diag_template_end_is,
 };
 
@@ -7530,6 +7532,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_is[] = {
     { perl_diag_error_fork_reap_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_a4ef55e6,  0,   0 },
     { perl_diag_error_fork_reap_option_unknown_number,                                            UINT64_C(         0), perl_diag_template_text_da14fa77,  1,   1 },
     { perl_diag_error_fork_at_fork_void_context_number,                                           UINT64_C(         0), perl_diag_template_text_f53fd92a,  0,   0 },
+    { perl_diag_error_fork_callback_not_code_number,                                              UINT64_C(         0), perl_diag_template_text_ec3f3747,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9141,6 +9144,7 @@ static const perl_diag_template_t perl_diag_templates_is[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_is_2920, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_is_2921, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_is_2922, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_is_2923, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -17598,6 +17602,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2923 = {
+    2923, "ERROR_FORK_CALLBACK_NOT_CODE",
+    perl_diagpack_param_schema_ids + 63, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_is[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18135,6 +18144,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_is[] = {
     &perl_diagpack_schema_2914, &perl_diagpack_schema_2915, &perl_diagpack_schema_2916,
     &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
     &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
+    &perl_diagpack_schema_2923,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
