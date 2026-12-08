@@ -64,7 +64,8 @@ task whose input is ready.
 C<use xperl;> enables C<async>, C<await>, C<cede>, C<defer>,
 C<try>/C<catch> and the built-in C<run> in its lexical scope.
 C<use async;> enables the async syntax, C<defer> and signatures.
-It imports C<run>, C<cede> and C<collect>.
+It imports C<run>, C<cede> and C<collect> and silences
+C<experimental::builtin> warnings in its lexical scope.
 See L<xperl> and L<async> for the full pragma settings.
 
 An async invocation loads L<XPerl::Task> as needed. Code that uses a

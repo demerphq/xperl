@@ -12,7 +12,18 @@ use strict;
 use warnings;
 use async;
 use generator;
-no warnings 'experimental::builtin';
+
+fresh_perl_is(<<'PERL', '42', {}, 'use async opts into its experimental builtins');
+use warnings FATAL => 'experimental::builtin';
+use async;
+
+async sub answer () { cede; 42 }
+async sub first () {
+    my $values = await collect(answer());
+    return $values->[0];
+}
+print run(first());
+PERL
 
 async sub answer ($value) { return $value + 1 }
 my $task = answer(41);
