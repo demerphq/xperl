@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 95);
+plan(tests => 99);
 
 use generator;
 use experimental 'class';
@@ -72,6 +72,27 @@ my $inner_eval = gen {
 };
 like($inner_eval->(), qr/inner failure/, 'inner eval catches its failure');
 is_deeply(next_values($inner_eval), [], 'inner-eval generator exhausts');
+
+# The body runs in the context of each call, not only the first one.
+my $scalar_first = gen {
+    yield 1;
+    return wantarray ? "list" : defined wantarray ? "scalar" : "void";
+};
+my $ignored = $scalar_first->();
+is_deeply(next_values($scalar_first), [ "list" ],
+    "wantarray follows the context of a later call");
+my $late_list = gen { yield 1; return (5, 6) };
+$ignored = $late_list->();
+is_deeply(next_values($late_list), [ 5, 6 ],
+    "a list call after a scalar call gets the whole return list");
+my $late_empty = gen { yield 1; return };
+$ignored = $late_empty->();
+is_deeply(next_values($late_empty), [],
+    "a bare return after a scalar call returns an empty list");
+my $late_scalar = gen { yield 1; return (5, 6) };
+my @first = $late_scalar->();
+is(scalar $late_scalar->(), 6,
+    "a scalar call after a list call gets the return in scalar context");
 
 my $failed = gen {
     yield 'before failure';
