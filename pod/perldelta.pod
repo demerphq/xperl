@@ -719,7 +719,8 @@ the JSON::PP fallback rejects options only Cpanel::JSON::XS provides.
 =item *
 
 L<async> enables experimental C<async sub> and C<await> syntax and imports
-the built-in C<run> driver. Async calls return L<XPerl::Task> objects.
+the built-in C<run> driver. It silences C<experimental::builtin> warnings
+in its lexical scope. Async calls return L<XPerl::Task> objects.
 Their executions can wait inside ordinary nested Perl helpers while
 preserving the Perl call stack and supported localizations. The initial
 driver supports task dependencies and timers. Native C callbacks cannot
