@@ -957,7 +957,7 @@ warn when you use the feature, unless you have explicitly disabled the warning:
 
 This feature enables the C<defer> block syntax, which allows a block of code
 to be deferred until when the flow of control leaves the block which contained
-it. For more details, see L<perlsyn/defer>.
+it. For more details, see L<perlsyn/"defer blocks">.
 
 This feature is available starting in Perl 5.36.
 
