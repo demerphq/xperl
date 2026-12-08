@@ -803,8 +803,9 @@ class Container :does(EmptyRole) {
     field %entries = (total => $items[0] + $items[1]);
     field $amount :param ||= 9;
     field $type = __CLASS__;
+    field $bonus = do { my $offset = 2; $lower + $offset };
 
-    method report { join(',', @items, $entries{total}, $amount, $type) }
+    method report { join(',', @items, $entries{total}, $amount, $type, $bonus) }
 }
 
 class ContainerChild :isa(Container) {
@@ -818,8 +819,8 @@ print join('|', $number, before_declarations(),
 PERL
 
     my $source = deparse_program($program);
-    fresh_perl_is($source, '6|4|5|7,8,15,9,Container|9', {},
-        'aggregate fields, inherited fields and trailing declarations round trip');
+    fresh_perl_is($source, '6|4|5|7,8,15,9,Container,9|9', {},
+        'aggregate fields, block initializers and trailing declarations round trip');
     $tests += 1;
 }
 
