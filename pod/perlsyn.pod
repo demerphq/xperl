@@ -217,7 +217,7 @@ This is so that you can write loops like:
         ...
     } until !defined($line) || $line eq ".\n"
 
-See L<perlfunc/do>.  Note also that the loop control statements described
+See L<perlfunc/do BLOCK>.  Note also that the loop control statements described
 later will I<NOT> work in this construct, because modifiers don't take
 loop labels.  Sorry.  You can always put another block inside of it
 (for C<next>/C<redo>) or around it (for C<last>) to do that sort of thing.
@@ -340,6 +340,10 @@ If enabled by the C<try> feature, the following may also be used
     try BLOCK catch (VAR) BLOCK finally BLOCK
     try BLOCK catch (VAR, VAR) BLOCK
     try BLOCK catch (VAR, VAR) BLOCK finally BLOCK
+
+If enabled by the C<defer> feature, the following may also be used
+
+    defer BLOCK
 
 If enabled by the C<dispatch_on> feature, the following may also be used
 
@@ -881,8 +885,9 @@ and a switch:
     }
 
 Such constructs are quite frequently used, both because older versions of
-Perl had no official C<switch> statement, and also because the new version
-described immediately below remains experimental and can sometimes be confusing.
+Perl had no official C<switch> statement, and also because the C<switch>
+feature described in L</"Switch Statements"> is discouraged and can
+sometimes be confusing.
 
 =head2 defer blocks
 X<defer>
@@ -1151,7 +1156,7 @@ keywords with C<CORE::> to access the feature without a C<use feature>
 statement.  The keywords C<given> and
 C<when> are analogous to C<switch> and
 C<case> in other languages -- though C<continue> is not -- so the code
-in the previous section could be rewritten as
+in L</"Basic BLOCKs"> could be rewritten as
 
     use v5.10.1;
     for ($var) {
@@ -1602,7 +1607,7 @@ though the rules say to use a smartmatch
 on C<"foo">).  For an alternation like
 this, an array ref will work, because this will instigate smartmatching:
 
-    when ([qw(foo bar)] { ... }
+    when ([qw(foo bar)]) { ... }
 
 This is somewhat equivalent to the C-style switch statement's fallthrough
 functionality (not to be confused with I<Perl's> fallthrough
