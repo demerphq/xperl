@@ -10,7 +10,7 @@ use Socket qw(SOCK_STREAM AI_NUMERICHOST AI_NUMERICSERV);
 use File::Temp ();
 use File::Spec ();
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
-use JSON::PP;
+use XPerl::JSON ();
 use Config;
 use Digest::SHA;
 use DynaLoader ();
@@ -219,7 +219,7 @@ sub round ($path) {
 }
 
 alarm int(($rounds + 1) * $seconds * ($worker ? 1 : $series) + 60);
-my $json = JSON::PP->new->canonical;
+my $json = XPerl::JSON->new->canonical;
 if ($worker) {
     my $directory = File::Spec->rel2abs(File::Temp::tempdir(DIR => '.', CLEANUP => 1));
     my $baseline = round("$directory/warmup")->{retired};

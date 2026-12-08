@@ -20,7 +20,7 @@ die "Use --counts 0,512 --turns 100 with positive sample and time limits\n"
 require XBench;
 require Time::HiRes;
 require Digest::SHA;
-require JSON::PP;
+require XPerl::JSON;
 require POSIX;
 require XPerl::Async::IO;
 die "This benchmark requires the native libuv backend\n"
@@ -77,7 +77,7 @@ for my $count (split ',', $counts) {
     }
 }
 my $results = $bench->run;
-say JSON::PP->new->canonical->pretty->encode({
+say XPerl::JSON->new->canonical->pretty->encode({
     interpreter => $^X, interpreter_sha256 => digest($^X),
     task_module => $INC{'XPerl/Task.pm'},
     task_sha256 => digest($INC{'XPerl/Task.pm'}),

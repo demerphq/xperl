@@ -6,7 +6,7 @@ use Socket qw(AF_UNIX SOCK_STREAM PF_UNSPEC);
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 use Config;
 use POSIX ();
-use JSON::PP;
+use XPerl::JSON ();
 no warnings qw(experimental::builtin redefine);
 
 my $sizes = shift // '100,250';
@@ -143,7 +143,7 @@ for my $count (split ',', $sizes) {
         }
     }
 }
-say JSON::PP->new->canonical->pretty->encode({
+say XPerl::JSON->new->canonical->pretty->encode({
     perl => "$^V", threads => $Config{useithreads}, cc => $Config{cc},
     ccflags => $Config{ccflags}, optimize => $Config{optimize}, os => $^O,
     descriptor_limit => POSIX::sysconf(POSIX::_SC_OPEN_MAX()),

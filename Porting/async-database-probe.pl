@@ -3,7 +3,7 @@ use async;
 no warnings 'experimental::builtin';
 use Time::HiRes qw(time);
 use Test::More;
-use JSON::PP;
+use XPerl::JSON qw(encode_json);
 
 my @missing;
 for my $module (qw(DBI DBD::Pg DBD::mysql)) {

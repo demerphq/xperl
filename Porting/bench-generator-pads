@@ -4,7 +4,7 @@ use generator;
 use B ();
 use Getopt::Long qw(GetOptions);
 use Time::HiRes qw(time);
-use JSON::PP;
+use XPerl::JSON ();
 no warnings 'recursion';
 
 my ($iterations, $samples, $label) = (10_000, 5, 'current');
@@ -87,7 +87,7 @@ for my $case (@cases) {
     @times = sort { $a <=> $b } @times;
     $result{$name} = {median_ns => $times[int(@times / 2)], samples_ns => \@times};
 }
-say JSON::PP->new->canonical->pretty->encode({
+say XPerl::JSON->new->canonical->pretty->encode({
     label => $label, iterations => $iterations, samples => $samples,
     perl => "$^V", results => \%result,
 });

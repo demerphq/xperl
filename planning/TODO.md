@@ -103,7 +103,6 @@ framework. Fix traps in the runtime rather than documenting them.
   has modified: `$XPERL_VERSION`, a MODIFIED FOR XPERL POD section, a
   Maintainers link to the ports patch set, and a porting test that enforces
   them. JSON::PP and Cpanel::JSON::XS already follow it.
-- Move JSON::PP users in core tooling to Cpanel::JSON::XS or XPerl::JSON.
 - Protobuf ([checklist](serialization-integration.md)). Sereal,
   Sereal::Encoder and Sereal::Decoder 7.009 are bundled since 2026-12-08,
   with the Snappy truncated-copy fix taken early. Left for Sereal: move to

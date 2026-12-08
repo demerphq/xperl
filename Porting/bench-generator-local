@@ -3,7 +3,7 @@ use v5.40;
 use generator;
 use Config;
 use Getopt::Long qw(GetOptions);
-use JSON::PP ();
+use XPerl::JSON ();
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 use XS::APItest ();
 
@@ -111,7 +111,7 @@ for my $case (@cases) {
         median_ns_per_operation => 1e9 * $median / $count,
     };
 }
-say JSON::PP->new->canonical->pretty->encode({
+say XPerl::JSON->new->canonical->pretty->encode({
     label => $label, samples => $samples, iterations => $iterations,
     perl => "$^V", ccflags => $Config{ccflags}, optimize => $Config{optimize},
     useithreads => $Config{useithreads}, timer => 'CLOCK_MONOTONIC', results => \@results,

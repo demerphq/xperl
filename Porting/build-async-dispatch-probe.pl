@@ -9,7 +9,7 @@ require Text::ParseWords;
 require File::Spec;
 require File::Path;
 require File::Copy;
-require JSON::PP;
+require XPerl::JSON;
 require Digest::SHA;
 
 my $directory = File::Spec->rel2abs($output);
@@ -44,7 +44,7 @@ sub digest ($path) {
     return Digest::SHA->new(256)->addfile($file)->hexdigest;
 }
 open my $metadata, '>', "$directory/build.json" or die "build.json: $!";
-print {$metadata} JSON::PP->new->canonical->pretty->encode({
+print {$metadata} XPerl::JSON->new->canonical->pretty->encode({
     compile => \@compile, link => \@link,
     probe_sha256 => digest('Porting/async-dispatch-probe.c'),
     library_sha256 => digest($library),
