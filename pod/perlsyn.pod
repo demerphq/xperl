@@ -105,6 +105,33 @@ C<sub> declarations for the same name. C<multi method> provides the same
 matching for the explicit arguments of a true method. See L<perlmultitut>,
 L<perlsub/Multisubs>, and L<perlclass/multi method>.
 
+The experimental C<async> feature adds C<async sub> and C<async method>,
+in named, anonymous and lexical (C<my async sub>) forms, and combined
+with C<multi> as C<async multi sub> and C<async multi method>. Calling
+one returns an L<XPerl::Task> before its body runs; C<await TASK>
+suspends the calling task until that task finishes, and C<cede> lets
+other ready tasks run. An C<async sub> must be declared with its body,
+so a forward declaration such as C<async sub name ($x);> is a syntax
+error. C<use async> enables the syntax and imports the C<run>, C<cede>
+and C<collect> functions; C<use feature 'async'> enables the syntax
+alone. See L<perlasync>, L<perlasynctut> and
+L<perlclass/async method>.
+
+With the C<class> feature, C<role NAME BLOCK> declares a role, a set of
+fields and methods that a class or another role takes in with the
+C<:does> attribute. See L<perlclass/role>.
+
+C<use xperl> enables all of these features, along with generators,
+C<try>, C<defer>, data-shape matching and signatures, and imports the
+L<builtin> functions and the L<dispatch::Predicates> functions. It also
+turns off the C<switch> and C<smartmatch> features. See L<xperl>.
+
+Each feature reserves its keywords while it is enabled: C<multisub>
+reserves C<multi>, C<async> reserves C<async>, C<await> and C<yield>,
+C<generator> reserves C<gen> and C<yield>, and C<dispatch_on> reserves
+C<dispatch> and C<on>. None of them is a keyword where its feature is
+off.
+
 A statement sequence may contain declarations of lexically-scoped
 variables, but apart from declaring a variable name, the declaration acts
 like an ordinary statement, and is elaborated within the sequence of
@@ -126,10 +153,13 @@ side-effects.  Every simple statement must be terminated with a
 semicolon, unless it is the final statement in a block, in which case
 the semicolon is optional.  But put the semicolon in anyway if the
 block takes up more than one line, because you may eventually add
-another line.  Note that there are operators like C<eval {}>, C<sub {}>, and
-C<do {}> that I<look> like compound statements, but aren't--they're just
-TERMs in an expression--and thus need an explicit termination when used
-as the last item in a statement.
+another line.  Note that there are operators like C<eval {}>, C<sub {}>, C<do {}>,
+C<async sub {}> and C<gen {}> that I<look> like compound statements, but
+aren't--they're just TERMs in an expression--and thus need an explicit
+termination when used as the last item in a statement. C<dispatch> is
+the opposite case: it is a compound statement, not a term, so it cannot
+be assigned from or take a statement modifier; see
+L</"Experimental Data-Shape Matching">.
 
 =head2 Statement Modifiers
 X<statement modifier> X<modifier> X<if> X<unless> X<while>
@@ -308,6 +338,16 @@ If enabled by the C<try> feature, the following may also be used
 
     try BLOCK catch (VAR) BLOCK
     try BLOCK catch (VAR) BLOCK finally BLOCK
+    try BLOCK catch (VAR, VAR) BLOCK
+    try BLOCK catch (VAR, VAR) BLOCK finally BLOCK
+
+If enabled by the C<dispatch_on> feature, the following may also be used
+
+    LABEL dispatch (EXPR) { on (PATTERN) BLOCK ... }
+    LABEL dispatch my VAR (EXPR) { on (PATTERN) BLOCK ... }
+
+See L</"Try Catch Exception Handling"> and
+L</"Experimental Data-Shape Matching">.
 
 The C<given> statement is I<not automatically enabled>; see
 L</"Switch Statements"> below for how to do so, and the attendant caveats.
@@ -459,6 +499,14 @@ they aren't loops.  You can double the braces to make them such, though.
 This is caused by the fact that a block by itself acts as a loop that
 executes once, see L</"Basic BLOCKs">.
 
+A C<dispatch> statement is the reverse case. Like a bare block, it acts
+as a loop that executes once, so an unlabelled C<next> or C<last> inside
+an C<on> block leaves only the C<dispatch>, and the statements after it
+in the enclosing loop still run. Use a label, as in C<next LINE>, to
+reach the enclosing loop. Converting an C<if>/C<elsif> chain to a
+C<dispatch> therefore changes what such statements do. See
+L</"Experimental Data-Shape Matching">.
+
 The form C<while/if BLOCK BLOCK>, available in Perl 4, is no longer
 available.  Replace any occurrence of C<if BLOCK> by C<if (do BLOCK)>.
 
@@ -604,6 +652,22 @@ list with literal C<undef>s.  If this is not the behaviour you desire, then
 before the loop starts either explicitly extend your array to be an exact
 multiple, or explicitly throw an exception.
 
+When the whole LIST is a single call to C<iter> from L<builtin>, the
+loop does not build a list first. It pulls one item at a time from a
+generator or iterator, so the source may be endless, and C<last> stops
+pulling at once:
+
+    use xperl;
+    my $naturals = gen { my $n = 0; yield $n++ while 1 };
+    for my $n (iter($naturals)) {
+        last if $n > 9;
+        say $n;
+    }
+
+This also works with several loop variables. Inside a task, the source
+may suspend between items. See L<builtin/iter>, L<perliterator> and
+L<perlgenerator>.
+
 Examples:
 
     for (@ary) { s/foo/bar/ }
@@ -721,7 +785,8 @@ The declaration may contain a second variable:
 
 The first variable receives the same compatibility value as C<$@>. The
 second always receives the canonical C<XPerl::Exception>, including when the
-code in the C<try> block threw a reference.
+code in the C<try> block threw a reference. See L<perlexcept> for what the
+exception object holds.
 
 Both the C<try> and the C<catch> blocks are permitted to contain control-flow
 expressions, such as C<return>, C<goto>, or C<next>/C<last>/C<redo>. In all
@@ -777,7 +842,9 @@ C<goto>.
 Unlike the C<try> and C<catch> blocks, a C<finally> block is not permitted to
 C<return>, C<goto> or use any loop controls. The final expression value is
 ignored, and does not affect the return value of the containing function even
-if it is placed last in the function.
+if it is placed last in the function. Nor can it suspend a task: an
+C<await> on an unfinished task or a C<cede> inside it dies. See
+L<perlasync/Awaited cleanup scopes> for cleanup that needs to wait.
 
 Use of this C<finally> block syntax is currently experimental and will emit a
 warning in the C<experimental::try> category.
@@ -788,9 +855,10 @@ X<block>
 A BLOCK by itself (labeled or not) is semantically equivalent to a
 loop that executes once.  Thus you can use any of the loop control
 statements in it to leave or restart the block.  (Note that this is
-I<NOT> true in C<eval{}>, C<sub{}>, or, contrary to popular belief,
-C<do{}> blocks, which do I<NOT> count as loops.)  The C<continue>
-block is optional.
+I<NOT> true in C<eval{}>, C<sub{}>, C<gen{}>, or, contrary to popular
+belief, C<do{}> blocks, which do I<NOT> count as loops.)  The C<continue>
+block is optional.  A C<gen{}> block is a generator body, like a
+C<sub{}>; see L<perlgenerator> and L<perlfunc/gen BLOCK>.
 
 The BLOCK construct can be used to emulate case structures.
 
@@ -879,6 +947,10 @@ label, or control a containing loop using C<next>, C<last> or C<redo>. These
 constructions are however, permitted entirely within the body of the
 C<defer>.
 
+A C<defer> block cannot suspend a task either. An C<await> on an
+unfinished task, or a C<cede>, inside it dies. For cleanup that has to
+wait, see L<perlasync/Awaited cleanup scopes>.
+
     use feature 'defer';
 
     {
@@ -908,6 +980,10 @@ alternative to the older C<given>/C<when> construct.  It is enabled with
 
     use feature 'dispatch_on';
 
+C<use xperl> also enables it and imports the standard predicate
+functions described below. Unlike C<multisub>, the feature emits no
+experimental warning, so there is no warning category to disable.
+
 A C<dispatch> evaluates its subject once and tries its dispatch-on clauses in
 source order. The first matching clause runs; there is no fall-through. The
 wildcard data shape C<_> matches any value and is useful as a final clause:
@@ -916,6 +992,22 @@ wildcard data shape C<_> matches any value and is useful as a final clause:
         on ([$first, $second]) { use_pair($first, $second) }
         on (_)                 { use_other($value) }
     }
+
+If no clause matches, C<dispatch> throws an exception, "No matching
+clause for dispatch". End with C<on (_)> when falling through is
+wanted.
+
+C<dispatch> is a statement, not an expression: it cannot be assigned
+from or followed by a statement modifier. As with C<try>, when it is the
+last statement of a subroutine or a C<do> block, the value of the clause
+that ran becomes the value of that block:
+
+    my $kind = do {
+        dispatch ($value) {
+            on (1) { "one" }
+            on (_) { "other" }
+        }
+    };
 
 The subject is an ordinary Perl expression. Apply any conversion you need in
 that expression, using Perl's usual functions and operators. Numeric and
@@ -988,17 +1080,20 @@ shape is exact.  Data-shape bindings are tentative and are visible only after
 the complete data shape and its optional guard succeed.  A guard is written inside the
 C<on> parentheses:
 
-Blessed references can use a class-qualified shape.  For example,
-C<on(Point { '$x' => $x, '$y' => $y })> checks a blessed hash object and
-binds its named fields, while C<on(Pair [ $first, $second ])> checks a
-blessed array object.  C<on(Box \$value)> checks a blessed scalar reference
-and binds its referent.  These checks inspect the reference structure directly;
-they do not call constructors, accessors, overload methods, or arbitrary user
-methods.  A hash object shape is exact unless it ends with C<...>.
-
     dispatch ($value) {
         on ([$number] if $number > 0) { use_positive($number) }
     }
+
+Blessed references can use a class-qualified shape.  For example,
+C<on(Point { x => $x, y => $y })> checks a blessed hash object and binds
+its C<x> and C<y> entries, while C<on(Pair [ $first, $second ])> checks a
+blessed array object.  C<on(Box \$value)> checks a blessed scalar
+reference and binds its referent.  For an object made with C<class>, the
+keys name its fields with their sigils, as in
+C<on(Point { '$x' => $x, '$y' => $y })>.  These checks inspect the
+reference structure directly; they do not call constructors, accessors,
+overload methods, or arbitrary user methods.  A hash object shape is
+exact unless it ends with C<...>.
 
 An existing scalar is pinned directly at the point where it appears in a data
 shape by prefixing it with C<^>:
@@ -1023,14 +1118,18 @@ Without a name, C<dispatch (EXPR)> localizes C<$_> to the subject for the durati
 of the dispatch and restores its previous value on exit. A named subject does not
 change C<$_>. In either form the expression is evaluated once. C<redo> retries
 the clauses from the beginning using the current subject value; it does not
-reevaluate the expression. C<next> and C<last> leave the dispatch.
+reevaluate the expression. C<next> and C<last> leave the dispatch, not an
+enclosing loop; use a label to reach the loop, as described in
+L</"Loop Control">.
 
 =head2 Switch Statements
 
 X<switch> X<case> X<given> X<when> X<default>
 
 The C<switch> feature is discouraged for new code and is retained for
-backward compatibility.
+backward compatibility. C<use xperl> turns off the C<switch> and
+C<smartmatch> features; see L</"Experimental Data-Shape Matching"> for
+the replacement.
 
 Starting from Perl 5.10.1 (well, 5.10.0, but it didn't work
 right), you can say
@@ -1051,7 +1150,7 @@ Starting from Perl 5.16, one can prefix the switch
 keywords with C<CORE::> to access the feature without a C<use feature>
 statement.  The keywords C<given> and
 C<when> are analogous to C<switch> and
-C<dispatch> in other languages -- though C<continue> is not -- so the code
+C<case> in other languages -- though C<continue> is not -- so the code
 in the previous section could be rewritten as
 
     use v5.10.1;
@@ -1170,7 +1269,10 @@ Beginning in Perl 5.12, Perl accepts an ellipsis, "C<...>", as a
 placeholder for code that you haven't implemented yet.
 When Perl 5.12 or later encounters an ellipsis statement, it parses this
 without error, but if and when you should actually try to execute it, Perl
-throws an exception with the text C<Unimplemented>:
+throws an exception with the text C<Unimplemented>.  (Inside the
+parentheses of an C<on> clause or a multi declaration, C<...> is not a
+statement but marks an open data shape; see
+L</"Experimental Data-Shape Matching">.)
 
     use v5.12;
     sub unimplemented { ... }
@@ -1505,7 +1607,7 @@ this, an array ref will work, because this will instigate smartmatching:
 This is somewhat equivalent to the C-style switch statement's fallthrough
 functionality (not to be confused with I<Perl's> fallthrough
 functionality--see below), wherein the same block is used for several
-C<dispatch> statements.
+C<case> statements.
 
 Another useful shortcut is that, if you use a literal array or hash as the
 argument to C<given>, it is turned into a reference.  So C<given(@foo)> is
