@@ -85,6 +85,9 @@ framework. Fix traps in the runtime rather than documenting them.
   `CLONEf_COPY_STACKS`; ordinary thread tests do not exercise it.
 - Yield finds owner records by a linear search per live frame, quadratic
   in distinct CVs. Measure before changing it.
+- B::Deparse prints a `gen` block as `sub`, shows its implicit final
+  `return;`, and renders a trailing value in void context as `'???'`. B
+  needs to expose the generator CV flag first.
 
 ## Calls
 
