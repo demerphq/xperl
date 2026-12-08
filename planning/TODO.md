@@ -112,13 +112,15 @@ framework. Fix traps in the runtime rather than documenting them.
   them. JSON::PP and Cpanel::JSON::XS already follow it.
 - Move JSON::PP users in core tooling to Cpanel::JSON::XS or XPerl::JSON.
 - Protobuf ([checklist](serialization-integration.md)). Sereal,
-  Sereal::Encoder and Sereal::Decoder 7.009 are bundled since 2026-12-08.
-  Left for Sereal: interoperability checks against an ordinary Perl;
-  measuring whether the encoder's default Windows recursion limit of 8192
-  fits the 8 MB perl.exe stack in a Debug build; and moving to 7.011 once
-  the Sereal repository takes the core-bundling fixes handed over on
-  branch `fix/perl-core-bundling`, including the MSVC Snappy corruption
-  fix, then updating `customized.dat` to match.
+  Sereal::Encoder and Sereal::Decoder 7.009 are bundled since 2026-12-08,
+  with the Snappy truncated-copy fix taken early. Left for Sereal: move to
+  7.011 when it is released (its perl-release-7.011 branch has every
+  core-bundling fix), dropping the matching customizations; the Windows
+  recursion limit, which the Sereal session is deriving from the thread's
+  stack on branch `fix/perl-win32-recursion-default`, with stack figures
+  and fixed-depth test results from our VM; and an interoperability round
+  trip against an ordinary Perl. The Sereal session owns Sereal commits;
+  we send it findings and proposed diffs.
 - XGraph: catalog diagnostics instead of `croak("XPERL.GRAPH…")`,
   generator integration, frozen-store sharing between ithreads
   ([remaining phases](xgraph.md)).
