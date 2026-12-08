@@ -63,6 +63,7 @@ Sereal cpan/Sereal/t/lib/Sereal/BulkTest.pm 5f90b9cab1c1803573b7695094e7f439f245
 Sereal cpan/Sereal/t/lib/Sereal/TestSet.pm 08b58350631b418f9c9699c7c1ba2ec6ef873bee
 Sereal::Decoder cpan/Sereal-Decoder/inc/Sereal/BuildTools.pm e5187baa1ed50913648f52aab65468df75786303
 Sereal::Decoder cpan/Sereal-Decoder/Makefile.PL 0e2013af54bb101debdc051c229973c6fdec11b3
+Sereal::Decoder cpan/Sereal-Decoder/snappy/csnappy_decompress.c 7cecdda6e99989e2a78e770fa64a6212a93abffc
 Sereal::Decoder cpan/Sereal-Decoder/snappy/csnappy_internal_userspace.h 993231fb576fcf2d974392862b4d644ff9fc810c
 Sereal::Decoder cpan/Sereal-Decoder/t/001_load.t 254dd4313b526faf6372f00ca324ab0e7184a0bf
 Sereal::Decoder cpan/Sereal-Decoder/t/002_have_enc_and_dec.t 6090c90f3b1adf512f09369cf655180e8a6ae731
@@ -79,6 +80,7 @@ Sereal::Decoder cpan/Sereal-Decoder/t/lib/Sereal/TestSet.pm 08b58350631b418f9c96
 Sereal::Decoder cpan/Sereal-Decoder/zstd/Makefile.PL 363da667c2a74c15e76846672930d44aaf1cd523
 Sereal::Encoder cpan/Sereal-Encoder/inc/Sereal/BuildTools.pm e5187baa1ed50913648f52aab65468df75786303
 Sereal::Encoder cpan/Sereal-Encoder/Makefile.PL 4e0a9c908bc7efdf03082ecabe11d9e7c96c38c0
+Sereal::Encoder cpan/Sereal-Encoder/snappy/csnappy_decompress.c 7cecdda6e99989e2a78e770fa64a6212a93abffc
 Sereal::Encoder cpan/Sereal-Encoder/snappy/csnappy_internal_userspace.h 993231fb576fcf2d974392862b4d644ff9fc810c
 Sereal::Encoder cpan/Sereal-Encoder/t/002_have_enc_and_dec.t 6090c90f3b1adf512f09369cf655180e8a6ae731
 Sereal::Encoder cpan/Sereal-Encoder/t/030_canonical_vs_test_deep.t 8cdec347d95dcfb9dfa9cda0624f50cb40046594

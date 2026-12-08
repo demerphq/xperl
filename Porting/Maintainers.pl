@@ -1243,6 +1243,7 @@ our %Modules = (
         'CUSTOMIZED'   => [
             qw( Makefile.PL
                 inc/Sereal/BuildTools.pm
+                snappy/csnappy_decompress.c
                 snappy/csnappy_internal_userspace.h
                 t/001_load.t
                 t/002_have_enc_and_dec.t
@@ -1271,6 +1272,7 @@ our %Modules = (
         'CUSTOMIZED'   => [
             qw( Makefile.PL
                 inc/Sereal/BuildTools.pm
+                snappy/csnappy_decompress.c
                 snappy/csnappy_internal_userspace.h
                 t/002_have_enc_and_dec.t
                 t/030_canonical_vs_test_deep.t

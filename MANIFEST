@@ -3608,6 +3608,7 @@ cpan/Sereal-Decoder/t/953_regr_empty_utf8_validate.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/953_regr_varint_inlining.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/954_regr_zstd_ctx_reuse.t				Sereal::Decoder
 cpan/Sereal-Decoder/t/955_regr_array_leaf_fastpath.t			Sereal::Decoder
+cpan/Sereal-Decoder/t/959_regr_snappy_truncated_copy.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/data/corpus					Sereal::Decoder
 cpan/Sereal-Decoder/t/data/packet_corpus/corpus.pack			Sereal::Decoder
 cpan/Sereal-Decoder/t/lib/Sereal/BulkTest.pm				Sereal::Decoder
