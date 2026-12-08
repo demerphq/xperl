@@ -4950,8 +4950,7 @@ sub deparse_field {
         $overlay = $self->{'initfields_overlays'}{$$cv} = $B::overlay;
     }
     local $B::overlay = $overlay;
-    my $initializer = $self->deparse($expr, 0);
-    return "$text $assignment ($initializer)";
+    return "$text $assignment " . $self->deparse($expr, 7);
 }
 
 sub pp_null {
