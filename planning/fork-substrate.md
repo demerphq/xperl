@@ -27,8 +27,11 @@ freed.
 2. `Perl_die_and_exit()` and its diagnostic.
 3. Fork hooks.
 4. Child records, process objects and the exit hook.
-5. Later layers, not on this branch: awaiting a child from async code,
-   `fork_sub { ... }`, and a modern `wait_for_children`.
+5. Later layers: `fork_sub` and a modern `wait_for_children`, both on
+   main since 2026-12-08, and awaiting a child from async code, which is
+   still to do.
+
+Phases 1 to 4 are on main as well.
 
 ## 1. The sub name index
 

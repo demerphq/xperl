@@ -111,7 +111,14 @@ framework. Fix traps in the runtime rather than documenting them.
   Maintainers link to the ports patch set, and a porting test that enforces
   them. JSON::PP and Cpanel::JSON::XS already follow it.
 - Move JSON::PP users in core tooling to Cpanel::JSON::XS or XPerl::JSON.
-- Sereal, then Protobuf ([checklist](serialization-integration.md)).
+- Protobuf ([checklist](serialization-integration.md)). Sereal,
+  Sereal::Encoder and Sereal::Decoder 7.009 are bundled since 2026-12-08.
+  Left for Sereal: interoperability checks against an ordinary Perl;
+  measuring whether the encoder's default Windows recursion limit of 8192
+  fits the 8 MB perl.exe stack in a Debug build; and moving to 7.011 once
+  the Sereal repository takes the core-bundling fixes handed over on
+  branch `fix/perl-core-bundling`, including the MSVC Snappy corruption
+  fix, then updating `customized.dat` to match.
 - XGraph: catalog diagnostics instead of `croak("XPERL.GRAPH…")`,
   generator integration, frozen-store sharing between ithreads
   ([remaining phases](xgraph.md)).
@@ -148,14 +155,15 @@ framework. Fix traps in the runtime rather than documenting them.
   (documented loop interface, Future-based), then `AnyEvent::Impl::XPerl`
   only if AnyEvent users appear. Demand is unproven. Proposed 2026-12-05,
   after the production work.
-- Fork substrate: core fork hooks, child records with a lazily fired
-  exit hook, process objects from wait and waitpid, and
-  Perl_die_and_exit, as agreed with Yves on 2026-12-06
-  ([design and phases](fork-substrate.md)). Experimental work on branch
-  xperl/fork_infra. Later layers, after the core is solid: awaiting a
-  child the program forked itself (on Linux through pidfd_open(pid);
-  children started through XPerl::Async::IO::Process are already watched
-  by a clone3() supervisor), fork_sub, and a modern wait_for_children. A
-  child forked inside a run that has used native I/O cannot keep using
-  that run and fails with `ERROR_ASYNC_LIBUV_FORKED` (documented in
-  XPerl::Task); a child hook can later give it a working scheduler.
+- Fork substrate ([design and phases](fork-substrate.md)). On main since
+  2026-12-08: core fork hooks, child records with a lazily fired exit
+  hook, process objects from wait and waitpid, Perl_die_and_exit,
+  `fork_sub` (with `result => 1` returning the body's values through
+  Sereal) and `wait_for_children`, all tested on Windows pseudo-fork too
+  (see perlfork). Left: awaiting a child the program forked itself from
+  async code (on Linux through pidfd_open(pid); children started through
+  XPerl::Async::IO::Process are already watched by a clone3()
+  supervisor). A child forked inside a run that has used native I/O
+  cannot keep using that run and fails with `ERROR_ASYNC_LIBUV_FORKED`
+  (documented in XPerl::Task); a child hook can later give it a working
+  scheduler.
