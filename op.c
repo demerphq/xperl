@@ -13198,6 +13198,14 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
             PL_compcv = NULL;
             PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
         }
+        /* A generator that falls off the end of its body finishes with an
+         * empty list, as perlgenerator documents; only an explicit return
+         * supplies completion values. Without this the last statement's
+         * value would leak out, so a body ending in "yield $_ for @list"
+         * would hand iter() one more item, an empty string. */
+        if (CvGENERATOR(PL_compcv))
+            block = op_append_list(OP_LINESEQ, block,
+                        op_convert_list(OP_RETURN, 0, NULL));
         block = is_lvalue
                    ? newUNOP(OP_LEAVESUBLV, 0,
                              op_lvalue(voidnonfinal(block), OP_LEAVESUBLV))

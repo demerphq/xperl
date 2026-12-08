@@ -3596,7 +3596,10 @@ The experimental C<generator> feature creates a callable generator from a
 block.  Each call resumes the block until its next C<yield>, returning
 the yielded list in list context or its first value in scalar context.  The
 generator body runs in the context of the call that resumes it, and its lexical
-and localized state is retained across yields.
+and localized state is retained across yields.  The call that finishes the
+block returns the list given to C<return>, or an empty list if the block
+runs off its end; unlike a sub, it does not return the value of the last
+statement.
 
 The generator keywords can be enabled with C<use feature 'generator'>.  The
 complete object interface is documented in L<perlgenerator>.  The combined

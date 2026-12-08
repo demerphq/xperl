@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 99);
+plan(tests => 104);
 
 use generator;
 use experimental 'class';
@@ -72,6 +72,25 @@ my $inner_eval = gen {
 };
 like($inner_eval->(), qr/inner failure/, 'inner eval catches its failure');
 is_deeply(next_values($inner_eval), [], 'inner-eval generator exhausts');
+
+# Only an explicit return supplies completion values. The value of the
+# last statement must not leak out of a body that runs off its end, or
+# iter() and for-loops would see one item too many.
+my $modifier_loop = gen { yield $_ for 1 .. 3 };
+is_deeply([ map { @{ next_values($modifier_loop) } } 1 .. 4 ], [ 1, 2, 3 ],
+    "a trailing statement-modifier loop adds no completion value");
+is_deeply([ map { $_ } builtin::iter(gen { yield $_ for 1 .. 3 }) ],
+    [ 1, 2, 3 ],
+    "iter sees only the yielded items of a statement-modifier loop");
+is_deeply(next_values(gen { leaked_value() }), [],
+    "a body ending in a plain value returns an empty list");
+sub leaked_value { return "leaked" }
+my $trailing = gen { yield 1; leaked_value() };
+$trailing->();
+is_deeply(next_values($trailing), [],
+    "the last statement after a yield does not become a completion value");
+is_deeply([ map { $_ } builtin::iter(gen { yield 1; return 2 }) ], [ 1, 2 ],
+    "an explicit return still supplies completion values");
 
 # The body runs in the context of each call, not only the first one.
 my $scalar_first = gen {

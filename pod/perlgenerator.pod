@@ -326,9 +326,11 @@ produces an empty list.
 
 =head1 FINISHING AND ERRORS
 
-When the body reaches the end, or executes C<return>, the call that finishes
-it returns the explicit return list.  If there is no return value, it returns
-an empty list.  The generator then becomes exhausted permanently.
+When the body executes C<return>, the call that finishes it returns that
+list.  When the body reaches its end, the call returns an empty list.
+Unlike an ordinary sub, a generator does not return the value of its last
+statement, so a body ending in C<yield $_ for @list> produces only the
+yielded items.  The generator then becomes exhausted permanently.
 
 Calling a normally exhausted generator returns an empty list.  It remains
 exhausted permanently.  A generator that leaves an uncaught exception is

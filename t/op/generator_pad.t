@@ -89,7 +89,7 @@ sub host_frame {
     my $result = $call->();
     return "$tag|$_[0]|$result";
 }
-my $nested = gen { host_frame('parked', sub { $leaf->('nested', 1) }) };
+my $nested = gen { return host_frame('parked', sub { $leaf->('nested', 1) }) };
 is(host_frame('first host', sub { scalar $nested->() }),
    'first host|first host|nested/1', 'outside caller shares the parked CV');
 my $host_result = host_frame('new host', sub {
@@ -120,7 +120,7 @@ is($alias_b->(), 'second/second', 'changing one activation leaves another intact
 is($refs_a->[1], \$input_a, 'the argument alias still refers to the caller scalar');
 
 sub undef_target { my ($leaf) = @_; return $leaf->('undef', 1) }
-my $protected = gen { undef_target($leaf) };
+my $protected = gen { return undef_target($leaf) };
 is($protected->(), 'undef/1', 'protected activation suspends');
 eval { undef &undef_target };
 like("$@", qr/undef.*active/i, 'a parked CV cannot be undefined');
