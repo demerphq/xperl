@@ -56,7 +56,7 @@ Sereal cpan/Sereal/inc/Sereal/BuildTools.pm e5187baa1ed50913648f52aab65468df7578
 Sereal cpan/Sereal/Makefile.PL e7d0368c28cc7639225342af2e3763a360e1005a
 Sereal cpan/Sereal/t/002_have_enc_and_dec.t 6090c90f3b1adf512f09369cf655180e8a6ae731
 Sereal cpan/Sereal/t/030_canonical_vs_test_deep.t 8cdec347d95dcfb9dfa9cda0624f50cb40046594
-Sereal cpan/Sereal/t/096_build_tools.t dd48f0e5e5cc7c008ce7fa0f86850842523168cf
+Sereal cpan/Sereal/t/096_build_tools.t c016b247e7b6af3b7ca6757443a1e0160000fba8
 Sereal cpan/Sereal/t/300_fail.t a3e989adafc8ab3aa6f942d1ad8cbebcd7a3f1d1
 Sereal cpan/Sereal/t/700_roundtrip/v6/checksum.t c57a906a58daf1b2cd1598efd040add2c57eca51
 Sereal cpan/Sereal/t/901_regr_segv.t 2afa0323feaa117458850b99cf54f499af5e15b4
@@ -67,7 +67,7 @@ Sereal::Decoder cpan/Sereal-Decoder/Makefile.PL 0e2013af54bb101debdc051c229973c6
 Sereal::Decoder cpan/Sereal-Decoder/snappy/csnappy_internal_userspace.h 993231fb576fcf2d974392862b4d644ff9fc810c
 Sereal::Decoder cpan/Sereal-Decoder/t/001_load.t 254dd4313b526faf6372f00ca324ab0e7184a0bf
 Sereal::Decoder cpan/Sereal-Decoder/t/002_have_enc_and_dec.t 6090c90f3b1adf512f09369cf655180e8a6ae731
-Sereal::Decoder cpan/Sereal-Decoder/t/096_build_tools.t dd48f0e5e5cc7c008ce7fa0f86850842523168cf
+Sereal::Decoder cpan/Sereal-Decoder/t/096_build_tools.t c016b247e7b6af3b7ca6757443a1e0160000fba8
 Sereal::Decoder cpan/Sereal-Decoder/t/700_roundtrip/v6/checksum.t c57a906a58daf1b2cd1598efd040add2c57eca51
 Sereal::Decoder cpan/Sereal-Decoder/t/901_regr_segv.t 2afa0323feaa117458850b99cf54f499af5e15b4
 Sereal::Decoder cpan/Sereal-Decoder/t/904_regr_thaw_state_reuse.t 8abfe8774c7acbccad2f4dfb666fd466e8f89974
@@ -84,7 +84,7 @@ Sereal::Encoder cpan/Sereal-Encoder/snappy/csnappy_internal_userspace.h 993231fb
 Sereal::Encoder cpan/Sereal-Encoder/t/002_have_enc_and_dec.t 6090c90f3b1adf512f09369cf655180e8a6ae731
 Sereal::Encoder cpan/Sereal-Encoder/t/030_canonical_vs_test_deep.t 8cdec347d95dcfb9dfa9cda0624f50cb40046594
 Sereal::Encoder cpan/Sereal-Encoder/t/044_magical_arrays.t 206ee89344846f44e5f71fbe8d21c78a315c8a4f
-Sereal::Encoder cpan/Sereal-Encoder/t/096_build_tools.t dd48f0e5e5cc7c008ce7fa0f86850842523168cf
+Sereal::Encoder cpan/Sereal-Encoder/t/096_build_tools.t c016b247e7b6af3b7ca6757443a1e0160000fba8
 Sereal::Encoder cpan/Sereal-Encoder/t/300_fail.t a3e989adafc8ab3aa6f942d1ad8cbebcd7a3f1d1
 Sereal::Encoder cpan/Sereal-Encoder/t/700_roundtrip/v6/checksum.t c57a906a58daf1b2cd1598efd040add2c57eca51
 Sereal::Encoder cpan/Sereal-Encoder/t/lib/Sereal/BulkTest.pm 5f90b9cab1c1803573b7695094e7f439f245375f

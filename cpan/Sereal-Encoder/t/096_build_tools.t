@@ -12,8 +12,10 @@ BEGIN {
 # is on PATH, as in a test run outside the build environment. The test
 # replaces its probe, so it needs no compiler, only the module.
 BEGIN {
-    plan skip_all => "Devel::CheckLib cannot load: $@"
-        unless eval { require Devel::CheckLib; Devel::CheckLib->import; 1 };
+    if ( !eval { require Devel::CheckLib; Devel::CheckLib->import; 1 } ) {
+        my ($why) = split /\n/, $@;    # a skip reason must fit on one line
+        plan skip_all => "Devel::CheckLib cannot load: $why";
+    }
 }
 use inc::Sereal::BuildTools;
 
