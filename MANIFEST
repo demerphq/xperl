@@ -9193,6 +9193,7 @@ t/porting/customized.t			Check all CUSTOMIZED files are as they should be
 t/porting/deprecation.t			Test that deprecation warnings are handled right
 t/porting/diag.t			Test completeness of perldiag.pod
 t/porting/diag_churn.t			Diagnostic generation stability tests
+t/porting/diag_json.t			Diagnostic tool JSON decoder agreement tests
 t/porting/diag_migration.t		Diagnostic migration lexer and formatter tests
 t/porting/diag_pack.t			Language pack generation independence tests
 t/porting/diag_review.t			Tests for the diagnostic review tools
