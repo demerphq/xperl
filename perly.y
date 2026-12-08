@@ -71,9 +71,6 @@
 %token <ival> KW_GIVEN KW_WHEN KW_DEFAULT
 %token <ival> KW_DISPATCH KW_ON
 %token <ival> KW_MULTI_SUB KW_MULTI_METHOD
-%token <ival> KW_RefVal KW_ScalarVal KW_ObjectVal KW_DefinedVal
-%token <ival> KW_Int KW_Float KW_IntStr KW_FloatStr KW_Num KW_NumStr KW_Strict KW_NumEq
-%token <ival> KW_TRUE KW_FALSE
 %token <ival> KW_TRY KW_CATCH KW_FINALLY KW_DEFER KW_GEN KW_YIELD KW_ASYNC
 %token <ival> KW_REQUIRE KW_DO
 

@@ -8759,18 +8759,6 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         pl_yylval.ival = CopLINE(PL_curcop);
         OPERATOR(KW_DISPATCH);
 
-    case KEY_DefinedVal:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_FALSE:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_Float:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_Int:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
     case KEY_chop:
         UNI(OP_CHOP);
 
@@ -9114,30 +9102,6 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
 
     case KEY_int:
         UNI(OP_INT);
-
-    case KEY_IntStr:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_FloatStr:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_Num:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_NumEq:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_NumStr:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_Strict:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_RefVal:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_ScalarVal:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
 
     case KEY_ioctl:
         LOP(OP_IOCTL,XTERM);
@@ -9509,12 +9473,6 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         PL_expect = XTERM;
         s = force_word(s, BAREWORD, CHECK_KEYWORD | ALLOW_PACKAGE);
         LOP(OP_SORT,XREF);
-
-    case KEY_TRUE:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
-
-    case KEY_ObjectVal:
-        return yyl_just_a_word(aTHX_ s, len, orig_keyword, c);
 
     case KEY_split:
         LOP(OP_SPLIT,XTERM);

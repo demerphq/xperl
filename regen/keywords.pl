@@ -88,20 +88,6 @@ my %feature_kw = (
     multi               => 'multisub',
     dispatch                => 'dispatch_on',
     on               => 'dispatch_on',
-    DefinedVal          => 'dispatch_on',
-    RefVal              => 'dispatch_on',
-    ScalarVal           => 'dispatch_on',
-    ObjectVal           => 'dispatch_on',
-    Int                 => 'dispatch_on',
-    Float               => 'dispatch_on',
-    IntStr              => 'dispatch_on',
-    FloatStr            => 'dispatch_on',
-    Num                 => 'dispatch_on',
-    NumStr              => 'dispatch_on',
-    Strict              => 'dispatch_on',
-    NumEq               => 'dispatch_on',
-    TRUE                => 'dispatch_on',
-    FALSE               => 'dispatch_on',
 );
 
 my %pos = map { ($_ => 1) } @{$by_strength{'+'}};
@@ -179,21 +165,7 @@ __END__
 +CHECK
 +DESTROY
 +END
--FloatStr
--Float
--FALSE
--DefinedVal
--IntStr
--Int
--Num
--NumEq
--NumStr
--ObjectVal
 +INIT
--RefVal
--ScalarVal
--TRUE
--Strict
 +UNITCHECK
 -abs
 -accept

@@ -112,4 +112,15 @@ multi sub trailing($value, if $value > 0) { $value }
 print join(',', empty(), trailing(43));
 SOURCE
 
+fresh_perl_is($prelude . <<'SOURCE', 'missing', {}, 'dispatch requires a callable predicate');
+eval { dispatch (42) { on (Int()) { print 'matched' } } };
+my $error = ${^ERROR_OBJ};
+print 'missing' if $error && $error->has_diagnostic('ERROR_DISPATCH_CALL_TARGET_MISSING');
+SOURCE
+
+fresh_perl_is($prelude . <<'SOURCE', 'matched', {}, 'dispatch calls an imported predicate');
+use dispatch::Predicates qw(Int);
+dispatch (42) { on (Int()) { print 'matched' } }
+SOURCE
+
 done_testing();

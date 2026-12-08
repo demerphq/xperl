@@ -443,8 +443,10 @@ C<$number = Any()>.
 
 =head2 Shared predicates
 
-The standard predicates can be installed with C<use dispatch::Predicates;>.
-The lowercase package name is reserved for this shared predicate library.
+The standard predicates are ordinary subroutines. Import them with
+C<use dispatch::Predicates;> or use the lexical imports provided by
+C<use xperl;>. The lowercase package name is reserved for this shared
+predicate library.
 
 =over
 
