@@ -41,9 +41,15 @@ The test adaptations are prepared in the full `sereal-upstream` clone on
 with the source-tree XPerl interpreter, bundled Test2/Test::More, and the
 previously built 7.009 extensions from the disposable release tree. This
 checks the dependency substitutions; it is not a core import or a complete
-Sereal qualification run. Sereal, Encoder and Decoder remain unimported.
-Register any adaptation against the exact release before applying it in
-the core import; these local source changes are not a ports record.
+Sereal qualification run. Register any adaptation against the exact
+release before applying it in the core import; these local source changes
+are not a ports record.
+
+Sereal, Encoder and Decoder 7.009 were imported into core on 2026-12-08
+from the upstream tag, with the core-build, nmake/MSVC and test fixes from
+`sereal-upstream` branch `xperl/sereal-7.009-core`. Those fixes are handed
+to the Sereal repository as `fix/perl-core-bundling`. Both ports-registry
+patches were already in 7.009, so the registry needed no change.
 
 ## Release baseline
 
@@ -76,14 +82,17 @@ previous observations, not compatibility of the new releases.
 - [x] Compare the existing Decoder and Encoder compatibility patches with
   the selected sources. Verify equivalent upstream fixes or register the
   required exact-release patches in `xperl-cpan-ports`.
-- [ ] Build and test Decoder, Encoder and the Sereal wrapper with the target
+- [x] Build and test Decoder, Encoder and the Sereal wrapper with the target
   interpreter before importing them. Make upstream fixes in the upstream
-  checkout, with corresponding ports records where required.
+  checkout, with corresponding ports records where required. Done on
+  Linux and on Windows with MSVC, locally and in CI.
 - [x] Import the distributions using the core module workflow. Update module
   ownership, distribution mappings, customization fingerprints, MANIFEST,
   documentation and release notes together.
 - [ ] Validate compression support, shared and cyclic structures, Unicode,
   object hooks, and interoperability with an ordinary Perl installation.
+  Sereal's own suite covers the first five and passes in core; the round
+  trip against an ordinary Perl has not been run.
 
 ## Protobuf
 
