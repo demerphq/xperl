@@ -74,9 +74,6 @@ framework. Fix traps in the runtime rather than documenting them.
 
 ## Generators and tasks
 
-- Decide whether `$,`, `$\`, `$;`, `$|`, locale and regex state belong to
-  each execution, then implement and document the answer. perlgenerator
-  covers only `$/`, the selected handle and hints.
 - Support or keep rejecting, across suspension: aggregate element locals,
   `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
   `delete local`, and owner-side glob or topic saves that overlap the error
