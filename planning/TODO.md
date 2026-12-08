@@ -101,10 +101,6 @@ framework. Fix traps in the runtime rather than documenting them.
 - Make structured errors easy for extensions and libraries, then convert
   the remaining plain-string error sites
   ([remaining work](perl-core-structured-errors.md)).
-- Speed up `regen/diag_pack.pl`, or change how and when it runs. The
-  harness runs it through `regen.pl --tap` as part of `t/porting/regen.t`,
-  and in the 2026-12-03 threaded DEBUGGING validation it ran for over
-  three minutes.
 - Translations: the [language queue](diagnostic-language-queue.md) and the
   [translation review proposal](diagnostic-translation-review.md).
 

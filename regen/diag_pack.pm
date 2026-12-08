@@ -170,21 +170,43 @@ WriteMakefile(
 MAKE
 }
 
-sub generate {
-    my ( $languages, $diagnostics, $diag_table, $selector_layouts, $language_config, $plural_rules, $root ) = @_;
+# Render every requested pack's data in memory, in language order. Rendering
+# is separate from writing so regen/diag.pl can prepare the packs alongside
+# the core outputs and publish them only once the core outputs are written.
+sub render {
+    my ( $languages, $diagnostics, $diag_table, $selector_layouts, $language_config, $plural_rules ) = @_;
 
     my $template_analysis = main::build_template_analysis($diagnostics);
     my %selector_layouts_by_language = map {
         $_ => main::build_language_selector_layouts(
             $diagnostics, $_, $selector_layouts, Diag::Words::catalog() )
     } @$languages;
-    my $words             = Diag::Words::compile( $diagnostics, undef, \%selector_layouts_by_language );
-    for my $language (@$languages) {
-        my $data = _render_data( $diagnostics, $diag_table, $language, $selector_layouts,
-            $selector_layouts_by_language{$language},
-            $language_config, $plural_rules, $template_analysis, $words );
-        _write_distribution( $language, $data, $root );
-    }
+    my $words = Diag::Words::compile( $diagnostics, undef, \%selector_layouts_by_language );
+
+    return [
+        map {
+            [
+                $_,
+                _render_data(
+                    $diagnostics, $diag_table, $_, $selector_layouts,
+                    $selector_layouts_by_language{$_},
+                    $language_config, $plural_rules, $template_analysis, $words
+                )
+            ]
+        } @$languages
+    ];
+}
+
+# Write the distributions for packs returned by render().
+sub write_rendered {
+    my ( $rendered, $root ) = @_;
+    _write_distribution( @$_, $root ) for @$rendered;
+}
+
+sub generate {
+    my ( $languages, $diagnostics, $diag_table, $selector_layouts, $language_config, $plural_rules, $root ) = @_;
+    write_rendered( render( $languages, $diagnostics, $diag_table, $selector_layouts, $language_config, $plural_rules ),
+        $root );
 }
 
 1;
