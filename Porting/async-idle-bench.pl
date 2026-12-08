@@ -43,7 +43,7 @@ if (defined $peer_port) {
 
 die "This benchmark requires Linux smaps_rollup\n" unless $^O eq 'linux' && -r '/proc/self/smaps_rollup';
 require Time::HiRes;
-require JSON::PP;
+require XPerl::JSON;
 require XPerl::Async::IO;
 require Digest::SHA;
 require IPC::Open2;
@@ -216,7 +216,7 @@ if (defined $worker) {
         }
         # Stream history to the controller so it cannot accumulate in the
         # process whose retained memory we are measuring.
-        say JSON::PP->new->canonical->encode({%$row, cycle => $cycle,
+        say XPerl::JSON->new->canonical->encode({%$row, cycle => $cycle,
             worker_pid => $$, identity => $identity});
     }
     XPerl::Async::IO::UV::_reset() if $cycles > 1;
@@ -237,12 +237,12 @@ for my $count (split ',', $counts) {
                 '--idle-seconds', $duration, '--cycles', $cycles or die "start worker: $!";
             my @rows;
             while (my $json = <$run>) {
-                my $row = JSON::PP::decode_json($json);
+                my $row = XPerl::JSON::decode_json($json);
                 die "Wrong worker cycle\n" unless $row->{cycle} == 1 + @rows
                     && $row->{count} == $count;
                 die "Worker changed during a series\n"
                     if @rows && $rows[0]{worker_pid} != $row->{worker_pid};
-                my $actual = JSON::PP->new->canonical->encode($row->{identity});
+                my $actual = XPerl::JSON->new->canonical->encode($row->{identity});
                 $identity_json //= $actual;
                 die "Measured code changed between observations\n" if $identity_json ne $actual;
                 push @rows, $row;
@@ -310,12 +310,12 @@ if ($cycles > 1) {
             last_cycle => $cycles, paired => \%paired};
     }
 }
-say JSON::PP->new->canonical->pretty->encode({
-    controller => identity(), measured_code => JSON::PP::decode_json($identity_json),
+say XPerl::JSON->new->canonical->pretty->encode({
+    controller => identity(), measured_code => XPerl::JSON::decode_json($identity_json),
     uname => [POSIX::uname()], descriptor_limit => POSIX::sysconf(POSIX::_SC_OPEN_MAX()),
-    idle_seconds_requested => $duration, peer_memory_included => JSON::PP::false(),
-    kernel_memory_included => JSON::PP::false(),
-    cycles_per_worker => $cycles, service_reused => $cycles > 1 ? JSON::PP::true() : JSON::PP::false(),
+    idle_seconds_requested => $duration, peer_memory_included => XPerl::JSON::false(),
+    kernel_memory_included => XPerl::JSON::false(),
+    cycles_per_worker => $cycles, service_reused => $cycles > 1 ? XPerl::JSON::true() : XPerl::JSON::false(),
     results => [map { $_->as_hash } @$results], summaries => \@summaries,
     observations => \@observations, reuse_growth => \@growth,
 });

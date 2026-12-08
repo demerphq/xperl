@@ -4,6 +4,7 @@ use TestInit qw(T);
 use strict;
 use warnings;
 use utf8;
+use XPerl::JSON ();
 require './t/test.pl';
 require './regen/diag.pl';
 require './regen/diag_translate.pm';
@@ -176,7 +177,7 @@ my $options     = {
         vocabulary_version  => 1,
         target_language     => 'fr',
         workflow            => 'review',
-        reviewed            => JSON::PP::true(),
+        reviewed            => XPerl::JSON::true(),
         vocabulary_sets     => $sets,
         source_fingerprints => $fingerprints
     };

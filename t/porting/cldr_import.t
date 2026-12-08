@@ -7,7 +7,6 @@ use File::Copy qw(copy);
 use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
-use JSON::PP;
 use Digest::SHA qw(sha256_hex);
 
 BEGIN {
@@ -15,6 +14,7 @@ BEGIN {
     push @INC, '..' if -f '../TestInit.pm';
 }
 use TestInit qw(T);
+use XPerl::JSON qw(decode_json);
 require './t/test.pl';
 plan('no_plan');
 
@@ -301,13 +301,13 @@ sub mutate_json {
     close $fh;
     $change->($data);
     open $fh, '>:raw', $path or die $!;
-    print {$fh} JSON::PP->new->canonical->utf8->encode($data);
+    print {$fh} XPerl::JSON->new->canonical->utf8->encode($data);
     close $fh;
 }
 
 sub write_json {
     my ($path, $data) = @_;
-    my $bytes = JSON::PP->new->canonical->pretty->utf8->encode($data);
+    my $bytes = XPerl::JSON->new->canonical->pretty->utf8->encode($data);
     open my $fh, '>:raw', $path or die $!;
     print {$fh} $bytes;
     close $fh;

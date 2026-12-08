@@ -7,6 +7,7 @@ use TestInit qw(T);
 use strict;
 use warnings;
 use charnames ':full';
+use XPerl::JSON ();
 require './t/test.pl';
 require './regen/diag.pl';
 require './regen/diag_translate.pm';
@@ -2168,7 +2169,7 @@ like(
             fr => {
                 $technical_diag->{code} => {
                     fingerprint => $technical_fingerprint,
-                    workflow => 'repair', reviewed => JSON::PP::false(),
+                    workflow => 'repair', reviewed => XPerl::JSON::false(),
                 },
             },
         },

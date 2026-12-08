@@ -6,7 +6,7 @@ use IO::Socket::IP;
 use Socket qw(SOCK_STREAM);
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 use Config;
-use JSON::PP;
+use XPerl::JSON ();
 no warnings qw(experimental::builtin redefine);
 
 my $megabytes = shift // 16;
@@ -66,7 +66,7 @@ for my $sample (0..$samples) {
         XPerl::Task::Backend::Libuv::_reset() if $backend ne 'poll';
     }
 }
-say JSON::PP->new->canonical->pretty->encode({
+say XPerl::JSON->new->canonical->pretty->encode({
     perl => $^V . '', threads => $Config{useithreads}, cc => $Config{cc},
     ccflags => $Config{ccflags}, optimize => $Config{optimize}, os => $^O,
     bytes_per_sample => $total, chunk_bytes => length($chunk),

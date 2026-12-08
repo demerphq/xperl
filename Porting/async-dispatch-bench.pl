@@ -24,7 +24,7 @@ require XBench;
 require XStats::Full;
 require XPerl::Async::IO;
 require Time::HiRes;
-require JSON::PP;
+require XPerl::JSON;
 require Digest::SHA;
 require POSIX;
 require DynaLoader;
@@ -95,7 +95,7 @@ sub profile ($count) {
         }
         if ($fairness) {
             close $_ for @writers;
-            my $wire = JSON::PP->new->encode([$first, $last, $max_lateness]);
+            my $wire = XPerl::JSON->new->encode([$first, $last, $max_lateness]);
             syswrite($timing_writer, $wire) == length($wire) or POSIX::_exit(4);
         }
         POSIX::_exit(0);
@@ -294,7 +294,7 @@ sub profile ($count) {
     $reaped && !$? or die "Producer failed: $?\n";
     if ($fairness) {
         my $wire = do { local $/; <$timing_reader> };
-        my ($first, $last, $late) = @{JSON::PP->new->decode($wire)};
+        my ($first, $last, $late) = @{XPerl::JSON->new->decode($wire)};
         $row->{producer_seconds} = $last - $first;
         $row->{producer_start_seconds} = $first - $row->{progress_start};
         $row->{producer_finish_seconds} = $last - $row->{progress_start};
@@ -356,7 +356,7 @@ for my $count (split ',', $counts) {
     }
     push @components, {count => 0 + $count, summary => \%summary};
 }
-say JSON::PP->new->canonical->pretty->encode({
+say XPerl::JSON->new->canonical->pretty->encode({
     interpreter => $^X, interpreter_sha256 => digest($^X),
     benchmark_sha256 => digest(__FILE__), task_sha256 => digest($INC{'XPerl/Task.pm'}),
     backend_sha256 => digest($INC{'XPerl/Task/Backend/Libuv.pm'}),
