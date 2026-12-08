@@ -734,12 +734,13 @@ EOF
 }
 
 sub deparse_program {
-    my ($program) = @_;
+    my ($program, @options) = @_;
     my $file = tempfile();
     open my $fh, '>', $file or die "open $file: $!";
     print {$fh} $program or die "write $file: $!";
     close $fh or die "close $file: $!";
-    return runperl(switches => ['-MO=-qq,Deparse'], progfile => $file, stderr => 1);
+    return runperl(switches => [join(',', '-MO=-qq,Deparse', @options)],
+                   progfile => $file, stderr => 1);
 }
 
 {
@@ -843,6 +844,37 @@ PERL
     fresh_perl_is($source, 'int|other', {stderr => 1},
         'use xperl recreates predicate imports when a role round trips');
     $tests += 1;
+}
+
+{
+    my $program = <<'PERL';
+use feature 'class';
+use strict;
+no warnings 'experimental::class';
+class WithFields {
+    field $first = 1;
+    no strict 'refs';
+    field $second = 2;
+    field $third = 3;
+}
+class EmptyBracedClass {}
+role EmptyBracedRole {}
+PERL
+
+    my $source = deparse_program($program);
+    like($source, qr/no strict 'refs';\s*field \$second = 2;/,
+        'a pragma change before a field emits no empty statement');
+    like($source, qr/\bclass EmptyBracedClass\s*\{\s*\}/,
+        'an empty braced class deparses with an empty body');
+    like($source, qr/\brole EmptyBracedRole\s*\{\s*\}/,
+        'an empty braced role deparses with an empty body');
+
+    my $with_lines = deparse_program($program, '-l');
+    like($with_lines, qr/^#line 5 "[^"\n]+"\n\s*field \$first = 1;/m,
+        '-l emits the source line for the first field');
+    like($with_lines, qr/^#line 7 "[^"\n]+"\n\s*field \$second = 2;/m,
+        '-l emits the source line for a field following a pragma change');
+    $tests += 5;
 }
 
 done_testing($tests);
