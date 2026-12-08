@@ -275,6 +275,7 @@ enum perl_diag_index {
     perl_diag_error_internal_format_printf_vsnprintf_failed_idx,
     perl_diag_error_internal_hash_array_hash_delete_form_unsupported_idx,
     perl_diag_error_internal_hash_exists_or_element_op_required_idx,
+    perl_diag_error_internal_hash_integer_index_corrupt_idx,
     perl_diag_error_internal_hash_placeholder_count_set_creation_failed_idx,
     perl_diag_error_internal_hash_placeholder_count_slot_creation_failed_idx,
     perl_diag_error_internal_hash_refcounted_entry_chain_flags_invalid_idx,
@@ -298,6 +299,7 @@ enum perl_diag_index {
     perl_diag_error_internal_io_open_raw_value_list_forbidden_idx,
     perl_diag_error_internal_iterator_body_op_invalid_idx,
     perl_diag_error_internal_iterator_freed_value_idx,
+    perl_diag_error_internal_iterator_integer_hash_modified_idx,
     perl_diag_error_internal_iterator_invalid_context_type_idx,
     perl_diag_error_internal_iterator_scalar_variable_op_required_idx,
     perl_diag_error_internal_iterator_variable_list_pushmark_required_idx,
@@ -347,6 +349,7 @@ enum perl_diag_index {
     perl_diag_error_internal_memory_size_bucket_malloc_request_out_of_range_idx,
     perl_diag_error_internal_memory_size_bucket_realloc_request_out_of_range_idx,
     perl_diag_error_internal_memory_size_calloc_request_out_of_range_idx,
+    perl_diag_error_internal_memory_size_integer_hash_growth_limit_idx,
     perl_diag_error_internal_memory_size_malloc_request_out_of_range_idx,
     perl_diag_error_internal_memory_size_realloc_request_out_of_range_idx,
     perl_diag_error_internal_mutation_assignment_shared_rhs_copy_required_idx,
@@ -2014,6 +2017,7 @@ enum perl_diag_number {
     perl_diag_error_internal_format_printf_vsnprintf_failed_number                             = 1888,
     perl_diag_error_internal_hash_array_hash_delete_form_unsupported_number                    = 1996,
     perl_diag_error_internal_hash_exists_or_element_op_required_number                         = 1299,
+    perl_diag_error_internal_hash_integer_index_corrupt_number                                 = 2947,
     perl_diag_error_internal_hash_placeholder_count_set_creation_failed_number                 = 2422,
     perl_diag_error_internal_hash_placeholder_count_slot_creation_failed_number                = 2421,
     perl_diag_error_internal_hash_refcounted_entry_chain_flags_invalid_number                  = 1609,
@@ -2037,6 +2041,7 @@ enum perl_diag_number {
     perl_diag_error_internal_io_open_raw_value_list_forbidden_number                           = 1658,
     perl_diag_error_internal_iterator_body_op_invalid_number                                   = 1226,
     perl_diag_error_internal_iterator_freed_value_number                                       = 1114,
+    perl_diag_error_internal_iterator_integer_hash_modified_number                             = 2948,
     perl_diag_error_internal_iterator_invalid_context_type_number                              = 2041,
     perl_diag_error_internal_iterator_scalar_variable_op_required_number                       = 1478,
     perl_diag_error_internal_iterator_variable_list_pushmark_required_number                   = 1476,
@@ -2086,6 +2091,7 @@ enum perl_diag_number {
     perl_diag_error_internal_memory_size_bucket_malloc_request_out_of_range_number             = 1818,
     perl_diag_error_internal_memory_size_bucket_realloc_request_out_of_range_number            = 1821,
     perl_diag_error_internal_memory_size_calloc_request_out_of_range_number                    = 1640,
+    perl_diag_error_internal_memory_size_integer_hash_growth_limit_number                      = 2949,
     perl_diag_error_internal_memory_size_malloc_request_out_of_range_number                    = 1885,
     perl_diag_error_internal_memory_size_realloc_request_out_of_range_number                   = 1736,
     perl_diag_error_internal_mutation_assignment_shared_rhs_copy_required_number               = 1627,
@@ -5378,7 +5384,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1735
+#define PERL_DIAG_METADATA_COUNT 1738
 
 #endif
 
@@ -21944,6 +21950,27 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_PANIC_ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT() \
+    Perl_throw_croak_nocontext_0_1290( \
+        perl_diag_error_internal_hash_integer_index_corrupt_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_PANIC_ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED() \
+    Perl_throw_croak_nocontext_0_1290( \
+        perl_diag_error_internal_iterator_integer_hash_modified_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT() \
+    Perl_throw_croak_nocontext_0_1290( \
+        perl_diag_error_internal_memory_size_integer_hash_growth_limit_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22795,6 +22822,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_PANIC_ERROR_INTERNAL_FORMAT_PRINTF_SNPRINTF_FAILED => ERROR_INTERNAL_FORMAT_PRINTF_SNPRINTF_FAILED */
 /* PERL_PANIC_ERROR_INTERNAL_FORMAT_PRINTF_VSNPRINTF_FAILED => ERROR_INTERNAL_FORMAT_PRINTF_VSNPRINTF_FAILED */
 /* PERL_PANIC_ERROR_INTERNAL_HASH_ARRAY_HASH_DELETE_FORM_UNSUPPORTED => ERROR_INTERNAL_HASH_ARRAY_HASH_DELETE_FORM_UNSUPPORTED */
+/* PERL_PANIC_ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT => ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT */
 /* PERL_PANIC_ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SET_CREATION_FAILED => ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SET_CREATION_FAILED */
 /* PERL_PANIC_ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SLOT_CREATION_FAILED => ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SLOT_CREATION_FAILED */
 /* PERL_PANIC_ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CHAIN_FLAGS_INVALID => ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CHAIN_FLAGS_INVALID */
@@ -22808,6 +22836,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_PANIC_ERROR_INTERNAL_IO_LAYER_INDEX_INVALID_WITHOUT_DEFAULT => ERROR_INTERNAL_IO_LAYER_INDEX_INVALID_WITHOUT_DEFAULT */
 /* PERL_PANIC_ERROR_INTERNAL_IO_OPEN_RAW_VALUE_LIST_FORBIDDEN => ERROR_INTERNAL_IO_OPEN_RAW_VALUE_LIST_FORBIDDEN */
 /* PERL_PANIC_ERROR_INTERNAL_ITERATOR_BODY_OP_INVALID => ERROR_INTERNAL_ITERATOR_BODY_OP_INVALID */
+/* PERL_PANIC_ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED => ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED */
 /* PERL_PANIC_ERROR_INTERNAL_ITERATOR_INVALID_CONTEXT_TYPE => ERROR_INTERNAL_ITERATOR_INVALID_CONTEXT_TYPE */
 /* PERL_PANIC_ERROR_INTERNAL_ITERATOR_SCALAR_VARIABLE_OP_REQUIRED => ERROR_INTERNAL_ITERATOR_SCALAR_VARIABLE_OP_REQUIRED */
 /* PERL_PANIC_ERROR_INTERNAL_ITERATOR_VARIABLE_LIST_PUSHMARK_REQUIRED => ERROR_INTERNAL_ITERATOR_VARIABLE_LIST_PUSHMARK_REQUIRED */
@@ -22827,6 +22856,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_BUCKET_MALLOC_REQUEST_OUT_OF_RANGE => ERROR_INTERNAL_MEMORY_SIZE_BUCKET_MALLOC_REQUEST_OUT_OF_RANGE */
 /* PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_BUCKET_REALLOC_REQUEST_OUT_OF_RANGE => ERROR_INTERNAL_MEMORY_SIZE_BUCKET_REALLOC_REQUEST_OUT_OF_RANGE */
 /* PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_CALLOC_REQUEST_OUT_OF_RANGE => ERROR_INTERNAL_MEMORY_SIZE_CALLOC_REQUEST_OUT_OF_RANGE */
+/* PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT => ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT */
 /* PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_MALLOC_REQUEST_OUT_OF_RANGE => ERROR_INTERNAL_MEMORY_SIZE_MALLOC_REQUEST_OUT_OF_RANGE */
 /* PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_REALLOC_REQUEST_OUT_OF_RANGE => ERROR_INTERNAL_MEMORY_SIZE_REALLOC_REQUEST_OUT_OF_RANGE */
 /* PERL_PANIC_ERROR_INTERNAL_MUTATION_ASSIGNMENT_SHARED_RHS_COPY_REQUIRED => ERROR_INTERNAL_MUTATION_ASSIGNMENT_SHARED_RHS_COPY_REQUIRED */
@@ -24373,7 +24403,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 1ab7231f11e1117dbd09240e03884f10b31f213bc11699f7cbcfc725128231bc diag_conf.pl
+ * ed461b7716ccb998c61c24ce62b81c6d089e2b7ea102d0f69519fb6dc63a0780 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

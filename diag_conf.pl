@@ -71163,6 +71163,53 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Internal::Hash"
         },
+        "ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT" => {
+          "number" => 2947,
+          "severity" => "INTERNAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT",
+          "macro" => "PERL_PANIC_ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT",
+          "source_files" => [
+            "inthash.h"
+          ],
+          "tags" => [
+            "condition:corruption_invariant",
+            "contract:panic_producer",
+            "subject:string_sequence_container"
+          ],
+          "is_panic" => 1,
+          "message" => {
+            "templates" => {
+              "ar" => "ذعر: فهرس inthash تالف",
+              "cy" => "panig: mae mynegai inthash yn llygredig",
+              "de" => "Panik: inthash-Index ist beschädigt",
+              "en" => "panic: inthash index is corrupt",
+              "es" => "pánico: el índice de inthash está dañado",
+              "fa" => "وحشت: نمایه inthash خراب است",
+              "fi" => "panic: inthash-indeksi on vioittunut",
+              "fr" => "panique : l'index inthash est corrompu",
+              "he" => "בהלת Perl פנימית: האינדקס של inthash פגום",
+              "hu" => "pánik: az inthash index sérült",
+              "is" => "innri villa: inthash-vísir er skemmdur",
+              "it" => "panico: l'indice inthash è corrotto",
+              "nl" => "interne fout: inthash-index is beschadigd",
+              "pl" => "panika: indeks inthash jest uszkodzony",
+              "pt" => "pânico: o índice inthash está corrompido",
+              "ru" => "panic: индекс inthash повреждён",
+              "sr" => "паника: inthash индекс је оштећен",
+              "tlh" => "Qugh: inthash index QIH",
+              "tr" => "panic: inthash dizini bozuk",
+              "uk" => "panic: індекс inthash пошкоджено",
+              "zh" => "内部错误: inthash 索引已损坏"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CROAK_NOCONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Internal::Hash"
+        },
         "ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SET_CREATION_FAILED" => {
           "number" => 2422,
           "severity" => "INTERNAL_ERROR",
@@ -71834,6 +71881,54 @@ $CONF = {
           "counts_as_error" => 0,
           "emit" => {
             "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Internal::Iterator"
+        },
+        "ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED" => {
+          "number" => 2948,
+          "severity" => "INTERNAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED",
+          "macro" => "PERL_PANIC_ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED",
+          "source_files" => [
+            "inthash.h"
+          ],
+          "tags" => [
+            "condition:corruption_invariant",
+            "contract:panic_producer",
+            "subject:iteration",
+            "subject:string_sequence_container"
+          ],
+          "is_panic" => 1,
+          "message" => {
+            "templates" => {
+              "ar" => "ذعر: تغيّر جدول inthash أثناء التكرار",
+              "cy" => "panig: newidiodd tabl inthash yn ystod iteriad",
+              "de" => "Panik: inthash-Tabelle wurde während der Iteration geändert",
+              "en" => "panic: inthash table changed during iteration",
+              "es" => "pánico: la tabla inthash cambió durante la iteración",
+              "fa" => "وحشت: جدول inthash در حین پیمایش تغییر کرد",
+              "fi" => "panic: inthash-taulu muuttui iteroinnin aikana",
+              "fr" => "panique : la table inthash a changé pendant l'itération",
+              "he" => "בהלת Perl פנימית: טבלת inthash השתנתה במהלך איטרציה",
+              "hu" => "pánik: az inthash tábla megváltozott bejárás közben",
+              "is" => "innri villa: inthash-tafla breyttist við ítrun",
+              "it" => "panico: la tabella inthash è cambiata durante l'iterazione",
+              "nl" => "interne fout: inthash-tabel gewijzigd tijdens iteratie",
+              "pl" => "panika: tablica inthash zmieniła się podczas iteracji",
+              "pt" => "pânico: a tabela inthash mudou durante a iteração",
+              "ru" => "panic: таблица inthash изменилась во время итерации",
+              "sr" => "паника: inthash табела се променила током итерације",
+              "tlh" => "Qugh: inthash ghItlh choHlu'pu' iteration taHvIS",
+              "tr" => "panic: inthash tablosu yineleme sırasında değişti",
+              "uk" => "panic: таблиця inthash змінилася під час ітерації",
+              "zh" => "内部错误: inthash 表在迭代期间被修改"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CROAK_NOCONTEXT"
           },
           "class" => "XPerl::Diagnostic::Error::Internal::Iterator"
         },
@@ -75116,6 +75211,54 @@ $CONF = {
           "counts_as_error" => 0,
           "emit" => {
             "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Internal::Memory::Size"
+        },
+        "ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT" => {
+          "number" => 2949,
+          "severity" => "INTERNAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT",
+          "macro" => "PERL_PANIC_ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT",
+          "source_files" => [
+            "inthash.h"
+          ],
+          "tags" => [
+            "condition:size_count_range",
+            "contract:panic_producer",
+            "subject:memory_allocation_lifetime",
+            "subject:string_sequence_container"
+          ],
+          "is_panic" => 1,
+          "message" => {
+            "templates" => {
+              "ar" => "ذعر: لا يمكن لجدول inthash أن ينمو أكثر",
+              "cy" => "panig: ni all tabl inthash dyfu ymhellach",
+              "de" => "Panik: inthash-Tabelle kann nicht weiter wachsen",
+              "en" => "panic: inthash table cannot grow further",
+              "es" => "pánico: la tabla inthash no puede crecer más",
+              "fa" => "وحشت: جدول inthash نمی\N{ZERO WIDTH NON-JOINER}تواند بیشتر رشد کند",
+              "fi" => "panic: inthash-taulu ei voi kasvaa enempää",
+              "fr" => "panique : la table inthash ne peut plus grandir",
+              "he" => "בהלת Perl פנימית: טבלת inthash אינה יכולה לגדול עוד",
+              "hu" => "pánik: az inthash tábla nem nőhet tovább",
+              "is" => "innri villa: inthash-tafla getur ekki stækkað meira",
+              "it" => "panico: la tabella inthash non può crescere oltre",
+              "nl" => "interne fout: inthash-tabel kan niet verder groeien",
+              "pl" => "panika: tablica inthash nie może dalej rosnąć",
+              "pt" => "pânico: a tabela inthash não pode crescer mais",
+              "ru" => "panic: таблица inthash не может расти дальше",
+              "sr" => "паника: inthash табела не може даље да расте",
+              "tlh" => "Qugh: inthash ghItlh tInmoHlaHbe'",
+              "tr" => "panic: inthash tablosu daha fazla büyüyemez",
+              "uk" => "panic: таблиця inthash не може рости далі",
+              "zh" => "内部错误: inthash 表无法继续增长"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CROAK_NOCONTEXT"
           },
           "class" => "XPerl::Diagnostic::Error::Internal::Memory::Size"
         },

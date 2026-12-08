@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 46c340c6623efa9a5d0d3a9ffcc431d2dc2bf379f10453c3b2d4445b4c83eca1 */
+/* Language-scoped rendered data SHA-256: b8649ad6b16e039dbb428a9ca2af1175a3a60f9b6ada8591d6292d5ab6c65374 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -2744,6 +2744,9 @@ static const char perl_diag_template_text_61a69f6b[] = "Panik: Inkonsistenz in l
 static const char perl_diag_template_text_3e7ed6b2[] = "Panik: Inkonsistenz in ss_dup (%1$s)";
 static const char perl_diag_template_text_ba2a1c77[] = "Panik: INTERPCASEMOD bufptr=%1$s, bufend=%2$s, *bufptr=%3$s";
 static const char perl_diag_template_text_04f60eb8[] = "Panik: INTERPCONCAT, lex_brackets=%1$s";
+static const char perl_diag_template_text_e7435c72[] = "Panik: inthash-Index ist besch\303\244digt";
+static const char perl_diag_template_text_25a6fddb[] = "Panik: inthash-Tabelle kann nicht weiter wachsen";
+static const char perl_diag_template_text_786cf5f8[] = "Panik: inthash-Tabelle wurde w\303\244hrend der Iteration ge\303\244ndert";
 static const char perl_diag_template_text_f6066312[] = "Panik: isFOO_lc() enth\303\244lt eine unerwartete Zeichenklasse '%1$s'";
 static const char perl_diag_template_text_15dc5b7a[] = "Panik: join mit einem Thread in unbekanntem Zustand: '%1$s'";
 static const char perl_diag_template_text_fe19b4b6[] = "Panik: join mit einem Thread, der nicht gestartet werden konnte";
@@ -6521,6 +6524,9 @@ enum {
     perl_diag_template_start_de_2931,
     perl_diag_template_start_de_2940,
     perl_diag_template_start_de_2941,
+    perl_diag_template_start_de_2947,
+    perl_diag_template_start_de_2948,
+    perl_diag_template_start_de_2949,
     perl_diag_template_end_de,
 };
 
@@ -8584,6 +8590,9 @@ static const perl_diag_template_case_t perl_diag_template_cases_de[] = {
     { perl_diag_error_iterator_constructor_already_iterator_number,                               UINT64_C(         0), perl_diag_template_text_1917b029,  0,   0 },
     { perl_diag_error_iterator_list_context_needed_number,                                        UINT64_C(         0), perl_diag_template_text_713e9243,  0,   0 },
     { perl_diag_error_iterator_list_context_required_number,                                      UINT64_C(         0), perl_diag_template_text_713e9243,  0,   0 },
+    { perl_diag_error_internal_hash_integer_index_corrupt_number,                                 UINT64_C(         0), perl_diag_template_text_e7435c72,  0,   0 },
+    { perl_diag_error_internal_iterator_integer_hash_modified_number,                             UINT64_C(         0), perl_diag_template_text_786cf5f8,  0,   0 },
+    { perl_diag_error_internal_memory_size_integer_hash_growth_limit_number,                      UINT64_C(         0), perl_diag_template_text_25a6fddb,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -10316,6 +10325,9 @@ static const perl_diag_template_t perl_diag_templates_de[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_de_2931, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_de_2940, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_de_2941, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_de_2947, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_de_2948, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_de_2949, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -19393,6 +19405,21 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2941 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2947 = {
+    2947, "ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2948 = {
+    2948, "ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2949 = {
+    2949, "ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_de[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19970,7 +19997,8 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_de[] = {
     &perl_diagpack_schema_2924, &perl_diagpack_schema_2925, &perl_diagpack_schema_2926,
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
     &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
-    &perl_diagpack_schema_2941,
+    &perl_diagpack_schema_2941, &perl_diagpack_schema_2947, &perl_diagpack_schema_2948,
+    &perl_diagpack_schema_2949,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

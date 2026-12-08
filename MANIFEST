@@ -61,6 +61,7 @@ installhtml				Perl script to install html files for pods
 installman				Perl script to install man pages for pods
 installperl				Perl script to do "make install" dirty work
 INTERN.h				Included before domestic .h files
+inthash.h				Integer-keyed hash table
 intrpvar.h				Variables held in each interpreter instance
 invlist_inline.h			Inline functions for handling inversion lists
 iperlsys.h				Perl's interface to the system
@@ -7451,6 +7452,8 @@ ext/XS-APItest/APItest_hash.xs			XS::APItest hash-related XS split
 ext/XS-APItest/APItest_heap.inc			XS::APItest core heap support include
 ext/XS-APItest/APItest_heap.xs			XS::APItest core heap XS split
 ext/XS-APItest/APItest_hv_macro.xs		XS::APItest HvMacro-related XS split
+ext/XS-APItest/APItest_inthash.inc		XS::APItest integer hash table support include
+ext/XS-APItest/APItest_inthash.xs		XS::APItest integer hash table XS split
 ext/XS-APItest/APItest_magic.xs			XS::APItest magic-related XS split
 ext/XS-APItest/APItest_magic_hash_support.inc	XS::APItest magic/hash support include
 ext/XS-APItest/APItest_magicv2.inc		XS::APItest Magic v2 support include
@@ -7555,6 +7558,7 @@ ext/XS-APItest/t/handy_base.pl			XS::APItest: tests for handy.h
 ext/XS-APItest/t/hash.t				XS::APItest: tests for hash related APIs
 ext/XS-APItest/t/heap.t				Test the core heap functions
 ext/XS-APItest/t/hv_macro.t			XS::APItest: tests for low level macros used in hashing
+ext/XS-APItest/t/inthash.t			Test the integer hash table in inthash.h
 ext/XS-APItest/t/join_with_space.t		test op_convert_list
 ext/XS-APItest/t/keyword_multiline.t		test keyword plugin parsing across lines
 ext/XS-APItest/t/keyword_plugin.t		test keyword plugin mechanism

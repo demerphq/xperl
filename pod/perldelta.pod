@@ -1676,6 +1676,12 @@ switched over to L<isfinite(3)> from Darwin 9 onwards, rather than Mac OS X 10.9
 
 =head1 Internal Changes
 
+A new core header, F<inthash.h>, provides a hash table keyed by integers,
+such as addresses, as static inline functions that XS code can use
+directly. C<INTHASH_API> in F<perl.h> gives the version of its interface,
+so a module that bundles its own copy for other perls can use this one
+instead.
+
 A new core file, F<heap.c>, implements a binary heap over a caller-owned
 array of pointers. The caller supplies a C<heap_ops> descriptor with a
 comparator, which may croak, and an optional callback that is told when an
