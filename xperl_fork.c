@@ -3072,6 +3072,41 @@ XS(XS_XPerl_Fork__wait_any)
     XSRETURN(1);
 }
 
+/* $child->_pidfd_dup: a close-on-exec duplicate of the record's pidfd, for
+ * an event loop to watch while the child runs, or undef when the record
+ * holds none. The caller owns the duplicate. Watching a duplicate rather
+ * than the record's own descriptor means the record can close its copy on
+ * completion, as it always does, without pulling it out from under a
+ * loop that is still registered on it. Readiness only says the child has
+ * ended: the caller still waits through the record, so the status and
+ * the exit hooks go where every other wait sends them. */
+XS(XS_XPerl_Fork_Process__pidfd_dup);
+XS(XS_XPerl_Fork_Process__pidfd_dup)
+{
+    dXSARGS;
+    struct perl_fork_child *rec;
+
+    if (items != 1)
+        croak_xs_usage(cv, "process");
+    rec = S_fork_child_arg(aTHX_ ST(0), cv_name(cv, NULL, 0));
+
+#ifdef PERL_FORK_PIDFD
+    if (S_fork_child_ours(aTHX_ rec)
+        && !(rec->flags & FORK_CHILD_COMPLETE)
+        && S_fork_pidfd_held(aTHX_ rec)) {
+        const int fd = fcntl(rec->pidfd, F_DUPFD_CLOEXEC, 0);
+
+        if (fd >= 0) {
+            ST(0) = sv_2mortal(newSViv(fd));
+            XSRETURN(1);
+        }
+    }
+#else
+    PERL_UNUSED_VAR(rec);
+#endif
+    XSRETURN_UNDEF;
+}
+
 /* The overloads of XPerl::Fork::Process: an object reads as its PID, as a
  * number and as a string, so code written for wait and waitpid returning
  * PIDs keeps working. The PID is read from the referent's integer value,
@@ -3337,6 +3372,8 @@ Perl_boot_core_fork(pTHX)
                 NULL, 0);
     newXS_flags("XPerl::Fork::Process::_attach",
                 XS_XPerl_Fork_Process__attach, file, NULL, 0);
+    newXS_flags("XPerl::Fork::Process::_pidfd_dup",
+                XS_XPerl_Fork_Process__pidfd_dup, file, NULL, 0);
     newXS_flags("XPerl::Fork::Process::_take_callback",
                 XS_XPerl_Fork_Process__take_callback, file, NULL, 0);
 

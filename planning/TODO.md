@@ -159,11 +159,9 @@ framework. Fix traps in the runtime rather than documenting them.
   2026-12-08: core fork hooks, child records with a lazily fired exit
   hook, process objects from wait and waitpid, Perl_die_and_exit,
   `fork_sub` (with `result => 1` returning the body's values through
-  Sereal) and `wait_for_children`, all tested on Windows pseudo-fork too
-  (see perlfork). Left: awaiting a child the program forked itself from
-  async code (on Linux through pidfd_open(pid); children started through
-  XPerl::Async::IO::Process are already watched by a clone3()
-  supervisor). A child forked inside a run that has used native I/O
-  cannot keep using that run and fails with `ERROR_ASYNC_LIBUV_FORKED`
-  (documented in XPerl::Task); a child hook can later give it a working
-  scheduler.
+  Sereal), `wait_for_children`, and awaiting a forked child from async
+  code with `XPerl::Async::IO::Process->wait`, all tested on Windows
+  pseudo-fork too (see perlfork). Left: a child forked inside a run that
+  has used native I/O cannot keep using that run and fails with
+  `ERROR_ASYNC_LIBUV_FORKED` (documented in XPerl::Task); a child hook
+  can later give it a working scheduler.

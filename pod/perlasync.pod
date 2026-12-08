@@ -783,6 +783,11 @@ bytes. Cancellation or timeout closes the streams and requests forced
 termination of the direct child. The native service keeps responsibility
 for reaping it. Descendants have their own lifetimes.
 
+A child the program forked itself is awaited with
+C<< XPerl::Async::IO::Process->wait($child, $timeout) >>. Other tasks
+run until it ends; then that child alone is collected, as
+L<XPerl::Fork>'s C<try_wait> collects it, and its exit hooks run.
+
 =item TLS
 
 L<XPerl::Async::IO::TLS> upgrades a connected socket. Await C<client> or

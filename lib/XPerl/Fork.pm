@@ -1000,6 +1000,8 @@ once. An inert object returns C<undef> with C<$!> set to C<ECHILD>.
     if ($child->try_wait) { ... }
 
 As C<wait>, without blocking: returns C<undef> while the child runs.
+To await a child from async code, see
+L<XPerl::Async::IO::Process/WAITING FOR A FORKED CHILD>.
 
 =item on_exit
 
