@@ -193,7 +193,7 @@
 %left ADDOP <pval> PLUGIN_ADD_OP
 %left MULOP <pval> PLUGIN_MUL_OP
 %left <ival> MATCHOP
-%right <ival> PERLY_EXCLAMATION_MARK PERLY_TILDE UMINUS REFGEN
+%right <ival> PERLY_EXCLAMATION_MARK PERLY_TILDE UMINUS REFGEN KW_AWAIT
 %right POWOP <pval> PLUGIN_POW_OP
 %nonassoc <ival> PREINC PREDEC POSTINC POSTDEC POSTJOIN
 %nonassoc <pval> PLUGIN_HIGH_OP
@@ -2208,6 +2208,12 @@ term[product]	:	termbinop
 			{ $$ = newUNOP($UNIOP, 0, $block); }
 	|	UNIOP term[operand]                           /* Unary op */
 			{ $$ = newUNOP($UNIOP, 0, $operand); }
+	|	KW_AWAIT
+			{ $$ = newOP(OP_AWAIT, 0); }
+	|	KW_AWAIT block
+			{ $$ = newUNOP(OP_AWAIT, 0, $block); }
+	|	KW_AWAIT term[operand]
+			{ $$ = newUNOP(OP_AWAIT, 0, $operand); }
 	|	KW_REQUIRE                              /* require, $_ implied */
 			{ $$ = newOP(OP_REQUIRE, $KW_REQUIRE ? OPf_SPECIAL : 0); }
 	|	KW_REQUIRE term[operand]                         /* require Foo */

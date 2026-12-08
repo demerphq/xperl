@@ -132,7 +132,7 @@ values only, not array values.
     left        ->
     nonassoc    ++ --
     right       **
-    right       ! ~ ~. \ and unary + and -
+    right       ! ~ ~. \ await and unary + and -
     left        =~ !~
     left        * / % x
     left        + - .
@@ -539,6 +539,10 @@ equivalent to S<C<-f "$file.bak">>.
 X<-X> X<filetest> X<operator, filetest>
 
 See also L</"Terms and List Operators (Leftward)">.
+
+C<await> without parentheses has the precedence of unary C<!>.
+C<await task() + 1> adds to the awaited result. Use C<await(EXPR)> to
+await a compound expression that produces a task.
 
 =head2 Class Instance Operator
 X<isa operator>

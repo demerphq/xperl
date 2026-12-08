@@ -225,6 +225,10 @@ outside a run. Awaiting an unfinished task requires a running execution
 that can suspend. The driver can run other ready tasks until the awaited
 task finishes. A circular chain of task dependencies raises an error.
 
+Without parentheses, C<await> has the precedence of unary C<!>.
+For example, C<await fetch_count() + 1> adds to the result of the task.
+Use C<await(EXPR)> when a compound expression supplies the task itself.
+
 A task keeps its outcome. Several callers can await the same task, and
 one caller can await it repeatedly. These awaits observe the same
 operation. A result that is a reference can still refer to mutable data.

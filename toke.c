@@ -284,7 +284,7 @@ static const char* const lex_state_names[] = {
  * The UNIDOR macro is for unary functions that can be followed by the //
  * operator (such as C<shift // 0>).
  */
-#define UNI3(f,x,have_x) { \
+#define UNARY_TOKEN(f,x,have_x,token) { \
         pl_yylval.ival = f; \
         if (have_x) PL_expect = x; \
         PL_bufptr = s; \
@@ -293,16 +293,16 @@ static const char* const lex_state_names[] = {
         if (*s == '(') \
             return REPORT( (int)FUNC1 ); \
         s = skipspace(s); \
-        return REPORT( *s=='(' ? (int)FUNC1 : (int)UNIOP ); \
+        return REPORT( *s=='(' ? (int)FUNC1 : (int)(token) ); \
         }
-#define UNI(f)    UNI3(f,XTERM,1)
-#define UNIDOR(f) UNI3(f,XTERMORDORDOR,1)
+#define UNI(f)    UNARY_TOKEN(f,XTERM,1,UNIOP)
+#define UNIDOR(f) UNARY_TOKEN(f,XTERMORDORDOR,1,UNIOP)
 #define UNIPROTO(f,optional) { \
         if (optional) PL_last_uni = PL_oldbufptr; \
         OPERATOR(f); \
         }
 
-#define UNIBRACK(f) UNI3(f,0,0)
+#define UNIBRACK(f) UNARY_TOKEN(f,0,0,UNIOP)
 
 /* return has special case parsing.
  *
@@ -463,6 +463,7 @@ static struct debug_tokens {
     DEBUG_TOKEN (OPVAL, FUNC0SUB),
     DEBUG_TOKEN (OPNUM, FUNC1),
     DEBUG_TOKEN (NONE,  HASHBRACK),
+    DEBUG_TOKEN (OPNUM, KW_AWAIT),
     DEBUG_TOKEN (IVAL,  KW_CATCH),
     DEBUG_TOKEN (IVAL,  KW_CLASS),
     DEBUG_TOKEN (IVAL,  KW_CONTINUE),
@@ -8850,7 +8851,7 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         TOKEN(KW_ASYNC);
 
     case KEY_await:
-        UNI(OP_AWAIT);
+        UNARY_TOKEN(OP_AWAIT,XTERM,1,KW_AWAIT);
 
     case KEY_yield:
         PL_expect = XTERM;

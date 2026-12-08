@@ -207,16 +207,17 @@ extern int yydebug;
     PERLY_TILDE = 401,             /* PERLY_TILDE  */
     UMINUS = 402,                  /* UMINUS  */
     REFGEN = 403,                  /* REFGEN  */
-    PLUGIN_POW_OP = 404,           /* PLUGIN_POW_OP  */
-    PREINC = 405,                  /* PREINC  */
-    PREDEC = 406,                  /* PREDEC  */
-    POSTINC = 407,                 /* POSTINC  */
-    POSTDEC = 408,                 /* POSTDEC  */
-    POSTJOIN = 409,                /* POSTJOIN  */
-    PLUGIN_HIGH_OP = 410,          /* PLUGIN_HIGH_OP  */
-    ARROW = 411,                   /* ARROW  */
-    PERLY_PAREN_CLOSE = 412,       /* PERLY_PAREN_CLOSE  */
-    PERLY_PAREN_OPEN = 413         /* PERLY_PAREN_OPEN  */
+    KW_AWAIT = 404,                /* KW_AWAIT  */
+    PLUGIN_POW_OP = 405,           /* PLUGIN_POW_OP  */
+    PREINC = 406,                  /* PREINC  */
+    PREDEC = 407,                  /* PREDEC  */
+    POSTINC = 408,                 /* POSTINC  */
+    POSTDEC = 409,                 /* POSTDEC  */
+    POSTJOIN = 410,                /* POSTJOIN  */
+    PLUGIN_HIGH_OP = 411,          /* PLUGIN_HIGH_OP  */
+    ARROW = 412,                   /* ARROW  */
+    PERLY_PAREN_CLOSE = 413,       /* PERLY_PAREN_CLOSE  */
+    PERLY_PAREN_OPEN = 414         /* PERLY_PAREN_OPEN  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -274,6 +275,6 @@ int yyparse (void);
 
 
 /* Generated from:
- * 9e0ed12094ae22a7839d97dc17bee196b8a02bb55c613652cd89ac95d558bd78 perly.y
+ * e18b3fc6f16cf543f4b737c08e12d8016a087c6d733eeb03afda9a4a7d9a7330 perly.y
  * ba173fe7f0e9b6b5465fb5d0705af3290ac7d8b511f0eead585307eb6c68918d regen_perly.pl
  * ex: set ro ft=c: */

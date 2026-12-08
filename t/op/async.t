@@ -12,6 +12,7 @@ use strict;
 use warnings;
 use async;
 use generator;
+use B::Deparse ();
 
 fresh_perl_is(<<'PERL', '42', {}, 'use async opts into its experimental builtins');
 use warnings FATAL => 'experimental::builtin';
@@ -42,6 +43,13 @@ is(run($task), 42, 'a completed task can be read again');
 
 async sub compose ($value) { return 2 * await answer($value) }
 is(run(compose(20)), 42, 'await receives a child task result');
+
+async sub add_after_await ($value) { return await answer($value) + 1 }
+is(run(add_after_await(40)), 42, 'addition uses the result of await');
+
+my $await_source = B::Deparse->new->coderef2text(sub { await($_[0] + $_[1]) });
+like($await_source, qr/\bawait\(\$_\[0\] \+ \$_\[1\]\)/,
+     'deparse preserves parentheses around a compound await operand');
 
 async sub recursive_task ($depth) {
     return 0 unless $depth;

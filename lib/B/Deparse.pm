@@ -3051,7 +3051,13 @@ sub pp_srand { unop(@_, "srand") }
 sub pp_exp { maybe_targmy(@_, \&unop, "exp") }
 sub pp_log { maybe_targmy(@_, \&unop, "log") }
 sub pp_sqrt { maybe_targmy(@_, \&unop, "sqrt") }
-sub pp_await { unop(@_, "await") }
+sub pp_await {
+    my ($self, $op, $cx) = @_;
+    return $self->unop($op, $cx, 'await') unless $op->flags & OPf_KIDS;
+    my $name = $self->keyword('await');
+    my $task = $self->deparse($op->first, 6);
+    return "$name($task)";
+}
 
 sub pp_yield {
     my ($self, $op, $cx) = @_;
