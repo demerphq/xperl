@@ -2656,6 +2656,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_INTERNAL_FORMAT_PRINTF_VSNPRINTF_FAILED",                             1888,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Format::Printf",                        "XPerl::Diagnostic::Error::Internal::Format::Printf",                        "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_HASH_ARRAY_HASH_DELETE_FORM_UNSUPPORTED",                    1996,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Hash",                                  "XPerl::Diagnostic::Error::Internal::Hash",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_HASH_EXISTS_OR_ELEMENT_OP_REQUIRED",                         1299,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Hash",                                  "XPerl::Diagnostic::Error::Internal::Hash",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT",                                 2947,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Hash",                                  "XPerl::Diagnostic::Error::Internal::Hash",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SET_CREATION_FAILED",                 2422,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Hash::Placeholder",                     "XPerl::Diagnostic::Error::Internal::Hash::Placeholder",                     "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SLOT_CREATION_FAILED",                2421,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Hash::Placeholder",                     "XPerl::Diagnostic::Error::Internal::Hash::Placeholder",                     "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CHAIN_FLAGS_INVALID",                  1609,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 290,   1,  290,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",                 "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",                 "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -2679,6 +2680,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_INTERNAL_IO_OPEN_RAW_VALUE_LIST_FORBIDDEN",                           1658,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,  97,   1,   97,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::IO::Open",                              "XPerl::Diagnostic::Error::Internal::IO::Open",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ITERATOR_BODY_OP_INVALID",                                   1226,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 290,   1,  290,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Iterator",                              "XPerl::Diagnostic::Error::Internal::Iterator",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ITERATOR_FREED_VALUE",                                       1114,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Iterator",                              "XPerl::Diagnostic::Error::Internal::Iterator",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED",                             2948,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Iterator",                              "XPerl::Diagnostic::Error::Internal::Iterator",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ITERATOR_INVALID_CONTEXT_TYPE",                              2041,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 290,   1,  290,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Iterator",                              "XPerl::Diagnostic::Error::Internal::Iterator",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ITERATOR_SCALAR_VARIABLE_OP_REQUIRED",                       1478,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 383,   2,  387,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Iterator",                              "XPerl::Diagnostic::Error::Internal::Iterator",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_ITERATOR_VARIABLE_LIST_PUSHMARK_REQUIRED",                   1476,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,  84,   1,   84,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Iterator",                              "XPerl::Diagnostic::Error::Internal::Iterator",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -2728,6 +2730,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_INTERNAL_MEMORY_SIZE_BUCKET_MALLOC_REQUEST_OUT_OF_RANGE",             1818,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_MEMORY_SIZE_BUCKET_REALLOC_REQUEST_OUT_OF_RANGE",            1821,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_MEMORY_SIZE_CALLOC_REQUEST_OUT_OF_RANGE",                    1640,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 615,   2,  645,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT",                      2949,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_MEMORY_SIZE_MALLOC_REQUEST_OUT_OF_RANGE",                    1885,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 290,   1,  290,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_MEMORY_SIZE_REALLOC_REQUEST_OUT_OF_RANGE",                   1736,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 635,   2,  665,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "XPerl::Diagnostic::Error::Internal::Memory::Size",                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_MUTATION_ASSIGNMENT_SHARED_RHS_COPY_REQUIRED",               1627,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 290,   1,  290,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Mutation::Assignment",                  "XPerl::Diagnostic::Error::Internal::Mutation::Assignment",                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13330,6 +13333,21 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2946 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2947 = {
+    2947, "ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2948 = {
+    2948, "ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2949 = {
+    2949, "ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -14804,6 +14822,9 @@ static const char perl_diag_template_text_fb15e522[] = "panic: illegal pad in %1
 static const char perl_diag_template_text_30e7a420[] = "panic: Incorrect version for previously generated inversion list";
 static const char perl_diag_template_text_eeeaac4d[] = "panic: INTERPCASEMOD bufptr=%1$s, bufend=%2$s, *bufptr=%3$s";
 static const char perl_diag_template_text_451d1de7[] = "panic: INTERPCONCAT, lex_brackets=%1$s";
+static const char perl_diag_template_text_56f41648[] = "panic: inthash index is corrupt";
+static const char perl_diag_template_text_d95710fd[] = "panic: inthash table cannot grow further";
+static const char perl_diag_template_text_7fc2b2d7[] = "panic: inthash table changed during iteration";
 static const char perl_diag_template_text_416b978e[] = "panic: invalid MRO!";
 static const char perl_diag_template_text_f595e33b[] = "panic: invalid pad in %1$s: 0x%2$s[0x%3$s]";
 static const char perl_diag_template_text_178bf827[] = "panic: isFOO_lc() has an unexpected character class '%1$s'";
@@ -18784,6 +18805,9 @@ enum {
     perl_diag_template_start_en_2944,
     perl_diag_template_start_en_2945,
     perl_diag_template_start_en_2946,
+    perl_diag_template_start_en_2947,
+    perl_diag_template_start_en_2948,
+    perl_diag_template_start_en_2949,
     perl_diag_template_end_en,
 };
 
@@ -20846,6 +20870,9 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_iterator_step_failed_number,                                                UINT64_C(         0), perl_diag_template_text_f5d860bf,  0,   0 },
     { perl_diag_error_iterator_step_iterator_required_number,                                     UINT64_C(         0), perl_diag_template_text_65eddacd,  0,   0 },
     { perl_diag_error_iterator_step_unexpected_arguments_number,                                  UINT64_C(         0), perl_diag_template_text_52fbfebc,  0,   0 },
+    { perl_diag_error_internal_hash_integer_index_corrupt_number,                                 UINT64_C(         0), perl_diag_template_text_56f41648,  0,   0 },
+    { perl_diag_error_internal_iterator_integer_hash_modified_number,                             UINT64_C(         0), perl_diag_template_text_7fc2b2d7,  0,   0 },
+    { perl_diag_error_internal_memory_size_integer_hash_growth_limit_number,                      UINT64_C(         0), perl_diag_template_text_d95710fd,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22583,6 +22610,9 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2944, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2945, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2946, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2947, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2948, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2949, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23164,6 +23194,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
     &perl_diagpack_schema_2941, &perl_diagpack_schema_2942, &perl_diagpack_schema_2943,
     &perl_diagpack_schema_2944, &perl_diagpack_schema_2945, &perl_diagpack_schema_2946,
+    &perl_diagpack_schema_2947, &perl_diagpack_schema_2948, &perl_diagpack_schema_2949,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23294,7 +23325,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 1ab7231f11e1117dbd09240e03884f10b31f213bc11699f7cbcfc725128231bc diag_conf.pl
+ * ed461b7716ccb998c61c24ce62b81c6d089e2b7ea102d0f69519fb6dc63a0780 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

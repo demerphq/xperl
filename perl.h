@@ -23,6 +23,19 @@ XPerl-specific APIs. C<XPERL> remains an alias for existing extensions.
 #define XPERL_VERSION 1
 #define XPERL XPERL_VERSION
 
+/*
+=for apidoc Amn#||INTHASH_API
+
+The version of the integer hash table interface in F<inthash.h>, which
+this perl provides. It is raised whenever that interface or its
+behaviour changes incompatibly. A module that bundles its own copy of the
+table for other perls can use this perl's header instead when the version
+is one it was tested against.
+
+=cut
+*/
+#define INTHASH_API 1
+
 #if defined(__HP_cc) || defined(__HP_aCC)
 /* The HPUX compiler for Itanium is very picky and warns about
  * things that gcc doesn't and that we would prefer it does not.

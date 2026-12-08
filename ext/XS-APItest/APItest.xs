@@ -207,6 +207,8 @@ START_MY_CXT
 
 #include "APItest_heap.inc"
 
+#include "APItest_inthash.inc"
+
 #include "../../diag_template_match.h"
 
 #include "diag_match_fixture.inc"
@@ -1235,6 +1237,8 @@ INCLUDE: APItest_magicv2.xs
 INCLUDE: APItest_rpp.xs
 
 INCLUDE: APItest_heap.xs
+
+INCLUDE: APItest_inthash.xs
 
 INCLUDE: APItest_sub_index.xs
 
