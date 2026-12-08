@@ -1380,9 +1380,14 @@ L</Modules and Pragmata> section.
 
 =over 4
 
-=item XXX-some-platform
+=item Windows
 
-XXX
+F<perl.exe> now reserves an 8 MB stack, as Linux gives a program by
+default, instead of the 1 MB Windows default. Deeply nested data could
+overflow the smaller stack in code that recurses, such as an encoder
+walking a structure, and end the process instead of reaching the
+code's own depth limit. Pseudo-fork children and threads created
+without an explicit stack size get the same reservation.
 
 =item macOS (Darwin)
 
