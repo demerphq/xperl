@@ -14489,6 +14489,44 @@ Perl_class_apply_field_attributes(pTHX_ PADNAME *pn, OP *attrlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV OP *
+Perl_class_deparse_field(pTHX_ PADNAME *pn, OP *header)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD   \
+     STMT_START { Perl_assert_aTHX; assert(pn); assert(header);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+PERL_CALLCONV OP *
+Perl_class_deparse_field_header(pTHX_ PADNAME *pn, OP *attrs)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD_HEADER \
+     STMT_START { Perl_assert_aTHX; assert(pn);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_class_deparse_header(pTHX_ OP *name, OP *version, OP *attrs, bool is_role)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_CLASS_DEPARSE_HEADER  \
+     STMT_START { Perl_assert_aTHX; assert(name);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV OP *
+Perl_class_deparse_marker(pTHX_ const char *key, SV *value)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_CLASS_DEPARSE_MARKER  \
+     STMT_START { Perl_assert_aTHX; assert(key); assert(value);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 PERL_CALLCONV void
 Perl_class_prepare_initfield_parse(pTHX)
         Perl_attribute_nonnull_aTHX;

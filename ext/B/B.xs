@@ -2263,6 +2263,65 @@ NAME_HEK(cv)
 
 MODULE = B	PACKAGE = B::HV		PREFIX = Hv
 
+void
+CLASS_FIELD_INIT(hv, index)
+    B::HV hv
+    IV index
+  PPCODE:
+    if (!HvHasAUX(hv) || index < 0)
+        XSRETURN_EMPTY;
+
+    const struct xpvhv_aux *aux = HvAUX(hv);
+    PADNAMELIST *fields = aux->xhv_class_fields;
+    CV *cv = aux->xhv_class_initfields_cv;
+    if (!fields || index > PadnamelistMAX(fields) || !cv || !CvROOT(cv))
+        XSRETURN_EMPTY;
+
+    const PADNAME *pn = PadnamelistARRAY(fields)[index];
+    if (!pn || !PadnameIsFIELD(pn))
+        XSRETURN_EMPTY;
+    const struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
+    const OP *seq = cUNOPx(CvROOT(cv))->op_first;
+    if (!seq || seq->op_type != OP_LINESEQ)
+        XSRETURN_EMPTY;
+
+    const OP *cop = NULL;
+    for (const OP *o = cLISTOPx(seq)->op_first; o; o = OpSIBLING(o)) {
+        if (o->op_type == OP_NEXTSTATE || o->op_type == OP_DBSTATE
+                                      || PERL_OP_IS_NULL_COP(o)) {
+            cop = o;
+        }
+        if (o->op_type != OP_INITFIELD
+            || cUNOP_AUXx(o)->op_aux[0].uv != fi->fieldix
+            || !(o->op_flags & OPf_KIDS))
+            continue;
+
+        const OP *value = cUNOPx(o)->op_first;
+        /* A parameter initializer uses the fallback arm of its lookup. */
+        if (fi->paramname) {
+            if (value->op_type == OP_NULL && (value->op_flags & OPf_KIDS))
+                value = cUNOPx(value)->op_first;
+            value = (value->op_flags & OPf_KIDS)
+                ? OpSIBLING(cUNOPx(value)->op_first) : NULL;
+        }
+        if (value) {
+            EXTEND(SP, 3);
+            PUSHs(make_sv_object(aTHX_ MUTABLE_SV(cv)));
+            PUSHs(make_op_object(aTHX_ value));
+            PUSHs(make_op_object(aTHX_ cop));
+        }
+        break;
+    }
+
+void
+CLASS_ADJUST(hv, index)
+    B::HV hv
+    IV index
+  PPCODE:
+    AV *blocks = HvHasAUX(hv) ? HvAUX(hv)->xhv_class_adjust_blocks : NULL;
+    if (blocks && index >= 0 && index <= AvFILL(blocks))
+        XPUSHs(make_sv_object(aTHX_ AvARRAY(blocks)[index]));
+
 STRLEN
 HvFILL(hv)
 	B::HV	hv

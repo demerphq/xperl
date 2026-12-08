@@ -5416,6 +5416,20 @@ Cp	|void	|class_apply_attributes 				\
 Cp	|void	|class_apply_field_attributes				\
 				|NN PADNAME *pn 			\
 				|NULLOK OP *attrlist
+Cp	|OP *	|class_deparse_field					\
+				|NN PADNAME *pn 			\
+				|NN OP *header
+Cp	|OP *	|class_deparse_field_header				\
+				|NN PADNAME *pn 			\
+				|NULLOK OP *attrs
+Cp	|SV *	|class_deparse_header					\
+				|NN OP *name				\
+				|NULLOK OP *version			\
+				|NULLOK OP *attrs			\
+				|bool is_role
+Cp	|OP *	|class_deparse_marker					\
+				|NN const char *key			\
+				|NN SV *value
 Cp	|void	|class_prepare_initfield_parse
 Cp	|void	|class_prepare_method_parse				\
 				|NN CV *cv

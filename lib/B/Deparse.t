@@ -733,6 +733,117 @@ EOF
     $tests += 6;
 }
 
+sub deparse_program {
+    my ($program) = @_;
+    my $file = tempfile();
+    open my $fh, '>', $file or die "open $file: $!";
+    print {$fh} $program or die "write $file: $!";
+    close $fh or die "close $file: $!";
+    return runperl(switches => ['-MO=-qq,Deparse'], progfile => $file, stderr => 1);
+}
+
+{
+    my $program = <<'PERL';
+use feature 'class';
+no warnings 'experimental::class';
+
+role Labelled {
+    field $label :param(text) :reader;
+    ADJUST { $label = uc $label }
+    method decorated ($suffix) { $label . $suffix }
+}
+
+class ScoreBase 1.02 {
+    method base () { 3 }
+}
+
+class Score 1.25 :isa(ScoreBase 1.01) :does(Labelled) {
+    field $start :param //= 6;
+    field $step = $start + 1;
+
+    ADJUST { $step++ }
+
+    method total ($delta = 2) { $self->base + $step + $delta }
+}
+
+{
+    class StatementForm;
+    field $number = 7;
+    method number () { $number }
+}
+
+my $score = Score->new(text => 'tag');
+print join('|', $score->label, $score->decorated('!'), $score->total,
+           $score->total(5), Score->VERSION, StatementForm->new->number);
+PERL
+
+    my $source = deparse_program($program);
+    like($source, qr/\bclass Score 1\.25\s*:isa\(ScoreBase 1\.01\)\s*:does\(Labelled\)/,
+        'class deparses with its version, superclass and direct role');
+    like($source, qr/\brole Labelled\s*\{/, 'role deparses as a declaration');
+    fresh_perl_is($source, 'TAG|TAG!|13|16|1.25|7', {},
+        'deparsed classes and roles retain fields, adjustment and methods');
+    $tests += 3;
+}
+
+{
+    my $program = <<'PERL';
+use feature 'class';
+no warnings 'experimental::class';
+
+sub before_declarations {
+    wantarray ? (4, 5) : 6;
+    role EmptyRole;
+    class EmptyClass;
+}
+
+class Container :does(EmptyRole) {
+    my $lower = 7;
+    field @items = ($lower, 8);
+    field %entries = (total => $items[0] + $items[1]);
+    field $amount :param ||= 9;
+    field $type = __CLASS__;
+
+    method report { join(',', @items, $entries{total}, $amount, $type) }
+}
+
+class ContainerChild :isa(Container) {
+    field $amount :inherited;
+    method amount () { $amount }
+}
+
+my $number = before_declarations();
+print join('|', $number, before_declarations(),
+           Container->new->report, ContainerChild->new->amount);
+PERL
+
+    my $source = deparse_program($program);
+    fresh_perl_is($source, '6|4|5|7,8,15,9,Container|9', {},
+        'aggregate fields, inherited fields and trailing declarations round trip');
+    $tests += 1;
+}
+
+{
+    my $source = deparse_program(<<'PERL');
+use xperl;
+role HasIntegerTest {
+    method classify ($value) {
+        dispatch ($value) {
+            on (Int()) { return 'int' }
+            on (_) { return 'other' }
+        }
+    }
+}
+class NumberClassifier :does(HasIntegerTest) {}
+my $test = NumberClassifier->new;
+print join('|', $test->classify(7), $test->classify('hello'));
+PERL
+
+    fresh_perl_is($source, 'int|other', {stderr => 1},
+        'use xperl recreates predicate imports when a role round trips');
+    $tests += 1;
+}
+
 done_testing($tests);
 
 __DATA__
