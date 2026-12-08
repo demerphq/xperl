@@ -2101,6 +2101,10 @@ Perl_class_deparse_field_header(pTHX_ PADNAME *pn, OP *attrs)
 {
     PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD_HEADER;
 
+    /* A rejected field can leave a placeholder pad name during recovery. */
+    if (!pn || !PadnameIsFIELD(pn))
+        return newOP(OP_NULL, 0);
+
     SV *text = newSVpvs("field ");
     if (PadnameTYPE(pn)) {
         sv_catsv(text, newSVhek_mortal(HvNAME_HEK(PadnameTYPE(pn))));
@@ -2116,6 +2120,11 @@ OP *
 Perl_class_deparse_field(pTHX_ PADNAME *pn, OP *header)
 {
     PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD;
+
+    if (!pn || !PadnameIsFIELD(pn)) {
+        op_free(header);
+        return newOP(OP_NULL, 0);
+    }
 
     COP *cop = (COP *)class_deparse_marker("B::Deparse/field", cSVOPx_sv(header));
     /* A field declaration still gets its ordinary enclosing state op. */
@@ -4339,7 +4348,7 @@ Perl_class_apply_field_attributes(pTHX_ PADNAME *pn, OP *attrlist)
 
     if(!attrlist)
         return;
-    if(attrlist->op_type == OP_NULL) {
+    if(!pn || !PadnameIsFIELD(pn) || attrlist->op_type == OP_NULL) {
         op_free(attrlist);
         return;
     }
@@ -4362,6 +4371,11 @@ void
 Perl_class_set_field_defop(pTHX_ PADNAME *pn, OPCODE defmode, OP *defop)
 {
     PERL_ARGS_ASSERT_CLASS_SET_FIELD_DEFOP;
+
+    if(!pn || !PadnameIsFIELD(pn)) {
+        op_free(defop);
+        return;
+    }
 
     assert(defmode == 0 || defmode == OP_ORASSIGN || defmode == OP_DORASSIGN);
 

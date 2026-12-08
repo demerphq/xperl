@@ -14482,30 +14482,25 @@ Perl_class_apply_attributes(pTHX_ HV *stash, OP *attrlist)
 
 PERL_CALLCONV void
 Perl_class_apply_field_attributes(pTHX_ PADNAME *pn, OP *attrlist)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1);
+        Perl_attribute_nonnull_aTHX;
 # define PERL_ARGS_ASSERT_CLASS_APPLY_FIELD_ATTRIBUTES \
-     STMT_START { Perl_assert_aTHX; assert(pn);         \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV OP *
 Perl_class_deparse_field(pTHX_ PADNAME *pn, OP *header)
         Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 # define PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD   \
-     STMT_START { Perl_assert_aTHX; assert(pn); assert(header);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+     STMT_START { Perl_assert_aTHX; assert(header);     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV OP *
 Perl_class_deparse_field_header(pTHX_ PADNAME *pn, OP *attrs)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1);
+        Perl_attribute_nonnull_aTHX;
 # define PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD_HEADER \
-     STMT_START { Perl_assert_aTHX; assert(pn);         \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV SV *
@@ -14557,11 +14552,10 @@ Perl_class_seal_stash(pTHX_ HV *stash)
 PERL_CALLCONV void
 Perl_class_set_field_defop(pTHX_ PADNAME *pn, OPCODE defmode, OP *defop)
         Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
 # define PERL_ARGS_ASSERT_CLASS_SET_FIELD_DEFOP \
-     STMT_START { Perl_assert_aTHX; assert(pn); assert(defop);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+     STMT_START { Perl_assert_aTHX; assert(defop);      \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV void
