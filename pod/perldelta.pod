@@ -1014,6 +1014,11 @@ XXX Remove this section if F<Porting/corelist-perldelta.pl> did not add any cont
 
 =item *
 
+L<B::Deparse> reconstructs C<gen> blocks with their signatures and explicit
+returns. The deparsed source omits the return added for generator fallthrough.
+
+=item *
+
 The bundled L<Cpanel::JSON::XS> now accepts C<//> and C</* */> comments in
 relaxed mode, names the offending character in its control-character error,
 and no longer reads past a short subclass name in its constructor.

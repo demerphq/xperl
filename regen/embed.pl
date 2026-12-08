@@ -2855,6 +2855,7 @@ my %needed_by_ext = map { $_ => 1 } qw(
     OPpMULTIPARAM_PADRANGE
     OPpPARAM_IF_FALSE
     OPpPARAM_IF_UNDEF
+    OPpRETURN_GENERATOR_END
     OPpSELF_IN_PAD
 );
 

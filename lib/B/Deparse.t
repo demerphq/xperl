@@ -708,6 +708,31 @@ EOF
     isa_ok($diagnostic, 'XPerl::Exception', 'closure captures the canonical exception');
 }
 
+{
+    use generator;
+    no warnings 'void';
+    my $deparse = B::Deparse->new;
+    $deparse->ambient_pragmas_from_caller;
+
+    my $fallthrough = $deparse->coderef2text(sub { gen { yield 1; 2 } });
+    like($fallthrough, qr/\bgen\s*\{\s*yield 1;\s*\}/,
+        'generator fallthrough omits the implicit return and discarded constant');
+
+    my $explicit = $deparse->coderef2text(sub { gen { yield 1; return; } });
+    like($explicit, qr/\byield 1;\s*return;\s*\}/, 'explicit empty generator return survives');
+
+    my $source = $deparse->coderef2text(sub {
+        gen ($value, $step = 1) { yield $value + $step; return 42; }
+    });
+    like($source, qr/\bgen\s*\(\$value, \$step = 1\)/, 'gen keeps its signature');
+    my $copy = eval "sub $source";
+    ok($copy, 'deparsed generator compiles') or diag $@;
+    my $gen = $copy ? $copy->() : undef;
+    is($gen ? $gen->(5) : undef, 6, 'generator binds signature arguments');
+    is($gen ? $gen->() : undef, 42, 'generator returns explicit completion value');
+    $tests += 6;
+}
+
 done_testing($tests);
 
 __DATA__

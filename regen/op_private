@@ -749,6 +749,7 @@ addbits('delete',
 # Checking for &sub, not {} or [].
 addbits('exists', 6 => qw(OPpEXISTS_SUB SUB));
 
+addbits('return', 0 => qw(OPpRETURN_GENERATOR_END GEN_END));
 
 
 addbits('sort',
