@@ -784,6 +784,17 @@ endif
 
 BLINK_FLAGS	= $(PRIV_LINK_FLAGS) $(LINK_FLAGS)
 
+# perl.exe reserves an 8 MB stack, as Linux gives a program by default,
+# instead of the 1 MB Windows default, so that deep recursion in Perl
+# code and in XS such as Sereal gets as far as it does on other systems.
+# Pseudo-fork children and threads created without a size inherit it.
+# The memory is reserved address space and is committed only as used.
+ifeq ($(CCTYPE),GCC)
+PERLEXE_STACK	= -Wl,--stack,8388608
+else
+PERLEXE_STACK	= -stack:8388608
+endif
+
 #################### do not edit below this line #######################
 ############# NO USER-SERVICEABLE PARTS BEYOND THIS POINT ##############
 
@@ -1552,10 +1563,10 @@ perlmainst$(o) : runperl.c $(CONFIGPM)
 
 $(PERLEXE): $(CONFIGPM) $(PERLEXE_OBJ) $(PERLEXE_RES) $(PERLIMPLIB)
 ifeq ($(CCTYPE),GCC)
-	$(LINK32) -mconsole -o $@ $(BLINK_FLAGS)  \
+	$(LINK32) -mconsole -o $@ $(BLINK_FLAGS) $(PERLEXE_STACK) \
 	    $(PERLEXE_OBJ) $(PERLEXE_RES) $(PERLIMPLIB) $(LIBFILES)
 else
-	$(LINK32) -out:$@ $(BLINK_FLAGS) \
+	$(LINK32) -out:$@ $(BLINK_FLAGS) $(PERLEXE_STACK) \
 	    $(PERLEXE_OBJ) $(PERLEXE_RES) $(PERLIMPLIB) $(LIBFILES) $(SETARGV_OBJ)
 endif
 	copy $(PERLEXE) $(WPERLEXE)
@@ -1563,10 +1574,10 @@ endif
 
 $(PERLEXESTATIC): $(PERLSTATICLIB) $(CONFIGPM) $(PERLEXEST_OBJ) $(PERLEXE_RES)
 ifeq ($(CCTYPE),GCC)
-	$(LINK32) -mconsole -o $@ $(BLINK_FLAGS) \
+	$(LINK32) -mconsole -o $@ $(BLINK_FLAGS) $(PERLEXE_STACK) \
 	    $(PERLEXEST_OBJ) $(PERLEXE_RES) $(PERLSTATICLIB) $(LIBFILES)
 else
-	$(LINK32) -out:$@ $(BLINK_FLAGS) \
+	$(LINK32) -out:$@ $(BLINK_FLAGS) $(PERLEXE_STACK) \
 	    $(PERLEXEST_OBJ) $(PERLEXE_RES) $(PERLSTATICLIB) $(LIBFILES) $(SETARGV_OBJ)
 endif
 
