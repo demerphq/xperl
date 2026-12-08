@@ -535,6 +535,13 @@ LINK_FLAGS	= $(LINK_FLAGS) -subsystem:console,"5.01"
 
 BLINK_FLAGS	= $(PRIV_LINK_FLAGS) $(LINK_FLAGS)
 
+# perl.exe reserves an 8 MB stack, as Linux gives a program by default,
+# instead of the 1 MB Windows default, so that deep recursion in Perl
+# code and in XS such as Sereal gets as far as it does on other systems.
+# Pseudo-fork children and threads created without a size inherit it.
+# The memory is reserved address space and is committed only as used.
+PERLEXE_STACK	= -stack:8388608
+
 #################### do not edit below this line #######################
 ############# NO USER-SERVICEABLE PARTS BEYOND THIS POINT ##############
 
@@ -1096,13 +1103,13 @@ perlmainst$(o) : perlmainst.c
 	$(CC) -I$(FULLDIR) $(CFLAGS_O) $(OBJOUT_FLAG)$@ -c perlmainst.c
 
 $(PERLEXE): $(PERLDLL) $(CONFIGPM) $(PERLEXE_OBJ) $(PERLEXE_RES)
-	$(LINK32) -out:$@ $(BLINK_FLAGS) \
+	$(LINK32) -out:$@ $(BLINK_FLAGS) $(PERLEXE_STACK) \
 	    $(PERLEXE_OBJ) $(PERLEXE_RES) $(PERLIMPLIB) $(LIBFILES) $(SETARGV_OBJ)
 	copy $(PERLEXE) $(WPERLEXE)
 	$(MINIPERL) -I..\lib bin\exetype.pl $(WPERLEXE) WINDOWS
 
 $(PERLEXESTATIC): $(PERLSTATICLIB) $(CONFIGPM) $(PERLEXEST_OBJ) $(PERLEXE_RES)
-	$(LINK32) -out:$@ $(BLINK_FLAGS) \
+	$(LINK32) -out:$@ $(BLINK_FLAGS) $(PERLEXE_STACK) \
 	    $(PERLEXEST_OBJ) $(PERLEXE_RES) $(PERLSTATICLIB) $(LIBFILES) $(SETARGV_OBJ)
 
 MakePPPort: $(MINIPERL) $(CONFIGPM) Extensions_nonxs
