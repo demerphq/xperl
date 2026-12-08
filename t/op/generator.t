@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 93);
+plan(tests => 95);
 
 use generator;
 use experimental 'class';
@@ -323,6 +323,17 @@ my $class_inside_generator = gen {
 my $class_value = $class_inside_generator->();
 ok(defined($class_value) && ref($class_value) eq 'GeneratorClassConstructionTest',
    'class construction inside a generator survives until yield');
+
+# An error the generator does not catch is reported like any other uncaught
+# die. The body runs inside its own eval frame, which once hid the message.
+# die takes its exit status from $! when that is set, which differs by
+# platform, so compare with an ordinary die in the same state.
+runperl(stderr => 1, prog => '$! = 0; die qq{plain died\n}');
+my $plain_die_status = $? >> 8;
+is(runperl(switches => ['-Mfeature=generator'], stderr => 1,
+           prog => 'my $g = gen { $! = 0; die qq{generator died\n} }; $g->(); print qq{not reached\n}'),
+   "generator died\n", 'an uncaught generator error is printed');
+is($? >> 8, $plain_die_status, 'an uncaught generator error exits like die');
 
 like(runperl(switches => ['-Mfeature=generator'], stderr => 1,
              prog => 'yield 1'),
