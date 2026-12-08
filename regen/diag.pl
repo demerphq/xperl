@@ -4346,20 +4346,44 @@ sub prepare_generation {
     };
 }
 
+# Encode character output the way plain outputs are written to disk.
+sub utf8_output_bytes {
+    my ($text) = @_;
+
+    utf8::upgrade($text);
+    require Encode;
+    return Encode::encode( 'UTF-8', $text, Encode::FB_CROAK() | Encode::LEAVE_SRC() );
+}
+
 # Publish a validated plain-text output without generated-file markers.
 sub write_plain_output {
     my ( $path, $text, $utf8 ) = @_;
 
-    if ($utf8) {
-        utf8::upgrade($text);
-        require Encode;
-        $text = Encode::encode( 'UTF-8', $text,
-            Encode::FB_CROAK() | Encode::LEAVE_SRC() );
-    }
+    $text = utf8_output_bytes($text) if $utf8;
 
     my $out = open_new( $path, '>' );
     print {$out} $text;
     close_and_rename($out);
+}
+
+# Write the packs rendered by main() after the core outputs. They describe
+# the catalog as this run loaded it. When the run rewrote a catalog input,
+# as an import or normalization does, rebuild them instead in a fresh
+# process from the files just written, as the separate pack run did.
+sub publish_packs {
+    my ( $packs, $catalog_bytes, $catalog_text, $word_catalog_rewritten ) = @_;
+
+    if ( !$word_catalog_rewritten && utf8_output_bytes($catalog_text) eq $catalog_bytes ) {
+        Diag::Pack::write_rendered( $packs, '.' );
+        return;
+    }
+
+    our ( $TAP, $Verbose );
+    my @flags = ( $TAP ? '--tap' : (), $Verbose > 0 ? '-v' : $Verbose < 0 ? '-q' : () );
+    delete local $ENV{MAKE_TRANS_TABLE};
+    delete local $ENV{LOAD_TRANS_TABLE};
+    system( $^X, '-I.', 'regen/diag.pl', @flags, '--generate-pack=all' ) == 0
+      or die "Cannot regenerate the diagnostic packs from the rewritten catalog\n";
 }
 
 # Generated C outputs share their provenance and read-only footer conventions.
@@ -4504,6 +4528,13 @@ sub main {
     die "translation mode cannot be combined with MAKE_TRANS_TABLE or LOAD_TRANS_TABLE\n"
       if $translation_options && ( defined $translation_language || defined $translation_file );
 
+    # Keep the catalog's bytes so publish_packs() can tell whether this run
+    # rewrote it.
+    my $catalog_bytes = do {
+        open my $in, '<:raw', 'diag_conf.pl' or die "Cannot read diag_conf.pl: $!\n";
+        local $/;
+        <$in>;
+    };
     do './diag_conf.pl';
     my $conf = $CONF;
     my $meta = $META;
@@ -4580,6 +4611,24 @@ sub main {
         return;
     }
 
+    # Ordinary regeneration also writes every language pack, which used to
+    # take a second process that loaded and validated the catalog again.
+    # Render them from this validated state, before the source scan and the
+    # core rendering below, and from a copy so nothing those steps do to the
+    # diagnostics can reach the packs. Translation runs leave the packs to
+    # the next regeneration, as they always have.
+    my $packs;
+    if ( !$translation_options ) {
+        require Storable;
+        require './regen/diag_pack.pm';
+        my ( $pack_diagnostics, $pack_table ) = @{ Storable::dclone( [ $diagnostics, \@diag_table ] ) };
+        $packs = Diag::Pack::render(
+            [ sort keys %{ $conf->{languages} } ],
+            $pack_diagnostics, $pack_table, build_selector_layouts($pack_diagnostics),
+            $conf->{languages}, $conf->{plural_rules}
+        );
+    }
+
     # The normalized catalog records which files reference each diagnostic.
     # The packs never use those lists, and scanning the tree is a large part
     # of a pack run, so pack mode returns before the scan.
@@ -4603,6 +4652,8 @@ sub main {
       if defined $staged_repair_provenance;
     write_translation_table( $diagnostics, $translation_language )
       if defined $translation_language;
+    publish_packs( $packs, $catalog_bytes, $prepared->{catalog}, defined $word_catalog_text )
+      if $packs;
 
     if ($repair_runs) {
         print "Repair results imported and catalog regenerated. Rebuild Perl to use the translations.\n";

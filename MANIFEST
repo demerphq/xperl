@@ -8432,7 +8432,6 @@ regen/diag.pl				Generates diagnostic interfaces
 regen/diag_classes.pm			Diagnostic class hierarchy and review model
 regen/diag_lib.pm			Diagnostic migration parser helpers
 regen/diag_mapping.pl			Diagnostic classification review reports
-regen/diag_pack.pl			Generates the initial German diagnostic language pack
 regen/diag_pack.pm			Generates ordinary diagnostic language-pack XS distributions
 regen/diag_plural.pm			Compile retained CLDR rules for integer plural queries
 regen/diag_pod.pm			Diagnostic documentation import and rendering
