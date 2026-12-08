@@ -4846,7 +4846,10 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
         {
             SV * const error = generator->error;
             generator->error = NULL;
-            die_unwind(sv_2mortal(error));
+            /* The body delivered this error inside its own eval frame, so it
+             * was marked as caught and not printed. Propagating it reports
+             * it if nothing in the caller catches it either. */
+            Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
         }
         NOT_REACHED;
     }
