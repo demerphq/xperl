@@ -19,9 +19,6 @@ use B;
 
 my %unsupported = map +($_=>1), qw (
  __DATA__ __END__ ADJUST AUTOLOAD BEGIN UNITCHECK CORE DESTROY END INIT CHECK
- ObjectVal RefVal ScalarVal
- IntStr FloatStr Num NumStr Strict NumEq
- DefinedVal Int Float TRUE FALSE
  dispatch on
   all and any catch class cmp default defer do does dump else elsif eq equ eval
   field finally for foreach format ge given goto grep gt if isa last le local
@@ -58,8 +55,7 @@ while(<$kh>) {
     chomp(my $word = $');
     # These names are parser-only tokens, not CORE subs.  Asking the
     # CORE-sub compiler about them would try to build an opcode-less call.
-    next if $word =~ /^(?:dispatch|on|ObjectVal|RefVal|ScalarVal|
-                         DefinedVal|Int|Float|TRUE|FALSE|
+    next if $word =~ /^(?:dispatch|on|
                          does|equ|neu|
                          gen|yield|async|await)$/x;
     if($unsupported{$word}) {
