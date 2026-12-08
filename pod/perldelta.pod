@@ -1005,6 +1005,8 @@ XXX Remove this section if F<Porting/corelist-perldelta.pl> did not add any cont
 
 L<B::Deparse> reconstructs C<gen> blocks with their signatures and explicit
 returns. The deparsed source omits the return added for generator fallthrough.
+It also reconstructs class and role declarations, including their fields,
+methods, and C<ADJUST> blocks.
 
 =item *
 
