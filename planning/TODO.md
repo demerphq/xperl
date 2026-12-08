@@ -89,8 +89,8 @@ framework. Fix traps in the runtime rather than documenting them.
   builds. Measurements, design questions and next steps are in
   [call-overhead.md](call-overhead.md). Left: a per-call-site method cache,
   the biggest contained win for OO code, and eliding `@_` for subs that
-  never use it, both waiting on Yves as design questions; the `pp_iter`
-  overhead; and a wall-clock comparison on an idle machine.
+  never use it, both waiting on Yves as design questions, and a
+  wall-clock comparison on an idle machine.
 
 ## Exceptions and diagnostics
 

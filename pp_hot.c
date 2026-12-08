@@ -5163,8 +5163,14 @@ PP(pp_multideref)
 PP(pp_iter)
 {
     PERL_CONTEXT *cx = CX_CUR();
-    const PADOFFSET first_index = cx->blk_loop.iter_async_index;
-    AV * const async_values = cx->blk_loop.iter_async_values;
+    /* Only an iter() loop has a source, and only such a loop can carry an
+     * async pull or a partly bound row. Test that once, so classic loops
+     * do not pay for the generator and async support. */
+    const bool lazy_source = cx->blk_loop.iter_source != NULL;
+    const PADOFFSET first_index =
+        UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_index : 0;
+    AV * const async_values =
+        UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_values : NULL;
     const bool async_has_value = async_values && AvFILLp(async_values) >= 0;
     SV **itersvp = CxITERVAR(cx) + first_index;
     const U8 type = CxTYPE(cx);
@@ -5235,7 +5241,7 @@ PP(pp_iter)
 
         bool refalias_this = (i < 24) && (refalias_mask & (1<<i));
 
-        if (cx->blk_loop.iter_source) {
+        if (UNLIKELY(lazy_source)) {
             if (async_values) {
                 SV **slot = av_fetch(async_values, 0, 0);
                 sv = slot ? sv_mortalcopy(*slot) : NULL;
@@ -5532,8 +5538,8 @@ PP(pp_iter)
             ++itervar_pnp;
     }
 
-    cx = CX_CUR();
-    cx->blk_loop.iter_async_index = 0;
+    if (UNLIKELY(lazy_source))
+        CX_CUR()->blk_loop.iter_async_index = 0;
 
     /* Try to bypass pushing &PL_sv_yes and calling pp_and(); instead
      * jump straight to the AND op's op_other */
@@ -5551,8 +5557,8 @@ PP(pp_iter)
     }
 
   retno:
-    cx = CX_CUR();
-    cx->blk_loop.iter_async_index = 0;
+    if (UNLIKELY(lazy_source))
+        CX_CUR()->blk_loop.iter_async_index = 0;
     /* Try to bypass pushing &PL_sv_no and calling pp_and(); instead
      * jump straight to the AND op's op_next */
     assert(PL_op->op_next->op_type == OP_AND);
