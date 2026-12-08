@@ -77,13 +77,84 @@ async sub _capture ($arguments, $input, $stdout, $stderr, $deadline) {
         stdout => $result->[5], stderr => $result->[6]};
 }
 
+# The poll interval without a pidfd starts short, so a child that ends at
+# once costs little, and doubles up to a bound that keeps a long wait cheap.
+use constant _POLL_FIRST => 0.001;
+use constant _POLL_LAST  => 0.05;
+
+sub wait ($class, $child, $timeout = undef) {
+    require XPerl::Fork;
+    require Scalar::Util;
+    require POSIX;
+
+    # A PID names the newest record for it, as waitpid would. A Windows
+    # pseudo-process has a negative one.
+    unless (Scalar::Util::blessed($child) && $child->isa('XPerl::Fork::Process')) {
+        my $pid = $child;
+        die XPerl::Async::IO::_error('wait',
+                'Expected a child process object or a process ID')
+            unless defined $pid && !ref($pid) && $pid =~ /\A-?[0-9]+\z/;
+        $child = XPerl::Fork::child($pid);
+    }
+    die XPerl::Async::IO::_os_error('wait', POSIX::ECHILD())
+        unless $child && $child->is_current;
+    return _wait($child, XPerl::Async::IO::_deadline($timeout));
+}
+
+async sub _wait ($child, $deadline) {
+    my $interval = _POLL_FIRST;
+    my $watched;
+
+    while (1) {
+        # try_wait reaps this child only and runs its exit hooks, just as
+        # a blocking wait would. Other children are left to their owners.
+        {
+            local $!;
+            $! = 0;
+            return $child if $child->try_wait;
+            die XPerl::Async::IO::_os_error('wait', POSIX::ECHILD())
+                if $! == POSIX::ECHILD();
+        }
+        die XPerl::Async::IO::_timeout_error('wait', 0, 'Wait timed out')
+            if defined $deadline && XPerl::Task::_now() >= $deadline;
+
+        # A pidfd becomes readable when the child ends, so the driver can
+        # park the task on it. It is watched once: if the child is still
+        # not collectable after that, fall back to polling.
+        my $fd = $watched++ ? undef : $child->_pidfd_dup;
+        if (defined $fd) {
+            open my $pidfd, '<&=', $fd
+                or die XPerl::Async::IO::_os_error('wait', XPerl::Async::IO::_errno());
+            defer { close $pidfd }
+            my $ready = XPerl::Task::_io_wait($pidfd, XPerl::Task::_READ(), $deadline,
+                XPerl::Async::IO::_error('wait', 'Process descriptor was closed'),
+                XPerl::Async::IO::_timeout_error('wait', 0, 'Wait timed out'));
+            defer { $ready->cancel unless $ready->completed || $ready->failed }
+            await $ready;
+            next;
+        }
+
+        # Without a pidfd there is nothing to watch, so look again after a
+        # delay that never passes the deadline.
+        my $sleep = $interval;
+        if (defined $deadline) {
+            my $left = $deadline - XPerl::Task::_now();
+            $sleep = $left if $left < $sleep;
+            $sleep = 0 if $sleep < 0;
+        }
+        await XPerl::Task->delay($sleep);
+        $interval *= 2;
+        $interval = _POLL_LAST if $interval > _POLL_LAST;
+    }
+}
+
 1;
 
 __END__
 
 =head1 NAME
 
-XPerl::Async::IO::Process - bounded asynchronous subprocess capture
+XPerl::Async::IO::Process - asynchronous subprocess capture and child waits
 
 =head1 SYNOPSIS
 
@@ -196,8 +267,44 @@ at most 64 MiB for their input and output buffers. Exhausting either budget
 fails with an I/O error retaining C<EAGAIN>. Reservations remain charged
 until all native callbacks retire, including after logical cancellation.
 
+=head1 WAITING FOR A FORKED CHILD
+
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { do_work(); exit 0 }
+
+    async sub supervise ($pid) {
+        my $child = await XPerl::Async::IO::Process->wait($pid, 60);
+        warn 'worker failed' if $child->exit_code;
+    }
+
+C<wait($child, $timeout)> returns a task that finishes once a child the
+program forked itself has ended, while other tasks keep running. C<$child>
+is an C<XPerl::Fork::Process> object, described in L<XPerl::Fork>, or the
+PID of a child of this interpreter, which names its newest record as
+C<XPerl::Fork::child> does.
+The task's result is that object, with the status counted as delivered.
+Read the status from the object rather than from C<$?>, which other tasks
+may have changed by the time the awaiting task resumes.
+
+Collecting the child is a wait for that child only, as
+C<< $child->try_wait >> does. Its exit hooks and C<on_exit> callbacks run
+in the waiting task, and other children are left for their own waits. A
+child that has already ended is collected at once.
+
+On Linux, where the child's record holds a pidfd, the task watches a
+duplicate of it and costs nothing while the child runs. Elsewhere, on
+Windows pseudo-processes included, it looks again after a delay that
+starts at a millisecond and doubles up to 50 milliseconds.
+
+The optional C<$timeout> is in seconds. When it expires the task fails
+with an C<ERROR_ASYNC_IO_TIMEOUT> exception and the child keeps running;
+the program may kill it or await it again. Cancelling the task likewise
+leaves the child alone. A PID or object that is not a running or
+uncollected child of this interpreter fails with C<ECHILD>, and an
+argument that is neither fails at once.
+
 =head1 SEE ALSO
 
-L<perlasync>, L<XPerl::Task::Group>, L<XPerl::Async::IO>
+L<perlasync>, L<XPerl::Task::Group>, L<XPerl::Async::IO>, L<XPerl::Fork>
 
 =cut

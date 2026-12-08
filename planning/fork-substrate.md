@@ -27,9 +27,10 @@ freed.
 2. `Perl_die_and_exit()` and its diagnostic.
 3. Fork hooks.
 4. Child records, process objects and the exit hook.
-5. Later layers: `fork_sub` and a modern `wait_for_children`, both on
-   main since 2026-12-08, and awaiting a child from async code, which is
-   still to do.
+5. Later layers: `fork_sub`, a modern `wait_for_children`, and
+   awaiting a child from async code through
+   `XPerl::Async::IO::Process->wait`, which watches a duplicate of the
+   record's pidfd on Linux and polls with a growing delay elsewhere.
 
 Phases 1 to 4 are on main as well.
 

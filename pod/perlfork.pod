@@ -163,7 +163,9 @@ never receives the signal.
 =head2 XPerl::Fork with pseudo-processes
 
 The fork hooks, child records, C<fork_sub> and C<wait_for_children> of
-L<XPerl::Fork> work with pseudo-processes, with these differences:
+L<XPerl::Fork>, and awaiting a child with
+C<< XPerl::Async::IO::Process->wait >>, work with pseudo-processes, with
+these differences:
 
 =over 4
 
@@ -196,6 +198,11 @@ shares the parent's file position.
 
 C<fork_for_exec> is not available on Windows, nor is a piped open
 without a command.
+
+=item *
+
+A pseudo-process has no descriptor to watch, so a task awaiting one
+checks on it after short, growing delays instead.
 
 =back
 
