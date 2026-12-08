@@ -354,7 +354,7 @@ C<"END">.
 
 Similar to an C<END> block are C<defer> blocks, though they operate on the
 lifetime of individual block scopes, rather than the program as a whole. They
-are documented in L<perlsyn/defer>.
+are documented in L<perlsyn/"defer blocks">.
 
 C<UNITCHECK>, C<CHECK> and C<INIT> code blocks are useful to catch the
 transition between the compilation phase and the execution phase of
