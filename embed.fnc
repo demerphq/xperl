@@ -5399,13 +5399,13 @@ Cp	|void	|class_apply_attributes 				\
 				|NN HV *stash				\
 				|NULLOK OP *attrlist
 Cp	|void	|class_apply_field_attributes				\
-				|NN PADNAME *pn 			\
+				|NULLOK PADNAME *pn			\
 				|NULLOK OP *attrlist
 Cp	|OP *	|class_deparse_field					\
-				|NN PADNAME *pn 			\
+				|NULLOK PADNAME *pn			\
 				|NN OP *header
 Cp	|OP *	|class_deparse_field_header				\
-				|NN PADNAME *pn 			\
+				|NULLOK PADNAME *pn			\
 				|NULLOK OP *attrs
 Cp	|SV *	|class_deparse_header					\
 				|NN OP *name				\
@@ -5421,7 +5421,7 @@ Cp	|void	|class_prepare_method_parse				\
 Cp	|void	|class_seal_stash					\
 				|NN HV *stash
 Cp	|void	|class_set_field_defop					\
-				|NN PADNAME *pn 			\
+				|NULLOK PADNAME *pn			\
 				|OPCODE defmode 			\
 				|NN OP *defop
 Cp	|void	|class_setup_stash					\
