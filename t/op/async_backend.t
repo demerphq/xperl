@@ -431,8 +431,9 @@ no warnings qw(experimental::builtin redefine);
     local *CompletionBackend::prepare_expiry = sub ($self, $tokens) {
         my $sizes = sub {
             my $scheduler = $XPerl::Task::SCHEDULER;
-            join(',', map { scalar keys %$_ } XPerl::Task::_sched_get_tasks($scheduler),
-                XPerl::Task::_sched_get_io($scheduler), XPerl::Task::_sched_get_timers($scheduler));
+            join(',', XPerl::Task::_sched_registered_count($scheduler),
+                map { scalar keys %$_ } XPerl::Task::_sched_get_io($scheduler),
+                XPerl::Task::_sched_get_timers($scheduler));
         };
         my $before = join(',', $watches, $submits, $releases, $waits, $sizes->());
         my $ok = eval { XPerl::Task::_io_probe($fh, XPerl::Task::_READ); 1 };
@@ -686,7 +687,7 @@ SKIP: {
         # Cancelling a timer retires its task and timer registrations.
         my $id = builtin::refaddr($future[3]);
         $future[3]->cancel;
-        ok($future[3]->failed && !exists XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER)->{$id}
+        ok($future[3]->failed && !XPerl::Task::_sched_task_registered($XPerl::Task::SCHEDULER, $future[3])
             && !exists XPerl::Task::_sched_get_timers($XPerl::Task::SCHEDULER)->{$id},
             'cancelling a timer retires its registrations');
 

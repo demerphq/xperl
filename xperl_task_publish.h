@@ -141,7 +141,7 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
                HV *owner, task_io_publication *io,
                task_state_publication *publication, bool retire_collection)
 {
-    HV *fields, *scheduler = NULL, *registry = NULL;
+    HV *fields, *scheduler = NULL;
     sc_data *sched = NULL;
     HV *interests = NULL, *timers = NULL;
     tc_data *data;
@@ -182,16 +182,11 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
         if (active && SvROK(active) && SvTYPE(SvRV(active)) == SVt_PVHV
             && !SvMAGICAL(SvRV(active))) {
             sched = TASK_SCHED_FIND(MUTABLE_HV(SvRV(active)));
-            if (sched) {
-                SV * const tasks = SD_GET(sched, tasks);
+            if (sched)
                 scheduler = MUTABLE_HV(SvRV(active));
-                if (tasks && SvROK(tasks) && SvTYPE(SvRV(tasks)) == SVt_PVHV
-                    && !SvMAGICAL(SvRV(tasks)))
-                    registry = MUTABLE_HV(SvRV(tasks));
-            }
         }
     }
-    registered = registry && hv_exists(registry, key_bytes, key_length);
+    registered = sched && S_task_registry_has(sched, fields);
     if (registered && outcome == 2 && SD_GET(sched, backend_error)) {
         payload = sv_mortalcopy(SD_GET(sched, backend_error));
         outcome = 3;
@@ -224,8 +219,6 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     }
     if (owner)
         S_task_prepare_deletes(aTHX_ owner, 2);
-    if (registry)
-        S_task_prepare_deletes(aTHX_ registry, 1);
     if (retire_collection && SvREADONLY(fields))
         croak_xs_usage(cv, usage);
     if (publication) {
@@ -236,7 +229,7 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     if (io && publication)
         croak_xs_usage(cv, usage);
     if (io) {
-        if (!registered || SvREADONLY(registry) || SvREADONLY(fields))
+        if (!registered || SvREADONLY(fields))
             croak_xs_usage(cv, usage);
         interests = S_task_plain_ref_map(aTHX_ SD_GET(sched, io));
         timers = S_task_plain_ref_map(aTHX_ SD_GET(sched, timers));
@@ -287,8 +280,9 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     /* Keep deleted containers as well as their referents alive. Annotation
      * cleanup on an otherwise plain value must not enter Perl mid-commit. */
     sv_2mortal(SvREFCNT_inc(old_payload));
-    if (registry)
-        S_task_hold_delete_value(aTHX_ registry, key_bytes, key_length);
+    /* Removing the task from the registry drops a reference to it. */
+    if (sched)
+        sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(fields)));
     if (owner) {
         S_task_hold_delete_value(aTHX_ owner, STR_WITH_LEN("task"));
         S_task_hold_delete_value(aTHX_ owner, STR_WITH_LEN("abandonment"));
@@ -325,8 +319,8 @@ S_task_publish(pTHX_ CV *cv, SV *task, IV outcome, SV *input,
     }
     if (publication)
         publication->commit(aTHX_ publication->data, outcome == 2);
-    if (registry)
-        (void)hv_delete(registry, key_bytes, key_length, G_DISCARD);
+    if (sched && S_task_registry_remove(sched, fields))
+        SvREFCNT_dec_NN(MUTABLE_SV(fields));
     /* A finished collection must release its inputs even if a signal
      * interrupts its caller immediately after publication. The held old
      * state defers any destructors until this commit is complete. */

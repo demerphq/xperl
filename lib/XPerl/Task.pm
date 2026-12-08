@@ -448,9 +448,9 @@ sub _enqueue_pp ($task) {
         die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
         die XPerl::Exception->_from_code('ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY') if _sched_get_preparing_expiry($SCHEDULER);
     }
-    _sched_get_tasks($SCHEDULER)->{refaddr($task)} = $task;
+    _sched_register_task($SCHEDULER, $task);
     if (_get_state($task) >= 2) {
-        delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+        _sched_unregister_task($SCHEDULER, $task);
         return;
     }
     if (my $collection = _get_collection($task)) {
@@ -667,7 +667,7 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
         }
     }
     if ($state == 2 && $SCHEDULER && _sched_has_backend_error($SCHEDULER)
-        && exists _sched_get_tasks($SCHEDULER)->{refaddr($task)}) {
+        && _sched_task_registered($SCHEDULER, $task)) {
         $state = 3;
         $value = _sched_get_backend_error($SCHEDULER);
     }
@@ -699,7 +699,7 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
             _delete_request($task);
             _wake($task);
             if ($SCHEDULER) {
-                delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+                _sched_unregister_task($SCHEDULER, $task);
                 delete _sched_get_timers($SCHEDULER)->{refaddr($task)};
             }
             1;
@@ -719,7 +719,7 @@ sub _finish_pp ($task, $state, $value, $release = 'cancelled') {
 
             # Retire driver ownership after terminal publication. Keep a
             # timer entry for the next sweep when no observer handoff failed.
-            delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+            _sched_unregister_task($SCHEDULER, $task);
             delete _sched_get_timers($SCHEDULER)->{refaddr($task)}
                 if _sched_has_backend_error($SCHEDULER);
             my $dependency = _delete_dependency($task);
@@ -1528,7 +1528,7 @@ sub _run ($root) {
     local $@;
     local ${^ERROR_OBJ};
     local $SCHEDULER = _sched_new(id => ++$next_scheduler_id, root => $root,
-        ready => [], tasks => {}, timers => {}, io => {}, io_batches => {}, epoch => 0);
+        ready => [], timers => {}, io => {}, io_batches => {}, epoch => 0);
     my $ok = eval {
         _sched_set_backend($SCHEDULER, _existing_backend());
         _enqueue($root);
@@ -1585,8 +1585,8 @@ sub _run ($root) {
     my $cleanup_failure;
     _sched_set_closing($SCHEDULER, 1);
     # Unwinding an I/O operation also cancels its private readiness task.
-    # Own the snapshot rather than iterating aliases to removable hash slots.
-    my @unfinished = values %{_sched_get_tasks($SCHEDULER)};
+    # Cancelling removes tasks from the registry, so work on a copy.
+    my @unfinished = _sched_registered_tasks($SCHEDULER);
     for my $task (@unfinished) {
         if (_get_state($task) >= 2) {
             delete $task->{notifying_waiters};
@@ -1624,7 +1624,7 @@ sub _run ($root) {
                 _delete_request($task);
                 _delete_waiters($task);
                 delete _sched_get_io($SCHEDULER)->{$token};
-                delete _sched_get_tasks($SCHEDULER)->{refaddr($task)};
+                _sched_unregister_task($SCHEDULER, $task);
                 delete _sched_get_timers($SCHEDULER)->{refaddr($task)};
                 1;
             };

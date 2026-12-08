@@ -4,6 +4,8 @@
 #ifndef PERL_XPERL_TASK_DATA_H
 #define PERL_XPERL_TASK_DATA_H
 
+#include "inthash.h"
+
 #define TC_SLOT_LIST(X) \
     X(args) \
     X(cancel_request) \
@@ -68,7 +70,6 @@ typedef struct xperl_task_data tc_data;
     X(preparing_expiry) \
     X(ready) \
     X(root) \
-    X(tasks) \
     X(timer_heap) \
     X(timer_hint) \
     X(timer_scan) \
@@ -81,10 +82,44 @@ typedef enum { SC_SLOT_LIST(SC_SLOT_ENUM) SCS_COUNT } sc_slot_index;
 
 struct xperl_sched_data {
     SV *slot[SCS_COUNT];
+    INTHASH_t *tasks;   /* registered tasks, keyed by address; see below */
 };
 typedef struct xperl_sched_data sc_data;
 
 #define SD_GET(data, name)    ((data)->slot[SCS_##name])
+
+/* The scheduler registers every task it drives until the task finishes,
+ * so a run that ends can cancel what is still unfinished. The registry
+ * maps the task hash's address to the hash and holds a reference to it.
+ * Removing a task hands that reference to the caller. None of these
+ * allocate except when adding a task grows the table. */
+PERL_STATIC_INLINE bool
+S_task_registry_has(const sc_data *sched, const HV *task)
+{
+    return sched->tasks && inthash_find(sched->tasks, PTR2UV(task)) != NULL;
+}
+
+PERL_STATIC_INLINE void
+S_task_registry_add(sc_data *sched, HV *task)
+{
+    INTHASH_ENTRY_t *entry;
+    bool added;
+    if (!sched->tasks)
+        sched->tasks = inthash_new();
+    entry = inthash_lvalue(sched->tasks, PTR2UV(task), &added);
+    if (added) {
+        entry->value = task;
+        SvREFCNT_inc_simple_void_NN(MUTABLE_SV(task));
+    }
+}
+
+/* Returns whether the task was registered. If it was, the caller owns
+ * the reference the registry held. */
+PERL_STATIC_INLINE bool
+S_task_registry_remove(sc_data *sched, const HV *task)
+{
+    return sched->tasks && inthash_delete(sched->tasks, PTR2UV(task), NULL);
+}
 
 #define TD_GET(data, name)    ((data)->slot[TCS_##name])
 #define TD_HAS(data, name)    ((data)->slot[TCS_##name] != NULL)

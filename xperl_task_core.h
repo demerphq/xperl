@@ -397,6 +397,18 @@ S_sc_data_free(pTHX_ SV *holder, MAGIC *magic)
     magic->mg_ptr = NULL;
     if (!data)
         return 0;
+    if (data->tasks) {
+        /* Detach the registry first: freeing a task can run code that
+         * looks for it. */
+        INTHASH_t * const tasks = data->tasks;
+        INTHASH_ITER_t iter;
+        INTHASH_ENTRY_t *entry;
+        data->tasks = NULL;
+        inthash_iter_init(tasks, &iter);
+        while ((entry = inthash_iter_next(&iter)))
+            SvREFCNT_dec((SV *)entry->value);
+        inthash_free(tasks);
+    }
     for (index = 0; index < SCS_COUNT; ++index)
         SvREFCNT_dec(data->slot[index]);
     Safefree(data);
@@ -415,6 +427,18 @@ S_sc_data_dup(pTHX_ MAGIC *magic, CLONE_PARAMS *parameters)
     Newx(data, 1, sc_data);
     for (index = 0; index < SCS_COUNT; ++index)
         data->slot[index] = sv_dup_inc(from->slot[index], parameters);
+    data->tasks = NULL;
+    if (from->tasks) {
+        /* The clones have new addresses, so rebuild the registry. */
+        INTHASH_ITER_t iter;
+        INTHASH_ENTRY_t *entry;
+        data->tasks = inthash_new_size(inthash_count(from->tasks));
+        inthash_iter_init(from->tasks, &iter);
+        while ((entry = inthash_iter_next(&iter))) {
+            SV * const task = sv_dup_inc((SV *)entry->value, parameters);
+            (void)inthash_store(data->tasks, PTR2UV(task), task);
+        }
+    }
     magic->mg_ptr = (char *)data;
     return 0;
 }
@@ -930,8 +954,6 @@ static void
 S_tc_enqueue(pTHX_ HV *scheduler, SV *task_ref, HV *task)
 {
     tc_data *data;
-    HV *registry;
-    tc_id id;
     if (!scheduler || SC_TRUE(scheduler, closing))
         return;
     data = TD(task);
@@ -944,10 +966,7 @@ S_tc_enqueue(pTHX_ HV *scheduler, SV *task_ref, HV *task)
         return;
     }
     S_tc_bump_epoch(aTHX_ scheduler);
-    S_tc_id(task, &id);
-    registry = SC_MAP(scheduler, tasks);
-    if (registry)
-        (void)hv_store(registry, id.bytes, id.length, newRV_inc(MUTABLE_SV(task)), 0);
+    S_task_registry_add(SC(scheduler), task);
     if (TD_HAS(data, deadline)) {
         HV * const timers = SC_MAP(scheduler, timers);
         if (timers)
@@ -1010,7 +1029,8 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
 {
     HV * const task = MUTABLE_HV(SvRV(task_ref));
     tc_data * const data = TD(task);
-    HV *scheduler, *registry = NULL, *timers = NULL, *source;
+    HV *scheduler, *timers = NULL, *source;
+    sc_data *sched = NULL;
     tc_id id;
     if (data->state >= 2 || TC_TRUE(task, settling))
         return FALSE;
@@ -1027,7 +1047,7 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
     scheduler = S_tc_scheduler(aTHX);
     S_tc_id(task, &id);
     if (scheduler) {
-        registry = SC_MAP(scheduler, tasks);
+        sched = SC(scheduler);
         timers = SC_MAP(scheduler, timers);
         S_tc_bump_epoch(aTHX_ scheduler);
         /* A caught exception can interrupt settlement after the terminal
@@ -1037,7 +1057,7 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
             && timers && hv_exists(timers, id.bytes, id.length))
             SC_DELETE(scheduler, timer_hint);
         if (state == 2 && SC_EXISTS(scheduler, backend_error)
-            && registry && hv_exists(registry, id.bytes, id.length)) {
+            && S_task_registry_has(sched, task)) {
             state = 3;
             value = sv_mortalcopy(SC_GET(scheduler, backend_error));
         }
@@ -1059,8 +1079,10 @@ S_tc_finish(pTHX_ SV *task_ref, IV state, SV *value, SV *release)
     (void)TD_DELETE(data, io);
     (void)TD_DELETE(data, request);
     S_tc_wake(aTHX_ scheduler, task_ref, task);
-    if (registry)
-        (void)hv_delete(registry, id.bytes, id.length, 0);
+    /* Free the task at the caller's next statement boundary, as hash
+     * deletion did. */
+    if (sched && S_task_registry_remove(sched, task))
+        sv_2mortal(MUTABLE_SV(task));
     if (timers)
         (void)hv_delete(timers, id.bytes, id.length, 0);
     return TRUE;
@@ -1274,8 +1296,7 @@ S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     SV * const backend = SC_GET(scheduler, backend);
     tc_data * const data = TD(task);
     SV *io_ref, *token, *id, *failure = NULL;
-    HV *facade, *tokens, *requests, *io_map, *registry, *timers;
-    tc_id key;
+    HV *facade, *tokens, *requests, *io_map, *timers;
     UV next;
 
     if (!S_tc_backend_is_libuv(aTHX_ backend) || SC_TRUE(scheduler, closing)
@@ -1292,16 +1313,14 @@ S_tc_park_native(pTHX_ HV *scheduler, SV *task_ref, HV *task)
     tokens = TC_MAP(facade, tokens);
     requests = TC_MAP(facade, requests);
     io_map = SC_MAP(scheduler, io);
-    registry = SC_MAP(scheduler, tasks);
     timers = SC_MAP(scheduler, timers);
-    if (!tokens || !requests || !io_map || !registry || !timers
+    if (!tokens || !requests || !io_map || !timers
         || !S_tc_handle_valid(aTHX_ io_ref))
         return FALSE;
 
     /* Register the task as _enqueue_pp does. */
     S_tc_bump_epoch(aTHX_ scheduler);
-    S_tc_id(task, &key);
-    (void)hv_store(registry, key.bytes, key.length, newRV_inc(MUTABLE_SV(task)), 0);
+    S_task_registry_add(SC(scheduler), task);
     next = SC_DEFINED(scheduler, next_token) ? SvUV(SC_GET(scheduler, next_token)) + 1 : 1;
     token = sv_2mortal(newSVuv(next));
     (void)SC_STORE(scheduler, next_token, newSVuv(next));
@@ -2404,6 +2423,91 @@ S_sc_data_arg(pTHX_ SV *argument)
     return data;
 }
 
+/* The task registry for Perl code, which passes the scheduler and the
+ * task as references:
+ *
+ *   _sched_register_task($scheduler, $task)
+ *   _sched_unregister_task($scheduler, $task)  whether it was registered
+ *   _sched_task_registered($scheduler, $task)
+ *   _sched_registered_tasks($scheduler)        references to every task
+ *   _sched_registered_count($scheduler)
+ */
+static HV *
+S_sc_xs_hash_arg(pTHX_ CV *cv, SV *arg, const char *usage)
+{
+    if (!SvROK(arg) || SvTYPE(SvRV(arg)) != SVt_PVHV)
+        croak_xs_usage(cv, usage);
+    return MUTABLE_HV(SvRV(arg));
+}
+
+static XS(S_sc_xs_register_task)
+{
+    dXSARGS;
+    if (items != 2)
+        croak_xs_usage(cv, "scheduler, task");
+    S_task_registry_add(SC(S_sc_xs_hash_arg(aTHX_ cv, ST(0), "scheduler, task")),
+                        S_sc_xs_hash_arg(aTHX_ cv, ST(1), "scheduler, task"));
+    XSRETURN_EMPTY;
+}
+
+static XS(S_sc_xs_unregister_task)
+{
+    dXSARGS;
+    HV *task;
+    bool removed;
+    if (items != 2)
+        croak_xs_usage(cv, "scheduler, task");
+    task = S_sc_xs_hash_arg(aTHX_ cv, ST(1), "scheduler, task");
+    removed = S_task_registry_remove(SC(S_sc_xs_hash_arg(aTHX_ cv, ST(0),
+                                                          "scheduler, task")), task);
+    /* The task lives to the end of the caller's statement, as a value
+     * deleted from a hash does. */
+    if (removed)
+        sv_2mortal(MUTABLE_SV(task));
+    ST(0) = boolSV(removed);
+    XSRETURN(1);
+}
+
+static XS(S_sc_xs_task_registered)
+{
+    dXSARGS;
+    if (items != 2)
+        croak_xs_usage(cv, "scheduler, task");
+    ST(0) = boolSV(S_task_registry_has(
+        SC(S_sc_xs_hash_arg(aTHX_ cv, ST(0), "scheduler, task")),
+        S_sc_xs_hash_arg(aTHX_ cv, ST(1), "scheduler, task")));
+    XSRETURN(1);
+}
+
+static XS(S_sc_xs_registered_tasks)
+{
+    dXSARGS;
+    sc_data *sched;
+    if (items != 1)
+        croak_xs_usage(cv, "scheduler");
+    sched = SC(S_sc_xs_hash_arg(aTHX_ cv, ST(0), "scheduler"));
+    SP -= items;
+    if (sched->tasks) {
+        INTHASH_ITER_t iter;
+        INTHASH_ENTRY_t *entry;
+        EXTEND(SP, (SSize_t)inthash_count(sched->tasks));
+        inthash_iter_init(sched->tasks, &iter);
+        while ((entry = inthash_iter_next(&iter)))
+            mPUSHs(newRV_inc((SV *)entry->value));
+    }
+    PUTBACK;
+}
+
+static XS(S_sc_xs_registered_count)
+{
+    dXSARGS;
+    sc_data *sched;
+    if (items != 1)
+        croak_xs_usage(cv, "scheduler");
+    sched = SC(S_sc_xs_hash_arg(aTHX_ cv, ST(0), "scheduler"));
+    XSRETURN_UV(sched->tasks ? inthash_count(sched->tasks) : 0);
+}
+
 static XS(S_sc_xs_slot_get)
 {
     dXSARGS;
@@ -2616,6 +2720,11 @@ static XS(S_tc_xs_boot_fields)
         S_tc_boot_field(aTHX_ "sched_delete", sc_slot_names[index], S_sc_xs_slot_delete, "$", index);
     }
     newXS_flags("XPerl::Task::_sched_new", S_sc_xs_new, __FILE__, "@", 0);
+    newXS_flags("XPerl::Task::_sched_register_task", S_sc_xs_register_task, __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_sched_unregister_task", S_sc_xs_unregister_task, __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_sched_task_registered", S_sc_xs_task_registered, __FILE__, "$$", 0);
+    newXS_flags("XPerl::Task::_sched_registered_tasks", S_sc_xs_registered_tasks, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_sched_registered_count", S_sc_xs_registered_count, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_task_new", S_tc_xs_task_new, __FILE__, "$@", 0);
     newXS_flags("XPerl::Task::_new_step", S_tc_xs_new_step, __FILE__, "$$", 0);
     XSRETURN_EMPTY;

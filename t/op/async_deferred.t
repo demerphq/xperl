@@ -22,22 +22,22 @@ SKIP: {
     skip('requires Hash::Util storage inspection', 1)
         unless eval { require Hash::Util; Hash::Util->can('hash_storage_info') };
     local $ENV{PERL_HASH_LINEAR_MAX} = 4;
-    fresh_perl_is(<<'PERL', '42', {}, 'deferred publication prepares compact owner and run maps for retirement');
+    fresh_perl_is(<<'PERL', '42', {}, 'deferred publication prepares its compact owner map and leaves the run registry');
 use async;
 no warnings 'experimental::builtin';
 use Hash::Util qw(hash_storage_info);
 my $main = async sub () {
     my ($task, $owner) = XPerl::Task->deferred;
-    my $registered = XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER);
-    for my $map ($owner, $registered) {
-        die "expected two compact entries\n"
-            unless keys(%$map) == 2 && hash_storage_info($map)->{linear};
-    }
+    die "expected two compact owner entries\n"
+        unless keys(%$owner) == 2 && hash_storage_info($owner)->{linear};
+    my $registered = XPerl::Task::_sched_registered_count($XPerl::Task::SCHEDULER);
+    die "expected the root and the deferred task in the run registry\n"
+        unless $registered == 2;
     $owner->resolve(42) or die "publication failed\n";
     die "resolver retirement lost its prepared index\n"
         unless !keys(%$owner) && hash_storage_info($owner)->{index_capacity};
-    die "run registry retirement used compact singleton storage\n"
-        unless keys(%$registered) == 1 && hash_storage_info($registered)->{index_capacity};
+    die "publication did not leave the run registry\n"
+        unless XPerl::Task::_sched_registered_count($XPerl::Task::SCHEDULER) == $registered - 1;
     return await $task;
 };
 print run($main->());
@@ -307,10 +307,10 @@ PERL
 
 {
     my $main = async sub () {
-        my $count = keys %{XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER)};
+        my $count = XPerl::Task::_sched_registered_count($XPerl::Task::SCHEDULER);
         my $ok = eval { my ($bad, $owner) = XPerl::Task->resolved->deferred; 1 };
         ok(!$ok, 'deferred on an object rejects an invalid class');
-        is(scalar(keys %{XPerl::Task::_sched_get_tasks($XPerl::Task::SCHEDULER)}), $count,
+        is(XPerl::Task::_sched_registered_count($XPerl::Task::SCHEDULER), $count,
             'failed construction does not register an ownerless result');
     };
     run($main->());
