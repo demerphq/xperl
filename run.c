@@ -4705,6 +4705,20 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
                 generator->resume_exception = NULL;
                 Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
             }
+            /* The body's sub frame was entered by the first call, with that
+             * call's context. Each call runs the body in its own context, so
+             * wantarray and the final return list must follow this call.
+             * An async fiber keeps the context its task was started with. */
+            if (!generator->await_allowed) {
+                for (i = 0; i <= cxstack_ix; i++) {
+                    PERL_CONTEXT * const frame = &cxstack[i];
+                    if (CxTYPE(frame) == CXt_SUB
+                        && frame->blk_sub.cv == generator->body) {
+                        frame->blk_gimme = context;
+                        break;
+                    }
+                }
+            }
             S_generator_push_resume_result(aTHX_ generator);
         }
     run_execution:
