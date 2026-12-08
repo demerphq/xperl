@@ -285,6 +285,25 @@ class Foo {
 EXPECT
 Can't use global $_ in "field" at - line 4, near "field $_"
 ########
+# NAME correct error message for a global field with an attribute
+use v5.44;
+use experimental 'class';
+class Foo {
+    field $_ :param;
+}
+EXPECT
+Can't use global $_ in "field" at - line 4, near "field $_ "
+syntax error at - line 4, near "$_ :"
+########
+# NAME correct error message for a global field with an initializer
+use v5.44;
+use experimental 'class';
+class Foo {
+    field $_ = 1;
+}
+EXPECT
+Can't use global $_ in "field" at - line 4, near "field $_ "
+########
 # NAME :reader name must be valid identifier after stripping _
 use v5.44;
 use experimental 'class';
