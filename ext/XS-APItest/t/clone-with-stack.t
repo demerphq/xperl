@@ -17,7 +17,7 @@ if (not $Config{'useithreads'}) {
     skip_all("clone_with_stack requires threads");
 }
 
-plan(11);
+plan(13);
 
 SKIP: {
     skip('requires emulated fork', 1) unless $Config{'d_pseudofork'};
@@ -64,6 +64,59 @@ print "outside clone\n";
 ----
 caught
 outside clone
+====
+
+# Reversible local records never reach a copied save stack. A parked
+# generator's stacks are not copied at all, and a running task refuses the
+# clone, so in both cases the locals stay intact in the original.
+fresh_perl_is( <<'----', <<'====', undef, 'clone with a parked generator holding locals' );
+use warnings;
+use XS::APItest;
+use generator;
+our $s = 'outer'; our @a = ('outer-a'); our %h = (k => 'outer-h');
+my $g = gen {
+    local $s = 'inner';
+    local @a = ('inner-a');
+    local %h = (k => 'inner-h');
+    local $, = '-';
+    yield "parked: $s $a[0] $h{k}\n";
+    return "done\n";
+};
+print $g->();
+print "caller: $s $a[0] $h{k}\n";
+clone_with_stack();
+print "cloned: $s $a[0] $h{k} ", defined $, ? "ofs set" : "ofs unset", "\n";
+undef $g;
+print "released\n";
+----
+parked: inner inner-a inner-h
+caller: outer outer-a outer-h
+cloned: outer outer-a outer-h ofs unset
+released
+====
+
+fresh_perl_is( <<'----', <<'====', undef, 'reject a copied stack in a task with replayed locals' );
+use warnings;
+use XS::APItest;
+use async;
+our $s = 'outer'; our @a = ('outer-a');
+async sub worker {
+    local $s = 'inner';
+    local @a = ('inner-a');
+    cede();
+    my $ok = eval { clone_with_stack(); 1 };
+    print $ok ? "cloned\n"
+        : $@ =~ /generator continuation is not available/ ? "refused\n"
+        : "unexpected: $@";
+    cede();
+    return "done: $s $a[0]\n";
+}
+print run(worker());
+print "caller: $s $a[0]\n";
+----
+refused
+done: inner inner-a
+caller: outer outer-a
 ====
 
 fresh_perl_is( <<'----', <<'====', undef, 'clone deferred generator cleanup warnings' );
