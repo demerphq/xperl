@@ -65,10 +65,15 @@ It is worth about 5% of a read.
 
 ## Candidates
 
-1. Replace the `tasks` registry hash with a structure owned by the C task
-   data, such as an intrusive list, so creating and finishing a task does
-   no hashing and allocates nothing. Its readers are all in
-   `xperl_task_core.h` (enqueue, finish, and the IO adoption check).
+1. Done on `xperl/async-overhead`: the `tasks` registry hash is now an
+   integer hash table in the scheduler's C data, keyed by task address,
+   from the new core header `inthash.h`. A read went from 26,696 to
+   25,401 instructions, about 5%. The same header is meant to replace
+   core's `ptr_table` and Sereal's `ptable.h`, so its design is being
+   tuned against Sereal's workloads. The tuning commits are tagged
+   `inthash-candidate-1` to `-4` and get folded into the commit that adds
+   the header once quiet-host timings settle. Re-measure the read after
+   that, since the registry now uses find-or-insert.
 2. Give the single-waiter and single-result cases a slot in the task data
    and create the arrays only for a second entry.
 3. Allocate the worker op inside the task, or pool both, to drop two
