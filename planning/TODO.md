@@ -78,9 +78,6 @@ framework. Fix traps in the runtime rather than documenting them.
   `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
   `delete local`, and owner-side glob or topic saves that overlap the error
   roots. Remove the discard fallback afterwards.
-- B::Deparse prints a `gen` block as `sub`, shows its implicit final
-  `return;`, and renders a trailing value in void context as `'???'`. B
-  needs to expose the generator CV flag first.
 
 ## Calls
 

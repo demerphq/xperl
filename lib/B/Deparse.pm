@@ -25,7 +25,7 @@ use B qw(class main_root main_start main_cv svref_2object opnumber perlstring
          OPpPADHV_ISKEYS OPpRV2HV_ISKEYS
          OPpCONCAT_NESTED OPpOFFBYONE OPpMATCH_JUST_COUNT
          OPpMULTICONCAT_APPEND OPpMULTICONCAT_STRINGIFY OPpMULTICONCAT_FAKE
-         OPpTRUEBOOL OPpINDEX_BOOLNEG OPpDEFER_FINALLY
+         OPpTRUEBOOL OPpINDEX_BOOLNEG OPpDEFER_FINALLY OPpRETURN_GENERATOR_END
          OPpARG_IF_UNDEF OPpARG_IF_FALSE
          OPpPARAM_IF_UNDEF OPpPARAM_IF_FALSE
          OPpREF_CMP_MASK OPpREF_CMP_REGEXP_PKG OPpREF_CMP_EMPTYSTR
@@ -35,6 +35,7 @@ use B qw(class main_root main_start main_cv svref_2object opnumber perlstring
 	 SVf_IOK SVf_NOK SVf_ROK SVf_POK SVf_FAKE SVs_RMG SVs_SMG
 	 SVs_PADTMP
          CVf_NOWARN_AMBIGUOUS CVf_LVALUE CVf_IsMETHOD PERL_CVf_MULTISUB PERL_CVf_ASYNC
+         PERL_CVf_GENERATOR
          DISPATCH_PATTERN_CRITERION_PIN DISPATCH_PATTERN_CRITERION_OBJECT
 	 PMf_KEEP PMf_GLOBAL PMf_CONTINUE PMf_EVAL PMf_ONCE
 	 PMf_MULTILINE PMf_SINGLELINE PMf_FOLD PMf_EXTENDED PMf_EXTENDED_MORE
@@ -1586,6 +1587,7 @@ sub deparse_argops {
 sub kw_sub_or_method {
     my $self = shift;
     my $cv = shift;
+    return 'gen' if $cv->CvFLAGS & PERL_CVf_GENERATOR;
     my $kind = ($cv->CvFLAGS & CVf_IsMETHOD) ? 'method' : 'sub';
     return $cv->CvFLAGS & PERL_CVf_ASYNC ? "async $kind" : $kind;
 }
@@ -1668,8 +1670,16 @@ Carp::confess("SPECIAL in deparse_sub") if $cv->isa("B::SPECIAL");
 	    for (my $o = $firstop; $$o; $o=$o->sibling) {
 		push @ops, $o;
 	    }
-	    $body .= $self->lineseq(undef, 0, @ops).";";
-            if (!$use_feature_sig and $ops[-1]->name =~ /^(next|db)state$/) {
+            if (@ops && $ops[-1]->name eq 'return'
+                     && $ops[-1]->private & OPpRETURN_GENERATOR_END) {
+                pop @ops;
+                # A discarded final constant has no source value left.
+                pop @ops if @ops && $ops[-1]->type == OP_NULL
+                                 && $ops[-1]->targ == OP_CONST
+                                 && ($ops[-1]->flags & OPf_WANT) == OPf_WANT_VOID;
+            }
+	    $body .= $self->lineseq(undef, 0, @ops).";" if @ops;
+            if (!$use_feature_sig and @ops && $ops[-1]->name =~ /^(next|db)state$/) {
                 # this handles void context in
                 #   use feature signatures; sub ($=1) {}
                 $body .= "\n()";

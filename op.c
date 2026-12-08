@@ -13203,9 +13203,11 @@ Perl_newATTRSUB_x(pTHX_ I32 floor, OP *o, OP *proto, OP *attrs,
          * supplies completion values. Without this the last statement's
          * value would leak out, so a body ending in "yield $_ for @list"
          * would hand iter() one more item, an empty string. */
-        if (CvGENERATOR(PL_compcv))
-            block = op_append_list(OP_LINESEQ, block,
-                        op_convert_list(OP_RETURN, 0, NULL));
+        if (CvGENERATOR(PL_compcv)) {
+            OP *end = op_convert_list(OP_RETURN, 0, NULL);
+            end->op_private |= OPpRETURN_GENERATOR_END;
+            block = op_append_list(OP_LINESEQ, block, end);
+        }
         block = is_lvalue
                    ? newUNOP(OP_LEAVESUBLV, 0,
                              op_lvalue(voidnonfinal(block), OP_LEAVESUBLV))

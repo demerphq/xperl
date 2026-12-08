@@ -179,6 +179,7 @@
 #     undef OPpMULTIPARAM_PADRANGE
 #     undef OPpPARAM_IF_FALSE
 #     undef OPpPARAM_IF_UNDEF
+#     undef OPpRETURN_GENERATOR_END
 #     undef OPpSELF_IN_PAD
 #     undef PERL_ERROR_OBJ
 #     undef PREVENT_LVALUE
