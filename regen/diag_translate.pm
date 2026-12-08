@@ -26,11 +26,24 @@ sub fingerprint {
     return sha256_hex( json()->encode($value) );
 }
 
+# JSON::PP takes seconds to decode the translation provenance file, which the
+# translation tools and tests read often. Decode with Cpanel::JSON::XS when
+# this perl has it, using json()'s options. Its decoded values match JSON::PP's,
+# booleans included. Writing stays with json() so the written files cannot
+# depend on which decoder is available.
+my $json_decoder;
+
+sub json_decoder {
+    return $json_decoder //= eval { require Cpanel::JSON::XS; 1 }
+      ? Cpanel::JSON::XS->new->canonical->pretty->utf8
+      : json();
+}
+
 sub read_json {
     my ($path) = @_;
     open my $fh, '<:raw', $path or die "Cannot read $path: $!\n";
     local $/;
-    my $value = json()->decode(<$fh>);
+    my $value = json_decoder()->decode(<$fh>);
     close $fh or die "Cannot close $path: $!\n";
     return $value;
 }
