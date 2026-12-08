@@ -867,4 +867,33 @@ SKIP: {
     ok(\$slot == $root_ref && $slot eq 'root', 'completion restores the original caller binding');
 }
 
+
+# $, and $; have no backing state, so their locals follow the execution
+# like any package scalar. $\ and $| keep values outside the variable.
+{
+    my $separators = gen {
+        local $, = "-";
+        local $; = ":";
+        yield join "|", $,, $;;
+        my %h;
+        $h{1, 2} = 1;
+        return join "|", $,, $;, keys %h;
+    };
+    local $, = "caller-ofs";
+    local $; = "caller-subsep";
+    is($separators->(), "-|:", "local \$, and \$; apply inside the generator");
+    is($,, "caller-ofs", "the caller keeps its \$, while the generator is paused");
+    is($;, "caller-subsep", "the caller keeps its \$; while the generator is paused");
+    is($separators->(), "-|:|1:2", "the locals are back in force after resume");
+    is($,, "caller-ofs", "the caller's \$, survives the generator finishing");
+}
+for my $case ([ q{local $\ = "x"}, 'the output record separator' ],
+              [ q{local $| = 1}, 'autoflush' ]) {
+    my ($code, $name) = @$case;
+    my $g = eval "gen { $code; yield 1 }" or die $@;
+    ok(!eval { $g->(); 1 }, "a local of $name is still rejected at yield");
+    like($@, qr/unsupported localization/,
+        "a local of $name names the restriction");
+}
+
 done_testing;
