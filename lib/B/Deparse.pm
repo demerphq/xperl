@@ -2271,7 +2271,13 @@ sub walk_lineseq {
     my @kids = @$kids;
     for (my $i = 0; $i < @kids; $i++) {
 	my $expr = "";
-	if (is_state $kids[$i]) {
+	my $kid = $kids[$i];
+	my $next = $kids[$i + 1];
+	# The peephole optimizer can null the statement COP before a field.
+	my $field_state = $kid->name eq 'null' && class($kid) eq 'COP'
+	    && $next && $next->name eq 'null' && class($next) eq 'COP'
+	    && exists $next->hints_hash->HASH->{'B::Deparse/field'};
+	if (is_state($kid) || $field_state) {
 	    $expr = $self->deparse($kids[$i++], 0);
 	    if ($i > $#kids) {
 		$callback->($expr, $i);
@@ -4702,9 +4708,10 @@ sub loop_common {
     my $body;
     my $cond = undef;
     my $name;
+    my $class_header;
     if ($kid->name eq "lineseq") { # bare or infinite loop
 	my $first = $kid->first;
-        my $class_header = class($first) eq 'COP'
+        $class_header = class($first) eq 'COP'
             ? $first->hints_hash->HASH->{'B::Deparse/class_block'} : undef;
         if (defined $class_header) {
             $head = "$class_header ";
@@ -4855,6 +4862,7 @@ sub loop_common {
 	$head = "$name ($cond) ";
     }
     $head =~ s/^(for(?:each)?|while|until)/$self->keyword($1)/e;
+    return $head . '{}' . $cont if defined $class_header && $body eq '';
     $body =~ s/;?$/;\n/;
 
     return $head . "{\n\t" . $body . "\b}" . $cont;
