@@ -7968,7 +7968,7 @@ lib/XPerl/Async/IO/BufferedReader.pm	Bounded buffered byte-stream framing
 lib/XPerl/Async/IO/Disk.pm		Task-based regular-file I/O
 lib/XPerl/Async/IO/DNS.pm		Task-based system name resolution
 lib/XPerl/Async/IO/File.pm		Worker-backed layered async file implementation
-lib/XPerl/Async/IO/Process.pm		Bounded asynchronous subprocess capture
+lib/XPerl/Async/IO/Process.pm		Asynchronous subprocess capture and child waits
 lib/XPerl/Async/IO/QueuedWriter.pm	Bounded ordered stream output
 lib/XPerl/Async/IO/TLS.pm		Task-based verified TLS connections
 lib/XPerl/Async/IO/UDP.pm		Async byte datagrams on borrowed sockets
@@ -8932,6 +8932,7 @@ t/op/flip.t				See if range operator works
 t/op/for.t				See if for loops work
 t/op/for-many.t				See if n-at-a-time for loops work
 t/op/fork.t				See if fork works
+t/op/fork_async.t			See if async code can await a forked child
 t/op/fork_hooks.t			See if fork hooks work
 t/op/fork_records.t			See if child records work
 t/op/fork_sub.t				See if fork_sub and wait_for_children work

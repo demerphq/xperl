@@ -684,6 +684,10 @@ With its C<result> option, C<fork_sub> sends what the body returns back
 to the parent, encoded with L<Sereal>, for C<< $child->result >> to read.
 The Fork tests now run on Windows too, where pseudo-processes need a few
 differences that L<perlfork> describes.
+Async code can await a child it forked itself with
+C<< XPerl::Async::IO::Process->wait($child, $timeout) >>, which lets
+other tasks run until the child ends and then collects that child only,
+running its exit hooks. On Linux it watches the child's pidfd.
 
 =item *
 
