@@ -9,19 +9,18 @@ records completed work. Ideas without a plan go in [IDEAS.md](IDEAS.md).
 Goal: async support better in every way than Perl 5 plus any event
 framework. Fix traps in the runtime rather than documenting them.
 
-1. Task overhead. Judge speed on an unthreaded `-O3` build. At dba1d5f860
-   (2026-12-03), compared with c030106845: awaiting an async sub that
-   returns at once costs 11.5 µs (was 23), `delay(0)` 5.5 µs (21), a read
-   with data waiting 15 µs (41), a write with room 19 µs (49), and a pipe
-   round trip between two tasks 171 µs (470). The scheduler core and the
-   pipe and socket read and write steps are in C, and each I/O operation is
-   one task. What remains is Perl: parking and readiness delivery
+1. Task overhead. Judge speed on an unthreaded `-O3` build, pinned. Re-measured
+   2026-12-08 at e137ec310c against dba1d5f860 with the same script: awaiting
+   an async sub that returns at once costs 3.8 µs (was 8.2), `delay(0)` 3.0
+   µs (5.7), a read with data waiting 2.9 µs (13.8), a write with room 4.0 µs
+   (17.5), and a pipe round trip between two tasks 35 µs (175). A read with
+   data waiting is now almost all C, and its largest cost is 15 heap
+   allocations; [async-task-overhead.md](async-task-overhead.md) has the
+   profile and the candidates. The round trip still parks in Perl
    (`_enqueue_pp`, the libuv facade's watch, wait and release,
-   `_deliver_io_slice`, `_io_rearm`) and the request side (`_read_request`,
-   `_state`, `_check_layers`). Each park also dups the descriptor and adds
-   and removes an epoll registration. Files and TLS still run as async subs.
-   These figures predate the timer heap and the call-overhead work;
-   re-measure before choosing the next step.
+   `_deliver_io_slice`, `_io_rearm`), and each park dups the descriptor and
+   adds and removes an epoll registration. Files and TLS still run as async
+   subs.
 2. Windows becomes a native production platform. Since 2026-12-06
    (`db7fcaf134`) the libuv backend serves sockets and pipes on 64-bit MSVC
    builds, and the async tests pass there in CI; sockets use readiness and
