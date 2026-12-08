@@ -582,12 +582,13 @@ bare_statement_class_declaration
 		optattrlist
 		PERLY_SEMICOLON
 		{
+			SV *header = class_deparse_header($package, $version, $optattrlist, false);
 			package ($package, $version);
-			$$ = NULL;
 			class_setup_stash(PL_curstash);
 			if ($optattrlist) {
 				class_apply_attributes(PL_curstash, $optattrlist);
 			}
+			$$ = class_deparse_marker("B::Deparse/class_statement", header);
 		}
 	;
 
@@ -598,17 +599,20 @@ bare_statement_class_definition
 		optattrlist
 		PERLY_BRACE_OPEN
 		remember
-		{
+		<opval>{
+			SV *header = class_deparse_header($package, $version, $optattrlist, false);
 			package ($package, $version);
 			class_setup_stash(PL_curstash);
 			if ($optattrlist) {
 				class_apply_attributes(PL_curstash, $optattrlist);
 			}
-		}
+			$$ = class_deparse_marker("B::Deparse/class_block", header);
+		}[declaration]
 		stmtseq
 		PERLY_BRACE_CLOSE
 		{
-			$$ = new_block_statement (block_end ($remember, $stmtseq), NULL);
+			OP *body = block_end($remember, $stmtseq);
+			$$ = new_block_statement(op_prepend_elem(OP_LINESEQ, $declaration, body), NULL);
 			if (parser->copline > (line_t)$PERLY_BRACE_OPEN)
 				parser->copline = (line_t)$PERLY_BRACE_OPEN;
 		}
@@ -621,12 +625,13 @@ bare_statement_role_declaration
 		optattrlist
 		PERLY_SEMICOLON
 		{
+			SV *header = class_deparse_header($package, $version, $optattrlist, true);
 			package ($package, $version);
-			$$ = NULL;
 			role_setup_stash(PL_curstash);
 			if ($optattrlist) {
 				class_apply_attributes(PL_curstash, $optattrlist);
 			}
+			$$ = class_deparse_marker("B::Deparse/class_statement", header);
 		}
 	;
 
@@ -637,17 +642,20 @@ bare_statement_role_definition
 		optattrlist
 		PERLY_BRACE_OPEN
 		remember
-		{
+		<opval>{
+			SV *header = class_deparse_header($package, $version, $optattrlist, true);
 			package ($package, $version);
 			role_setup_stash(PL_curstash);
 			if ($optattrlist) {
 				class_apply_attributes(PL_curstash, $optattrlist);
 			}
-		}
+			$$ = class_deparse_marker("B::Deparse/class_block", header);
+		}[declaration]
 		stmtseq
 		PERLY_BRACE_CLOSE
 		{
-			$$ = new_block_statement (block_end ($remember, $stmtseq), NULL);
+			OP *body = block_end($remember, $stmtseq);
+			$$ = new_block_statement(op_prepend_elem(OP_LINESEQ, $declaration, body), NULL);
 			if (parser->copline > (line_t)$PERLY_BRACE_OPEN)
 				parser->copline = (line_t)$PERLY_BRACE_OPEN;
 		}
@@ -934,9 +942,12 @@ bare_statement_phaser
 				case KEY_ADJUST:
 					cv = newATTRSUB($startsub, NULL, NULL, NULL, body);
 					class_add_ADJUST(PL_curstash, cv);
+					$$ = class_deparse_marker("B::Deparse/adjust",
+						sv_2mortal(newSViv(AvFILL(HvAUX(PL_curstash)->xhv_class_adjust_blocks))));
 					break;
+				default:
+					NOT_REACHED;
 			}
-			$$ = NULL;
 			parser->parsed_sub = 1;
 		}
 	;
@@ -1253,7 +1264,10 @@ formstmtseq
 /* A statement in the program, including optional labels */
 fullstmt:	barestmt
 			{
-			  $$ = $barestmt ? newSTATEOP(0, NULL, $barestmt) : NULL;
+			  $$ = $barestmt;
+			  if ($barestmt && !(PERL_OP_IS_NULL_COP($barestmt)
+			                    && ($barestmt->op_flags & OPf_SPECIAL)))
+			      $$ = newSTATEOP(0, NULL, $barestmt);
 			}
 	|	labfullstmt
 			{ $$ = $labfullstmt; }
@@ -2322,23 +2336,25 @@ fielddecl
 	:	KW_FIELD fieldvar optattrlist
 			{
 			  parser->in_my = 0;
+			  OP *header = class_deparse_field_header((PADNAME *)$fieldvar, $optattrlist);
 			  if($optattrlist)
 			    class_apply_field_attributes((PADNAME *)$fieldvar, $optattrlist);
-			  $$ = newOP(OP_NULL, 0);
+			  $$ = class_deparse_field((PADNAME *)$fieldvar, header);
 			}
 	|	KW_FIELD fieldvar optattrlist ASSIGNOP
-			{
+			<opval>{
 			  parser->in_my = 0;
+			  $$ = class_deparse_field_header((PADNAME *)$fieldvar, $optattrlist);
 			  if($optattrlist)
 			    class_apply_field_attributes((PADNAME *)$fieldvar, $optattrlist);
 			  ENTER;
 			  class_prepare_initfield_parse();
-			}
+			}[header]
 		term
 			{
 			  class_set_field_defop((PADNAME *)$fieldvar, $ASSIGNOP, $term);
 			  LEAVE;
-			  $$ = newOP(OP_NULL, 0);
+			  $$ = class_deparse_field((PADNAME *)$fieldvar, $header);
 			}
 	;
 

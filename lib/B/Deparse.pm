@@ -480,6 +480,18 @@ sub next_todo {
     my $ent = shift @{$self->{'subs_todo'}};
     my ($seq, $cv, $is_form, $name, $clause) = @$ent;
 
+    # The import statements recreate these lexical aliases. Deparsing
+    # their CVs would add duplicate declarations and change pragma state.
+    if ($cv && ref($name) && $seq <= $name->COP_SEQ_RANGE_LOW
+        && ($name->FLAGS & (SVpad_STATE | PADNAMEf_OUR)) == SVpad_STATE) {
+        my $gv = $cv->GV;
+        my $glob = $gv->isa('B::GV') && $gv->object_2svref;
+        if ($glob && ($$glob =~ /^\*builtin::/
+                      || $$glob eq '*dispatch::Predicates::' . substr($name->PVX, 1))) {
+            return '';
+        }
+    }
+
     # any 'use strict; package foo' that should come before the sub
     # declaration to sync with the first COP of the sub
     my $pragmata = '';
@@ -505,21 +517,6 @@ sub next_todo {
 					? "state"
 					: "my") . " "
 		: "";
-
-        # Skip lexical 'state' subs imported from the builtin::
-        # package, since they are created automatically by
-        #     use builtin "foo"
-        if ($cv && $category =~  /\bstate\b/) {
-            my $globname;
-            my $gv = $cv->GV;
-            if (
-                   $gv && $gv->isa('B::GV')
-                && defined (($globname = $gv->object_2svref))
-                && $$globname =~ /^\*builtin::/
-            ) {
-                return '';
-            }
-        }
 
 	push @text, $category;
 
@@ -749,6 +746,10 @@ sub stash_subs {
 	    # tedly a hack.
 	    my $class = class(my $referent = $val->RV);
 	    if ($class eq "CV") {
+                # Composed methods are installed in the consumer's stash but
+                # retain the CV's declaring stash.
+                next if $referent->CvFLAGS & CVf_IsMETHOD
+                     && ${$referent->STASH} != $$stashobj;
 		$self->todo($referent, 0);
 	    } elsif (
 		$class !~ /^(AV|HV|CV|FM|IO|SPECIAL)\z/
@@ -909,6 +910,7 @@ sub init {
     delete $self->{'multisub_pads_done'};
     delete $self->{'multisub_overlays'};
     delete $self->{'multi_method_roots'};
+    delete $self->{'initfields_overlays'};
 }
 
 sub compile {
@@ -1608,7 +1610,9 @@ Carp::confess("NULL in deparse_sub") if !defined($cv) || $cv->isa("B::NULL");
 Carp::confess("SPECIAL in deparse_sub") if $cv->isa("B::SPECIAL");
     local $self->{'curcop'} = $self->{'curcop'};
 
-    my $use_feature_sig = $self->feature_enabled('signatures');
+    my $cv_flags = $cv->CvFLAGS;
+    my $is_method = $cv_flags & CVf_IsMETHOD;
+    my $use_feature_sig = $is_method || $self->feature_enabled('signatures');
     if ($cv->FLAGS & SVf_POK) {
 	my $myproto = $cv->PV;
 	if ($use_feature_sig) {
@@ -1618,10 +1622,8 @@ Carp::confess("SPECIAL in deparse_sub") if $cv->isa("B::SPECIAL");
             $proto = $myproto;
         }
     }
-    my $cv_flags = $cv->CvFLAGS;
     return $self->deparse_multisub($cv)
         if $cv_flags & PERL_CVf_MULTISUB;
-    my $is_method = $cv_flags & CVf_IsMETHOD;
 
     if ($cv_flags & (CVf_NOWARN_AMBIGUOUS|CVf_LOCKED|CVf_LVALUE|CVf_ANONCONST)) {
         push @attrs, "lvalue" if $cv_flags & CVf_LVALUE;
@@ -2213,8 +2215,11 @@ sub scopeop {
         }
     } else {
 	$kid = $op->first;
+        my $class_block = class($kid) eq 'COP'
+            && exists $kid->hints_hash->HASH->{'B::Deparse/class_block'};
+        $kid = $kid->sibling if $class_block;
         if ($kid->name eq "null" && $kid->targ == OP_STUB) {
-            $leadingstub = "();";
+            $leadingstub = "();" unless $class_block;
             $kid = $kid->sibling;
         }
     }
@@ -2710,6 +2715,13 @@ sub declare_hints {
 # (or want) to be passed back to the user
 my %ignored_hints = (
     'B::Deparse/transparent_dispatch' => 1,
+    'B::Deparse/class_block' => 1,
+    'B::Deparse/class_statement' => 1,
+    'B::Deparse/field' => 1,
+    'B::Deparse/field_operator' => 1,
+    'B::Deparse/field_index' => 1,
+    'B::Deparse/adjust' => 1,
+    'xperl/predicates' => 1,
     'open<' => 1,
     'open>' => 1,
     ':'     => 1,
@@ -3074,6 +3086,8 @@ sub pp_yield {
     return $self->listop($op, $cx, 'yield', $op->first->sibling);
 }
 sub pp_cede { return 'builtin::cede()' }
+sub pp_methstart { '' }
+sub pp_classname { $_[0]->keyword('__CLASS__') }
 sub pp_int { maybe_targmy(@_, \&unop, "int") }
 sub pp_hex { maybe_targmy(@_, \&unop, "hex") }
 sub pp_oct { maybe_targmy(@_, \&unop, "oct") }
@@ -4689,7 +4703,14 @@ sub loop_common {
     my $cond = undef;
     my $name;
     if ($kid->name eq "lineseq") { # bare or infinite loop
-	if ($kid->last->name eq "unstack") { # infinite
+	my $first = $kid->first;
+        my $class_header = class($first) eq 'COP'
+            ? $first->hints_hash->HASH->{'B::Deparse/class_block'} : undef;
+        if (defined $class_header) {
+            $head = "$class_header ";
+            $self->{'curstash'} = $first->stash->NAME;
+            $bare = 1;
+	} elsif ($kid->last->name eq "unstack") { # infinite
 	    $head = "while (1) "; # Can't use for(;;) if there's a continue
 	    $cond = "";
 	} else {
@@ -4907,6 +4928,32 @@ sub _op_is_or_was {
          || ($type == OP_NULL && $op->targ == $expect_type));
 }
 
+sub deparse_field {
+    my ($self, $op, $hints) = @_;
+    my $text = $hints->{'B::Deparse/field'};
+    my $assignment = $hints->{'B::Deparse/field_operator'};
+    return $text unless defined $assignment;
+
+    my ($cv, $expr, $cop) = $op->stash->CLASS_FIELD_INIT($hints->{'B::Deparse/field_index'});
+    unless ($cv && !null($expr)) {
+        warn "Cannot find initializer for $text";
+        return $text;
+    }
+    local $self->{'curcv'} = $cv;
+    local $self->{'curcvlex'};
+    local $self->{'curcop'} = null($cop) ? $op : $cop;
+    # One initfields CV contains all the defaults for this class.
+    my $overlay = $self->{'initfields_overlays'}{$$cv};
+    if (!$overlay) {
+        local $B::overlay = {};
+        $self->pessimise($cv->ROOT, $cv->START);
+        $overlay = $self->{'initfields_overlays'}{$$cv} = $B::overlay;
+    }
+    local $B::overlay = $overlay;
+    my $initializer = $self->deparse($expr, 0);
+    return "$text $assignment ($initializer)";
+}
+
 sub pp_null {
     my($self, $op, $cx) = @_;
 
@@ -4922,7 +4969,22 @@ sub pp_null {
 	# old value is lost
 	return $self->{'ex_const'} if $op->targ == OP_CONST;
     } elsif (class ($op) eq "COP") {
-	    return &pp_nextstate;
+        my $hints = $op->hints_hash->HASH;
+        return '' if exists $hints->{'B::Deparse/class_block'};
+        if (my $header = $hints->{'B::Deparse/class_statement'}) {
+            $self->{'curcop'} = $op;
+            my @subs = $self->cop_subs($op);
+            $self->{'curstash'} = $op->stash->NAME;
+            return join('', @subs, $self->pragmata($op), $header);
+        }
+        return $self->deparse_field($op, $hints) if exists $hints->{'B::Deparse/field'};
+        if (exists $hints->{'B::Deparse/adjust'}) {
+            my $cv = $op->stash->CLASS_ADJUST($hints->{'B::Deparse/adjust'});
+            my $state = $self->pp_nextstate($op, $cx);
+            return $state unless $cv && class($cv) eq 'CV';
+            return $state . 'ADJUST ' . $self->deparse_sub($cv) . "\cK";
+        }
+	return &pp_nextstate;
     } elsif ($op->first->name eq 'pushmark'
              or $op->first->name eq 'null'
                 && $op->first->targ == OP_PUSHMARK
@@ -7947,8 +8009,8 @@ multisub clauses at their original lexical positions.
 For a multi method, prepend C<method> rather than C<sub> and compile the body
 in its original declaring class or role with the required fields available.
 The native method prologue then binds C<$self> and fields and removes the
-invocant from C<@_> before dispatch. Whole-program class and field
-reconstruction is not currently supported.
+invocant from C<@_> before dispatch. Whole-program deparsing reconstructs
+class and role declarations with their fields, methods, and C<ADJUST> blocks.
 
 See L<perlmultitut> and L<perlsub/Multisubs> for multi declaration semantics.
 

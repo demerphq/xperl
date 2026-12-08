@@ -835,6 +835,10 @@ least an C<UNOP>.
 
 #define LINKLIST(o) ((o)->op_next ? (o)->op_next : op_linklist((OP*)o))
 
+#define PERL_OP_IS_NULL_COP(o) \
+    ((o)->op_type == OP_NULL \
+     && ((o)->op_targ == OP_NEXTSTATE || (o)->op_targ == OP_DBSTATE))
+
 /*
 =for apidoc ABm|void|cv_ckproto|const CV *cv|const GV *gv|const char *p
 

@@ -2035,6 +2035,14 @@ Perl_warn_elem_scalar_context(pTHX_ const OP *o, SV *name, bool is_hash, bool is
 }
 
 
+static bool
+S_only_null_cops(const OP *o)
+{
+    while (o && PERL_OP_IS_NULL_COP(o))
+        o = OpSIBLING(o);
+    return !o;
+}
+
 /* apply scalar context to the o subtree */
 
 OP *
@@ -2124,13 +2132,7 @@ Perl_scalar(pTHX_ OP *o)
                     *                 ...
                     *                }}
                     */
-                if (!sib
-                     || (  !OpHAS_SIBLING(sib)
-                         && sib->op_type == OP_NULL
-                         && (   sib->op_targ == OP_NEXTSTATE
-                             || sib->op_targ == OP_DBSTATE  )
-                        )
-                )
+                if (S_only_null_cops(sib))
                 {
                     /* tail call optimise calling scalar() on the last kid */
                     next_kid = kid;
@@ -2741,7 +2743,7 @@ Perl_list(pTHX_ OP *o)
                     *                 ...
                     *                }}
                     */
-                if (!sib) {
+                if (!sib || ((sib->op_flags & OPf_SPECIAL) && S_only_null_cops(sib))) {
                     /* tail call optimise calling list() on the last kid */
                     next_kid = kid;
                     goto do_next;
@@ -2795,6 +2797,11 @@ S_voidnonfinal(pTHX_ OP *o)
     PERL_ARGS_ASSERT_VOIDNONFINAL;
 
     if (o) {
+        OP *first = o->op_type == OP_LINESEQ ? cLISTOPo->op_first : o;
+        /* Declaration annotations cannot supply the value of an empty block. */
+        if (first && (first->op_flags & OPf_SPECIAL) && S_only_null_cops(first))
+            o = op_prepend_elem(OP_LINESEQ, newOP(OP_STUB, 0), o);
+
         const OPCODE type = o->op_type;
 
         if (type == OP_LINESEQ || type == OP_SCOPE ||
@@ -2807,11 +2814,8 @@ S_voidnonfinal(pTHX_ OP *o)
                 kid = OpSIBLING(kid);
             }
             for (; kid; kid = sib) {
-                if ((sib = OpSIBLING(kid))
-                 && (  OpHAS_SIBLING(sib) || sib->op_type != OP_NULL
-                    || (  sib->op_targ != OP_NEXTSTATE
-                       && sib->op_targ != OP_DBSTATE  )))
-                {
+                sib = OpSIBLING(kid);
+                if (!S_only_null_cops(sib)) {
                     scalarvoid(kid);
                 }
             }

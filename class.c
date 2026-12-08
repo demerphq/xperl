@@ -2053,6 +2053,93 @@ Perl_class_apply_attributes(pTHX_ HV *stash, OP *attrlist)
     op_free(attrlist);
 }
 
+static void
+S_class_deparse_attributes(pTHX_ SV *text, OP *attrs)
+{
+    if (!attrs || attrs->op_type == OP_NULL)
+        return;
+    if (attrs->op_type == OP_LIST)
+        attrs = OpSIBLING(cLISTOPx(attrs)->op_first);
+    for (OP *attr = attrs; attr; attr = OpSIBLING(attr)) {
+        sv_catpvs(text, " :");
+        sv_catsv(text, cSVOPx_sv(attr));
+    }
+}
+
+SV *
+Perl_class_deparse_header(pTHX_ OP *name, OP *version, OP *attrs, bool is_role)
+{
+    PERL_ARGS_ASSERT_CLASS_DEPARSE_HEADER;
+
+    SV *text = sv_2mortal(newSVpv(is_role ? "role " : "class ", 0));
+    sv_catsv(text, cSVOPx_sv(name));
+    if (version) {
+        sv_catpvs(text, " ");
+        sv_catsv(text, sv_2mortal(vstringify(cSVOPx_sv(version))));
+    }
+    S_class_deparse_attributes(aTHX_ text, attrs);
+    return text;
+}
+
+/* A null state op preserves the declaration's location and lexical scope.
+ * Its hints belong to the annotation, which is skipped at runtime. */
+OP *
+Perl_class_deparse_marker(pTHX_ const char *key, SV *value)
+{
+    PERL_ARGS_ASSERT_CLASS_DEPARSE_MARKER;
+
+    const line_t line = PL_parser->copline;
+    COP *cop = (COP *)newSTATEOP(OPf_SPECIAL, NULL, NULL);
+    PL_parser->copline = line;
+    CopHINTHASH_set(cop,
+        cophh_store_pv(CopHINTHASH_get(cop), key, 0, value, 0));
+    return (OP *)cop;
+}
+
+OP *
+Perl_class_deparse_field_header(pTHX_ PADNAME *pn, OP *attrs)
+{
+    PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD_HEADER;
+
+    SV *text = newSVpvs("field ");
+    if (PadnameTYPE(pn)) {
+        sv_catsv(text, newSVhek_mortal(HvNAME_HEK(PadnameTYPE(pn))));
+        sv_catpvs(text, " ");
+    }
+    sv_catpvn_flags(text, PadnamePV(pn), PadnameLEN(pn),
+                    PadnameUTF8(pn) ? SV_CATUTF8 : 0);
+    S_class_deparse_attributes(aTHX_ text, attrs);
+    return newSVOP(OP_CONST, 0, text);
+}
+
+OP *
+Perl_class_deparse_field(pTHX_ PADNAME *pn, OP *header)
+{
+    PERL_ARGS_ASSERT_CLASS_DEPARSE_FIELD;
+
+    COP *cop = (COP *)class_deparse_marker("B::Deparse/field", cSVOPx_sv(header));
+    /* A field declaration still gets its ordinary enclosing state op. */
+    cop->op_flags &= ~OPf_SPECIAL;
+    op_free(header);
+
+    const struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
+    if (fi->defop) {
+        const char *assignment = fi->def_if_undef ? "//="
+                               : fi->def_if_false ? "||=" : "=";
+        PADNAMELIST *fields = HvAUX(fi->fieldstash)->xhv_class_fields;
+        SSize_t index = PadnamelistMAX(fields);
+        while (PadnamelistARRAY(fields)[index] != pn) {
+            assert(index > 0);
+            index--;
+        }
+        CopHINTHASH_set(cop, cophh_store_pvs(CopHINTHASH_get(cop),
+            "B::Deparse/field_operator", sv_2mortal(newSVpv(assignment, 0)), 0));
+        CopHINTHASH_set(cop, cophh_store_pvs(CopHINTHASH_get(cop),
+            "B::Deparse/field_index", sv_2mortal(newSViv(index)), 0));
+    }
+    return (OP *)cop;
+}
+
 /*
 
 Called when a compilation failure occurs when defining a class.
