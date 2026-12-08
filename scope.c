@@ -2441,6 +2441,12 @@ S_local_binding_special(pTHX_ GV *gv)
 {
     GP *gp = GvGP(gv);
     const U8 first = GvNAMELEN(gv) ? (U8)*GvNAME(gv) : 0;
+    /* $, and $; are plain scalars which print and hash subscripts read
+     * through their globs. With no magic or backing state, their locals
+     * can be replayed like those of any package scalar. */
+    if (GvNAMELEN(gv) == 1 && (first == ',' || first == ';')
+        && GvSTASH(gv) == PL_defstash)
+        return FALSE;
     return !first || (!isWORDCHAR_L1(first)
                      && !(GvNAMEUTF8(gv) && !UTF8_IS_INVARIANT(first)))
         || gv == PL_defgv

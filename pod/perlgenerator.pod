@@ -368,6 +368,16 @@ After a generator yields, the caller sees its own settings.
 The saved separator controls both the value of C<$/> and subsequent input
 operations. Lexical pragmas in the body retain their usual compiled meaning.
 
+Other punctuation variables are not saved with each execution. An
+assignment to the output field separator C<$,> or the subscript separator
+C<$;> is global, as for any package variable, while C<local $,> and
+C<local $;> follow the scope rules below. C<local $\> and C<local $|> are
+rejected at C<yield>: the output record separator and autoflush keep their
+values outside the variable, in the interpreter and in the selected handle.
+The locale set by C<POSIX::setlocale> belongs to the process and is shared
+by every execution; C<use locale> is a lexical pragma and keeps its compiled
+meaning.
+
 Localized C<%SIG> entries, including C<__DIE__>, C<__WARN__> and
 C<__EXCEPT__>, are removed from view on yield and reinstated on resume.
 Native signal handlers require C<sigaction> and C<sigprocmask>. Their masks
