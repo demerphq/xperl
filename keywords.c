@@ -219,7 +219,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 3: /* 37 tokens of length 3 */
+    case 3: /* 35 tokens of length 3 */
       switch (name[0])
       {
         case 'E':
@@ -227,24 +227,6 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               name[2] == 'D')
           {                                       /* END              */
             return KEY_END;
-          }
-
-          goto unknown;
-
-        case 'I':
-          if (name[1] == 'n' &&
-              name[2] == 't')
-          {                                       /* Int              */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_Int : 0);
-          }
-
-          goto unknown;
-
-        case 'N':
-          if (name[1] == 'u' &&
-              name[2] == 'm')
-          {                                       /* Num              */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_Num : 0);
           }
 
           goto unknown;
@@ -598,7 +580,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 4: /* 43 tokens of length 4 */
+    case 4: /* 42 tokens of length 4 */
       switch (name[0])
       {
         case 'I':
@@ -607,16 +589,6 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               name[3] == 'T')
           {                                       /* INIT             */
             return KEY_INIT;
-          }
-
-          goto unknown;
-
-        case 'T':
-          if (name[1] == 'R' &&
-              name[2] == 'U' &&
-              name[3] == 'E')
-          {                                       /* TRUE             */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_TRUE : 0);
           }
 
           goto unknown;
@@ -1094,7 +1066,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 5: /* 50 tokens of length 5 */
+    case 5: /* 47 tokens of length 5 */
       switch (name[0])
       {
         case 'B':
@@ -1115,44 +1087,6 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               name[4] == 'K')
           {                                       /* CHECK            */
             return KEY_CHECK;
-          }
-
-          goto unknown;
-
-        case 'F':
-          switch (name[1])
-          {
-            case 'A':
-              if (name[2] == 'L' &&
-                  name[3] == 'S' &&
-                  name[4] == 'E')
-              {                                   /* FALSE            */
-                return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_FALSE : 0);
-              }
-
-              goto unknown;
-
-            case 'l':
-              if (name[2] == 'o' &&
-                  name[3] == 'a' &&
-                  name[4] == 't')
-              {                                   /* Float            */
-                return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_Float : 0);
-              }
-
-              goto unknown;
-
-            default:
-              goto unknown;
-          }
-
-        case 'N':
-          if (name[1] == 'u' &&
-              name[2] == 'm' &&
-              name[3] == 'E' &&
-              name[4] == 'q')
-          {                                       /* NumEq            */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_NumEq : 0);
           }
 
           goto unknown;
@@ -1720,7 +1654,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 6: /* 39 tokens of length 6 */
+    case 6: /* 35 tokens of length 6 */
       switch (name[0])
       {
         case 'A':
@@ -1731,54 +1665,6 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               name[5] == 'T')
           {                                       /* ADJUST           */
             return (all_keywords || FEATURE_CLASS_IS_ENABLED ? KEY_ADJUST : 0);
-          }
-
-          goto unknown;
-
-        case 'I':
-          if (name[1] == 'n' &&
-              name[2] == 't' &&
-              name[3] == 'S' &&
-              name[4] == 't' &&
-              name[5] == 'r')
-          {                                       /* IntStr           */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_IntStr : 0);
-          }
-
-          goto unknown;
-
-        case 'N':
-          if (name[1] == 'u' &&
-              name[2] == 'm' &&
-              name[3] == 'S' &&
-              name[4] == 't' &&
-              name[5] == 'r')
-          {                                       /* NumStr           */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_NumStr : 0);
-          }
-
-          goto unknown;
-
-        case 'R':
-          if (name[1] == 'e' &&
-              name[2] == 'f' &&
-              name[3] == 'V' &&
-              name[4] == 'a' &&
-              name[5] == 'l')
-          {                                       /* RefVal           */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_RefVal : 0);
-          }
-
-          goto unknown;
-
-        case 'S':
-          if (name[1] == 't' &&
-              name[2] == 'r' &&
-              name[3] == 'i' &&
-              name[4] == 'c' &&
-              name[5] == 't')
-          {                                       /* Strict           */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_Strict : 0);
           }
 
           goto unknown;
@@ -2715,7 +2601,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 8: /* 28 tokens of length 8 */
+    case 8: /* 27 tokens of length 8 */
       switch (name[0])
       {
         case 'A':
@@ -2728,20 +2614,6 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
               name[7] == 'D')
           {                                       /* AUTOLOAD         */
             return KEY_AUTOLOAD;
-          }
-
-          goto unknown;
-
-        case 'F':
-          if (name[1] == 'l' &&
-              name[2] == 'o' &&
-              name[3] == 'a' &&
-              name[4] == 't' &&
-              name[5] == 'S' &&
-              name[6] == 't' &&
-              name[7] == 'r')
-          {                                       /* FloatStr         */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_FloatStr : 0);
           }
 
           goto unknown;
@@ -3161,39 +3033,9 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 9: /* 13 tokens of length 9 */
+    case 9: /* 11 tokens of length 9 */
       switch (name[0])
       {
-        case 'O':
-          if (name[1] == 'b' &&
-              name[2] == 'j' &&
-              name[3] == 'e' &&
-              name[4] == 'c' &&
-              name[5] == 't' &&
-              name[6] == 'V' &&
-              name[7] == 'a' &&
-              name[8] == 'l')
-          {                                       /* ObjectVal        */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_ObjectVal : 0);
-          }
-
-          goto unknown;
-
-        case 'S':
-          if (name[1] == 'c' &&
-              name[2] == 'a' &&
-              name[3] == 'l' &&
-              name[4] == 'a' &&
-              name[5] == 'r' &&
-              name[6] == 'V' &&
-              name[7] == 'a' &&
-              name[8] == 'l')
-          {                                       /* ScalarVal        */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_ScalarVal : 0);
-          }
-
-          goto unknown;
-
         case 'U':
           if (name[1] == 'N' &&
               name[2] == 'I' &&
@@ -3368,25 +3210,9 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 10: /* 10 tokens of length 10 */
+    case 10: /* 9 tokens of length 10 */
       switch (name[0])
       {
-        case 'D':
-          if (name[1] == 'e' &&
-              name[2] == 'f' &&
-              name[3] == 'i' &&
-              name[4] == 'n' &&
-              name[5] == 'e' &&
-              name[6] == 'd' &&
-              name[7] == 'V' &&
-              name[8] == 'a' &&
-              name[9] == 'l')
-          {                                       /* DefinedVal       */
-            return (all_keywords || FEATURE_DISPATCH_ON_IS_ENABLED ? -KEY_DefinedVal : 0);
-          }
-
-          goto unknown;
-
         case 'e':
           if (name[1] == 'n' &&
               name[2] == 'd')
@@ -3901,5 +3727,5 @@ unknown:
 }
 
 /* Generated from:
- * d124771b4ab49f8b7bd770a7f2289071b130ee428a5a0c18051cce5b25d1b795 regen/keywords.pl
+ * 26028d7fedaa75ab9fc29e633ae8ec60341024debd561c0a0fcb6235b34405cd regen/keywords.pl
  * ex: set ro ft=c: */
