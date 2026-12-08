@@ -830,12 +830,13 @@ compression would be a separate optimization rather than unfinished work.
 Regenerate catalog outputs with the environment Perl:
 
     perl regen/diag.pl
-    perl regen/diag_pack.pl
 
-The second command regenerates the bundled language packs from the
-updated catalog. C<make regen> runs both. Do not edit generated capture
-headers, tables, pack XS data, or F<pod/perldiag.pod> directly. An ordinary catalog regeneration uses the
-retained local plural data and does not update its upstream release.
+The same run regenerates the bundled language packs. C<make regen> runs
+it. C<perl regen/diag.pl --generate-pack=I<xx>> regenerates only one
+pack, and C<--generate-pack=all> only the packs. Do not edit generated
+capture headers, tables, pack XS data, or F<pod/perldiag.pod> directly.
+An ordinary catalog regeneration uses the retained local plural data and
+does not update its upstream release.
 Follow F<lib/unicore/cldr/README.perl> for a deliberate CLDR import.
 
 Useful runtime tests are F<t/op/xperl_exception.t> for objects, rendering,
@@ -921,7 +922,7 @@ Keep worksheets and checkpoints outside the source tree.
 
 =item 4.
 
-Regenerate. C<perl regen/diag_pack.pl> writes
+Regenerate. C<perl regen/diag.pl> writes
 F<ext/XPerl-DiagPack-I<XX>/>, where I<XX> is the uppercase code. The
 directory contains F<I<XX>.pm>, F<I<XX>.xs>, F<I<XX>_data.inc> and
 F<Makefile.PL>, all generated. Add the four files to F<MANIFEST> and
