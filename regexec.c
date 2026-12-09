@@ -6066,6 +6066,8 @@ S_isGCB(pTHX_ const GCB_enum before, const GCB_enum after, const U8 * const strb
              * number of RI characters before the break point.
              *  GB12   sot (RI RI)* RI × RI
              *  GB13 [^RI] (RI RI)* RI × RI */
+            /* Use grapheme rules.  The previous class matters only for
+             * word breaks. */
             matched = S_reg_ri_odd(aTHX_ sv, strbeg, curpos,
                                    utf8_target, false, WB_UNKNOWN);
             break;
@@ -7414,27 +7416,28 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
  * of preceding letters in the run is odd or even.  Counting from the start
  * of the run for every match makes /\X/g quadratic.
  *
- * Keep a checkpoint on the subject, like pos(), so the next /g or /gc call
- * can reuse it.  Moving pos() does not change the letters.  Allocate the
- * checkpoints only when checking a boundary between two indicators.
+ * Keep a checkpoint on the string being matched, like pos(), so the next
+ * /g or /gc call can reuse it.  Moving pos() does not change the letters.
+ * Allocate the checkpoints only when checking a boundary between two
+ * indicators.
  * Grapheme and word boundaries need separate checkpoints because the word
  * rule skips intervening Extend, Format and ZWJ characters.  The storage
  * stays fixed as the string grows.
  *
  * An XS setter can overwrite a string at the same address without calling
  * set-magic.  Hold a copy-on-write (COW) reference to the buffer we counted.
- * A normal write must then detach the subject, and the old address cannot
+ * A normal write must then detach the string, and the old address cannot
  * be reused while we hold it.  Set-magic normally releases the snapshot.
- * Otherwise the next lookup sees that the subject has a different buffer.
+ * Otherwise the next lookup sees that the string has a different buffer.
  * Taking the snapshot shares the bytes.  A later write may have to copy
  * the whole string.
  *
- * The matcher already holds pointers into the subject, so we can only
- * share a buffer that supports COW without moving it.  For externally
- * borrowed buffers (non-COW with LEN == 0) and owned buffers without spare
- * COW space, count backwards as before.  Get-magical subjects and builds
- * without COW use that scan too.  Thread clones start with an empty cache.
- * Freeing the subject releases its checkpoints and snapshot. */
+ * The matcher already holds pointers into the buffer.  It can share the
+ * buffer only if adding a COW reference leaves those pointers valid.  For
+ * externally borrowed buffers (non-COW with LEN == 0) and owned buffers
+ * without spare COW space, count backwards as before.  Get-magical strings
+ * and builds without COW use that scan too.  Thread clones start with an
+ * empty cache.  Freeing the string releases its checkpoints and snapshot. */
 #ifdef PERL_COPY_ON_WRITE
 static int
 S_reg_ri_cache_clear(pTHX_ SV *sv, MAGIC *mg)
