@@ -658,8 +658,8 @@ multiple, or explicitly throw an exception.
 
 When the whole LIST is a single call to C<iter> from L<builtin>, the
 loop does not build a list first. It pulls one item at a time from a
-generator or iterator, so the source may be endless, and C<last> stops
-pulling at once:
+producer, such as a generator, so the source may be endless, and
+C<last> stops pulling at once:
 
     use xperl;
     my $naturals = gen { my $n = 0; yield $n++ while 1 };
