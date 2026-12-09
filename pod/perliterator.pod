@@ -14,8 +14,7 @@ its lifecycle, so a caller can tell when it has finished.  Generators are
 producers.
 
 An I<iterator> hands out the items of a producer one at a time.
-L<builtin/iter> creates one.  It splits each batch into items, keeps the
-items it has not handed out yet, and can tell whether another item exists
+L<builtin/iter> creates one.  It splits each batch into items and can tell whether another item exists
 without taking it.
 
 Producers are what you write.  Iterators are how you consume them.  A
@@ -199,7 +198,7 @@ many it skipped:
     $it->skip(10);
 
 C<more> and C<peek> may call the producer to find out what comes next.
-The item they obtain stays in the iterator for the next call.
+The item they obtain is kept for the next call.
 
 =head2 Iterators in lists
 
@@ -227,16 +226,17 @@ C<iter($it)> again:
     }
     for (iter($it)) { ... }    # continues where the first loop stopped
 
-Items left over from a multi-value batch belong to the iterator, so reuse
-the same iterator to keep them.
+Items left over from a multi-value batch are kept for the next loop, whether
+it uses the same iterator or calls C<iter> on the producer again.
 
 =head2 Iterators and producers
 
 An iterator is not a producer.  It has no C<running>, C<completed> or
 C<exhausted> methods, since C<more> answers the question they are usually
-asked for.  Several iterators over one producer each keep their own unread
-items, so share one iterator rather than calling C<iter> on the producer
-again.
+asked for.  A producer has a single stream of items.  Every iterator over it takes from
+that stream, and items left over from a batch stay with the producer, so
+C<iter($producer)> always continues where the last one stopped.  Calling the
+producer directly skips those items and asks for the next batch.
 
 =head1 SEE ALSO
 

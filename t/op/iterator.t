@@ -11,7 +11,7 @@ use builtin 'iter';
 no warnings 'experimental::builtin';
 use generator;
 
-plan tests => 31;
+plan tests => 46;
 
 # What iter() returns in scalar context.
 {
@@ -92,3 +92,65 @@ no warnings 'experimental::builtin';
 my @values = (1, 2, 3, undef);
 print join ' ', iter(sub { shift @values }, undef);
 CODE
+
+# A producer has one stream of items, whichever iterator takes them. What
+# one iterator leaves behind outlives it.
+{
+    my $producer = gen { yield 1, 2, 3; yield 4 };
+    is(iter($producer)->(), 1, 'a temporary iterator takes the first item');
+
+    my ($second) = iter($producer);
+    is($second, 2, 'a list assignment continues the same batch');
+
+    my ($left, $right) = (scalar(iter($producer)), scalar(iter($producer)));
+    is($left->peek, 3, 'one iterator peeks at the next item');
+    is($right->(), 3, 'another iterator takes the peeked item');
+
+    is($left->(), 4, 'the first iterator carries on after it');
+    ok(!$left->more, 'the first iterator sees the end');
+    ok(!$right->more, 'the other iterator sees the end too');
+}
+
+# Loops pull in C and direct calls pull in Perl, from the same buffer.
+{
+    my @batches = ([1, 2], [], [undef, 3], [4, 5, 6]);
+    my $producer = producer->new(sub {
+        my $batch = shift @batches;
+        __SUB__->set_state(producer::COMPLETED) if !@batches;
+        return @$batch;
+    });
+
+    my $it = iter($producer);
+    my @seen = $it->();
+    for (iter($it)) { push @seen, $_; last if @seen == 3 }
+    push @seen, $it->peek, $it->();
+    push @seen, $_ for iter($producer);
+
+    is(join(' ', map { $_ // 'undef' } @seen), '1 2 undef 3 3 4 5 6',
+       'a loop and direct calls share their place in the sequence');
+    ok(!$it->more, 'an empty or undef batch did not end it early');
+}
+
+# The stop comparison gives the same answer on both paths.
+{
+    package Test::Equal;
+    use overload 'eq' => sub { ${ $_[0] } eq lc $_[1] }, '""' => sub { ${ $_[0] } };
+}
+for my $case (
+    ['string',   [1, '1.0', 'x', 9], 'x',                                  '1 1.0'],
+    ['undef',    ['', 0, undef, 9],  undef,                                ' 0'],
+    ['overload', ['a', 'END', 9],    bless(\(my $o = 'end'), 'Test::Equal'), 'a'],
+) {
+    my ($name, $values, $stop, $want) = @$case;
+
+    my @queue = @$values;
+    my @looped;
+    push @looped, $_ for iter(sub { shift @queue }, $stop);
+    is("@looped", $want, "$name stop value ends a loop");
+
+    @queue = @$values;
+    my $it = iter(sub { shift @queue }, $stop);
+    my @called;
+    while (my @item = $it->()) { push @called, @item }
+    is("@called", $want, "$name stop value ends direct calls");
+}

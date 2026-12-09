@@ -76,6 +76,9 @@ static XS(S_task_owner_track);
 
 static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
+/* Holds the items a producer has returned which are still to be taken. */
+static MGVTBL S_producer_items_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
 /* Marks the temporary that an iter() call hands to a foreach, map or grep
  * directly above it. The magic is on the reference itself, not the
  * adapter, so a copy of the value is an ordinary reference: a stored
@@ -791,11 +794,127 @@ Perl_is_iter_adapter(pTHX_ SV *sv)
         && mg_findext(SvRV(sv), PERL_MAGIC_ext, &S_iter_adapter_magic);
 }
 
+/* The items a producer has returned which no iterator has handed out yet.
+ * They belong to the producer, so every iterator over it continues the
+ * same stream, and an item outlives the iterator that pulled it. An
+ * iterator holds its producer, so holding the iterator here instead would
+ * make a cycle. */
+static AV *
+S_producer_items(pTHX_ CV *producer)
+{
+    MAGIC *mg = mg_findext(MUTABLE_SV(producer), PERL_MAGIC_ext,
+                           &S_producer_items_magic);
+
+    if (!mg) {
+        AV * const items = newAV();
+        mg = sv_magicext(MUTABLE_SV(producer), MUTABLE_SV(items),
+                         PERL_MAGIC_ext, &S_producer_items_magic, NULL, 0);
+        SvREFCNT_dec_NN(items);
+    }
+    return MUTABLE_AV(mg->mg_obj);
+}
+
+/* What an iterator needs to pull in C, kept on its closure. Whether the
+ * source is a producer is recorded because a new thread gets an undef in
+ * place of a generator, which must read as a producer that has ended
+ * rather than as something to call. The stop value is absent when there
+ * is none. */
+enum { ITER_STATE_SOURCE, ITER_STATE_ITEMS, ITER_STATE_NATIVE,
+       ITER_STATE_STOP };
+
+/* Whether this source can be pulled without the iterator's Perl closure.
+ * A CALL method has to be called as a method, and anything that is not a
+ * reference is left for the closure to reject. */
+static bool
+S_iter_pulls_in_c(pTHX_ SV *source)
+{
+    if (!SvROK(source))
+        return FALSE;
+    return !SvOBJECT(SvRV(source))
+        || !gv_fetchmeth_pvn(SvSTASH(SvRV(source)), "CALL", 4, 0, 0);
+}
+
+/* The equ operator's test of an item against the stop value. Both are
+ * copies without magic. */
+static bool
+S_iter_is_stop(pTHX_ SV *value, SV *stop)
+{
+    if (!SvOK(value) || !SvOK(stop))
+        return !SvOK(value) && !SvOK(stop);
+
+    if (SvAMAGIC(value) || SvAMAGIC(stop)) {
+        SV * const result = amagic_call(value, stop, seq_amg, 0);
+        if (result)
+            return cBOOL(SvTRUE(result));
+    }
+    return cBOOL(sv_eq_flags(value, stop, 0));
+}
+
+/* Takes the next item of an iterator without calling its closure, which
+ * does the same work for callers that may have to await. NULL means the
+ * end. */
+static SV *
+S_iter_pull(pTHX_ SV *adapter, AV *state)
+{
+    PERL_PRODUCER * const self = S_producer_from_sv(aTHX_ adapter);
+    SV * const source = AvARRAY(state)[ITER_STATE_SOURCE];
+    AV * const items = MUTABLE_AV(SvRV(AvARRAY(state)[ITER_STATE_ITEMS]));
+    SV * const stop = av_count(state) > ITER_STATE_STOP
+        ? AvARRAY(state)[ITER_STATE_STOP] : NULL;
+    const bool native = cBOOL(SvTRUE(AvARRAY(state)[ITER_STATE_NATIVE]));
+    SV *value = NULL;
+
+    ENTER;
+    /* The source can drop the last outside reference to the iterator. */
+    SAVEFREESV(SvREFCNT_inc_simple_NN(SvRV(adapter)));
+
+    if (!av_count(items)) {
+        const SSize_t base = PL_stack_sp - PL_stack_base;
+
+        SAVETMPS;
+        SAVEVPTR(PL_curpm);
+
+        /* The source can also use this iterator, or another one over the
+         * same producer, and so fill the buffer or complete this one. */
+        while (!av_count(items) && self->state == PERL_PRODUCER_RUNNING
+            && (!native || S_producer_state(aTHX_ source)
+                                            == PERL_PRODUCER_RUNNING))
+        {
+            SSize_t count;
+
+            PUSHMARK(PL_stack_sp);
+            count = call_sv(source, native ? G_LIST : G_SCALAR);
+            for (SSize_t i = count; i > 0; i--)
+                av_push(items, newSVsv(PL_stack_sp[1 - i]));
+            rpp_popfree_to(PL_stack_base + base);
+            FREETMPS;
+        }
+    }
+
+    if (self->state == PERL_PRODUCER_RUNNING && av_count(items)) {
+        value = sv_2mortal(av_shift(items));
+        if (stop && (S_iter_is_stop(aTHX_ value, stop)
+                     || self->state != PERL_PRODUCER_RUNNING))
+            value = NULL;
+    }
+
+    /* A producer's end is known as soon as its last item is taken. */
+    if (!value || (native && !av_count(items)
+            && S_producer_state(aTHX_ source) != PERL_PRODUCER_RUNNING))
+        self->state = PERL_PRODUCER_COMPLETED;
+    LEAVE;
+
+    return value;
+}
+
 SV *
 Perl_iter_create(pTHX_ SV *source, SV *stop)
 {
     dSP;
     SV *adapter;
+    AV *state;
+    SV *items;
+    bool native;
 
     PERL_ARGS_ASSERT_ITER_CREATE;
 
@@ -814,11 +933,27 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         save_scalar(PL_errgv);
         load_module(PERL_LOADMOD_NOIMPORT, newSVpvs("iterator"), NULL);
     }
+    state = newAV();
+    SAVEFREESV(state);
+    native = SvROK(source) && SvTYPE(SvRV(source)) == SVt_PVCV
+        && S_producer_state(aTHX_ source) != PERL_PRODUCER_INVALID;
+    items = native
+        ? newRV_inc(MUTABLE_SV(S_producer_items(aTHX_
+                                        MUTABLE_CV(SvRV(source)))))
+        : newRV_noinc(MUTABLE_SV(newAV()));
+    av_push(state, newSVsv(source));
+    av_push(state, items);
+    av_push(state, newSVbool(native));
+    if (stop)
+        av_push(state, newSVsv(stop));
+
     SPAGAIN;
     PUSHMARK(SP);
-    XPUSHs(source);
+    EXTEND(SP, 3);
+    PUSHs(source);
+    PUSHs(items);
     if (stop)
-        XPUSHs(stop);
+        PUSHs(AvARRAY(state)[ITER_STATE_STOP]);
     PUTBACK;
     call_pv("iterator::_iter", G_SCALAR);
     SPAGAIN;
@@ -827,8 +962,9 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     PUTBACK;
     FREETMPS;
     adapter = sv_mortalcopy(adapter);
-    sv_magicext(SvRV(adapter), NULL, PERL_MAGIC_ext,
-                &S_iter_adapter_magic, NULL, 0);
+    sv_magicext(SvRV(adapter),
+                S_iter_pulls_in_c(aTHX_ source) ? MUTABLE_SV(state) : NULL,
+                PERL_MAGIC_ext, &S_iter_adapter_magic, NULL, 0);
     LEAVE;
     return adapter;
 }
@@ -874,8 +1010,16 @@ Perl_iter_next(pTHX_ SV *adapter)
     const SSize_t base = PL_stack_sp - PL_stack_base;
     SV *value = NULL;
     I32 count;
+    MAGIC *mg;
 
     PERL_ARGS_ASSERT_ITER_NEXT;
+
+    mg = SvROK(adapter)
+        ? mg_findext(SvRV(adapter), PERL_MAGIC_ext, &S_iter_adapter_magic)
+        : NULL;
+    if (mg && mg->mg_obj)
+        return S_iter_pull(aTHX_ adapter, MUTABLE_AV(mg->mg_obj));
+
     ENTER;
     SAVETMPS;
     SAVEVPTR(PL_curpm);

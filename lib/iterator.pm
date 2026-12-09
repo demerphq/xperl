@@ -10,17 +10,18 @@ use producer ();
 # owner of its buffer.
 my $PEEK = \my $peek_request;
 
-# Keep a batch's remaining items here, rather than on a consumer's stack.
-# A loop which stops early can then resume the same iterator without losing
-# the rest of that batch. Only producers have lifecycle state; any other
-# callable gives one item per call until it returns the stop value.
+# The Perl side of taking an item. Loops, map and grep pull in C instead
+# (S_iter_pull in run.c), except in a task, where the pull has to be a Perl
+# call so that the source can await. Both work on the buffer passed here.
+# A producer owns its buffer, so a loop that stops early leaves the rest of
+# a batch for whichever iterator comes next.
+#
+# Only producers have lifecycle state. Any other callable gives one item
+# per call until it returns the stop value.
 sub _iter {
-    my ($source, $stop) = @_;
-    my $has_stop = @_ == 2;
+    my ($source, $items, $stop) = @_;
+    my $has_stop = @_ == 3;
     my $native = defined producer::state($source);
-    my @pending;
-    my $done;
-    my $checked;    # the first pending item is known not to be the stop
 
     require builtin;
     my $call_method = defined(builtin::blessed($source))
@@ -28,49 +29,41 @@ sub _iter {
 
     my $iterator = producer->new(sub {
         my $peeking = @_ && ref $_[0] && $_[0] == $PEEK;
-        return if producer::state(__SUB__) != producer::RUNNING;
 
         # The producer and overloaded comparison can call this iterator
         # again. If that call completes it, the outer call must stop too.
-        while (!@pending && !$done) {
-            if ($native) {
-                my $state = producer::state($source);
-                if (!defined($state) || $state != producer::RUNNING) {
-                    $done = 1;
-                    last;
-                }
-                my @values = $call_method ? $source->CALL() : $source->();
-                return if producer::state(__SUB__) != producer::RUNNING;
-                @pending = @values;
-                $done = producer::state($source) != producer::RUNNING;
+        while (producer::state(__SUB__) == producer::RUNNING && !@$items) {
+            if (!$native) {
+                push @$items,
+                    scalar($call_method ? $source->CALL() : $source->());
+            }
+            elsif (producer::state($source) == producer::RUNNING) {
+                push @$items, $call_method ? $source->CALL() : $source->();
             }
             else {
-                my $value = $call_method ? $source->CALL() : $source->();
-                return if producer::state(__SUB__) != producer::RUNNING;
-                push @pending, $value;
+                producer::set_state(__SUB__, producer::COMPLETED);
             }
         }
+        return if producer::state(__SUB__) != producer::RUNNING;
 
-        unless (@pending) {
-            producer::set_state(__SUB__, producer::COMPLETED);
-            return;
-        }
+        my $value = $peeking ? $items->[0] : shift @$items;
 
-        if ($has_stop && !$checked) {
-            my $is_stop = $pending[0] equ $stop;
+        if ($has_stop) {
+            my $is_stop = $value equ $stop;
             return if producer::state(__SUB__) != producer::RUNNING;
+
+            # The stop value is consumed, even by a peek.
             if ($is_stop) {
-                @pending = ();
+                shift @$items if $peeking;
                 producer::set_state(__SUB__, producer::COMPLETED);
                 return;
             }
-            $checked = 1;
         }
-        return $pending[0] if $peeking;
+        return $value if $peeking;
 
-        my $value = shift @pending;
-        $checked = 0;
-        producer::set_state(__SUB__, producer::COMPLETED) if $done && !@pending;
+        producer::set_state(__SUB__, producer::COMPLETED)
+            if $native && !@$items
+            && producer::state($source) != producer::RUNNING;
         return $value;
     });
     return bless $iterator, __PACKAGE__;
@@ -119,8 +112,8 @@ iterator - one item at a time from a producer
 L<builtin/iter> returns an iterator when it is called in scalar context.
 The iterator hands out the items of its source one at a time.  A source
 that returns several values from one call, such as a generator that
-yields a list, is split into its items, and the iterator keeps the items
-it has not handed out yet.
+yields a list, is split into its items, and those not handed out yet are
+kept for the next iterator over the same L<producer>.
 
 Calling the iterator, C<< $it->() >>, takes the next item.  At the end it
 returns the empty list.  Since C<undef> can be an item, use C<more> to

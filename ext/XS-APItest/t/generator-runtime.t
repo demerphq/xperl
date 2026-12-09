@@ -14,7 +14,7 @@ use generator;
 use builtin 'iter';
 no warnings 'experimental::builtin';
 
-plan(tests => 14);
+plan(tests => 17);
 
 SKIP: {
     my $caller_names = scope_name_stack_address();
@@ -49,6 +49,35 @@ is(growth(sub {
     my $it = gen { yield $_ for 1 .. 100 };
     my $count = grep { 0 } iter($it);
 }), 0, 'native lazy consumption releases yielded values');
+
+is(growth(sub {
+    for (1 .. 20) {
+        my $source = gen { yield [$_], [$_], [$_] for 1 .. 3 };
+        for (iter($source)) { last }
+        my $it = iter($source);
+        $it->peek;
+    }
+}), 0, 'a partly consumed producer and its iterators are released');
+
+is(growth(sub {
+    for (1 .. 20) {
+        my $it;
+        my $source = sub { undef $it; [1] };
+        $it = iter($source, 'never');
+        for (iter($it)) { last }
+    }
+}), 0, 'a source may release the iterator that is calling it');
+
+{
+    package StopDies;
+    use overload 'eq' => sub { die "comparison failed\n" };
+}
+is(growth(sub {
+    for (1 .. 20) {
+        my $stop = bless [], 'StopDies';
+        eval { for (iter(sub { [1] }, $stop)) { } };
+    }
+}), 0, 'a stop comparison that dies releases the item');
 
 is(growth(sub {
     my $it = gen { return };
