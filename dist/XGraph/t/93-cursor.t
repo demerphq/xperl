@@ -22,7 +22,8 @@ my $invalid = $graph->_vertex_cursor;
 $graph->add_vertex;
 my $error = eval { $invalid->next; 1 };
 ok(!$error, 'structural mutation invalidates cursor');
-like($@, qr/ITERATOR_INVALIDATED/, 'cursor invalidation error');
+ok(ref($@) && $@->has_diagnostic('XGraph::ITERATOR_INVALIDATED'),
+   'cursor invalidation error');
 
 my $frozen = XGraph->new;
 $frozen->add_vertex;

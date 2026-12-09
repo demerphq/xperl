@@ -45,7 +45,8 @@ is_deeply($dag->topological_sort, [$x, $y, $z],
           'the DAG has a topological order');
 my $error = eval { $dag->add_edge_by_ids($z, $x); 1 };
 ok(!$error, 'acyclic insertion rejects a cycle');
-like($@, qr/CYCLE_REJECTED/, 'the rejected cycle has the planned error code');
+ok(ref($@) && $@->has_diagnostic('XGraph::CYCLE_REJECTED'),
+   'the rejected cycle has the planned error code');
 is($dag->edge_count, 2, 'cycle rejection does not partially mutate the DAG');
 
 done_testing;

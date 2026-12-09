@@ -15,7 +15,8 @@ my ($a, $b, $c) = map { $g->add_vertex($_) } qw(a b c);
 $g->add_edge_by_ids($a, $b);
 my $duplicate = eval { $g->add_edge_by_ids($a, $b); 1 };
 ok(!$duplicate, 'the same unlabelled edge cannot be inserted twice');
-like($@, qr/EDGE_EXISTS/, 'duplicate edge reports the planned error code');
+ok(ref($@) && $@->has_diagnostic('XGraph::EDGE_EXISTS'),
+   'duplicate edge reports the planned error code');
 
 $g->add_edge_by_ids($a, $b, 'parallel');
 $g->add_edge_by_ids($a, $a);

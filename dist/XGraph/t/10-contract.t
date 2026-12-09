@@ -12,7 +12,8 @@ is($graph->label_count, 2, 'reserved labels count');
 
 my $error = eval { XGraph->new(unknown => 1); 1 };
 ok(!$error, 'unknown constructor option is rejected');
-like($@, qr/XPERL\.GRAPH\.INVALID_ARGUMENT/, 'structured option error');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNKNOWN_OPTION'),
+   'structured option error');
 
 my $id = $graph->add_vertex;
 is($id, 1, 'IDs start at one');
