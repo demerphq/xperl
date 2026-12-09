@@ -263,6 +263,7 @@ SKIP: {
 
     for my $borrowed (0, 1) {
         my $kind = $borrowed ? 'borrowed buffer' : 'exact-size buffer';
+        my $can_grow = !$borrowed && $Config{ccflags} !~ /PERL_NO_COW/;
         my $subject = XS::APItest::new_uncowable_string($ri x 7, $borrowed);
         my $inspect = eval { require B; 1 };
         my $before = $inspect ? B::svref_2object($subject)->LEN : undef;
@@ -276,17 +277,24 @@ SKIP: {
             is(positions($subject, $pattern), '0,2,4,6,7',
                "$pattern with $kind");
         }
-        ok(!XS::APItest::SvIsCOW($$subject), "$kind remains non-COW");
-        ok(!XS::APItest::SvCANCOW($$subject), "$kind remains uncowable");
-        ok(!XS::APItest::Magic::has_regex_boundary_cache($$subject),
-           "$kind does not acquire a boundary cache");
+        is(!!XS::APItest::SvIsCOW($$subject), !!$can_grow,
+           "$kind COW state after matching");
+        is(!!XS::APItest::SvCANCOW($$subject), !!$can_grow,
+           "$kind COW eligibility after matching");
+        is(!!XS::APItest::Magic::has_regex_boundary_cache($$subject),
+           !!$can_grow, "$kind boundary cache after matching");
 
         SKIP: {
             skip 'B unavailable', 2 unless $inspect;
             my $pv = B::svref_2object($subject);
             my $expected_len = $borrowed ? 0 : $pv->CUR + 1;
             is($before, $expected_len, "$kind starts with the required LEN");
-            is($pv->LEN, $expected_len, "$kind retains its LEN after matching");
+            if ($can_grow) {
+                cmp_ok($pv->LEN, '>', $expected_len, "$kind grows for COW");
+            }
+            else {
+                is($pv->LEN, $expected_len, "$kind retains its LEN");
+            }
         }
     }
 }
