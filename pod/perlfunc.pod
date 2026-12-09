@@ -1269,7 +1269,7 @@ If VARIABLE is omitted, it chomps L<C<$_>|perlvar/$_>.  Example:
     }
 
 If VARIABLE is a hash, it chomps the hash's values, but not its keys,
-resetting the L<C<each>|/each HASH> generator in the process.
+resetting the L<C<each>|/each HASH> iterator in the process.
 
 You can actually chomp anything that's an lvalue, including an assignment:
 
@@ -1300,7 +1300,7 @@ chopped.  It is much more efficient than C<s/.$//s> because it neither
 scans nor copies the string.  If VARIABLE is omitted, chops
 L<C<$_>|perlvar/$_>.
 If VARIABLE is a hash, it chops the hash's values, but not its keys,
-resetting the L<C<each>|/each HASH> generator in the process.
+resetting the L<C<each>|/each HASH> iterator in the process.
 
 You can actually chop anything that's an lvalue, including an assignment.
 
@@ -2130,10 +2130,10 @@ C<dump>.
 Portability issues: L<perlport/dump>.
 
 =item each HASH
-X<each> X<hash, generator>
+X<each> X<hash, iterator>
 
 =item each ARRAY
-X<array, generator>
+X<array, iterator>
 
 =for Pod::Functions retrieve the next key/value pair from a hash or index/value from an array
 
@@ -2170,13 +2170,13 @@ After C<each> has returned all entries from the hash or
 array, the next call to C<each> returns the empty list in
 list context and L<C<undef>|/undef EXPR> in scalar context; the next
 call following I<that> one restarts iteration.  Each hash or array has
-its own internal generator, accessed by C<each>,
-L<C<keys>|/keys HASH>, and L<C<values>|/values HASH>.  The generator is
+its own internal iterator, accessed by C<each>,
+L<C<keys>|/keys HASH>, and L<C<values>|/values HASH>.  The iterator is
 implicitly reset when C<each> has reached the end as just
 described; it can be explicitly reset by calling L<C<keys>|/keys HASH>
 or L<C<values>|/values HASH> on the hash or array, or by referencing
 the hash (but not array) in list context.  If you add or delete
-a hash's elements while iterating over it, the effect on the generator is
+a hash's elements while iterating over it, the effect on the iterator is
 unspecified; for example, entries may be skipped or duplicated--so don't
 do that.  Exception: It is always safe to delete the item most recently
 returned by C<each>, so the following code works properly:
@@ -2186,18 +2186,18 @@ returned by C<each>, so the following code works properly:
         delete $hash{$key};   # This is safe
     }
 
-The generator used by C<each> is attached to the hash or array, and is
+The iterator used by C<each> is attached to the hash or array, and is
 shared between all iteration operations applied to the same hash or array.
 Thus all uses of C<each> on a particular hash or array advance the same
-generator location.  All uses of C<each> are also subject to having the
-generator reset by any use of C<keys> or C<values> on the same hash or
+iterator location.  All uses of C<each> are also subject to having the
+iterator reset by any use of C<keys> or C<values> on the same hash or
 array, or by the hash (but not array) being referenced in list context.
 This makes C<each>-based loops quite fragile: it is easy to arrive at
-such a loop with the generator already part way through the object, or to
-accidentally clobber the generator state during execution of the loop body.
-It's easy enough to explicitly reset the generator before starting a loop,
-but there is no way to insulate the generator state used by a loop from
-the generator state used by anything else that might execute during the
+such a loop with the iterator already part way through the object, or to
+accidentally clobber the iterator state during execution of the loop body.
+It's easy enough to explicitly reset the iterator before starting a loop,
+but there is no way to insulate the iterator state used by a loop from
+the iterator state used by anything else that might execute during the
 loop body.
 
 This extends to using C<each> on the result of an anonymous hash or
@@ -2209,7 +2209,7 @@ time so each will always start iterating from scratch, eg:
       print "$key=$value\n";
   }
 
-To avoid these problems resulting from the hash-embedded generator, use a
+To avoid these problems resulting from the hash-embedded iterator, use a
 L<C<foreach>|perlsyn/"Foreach Loops"> loop rather than C<while>-C<each>.
 As of Perl 5.36, you can iterate over both keys and values directly with
 a multiple-value C<foreach> loop.
@@ -4094,10 +4094,10 @@ same order. Key-restricted hashes can retain a deleted key's old position.
 Tied hashes define their own iteration order.
 
 As a side effect, calling C<keys> resets the internal
-generator of the HASH or ARRAY (see L<C<each>|/each HASH>) before
+iterator of the HASH or ARRAY (see L<C<each>|/each HASH>) before
 yielding the keys.  In
 particular, calling C<keys> in void context resets the
-generator with no other overhead.
+iterator with no other overhead.
 
 Here is yet another way to print your environment:
 
@@ -7473,7 +7473,7 @@ segfaults or assert failures, as of 5.37.7 the logic has been made much
 more robust and the hook now has control over the loop iteration if it
 wishes to do so.
 
-There is a now a facility to control the generator for the C<@INC> array
+There is a now a facility to control the iterator for the C<@INC> array
 traversal that is performed during require. The C<$INC> variable will be
 initialized with the index of the currently executing hook. Once the
 hook returns the next slot in C<@INC> that will be checked will be the
@@ -7483,7 +7483,7 @@ the following code
     push @INC, sub {
         splice @INC, $INC, 1; # remove this hook from @INC
         unshift @INC, sub { warn "A" };
-        undef $INC; # reset the $INC generator so we
+        undef $INC; # reset the $INC iterator so we
                     # execute the newly installed sub
                     # immediately.
     };
@@ -7496,7 +7496,7 @@ search, and then immediately execute that hook.
 
 Prior to 5.37.7, there was no way to cause perl to use the newly
 installed hook immediately, or to inspect any changed items in C<@INC> to
-the left of the generator, and so the warning would only be generated on
+the left of the iterator, and so the warning would only be generated on
 the second call to require. In more recent perl the presence of the last
 statement which undefines C<$INC> will cause perl to restart the
 traversal of the C<@INC> array at the beginning and execute the newly
@@ -10747,12 +10747,12 @@ the same order. Key-restricted hashes can retain a deleted key's old
 position. Tied hashes define their own iteration order.
 
 As a side effect, calling C<values> resets the HASH or
-ARRAY's internal generator (see L<C<each>|/each HASH>) before yielding the
+ARRAY's internal iterator (see L<C<each>|/each HASH>) before yielding the
 values.  In particular,
-calling C<values> in void context resets the generator
+calling C<values> in void context resets the iterator
 with no other overhead.
 
-Apart from resetting the generator,
+Apart from resetting the iterator,
 C<values @array> in list context is the same as plain C<@array>.
 (We recommend that you use void context C<keys @array> for this, but
 reasoned that taking C<values @array> out would require more
