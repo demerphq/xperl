@@ -4339,7 +4339,13 @@ static int store(pTHX_ stcxt_t *cxt, SV *sv)
      *          -- RAM, 14/09/1999
      */
 
-#ifdef USE_PTR_TABLE
+#if defined(USE_PTR_TABLE) && defined(ptr_table_fetch_or_store)
+    /* Where the perl offers it, one lookup both finds an object seen
+     * before and records the tag of a new one. The tag stored is the one
+     * the code below would store, after its increment of tagnum. */
+    svh = (SV **)ptr_table_fetch_or_store(pseen, sv,
+                                          INT2PTR(SV*, 2 + cxt->tagnum));
+#elif defined(USE_PTR_TABLE)
     svh = (SV **)ptr_table_fetch(pseen, sv);
 #else
     svh = hv_fetch(hseen, (char *) &sv, sizeof(sv), FALSE);
@@ -4426,7 +4432,9 @@ static int store(pTHX_ stcxt_t *cxt, SV *sv)
      */
 
     cxt->tagnum++;
-#ifdef USE_PTR_TABLE
+#if defined(USE_PTR_TABLE) && defined(ptr_table_fetch_or_store)
+    /* stored by the lookup above */
+#elif defined(USE_PTR_TABLE)
     ptr_table_store(pseen, sv, INT2PTR(SV*, 1 + cxt->tagnum));
 #else
     if (!hv_store(hseen,
