@@ -32,6 +32,7 @@
 #include "perl.h"
 #include "regcomp.h"
 #include "class.h"
+#include "inthash.h"
 #ifdef __VMS
 # include <rms.h>
 #endif
@@ -16008,10 +16009,44 @@ Perl_mg_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *const param)
 
 #endif /* USE_ITHREADS */
 
-struct ptr_tbl_arena {
-    struct ptr_tbl_arena *next;
-    struct ptr_tbl_ent array[1023/3]; /* as ptr_tbl_ent has 3 pointers.  */
+/* A pointer table is the integer hash in inthash.h, keyed by address. A
+ * table that grows from nothing reallocates and rezeroes its arrays as it
+ * goes, and code such as Storable builds and frees one on every call. So
+ * each interpreter keeps the last table freed, emptied, for the next
+ * ptr_table_new, unless it is larger than this. The table's own clear
+ * policy still frees its arrays after a run of much smaller uses. */
+#ifndef PERL_PTR_TABLE_KEEP_BYTES
+#  define PERL_PTR_TABLE_KEEP_BYTES (8 * 1024 * 1024)
+#endif
+
+struct ptr_tbl {
+    INTHASH_t	*tbl_hash;
+    bool	tbl_keep;	/* may be kept for reuse when freed */
 };
+
+static PTR_TBL_t *
+S_ptr_table_create(pTHX_ UV size, bool keep)
+{
+    INTHASH_t *const hash = inthash_new_size(size);
+    PTR_TBL_t *tbl;
+
+    Newx(tbl, 1, PTR_TBL_t);
+    tbl->tbl_hash = hash;
+    tbl->tbl_keep = keep;
+    return tbl;
+}
+
+/* The memory a table's arrays hold. */
+static UV
+S_ptr_table_bytes(const PTR_TBL_t *const tbl)
+{
+    const INTHASH_t *const hash = tbl->tbl_hash;
+    UV bytes = hash->allocated * sizeof(INTHASH_ENTRY_t);
+
+    if (hash->index)
+        bytes += ((UV)hash->mask + 1) * sizeof(U32);
+    return bytes;
+}
 
 /*
 =for apidoc_section $embedding
@@ -16027,37 +16062,13 @@ Perl_ptr_table_new(pTHX)
 {
     PERL_ARGS_ASSERT_PTR_TABLE_NEW;
 
-    PTR_TBL_t *tbl;
+    PTR_TBL_t *const tbl = PL_ptr_table_spare;
 
-    Newx(tbl, 1, PTR_TBL_t);
-    tbl->tbl_max	= 511;
-    tbl->tbl_items	= 0;
-    tbl->tbl_arena	= NULL;
-    tbl->tbl_arena_next	= NULL;
-    tbl->tbl_arena_end	= NULL;
-    Newxz(tbl->tbl_ary, tbl->tbl_max + 1, PTR_TBL_ENT_t*);
-    return tbl;
-}
-
-#define PTR_TABLE_HASH(ptr) \
-  ((PTR2UV(ptr) >> 3) ^ (PTR2UV(ptr) >> (3 + 7)) ^ (PTR2UV(ptr) >> (3 + 17)))
-
-/* map an existing pointer using a table */
-
-static PTR_TBL_ENT_t *
-S_ptr_table_find(PTR_TBL_t *const tbl, const void *const sv)
-{
-    PERL_ARGS_ASSERT_PTR_TABLE_FIND;
-
-    PTR_TBL_ENT_t *tblent;
-    const UV hash = PTR_TABLE_HASH(sv);
-
-    tblent = tbl->tbl_ary[hash & tbl->tbl_max];
-    for (; tblent; tblent = tblent->next) {
-        if (tblent->oldval == sv)
-            return tblent;
+    if (tbl) {
+        PL_ptr_table_spare = NULL;
+        return tbl;
     }
-    return NULL;
+    return S_ptr_table_create(aTHX_ 0, TRUE);
 }
 
 /*
@@ -16073,17 +16084,92 @@ void *
 Perl_ptr_table_fetch(pTHX_ PTR_TBL_t *const tbl, const void *const sv)
 {
     PERL_ARGS_ASSERT_PTR_TABLE_FETCH;
+    PERL_UNUSED_CONTEXT;
 
-    PTR_TBL_ENT_t const *const tblent = ptr_table_find(tbl, sv);
-
-    return tblent ? tblent->newval : NULL;
+    return inthash_fetch(tbl->tbl_hash, PTR2UV(sv));
 }
 
 /*
+=for apidoc ptr_table_fetch_or_store
+
+Look for C<key> in the pointer-mapping table C<tbl>. If it is there with a
+value other than NULL, return that value and leave the table alone.
+Otherwise store C<newval> as its value and return NULL. This does the work
+of a C<ptr_table_fetch> followed, on a miss, by a C<ptr_table_store>, but
+looks the key up only once.
+
+=cut
+*/
+
+void *
+Perl_ptr_table_fetch_or_store(pTHX_ PTR_TBL_t *const tbl,
+                              const void *const key, void *const newval)
+{
+    INTHASH_ENTRY_t *entry;
+    void *old;
+
+    PERL_ARGS_ASSERT_PTR_TABLE_FETCH_OR_STORE;
+    PERL_UNUSED_CONTEXT;
+
+    entry = inthash_lvalue(tbl->tbl_hash, PTR2UV(key), NULL);
+    old = entry->value;
+    if (!old)
+        entry->value = newval;
+    return old;
+}
+
+/*
+=for apidoc ptr_table_count
+
+Return the number of entries in the pointer-mapping table C<tbl>.
+
+=cut
+*/
+
+UV
+Perl_ptr_table_count(pTHX_ const PTR_TBL_t *const tbl)
+{
+    PERL_ARGS_ASSERT_PTR_TABLE_COUNT;
+    PERL_UNUSED_CONTEXT;
+
+    return inthash_count(tbl->tbl_hash);
+}
+
+/*
+=for apidoc ptr_table_walk
+
+Call C<visitor> once for each entry of the pointer-mapping table C<tbl>, in
+no particular order, passing the entry's key, a pointer to its value and
+C<data>. The visitor may change the value through that pointer, for
+example to free what it points to and set it to NULL. It must not store
+into the table or free it; doing so is a panic.
+
+This is how code that keeps allocated values in a table releases them
+before C<ptr_table_free>, which frees only the table.
+
+=cut
+*/
+
+void
+Perl_ptr_table_walk(pTHX_ PTR_TBL_t *const tbl, PTR_TBL_VISIT_t visitor,
+                    void *data)
+{
+    INTHASH_ITER_t iter;
+    INTHASH_ENTRY_t *entry;
+
+    PERL_ARGS_ASSERT_PTR_TABLE_WALK;
+
+    inthash_iter_init(tbl->tbl_hash, &iter);
+    while ((entry = inthash_iter_next(&iter)))
+        visitor(aTHX_ INT2PTR(const void *, entry->key), &entry->value, data);
+}
+
+/*
+=for apidoc_section $embedding
 =for apidoc ptr_table_store
 
 Add a new entry to a pointer-mapping table C<tbl>.
-In hash terms, C<oldsv> is the key; Cnewsv> is the value.
+In hash terms, C<oldsv> is the key; C<newsv> is the value.
 
 The names "old" and "new" are specific to the core's typical use of ptr_tables
 in thread cloning.
@@ -16095,40 +16181,16 @@ void
 Perl_ptr_table_store(pTHX_ PTR_TBL_t *const tbl, const void *const oldsv, void *const newsv)
 {
     PERL_ARGS_ASSERT_PTR_TABLE_STORE;
+    PERL_UNUSED_CONTEXT;
 
-    PTR_TBL_ENT_t *tblent = ptr_table_find(tbl, oldsv);
-
-    if (tblent) {
-        tblent->newval = newsv;
-    } else {
-        const UV entry = PTR_TABLE_HASH(oldsv) & tbl->tbl_max;
-
-        if (tbl->tbl_arena_next == tbl->tbl_arena_end) {
-            struct ptr_tbl_arena *new_arena;
-
-            Newx(new_arena, 1, struct ptr_tbl_arena);
-            new_arena->next = tbl->tbl_arena;
-            tbl->tbl_arena = new_arena;
-            tbl->tbl_arena_next = new_arena->array;
-            tbl->tbl_arena_end = C_ARRAY_END(new_arena->array);
-        }
-
-        tblent = tbl->tbl_arena_next++;
-
-        tblent->oldval = oldsv;
-        tblent->newval = newsv;
-        tblent->next = tbl->tbl_ary[entry];
-        tbl->tbl_ary[entry] = tblent;
-        tbl->tbl_items++;
-        if (tblent->next && tbl->tbl_items > tbl->tbl_max)
-            ptr_table_split(tbl);
-    }
+    (void)inthash_store(tbl->tbl_hash, PTR2UV(oldsv), newsv);
 }
 
 /*
 =for apidoc ptr_table_split
 
-Double the hash bucket size of an existing ptr table
+Does nothing. A pointer table grows by itself as entries are stored; this
+function remains for code that used to grow one by hand.
 
 =cut
 */
@@ -16137,34 +16199,8 @@ void
 Perl_ptr_table_split(pTHX_ PTR_TBL_t *const tbl)
 {
     PERL_ARGS_ASSERT_PTR_TABLE_SPLIT;
-
-    PTR_TBL_ENT_t **ary = tbl->tbl_ary;
-    const UV oldsize = tbl->tbl_max + 1;
-    UV newsize = oldsize * 2;
-    UV i;
-
-    Renew(ary, newsize, PTR_TBL_ENT_t*);
-    Zero(&ary[oldsize], newsize-oldsize, PTR_TBL_ENT_t*);
-    tbl->tbl_max = --newsize;
-    tbl->tbl_ary = ary;
-    for (i=0; i < oldsize; i++, ary++) {
-        PTR_TBL_ENT_t **entp = ary;
-        PTR_TBL_ENT_t *ent = *ary;
-        PTR_TBL_ENT_t **curentp;
-        if (!ent)
-            continue;
-        curentp = ary + oldsize;
-        do {
-            if ((newsize & PTR_TABLE_HASH(ent->oldval)) != i) {
-                *entp = ent->next;
-                ent->next = *curentp;
-                *curentp = ent;
-            }
-            else
-                entp = &ent->next;
-            ent = *entp;
-        } while (ent);
-    }
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(tbl);
 }
 
 /*
@@ -16180,24 +16216,34 @@ Perl_ptr_table_free(pTHX_ PTR_TBL_t *const tbl)
 {
     PERL_ARGS_ASSERT_PTR_TABLE_FREE;
 
-    struct ptr_tbl_arena *arena;
+    if (!tbl)
+        return;
 
-
-    if (!tbl) {
+    if (tbl->tbl_keep && !PL_ptr_table_spare
+        && S_ptr_table_bytes(tbl) <= PERL_PTR_TABLE_KEEP_BYTES)
+    {
+        inthash_clear(tbl->tbl_hash);
+        PL_ptr_table_spare = tbl;
         return;
     }
 
-    arena = tbl->tbl_arena;
-
-    while (arena) {
-        struct ptr_tbl_arena *next = arena->next;
-
-        Safefree(arena);
-        arena = next;
-    }
-
-    Safefree(tbl->tbl_ary);
+    inthash_free(tbl->tbl_hash);
     Safefree(tbl);
+}
+
+/* Frees the table perl_destruct finds kept for reuse. */
+void
+Perl_ptr_table_free_spare(pTHX)
+{
+    PERL_ARGS_ASSERT_PTR_TABLE_FREE_SPARE;
+
+    PTR_TBL_t *const tbl = PL_ptr_table_spare;
+
+    if (tbl) {
+        PL_ptr_table_spare = NULL;
+        tbl->tbl_keep = FALSE;
+        ptr_table_free(tbl);
+    }
 }
 
 #if defined(USE_ITHREADS)
@@ -17694,6 +17740,11 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_sv_root		= NULL;
     PL_sv_arenaroot	= NULL;
 
+    /* No pointer table is kept for reuse yet. Under DEBUGGING the new
+     * interpreter was poisoned, and ptr_table_new would otherwise take
+     * the garbage for a kept table. */
+    PL_ptr_table_spare	= NULL;
+
     PL_debug		= proto_perl->Idebug;
 
     /* dbargs array probably holds garbage */
@@ -17912,8 +17963,27 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     reentrant_init();
 #endif
 
-    /* create SV map for pointer relocation */
-    PL_ptr_table = ptr_table_new();
+    /* Create the SV map for pointer relocation, sized so that it usually
+     * need not grow: a growing table copies its entries and rebuilds its
+     * index. A clone maps bodies, arrays and other pointers as well as
+     * SVs, and the entries per SV depend on the data. Measured, the
+     * interpreter itself needs some 20,000, and typical programs between
+     * 1.3 and 3.7 per further SV; a large hash of integers needs about 4.
+     * This reserves 2.5 per SV plus 16,384, and a clone that needs more
+     * grows the table as usual. A reserve too large to allocate is not
+     * attempted. The table is not kept for reuse when freed: that would
+     * happen in the new interpreter, which would hold the memory for its
+     * whole life. */
+    {
+        const UV svs = proto_perl->Isv_count;
+        const UV most = MIN(inthash_limit_for(INTHASH_MAX_BITS),
+                            (UV)(MEM_SIZE_MAX / sizeof(INTHASH_ENTRY_t)));
+        UV reserve = 0;
+
+        if (svs <= (most - 16384) / 3)
+            reserve = svs * 2 + svs / 2 + 16384;
+        PL_ptr_table = S_ptr_table_create(aTHX_ reserve, FALSE);
+    }
 
     /* initialize these special pointers as early as possible */
     init_constants();

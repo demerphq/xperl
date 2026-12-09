@@ -898,6 +898,8 @@ PERLVAR(I, Proc,	const struct IPerlProc **)
 #endif
 
 PERLVAR(I, ptr_table,	PTR_TBL_t *)
+/* a freed pointer table kept for the next ptr_table_new */
+PERLVARI(I, ptr_table_spare, PTR_TBL_t *, NULL)
 PERLVARI(I, beginav_save, AV *, NULL)	/* save BEGIN{}s when compiling */
 
 PERLVAR(I, body_arenas, void *)		/* pointer to list of body-arenas */
