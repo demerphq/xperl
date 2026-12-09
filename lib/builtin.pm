@@ -559,10 +559,27 @@ cancellation and suspension rules.
 
     my @lengths = map { length } iter(sub { scalar readline $fh }, undef);
 
-Returns an adapter which C<for>, C<map>, and C<grep> consume one item at a
-time when it is their sole input. Creating the adapter does not call the
-source or collect its values. C<last> stops pulling immediately. C<next>
-advances to the next item, and C<redo> repeats the current item.
+Gives the items of a source. Written directly in the list of a C<for>
+loop, C<iter> supplies its items one at a time as the loop reaches them,
+so the loop behaves as if the items had been written there, without
+collecting them first:
+
+    for my $line ($header, iter($reader), $footer) { ... }
+
+The list may hold several C<iter> calls and ordinary items, and the rows of
+a multi-variable loop may span them. C<map> and C<grep> pull one item at a
+time when C<iter> is their only input. Anywhere else in list context, such
+as a list assignment or a function's arguments, C<iter> collects every item
+at once. An C<iter> under C<reverse> or C<indexed> is collected first too.
+
+In scalar context C<iter> returns the adapter, an iterator object. Stored
+in a variable, the adapter is an ordinary value: C<for ($it)> visits the
+object itself, while C<for (iter($it))> visits its items. C<iter> given an
+adapter continues from where it was left.
+
+Creating the adapter does not call the source or collect its values.
+C<last> stops pulling immediately. C<next> advances to the next item, and
+C<redo> repeats the current item.
 
 With one argument, the source must be a native iterator or generator.
 Completion follows its lifecycle state. An empty yield is skipped, and
@@ -589,9 +606,8 @@ called in list context, and their lifecycle limits consumption even when
 a stop value is supplied.
 
 The adapter is itself an iterator and can be called directly to obtain
-one item. In a mixed input list it is an ordinary value. C<iter> does not
-make C<map> or C<grep> return a lazy result: list context collects the
-output, while scalar context returns its count.
+one item. C<iter> does not make C<map> or C<grep> return a lazy result:
+list context collects the output, while scalar context returns its count.
 
 This function is experimental and is not included in Perl version bundles.
 C<use xperl> imports it along with the other builtins.

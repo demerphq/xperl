@@ -160,6 +160,7 @@ PERL_CALLCONV PP(pp_is_tainted) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_is_weak) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_isa) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_iter) __attribute__visibility__("hidden");
+PERL_CALLCONV PP(pp_iterlist) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_join) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_kvaslice) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_kvhslice) __attribute__visibility__("hidden");

@@ -33,7 +33,7 @@ my $options     = {
     no warnings qw(redefine once);
     local *Diag::Words::catalog = sub { $data };
     my $contexts = Diag::Translation::Words::contexts( $conf, $diagnostics, $options );
-    is( scalar @$contexts, 208, 'repair sees every untracked draft descriptive word' );
+    is( scalar @$contexts, 209, 'repair sees every untracked draft descriptive word' );
     my ($addition) = grep { $_->{code} eq 'add' } @$contexts;
     ok( $addition, 'operation identity names a word independently of diagnostic numbers' );
     {
@@ -191,7 +191,7 @@ my $options     = {
     );
     is( $data->{languages}{fr}{words}{add}{status}, 'reviewed', 'only the review workflow marks a word reviewed' );
     my $report = Diag::Translation::Words::audit_report( $conf, $diagnostics, $options );
-    is( $report->{languages}[0]{totals}{unreviewed},    207, 'audit separates review status from runtime coverage' );
+    is( $report->{languages}[0]{totals}{unreviewed},    208, 'audit separates review status from runtime coverage' );
     is( $report->{languages}[0]{totals}{missing_words}, 0,   'complete vocabulary has no missing words' );
     my $text = Diag::Words::render_catalog($data);
     is( Diag::Migration::_readable_catalog_dump(q("\x{e9}")),

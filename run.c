@@ -76,6 +76,12 @@ static XS(S_task_owner_track);
 
 static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
+/* Marks the temporary that an iter() call hands to a foreach, map or grep
+ * directly above it. The magic is on the reference itself, not the
+ * adapter, so a copy of the value is an ordinary reference: a stored
+ * iterator is iterated over like any other value. */
+static MGVTBL S_iter_marker_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
 /* $1 and friends belong to a regexp, not just to PL_curpm. Two suspended
  * calls can use the same match opcode and overwrite each other's results.
  * We move each live result into its execution's saved state at a switch,
@@ -819,6 +825,39 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
                 &S_iter_adapter_magic, NULL, 0);
     LEAVE;
     return adapter;
+}
+
+bool
+Perl_is_iter_marker(pTHX_ SV *sv)
+{
+    PERL_ARGS_ASSERT_IS_ITER_MARKER;
+    return sv && SvTYPE(sv) >= SVt_PVMG && SvMAGIC(sv) && SvROK(sv)
+        && mg_findext(sv, PERL_MAGIC_ext, &S_iter_marker_magic);
+}
+
+/* Pushes what iter() gives a list. A consumer that pulls lazily gets the
+ * marker. A list assignment to a fixed set of scalars gets at most limit
+ * items, so the rest stay in the iterator. Any other list gets every
+ * item now. */
+void
+Perl_iter_push_list(pTHX_ SV *adapter, bool lazy, UV limit)
+{
+    PERL_ARGS_ASSERT_ITER_PUSH_LIST;
+
+    if (lazy) {
+        SV * const marker = sv_mortalcopy(adapter);
+        sv_magicext(marker, NULL, PERL_MAGIC_ext, &S_iter_marker_magic,
+                    NULL, 0);
+        rpp_xpush_1(marker);
+        return;
+    }
+
+    for (UV pulled = 0; !limit || pulled < limit; pulled++) {
+        SV * const value = iter_next(adapter);
+        if (!value)
+            break;
+        rpp_xpush_1(value);
+    }
 }
 
 /* A NULL result means completion. A yielded undef is an ordinary SV.

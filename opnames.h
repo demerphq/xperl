@@ -463,6 +463,7 @@ typedef enum opcode {
 	OP_MULTISUBFAIL	 = 446,
 	OP_DISPATCHFAIL	 = 447,
 	OP_AWAIT	 = 448,
+	OP_ITERLIST	 = 449,
 	OP_max		
 } opcode;
 
@@ -473,7 +474,7 @@ An enum of all the legal Perl opcodes, defined in F<opnames.h>
 =cut
 */
 
-#define MAXO 449
+#define MAXO 450
 #define OP_FREED MAXO
 
 /* the OP_IS_* macros are optimized to a simple range check because

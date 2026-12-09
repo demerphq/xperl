@@ -2442,6 +2442,7 @@ Cp	|bool	|is_in_locale_category_ 				\
 p	|bool	|is_iter_adapter|NULLOK SV *sv
 p	|bool	|is_iter_map_state					\
 				|NULLOK SV *sv
+p	|bool	|is_iter_marker |NULLOK SV *sv
 ARdp	|I32	|is_lvalue_sub
 : used to check for NULs in pathnames and other names
 ARdip	|bool	|is_safe_syscall|NN const char *pv			\
@@ -2551,6 +2552,9 @@ p	|SV *	|iter_create	|NN SV *source				\
 				|NULLOK SV *stop
 p	|OP *	|iter_mapwhile	|bool is_map
 p	|SV *	|iter_next	|NN SV *adapter
+p	|void	|iter_push_list |NN SV *adapter 			\
+				|bool lazy				\
+				|UV limit
 : Used in perly.y
 p	|OP *	|jmaybe 	|NN OP *o
 : Used in pp.c

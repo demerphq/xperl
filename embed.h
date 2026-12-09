@@ -176,6 +176,11 @@
 #     undef invlist_subtract_
 #     undef invlist_union_
 #     undef OPpASSIGN_MY_ARGS
+#     undef OPpITER_LAZYLIST
+#     undef OPpITERLIST_LAZY
+#     undef OPpITERLIST_SLOTS_BITS
+#     undef OPpITERLIST_SLOTS_MASK
+#     undef OPpITERLIST_SLOTS_SHIFT
 #     undef OPpMULTIPARAM_PADRANGE
 #     undef OPpPARAM_IF_FALSE
 #     undef OPpPARAM_IF_UNDEF
@@ -1322,10 +1327,12 @@
 #   define io_close(a,b,c,d)                    Perl_io_close(aTHX_ a,b,c,d)
 #   define is_iter_adapter(a)                   Perl_is_iter_adapter(aTHX_ a)
 #   define is_iter_map_state(a)                 Perl_is_iter_map_state(aTHX_ a)
+#   define is_iter_marker(a)                    Perl_is_iter_marker(aTHX_ a)
 #   define isinfnansv(a)                        Perl_isinfnansv(aTHX_ a)
 #   define iter_create(a,b)                     Perl_iter_create(aTHX_ a,b)
 #   define iter_mapwhile(a)                     Perl_iter_mapwhile(aTHX_ a)
 #   define iter_next(a)                         Perl_iter_next(aTHX_ a)
+#   define iter_push_list(a,b,c)                Perl_iter_push_list(aTHX_ a,b,c)
 #   define jmaybe(a)                            Perl_jmaybe(aTHX_ a)
 #   define keyword(a,b,c)                       Perl_keyword(aTHX_ a,b,c)
 #   define list(a)                              Perl_list(aTHX_ a)

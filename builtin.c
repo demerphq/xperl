@@ -966,6 +966,25 @@ static XS(XS_builtin_iter)
     if (items < 1 || items > 2)
         croak_xs_usage(cv, "source, stop = omitted");
     adapter = iter_create(sv_mortalcopy(ST(0)), items == 2 ? ST(1) : NULL);
+
+    /* Called through a reference, iter has no consumer to pull lazily, so
+     * a list gets every value now, as the op gives an unflagged list. */
+    if (GIMME_V == G_LIST) {
+        AV * const values = newAV_mortal();
+        SV *value;
+        SSize_t count;
+
+        while ((value = iter_next(adapter)))
+            av_push(values, SvREFCNT_inc_simple_NN(value));
+
+        count = av_count(values);
+        SP = PL_stack_base + ax - 1;
+        EXTEND(SP, count);
+        for (SSize_t i = 0; i < count; i++)
+            ST(i) = AvARRAY(values)[i];
+        XSRETURN(count);
+    }
+
     ST(0) = adapter;
     XSRETURN(1);
 }
@@ -976,7 +995,33 @@ static OP *ck_builtin_iter(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
     PERL_UNUSED_ARG(ckobj);
     SAVEFREESV(prototype);
     warn_experimental_builtin("iter");
-    return ck_entersub_args_proto(entersubop, namegv, prototype);
+    entersubop = ck_entersub_args_proto(entersubop, namegv, prototype);
+
+    /* Become an iterlist op, which a foreach, map or grep directly above
+     * can flag to pull from lazily. */
+    OP *pushop = cUNOPx(entersubop)->op_first;
+    if (!OpHAS_SIBLING(pushop))
+        pushop = cUNOPx(pushop)->op_first;
+
+    OP *source = OpSIBLING(pushop);
+    if (!source || !OpHAS_SIBLING(source))
+        return entersubop;          /* no arguments; already reported */
+
+    OP *stop = OpSIBLING(source);
+    if (!OpHAS_SIBLING(stop))
+        stop = NULL;                /* that was the CV */
+    else if (OpHAS_SIBLING(OpSIBLING(stop)))
+        return entersubop;          /* too many; already reported */
+
+    source = op_sibling_splice(NULL, pushop, 1, NULL);
+    if (stop)
+        stop = op_sibling_splice(NULL, pushop, 1, NULL);
+
+    const U8 wantflags = entersubop->op_flags & OPf_WANT;
+    op_free(entersubop);
+
+    return op_convert_list(OP_ITERLIST, wantflags,
+                           op_append_elem(OP_LIST, source, stop));
 }
 
 static XS(XS_builtin_run)

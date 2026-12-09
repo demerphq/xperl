@@ -5103,18 +5103,19 @@ PP(pp_multideref)
 PP(pp_iter)
 {
     PERL_CONTEXT *cx = CX_CUR();
-    /* Only an iter() loop has a source, and only such a loop can carry an
-     * async pull or a partly bound row. Test that once, so classic loops
-     * do not pay for the generator and async support. */
-    const bool lazy_source = cx->blk_loop.iter_source != NULL;
+    U8 pflags = PL_op->op_private;
+    /* Only a loop over a list with iter() items has sources, and only such
+     * a loop can carry an async pull or a partly bound row. Test that
+     * once, so classic loops do not pay for the generator and async
+     * support. */
+    const bool lazy_source = cBOOL(pflags & OPpITER_LAZYLIST);
     const PADOFFSET first_index =
         UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_index : 0;
-    AV * const async_values =
+    AV *async_values =
         UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_values : NULL;
     const bool async_has_value = async_values && AvFILLp(async_values) >= 0;
     SV **itersvp = CxITERVAR(cx) + first_index;
     const U8 type = CxTYPE(cx);
-    U8 pflags = PL_op->op_private;
     bool pflag_refalias = (pflags & OPpITER_REFALIAS);
 
     // TODO: This needs to be an opchecker or compiletime complaint
@@ -5182,19 +5183,44 @@ PP(pp_iter)
         bool refalias_this = (i < 24) && (refalias_mask & (1<<i));
 
         if (UNLIKELY(lazy_source)) {
-            if (async_values) {
-                SV **slot = av_fetch(async_values, 0, 0);
-                sv = slot ? sv_mortalcopy(*slot) : NULL;
+            assert(type == CXt_LOOP_LIST);
+            if (cx->blk_loop.iter_source) {
+                if (async_values) {
+                    SV **slot = av_fetch(async_values, 0, 0);
+                    sv = slot ? sv_mortalcopy(*slot) : NULL;
+                    async_values = NULL;
+                }
+                else
+                    sv = iter_next(cx->blk_loop.iter_source);
+                /* Calling the producer can move the context stack. */
+                cx = CX_CUR();
+                itersvp = CxITERVAR(cx) + i;
+                if (sv) {
+                    av = NULL;
+                    goto loop_ary_common;
+                }
+
+                /* This source is done. Carry on with the rest of the list,
+                 * even part way through a row. */
+                SvREFCNT_dec(cx->blk_loop.iter_source);
+                cx->blk_loop.iter_source = NULL;
             }
-            else
-                sv = iter_next(cx->blk_loop.iter_source);
-            /* Calling the producer can move the context stack. */
-            cx = CX_CUR();
-            itersvp = CxITERVAR(cx) + i;
-            if (!sv) {
+
+            ix = ++cx->blk_loop.state_u.stack.ix;
+            if (ix > cx->blk_oldsp) {
                 if (!i)
                     goto retno;
                 sv = &PL_sv_undef;
+            }
+            else {
+                sv = PL_stack_base[ix];
+                if (is_iter_marker(sv)) {
+                    /* Revisit this op to pull from the new source, so that
+                     * in an async task the pull goes through the task. */
+                    cx->blk_loop.iter_source = newSVsv(sv);
+                    cx->blk_loop.iter_async_index = i;
+                    return PL_op;
+                }
             }
             av = NULL;
             goto loop_ary_common;

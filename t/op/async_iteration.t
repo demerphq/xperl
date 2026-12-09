@@ -44,11 +44,11 @@ alarm 30;
     my $adapter = iter($generator);
     my $main = async sub () {
         my @first;
-        for my $value ($adapter) { push @first, $value; last }
+        for my $value (iter($adapter)) { push @first, $value; last }
         ok(eq_array(\@first, [10]) && !$generator->completed,
             'last stops pulling before the next generator call');
         my @rest;
-        for my $value ($adapter) { push @rest, $value }
+        for my $value (iter($adapter)) { push @rest, $value }
         ok(eq_array(\@rest, [20, 30, 40]), 'a saved adapter retains surplus values after last');
     };
     run($main->());
@@ -119,7 +119,7 @@ alarm 30;
     my $adapter = iter($generator);
     my $consume = async sub () {
         my @values;
-        for my $value ($adapter) { push @values, $value }
+        for my $value (iter($adapter)) { push @values, $value }
         return \@values;
     };
     my $main = async sub () {
@@ -185,7 +185,7 @@ alarm 30;
     my $adapter = iter($generator);
     my $consume = async sub () {
         my @rows;
-        for my ($left, $right) ($adapter) { push @rows, [$left, $right] }
+        for my ($left, $right) (iter($adapter)) { push @rows, [$left, $right] }
         return \@rows;
     };
     my $main = async sub () {

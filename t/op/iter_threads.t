@@ -26,15 +26,15 @@ sub is_deeply {
 my $n = 0;
 my $plain = iter(sub { ++$n }, 4);
 is($plain->(), 1, 'parent consumes first callable value');
-is_deeply(threads->create(sub { [map { $_ } $plain] })->join, [2, 3],
+is_deeply(threads->create(sub { [map { $_ } iter($plain)] })->join, [2, 3],
           'child consumes its own copy of a callable adapter');
-is_deeply([map { $_ } $plain], [2, 3], 'child does not change parent adapter state');
+is_deeply([map { $_ } iter($plain)], [2, 3], 'child does not change parent adapter state');
 
 my $native = iter(gen { yield (10, 20); yield 30 });
 is($native->(), 10, 'parent queues a native batch');
-is_deeply(threads->create(sub { [map { $_ } $native] })->join, [20],
+is_deeply(threads->create(sub { [map { $_ } iter($native)] })->join, [20],
           'child receives queued values without resuming the parent continuation');
-is_deeply([map { $_ } $native], [20, 30], 'parent continuation remains usable');
+is_deeply([map { $_ } iter($native)], [20, 30], 'parent continuation remains usable');
 
 {
     use feature 'generator';
@@ -45,7 +45,7 @@ is_deeply([map { $_ } $native], [20, 30], 'parent continuation remains usable');
 }
 
 my $loop_source = iter(sub { state $i = 0; ++$i }, 3);
-for my $value ($loop_source) {
+for my $value (iter($loop_source)) {
     is(threads->create(sub { $value })->join, $value,
        'cloning an active foreach keeps the current loop value');
 }

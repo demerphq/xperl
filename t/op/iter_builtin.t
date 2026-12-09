@@ -26,7 +26,7 @@ is($calls, 0, 'constructing iter does not call the producer');
     is($@, 'earlier error', 'constructing an adapter preserves the current exception');
 }
 my @seen;
-for ($stream) {
+for (iter($stream)) {
     is($calls, $_, 'for pulls one item before entering the body');
     push @seen, $_;
     last if $_ == 2;
@@ -34,16 +34,16 @@ for ($stream) {
 is_deeply(\@seen, [1, 2], 'last stops an unbounded producer immediately');
 is($calls, 2, 'last does not request another item');
 @seen = ();
-push @seen, $_ for $stream;
+push @seen, $_ for iter($stream);
 is_deeply(\@seen, [3, 4], 'a later loop resumes the same adapter');
 is($calls, 5, 'the stop value is consumed but not returned');
-is_deeply([map { $_ } $stream], [], 'completed adapter stays empty');
+is_deeply([map { $_ } iter($stream)], [], 'completed adapter stays empty');
 
 my $batch = iter(gen { yield (); yield undef; yield (0, ''); return (7, 8) });
 @seen = ();
-for ($batch) { push @seen, $_; last }
+for (iter($batch)) { push @seen, $_; last }
 is_deeply(\@seen, [undef], 'empty yields are skipped and undef is a value');
-is_deeply([map { $_ } $batch], [0, '', 7, 8],
+is_deeply([map { $_ } iter($batch)], [0, '', 7, 8],
           'pending yield and final return values survive an early last');
 
 my $direct = iter(gen { yield undef; yield 42 });
@@ -104,7 +104,7 @@ is($calls, 4, 'redo does not pull from the producer');
 
 my $replace = iter(gen { yield 1; yield 2 });
 @seen = ();
-for ($replace) {
+for (iter($replace)) {
     push @seen, $_;
     $replace = iter(gen { yield 99 });
 }
@@ -160,9 +160,7 @@ is_deeply(\@captures, ['outside', 'outside'], 'producer matches do not replace c
 is($1, 'outside', 'caller captures survive the consumer');
 
 my @single = (iter(gen { return (4, 5) }));
-@seen = ();
-push @seen, $_ for @single;
-is_deeply(\@seen, [4, 5], 'sole adapter in an array follows the list path');
+is_deeply(\@single, [4, 5], 'a list assignment drains iter now');
 my $stored = iter(gen { yield 9 });
 @seen = ();
 push @seen, $_ for (1, $stored, 2);
@@ -204,10 +202,10 @@ for my $consumer ('map', 'grep') {
     my $unbounded = iter(sub { ++$calls }, -1);
     OUTER: for (1) {
         if ($consumer eq 'map') {
-            map { last OUTER if $_ == 3; $_ } $unbounded;
+            map { last OUTER if $_ == 3; $_ } iter($unbounded);
         }
         else {
-            grep { last OUTER if $_ == 3; 1 } $unbounded;
+            grep { last OUTER if $_ == 3; 1 } iter($unbounded);
         }
     }
     is($calls, 3, "$consumer stops pulling when its body leaves the enclosing loop");
@@ -227,11 +225,119 @@ for my $consumer ('map', 'grep') {
     $IterLifetime::maximum = 0;
     my $n = 0;
     my $input = iter(sub { ++$n <= 1000 ? IterLifetime->new : undef }, undef);
-    if ($consumer eq 'map') { map { $_ } $input }
-    else { grep { 1 } $input }
+    if ($consumer eq 'map') { map { $_ } iter($input) }
+    else { grep { 1 } iter($input) }
     is($IterLifetime::live, 0, "void $consumer releases its inputs");
     cmp_ok($IterLifetime::maximum, '<=', 2,
            "void $consumer retains bounded input storage");
+}
+
+# A stored iterator is an ordinary value; iter() asks for its items.
+{
+    my $it = iter(gen { yield 1; yield 2 });
+    my @got;
+    for ($it) { push @got, $_ }
+    is(scalar(@got), 1, 'a loop over a stored iterator visits it once');
+    ok(ref $got[0] eq ref $it, '... as the iterator itself');
+    is_deeply([map { $_ } iter($it)], [1, 2], '... and iter() still drains it');
+
+    my $object = iter(gen { yield 5 });
+    ok(ref $object, 'iter in scalar context returns the iterator');
+}
+
+# iter() items among other items are pulled as the loop reaches them.
+{
+    my @log;
+    my $n = 0;
+    my $it = iter(sub { push @log, "pull"; ++$n }, 3);
+    for my $v ('a', iter($it), 'b') { push @log, $v }
+    is_deeply(\@log, ['a', 'pull', 1, 'pull', 2, 'pull', 'b'],
+              'a mixed list pulls each item when the loop needs it');
+
+    my @seen;
+    for my $v (1, iter(gen { return (2, 3) }), 4, iter(gen { return (5) }), 6) {
+        push @seen, $v;
+    }
+    is_deeply(\@seen, [1 .. 6], 'several iterators in one list');
+
+    @seen = ();
+    for my $v (iter(gen { return () }), 'only') { push @seen, $v }
+    is_deeply(\@seen, ['only'], 'an empty iterator contributes nothing');
+
+    $n = 0;
+    my $infinite = iter(sub { ++$n }, -1);
+    @seen = ();
+    for my $v (0, iter($infinite), 'never') { push @seen, $v; last if $v == 2 }
+    is_deeply(\@seen, [0, 1, 2], 'last stops an infinite iterator in a mixed list');
+}
+
+# Items, not calls, are the unit: several values from one call are all
+# delivered, and a row may span iterators and ordinary items.
+{
+    my @seen;
+    for my $v (iter(gen { yield (1, 2, 3); yield (4) })) { push @seen, $v }
+    is_deeply(\@seen, [1, 2, 3, 4], 'every value of a multi-value yield is visited');
+
+    @seen = ();
+    for my ($a, $b) (iter(gen { yield (1, 2, 3) }), 4, iter(gen { return (5) })) {
+        push @seen, [$a, $b];
+    }
+    is_deeply([map { join ' ', map { $_ // 'undef' } @$_ } @seen],
+              ['1 2', '3 4', '5 undef'],
+              'rows span iterators and ordinary items');
+}
+
+# Outside a consumer that pulls, iter() in list context drains.
+{
+    my @all = iter(gen { yield (1, 2); return 3 });
+    is_deeply(\@all, [1, 2, 3], 'list assignment gets every item');
+    is(join(',', iter(gen { return ('x', 'y') })), 'x,y', 'a function argument list too');
+    my $count = () = iter(gen { return (1, 2, 3, 4) });
+    is($count, 4, 'counting assignment drains');
+
+    my @seen;
+    for my $v (reverse iter(gen { return (1, 2, 3) })) { push @seen, $v }
+    is_deeply(\@seen, [3, 2, 1], 'reverse drains before the loop');
+
+    my @pairs;
+    for my ($i, $v) (indexed iter(gen { return ('a', 'b') })) { push @pairs, "$i=$v" }
+    is_deeply(\@pairs, ['0=a', '1=b'], 'indexed drains before the loop');
+
+    my $ref = \&builtin::iter;
+    is_deeply([$ref->(gen { return (7, 8) })], [7, 8], 'a call through a reference drains');
+}
+
+# A list assignment to a fixed set of scalars takes only what it needs.
+{
+    my $calls = 0;
+    my $it = iter(sub { ++$calls }, -1);
+
+    my ($first) = iter($it);
+    is($first, 1, 'one scalar takes one item');
+    is($calls, 1, '... and pulls no further');
+
+    my ($x, undef, $z) = iter($it);
+    is("$x $z", '2 4', 'undef takes a place too');
+    is($calls, 4, '... and three places pull three items');
+
+    my $gen = iter(gen { yield (1, 2, 3); yield (4) });
+    my ($p, $q) = iter($gen);
+    is("$p $q", '1 2', 'several values from one call fill several places');
+    is_deeply([map { $_ } iter($gen)], [3, 4], '... and the rest stay in the iterator');
+
+    my $short = iter(gen { return (9) });
+    my $count = (my ($m, $n) = iter($short));
+    is($count, 1, 'the count is the number of items taken');
+    ok(!defined $n, '... and missing items are undef');
+
+    my $drip = iter(gen { yield $_ for 1 .. 3 });
+    my @rows;
+    while (my ($v) = iter($drip)) { push @rows, $v }
+    is_deeply(\@rows, [1, 2, 3], 'while loops over a list assignment from iter');
+
+    my $rest = iter(gen { return (1, 2, 3) });
+    my ($head, @tail) = iter($rest);
+    is_deeply([$head, @tail], [1, 2, 3], 'an array on the left drains');
 }
 
 done_testing;

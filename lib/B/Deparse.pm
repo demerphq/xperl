@@ -7574,6 +7574,16 @@ sub pp_ceil       { $_[0]->maybe_targmy(@_[1,2], \&builtin1, "ceil"); }
 sub pp_floor      { $_[0]->maybe_targmy(@_[1,2], \&builtin1, "floor"); }
 sub pp_is_tainted { builtin1(@_, "is_tainted"); }
 
+# builtin::iter, with its source and optional stop value
+sub pp_iterlist {
+    my ($self, $op, $cx) = @_;
+    my @args;
+    for (my $kid = $op->first->sibling; !null($kid); $kid = $kid->sibling) {
+        push @args, $self->deparse($kid, 6);
+    }
+    return "builtin::iter(" . join(", ", @args) . ")";
+}
+
 1;
 __END__
 
