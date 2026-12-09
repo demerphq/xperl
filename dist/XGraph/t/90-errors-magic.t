@@ -18,5 +18,6 @@ for my $action (
 ) {
     my $ok = eval { $action->(); 1 };
     ok(!$ok, 'mutation is rejected after freeze');
-    like($@, qr/FROZEN/, 'frozen error is structured');
+    ok(ref($@) && $@->has_diagnostic('XGraph::FROZEN'),
+       'frozen error is structured');
 }
