@@ -20,12 +20,39 @@
  * return them.
  */
 
-static void
-xg_error(pTHX_ const char *code, const char *detail)
+/*
+ * Throw one of the conditions defined in XGraph::Diagnostics.  Up to two named
+ * parameters can be given.  Their values become the property of this function.
+ * Use the XG_ERROR macros rather than calling this directly.
+ */
+void
+xg_error(pTHX_ const char *condition, const char *name1, SV *value1,
+         const char *name2, SV *value2)
 {
-    if (detail && *detail)
-        croak("XPERL.GRAPH.%s: %s", code, detail);
-    croak("XPERL.GRAPH.%s", code);
+    dSP;
+    SV *exception;
+
+    ENTER;
+    SAVETMPS;
+    PUSHMARK(SP);
+    EXTEND(SP, 5);
+    PUSHs(newSVpvn_flags(condition, strlen(condition), SVs_TEMP));
+    if (name1) {
+        PUSHs(newSVpvn_flags(name1, strlen(name1), SVs_TEMP));
+        PUSHs(sv_2mortal(value1));
+    }
+    if (name2) {
+        PUSHs(newSVpvn_flags(name2, strlen(name2), SVs_TEMP));
+        PUSHs(sv_2mortal(value2));
+    }
+    PUTBACK;
+    call_pv("XGraph::Diagnostics::exception", G_SCALAR);
+    SPAGAIN;
+    exception = sv_2mortal(newSVsv(POPs));
+    PUTBACK;
+
+    /* Unwinding leaves the scope opened above. */
+    croak_sv(exception);
 }
 
 static xg_adj_list *
@@ -60,7 +87,8 @@ xg_adj_reserve(pTHX_ xg_adj_list *list, uint32_t needed)
     while (capacity < needed) {
         capacity *= 2;
         if (capacity > UINT32_MAX)
-            xg_error(aTHX_ "ALLOCATION_FAILED", "adjacency list is too large");
+            XG_ERROR1("ALLOCATION_FAILED",
+                      "object", newSVpvs("adjacency list"));
     }
 
     Renew(list->entries, (size_t)capacity, xg_entry_t);
@@ -221,7 +249,7 @@ xg_require_usable(pTHX_ const xg_graph *graph)
 {
     /* A failed ithread clone is deliberately unusable rather than half-valid. */
     if (!graph || graph->unavailable_thread_clone)
-        xg_error(aTHX_ "THREAD_CLONE_REQUIRES_FROZEN", NULL);
+        XG_ERROR("THREAD_CLONE_REQUIRES_FROZEN");
 }
 
 void
@@ -229,7 +257,7 @@ xg_require_mutable(pTHX_ const xg_graph *graph)
 {
     xg_require_usable(aTHX_ graph);
     if (graph->frozen)
-        xg_error(aTHX_ "FROZEN", NULL);
+        XG_ERROR("FROZEN");
 }
 
 /*
@@ -248,10 +276,10 @@ xg_normalize_name(pTHX_ SV *value, int allow_undef)
     if (!SvOK(value)) {
         if (allow_undef)
             return newSV(0);
-        xg_error(aTHX_ "INVALID_ARGUMENT", "undefined string");
+        XG_ERROR1("UNDEFINED_VALUE", "argument", newSVpvs("name"));
     }
     if (SvROK(value))
-        xg_error(aTHX_ "INVALID_ARGUMENT", "references are not strings");
+        XG_ERROR1("UNEXPECTED_REFERENCE", "argument", newSVpvs("name"));
     copy = newSVsv(value);
     (void)SvPV_nolen(copy);
     return copy;
@@ -261,7 +289,7 @@ static SV *
 xg_normalize_label(pTHX_ SV *value)
 {
     if (value && SvROK(value))
-        xg_error(aTHX_ "INVALID_LABEL", "references are not labels");
+        XG_ERROR("INVALID_LABEL");
     return xg_normalize_name(aTHX_ value, 1);
 }
 
@@ -320,7 +348,7 @@ static void
 xg_require_vertex(pTHX_ const xg_graph *graph, xg_vertex_id_t id)
 {
     if (!xg_has_vertex(graph, id))
-        xg_error(aTHX_ "UNKNOWN_VERTEX", NULL);
+        XG_ERROR1("UNKNOWN_VERTEX", "vertex", newSVuv(id));
 }
 
 xg_vertex_id_t
@@ -340,10 +368,10 @@ xg_add_vertex(pTHX_ xg_graph *graph, SV *name)
     if (SvOK(normalized)) {
         he = hv_fetch_ent(graph->vertex_ids_by_name, normalized, 0, 0);
         if (he)
-            xg_error(aTHX_ "DUPLICATE_VERTEX_NAME", NULL);
+            XG_ERROR1("DUPLICATE_VERTEX_NAME", "name", newSVsv(normalized));
     }
     if (graph->next_vertex_id == 0 || graph->next_vertex_id > XG_MAX_VERTEX_ID)
-        xg_error(aTHX_ "VERTEX_ID_EXHAUSTED", NULL);
+        XG_ERROR("VERTEX_ID_EXHAUSTED");
     id = graph->next_vertex_id++;
     xg_vertex_capacity(aTHX_ graph, id);
     graph->vertices[id].live = 1;
@@ -369,9 +397,9 @@ xg_add_vertex_id(pTHX_ xg_graph *graph, xg_vertex_id_t id)
 {
     xg_require_mutable(aTHX_ graph);
     if (id == 0 || id > XG_MAX_VERTEX_ID)
-        xg_error(aTHX_ "INVALID_VERTEX_ID", NULL);
+        XG_ERROR("INVALID_VERTEX_ID");
     if (xg_has_vertex(graph, id))
-        xg_error(aTHX_ "DUPLICATE_VERTEX_ID", NULL);
+        XG_ERROR1("DUPLICATE_VERTEX_ID", "vertex", newSVuv(id));
     xg_vertex_capacity(aTHX_ graph, id);
     graph->vertices[id].live = 1;
     graph->live_vertices++;
@@ -412,7 +440,7 @@ xg_rename_vertex(pTHX_ xg_graph *graph, xg_vertex_id_t id, SV *name)
     if (SvOK(normalized)) {
         he = hv_fetch_ent(graph->vertex_ids_by_name, normalized, 0, 0);
         if (he && SvUV(HeVAL(he)) != id)
-            xg_error(aTHX_ "DUPLICATE_VERTEX_NAME", NULL);
+            XG_ERROR1("DUPLICATE_VERTEX_NAME", "name", newSVsv(normalized));
     }
     key = newSVuv(id);
     he = hv_fetch_ent(graph->vertex_names_by_id, key, 0, 0);
@@ -504,7 +532,8 @@ xg_label_value(pTHX_ const xg_graph *graph, xg_label_id_t id)
     SV **svp;
     xg_require_usable(aTHX_ graph);
     if (id > XG_MAX_LABEL_ID || id > (xg_label_id_t)av_len(graph->labels_by_id))
-        xg_error(aTHX_ "INVALID_LABEL", NULL);
+        XG_ERROR1("INTERNAL_STATE",
+                  "state", newSVpvs("label ID out of range"));
     svp = av_fetch(graph->labels_by_id, id, 0);
     return svp ? newSVsv(*svp) : newSV(0);
 }
@@ -538,10 +567,10 @@ xg_label_id(pTHX_ xg_graph *graph, SV *label, int declare)
         return 0;
     }
     if (graph->strict_labels && !declare)
-        xg_error(aTHX_ "UNKNOWN_LABEL", NULL);
+        XG_ERROR1("UNKNOWN_LABEL", "label", newSVsv(normalized));
     id = (xg_label_id_t)av_len(graph->labels_by_id) + 1;
     if (id > XG_MAX_LABEL_ID)
-        xg_error(aTHX_ "LABEL_LIMIT", NULL);
+        XG_ERROR1("LABEL_LIMIT", "limit", newSVuv(XG_MAX_LABEL_ID));
     av_store(graph->labels_by_id, id, newSVsv(normalized));
     {
         SV *key = newSVsv(normalized);
@@ -595,7 +624,7 @@ xg_declare_labels(pTHX_ xg_graph *graph, SV **labels, I32 count)
         }
     }
     if ((UV)av_len(graph->labels_by_id) + new_count > XG_MAX_LABEL_ID)
-        xg_error(aTHX_ "LABEL_LIMIT", NULL);
+        XG_ERROR1("LABEL_LIMIT", "limit", newSVuv(XG_MAX_LABEL_ID));
 
     for (i = 0; i < count; i++) {
         SV **value = av_fetch(normalized, i, 0);
@@ -669,7 +698,7 @@ xg_add_edge(pTHX_ xg_graph *graph, xg_vertex_id_t from,
      * from.  Check this before publishing either adjacency entry.
      */
     if (graph->acyclic && (from == to || xg_reaches(aTHX_ graph, to, from)))
-        xg_error(aTHX_ "CYCLE_REJECTED", NULL);
+        XG_ERROR2("CYCLE_REJECTED", "from", newSVuv(from), "to", newSVuv(to));
     lid = xg_label_id(aTHX_ graph, normalized, 0);
     out_entry = xg_pack(to, lid);
     in_entry = xg_pack(from, lid);
@@ -680,7 +709,7 @@ xg_add_edge(pTHX_ xg_graph *graph, xg_vertex_id_t from,
     i = xg_adj_lower_bound(graph->vertices[from].out, out_entry);
     if (i < graph->vertices[from].out->count &&
         graph->vertices[from].out->entries[i] == out_entry)
-        xg_error(aTHX_ "EDGE_EXISTS", NULL);
+        XG_ERROR2("EDGE_EXISTS", "from", newSVuv(from), "to", newSVuv(to));
     xg_adj_reserve(aTHX_ graph->vertices[from].out,
                    graph->vertices[from].out->count + 1);
     xg_adj_reserve(aTHX_ graph->vertices[to].in,
@@ -740,7 +769,8 @@ xg_delete_edge(pTHX_ xg_graph *graph, xg_vertex_id_t from,
     if (!out || !in || !xg_adj_remove(out, out_entry))
         return 0;
     if (!xg_adj_remove(in, in_entry))
-        xg_error(aTHX_ "INVALID_ARGUMENT", "adjacency invariant violated");
+        XG_ERROR1("INTERNAL_STATE",
+                  "state", newSVpvs("adjacency invariant violated"));
     graph->live_edges--;
     graph->topology_generation++;
     return 1;
@@ -943,7 +973,7 @@ xg_undirected_neighbors(pTHX_ const xg_graph *graph, xg_vertex_id_t id)
     if (!total)
         return result;
     if (total > UINT32_MAX)
-        xg_error(aTHX_ "ALLOCATION_FAILED", "neighbor list is too large");
+        XG_ERROR1("ALLOCATION_FAILED", "object", newSVpvs("neighbor list"));
     Newx(ids, (size_t)total, xg_vertex_id_t);
     if (in)
         for (i = 0; i < in->count; i++)
@@ -1652,7 +1682,8 @@ xg_components_pearce(pTHX_ const xg_graph *graph)
             continue;
         label = rindex[id];
         if (!label)
-            xg_error(aTHX_ "INVALID_ARGUMENT", "Pearce SCC state incomplete");
+            XG_ERROR1("INTERNAL_STATE",
+                      "state", newSVpvs("Pearce SCC state incomplete"));
         component = component_by_label[label];
         if (!component) {
             component = newAV();
@@ -2123,15 +2154,15 @@ xg_id_from_sv(pTHX_ SV *sv)
     NV numeric;
     UV value;
     if (!sv)
-        xg_error(aTHX_ "INVALID_VERTEX_ID", NULL);
+        XG_ERROR("INVALID_VERTEX_ID");
     SvGETMAGIC(sv);
     if (SvROK(sv) || !looks_like_number(sv))
-        xg_error(aTHX_ "INVALID_VERTEX_ID", NULL);
+        XG_ERROR("INVALID_VERTEX_ID");
     numeric = SvNV(sv);
     value = SvUV(sv);
     if (numeric < 1 || numeric > (NV)XG_MAX_VERTEX_ID ||
         (NV)value != numeric)
-        xg_error(aTHX_ "INVALID_VERTEX_ID", NULL);
+        XG_ERROR("INVALID_VERTEX_ID");
     return (xg_vertex_id_t)value;
 }
 
@@ -2360,7 +2391,7 @@ xg_cursor_check(pTHX_ xg_cursor *cursor)
     xg_require_usable(aTHX_ cursor->graph);
     /* Structural mutation can move adjacency data or change live IDs. */
     if (cursor->graph->topology_generation != cursor->topology_generation)
-        xg_error(aTHX_ "ITERATOR_INVALIDATED", NULL);
+        XG_ERROR("ITERATOR_INVALIDATED");
 }
 
 SV *
@@ -2384,7 +2415,7 @@ xg_cursor_batch(pTHX_ xg_cursor *cursor, UV count)
 {
     AV *result;
     if (!count)
-        xg_error(aTHX_ "INVALID_ARGUMENT", "batch size must be positive");
+        XG_ERROR("INVALID_BATCH_SIZE");
     xg_cursor_check(aTHX_ cursor);
     if (cursor->done)
         return NULL;

@@ -14,7 +14,8 @@ is($graph->edge_count, 1, 'edge count');
 
 my $duplicate = eval { $graph->add_edge_by_ids($a, $b, 'calls'); 1 };
 ok(!$duplicate, 'duplicate tuple is rejected');
-like($@, qr/EDGE_EXISTS/, 'duplicate edge error');
+ok(ref($@) && $@->has_diagnostic('XGraph::EDGE_EXISTS'),
+   'duplicate edge error');
 
 ok($graph->add_edge_by_ids($a, $b, 'reads'), 'parallel label is allowed');
 is($graph->edge_count, 2, 'parallel label increments count');
@@ -27,8 +28,10 @@ is($graph->edge_count, 1, 'edge count after deletion');
 
 my $unknown = eval { $graph->add_edge_by_names('missing', 'b'); 1 };
 ok(!$unknown, 'unknown named endpoint is rejected');
-like($@, qr/UNKNOWN_VERTEX/, 'unknown endpoint error');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNKNOWN_VERTEX'),
+   'unknown endpoint error');
 
 my $bad = eval { $graph->add_edge_by_ids({}, $b); 1 };
 ok(!$bad, 'reference endpoint is rejected');
-like($@, qr/INVALID_VERTEX_ID/, 'invalid endpoint error');
+ok(ref($@) && $@->has_diagnostic('XGraph::INVALID_VERTEX_ID'),
+   'invalid endpoint error');

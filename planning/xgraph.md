@@ -4,22 +4,15 @@ XGraph ships in `dist/XGraph`. Its POD documents the API, the error codes
 and the current thread behavior. This note keeps the work left after the
 core import and the ownership design that the thread work must follow.
 
-## Structured errors and generator integration
+## Generator integration
 
 The distribution is registered in core (`MANIFEST`,
-`Porting/Maintainers.pl`, perldelta), so the import itself is done. Two
-parts of the original import phase remain:
+`Porting/Maintainers.pl`, perldelta), so the import itself is done. Errors
+are catalog diagnostics, defined in `lib/XGraph/Diagnostics.pm`. What remains:
 
-- Errors still use plain `croak` with an `XPERL.GRAPH.*` code prefix in
-  the message, from both the XS and C sources and `lib/XGraph.pm` and
-  `lib/XGraph/IO/DOT.pm`. Bind them to catalog diagnostics delivered in an
-  `XPerl::Exception`, with typed parameters instead of message text. The
-  codes and conditions listed under ERRORS in the POD are the starting
-  point. Two codes from the design, `THREAD_CLONE_REQUIRES_FROZEN` and
-  `ALLOCATION_FAILED`, are not raised yet. Tests must inspect the
-  diagnostic, never parse the message. The construction path for XS
-  extensions is an open item in
-  [perl-core-structured-errors.md](perl-core-structured-errors.md).
+- The duplicate-edge warning from bulk construction is still plain text, and
+  is issued even under `no warnings`. The module catalog cannot yet deliver a
+  warning that follows warning categories or becomes fatal with them.
 - Add generator integration tests against the target XPerl. The cursor is
   an XS object behind a Perl closure, not a generator, and the POD says
   generator integration is not implemented yet.
@@ -51,7 +44,7 @@ magic, `DESTROY`, or reenter XGraph.
 `freeze` completes only after every pending mutation is committed. It then
 marks the store immutable with release semantics. There is no `thaw` and no
 copy-on-write mutation. After freeze, all public mutation methods fail with
-`XPERL.GRAPH.FROZEN`, including rename, deletion, label declaration and
+`XGraph::FROZEN`, including rename, deletion, label declaration and
 graph option changes. Read methods must not write lazy caches, counters or
 other state into the shared store.
 
@@ -64,7 +57,7 @@ and a reviewed `svt_dup` hook. That hook has exactly two cases:
    reference count.
 2. For a mutable source, create no usable native-store reference in the
    child. Mark the child handle unavailable. Every method except
-   destruction throws `XPERL.GRAPH.THREAD_CLONE_REQUIRES_FROZEN`. Do not
+   destruction throws `XGraph::THREAD_CLONE_REQUIRES_FROZEN`. Do not
    freeze the parent, copy the mutable store, or give the child implicit
    access to it.
 

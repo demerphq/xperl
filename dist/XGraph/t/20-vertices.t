@@ -19,7 +19,8 @@ ok(!$graph->has_vertex_id({}), 'reference ID is ordinary absence');
 
 my $duplicate = eval { $graph->add_vertex('a'); 1 };
 ok(!$duplicate, 'duplicate name is rejected');
-like($@, qr/DUPLICATE_VERTEX_NAME/, 'duplicate name error');
+ok(ref($@) && $@->has_diagnostic('XGraph::DUPLICATE_VERTEX_NAME'),
+   'duplicate name error');
 
 is($graph->rename_vertex($b, 'b'), $graph, 'rename returns receiver');
 is($graph->vertex_id_by_name('b'), $b, 'renamed vertex is indexed');
@@ -37,4 +38,5 @@ is($graph->vertex_id_by_name('42'), $numeric_name,
 
 my $reference_error = eval { $graph->add_vertex({}); 1 };
 ok(!$reference_error, 'reference name is rejected');
-like($@, qr/INVALID_ARGUMENT/, 'reference name error');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNEXPECTED_REFERENCE'),
+   'reference name error');

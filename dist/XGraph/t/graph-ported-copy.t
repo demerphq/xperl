@@ -45,7 +45,8 @@ my $frozen_clone = $g->clone;
 ok($frozen_clone->is_frozen, 'clone preserves frozen state');
 my $frozen_error = eval { $frozen_clone->add_vertex('not-allowed'); 1 };
 ok(!$frozen_error, 'a frozen clone rejects mutation');
-like($@, qr/FROZEN/, 'frozen clone reports the planned error code');
+ok(ref($@) && $@->has_diagnostic('XGraph::FROZEN'),
+   'frozen clone reports the planned error code');
 
 my $mutable_from_frozen = $g->mutable_copy;
 ok(!$mutable_from_frozen->is_frozen,

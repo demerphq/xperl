@@ -3,8 +3,10 @@ package XGraph::IO::DOT;
 use 5.036003;
 use strict;
 use warnings;
-use Carp qw(croak);
 use Scalar::Util qw(blessed);
+use XGraph::Diagnostics;
+
+XGraph::Diagnostics::register_file(__FILE__);
 
 our $VERSION = '0.01';
 
@@ -20,13 +22,13 @@ sub _quote {
 
 sub _check_graph {
     my ($graph) = @_;
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: expected an XGraph object'
+    XGraph::Diagnostics::throw('NOT_A_GRAPH')
         unless blessed($graph) && $graph->isa('XGraph');
 }
 
 sub _options {
     my (@args) = @_;
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: DOT options are key/value pairs'
+    XGraph::Diagnostics::throw(ODD_PAIR_COUNT => argument => 'DOT options')
         if @args % 2;
 
     my %options = (
@@ -35,14 +37,15 @@ sub _options {
     );
     while (@args) {
         my ($key, $value) = splice @args, 0, 2;
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: DOT option name is a reference'
+        XGraph::Diagnostics::throw(UNEXPECTED_REFERENCE => argument => 'option name')
             if ref($key);
-        croak "XPERL.GRAPH.INVALID_ARGUMENT: unknown DOT option '$key'"
+        XGraph::Diagnostics::throw(UNKNOWN_OPTION =>
+            operation => 'DOT output', option => $key)
             unless exists $options{$key};
         $options{$key} = $value;
     }
 
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: DOT graph_name is a reference'
+    XGraph::Diagnostics::throw(UNEXPECTED_REFERENCE => argument => 'graph_name')
         if ref($options{graph_name});
     return \%options;
 }
@@ -141,18 +144,32 @@ sub to_string {
     return $dot;
 }
 
+sub _write_failed {
+    my ($operation, $path) = @_;
+
+    XGraph::Diagnostics::throw(FILE_WRITE_FAILED =>
+        operation => $operation,
+        path      => $path,
+        errno     => 0 + $!,
+        error     => "$!",
+    );
+}
+
 sub write_file {
     my ($graph, $path, @args) = @_;
     _check_graph($graph);
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: DOT path is required'
-        unless defined $path && !ref($path);
+    XGraph::Diagnostics::throw(UNDEFINED_VALUE => argument => 'DOT path')
+        unless defined $path;
+    XGraph::Diagnostics::throw(UNEXPECTED_REFERENCE => argument => 'DOT path')
+        if ref($path);
+
     my $dot = to_string($graph, @args);
     open my $fh, '>:raw', $path
-        or croak "XPERL.GRAPH.INVALID_ARGUMENT: cannot write '$path': $!";
+        or _write_failed(open => $path);
     print {$fh} $dot
-        or croak "XPERL.GRAPH.INVALID_ARGUMENT: cannot write '$path': $!";
+        or _write_failed(write => $path);
     close $fh
-        or croak "XPERL.GRAPH.INVALID_ARGUMENT: cannot close '$path': $!";
+        or _write_failed(close => $path);
     return 1;
 }
 

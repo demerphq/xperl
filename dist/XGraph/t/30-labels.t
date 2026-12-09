@@ -26,18 +26,21 @@ $a = $strict->add_vertex('a');
 $b = $strict->add_vertex('b');
 my $error = eval { $strict->add_edge_by_ids($a, $b, 'typo'); 1 };
 ok(!$error, 'strict mode rejects undeclared labels');
-like($@, qr/UNKNOWN_LABEL/, 'strict label error');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNKNOWN_LABEL'),
+   'strict label error');
 is($strict->label_count, 2, 'rejected strict label is not registered');
 
 my $magic = bless {}, 'XGraph::TestString';
 my $magic_error = eval { $graph->declare_label($magic); 1 };
 ok(!$magic_error, 'reference labels are rejected');
-like($@, qr/INVALID_LABEL/, 'reference label error');
+ok(ref($@) && $@->has_diagnostic('XGraph::INVALID_LABEL'),
+   'reference label error');
 
 my $before = $graph->label_count;
 my $atomic = eval { $graph->declare_labels('not-committed', $magic); 1 };
 ok(!$atomic, 'bulk declaration rejects the complete batch');
-like($@, qr/INVALID_LABEL/, 'bulk declaration reports label error');
+ok(ref($@) && $@->has_diagnostic('XGraph::INVALID_LABEL'),
+   'bulk declaration reports label error');
 is($graph->label_count, $before, 'bulk declaration is atomic');
 
 my $loose = XGraph->new;
@@ -65,7 +68,8 @@ if ($limit_error) {
     ok(1, 'wide representation has no compact label-limit error');
 } else {
     ok(1, 'compact label limit is enforced');
-    like($@, qr/LABEL_LIMIT/, 'label limit error is structured');
+    ok(ref($@) && $@->has_diagnostic('XGraph::LABEL_LIMIT'),
+       'label limit error is structured');
     is($limited->label_count, 255, 'compact limit rejection is atomic');
 }
 

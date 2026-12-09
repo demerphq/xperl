@@ -91,6 +91,17 @@ xg_graph *xg_clone(pTHX_ const xg_graph *source, U8 mutable_copy);
 void xg_free(pTHX_ xg_graph *graph);
 void xg_free_store(pTHX_ xg_graph *graph);
 
+void xg_error(pTHX_ const char *condition, const char *name1, SV *value1,
+              const char *name2, SV *value2) __attribute__noreturn__;
+
+/* Throw a condition from XGraph::Diagnostics with the parameters it declares. */
+#define XG_ERROR(condition) \
+    xg_error(aTHX_ condition, NULL, NULL, NULL, NULL)
+#define XG_ERROR1(condition, name, value) \
+    xg_error(aTHX_ condition, name, value, NULL, NULL)
+#define XG_ERROR2(condition, name1, value1, name2, value2) \
+    xg_error(aTHX_ condition, name1, value1, name2, value2)
+
 void xg_require_usable(pTHX_ const xg_graph *graph);
 void xg_require_mutable(pTHX_ const xg_graph *graph);
 

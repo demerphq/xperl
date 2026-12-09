@@ -10,6 +10,7 @@ WriteMakefile(
     PM                => {
         'lib/XGraph.pm'       => '$(INST_LIBDIR)/XGraph.pm',
         'lib/XGraph/IO/DOT.pm' => '$(INST_LIBDIR)/XGraph/IO/DOT.pm',
+        'lib/XGraph/Diagnostics.pm' => '$(INST_LIBDIR)/XGraph/Diagnostics.pm',
     },
     AUTHOR            => 'Yves Orton',
     LICENSE           => 'perl',

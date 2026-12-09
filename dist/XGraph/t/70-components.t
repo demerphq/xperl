@@ -33,7 +33,8 @@ $dag->add_edge_by_ids($y, $z);
 ok($dag->is_acyclic, 'acyclic option accepts DAG');
 my $error = eval { $dag->add_edge_by_ids($z, $x); 1 };
 ok(!$error, 'acyclic option rejects cycle');
-like($@, qr/CYCLE_REJECTED/, 'cycle rejection error');
+ok(ref($@) && $@->has_diagnostic('XGraph::CYCLE_REJECTED'),
+   'cycle rejection error');
 is_deeply($dag->edges, [[$x, $y, undef], [$y, $z, undef]],
           'cycle rejection does not mutate');
 is_deeply($dag->topological_sort, [$x, $y, $z], 'DAG topological order');

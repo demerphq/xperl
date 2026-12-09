@@ -65,10 +65,12 @@ close $fh or die "close $path: $!";
 
 my $bad = eval { XGraph::IO::DOT::to_string($graph, graph_name => []); 1 };
 ok(!$bad, 'references are rejected as graph names');
-like($@, qr/graph_name is a reference/, 'graph-name error is explicit');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNEXPECTED_REFERENCE'),
+   'graph-name error is explicit');
 
 $bad = eval { XGraph::IO::DOT::to_string($graph, unknown => 1); 1 };
 ok(!$bad, 'unknown DOT options are rejected');
-like($@, qr/unknown DOT option/, 'unknown-option error is explicit');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNKNOWN_OPTION'),
+   'unknown-option error is explicit');
 
 done_testing;

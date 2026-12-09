@@ -65,12 +65,14 @@ is_deeply($clone->vertex_metadata($a), $payload,
 ok($graph->freeze, 'graph can be frozen with metadata');
 my $frozen_error = eval { $graph->set_vertex_metadata($a, 1); 1 };
 ok(!$frozen_error, 'frozen metadata is immutable through the graph');
-like($@, qr/FROZEN/, 'frozen metadata mutation reports the standard error');
+ok(ref($@) && $@->has_diagnostic('XGraph::FROZEN'),
+   'frozen metadata mutation reports the standard error');
 
 ok($clone->delete_vertex_by_id($a), 'deleting a vertex succeeds');
 my $deleted_metadata_error = eval { $clone->vertex_metadata($a); 1 };
 ok(!$deleted_metadata_error, 'deleted vertex metadata cannot be read');
-like($@, qr/UNKNOWN_VERTEX/, 'deleted metadata reports an unknown vertex');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNKNOWN_VERTEX'),
+   'deleted metadata reports an unknown vertex');
 
 my $mutation_error = eval {
     $clone->fold_vertices([], sub {
@@ -81,6 +83,7 @@ my $mutation_error = eval {
     1;
 };
 ok(!$mutation_error, 'structural mutation invalidates a fold cursor');
-like($@, qr/ITERATOR_INVALIDATED/, 'fold reports cursor invalidation');
+ok(ref($@) && $@->has_diagnostic('XGraph::ITERATOR_INVALIDATED'),
+   'fold reports cursor invalidation');
 
 done_testing;

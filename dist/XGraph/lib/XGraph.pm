@@ -3,8 +3,10 @@ package XGraph;
 use 5.036003;
 use strict;
 use warnings;
-use Carp qw(croak);
 use Scalar::Util qw(looks_like_number);
+use XGraph::Diagnostics;
+
+XGraph::Diagnostics::register_file(__FILE__);
 
 our @ISA = qw();
 
@@ -20,13 +22,13 @@ sub add_vertex { shift->_add_vertex(@_) }
 sub from_edges {
     my ($class, %options) = @_;
     my $mode = delete($options{vertex_mode}) // 'name';
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: vertex_mode must be name or id'
+    XGraph::Diagnostics::throw(INVALID_VERTEX_MODE => mode => $mode)
         unless $mode eq 'name' || $mode eq 'id';
 
     my $acyclic = delete($options{acyclic}) ? 1 : 0;
     my $strict_labels = delete($options{strict_labels}) ? 1 : 0;
     my $declared_labels = delete($options{labels}) // [];
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: labels must be an array reference'
+    XGraph::Diagnostics::throw(EXPECTED_ARRAY => argument => 'labels')
         unless ref($declared_labels) eq 'ARRAY';
 
     my @vertex_values;
@@ -41,11 +43,12 @@ sub from_edges {
         && !grep { exists $options{$_} }
             qw(vertices labeled_edges paths labeled_paths)) {
         my $pairs = delete $options{edges};
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: edge pairs must be an array reference'
+        XGraph::Diagnostics::throw(EXPECTED_ARRAY => argument => 'edge pairs')
             unless ref($pairs) eq 'ARRAY';
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: edge pairs need an even length'
+        XGraph::Diagnostics::throw(ODD_PAIR_COUNT => argument => 'edge pairs')
             if @$pairs % 2;
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: unknown from_edges option'
+        XGraph::Diagnostics::throw(UNKNOWN_OPTION =>
+            operation => 'from_edges', option => (sort keys %options)[0])
             if keys %options;
         return $class->_from_edge_pairs(
             [], $pairs, $declared_labels, $acyclic, $strict_labels,
@@ -54,11 +57,11 @@ sub from_edges {
 
     my $vertex_id = sub {
         my ($value, $allow_undef) = @_;
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: vertex references are not allowed'
+        XGraph::Diagnostics::throw(UNEXPECTED_REFERENCE => argument => 'vertex')
             if ref($value);
 
         if ($mode eq 'name') {
-            croak 'XPERL.GRAPH.INVALID_ARGUMENT: undefined vertex name'
+            XGraph::Diagnostics::throw(UNDEFINED_VALUE => argument => 'vertex name')
                 if !defined($value) && !$allow_undef;
             if (!defined($value)) {
                 push @vertex_values, undef;
@@ -72,10 +75,10 @@ sub from_edges {
             return $id;
         }
 
-        croak 'XPERL.GRAPH.INVALID_VERTEX_ID'
+        XGraph::Diagnostics::throw('INVALID_VERTEX_ID')
             if !defined($value) || !looks_like_number($value);
         my $numeric = 0 + $value;
-        croak 'XPERL.GRAPH.INVALID_VERTEX_ID'
+        XGraph::Diagnostics::throw('INVALID_VERTEX_ID')
             if $numeric < 1 || $numeric != int($numeric);
         my $id = int($numeric);
         unless ($id_seen{$id}++) {
@@ -86,16 +89,16 @@ sub from_edges {
 
     if (exists $options{vertices}) {
         my $vertices = delete $options{vertices};
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: vertices must be an array reference'
+        XGraph::Diagnostics::throw(EXPECTED_ARRAY => argument => 'vertices')
             unless ref($vertices) eq 'ARRAY';
         $vertex_id->($_, 1) for @$vertices;
     }
 
     my $append_pairs = sub {
         my ($pairs, $label) = @_;
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: edge pairs must be an array reference'
+        XGraph::Diagnostics::throw(EXPECTED_ARRAY => argument => 'edge pairs')
             unless ref($pairs) eq 'ARRAY';
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: edge pairs need an even length'
+        XGraph::Diagnostics::throw(ODD_PAIR_COUNT => argument => 'edge pairs')
             if @$pairs % 2;
         for (my $i = 0; $i < @$pairs; $i += 2) {
             my $from = $vertex_id->($pairs->[$i], 0);
@@ -106,7 +109,7 @@ sub from_edges {
 
     my $append_path = sub {
         my ($path, $label) = @_;
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: paths must be array references'
+        XGraph::Diagnostics::throw(EXPECTED_ARRAY => argument => 'path')
             unless ref($path) eq 'ARRAY';
         return unless @$path;
         my @ids = map { $vertex_id->($_, 0) } @$path;
@@ -118,15 +121,15 @@ sub from_edges {
 
     my $append_paths = sub {
         my ($paths, $label) = @_;
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: paths must be an array reference'
+        XGraph::Diagnostics::throw(EXPECTED_ARRAY => argument => 'paths')
             unless ref($paths) eq 'ARRAY';
         return unless @$paths;
         if (ref($paths->[0]) eq 'ARRAY') {
-            croak 'XPERL.GRAPH.INVALID_ARGUMENT: paths must not mix forms'
+            XGraph::Diagnostics::throw('MIXED_PATH_FORMS')
                 if grep { ref($_) ne 'ARRAY' } @$paths;
             $append_path->($_, $label) for @$paths;
         } else {
-            croak 'XPERL.GRAPH.INVALID_ARGUMENT: paths must not mix forms'
+            XGraph::Diagnostics::throw('MIXED_PATH_FORMS')
                 if grep { ref($_) } @$paths;
             $append_path->($paths, $label);
         }
@@ -138,7 +141,7 @@ sub from_edges {
     }
     if (exists $options{labeled_edges}) {
         my $groups = delete $options{labeled_edges};
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: labeled_edges must be a hash reference'
+        XGraph::Diagnostics::throw(EXPECTED_HASH => argument => 'labeled_edges')
             unless ref($groups) eq 'HASH';
         for my $label (sort keys %$groups) {
             $append_pairs->($groups->{$label}, $label);
@@ -150,14 +153,15 @@ sub from_edges {
     }
     if (exists $options{labeled_paths}) {
         my $groups = delete $options{labeled_paths};
-        croak 'XPERL.GRAPH.INVALID_ARGUMENT: labeled_paths must be a hash reference'
+        XGraph::Diagnostics::throw(EXPECTED_HASH => argument => 'labeled_paths')
             unless ref($groups) eq 'HASH';
         for my $label (sort keys %$groups) {
             $append_paths->($groups->{$label}, $label);
         }
     }
 
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: unknown from_edges option'
+    XGraph::Diagnostics::throw(UNKNOWN_OPTION =>
+        operation => 'from_edges', option => (sort keys %options)[0])
         if keys %options;
 
     return $class->_from_edges_data(
@@ -199,7 +203,7 @@ sub vertex {
 
 sub fold_vertices {
     my ($self, $acc, $code, $context) = @_;
-    croak 'XPERL.GRAPH.INVALID_ARGUMENT: fold_vertices callback is not a code reference'
+    XGraph::Diagnostics::throw(EXPECTED_CODE => argument => 'fold_vertices callback')
         unless ref($code) eq 'CODE';
 
     my $next = $self->vertex_iterator;
@@ -504,7 +508,7 @@ Creates an empty directed graph.  The following boolean options are accepted:
 =item C<acyclic>
 
 When true, adding a loop or any edge which would create a cycle throws
-C<XPERL.GRAPH.CYCLE_REJECTED>.  The check is performed before the edge is
+C<XGraph::CYCLE_REJECTED>.  The check is performed before the edge is
 committed.
 
 =item C<strict_labels>
@@ -515,7 +519,7 @@ used by an edge.  The reserved C<undef> and empty labels are always available.
 =back
 
 Unknown options and malformed option lists throw
-C<XPERL.GRAPH.INVALID_ARGUMENT>.
+C<XGraph::UNKNOWN_OPTION>.
 Both options default to false.
 
 =head2 from_edges
@@ -593,7 +597,7 @@ The logical graph state, IDs, names, labels, edges, and options are preserved.
 
 Adds a vertex and returns its numeric ID.  An omitted name or C<undef> creates
 an anonymous vertex.  A duplicate normalized name throws
-C<XPERL.GRAPH.DUPLICATE_VERTEX_NAME>.
+C<XGraph::DUPLICATE_VERTEX_NAME>.
 
 =head2 has_vertex_id
 
@@ -615,8 +619,8 @@ References are rejected.
     my $name = $g->vertex_name_by_id($id);
 
 Returns the name for a live vertex, or C<undef> when the vertex is anonymous.
-An invalid or deleted ID throws C<XPERL.GRAPH.UNKNOWN_VERTEX> or
-C<XPERL.GRAPH.INVALID_VERTEX_ID>, as appropriate.
+An invalid or deleted ID throws C<XGraph::UNKNOWN_VERTEX> or
+C<XGraph::INVALID_VERTEX_ID>, as appropriate.
 
 =head2 rename_vertex
 
@@ -668,7 +672,7 @@ Returns a lightweight C<XGraph::Vertex> view for a live vertex.  The view
 retains the graph through a normal Perl reference and keeps the numeric ID as
 the vertex's identity.  Its C<id> and C<graph> remain available after vertex
 deletion, while operations that query live vertex state throw
-C<XPERL.GRAPH.UNKNOWN_VERTEX>.
+C<XGraph::UNKNOWN_VERTEX>.
 
 =head2 vertex metadata
 
@@ -691,7 +695,7 @@ Perl-side registry; referenced values are not deep-cloned.
 Registers a non-empty string label, or does nothing if it is already known.
 The graph is returned.  C<undef> and the empty string are reserved and do not
 consume registration capacity.  A reference throws
-C<XPERL.GRAPH.INVALID_LABEL>.
+C<XGraph::INVALID_LABEL>.
 
 =head2 declare_labels
 
@@ -1014,7 +1018,7 @@ ID.  Element zero is unused.
 Returns a Perl closure which yields live vertex IDs in ascending order and
 returns C<undef> after exhaustion.  The closure retains the graph.  A
 structural mutation invalidates the cursor and the next call throws
-C<XPERL.GRAPH.ITERATOR_INVALIDATED>.
+C<XGraph::ITERATOR_INVALIDATED>.
 
 The cursor is an ordinary XS object wrapped by Perl code.  It is not a Perl
 generator and it does not suspend an XS call stack.  XGraph does not expose
@@ -1085,55 +1089,142 @@ consume native vertex storage.
 
 =head1 ERRORS
 
-Failures currently use C<croak> with an C<XPERL.GRAPH.*> code.  Important
-codes include:
+Failures throw an L<XPerl::Exception|perlexcept> holding one diagnostic.  Test
+for a condition by its code, rather than by matching the message:
+
+    eval { $graph->add_edge_by_ids($from, $to); 1 } or do {
+        my $error = $@;
+        die $error unless $error->has_diagnostic('XGraph::EDGE_EXISTS');
+    };
+
+C<find_diagnostic> returns the diagnostic itself.  Its C<params> method gives
+the values listed with each condition below.
+
+The error is reported at the line that called XGraph.
+
+=head2 Invalid arguments
+
+These diagnostics all belong to the class
+C<XGraph::Diagnostic::InvalidArgument>.
 
 =over 4
 
-=item C<XPERL.GRAPH.INVALID_ARGUMENT>
+=item C<XGraph::EXPECTED_ARRAY>, C<XGraph::EXPECTED_HASH>, C<XGraph::EXPECTED_CODE>
 
-Malformed calls, options, or containers.
+C<argument> is not a reference of the required type.
 
-=item C<XPERL.GRAPH.INVALID_VERTEX_ID>
+=item C<XGraph::UNEXPECTED_REFERENCE>
+
+C<argument> is a reference where a plain value is required.
+
+=item C<XGraph::UNDEFINED_VALUE>
+
+C<argument> is undefined where a value is required.
+
+=item C<XGraph::ODD_PAIR_COUNT>
+
+C<argument> should be a list of pairs, but has an odd number of values.
+
+=item C<XGraph::UNKNOWN_OPTION>
+
+C<operation> does not accept C<option>.
+
+=item C<XGraph::TOO_MANY_ARGUMENTS>
+
+C<operation> was called with too many arguments.
+
+=item C<XGraph::INVALID_VERTEX_ID>
 
 A required ID is a reference, non-integral, zero, negative, or outside the
 compiled representation.
 
-=item C<XPERL.GRAPH.UNKNOWN_VERTEX>
+=item C<XGraph::INVALID_LABEL>
 
-A well-formed ID or name does not identify a live vertex where one is required.
+An edge label is a reference.
 
-=item C<XPERL.GRAPH.DUPLICATE_VERTEX_NAME>
+=item C<XGraph::INVALID_VERTEX_MODE>
 
-Adding or renaming would reuse a live vertex name.
+The C<mode> given as C<vertex_mode> is neither C<name> nor C<id>.
 
-=item C<XPERL.GRAPH.INVALID_LABEL>
+=item C<XGraph::MIXED_PATH_FORMS>
 
-A label is a reference or cannot be normalized as a string.
+A C<paths> list mixes vertices with nested paths.
 
-=item C<XPERL.GRAPH.UNKNOWN_LABEL>
+=item C<XGraph::INVALID_BATCH_SIZE>
 
-Strict mode received an undeclared non-empty label.
+A cursor was asked for a batch of no vertices.
 
-=item C<XPERL.GRAPH.LABEL_LIMIT>, C<XPERL.GRAPH.VERTEX_ID_EXHAUSTED>
+=item C<XGraph::NOT_A_GRAPH>, C<XGraph::NOT_A_CURSOR>
 
-The compact representation cannot allocate another label or vertex ID.
+A method was called on something that is not an XGraph object.
 
-=item C<XPERL.GRAPH.EDGE_EXISTS>
+=back
 
-The exact edge tuple already exists.
+=head2 Graph state
 
-=item C<XPERL.GRAPH.CYCLE_REJECTED>
+=over 4
 
-An insertion into an acyclic graph would create a cycle.
+=item C<XGraph::UNKNOWN_VERTEX>
 
-=item C<XPERL.GRAPH.FROZEN>
+The ID or name in C<vertex> does not identify a live vertex where one is
+required.
+
+=item C<XGraph::DUPLICATE_VERTEX_NAME>
+
+Adding or renaming would reuse C<name>, which a live vertex holds.
+
+=item C<XGraph::DUPLICATE_VERTEX_ID>
+
+The ID in C<vertex> is already in use.
+
+=item C<XGraph::UNKNOWN_LABEL>
+
+Strict mode received C<label>, which has not been declared.
+
+=item C<XGraph::EDGE_EXISTS>
+
+The exact edge tuple already exists.  C<from> and C<to> are the vertex IDs.
+
+=item C<XGraph::CYCLE_REJECTED>
+
+An edge between the vertex IDs C<from> and C<to> would create a cycle in an
+acyclic graph.
+
+=item C<XGraph::FROZEN>
 
 A mutation was attempted after C<freeze>.
 
-=item C<XPERL.GRAPH.ITERATOR_INVALIDATED>
+=item C<XGraph::ITERATOR_INVALIDATED>
 
 A cursor observed a structural mutation after it was created.
+
+=item C<XGraph::THREAD_CLONE_REQUIRES_FROZEN>
+
+The graph handle cannot be used in this thread.
+
+=back
+
+=head2 Limits and external failures
+
+=over 4
+
+=item C<XGraph::LABEL_LIMIT>, C<XGraph::VERTEX_ID_EXHAUSTED>
+
+The compact representation cannot allocate another label or vertex ID.
+C<LABEL_LIMIT> gives the largest number of labels as C<limit>.
+
+=item C<XGraph::ALLOCATION_FAILED>
+
+The structure named by C<object> is too large.
+
+=item C<XGraph::FILE_WRITE_FAILED>
+
+Writing a DOT file failed.  C<operation> is C<open>, C<write> or C<close>.
+C<path>, C<errno> and C<error> describe the failure.
+
+=item C<XGraph::INTERNAL_STATE>
+
+XGraph found its own data inconsistent, which is a bug in XGraph.
 
 =back
 

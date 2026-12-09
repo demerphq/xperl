@@ -82,18 +82,22 @@ my $strict_error = eval {
     1;
 };
 ok(!$strict_error, 'unknown strict bulk labels fail');
-like($@, qr/UNKNOWN_LABEL/, 'strict bulk label error is reported');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNKNOWN_LABEL'),
+   'strict bulk label error is reported');
 
 my $bad_mode = eval { XGraph->from_edges(vertex_mode => 'other'); 1 };
 ok(!$bad_mode, 'unknown vertex mode fails');
-like($@, qr/vertex_mode/, 'vertex mode error is reported');
+ok(ref($@) && $@->has_diagnostic('XGraph::INVALID_VERTEX_MODE'),
+   'vertex mode error is reported');
 
 my $bad_shape = eval { XGraph->from_edges(edges => [1]); 1 };
 ok(!$bad_shape, 'odd flat edge input fails');
-like($@, qr/even length/, 'flat edge shape error is reported');
+ok(ref($@) && $@->has_diagnostic('XGraph::ODD_PAIR_COUNT'),
+   'flat edge shape error is reported');
 
 my $bad_reference = eval { XGraph->from_edges(paths => [[{}, 'a']]); 1 };
 ok(!$bad_reference, 'reference vertex input fails');
-like($@, qr/references are not allowed/, 'reference vertex error is reported');
+ok(ref($@) && $@->has_diagnostic('XGraph::UNEXPECTED_REFERENCE'),
+   'reference vertex error is reported');
 
 done_testing;

@@ -50,12 +50,12 @@ xg_graph_from_sv(pTHX_ SV *sv)
 {
     MAGIC *mg;
     if (!sv || !SvROK(sv))
-        croak("XPERL.GRAPH.INVALID_ARGUMENT: not an XGraph object");
+        XG_ERROR("NOT_A_GRAPH");
     /* The magic vtable identifies an XGraph wrapper without trusting class
      * names, which can be inherited or changed from Perl. */
     mg = mg_find(SvRV(sv), PERL_MAGIC_ext);
     if (!mg || mg->mg_virtual != &xg_magic_vtbl)
-        croak("XPERL.GRAPH.INVALID_ARGUMENT: not an XGraph object");
+        XG_ERROR("NOT_A_GRAPH");
     return (xg_graph *)mg->mg_ptr;
 }
 
@@ -84,8 +84,7 @@ static AV *
 xg_require_bulk_array(pTHX_ SV *value, const char *name)
 {
     if (!value || !SvROK(value) || SvTYPE(SvRV(value)) != SVt_PVAV)
-        croak("XPERL.GRAPH.INVALID_ARGUMENT: %s must be an array reference",
-              name);
+        XG_ERROR1("EXPECTED_ARRAY", "argument", newSVpv(name, 0));
     return MUTABLE_AV(SvRV(value));
 }
 
@@ -118,10 +117,10 @@ xg_cursor_from_sv(pTHX_ SV *sv)
 {
     MAGIC *mg;
     if (!sv || !SvROK(sv))
-        croak("XPERL.GRAPH.INVALID_ARGUMENT: not an XGraph cursor");
+        XG_ERROR("NOT_A_CURSOR");
     mg = mg_find(SvRV(sv), PERL_MAGIC_ext);
     if (!mg || mg->mg_virtual != &xg_cursor_magic_vtbl)
-        croak("XPERL.GRAPH.INVALID_ARGUMENT: not an XGraph cursor");
+        XG_ERROR("NOT_A_CURSOR");
     return (xg_cursor *)mg->mg_ptr;
 }
 
@@ -132,15 +131,15 @@ xg_id_arg(pTHX_ SV *sv)
     UV value;
     /* IDs must be positive, integral numbers within the compiled limit. */
     if (!sv)
-        croak("XPERL.GRAPH.INVALID_VERTEX_ID");
+        XG_ERROR("INVALID_VERTEX_ID");
     SvGETMAGIC(sv);
     if (SvROK(sv) || !looks_like_number(sv))
-        croak("XPERL.GRAPH.INVALID_VERTEX_ID");
+        XG_ERROR("INVALID_VERTEX_ID");
     numeric = SvNV(sv);
     value = SvUV(sv);
     if (numeric < 1 || numeric > (NV)XG_MAX_VERTEX_ID ||
         (NV)value != numeric)
-        croak("XPERL.GRAPH.INVALID_VERTEX_ID");
+        XG_ERROR("INVALID_VERTEX_ID");
     return (xg_vertex_id_t)value;
 }
 
@@ -159,20 +158,22 @@ PPCODE:
         xg_graph *graph;
         const char *class_name;
         if ((items - 1) % 2)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: options are key/value pairs");
+            XG_ERROR1("ODD_PAIR_COUNT", "argument", newSVpvs("options"));
         for (i = 1; i < items; i += 2) {
             STRLEN len;
             const char *key;
             SvGETMAGIC(ST(i));
             if (SvROK(ST(i)))
-                croak("XPERL.GRAPH.INVALID_ARGUMENT: option name is a reference");
+                XG_ERROR1("UNEXPECTED_REFERENCE", "argument",
+                          newSVpvs("option name"));
             key = SvPV(ST(i), len);
             if (len == 7 && memEQ(key, "acyclic", 7))
                 acyclic = SvTRUE(ST(i + 1)) ? 1 : 0;
             else if (len == 13 && memEQ(key, "strict_labels", 13))
                 strict_labels = SvTRUE(ST(i + 1)) ? 1 : 0;
             else
-                croak("XPERL.GRAPH.INVALID_ARGUMENT: unknown option");
+                XG_ERROR2("UNKNOWN_OPTION", "operation", newSVpvs("new"),
+                          "option", newSVsv(ST(i)));
         }
         class_name = SvPV_nolen(class_sv);
         graph = xg_new(aTHX_ acyclic, strict_labels);
@@ -204,7 +205,8 @@ PPCODE:
         ENTER;
         SAVEDESTRUCTOR_X(xg_bulk_graph_cleanup, &graph);
         if (edge_value_count % 3)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: internal edge data is malformed");
+            XG_ERROR1("INTERNAL_STATE", "state",
+                      newSVpvs("edge data is malformed"));
 
         if (av_len(declared) >= 0)
             xg_declare_labels(aTHX_ graph, AvARRAY(declared), av_len(declared) + 1);
@@ -264,7 +266,8 @@ PPCODE:
         ENTER;
         SAVEDESTRUCTOR_X(xg_bulk_graph_cleanup, &graph);
         if (edge_value_count % 2)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: internal edge data is malformed");
+            XG_ERROR1("INTERNAL_STATE", "state",
+                      newSVpvs("edge data is malformed"));
         if (av_len(declared) >= 0)
             xg_declare_labels(aTHX_ graph, AvARRAY(declared), av_len(declared) + 1);
 
@@ -353,7 +356,8 @@ PPCODE:
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         SV *name;
         if (items > 2)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: add_vertex takes one name");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("add_vertex"));
         name = items == 2 ? ST(1) : &PL_sv_undef;
         XPUSHs(sv_2mortal(newSVuv(xg_add_vertex(aTHX_ graph, name))));
     }
@@ -522,7 +526,8 @@ PPCODE:
     {
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         if (items > 4)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: too many edge arguments");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("add_edge_by_ids"));
         xg_add_edge(aTHX_ graph, xg_id_arg(aTHX_ from), xg_id_arg(aTHX_ to),
                     items > 3 ? ST(3) : &PL_sv_undef);
         XPUSHs(&PL_sv_yes);
@@ -537,7 +542,8 @@ PPCODE:
     {
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         if (items > 4)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: too many edge arguments");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("has_edge_by_ids"));
         XPUSHs(sv_2mortal(newSViv(xg_has_edge(
             aTHX_ graph, xg_id_arg(aTHX_ from), xg_id_arg(aTHX_ to),
             items > 3 ? ST(3) : &PL_sv_undef) ? 1 : 0)));
@@ -552,7 +558,8 @@ PPCODE:
     {
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         if (items > 4)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: too many edge arguments");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("delete_edge_by_ids"));
         XPUSHs(sv_2mortal(newSViv(xg_delete_edge(
             aTHX_ graph, xg_id_arg(aTHX_ from), xg_id_arg(aTHX_ to),
             items > 3 ? ST(3) : &PL_sv_undef) ? 1 : 0)));
@@ -568,10 +575,12 @@ PPCODE:
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         xg_vertex_id_t from_id, to_id;
         if (items > 4)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: too many edge arguments");
-        if (!xg_name_lookup(aTHX_ graph, from, &from_id) ||
-            !xg_name_lookup(aTHX_ graph, to, &to_id))
-            croak("XPERL.GRAPH.UNKNOWN_VERTEX");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("add_edge_by_names"));
+        if (!xg_name_lookup(aTHX_ graph, from, &from_id))
+            XG_ERROR1("UNKNOWN_VERTEX", "vertex", newSVsv(from));
+        if (!xg_name_lookup(aTHX_ graph, to, &to_id))
+            XG_ERROR1("UNKNOWN_VERTEX", "vertex", newSVsv(to));
         xg_add_edge(aTHX_ graph, from_id, to_id,
                     items > 3 ? ST(3) : &PL_sv_undef);
         XPUSHs(&PL_sv_yes);
@@ -587,7 +596,8 @@ PPCODE:
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         xg_vertex_id_t from_id, to_id;
         if (items > 4)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: too many edge arguments");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("has_edge_by_names"));
         if (!xg_name_lookup(aTHX_ graph, from, &from_id) ||
             !xg_name_lookup(aTHX_ graph, to, &to_id))
             XPUSHs(&PL_sv_no);
@@ -607,7 +617,8 @@ PPCODE:
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         xg_vertex_id_t from_id, to_id;
         if (items > 4)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: too many edge arguments");
+            XG_ERROR1("TOO_MANY_ARGUMENTS", "operation",
+                      newSVpvs("delete_edge_by_names"));
         if (!xg_name_lookup(aTHX_ graph, from, &from_id) ||
             !xg_name_lookup(aTHX_ graph, to, &to_id))
             XPUSHs(&PL_sv_no);
@@ -996,7 +1007,7 @@ PPCODE:
         xg_graph *graph = xg_graph_from_sv(aTHX_ self);
         xg_graph *result;
         if (!SvROK(vertex_ids) || SvTYPE(SvRV(vertex_ids)) != SVt_PVAV)
-            croak("XPERL.GRAPH.INVALID_ARGUMENT: vertex IDs must be an array");
+            XG_ERROR1("EXPECTED_ARRAY", "argument", newSVpvs("vertex IDs"));
         result = xg_induced_subgraph(aTHX_ graph,
                                      MUTABLE_AV(SvRV(vertex_ids)));
         XPUSHs(sv_2mortal(xg_make_object(aTHX_ "XGraph", result)));

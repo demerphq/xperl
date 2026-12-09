@@ -425,21 +425,8 @@ integration and frozen-store ithread sharing are not implemented yet.
 ERRORS
 ------
 
-Failures currently use ``croak`` with an ``XPERL.GRAPH.*`` error code.  The
-important codes include:
-
-    INVALID_ARGUMENT             malformed call or container
-    INVALID_VERTEX_ID            malformed numeric ID
-    UNKNOWN_VERTEX               well-formed but absent vertex
-    DUPLICATE_VERTEX_NAME        name collision
-    INVALID_LABEL                reference or invalid label input
-    UNKNOWN_LABEL                undeclared label in strict mode
-    LABEL_LIMIT                  compact label limit exceeded
-    VERTEX_ID_EXHAUSTED          compact vertex-ID limit exceeded
-    EDGE_EXISTS                  duplicate edge tuple
-    CYCLE_REJECTED               acyclic graph would become cyclic
-    FROZEN                       mutation attempted after freeze
-    ITERATOR_INVALIDATED         cursor observed structural mutation
+Failures throw an ``XPerl::Exception`` with codes such as
+``XGraph::UNKNOWN_VERTEX``.  The XGraph documentation lists them under ERRORS.
 
 Predicate and deletion methods return false for ordinary absence where the
 method documents that behavior.  Methods which require a live vertex throw

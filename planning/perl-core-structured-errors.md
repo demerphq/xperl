@@ -100,9 +100,8 @@ that nobody reaches for a plain string.
   `ext/XPerl-*` XS. The remaining sites are `lib/XPerl/REPL/Render.pm` (5
   `die`), `lib/XPerl/REPL/Evaluator.pm` (2), `lib/XPerl/Diagnostic/Catalog.pm`
   (2 argument checks), `lib/XPerl/Async/IO/Process.pm:98` (in the child
-  process), and the bundled X modules. In `dist/XGraph`, 24 XS and C sites
-  call `croak("XPERL.GRAPH...")` and 29 Perl sites croak with an
-  `XPERL.GRAPH.*` string. `dist/XStats` has 16 `croak("XStats: ...")`
+  process), and the bundled X modules. `dist/XGraph` has been converted to a
+  module catalog. `dist/XStats` has 16 `croak("XStats: ...")`
   calls in its XS and plain `die` checks in `XStats::Full`, alongside the
   two conditions it already defines through the catalog.
 - Measure what adding one diagnostic costs today: a `diag_conf.pl` entry,
@@ -120,8 +119,8 @@ that nobody reaches for a plain string.
 - Add an explicit-location catalog builder. XStats and XBench both call the
   private `_capture` with a file, line and wrapper depth to report the
   public caller's location.
-- `XPerl::Diagnostic::Catalog` is experimental. XStats and XBench are its two
-  real clients. Before it becomes a general extension contract, validate
+- `XPerl::Diagnostic::Catalog` is experimental. XStats, XBench and XGraph
+  are its real clients. Before it becomes a general extension contract, validate
   callback context, translated definitions, interpreter cloning,
   destruction, and the cost on the normal successful path. Numerical loops
   must not pay for catalog support on each observation.

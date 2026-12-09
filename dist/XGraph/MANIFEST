@@ -11,6 +11,7 @@ bench/graph-vs-xgraph.pl
 bench/profile-scc.pl
 bench/scc-perl-reference.pl
 lib/XGraph.pm
+lib/XGraph/Diagnostics.pm
 lib/XGraph/IO/DOT.pm
 ppport.h
 t/00-load.t
@@ -28,6 +29,7 @@ t/90-errors-magic.t
 t/91-clone.t
 t/92-threads.t
 t/93-cursor.t
+t/94-diagnostics.t
 t/95-randomized.t
 t/96-undirected.t
 t/97-fold.t
