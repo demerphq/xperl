@@ -1154,6 +1154,24 @@ S_process_scheduler_test_pp(pTHX)
 
 typedef SV *nullable_SV;
 
+/* Visitors for ptr_table_walk, used by XS::APItest::PtrTable. */
+static void
+S_ptr_table_visit_collect(pTHX_ const void *key, void **valuep, void *data)
+{
+    AV *const pairs = (AV *)data;
+
+    av_push(pairs, newSVuv(PTR2UV(key)));
+    av_push(pairs, newSVuv(PTR2UV(*valuep)));
+}
+
+static void
+S_ptr_table_visit_point_home(pTHX_ const void *key, void **valuep, void *data)
+{
+    PERL_UNUSED_CONTEXT;
+    PERL_UNUSED_ARG(data);
+    *valuep = (void *)key;
+}
+
 /* XS Include Files Go Here - domain-specific XS splits begin in the MODULE section below. */
 MODULE = XS::APItest            PACKAGE = XS::APItest
 

@@ -8432,6 +8432,16 @@ Perl_process_state_save(pTHX_ PERL_PROCESS_STATE *state)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV UV
+Perl_ptr_table_count(pTHX_ const PTR_TBL_t * const tbl)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+#define PERL_ARGS_ASSERT_PTR_TABLE_COUNT        \
+    STMT_START { Perl_assert_aTHX; assert(tbl);        \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV void *
 Perl_ptr_table_fetch(pTHX_ PTR_TBL_t * const tbl, const void * const sv)
         Perl_attribute_nonnull_aTHX
@@ -8442,10 +8452,27 @@ Perl_ptr_table_fetch(pTHX_ PTR_TBL_t * const tbl, const void * const sv)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV void *
+Perl_ptr_table_fetch_or_store(pTHX_ PTR_TBL_t * const tbl, const void * const key, void * const newval)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_PTR_TABLE_FETCH_OR_STORE \
+    STMT_START { Perl_assert_aTHX; assert(tbl);        \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV void
 Perl_ptr_table_free(pTHX_ PTR_TBL_t * const tbl)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_PTR_TABLE_FREE         \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_ptr_table_free_spare(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_PTR_TABLE_FREE_SPARE   \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
@@ -8474,6 +8501,16 @@ Perl_ptr_table_store(pTHX_ PTR_TBL_t * const tbl, const void * const oldsv, void
 #define PERL_ARGS_ASSERT_PTR_TABLE_STORE        \
     STMT_START { Perl_assert_aTHX; assert(tbl); assert(newsv);  \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_ptr_table_walk(pTHX_ PTR_TBL_t * const tbl, PTR_TBL_VISIT_t visitor, void *data)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+#define PERL_ARGS_ASSERT_PTR_TABLE_WALK         \
+    STMT_START { Perl_assert_aTHX; assert(tbl); assert(visitor);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
 PERL_CALLCONV void
@@ -19165,13 +19202,6 @@ S_not_incrementable(pTHX_ SV * const sv)
      STMT_START { Perl_assert_aTHX; assert(sv);         \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
-
-static PTR_TBL_ENT_t *
-S_ptr_table_find(PTR_TBL_t * const tbl, const void * const sv)
-        Perl_attribute_nonnull(1)
-        __attribute__warn_unused_result__;
-# define PERL_ARGS_ASSERT_PTR_TABLE_FIND        \
-     STMT_START { assert(tbl); } STMT_END
 
 static bool
 S_sv_2iuv_common(pTHX_ SV * const sv)

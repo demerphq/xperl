@@ -348,7 +348,7 @@ EXTCONST struct body_details PL_bodies_by_type[];
 #define new_body_from_arena(xpv, root_index) \
     STMT_START { \
         void ** const r3wt = &PL_body_roots[root_index]; \
-        xpv = (PTR_TBL_ENT_t*) (*((void **)(r3wt))      \
+        xpv = (void *) (*((void **)(r3wt))              \
           ? *((void **)(r3wt)) : Perl_more_bodies(aTHX_ root_index)); \
         *(r3wt) = *(void**)(xpv); \
     } STMT_END

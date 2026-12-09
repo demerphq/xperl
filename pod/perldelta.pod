@@ -1682,6 +1682,18 @@ directly. C<INTHASH_API> in F<perl.h> gives the version of its interface,
 so a module that bundles its own copy for other perls can use this one
 instead.
 
+The C<ptr_table_*> functions now keep their entries in that table, which
+needs less memory per entry than the old chained table. Each interpreter
+keeps the last pointer table it freed for the next C<ptr_table_new>, and
+C<perl_clone> sizes its table from the interpreter it copies, so thread
+creation and Storable spend less time allocating. C<ptr_table_split> now
+does nothing, C<PTR_TBL_t> is an opaque type whose structure is defined
+only in F<sv.c>, and C<PTR_TBL_ENT_t> has been removed. Code that walked a
+table's entries directly can use the new C<ptr_table_walk> and
+C<ptr_table_count> instead. The new C<ptr_table_fetch_or_store> looks a key
+up once to fetch its value or, if it is absent, store one; Storable uses it
+when it is available.
+
 A new core file, F<heap.c>, implements a binary heap over a caller-owned
 array of pointers. The caller supplies a C<heap_ops> descriptor with a
 comparator, which may croak, and an optional callback that is told when an

@@ -1466,6 +1466,7 @@ perl_destruct(pTHXx)
     ptr_table_free(PL_ptr_table);
     PL_ptr_table = (PTR_TBL_t*)NULL;
 #endif
+    ptr_table_free_spare();
 
     /* free special SVs */
 

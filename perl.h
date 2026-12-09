@@ -3657,7 +3657,6 @@ typedef struct xpvio XPVIO;
 typedef struct xobject XPVOBJ;
 typedef struct mgvtbl MGVTBL;
 typedef union any ANY;
-typedef struct ptr_tbl_ent PTR_TBL_ENT_t;
 typedef struct ptr_tbl PTR_TBL_t;
 typedef struct clone_params CLONE_PARAMS;
 
@@ -5058,20 +5057,12 @@ typedef struct scan_data_t scan_data_t;
 
 #endif
 
-struct ptr_tbl_ent {
-    struct ptr_tbl_ent*		next;
-    const void*			oldval;
-    void*			newval;
-};
-
-struct ptr_tbl {
-    struct ptr_tbl_ent**	tbl_ary;
-    UV				tbl_max;
-    UV				tbl_items;
-    struct ptr_tbl_arena	*tbl_arena;
-    struct ptr_tbl_ent		*tbl_arena_next;
-    struct ptr_tbl_ent		*tbl_arena_end;
-};
+/* A pointer table (PTR_TBL_t) is opaque: struct ptr_tbl is defined in
+ * sv.c, and only the ptr_table_* functions look inside it. This is the
+ * visitor ptr_table_walk calls for each entry. It may change the value
+ * through valuep, but must not store into or free the table. */
+typedef void (*PTR_TBL_VISIT_t)(pTHX_ const void *key, void **valuep,
+                                void *data);
 
 #if defined(htonl) && !defined(HAS_HTONL)
 #define HAS_HTONL

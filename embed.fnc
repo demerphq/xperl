@@ -3540,14 +3540,23 @@ Chp	|void	|process_state_restore					\
 				|NN const PERL_PROCESS_STATE *state
 Chp	|void	|process_state_save					\
 				|NN PERL_PROCESS_STATE *state
+ARdp	|UV	|ptr_table_count|NN const PTR_TBL_t * const tbl
 ARdp	|void * |ptr_table_fetch|NN PTR_TBL_t * const tbl		\
 				|NULLOK const void * const sv
+Adp	|void * |ptr_table_fetch_or_store				\
+				|NN PTR_TBL_t * const tbl		\
+				|NULLOK const void * const key		\
+				|NULLOK void * const newval
 Adp	|void	|ptr_table_free |NULLOK PTR_TBL_t * const tbl
+p	|void	|ptr_table_free_spare
 ARdp	|PTR_TBL_t *|ptr_table_new
 Adp	|void	|ptr_table_split|NN PTR_TBL_t * const tbl
 Adp	|void	|ptr_table_store|NN PTR_TBL_t * const tbl		\
 				|NULLOK const void * const oldsv	\
 				|NN void * const newsv
+Adp	|void	|ptr_table_walk |NN PTR_TBL_t * const tbl		\
+				|NN PTR_TBL_VISIT_t visitor		\
+				|NULLOK void *data
 Cdp	|void	|push_scope
 Cipx	|void	|push_stackinfo |I32 type				\
 				|UV flags
@@ -7203,9 +7212,6 @@ S	|bool	|glob_2number	|NN GV * const gv
 S	|void	|not_a_number	|NN SV * const sv
 S	|void	|not_incrementable					\
 				|NN SV * const sv
-RST	|PTR_TBL_ENT_t *|ptr_table_find 				\
-				|NN PTR_TBL_t * const tbl		\
-				|NULLOK const void * const sv
 Sd	|void	|sv_add_arena	|NN char * const ptr			\
 				|const U32 size 			\
 				|const U32 flags
