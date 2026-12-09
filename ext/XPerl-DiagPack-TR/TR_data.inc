@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: a7794c7ddb9ff541da325192557ced5a328cb5c47c90c15b96a27b040e6401b7 */
+/* Language-scoped rendered data SHA-256: 1396182b44dfb9b67515e5cc0738e1bc6a9e7bcd2ba3c2d5d45cf84a6e71115a */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1595,7 +1595,7 @@ static const char perl_diag_template_text_0947532d[] = "bir hash diliminin";
 static const char perl_diag_template_text_a4ff897d[] = "bir hash \303\266\304\237esi";
 static const char perl_diag_template_text_2e18a696[] = "Bir ifade i\303\247inde $%2$s anlam\304\261nda \\%1$s kullan\304\261lamaz";
 static const char perl_diag_template_text_cf3c3356[] = "bir join i\305\237leminin";
-static const char perl_diag_template_text_2c926c93[] = "bir kayna\304\237\304\261n liste olarak yinelenmesi";
+static const char perl_diag_template_text_e57b27ac[] = "bir kaynak \303\274zerinde liste gibi yineleme";
 static const char perl_diag_template_text_7e8d35df[] = "bir liste diliminin";
 static const char perl_diag_template_text_2563b7d5[] = "Bir multi bildirimi sub veya method, bir ad ve parantez i\303\247inde bir desen listesi gerektirir";
 static const char perl_diag_template_text_77f01138[] = "Bir nesne ba\305\237vurusuna bless uygulanamaz";
@@ -3125,7 +3125,7 @@ static const perl_diag_word_value_t perl_diag_word_values_tr[] = {
     { perl_diag_template_text_72c186b1, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_21983c37, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_18b060fa, UINT64_C(0x0000000000000000) },
-    { perl_diag_template_text_2c926c93, UINT64_C(0x0000000000000000) },
+    { perl_diag_template_text_e57b27ac, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_f46054ef, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_28422cb0, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_8ae74ffe, UINT64_C(0x0000000000000000) },

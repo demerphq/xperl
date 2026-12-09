@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: ab76df999f8a37fc397c13280e0bd2b3b8619fa9645b19e672edd1f2fa230912 */
+/* Language-scoped rendered data SHA-256: d559baaa6c56a49709356cc21a641dbcb8b98aa668d04d38b522651a8c192e08 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -2142,7 +2142,7 @@ static const char perl_diag_template_text_4f9db72a[] = "\345\260\206 %1$s \345\2
 static const char perl_diag_template_text_d615755e[] = "\345\260\206 '%1$s' \347\224\250\344\275\234\345\255\227\347\254\246\344\270\262\345\210\206\351\232\224\347\254\246\345\261\236\344\272\216\345\256\236\351\252\214\346\200\247\345\212\237\350\203\275";
 static const char perl_diag_template_text_60a1b4e0[] = "\345\260\206 '%1$s' \347\224\250\344\275\234\345\255\227\347\254\246\344\270\262\345\210\206\351\232\224\347\254\246\345\267\262\345\274\203\347\224\250";
 static const char perl_diag_template_text_a1fc6ff7[] = "\345\260\206\345\274\225\347\224\250 \"%1$s\" \347\224\250\344\275\234\346\225\260\347\273\204\347\264\242\345\274\225";
-static const char perl_diag_template_text_bb1a3d47[] = "\345\260\206\346\235\245\346\272\220\344\275\234\344\270\272\345\210\227\350\241\250\350\277\255\344\273\243";
+static const char perl_diag_template_text_39418ceb[] = "\345\260\206\346\225\260\346\215\256\346\272\220\344\275\234\344\270\272\345\210\227\350\241\250\350\277\233\350\241\214\350\277\255\344\273\243";
 static const char perl_diag_template_text_947b2793[] = "\345\260\206\351\235\236 Unicode \347\240\201\344\275\215 0x%1$s \344\270\216 Unicode \345\261\236\346\200\247\345\214\271\351\205\215\357\274\233\345\217\257\350\203\275\344\270\215\345\205\267\345\217\257\347\247\273\346\244\215\346\200\247";
 static const char perl_diag_template_text_24803310[] = "\345\260\232\346\234\252\345\220\257\347\224\250 experimental declared_refs \347\211\271\346\200\247";
 static const char perl_diag_template_text_0aa8e3af[] = "\345\260\232\346\234\252\345\220\257\347\224\250\345\256\236\351\252\214\346\200\247\345\255\220\347\250\213\345\272\217\347\255\276\345\220\215";
@@ -3055,7 +3055,7 @@ static const perl_diag_word_value_t perl_diag_word_values_zh[] = {
     { perl_diag_template_text_1677c6b9, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_7f94a5e7, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_d5e47a7c, UINT64_C(0x0000000000000000) },
-    { perl_diag_template_text_bb1a3d47, UINT64_C(0x0000000000000000) },
+    { perl_diag_template_text_39418ceb, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_fab1a611, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_2275f75b, UINT64_C(0x0000000000000000) },
     { perl_diag_template_text_622c498d, UINT64_C(0x0000000000000000) },

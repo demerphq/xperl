@@ -822,8 +822,8 @@ grammatical selector fields; it is not a template parameter.
         },
         "iterlist" => {
           "forms" => {
-            "default" => "تكرار مصدر كقائمة",
-            "void_expression" => "تكرار مصدر كقائمة"
+            "default" => "تكرار على عناصر مصدر بوصفه قائمة",
+            "void_expression" => "تكرار على عناصر مصدر بوصفه قائمة"
           },
           "status" => "draft",
           "tags" => {}
@@ -26416,13 +26416,15 @@ grammatical selector fields; it is not a template parameter.
         },
         "iterlist" => {
           "forms" => {
-            "accusative" => "iterację źródła jako listy",
-            "genitive" => "iteracji źródła jako listy",
-            "locative" => "iteracji źródła jako listy",
-            "nominative" => "iteracja źródła jako listy"
+            "accusative" => "iterowanie po źródle jak po liście",
+            "genitive" => "iterowania po źródle jak po liście",
+            "locative" => "iterowaniu po źródle jak po liście",
+            "nominative" => "iterowanie po źródle jak po liście"
           },
           "status" => "draft",
-          "tags" => {}
+          "tags" => {
+            "gender" => "neuter"
+          }
         },
         "join" => {
           "forms" => {
@@ -31048,10 +31050,10 @@ grammatical selector fields; it is not a template parameter.
         },
         "iterlist" => {
           "forms" => {
-            "accusative" => "итерацию источника как списка",
-            "genitive" => "итерации источника как списка",
-            "nominative" => "итерация источника как списка",
-            "prepositional" => "итерации источника как списка"
+            "accusative" => "итерацию по источнику как по списку",
+            "genitive" => "итерации по источнику как по списку",
+            "nominative" => "итерация по источнику как по списку",
+            "prepositional" => "итерации по источнику как по списку"
           },
           "status" => "draft",
           "tags" => {
@@ -37318,8 +37320,8 @@ grammatical selector fields; it is not a template parameter.
         },
         "iterlist" => {
           "forms" => {
-            "default" => "bir kaynağın liste olarak yinelenmesi",
-            "void_expression" => "bir kaynağın liste olarak yinelenmesi"
+            "default" => "bir kaynak üzerinde liste gibi yineleme",
+            "void_expression" => "bir kaynak üzerinde liste gibi yineleme"
           },
           "status" => "draft",
           "tags" => {}
@@ -41515,7 +41517,7 @@ grammatical selector fields; it is not a template parameter.
         },
         "iterlist" => {
           "forms" => {
-            "default" => "将来源作为列表迭代"
+            "default" => "将数据源作为列表进行迭代"
           },
           "status" => "draft",
           "tags" => {}

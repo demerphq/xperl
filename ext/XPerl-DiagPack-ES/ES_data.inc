@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: c9d8e5240fb1d9bbe1e50ee865637c226b7d3055affdb6d4c96fa13aa0703f6a */
+/* Language-scoped rendered data SHA-256: 30c6023eb36280b712b60de42aa533ebc854de780bfd59d1b6257911ecc93099 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1548,7 +1548,7 @@ static const char perl_diag_template_text_ca2af8b8[] = "Esta m\303\241quina no d
 static const char perl_diag_template_text_bebb25c4[] = "Esta versi\303\263n de OS/2 no admite %1$s.%2$s";
 static const char perl_diag_template_text_b964efb0[] = "Esta versi\303\263n de Perl no se compil\303\263 con soporte para recorrer las claves de hash en orden aleatorio, pero se llam\303\263 a Perl_hv_rand_set().";
 static const char perl_diag_template_text_d27cf268[] = "estado de hilo desconocido: %1$s";
-static const char perl_diag_template_text_e13168c3[] = "Estado del productor no v\303\241lido";
+static const char perl_diag_template_text_f6b5bfc9[] = "Estado no v\303\241lido del productor";
 static const char perl_diag_template_text_2f9b3170[] = "Este Perl se compil\303\263 sin compatibilidad con taint; se rechaza la ejecuci\303\263n con las opciones -t o -T";
 static const char perl_diag_template_text_e8db38ee[] = "estructura an\303\263nima vac\303\255a (hash/array)";
 static const char perl_diag_template_text_391e8410[] = "Est\303\241 prohibido asignar a $/ una referencia a cero";
@@ -5786,7 +5786,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_es[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_2c8d8f5f,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_90ac773f,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_c0e4c6c9,  0,   0 },
-    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_e13168c3,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_f6b5bfc9,  0,   0 },
     { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_979c901a,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_f89824b1,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_40feef87,  0,   0 },

@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: a7236fba224c8072b171042635ec2a8632462bf63bfff557dd15a26040b0c202 */
+/* Language-scoped rendered data SHA-256: 0c227270bf0a5df0bafb5bc4910dfc388100dce01e703c0d21c267ed07204c0a */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1383,6 +1383,7 @@ static const char perl_diag_template_text_2b479e83[] = "A sz\303\241rmaztatott d
 static const char perl_diag_template_text_49f7607d[] = "A sz\303\263 szerinti f\303\274gg\305\221leges sz\303\263k\303\266z haszn\303\241lata a [] karakteroszt\303\241lyban elavult /xx alatt";
 static const char perl_diag_template_text_a4b75aa5[] = "A tartom\303\241ny mindk\303\251t v\303\251gpontj\303\241n Unicode-jel\303\266l\303\251st kell haszn\303\241lni, vagy egyiken sem";
 static const char perl_diag_template_text_a28a6f73[] = "A tartom\303\241nyiter\303\241tor k\303\255v\303\274l esik az eg\303\251sz sz\303\241mok tartom\303\241ny\303\241n";
+static const char perl_diag_template_text_ea8516a3[] = "A termel\305\221 \303\241llapota \303\251rv\303\251nytelen";
 static const char perl_diag_template_text_467dfbe5[] = "A transzliter\303\241ci\303\263s helyettes\303\255t\303\251si r\303\251sz nincs lez\303\241rva";
 static const char perl_diag_template_text_a563832e[] = "A transzliter\303\241ci\303\263s minta nincs lez\303\241rva";
 static const char perl_diag_template_text_5d884be5[] = "A try/catch/finally k\303\255s\303\251rleti";
@@ -2956,7 +2957,6 @@ static const char perl_diag_template_text_4f82bba8[] = "\303\211rv\303\251nytele
 static const char perl_diag_template_text_d42f37f3[] = "\303\211rv\303\251nytelen tartom\303\241ny: \"%1$s-%2$s\" a transzliter\303\241ci\303\263s oper\303\241torban";
 static const char perl_diag_template_text_63253024[] = "\303\211rv\303\251nytelen tartom\303\241ny: \"\\N{U+%1$s}-\\N{U+%2$s}\" a transzliter\303\241ci\303\263s oper\303\241torban";
 static const char perl_diag_template_text_5173002a[] = "\303\211rv\303\251nytelen tartom\303\241ny: \"\\x{%1$s}-\\x{%2$s}\" a transzliter\303\241ci\303\263s oper\303\241torban";
-static const char perl_diag_template_text_0e729ef1[] = "\303\211rv\303\251nytelen termel\305\221\303\241llapot";
 static const char perl_diag_template_text_652295da[] = "\303\211rv\303\251nytelen ter\303\274leti be\303\241ll\303\255t\303\241si kateg\303\263ria-megad\303\241s: \342\200\236%1$s\342\200\235\n";
 static const char perl_diag_template_text_b137621f[] = "\303\211rv\303\251nytelen t\303\255pus a pack form\303\241tumban: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_f9981612[] = "\303\211rv\303\251nytelen t\303\255pus az unpack form\303\241tumban: \342\200\236%1$s\342\200\235";
@@ -5459,7 +5459,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_40f531cf,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_886d6bb8,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_1249b1bf,  0,   0 },
-    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_0e729ef1,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_ea8516a3,  0,   0 },
     { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_07ca240d,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_9b02df51,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_806d5d42,  0,   0 },

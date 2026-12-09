@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: d768ad91957823f90d8dd5334f0b02bef2313be9c303f025f83f5e92f950693e */
+/* Language-scoped rendered data SHA-256: 76c6d8a017b60a89c952e557ad1d25687487ab1db009726b3aab9f54c30470b5 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1410,6 +1410,7 @@ static const char perl_diag_template_text_da15c524[] = "Code point 0x%1$s is not
 static const char perl_diag_template_text_ab6efb0a[] = "code point 0x%1$s lo'laHbe'; 0x%2$s 'oH Hoch'e'";
 static const char perl_diag_template_text_4863f409[] = "code point 0x%1$s lo'laHbe'; 0x%2$s 'oH Hoch'e' regexDaq; m/%3$s <-- HERE %4$s/Daq <-- HERE ponglu'";
 static const char perl_diag_template_text_1c5a2bae[] = "Code point 0x%1$s Unicode 'oHbe'; Perl extension poQ; portable 'oHbe'";
+static const char perl_diag_template_text_8516d5a2[] = "code reference poQ producer->new";
 static const char perl_diag_template_text_a2d23b66[] = "command lineDaq 2> pagh 2>> qaSta', output file tu'be'lu'";
 static const char perl_diag_template_text_3ee989af[] = "command lineDaq < qaSta', input file tu'be'lu'";
 static const char perl_diag_template_text_01ac472f[] = "command lineDaq > pagh >> qaSta', output file tu'be'lu'";
@@ -1827,6 +1828,7 @@ static const char perl_diag_template_text_8a5936ba[] = "Looks like we have no PM
 static const char perl_diag_template_text_a618a071[] = "loop mej";
 static const char perl_diag_template_text_1c99e3fc[] = "loop topicalizerDaq \"break\" lo'laHbe'.";
 static const char perl_diag_template_text_3f0066ec[] = "lstat pongDaq lstat 'oHbe'";
+static const char perl_diag_template_text_ac8458f5[] = "lughbe' producer Dotlh";
 static const char perl_diag_template_text_57334b46[] = "lvalue attribute ignored after the subroutine has been defined";
 static const char perl_diag_template_text_6c752a3c[] = "lvalue ref assignment";
 static const char perl_diag_template_text_4bde7434[] = "lvalue subroutine call of &%1$s chIlmoHlaHbe'.";
@@ -2318,8 +2320,6 @@ static const char perl_diag_template_text_6ac4113d[] = "private variables' list"
 static const char perl_diag_template_text_9c0bee10[] = "private vay'mey";
 static const char perl_diag_template_text_f4faecb9[] = "private vay'pu'";
 static const char perl_diag_template_text_9c299e4f[] = "private_use feature experimentally ghItlhlu'";
-static const char perl_diag_template_text_1e6dc0d7[] = "producer state validbe'";
-static const char perl_diag_template_text_c0ae2116[] = "producer->new code reference poQ";
 static const char perl_diag_template_text_11c1575a[] = "Prototype '%1$s'-e attribute 'prototype(%2$s)' lo'lu'; %3$sDaq choH";
 static const char perl_diag_template_text_0bc5ade1[] = "Prototype mevpu'be'";
 static const char perl_diag_template_text_9f856c17[] = "Prototype mismatch:%1$s%2$s vs %3$s";
@@ -5360,8 +5360,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_tlh[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_87eb0c41,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_cec2182b,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_a4212c63,  0,   0 },
-    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_1e6dc0d7,  0,   0 },
-    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_c0ae2116,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_ac8458f5,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_8516d5a2,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_fc10dd43,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_c1efafe3,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_746d5394,  0,   0 },

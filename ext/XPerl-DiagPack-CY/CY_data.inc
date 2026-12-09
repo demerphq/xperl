@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 31a4b8eab8c60ed74c3395b9348807b13c3163260e04b2897968a95e11579f90 */
+/* Language-scoped rendered data SHA-256: 8973dee8f50964916bf0b7b88b4b5ac899dc9aa02863b3441f672666e7bd6a31 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1244,7 +1244,7 @@ static const char perl_diag_template_text_7b7ab1b3[] = "cyfeirnod arae lvalue";
 static const char perl_diag_template_text_d2bf4347[] = "cyflenwad 1 (~)";
 static const char perl_diag_template_text_d724f8b8[] = "cyflenwad 1 llinyn (~)";
 static const char perl_diag_template_text_8814c344[] = "cyflenwad 1 rhifiadol (~)";
-static const char perl_diag_template_text_8ee36598[] = "Cyflwr annilys i'r cynhyrchwr";
+static const char perl_diag_template_text_fc659eca[] = "Cyflwr annilys y gwrthrych producer";
 static const char perl_diag_template_text_4708fb41[] = "cyflwr edefyn anhysbys %1$s";
 static const char perl_diag_template_text_08767a91[] = "Cyfrif '/' negatif yn unpack";
 static const char perl_diag_template_text_1d29ee5c[] = "cyfrif annisgwyl %1$s ar gyfer OS2::SysInfoFor()";
@@ -5878,7 +5878,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_11a9e9bc,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_3771b42a,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_5270cef7,  0,   0 },
-    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_8ee36598,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_fc659eca,  0,   0 },
     { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_fa6a76fb,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_84b4b72a,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_836037de,  0,   0 },
