@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 6dd4275a023968774102d10b59a0f52d26f0c610f689e4ece13c361d3a6656df */
+/* Language-scoped rendered data SHA-256: a7236fba224c8072b171042635ec2a8632462bf63bfff557dd15a26040b0c202 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1317,6 +1317,7 @@ static const char perl_diag_template_text_c512b685[] = "A POSIX-szintaxisnak [%1
 static const char perl_diag_template_text_077f19c5[] = "A POSIX-szintaxisnak [%1$s %2$s] karakteroszt\303\241lyon bel\303\274l kell lennie (ez a forma azonban nincs megval\303\263s\303\255tva)";
 static const char perl_diag_template_text_d2a55bb1[] = "A poz\303\255ci\303\263 a karakterl\303\241ncon k\303\255v\303\274l van";
 static const char perl_diag_template_text_a0439102[] = "A private_use funkci\303\263 k\303\255s\303\251rleti";
+static const char perl_diag_template_text_07ca240d[] = "A producer->new k\303\263dreferenci\303\241t v\303\241r";
 static const char perl_diag_template_text_5f4c2294[] = "A program stdinr\305\221l t\303\266rt\303\251n\305\221 bevitele nem enged\303\251lyezett (suid) fdscript haszn\303\241latakor";
 static const char perl_diag_template_text_a591bc9a[] = "A program stdinr\305\221l t\303\266rt\303\251n\305\221 bevitele nem enged\303\251lyezett setgid futtat\303\241sakor";
 static const char perl_diag_template_text_266d9315[] = "A program stdinr\305\221l t\303\266rt\303\251n\305\221 bevitele nem enged\303\251lyezett setuid futtat\303\241sakor";
@@ -1700,7 +1701,6 @@ static const char perl_diag_template_text_54eb9068[] = "Az INSTALL_PREFIX t\303\
 static const char perl_diag_template_text_1547fc3d[] = "Az IO-r\303\251tegek (p\303\251ld\303\241ul: \342\200\236%1$s\342\200\235) nem \303\251rhet\305\221k el";
 static const char perl_diag_template_text_87914309[] = "Az ioctl csak socketeken van megval\303\263s\303\255tva";
 static const char perl_diag_template_text_7a2f53db[] = "Az ism\303\251tl\305\221d\305\221 form\303\241tumsor soha nem \303\251r v\303\251get (~~ \303\251s @#)";
-static const char perl_diag_template_text_a8a48a1d[] = "Az iterator->new k\303\263dreferenci\303\241t v\303\241r";
 static const char perl_diag_template_text_9b3b619c[] = "Az lstat() el\305\221tti stat nem lstat volt";
 static const char perl_diag_template_text_c3e4c9bb[] = "Az lvalue attrib\303\272tum figyelmen k\303\255v\303\274l marad, mert az alprogram m\303\241r defini\303\241lva van";
 static const char perl_diag_template_text_2932feeb[] = "Az nl_langinfo \303\274res \303\251rt\303\251ket adott a(z) %1$s elemhez a felt\303\251telezett\n\342\200\236%2$s\342\200\235 ter\303\274leti be\303\241ll\303\255t\303\241sban; a t\303\251nyleges be\303\241ll\303\255t\303\241s pedig\n\342\200\236%3$s\342\200\235\n a k\303\263dk\303\251szlet: \342\200\236%4$s\342\200\235; radix=\342\200\236%5$s\342\200\235; January=\342\200\236%6$s\342\200\235; strtod(1,5)=%7$s, strtod(1.5)=%8$s\n";
@@ -2923,7 +2923,6 @@ static const char perl_diag_template_text_1249b1bf[] = "\303\211rv\303\251nytele
 static const char perl_diag_template_text_863462d1[] = "\303\211rv\303\251nytelen hexadecim\303\241lis sz\303\241m a \\N{U+...} alakban";
 static const char perl_diag_template_text_13d5cf72[] = "\303\211rv\303\251nytelen hexadecim\303\241lis sz\303\241m a \\N{U+...} alakban a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_293c1b91[] = "\303\211rv\303\251nytelen hexadecim\303\241lis sz\303\241mjegy (\342\200\236%1$s\342\200\235); figyelmen k\303\255v\303\274l hagyva";
-static const char perl_diag_template_text_85b03735[] = "\303\211rv\303\251nytelen iter\303\241tor\303\241llapot";
 static const char perl_diag_template_text_e7970438[] = "\303\211rv\303\251nytelen karakter a \\N{...} kifejez\303\251sben; a <-- HERE jelzi itt: %1$s";
 static const char perl_diag_template_text_5fe860e6[] = "\303\211rv\303\251nytelen karakter a \342\200\236_\342\200\235 ut\303\241n a(z) %1$s protot\303\255pus\303\241ban: %2$s";
 static const char perl_diag_template_text_4cc8ce56[] = "\303\211rv\303\251nytelen karakter a(z) %1$s protot\303\255pus\303\241ban: %2$s";
@@ -2957,6 +2956,7 @@ static const char perl_diag_template_text_4f82bba8[] = "\303\211rv\303\251nytele
 static const char perl_diag_template_text_d42f37f3[] = "\303\211rv\303\251nytelen tartom\303\241ny: \"%1$s-%2$s\" a transzliter\303\241ci\303\263s oper\303\241torban";
 static const char perl_diag_template_text_63253024[] = "\303\211rv\303\251nytelen tartom\303\241ny: \"\\N{U+%1$s}-\\N{U+%2$s}\" a transzliter\303\241ci\303\263s oper\303\241torban";
 static const char perl_diag_template_text_5173002a[] = "\303\211rv\303\251nytelen tartom\303\241ny: \"\\x{%1$s}-\\x{%2$s}\" a transzliter\303\241ci\303\263s oper\303\241torban";
+static const char perl_diag_template_text_0e729ef1[] = "\303\211rv\303\251nytelen termel\305\221\303\241llapot";
 static const char perl_diag_template_text_652295da[] = "\303\211rv\303\251nytelen ter\303\274leti be\303\241ll\303\255t\303\241si kateg\303\263ria-megad\303\241s: \342\200\236%1$s\342\200\235\n";
 static const char perl_diag_template_text_b137621f[] = "\303\211rv\303\251nytelen t\303\255pus a pack form\303\241tumban: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_f9981612[] = "\303\211rv\303\251nytelen t\303\255pus az unpack form\303\241tumban: \342\200\236%1$s\342\200\235";
@@ -5459,8 +5459,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_40f531cf,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_886d6bb8,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_1249b1bf,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_85b03735,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_a8a48a1d,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_0e729ef1,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_07ca240d,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_9b02df51,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_806d5d42,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_76eeb39f,  0,   0 },
@@ -9889,12 +9889,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

@@ -4039,9 +4039,9 @@ line.  See L<perlrun|perlrun/-i[extension]> for more details.
 
 (F) You attempted to call a value that is not a valid generator.
 
-=item iterator->new expects a code reference
+=item producer->new expects a code reference
 
-(F) C<iterator-E<gt>new> was called with something other than a code
+(F) C<producer-E<gt>new> was called with something other than a code
 reference.
 
 =item cannot set the state of a generator
@@ -4049,10 +4049,10 @@ reference.
 (F) You attempted to change the lifecycle state of a generator.  Generator
 state is managed by the generator implementation.
 
-=item invalid iterator state
+=item invalid producer state
 
-(F) You attempted to set an iterator to a state that is not defined by the
-iterator protocol.
+(F) You attempted to set a producer to a state that is not defined by the
+producer protocol.
 
 =item generator continuation is not available
 

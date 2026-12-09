@@ -850,7 +850,7 @@ SKIP: {
             my ($parent_generator) = @_;
             my $value = $slot;
             $slot = 'child edit';
-            return [$value, !defined iterator::state($parent_generator)];
+            return [$value, !defined producer::state($parent_generator)];
         }, $wrapper)->join;
         yield [@$seen, $slot];
         return $slot;

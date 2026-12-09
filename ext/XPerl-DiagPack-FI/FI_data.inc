@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 9f2a923adc2af6c452e1e6b2fc4364af4c37d4673d8410a16a170702393e4827 */
+/* Language-scoped rendered data SHA-256: 2c782b7a761a343c1da9bd462108144e1921717686373214beb80b460e79b38f */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1599,7 +1599,6 @@ static const char perl_diag_template_text_1cfeea2b[] = "irrotettu";
 static const char perl_diag_template_text_c0584ed8[] = "iteraation viimeistelij\303\244";
 static const char perl_diag_template_text_5fe2b1e9[] = "iteraation viimeistelij\303\244\303\244";
 static const char perl_diag_template_text_fe90de43[] = "iteraation viimeistelij\303\244\303\244n";
-static const char perl_diag_template_text_3e84ec00[] = "iterator->new odottaa koodiviitett\303\244";
 static const char perl_diag_template_text_ea88c57a[] = "Jaettua merkkijonotaulua ei voi muokata hv_%1$s-toiminnossa";
 static const char perl_diag_template_text_e6467e75[] = "Jako-silmukka";
 static const char perl_diag_template_text_5028a02c[] = "jakoj\303\244\303\244nn\303\266slasku (%)";
@@ -2654,6 +2653,7 @@ static const char perl_diag_template_text_140cea9d[] = "potenssiin korotukseen (
 static const char perl_diag_template_text_db852cba[] = "potenssiin korotus (**)";
 static const char perl_diag_template_text_19807309[] = "potenssiin korotusta (**)";
 static const char perl_diag_template_text_7e5c3115[] = "private_use-ominaisuus on kokeellinen";
+static const char perl_diag_template_text_66d4c732[] = "producer->new odottaa koodiviitett\303\244";
 static const char perl_diag_template_text_e8d80f99[] = "Prosessin k\303\244ynnist\303\244minen ep\303\244onnistui: %1$s";
 static const char perl_diag_template_text_ab96c5c9[] = "Prototyypiss\303\244 %1$s : %2$s on virheellinen merkki";
 static const char perl_diag_template_text_6015dd07[] = "Prototyypiss\303\244 %1$s : %2$s on virheellinen merkki '_' j\303\244lkeen";
@@ -3213,7 +3213,6 @@ static const char perl_diag_template_text_920a0b8e[] = "Virheellinen heksadesima
 static const char perl_diag_template_text_55df4ed0[] = "Virheellinen heksadesimaaliluku merkinn\303\244ss\303\244 \\N{U+...}";
 static const char perl_diag_template_text_f6acd5bf[] = "Virheellinen heksadesimaaliluku merkinn\303\244ss\303\244 \\N{U+...} s\303\244\303\244nn\303\266llisess\303\244 lausekkeessa; kohta osoitettu merkill\303\244 <-- HERE kohdassa m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_b093a09e[] = "Virheellinen infix-liit\303\244nn\303\244isen tulos (%1$s) \342\200\223 koko tunnistetta <%2$s> ei k\303\244sitelty\n";
-static const char perl_diag_template_text_ec271d6b[] = "Virheellinen iteraattorin tila";
 static const char perl_diag_template_text_9e3814cc[] = "Virheellinen kokonaisluku kohdassa [] muodossa %1$s";
 static const char perl_diag_template_text_5f957c4e[] = "Virheellinen kvanttori muodossa {,} s\303\244\303\244nn\303\266llisess\303\244 lausekkeessa; kohta merkitty kohdassa m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_65fe7585[] = "Virheellinen k\303\244ytt\303\244j\303\244n m\303\244\303\244ritt\303\244m\303\244n ominaisuuden nimi\n";
@@ -3245,6 +3244,7 @@ static const char perl_diag_template_text_5222557e[] = "Virheellinen symboli ska
 static const char perl_diag_template_text_9dbe903b[] = "Virheellinen symboli taulukkoa varten";
 static const char perl_diag_template_text_04fdeaa3[] = "Virheellinen symboli tiedostokahvaa varten";
 static const char perl_diag_template_text_6d338051[] = "Virheellinen tiedostokahva: %1$s";
+static const char perl_diag_template_text_37a76c25[] = "Virheellinen tuottajan tila";
 static const char perl_diag_template_text_a8ba4fb3[] = "Virheellinen tyyppi '%1$s' komennossa %2$s";
 static const char perl_diag_template_text_8ac295ef[] = "Virheellinen tyyppi '%1$s' pack-kutsussa";
 static const char perl_diag_template_text_473e989e[] = "Virheellinen tyyppi '%1$s' unpack-kutsussa";
@@ -6343,8 +6343,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_fi[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_d11707a9,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_1cb044d6,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_354c0490,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_ec271d6b,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_3e84ec00,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_37a76c25,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_66d4c732,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_642cf8d4,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_8d93bb00,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_0a969abb,  0,   0 },
@@ -10784,12 +10784,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

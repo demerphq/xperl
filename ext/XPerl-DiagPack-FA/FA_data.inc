@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: f56164b2b8b2a39ddd03cf0af3bb3cc869e01098eb3550f84bb48df167bc50ec */
+/* Language-scoped rendered data SHA-256: c10a50e931e11ac4f7ef57a36aff9e0e670ebdd7a65fa1548dae34ca22d49ceb */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1093,7 +1093,6 @@ static const char perl_diag_template_text_011a7b14[] = "goto \330\250\330\247\33
 static const char perl_diag_template_text_a787b477[] = "INSTALL_PREFIX \330\250\333\214\330\264 \330\247\330\262 \330\255\330\257 \330\267\331\210\331\204\330\247\331\206\333\214 \330\247\330\263\330\252: \302\253%1$s\302\273";
 static const char perl_diag_template_text_4097efa5[] = "ioctl \331\201\331\202\330\267 \330\261\331\210\333\214 \330\263\331\210\332\251\330\252\342\200\214\331\207\330\247 \331\276\333\214\330\247\330\257\331\207\342\200\214\330\263\330\247\330\262\333\214 \330\264\330\257\331\207 \330\247\330\263\330\252";
 static const char perl_diag_template_text_d07677eb[] = "IPC \331\206\331\210\330\271 System V \330\257\330\261 \330\247\333\214\331\206 \331\205\330\247\330\264\333\214\331\206 \331\276\333\214\330\247\330\257\331\207\342\200\214\330\263\330\247\330\262\333\214 \331\206\330\264\330\257\331\207 \330\247\330\263\330\252";
-static const char perl_diag_template_text_e9bc87e7[] = "iterator->new \330\250\331\207 \333\214\332\251 \330\247\330\261\330\254\330\247\330\271 \332\251\330\257 \331\206\333\214\330\247\330\262 \330\257\330\247\330\261\330\257";
 static const char perl_diag_template_text_5a7e38c4[] = "join \330\250\330\247 \330\261\330\264\330\252\331\207\342\200\214\330\247\333\214 \332\251\331\207 \331\205\331\206\330\252\330\270\330\261 \330\257\330\247\330\261\330\257";
 static const char perl_diag_template_text_6fad721a[] = "join \333\214\330\247 \330\261\330\264\330\252\331\207";
 static const char perl_diag_template_text_adcc83f0[] = "keys \330\261\331\210\333\214 \330\242\330\261\330\247\333\214\331\207";
@@ -1237,6 +1236,7 @@ static const char perl_diag_template_text_a3789c2b[] = "perl: \331\207\330\264\3
 static const char perl_diag_template_text_4fdb0163[] = "perl: \331\207\330\264\330\257\330\247\330\261: \331\205\331\202\330\257\330\247\330\261 \331\206\330\247\331\205\330\271\331\205\331\210\331\204 \330\257\330\261 '$ENV{PERL_PERTURB_KEYS}': '%1$s'\n";
 static const char perl_diag_template_text_5a09cc5b[] = "perl: \331\207\330\264\330\257\330\247\330\261: \331\206\331\210\333\214\330\263\331\207\331\224 \330\272\333\214\330\261\331\207\332\257\330\262\330\247\330\257\330\263\333\214\331\205\330\247\331\204 \330\257\330\261 '$ENV{PERL_HASH_SEED}'\330\233 \330\250\330\260\330\261 \331\201\331\202\330\267 \330\252\330\247 \330\255\330\257\333\214 \330\252\331\206\330\270\333\214\331\205 \330\264\330\257\n";
 static const char perl_diag_template_text_d1c14717[] = "PERLLIB_PREFIX \330\250\330\257\330\263\330\247\330\256\330\252 \330\247\330\263\330\252";
+static const char perl_diag_template_text_b5ca25ab[] = "producer->new \330\250\331\207 \333\214\332\251 \330\247\330\261\330\254\330\247\330\271 \332\251\330\257 \331\206\333\214\330\247\330\262 \330\257\330\247\330\261\330\257";
 static const char perl_diag_template_text_e8d48d05[] = "qr \330\263\330\261\330\250\330\247\330\261\332\257\330\260\330\247\330\261\333\214\342\200\214\330\264\330\257\331\207 REGEXP \330\250\330\261\331\206\332\257\330\261\330\257\330\247\331\206\330\257";
 static const char perl_diag_template_text_d64ff3f9[] = "rand_bytes() \330\257\330\261 \330\247\330\261\330\247\330\246\331\207\342\200\214\330\257\331\207\331\206\330\257\331\207\331\224 RNG \330\252\330\271\330\257\330\247\330\257 \330\250\330\247\333\214\330\252\342\200\214\331\207\330\247\333\214 \330\257\330\261\330\256\331\210\330\247\330\263\330\252\333\214 \330\261\330\247 \330\250\330\261\331\206\332\257\330\261\330\257\330\247\331\206\330\257";
 static const char perl_diag_template_text_c02b881a[] = "rand_bytes() \330\257\330\261 \330\247\330\261\330\247\330\246\331\207\342\200\214\330\257\331\207\331\206\330\257\331\207\331\224 RNG \330\261\330\264\330\252\331\207\331\224 \330\250\330\247\333\214\330\252\333\214 \330\250\330\261\331\206\332\257\330\261\330\257\330\247\331\206\330\257";
@@ -2825,7 +2825,7 @@ static const char perl_diag_template_text_fd675420[] = "\331\210\330\261\331\210
 static const char perl_diag_template_text_1ac98932[] = "\331\210\330\261\331\210\330\257 \330\250\331\207 \330\262\333\214\330\261\330\250\330\261\331\206\330\247\331\205\331\207";
 static const char perl_diag_template_text_d7f8387b[] = "\331\210\330\261\331\210\330\257\333\214 SipHash \330\250\330\247\333\214\330\257 \333\214\332\251 \330\261\330\264\330\252\331\207\331\224 \330\250\330\247\333\214\330\252\333\214 \330\250\330\247\330\264\330\257";
 static const char perl_diag_template_text_4fab5e53[] = "\331\210\330\261\331\210\330\257\333\214 \330\252\330\264\330\256\333\214\330\265 \330\250\330\261\330\247\333\214 \330\261\331\206\330\257\330\261 \331\205\330\263\330\252\331\202\333\214\331\205 \331\206\330\247\331\205\330\271\330\252\330\250\330\261 \330\247\330\263\330\252\n";
-static const char perl_diag_template_text_5a84ef2c[] = "\331\210\330\266\330\271\333\214\330\252 \330\252\332\251\330\261\330\247\330\261\332\257\330\261 \331\206\330\247\331\205\330\271\330\252\330\250\330\261 \330\247\330\263\330\252";
+static const char perl_diag_template_text_3a2a2106[] = "\331\210\330\266\330\271\333\214\330\252 \330\252\331\210\331\204\333\214\330\257\332\251\331\206\331\206\330\257\331\207 \331\206\330\247\331\205\330\271\330\252\330\250\330\261 \330\247\330\263\330\252";
 static const char perl_diag_template_text_72ebae2e[] = "\331\210\330\266\330\271\333\214\330\252 \330\256\330\261\331\210\330\254 \331\201\330\261\330\247\333\214\331\206\330\257 \331\201\330\261\330\262\331\206\330\257 %1$s \330\247\330\262 \330\257\330\263\330\252 \330\261\331\201\330\252 (%2$s)";
 static const char perl_diag_template_text_8fff4d40[] = "\331\210\330\266\330\271\333\214\330\252 \331\206\330\247\330\264\331\206\330\247\330\256\330\252\331\207\331\224 \331\206\330\256 %1$s";
 static const char perl_diag_template_text_50ff9e84[] = "\331\210\331\202\330\252\333\214 \331\202\331\204\330\247\330\250\342\200\214\331\207\330\247\333\214 fork \330\247\330\262 \331\206\331\210\330\271 %1$s \330\257\330\261 \330\255\330\247\331\204 \330\247\330\254\330\261\330\247 \331\207\330\263\330\252\331\206\330\257 \331\206\331\205\333\214\342\200\214\330\252\331\210\330\247\331\206 fork \332\251\330\261\330\257";
@@ -5453,8 +5453,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_fa[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_df521ae9,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_ade1b358,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_d8f289e9,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_5a84ef2c,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_e9bc87e7,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_3a2a2106,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_b5ca25ab,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_801b8b43,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_47668d30,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_342f4d6e,  0,   0 },
@@ -9855,12 +9855,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

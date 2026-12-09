@@ -29,32 +29,41 @@ The pragma follows the interpreter's current feature set. Programs that need
 a fixed selection can continue to import individual features and functions.
 See [xperl](lib/xperl.pm).
 
-### Generators and iterators
+### Generators, producers and iterators
 
-An iterator is a code reference that returns the next item of a sequence
-each time it is called. It also records when the sequence has ended. Because
-the end is recorded as state rather than signalled by a return value,
-`undef` and an empty list can be ordinary items. `exhausted` tests for the
-end without calling the iterator.
+A producer is a code reference that returns the next batch of a sequence
+each time it is called. It also records when the sequence has ended.
+Because the end is recorded as state rather than signalled by a return
+value, `undef` and an empty list can be ordinary items.
 
-`iterator->new` turns a closure into an iterator. The closure marks itself
-completed when it returns its last item:
+`producer->new` turns a closure into a producer. The closure marks itself
+completed when it returns its last batch:
 
 ```perl
 use xperl;
 
 my @items = (0, undef, '');
-my $it = iterator->new(sub {
+my $p = producer->new(sub {
     state $i = 0;
-    __SUB__->set_state(iterator::COMPLETED) if $i == $#items;
+    __SUB__->set_state(producer::COMPLETED) if $i == $#items;
     return $items[$i++];
 });
-
-my @seen;
-push @seen, $it->() until $it->exhausted;    # all three items
 ```
 
-A generator is an iterator written as code that pauses. A `gen` block
+An iterator hands out the items of a producer one at a time. `iter()`
+creates one. It splits each batch into items, and `more` says whether
+another item exists without taking it, so this loop is right for any
+producer:
+
+```perl
+my $it = iter($p);
+my @seen;
+push @seen, $it->() while $it->more;    # all three items
+```
+
+`peek` returns the next item without taking it, and `skip` discards items.
+
+A generator is a producer written as code that pauses. A `gen` block
 creates one. `yield` hands values to the caller, and the next call resumes
 the body just after the `yield`. The generator completes when its body
 returns. `use xperl` enables generators, as does the `generator` pragma.
@@ -76,15 +85,16 @@ say "done" if $letters->exhausted;
 Generators are cooperative. They run only when called, and they create no
 threads or scheduler. A call can send a value back into the suspended
 `yield`, and `running`, `completed`, `failed` and `exhausted` report where
-the generator is. Iterator classes can also support `restart`, and
+the generator is. Producer classes can also support `restart`, and
 `restartable` says whether one does.
 
 #### Consuming sequences with `iter`
 
-Calling an iterator gives its next value, so `for ($gen->())` loops over one
-item. Wrap the iterator in `iter(...)` instead. As the sole input of `for`,
-`map` or `grep`, `iter` pulls one item each time the loop or block needs
-one, until the iterator is exhausted:
+Calling a producer gives its next batch, so `for ($gen->())` loops over
+one yield. Write `iter(...)` instead. `iter()` stands for the items of its
+source, and replacing it with those items never changes the result. Like
+`@$aref`, it is a list written as an expression, but its items are
+computed as they are needed:
 
 ```perl
 use xperl;
@@ -100,15 +110,20 @@ my $squares = gen { yield $_ * $_ for 1..10; return };
 my @even = grep { $_ % 2 == 0 } iter($squares);   # 4 16 36 64 100
 
 my $words = gen { yield $_ for qw(apple banana cherry); return };
-my %length = map { $_ => length } iter($words);
+my ($first, $second) = iter($words);              # pulls two items
 ```
 
-The sequence is never expanded into a list, so `for` works on endless
-sources and can stop early with `last`. `map` and `grep` still run to the
-end and collect their results as usual. Pulling an item consumes it: after
-`last`, the item that triggered it is gone from the source. A multi-variable
-loop such as `for my ($key, $value) (iter($pairs))` takes items two at a
-time.
+A `for` loop pulls each item when it reaches it, wherever `iter()` stands
+in its list, as in `for ($header, iter($rows), $footer)`. The rows of a
+multi-variable loop such as `for my ($key, $value) (iter($pairs))` may span
+`iter()` items and plain values. `map` and `grep` pull lazily when an
+`iter()` is their only input, though they still collect their results as
+usual. A list assignment to a fixed number of scalars pulls only as many
+items as it has slots. Any other list context drains the source. In scalar
+context `iter()` returns the iterator, and a stored iterator is an
+ordinary value: to loop over it, write `iter($it)` again. Pulling an item
+consumes it: after `last`, the item that triggered it is gone from the
+source.
 
 `iter($callable, $stop)` does the same for a plain closure or callable
 object that has no completion state. It calls the code once per item and
@@ -143,9 +158,9 @@ used in scopes that end before the next `yield`. The check reports an
 exception before any bindings are put aside.
 
 See [perlgenerator](pod/perlgenerator.pod) for calling rules, cleanup and
-the suspension limits, [perliterator](pod/perliterator.pod) and
-[iterator](lib/iterator.pm) for the protocol, and
-[iter](lib/builtin.pm#iter).
+the suspension limits, [perliterator](pod/perliterator.pod),
+[producer](lib/producer.pm) and [iterator](lib/iterator.pm) for the
+protocols, and [iter](lib/builtin.pm#iter).
 
 ### Async tasks
 

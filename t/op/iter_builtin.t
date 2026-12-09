@@ -48,7 +48,7 @@ is_deeply([map { $_ } iter($batch)], [0, '', 7, 8],
 
 my $direct = iter(gen { yield undef; yield 42 });
 ok(!defined $direct->(), 'direct scalar call returns yielded undef');
-ok(!$direct->completed, 'yielded undef does not mean completion');
+ok($direct->more, 'yielded undef does not mean the end');
 is($direct->(), 42, 'direct scalar call returns the value, not its count');
 is_deeply([$direct->()], [], 'direct list call reports completion');
 

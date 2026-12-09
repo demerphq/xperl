@@ -72,7 +72,7 @@ C<switch>.
 The pragma imports all L<builtin> functions and the standard pattern
 predicates from L<dispatch::Predicates>. These imports are lexical and do not
 add functions or methods to the caller's package. It also loads L<generator>
-and its iterator protocol, so generator object methods are available.
+and the L<producer> protocol, so generator object methods are available.
 
 The settings and imported names apply from the C<use> statement to the end
 of the enclosing lexical scope. Individual settings can be changed after

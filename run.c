@@ -41,13 +41,13 @@ static XS(XS_generator_completed);
 static XS(XS_generator_failed);
 static XS(XS_generator_running);
 static XS(XS_generator_clone_skip);
-static XS(XS_iterator_new);
-static XS(XS_iterator_state);
-static XS(XS_iterator_set_state);
-static XS(XS_iterator_exhausted);
-static XS(XS_iterator_completed);
-static XS(XS_iterator_failed);
-static XS(XS_iterator_running);
+static XS(XS_producer_new);
+static XS(XS_producer_state);
+static XS(XS_producer_set_state);
+static XS(XS_producer_exhausted);
+static XS(XS_producer_completed);
+static XS(XS_producer_failed);
+static XS(XS_producer_running);
 static int S_runops_with_boundary(pTHX);
 static int S_runops_with_hook(pTHX_ runops_boundary_proc_t hook, void *data);
 static XS(S_generator_xsub);
@@ -699,12 +699,12 @@ S_generator_park_pads(pTHX_ PERL_GENERATOR *generator)
 }
 
 static int
-S_iterator_magic_free(pTHX_ SV *sv, MAGIC *mg)
+S_producer_magic_free(pTHX_ SV *sv, MAGIC *mg)
 {
-    PERL_ITERATOR * const iterator = (PERL_ITERATOR *)mg->mg_ptr;
+    PERL_PRODUCER * const producer = (PERL_PRODUCER *)mg->mg_ptr;
     PERL_UNUSED_ARG(sv);
-    if (iterator) {
-        Safefree(iterator);
+    if (producer) {
+        Safefree(producer);
         mg->mg_ptr = NULL;
     }
     return 0;
@@ -712,31 +712,31 @@ S_iterator_magic_free(pTHX_ SV *sv, MAGIC *mg)
 
 #ifdef USE_ITHREADS
 static int
-S_iterator_magic_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
+S_producer_magic_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
 {
-    PERL_ITERATOR *copy;
+    PERL_PRODUCER *copy;
     PERL_UNUSED_CONTEXT;
     PERL_UNUSED_ARG(param);
-    Newx(copy, 1, PERL_ITERATOR);
-    Copy(mg->mg_ptr, copy, 1, PERL_ITERATOR);
+    Newx(copy, 1, PERL_PRODUCER);
+    Copy(mg->mg_ptr, copy, 1, PERL_PRODUCER);
     mg->mg_ptr = (char *)copy;
     return 0;
 }
 #endif
 
-static MGVTBL S_iterator_magic = {
-    0, 0, 0, 0, S_iterator_magic_free,
+static MGVTBL S_producer_magic = {
+    0, 0, 0, 0, S_producer_magic_free,
     0,
 #ifdef USE_ITHREADS
-    S_iterator_magic_dup,
+    S_producer_magic_dup,
 #else
     0,
 #endif
     0
 };
 
-static PERL_ITERATOR *
-S_iterator_from_sv(pTHX_ SV *sv)
+static PERL_PRODUCER *
+S_producer_from_sv(pTHX_ SV *sv)
 {
     MAGIC *mg;
 
@@ -744,12 +744,12 @@ S_iterator_from_sv(pTHX_ SV *sv)
         sv = SvRV(sv);
     if (!sv || SvTYPE(sv) != SVt_PVCV)
         return NULL;
-    mg = mg_findext(sv, PERL_MAGIC_ext, &S_iterator_magic);
-    return mg ? (PERL_ITERATOR *)mg->mg_ptr : NULL;
+    mg = mg_findext(sv, PERL_MAGIC_ext, &S_producer_magic);
+    return mg ? (PERL_PRODUCER *)mg->mg_ptr : NULL;
 }
 
 static bool
-S_iterator_is_generator(pTHX_ SV *sv)
+S_producer_is_generator(pTHX_ SV *sv)
 {
     if (sv && SvROK(sv))
         sv = SvRV(sv);
@@ -760,27 +760,27 @@ S_iterator_is_generator(pTHX_ SV *sv)
                                                         == PERL_GENERATOR_MAGIC;
 }
 
-static PERL_ITERATOR_STATE
-S_iterator_state(pTHX_ SV *sv)
+static PERL_PRODUCER_STATE
+S_producer_state(pTHX_ SV *sv)
 {
-    PERL_ITERATOR * const iterator = S_iterator_from_sv(aTHX_ sv);
-    if (iterator && iterator->magic == PERL_ITERATOR_MAGIC)
-        return iterator->state;
-    if (S_iterator_is_generator(aTHX_ sv)) {
+    PERL_PRODUCER * const producer = S_producer_from_sv(aTHX_ sv);
+    if (producer && producer->magic == PERL_PRODUCER_MAGIC)
+        return producer->state;
+    if (S_producer_is_generator(aTHX_ sv)) {
         PERL_GENERATOR *generator;
         if (sv && SvROK(sv))
             sv = SvRV(sv);
         generator = (PERL_GENERATOR *)CvXSUBANY((CV *)sv).any_ptr;
         switch (generator->state) {
         case PERL_GENERATOR_EXHAUSTED:
-            return PERL_ITERATOR_COMPLETED;
+            return PERL_PRODUCER_COMPLETED;
         case PERL_GENERATOR_FAILED:
-            return PERL_ITERATOR_FAILED;
+            return PERL_PRODUCER_FAILED;
         default:
-            return PERL_ITERATOR_RUNNING;
+            return PERL_PRODUCER_RUNNING;
         }
     }
-    return PERL_ITERATOR_INVALID;
+    return PERL_PRODUCER_INVALID;
 }
 
 bool
@@ -798,7 +798,13 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     SV *adapter;
 
     PERL_ARGS_ASSERT_ITER_CREATE;
-    if (!stop && S_iterator_state(aTHX_ source) == PERL_ITERATOR_INVALID)
+
+    /* An iterator is already a stream of single items, and wrapping it
+     * again would only add a layer of calls. */
+    if (!stop && is_iter_adapter(source))
+        return sv_mortalcopy(source);
+
+    if (!stop && S_producer_state(aTHX_ source) == PERL_PRODUCER_INVALID)
         PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED();
 
     ENTER;
@@ -1205,7 +1211,7 @@ static XS(S_async_claim)
     SV *token, *reference;
     if (items != 1)
         croak_xs_usage(cv, "generator");
-    if (!S_iterator_is_generator(aTHX_ ST(0)))
+    if (!S_producer_is_generator(aTHX_ ST(0)))
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     wrapper = MUTABLE_CV(SvRV(ST(0)));
     owner = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
@@ -1481,7 +1487,7 @@ static XS(S_async_step)
         context = (U8)SvIV(ST(4));
         first_call = SvTRUE(ST(5));
     }
-    if (!S_iterator_is_generator(aTHX_ ST(0)))
+    if (!S_producer_is_generator(aTHX_ ST(0)))
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(ST(0)))).any_ptr;
     if (generator->relay_token
@@ -1571,7 +1577,7 @@ static XS(S_async_close)
     AV *errors;
     if (items != 1)
         croak_xs_usage(cv, "fiber");
-    if (!S_iterator_is_generator(aTHX_ ST(0)))
+    if (!S_producer_is_generator(aTHX_ ST(0)))
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     wrapper = MUTABLE_CV(SvRV(ST(0)));
     generator = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
@@ -1590,123 +1596,128 @@ static XS(S_async_close)
     XSRETURN_EMPTY;
 }
 
-static XS(XS_iterator_new)
+static XS(XS_producer_new)
 {
     dXSARGS;
-    SV *iterator_sv;
-    CV *iterator_cv;
+    SV *producer_sv;
+    CV *producer_cv;
+    HV *stash;
 
-    if (items == 2 && !SvROK(ST(0)))
-        iterator_sv = ST(1);
-    else if (items == 1)
-        iterator_sv = ST(0);
+    if (items == 2 && !SvROK(ST(0))) {
+        producer_sv = ST(1);
+        stash = gv_stashsv(ST(0), GV_ADD);
+    }
+    else if (items == 1) {
+        producer_sv = ST(0);
+        stash = gv_stashpvs("producer", GV_ADD);
+    }
     else
         croak_xs_usage(cv, "coderef");
 
-    if (!SvROK(iterator_sv) || SvTYPE(SvRV(iterator_sv)) != SVt_PVCV)
-        PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED();
+    if (!SvROK(producer_sv) || SvTYPE(SvRV(producer_sv)) != SVt_PVCV)
+        PERL_THROW_ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED();
 
-    iterator_cv = MUTABLE_CV(SvRV(iterator_sv));
-    if (!S_iterator_from_sv(aTHX_ iterator_sv)) {
-        PERL_ITERATOR *iterator;
-        Newxz(iterator, 1, PERL_ITERATOR);
-        iterator->magic = PERL_ITERATOR_MAGIC;
-        iterator->state = PERL_ITERATOR_RUNNING;
-        MAGIC *mg = sv_magicext(MUTABLE_SV(iterator_cv), NULL, PERL_MAGIC_ext,
-                               &S_iterator_magic, (char *)iterator, 0);
+    producer_cv = MUTABLE_CV(SvRV(producer_sv));
+    if (!S_producer_from_sv(aTHX_ producer_sv)) {
+        PERL_PRODUCER *producer;
+        Newxz(producer, 1, PERL_PRODUCER);
+        producer->magic = PERL_PRODUCER_MAGIC;
+        producer->state = PERL_PRODUCER_RUNNING;
+        MAGIC *mg = sv_magicext(MUTABLE_SV(producer_cv), NULL, PERL_MAGIC_ext,
+                               &S_producer_magic, (char *)producer, 0);
         mg->mg_flags |= MGf_DUP;
     }
-    sv_bless(iterator_sv, gv_stashpvs("iterator", GV_ADD));
-    ST(0) = iterator_sv;
+    sv_bless(producer_sv, stash);
+    ST(0) = producer_sv;
     XSRETURN(1);
 }
 
-static XS(XS_iterator_state)
+static XS(XS_producer_state)
 {
     dXSARGS;
-    PERL_ITERATOR_STATE state;
+    PERL_PRODUCER_STATE state;
 
     if (items != 1)
-        croak_xs_usage(cv, "iterator");
-    state = S_iterator_state(aTHX_ ST(0));
-    if (state == PERL_ITERATOR_INVALID)
+        croak_xs_usage(cv, "producer");
+    state = S_producer_state(aTHX_ ST(0));
+    if (state == PERL_PRODUCER_INVALID)
         XSRETURN_UNDEF;
     XSRETURN_UV((UV)state);
 }
 
-static XS(XS_iterator_set_state)
+static XS(XS_producer_set_state)
 {
     dXSARGS;
-    SV *iterator_sv;
-    PERL_ITERATOR *iterator;
+    SV *producer_sv;
+    PERL_PRODUCER *producer;
     const UV state = items == 2 ? SvUV(ST(1)) : 0;
 
     if (items != 2)
-        croak_xs_usage(cv, "iterator, state");
-    iterator_sv = ST(0);
-    iterator = S_iterator_from_sv(aTHX_ iterator_sv);
-    if (!iterator || iterator->magic != PERL_ITERATOR_MAGIC) {
-        if (S_iterator_is_generator(aTHX_ iterator_sv))
+        croak_xs_usage(cv, "producer, state");
+    producer_sv = ST(0);
+    producer = S_producer_from_sv(aTHX_ producer_sv);
+    if (!producer || producer->magic != PERL_PRODUCER_MAGIC) {
+        if (S_producer_is_generator(aTHX_ producer_sv))
             PERL_THROW_ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN();
         XSRETURN_UNDEF;
     }
-    if (state == PERL_ITERATOR_INVALID || state > PERL_ITERATOR_FAILED)
-        PERL_THROW_ERROR_ITERATOR_INVALID_STATE();
-    iterator->state = (PERL_ITERATOR_STATE)state;
-    ST(0) = iterator_sv;
+    if (state == PERL_PRODUCER_INVALID || state > PERL_PRODUCER_FAILED)
+        PERL_THROW_ERROR_PRODUCER_INVALID_STATE();
+    producer->state = (PERL_PRODUCER_STATE)state;
+    ST(0) = producer_sv;
     XSRETURN(1);
 }
 
-static XS(XS_iterator_exhausted)
+static XS(XS_producer_exhausted)
 {
     dXSARGS;
-    const PERL_ITERATOR_STATE state = items == 1
-        ? S_iterator_state(aTHX_ ST(0)) : PERL_ITERATOR_INVALID;
+    const PERL_PRODUCER_STATE state = items == 1
+        ? S_producer_state(aTHX_ ST(0)) : PERL_PRODUCER_INVALID;
     if (items != 1)
-        croak_xs_usage(cv, "iterator");
-    if (state == PERL_ITERATOR_INVALID)
+        croak_xs_usage(cv, "producer");
+    if (state == PERL_PRODUCER_INVALID)
         XSRETURN_UNDEF;
-    ST(0) = boolSV(state == PERL_ITERATOR_COMPLETED
-                || state == PERL_ITERATOR_FAILED);
+    ST(0) = boolSV(state == PERL_PRODUCER_COMPLETED
+                || state == PERL_PRODUCER_FAILED);
     XSRETURN(1);
 }
 
-static XS(XS_iterator_completed)
+static XS(XS_producer_completed)
 {
     dXSARGS;
-    const PERL_ITERATOR_STATE state = items == 1
-        ? S_iterator_state(aTHX_ ST(0)) : PERL_ITERATOR_INVALID;
+    const PERL_PRODUCER_STATE state = items == 1
+        ? S_producer_state(aTHX_ ST(0)) : PERL_PRODUCER_INVALID;
     if (items != 1)
-        croak_xs_usage(cv, "iterator");
-    if (state == PERL_ITERATOR_INVALID)
+        croak_xs_usage(cv, "producer");
+    if (state == PERL_PRODUCER_INVALID)
         XSRETURN_UNDEF;
-    ST(0) = boolSV(state == PERL_ITERATOR_COMPLETED);
+    ST(0) = boolSV(state == PERL_PRODUCER_COMPLETED);
     XSRETURN(1);
 }
 
-static XS(XS_iterator_failed)
+static XS(XS_producer_failed)
 {
     dXSARGS;
-    const PERL_ITERATOR_STATE state = items == 1
-        ? S_iterator_state(aTHX_ ST(0)) : PERL_ITERATOR_INVALID;
+    const PERL_PRODUCER_STATE state = items == 1
+        ? S_producer_state(aTHX_ ST(0)) : PERL_PRODUCER_INVALID;
     if (items != 1)
-        croak_xs_usage(cv, "iterator");
-    if (state == PERL_ITERATOR_INVALID)
+        croak_xs_usage(cv, "producer");
+    if (state == PERL_PRODUCER_INVALID)
         XSRETURN_UNDEF;
-    ST(0) = boolSV(state == PERL_ITERATOR_FAILED);
+    ST(0) = boolSV(state == PERL_PRODUCER_FAILED);
     XSRETURN(1);
 }
 
-static XS(XS_iterator_running)
+static XS(XS_producer_running)
 {
     dXSARGS;
-    const PERL_ITERATOR_STATE state = items == 1
-        ? S_iterator_state(aTHX_ ST(0)) : PERL_ITERATOR_INVALID;
+    const PERL_PRODUCER_STATE state = items == 1
+        ? S_producer_state(aTHX_ ST(0)) : PERL_PRODUCER_INVALID;
     if (items != 1)
-        croak_xs_usage(cv, "iterator");
-    if (state == PERL_ITERATOR_INVALID)
+        croak_xs_usage(cv, "producer");
+    if (state == PERL_PRODUCER_INVALID)
         XSRETURN_UNDEF;
-    ST(0) = boolSV(state == PERL_ITERATOR_RUNNING);
+    ST(0) = boolSV(state == PERL_PRODUCER_RUNNING);
     XSRETURN(1);
 }
 
@@ -3288,7 +3299,7 @@ static XS(S_task_owner_settle)
 
     if (items != 1)
         croak_xs_usage(cv, "fiber");
-    if (!S_iterator_is_generator(aTHX_ ST(0)))
+    if (!S_producer_is_generator(aTHX_ ST(0)))
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(ST(0)))).any_ptr;
     if (!generator || !generator->owner_shared || !generator->owner
@@ -3354,7 +3365,7 @@ static XS(S_task_fiber_owner)
     PERL_GENERATOR *generator;
     if (items != 2)
         croak_xs_usage(cv, "fiber, owner");
-    if (!S_iterator_is_generator(aTHX_ ST(0)))
+    if (!S_producer_is_generator(aTHX_ ST(0)))
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     if (!SvROK(ST(1)))
         croak_xs_usage(cv, "fiber, owner");
@@ -3526,19 +3537,19 @@ Perl_boot_core_generator(pTHX)
                 __FILE__, "$$$$", 0);
     newXS_flags("XPerl::_Fiber::CLONE_SKIP", XS_generator_clone_skip, __FILE__, "$", 0);
     newXS_flags("XPerl::_Relay::CLONE_SKIP", XS_generator_clone_skip, __FILE__, "$", 0);
-    newXS_flags("iterator::new", &XS_iterator_new,
+    newXS_flags("producer::new", &XS_producer_new,
                 __FILE__, "$", 0);
-    newXS_flags("iterator::state", &XS_iterator_state,
+    newXS_flags("producer::state", &XS_producer_state,
                 __FILE__, "$", 0);
-    newXS_flags("iterator::set_state", &XS_iterator_set_state,
+    newXS_flags("producer::set_state", &XS_producer_set_state,
                 __FILE__, "$$", 0);
-    newXS_flags("iterator::exhausted", &XS_iterator_exhausted,
+    newXS_flags("producer::exhausted", &XS_producer_exhausted,
                 __FILE__, "$", 0);
-    newXS_flags("iterator::completed", &XS_iterator_completed,
+    newXS_flags("producer::completed", &XS_producer_completed,
                 __FILE__, "$", 0);
-    newXS_flags("iterator::failed", &XS_iterator_failed,
+    newXS_flags("producer::failed", &XS_producer_failed,
                 __FILE__, "$", 0);
-    newXS_flags("iterator::running", &XS_iterator_running,
+    newXS_flags("producer::running", &XS_producer_running,
                 __FILE__, "$", 0);
     newXS_flags("generator::exhausted", &XS_generator_exhausted,
                 __FILE__, "$", 0);
@@ -3965,7 +3976,7 @@ S_async_entersub(pTHX_ GENERATOR_RUN *run)
             return async_cede(run->generator);
         }
     }
-    if (!S_iterator_is_generator(aTHX_ callee))
+    if (!S_producer_is_generator(aTHX_ callee))
         return original->op_ppaddr(aTHX);
     relay = get_cv("XPerl::Task::_generator_call", 0);
     if (!relay)

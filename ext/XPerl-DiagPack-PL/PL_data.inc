@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 4c5843801f651426130170f3b056c26eaae5e614c2528ae0edb708f68a80be6b */
+/* Language-scoped rendered data SHA-256: f3906b11d77bda38e4f2a960cee490c6db532cd84cf7347fac7840e8112a6a71 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1419,7 +1419,6 @@ static const char perl_diag_template_text_a76e1694[] = "iterator map";
 static const char perl_diag_template_text_9aa2541e[] = "iterator podstawie\305\204";
 static const char perl_diag_template_text_69675c8a[] = "iterator p\304\231tli foreach";
 static const char perl_diag_template_text_023ae9d2[] = "Iterator zakresu poza zakresem liczb ca\305\202kowitych";
-static const char perl_diag_template_text_adb3091d[] = "iterator->new wymaga referencji do kodu";
 static const char perl_diag_template_text_9f3ea583[] = "iteratora any/all";
 static const char perl_diag_template_text_c8dbef12[] = "iteratora grep";
 static const char perl_diag_template_text_bdfe04f9[] = "iteratora map";
@@ -2035,7 +2034,7 @@ static const char perl_diag_template_text_cb3d7d97[] = "Nieprawid\305\202owy rek
 static const char perl_diag_template_text_b97b6879[] = "Nieprawid\305\202owy rozmiar tablicy loadOrdinals: oczekiwano %1$s, otrzymano %2$s";
 static const char perl_diag_template_text_94e79590[] = "Nieprawid\305\202owy separator listy atrybut\303\263w: %1$s";
 static const char perl_diag_template_text_53ba3667[] = "Nieprawid\305\202owy skrypt suid";
-static const char perl_diag_template_text_9411d074[] = "nieprawid\305\202owy stan iteratora";
+static const char perl_diag_template_text_06c65bd1[] = "nieprawid\305\202owy stan producenta";
 static const char perl_diag_template_text_0de2753e[] = "Nieprawid\305\202owy symbol hasza";
 static const char perl_diag_template_text_1b30308e[] = "Nieprawid\305\202owy symbol skalarny";
 static const char perl_diag_template_text_869455fe[] = "Nieprawid\305\202owy symbol tablicy";
@@ -2645,6 +2644,7 @@ static const char perl_diag_template_text_2367e23e[] = "Procedura obs\305\202ugi
 static const char perl_diag_template_text_d15c7790[] = "Procedura obs\305\202ugi SIG%1$s \342\200\236__ANON__\342\200\235 nie jest zdefiniowana.\n";
 static const char perl_diag_template_text_9c990df4[] = "Proces potomny debuguj\304\205cy wyciek skalar\303\263w zako\305\204czy\305\202 si\304\231 niepowodzeniem z errno %1$s: %2$s";
 static const char perl_diag_template_text_9cfc655b[] = "Proces potomny debuguj\304\205cy wyciek skalar\303\263w zako\305\204czy\305\202 si\304\231 niepowodzeniem; dane wyj\305\233ciowe: %1$s, errno %2$s: %3$s";
+static const char perl_diag_template_text_09e8ffc8[] = "producer->new wymaga referencji do kodu";
 static const char perl_diag_template_text_0cb39e23[] = "Prototyp nie zosta\305\202 zako\305\204czony";
 static const char perl_diag_template_text_21bdb21c[] = "Prototyp po \342\200\236%1$s\342\200\235 dla %2$s : %3$s";
 static const char perl_diag_template_text_71c004b2[] = "prototyp podprogramu";
@@ -6396,8 +6396,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_pl[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_a4c7ebd5,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_a518dc50,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_d2b31fbd,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_9411d074,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_adb3091d,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_06c65bd1,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_09e8ffc8,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_4548ab8d,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_3e79a813,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_3bede428,  0,   0 },
@@ -10842,12 +10842,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

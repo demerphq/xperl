@@ -572,21 +572,23 @@ time when C<iter> is their only input. Anywhere else in list context, such
 as a list assignment or a function's arguments, C<iter> collects every item
 at once. An C<iter> under C<reverse> or C<indexed> is collected first too.
 
-In scalar context C<iter> returns the adapter, an iterator object. Stored
-in a variable, the adapter is an ordinary value: C<for ($it)> visits the
+In scalar context C<iter> returns an L<iterator>, which hands out the
+items one at a time and has C<more>, C<peek> and C<skip> methods. Stored
+in a variable, the iterator is an ordinary value: C<for ($it)> visits the
 object itself, while C<for (iter($it))> visits its items. C<iter> given an
-adapter continues from where it was left.
+iterator returns that same iterator, so a later loop continues where the
+last one stopped.
 
-Creating the adapter does not call the source or collect its values.
+Creating the iterator does not call the source or collect its values.
 C<last> stops pulling immediately. C<next> advances to the next item, and
 C<redo> repeats the current item.
 
-With one argument, the source must be a native iterator or generator.
+With one argument, the source must be a L<producer>, such as a generator.
 Completion follows its lifecycle state. An empty yield is skipped, and
 C<undef>, C<0>, and the empty string are ordinary values. A generator may
 yield several values at once or return values when it completes. The
-adapter keeps those values until they have been consumed, including when
-a loop stops early and a later consumer resumes the same adapter.
+iterator keeps those values until they have been consumed, including when
+a loop stops early and a later consumer resumes the same iterator.
 
 In a task-owned C<for> loop, the producer can await or C<cede> while supplying
 an item. The loop retains its pending pull until resumption or cancellation.
@@ -595,18 +597,18 @@ pad incomplete rows with C<undef>. Outside tasks, and in C<map> or C<grep>
 producer pulls, items must be immediately available. Native callbacks cannot
 suspend an enclosing native call. See L<perlasync/GENERATORS>.
 
-With a second argument, any callable can be used. The adapter calls it
+With a second argument, any callable can be used. The iterator calls it
 without arguments until its result matches the stop value, which is not
 returned. Comparison uses C<equ>: defined values use string equality,
 including the usual overloads, and C<undef> matches only C<undef>. An
 object's C<CALL> method takes precedence over calling it as C<$source-E<gt>()>.
 Code references and objects with C<&{}> overloading use the latter form.
-Ordinary callables are called in scalar context. Native iterators are
-called in list context, and their lifecycle limits consumption even when
+Ordinary callables are called in scalar context. Producers are called in
+list context, and their lifecycle limits consumption even when
 a stop value is supplied.
 
-The adapter is itself an iterator and can be called directly to obtain
-one item. C<iter> does not make C<map> or C<grep> return a lazy result:
+The iterator can be called directly to take one item. See L<perliterator>.
+C<iter> does not make C<map> or C<grep> return a lazy result:
 list context collects the output, while scalar context returns its count.
 
 This function is experimental and is not included in Perl version bundles.

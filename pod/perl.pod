@@ -101,7 +101,7 @@ aux h2ph h2xs perlbug pl2pm pod2html pod2man splain xsubpp
     perlsub             Perl subroutines
     perlfunc            Perl built-in functions
     perlrng             Perl random-number providers
-    perliterator        Callable iterators and their lifecycle
+    perliterator        Producers, iterators and iter()
     perlgenerator       Generators and cooperative resumable execution
     perlasync           XPerl asynchronous execution and task APIs
     perlpod             Perl plain old documentation

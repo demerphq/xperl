@@ -17304,7 +17304,7 @@
                "name" : "XS_iterator_new",
                "references" : [
                   {
-                     "code" : "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+                     "code" : "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
                      "line" : 1554
                   }
                ],
@@ -17324,7 +17324,7 @@
                      "line" : 1597
                   },
                   {
-                     "code" : "ERROR_ITERATOR_INVALID_STATE",
+                     "code" : "ERROR_PRODUCER_INVALID_STATE",
                      "line" : 1601
                   }
                ],

@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: f1a6b5e1fc4445264f916ebe561eb722b50c670c5396ec4396d4ee1e2f7673b0 */
+/* Language-scoped rendered data SHA-256: a7794c7ddb9ff541da325192557ced5a328cb5c47c90c15b96a27b040e6401b7 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -2005,8 +2005,8 @@ static const char perl_diag_template_text_138f5e36[] = "Ge\303\247ersiz s\303\27
 static const char perl_diag_template_text_68d09786[] = "Ge\303\247ersiz s\303\274r\303\274m nesnesi";
 static const char perl_diag_template_text_69230875[] = "Ge\303\247ersiz s\303\274r\303\274m paketi %1$s";
 static const char perl_diag_template_text_b22f5093[] = "Ge\303\247ersiz yerel ayar kategorisi belirtimi '%1$s'\n";
-static const char perl_diag_template_text_a5c37ed1[] = "Ge\303\247ersiz yineleyici durumu";
 static const char perl_diag_template_text_53015390[] = "Ge\303\247ersiz \303\274rete\303\247";
+static const char perl_diag_template_text_93a6ac5e[] = "Ge\303\247ersiz \303\274retici durumu";
 static const char perl_diag_template_text_8c6f697c[] = "Ge\303\247ici bir de\304\237ere etkisiz atama";
 static const char perl_diag_template_text_ae4013b5[] = "Ge\303\247ici bir de\304\237erin i\305\237aret\303\247isini pack ile paketlemeye \303\247al\304\261\305\237\304\261ld\304\261";
 static const char perl_diag_template_text_2c4a3216[] = "Ge\303\247ici SV'yi zaman\304\261ndan \303\266nce serbest b\304\261rakma giri\305\237imi: 0x%1$s";
@@ -2067,7 +2067,6 @@ static const char perl_diag_template_text_8904498b[] = "INIT blo\304\237unu \303
 static const char perl_diag_template_text_3040a71b[] = "INSTALL_PREFIX \303\247ok uzun: `%1$s'";
 static const char perl_diag_template_text_3191e980[] = "IO katmanlar\304\261 ('%1$s' gibi) kullan\304\261lam\304\261yor";
 static const char perl_diag_template_text_8223728b[] = "ioctl yaln\304\261zca soketlerde uygulan\304\261r";
-static const char perl_diag_template_text_6f6fe0b9[] = "iterator->new bir kod referans\304\261 bekliyor";
 static const char perl_diag_template_text_237ada28[] = "\304\260fade: %1$s\n";
 static const char perl_diag_template_text_4ff8093f[] = "\304\260kiden fazla onalt\304\261l\304\261k basamak i\303\247in \\x{...} kullan\304\261n";
 static const char perl_diag_template_text_c7e0211a[] = "\304\260kilik say\304\261da tamsay\304\261 ta\305\237mas\304\261";
@@ -2536,6 +2535,7 @@ static const char perl_diag_template_text_2748ddbc[] = "prime_env_iter i\303\247
 static const char perl_diag_template_text_e30b6f36[] = "print i\303\247inde geni\305\237 karakter";
 static const char perl_diag_template_text_fe6e8ba5[] = "printf i\303\247inde %n i\303\247in ba\304\237\304\261ms\304\261z de\304\237i\305\237ken eksik";
 static const char perl_diag_template_text_f733e890[] = "private_use \303\266zelli\304\237i deneyseldir";
+static const char perl_diag_template_text_bede03b5[] = "producer->new bir kod referans\304\261 bekliyor";
 static const char perl_diag_template_text_8fa5af3b[] = "Prototip sonland\304\261r\304\261lmad\304\261";
 static const char perl_diag_template_text_dfb736e0[] = "Prototip uyu\305\237mazl\304\261\304\237\304\261:%1$s%2$s ve %3$s";
 static const char perl_diag_template_text_0848c324[] = "prototype(%1$s) \303\266zniteli\304\237i, ayn\304\261 alt yordam\304\261n \303\266nceki prototype \303\266zniteli\304\237ini ge\303\247ersiz k\304\261l\304\261yor";
@@ -5497,8 +5497,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_tr[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_b4d1b158,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_ed5821c6,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_53015390,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_a5c37ed1,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_6f6fe0b9,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_93a6ac5e,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_bede03b5,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_f7d28576,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_00c732b8,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_ab3721eb,  0,   0 },
@@ -9934,12 +9934,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

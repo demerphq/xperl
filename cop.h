@@ -1483,22 +1483,22 @@ typedef struct perl_process_scheduler {
     int                 failure;
 } PERL_PROCESS_SCHEDULER;
 
-/* Lifecycle state attached to an ordinary callable iterator.  Zero is
- * deliberately invalid so that an uninitialised or non-iterator CV cannot
- * masquerade as a live iterator. */
+/* Lifecycle state attached to a producer, a callable that returns a batch
+ * of items per call.  Zero is deliberately invalid so that an uninitialised
+ * or non-producer CV cannot masquerade as a live producer. */
 typedef enum {
-    PERL_ITERATOR_INVALID = 0,
-    PERL_ITERATOR_RUNNING,
-    PERL_ITERATOR_COMPLETED,
-    PERL_ITERATOR_FAILED
-} PERL_ITERATOR_STATE;
+    PERL_PRODUCER_INVALID = 0,
+    PERL_PRODUCER_RUNNING,
+    PERL_PRODUCER_COMPLETED,
+    PERL_PRODUCER_FAILED
+} PERL_PRODUCER_STATE;
 
-typedef struct perl_iterator {
+typedef struct perl_producer {
     U32                  magic;
-    PERL_ITERATOR_STATE  state;
-} PERL_ITERATOR;
+    PERL_PRODUCER_STATE  state;
+} PERL_PRODUCER;
 
-#define PERL_ITERATOR_MAGIC 0x49545231U
+#define PERL_PRODUCER_MAGIC 0x49545231U
 
 typedef enum {
     PERL_GENERATOR_INVALID = 0,

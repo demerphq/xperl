@@ -2,10 +2,10 @@ package generator;
 
 use v5.40;
 
-our @ISA = ('iterator');
+our @ISA = ('producer');
 
 sub import {
-    require iterator;
+    require producer;
     require feature;
     feature->import('generator', 'signatures');
 }

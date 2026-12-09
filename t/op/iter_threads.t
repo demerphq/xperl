@@ -39,7 +39,7 @@ is_deeply([map { $_ } iter($native)], [20, 30], 'parent continuation remains usa
 {
     use feature 'generator';
     my $bare = gen { yield 7 };
-    ok(threads->create(sub { !defined iterator::state($bare) })->join,
+    ok(threads->create(sub { !defined producer::state($bare) })->join,
        'generator continuation is skipped independently of adapter creation');
     is($bare->(), 7, 'parent generator remains usable after cloning');
 }

@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 9c6af58a1f1fd851b6167d3a7e21ea8ab3ff6919835c9899e97f4ca532c6a5b1 */
+/* Language-scoped rendered data SHA-256: c2479326afeff9448b39fae52b752634c49d3fd37c506369e60d314a6e6d9a0b */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1876,7 +1876,6 @@ static const char perl_diag_template_text_86559738[] = "IO-lagen (zoals '%1$s') 
 static const char perl_diag_template_text_4de1c526[] = "ioctl is alleen ge\303\257mplementeerd voor sockets";
 static const char perl_diag_template_text_6f674c68[] = "iteratie over een bron als lijst";
 static const char perl_diag_template_text_f96b0058[] = "iteratieafsluiting";
-static const char perl_diag_template_text_7f78c631[] = "iterator->new verwacht een codereferentie";
 static const char perl_diag_template_text_f65bc005[] = "join met een thread waarop al iemand wacht";
 static const char perl_diag_template_text_7bc815a9[] = "join of ge\303\257nterpoleerde tekenreeks";
 static const char perl_diag_template_text_ce349d9c[] = "Jokerteken voor Unicode-eigenschap is niet afgesloten\n";
@@ -2468,7 +2467,6 @@ static const char perl_diag_template_text_89b8e314[] = "Ongeldige diagnostische 
 static const char perl_diag_template_text_c2e07e20[] = "Ongeldige filehandle: %1$s";
 static const char perl_diag_template_text_9d4012d8[] = "Ongeldige free() genegeerd";
 static const char perl_diag_template_text_2463f93b[] = "Ongeldige generator";
-static const char perl_diag_template_text_31df1d4f[] = "Ongeldige iteratortoestand";
 static const char perl_diag_template_text_b78b1dec[] = "Ongeldige kwantor in {,} in regex; aangegeven door <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_fa1f20f5[] = "Ongeldige modulenaam %1$s bij optie -%2$s: bevat een enkele ':'";
 static const char perl_diag_template_text_cb0bb344[] = "Ongeldige MRO-naam: '%1$s'";
@@ -2483,6 +2481,7 @@ static const char perl_diag_template_text_4e0361f2[] = "Ongeldige PERL_SIGNALS-w
 static const char perl_diag_template_text_d26e4bbd[] = "Ongeldige PERLLIB_PREFIX";
 static const char perl_diag_template_text_4e962d4a[] = "Ongeldige plaatsing van de ellips in arraypatroon";
 static const char perl_diag_template_text_4f21a926[] = "Ongeldige plug-in die het sleutelwoord '%1$s' be\303\257nvloedt";
+static const char perl_diag_template_text_96323e87[] = "Ongeldige producertoestand";
 static const char perl_diag_template_text_5a2b3d36[] = "Ongeldige realloc() genegeerd";
 static const char perl_diag_template_text_c4253b95[] = "Ongeldige specificatie van locale-categorie\303\253n '%1$s'\n";
 static const char perl_diag_template_text_9195d77e[] = "Ongeldige Unicode-eigenschapsdefinitie in reguliere expressie; gemarkeerd met <-- HERE in m/%1$s <-- HERE %2$s/";
@@ -2840,6 +2839,7 @@ static const char perl_diag_template_text_16f2abf7[] = "predecrement (--)";
 static const char perl_diag_template_text_5aa4094a[] = "preincrement (++)";
 static const char perl_diag_template_text_ab615e6d[] = "Probleem met operatorprioriteit: open %1$s moet open(%2$s) zijn";
 static const char perl_diag_template_text_fc290270[] = "Proces op volledig scherm wordt gestart met flag=%1$s, mytype=%2$s";
+static const char perl_diag_template_text_88f77f26[] = "producer->new verwacht een codereferentie";
 static const char perl_diag_template_text_76112b30[] = "Programma-invoer vanaf stdin is niet toegestaan bij een (suid)-fd-script";
 static const char perl_diag_template_text_d4d59e80[] = "Programma-invoer vanaf stdin is niet toegestaan tijdens uitvoering met setgid";
 static const char perl_diag_template_text_d3406f8a[] = "Programma-invoer vanaf stdin is niet toegestaan tijdens uitvoering met setuid";
@@ -5781,8 +5781,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_nl[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_8d3d695d,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_3f1ae5e9,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_2463f93b,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_31df1d4f,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_7f78c631,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_96323e87,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_88f77f26,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_5534e2cf,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_d44bc9c1,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_45c53674,  0,   0 },
@@ -10247,12 +10247,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

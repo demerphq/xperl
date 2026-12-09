@@ -41,8 +41,8 @@ sub growth {
 }
 
 is(growth(sub {
-    my $it = iterator->new(sub {});
-    iterator::state($it) for 1 .. 100;
+    my $it = producer->new(sub {});
+    producer::state($it) for 1 .. 100;
 }), 0, 'state lookups release their returned values');
 
 is(growth(sub {

@@ -57,7 +57,7 @@ called a continuation; here it simply means “the rest of the generator that
 has not run yet”.
 
 Generators also inherit the C<next_val> convenience method from the
-C<iterator> package.  It is a method spelling of calling the generator and
+C<producer> package.  It is a method spelling of calling the generator and
 preserves the arguments and context of the call:
 
     my $value = $counter->next_val;
@@ -219,48 +219,53 @@ Arguments passed to a later call are returned by C<yield>.  In list
 context all of them are returned.  In scalar context the first argument is
 returned.  In void context they are discarded.
 
-=head1 CALLABLE ITERATORS
+=head1 PRODUCERS
 
-Generators are one kind of callable iterator.  The more general C<iterator>
-package can attach lifecycle state to an ordinary code reference while
-preserving normal call syntax:
+Generators are one kind of producer: a callable that returns the next batch
+of a sequence each time it is called.  The more general C<producer> package
+can attach lifecycle state to an ordinary code reference while preserving
+normal call syntax:
 
-    my $it = iterator->new(sub {
+    my $p = producer->new(sub {
         state $i = 0;
-        __SUB__->set_state(iterator::COMPLETED)
+        __SUB__->set_state(producer::COMPLETED)
             if $i == $#items;
         return $items[$i++];
     });
 
-The code reference itself is the iterator.  C<__SUB__> therefore refers
+The code reference itself is the producer.  C<__SUB__> therefore refers
 to the same callable that the caller invokes.  The constructor marks it
-C<RUNNING>; the body marks it C<COMPLETED> before returning its final value.
+C<RUNNING>; the body marks it C<COMPLETED> before returning its final batch.
 An empty list or C<undef> is an ordinary return value and is not, by itself,
-evidence that the iterator is exhausted.
+evidence that the producer is exhausted.
 
-This lifecycle reporting is the point of the iterator protocol.  Anything
-that presents itself as an iterator is expected to mark itself completed when
-it has no more results, so callers can use C<exhausted> without guessing what
-an ordinary return value means.
+This lifecycle reporting is the point of the producer protocol.  Anything
+that presents itself as a producer is expected to mark itself completed
+when it has no more results, so callers can use C<exhausted> without
+guessing what an ordinary return value means.
 
 The lifecycle predicates are available as methods and as functions in the
-C<iterator::> package.  An iterator is exhausted when it is completed or
+C<producer::> package.  A producer is exhausted when it is completed or
 failed:
 
-    $it->running;
-    $it->completed;
-    $it->failed;
-    $it->exhausted;
+    $p->running;
+    $p->completed;
+    $p->failed;
+    $p->exhausted;
 
-If an exception escapes an ordinary iterator body, the runtime rethrows the
-original exception but does not automatically mark the iterator failed.  The
-iterator implementation or its caller can use C<iterator::set_state> to make
+If an exception escapes an ordinary producer body, the runtime rethrows the
+original exception but does not automatically mark the producer failed.  The
+producer implementation or its caller can use C<producer::set_state> to make
 that decision.  An exception caught by an C<eval> inside the body does not
-change the iterator's state.  Generator continuation state is managed by the
+change the producer's state.  Generator continuation state is managed by the
 generator runtime and cannot be changed through this setter.
 
 Generators inherit this lifecycle protocol, but their C<NEW>, C<YIELDED>, and
 continuation state remain internal to the generator implementation.
+
+To consume a generator one item at a time, whatever the size of each yield,
+use L<builtin/iter>.  It returns an L<iterator>, which has C<more>, C<peek>
+and C<skip> methods.  See L<perliterator>.
 
 =head2 Generator predicates
 
@@ -464,7 +469,7 @@ generator value.
 
 Task-owned C<for> loops over C<iter($generator)> relay pending waits and
 C<cede> while pulling values. Empty yields are skipped and yielded C<undef>
-is an ordinary item. C<last> leaves surplus values in the adapter for a later
+is an ordinary item. C<last> leaves surplus values in the iterator for a later
 consumer, and cancelling a suspended loop releases its generator claim.
 C<map> and C<grep> producer pulls require immediately available values.
 See L<XPerl::Task>.
@@ -476,8 +481,8 @@ suspend the operation that called them.
 
 A generator's saved execution state belongs to the interpreter which
 created it. Generators are skipped when a new interpreter thread is
-created. A child cannot resume its parent's generator. An adapter made
-with L<builtin/iter> can consume any values already queued in the adapter,
+created. A child cannot resume its parent's generator. An iterator made
+with L<builtin/iter> can consume any values already queued in it,
 but cannot resume the parent's continuation. The parent can continue
 using its generator normally.
 

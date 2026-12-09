@@ -34514,52 +34514,6 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::IO::Socket"
         },
-        "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED" => {
-          "number" => 1131,
-          "severity" => "FATAL_ERROR",
-          "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
-          "macro" => "PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
-          "source_files" => [
-            "run.c"
-          ],
-          "tags" => [
-            "condition:type_mismatch",
-            "subject:iteration",
-            "subject:reference_type"
-          ],
-          "message" => {
-            "templates" => {
-              "ar" => "يتوقع iterator->new مرجعًا إلى شيفرة",
-              "cy" => "Mae iterator->new yn disgwyl cyfeirnod at god",
-              "de" => "iterator->new erwartet eine Codereferenz",
-              "en" => "iterator->new expects a code reference",
-              "es" => "iterator->new espera una referencia a código",
-              "fa" => "iterator->new به یک ارجاع کد نیاز دارد",
-              "fi" => "iterator->new odottaa koodiviitettä",
-              "fr" => "iterator->new attend une référence de code",
-              "he" => "iterator->new מצפה להפניה לקוד",
-              "hu" => "Az iterator->new kódreferenciát vár",
-              "is" => "iterator->new krefst tilvísunar í kóða",
-              "it" => "iterator->new richiede un riferimento a codice",
-              "nl" => "iterator->new verwacht een codereferentie",
-              "pl" => "iterator->new wymaga referencji do kodu",
-              "pt" => "iterator->new espera uma referência de código",
-              "ru" => "iterator->new ожидает ссылку на подпрограмму",
-              "sr" => "iterator->new очекује референцу на код",
-              "tlh" => "iterator->new code reference poQ",
-              "tr" => "iterator->new bir kod referansı bekliyor",
-              "uk" => "iterator->new очікує посилання на код",
-              "zh" => "iterator->new 需要代码引用"
-            },
-            "args" => []
-          },
-          "counts_as_error" => 1,
-          "emit" => {
-            "api" => "CROAK"
-          },
-          "class" => "XPerl::Diagnostic::Error::Iterator"
-        },
         "ERROR_ITERATOR_DECLARED_REFERENCE_COUNT_LIMIT" => {
           "number" => 1259,
           "severity" => "FATAL_ERROR",
@@ -35189,51 +35143,6 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator"
         },
-        "ERROR_ITERATOR_INVALID_STATE" => {
-          "number" => 1130,
-          "severity" => "FATAL_ERROR",
-          "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_ITERATOR_INVALID_STATE",
-          "macro" => "PERL_THROW_ERROR_ITERATOR_INVALID_STATE",
-          "source_files" => [
-            "run.c"
-          ],
-          "tags" => [
-            "condition:invalid_syntax_value_state",
-            "subject:iteration"
-          ],
-          "message" => {
-            "templates" => {
-              "ar" => "حالة مكرّر غير صالحة",
-              "cy" => "Cyflwr annilys i'r ailadroddydd",
-              "de" => "Ungültiger Iteratorzustand",
-              "en" => "invalid iterator state",
-              "es" => "Estado del iterador no válido",
-              "fa" => "وضعیت تکرارگر نامعتبر است",
-              "fi" => "Virheellinen iteraattorin tila",
-              "fr" => "état d'itérateur incorrect",
-              "he" => "מצב iterator לא תקין",
-              "hu" => "Érvénytelen iterátorállapot",
-              "is" => "Ógilt ástand ítrara",
-              "it" => "stato dell'iteratore non valido",
-              "nl" => "Ongeldige iteratortoestand",
-              "pl" => "nieprawidłowy stan iteratora",
-              "pt" => "Estado de iterador inválido",
-              "ru" => "недопустимое состояние итератора",
-              "sr" => "неисправно стање итератора",
-              "tlh" => "iterator state validbe'",
-              "tr" => "Geçersiz yineleyici durumu",
-              "uk" => "некоректний стан ітератора",
-              "zh" => "迭代器状态无效"
-            },
-            "args" => []
-          },
-          "counts_as_error" => 1,
-          "emit" => {
-            "api" => "CROAK"
-          },
-          "class" => "XPerl::Diagnostic::Error::Iterator"
-        },
         "ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE" => {
           "number" => 1013,
           "severity" => "FATAL_ERROR",
@@ -35294,7 +35203,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iter() requires a stop value for a callable without iterator state"
+              "en" => "iter() requires a stop value for a callable that is not a producer"
             },
             "args" => []
           },
@@ -47704,6 +47613,97 @@ $CONF = {
             ]
           },
           "class" => "XPerl::Diagnostic::Error::Phase"
+        },
+        "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED" => {
+          "number" => 1131,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:iteration",
+            "subject:reference_type"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "يتوقع producer->new مرجعًا إلى شيفرة",
+              "cy" => "Mae producer->new yn disgwyl cyfeirnod at god",
+              "de" => "producer->new erwartet eine Codereferenz",
+              "en" => "producer->new expects a code reference",
+              "es" => "producer->new espera una referencia a código",
+              "fa" => "producer->new به یک ارجاع کد نیاز دارد",
+              "fi" => "producer->new odottaa koodiviitettä",
+              "fr" => "producer->new attend une référence de code",
+              "he" => "producer->new מצפה להפניה לקוד",
+              "hu" => "A producer->new kódreferenciát vár",
+              "is" => "producer->new krefst tilvísunar í kóða",
+              "it" => "producer->new richiede un riferimento a codice",
+              "nl" => "producer->new verwacht een codereferentie",
+              "pl" => "producer->new wymaga referencji do kodu",
+              "pt" => "producer->new espera uma referência de código",
+              "ru" => "producer->new ожидает ссылку на подпрограмму",
+              "sr" => "producer->new очекује референцу на код",
+              "tlh" => "producer->new code reference poQ",
+              "tr" => "producer->new bir kod referansı bekliyor",
+              "uk" => "producer->new очікує посилання на код",
+              "zh" => "producer->new 需要代码引用"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
+        },
+        "ERROR_PRODUCER_INVALID_STATE" => {
+          "number" => 1130,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_PRODUCER_INVALID_STATE",
+          "macro" => "PERL_THROW_ERROR_PRODUCER_INVALID_STATE",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "حالة منتِج غير صالحة",
+              "cy" => "Cyflwr annilys i'r cynhyrchwr",
+              "de" => "Ungültiger Erzeugerzustand",
+              "en" => "invalid producer state",
+              "es" => "Estado del productor no válido",
+              "fa" => "وضعیت تولیدکننده نامعتبر است",
+              "fi" => "Virheellinen tuottajan tila",
+              "fr" => "état de producteur incorrect",
+              "he" => "מצב producer לא תקין",
+              "hu" => "Érvénytelen termelőállapot",
+              "is" => "Ógilt ástand framleiðanda",
+              "it" => "stato del produttore non valido",
+              "nl" => "Ongeldige producertoestand",
+              "pl" => "nieprawidłowy stan producenta",
+              "pt" => "Estado de produtor inválido",
+              "ru" => "недопустимое состояние производителя",
+              "sr" => "неисправно стање произвођача",
+              "tlh" => "producer state validbe'",
+              "tr" => "Geçersiz üretici durumu",
+              "uk" => "некоректний стан виробника",
+              "zh" => "生产者状态无效"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
         },
         "ERROR_PROPAGATION_EVAL_EXCEPTION" => {
           "number" => 1592,
@@ -118172,9 +118172,9 @@ $CONF = {
       {
         "code" => "PERLDIAG_0555",
         "headings" => [
-          "iterator->new expects a code reference\n\n"
+          "producer->new expects a code reference\n\n"
         ],
-        "text" => "(F) C<iterator-E<gt>new> was called with something other than a code\nreference.\n\n"
+        "text" => "(F) C<producer-E<gt>new> was called with something other than a code\nreference.\n\n"
       },
       {
         "code" => "PERLDIAG_0556",
@@ -118186,9 +118186,9 @@ $CONF = {
       {
         "code" => "PERLDIAG_0557",
         "headings" => [
-          "invalid iterator state\n\n"
+          "invalid producer state\n\n"
         ],
-        "text" => "(F) You attempted to set an iterator to a state that is not defined by the\niterator protocol.\n\n"
+        "text" => "(F) You attempted to set a producer to a state that is not defined by the\nproducer protocol.\n\n"
       },
       {
         "code" => "PERLDIAG_0558",

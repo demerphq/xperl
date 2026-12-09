@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 414eeb1156e79ea49749e734c9d0e8a2832aae9cfab17c0ace457e9816902e0f */
+/* Language-scoped rendered data SHA-256: 3fc07aeeff89a60e5550f097030b40f3756a7d8f9aef318cf3d0fa0469808e7d */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1837,7 +1837,6 @@ static const char perl_diag_template_text_4fa8f59b[] = "Inntak SipHash ver\303\2
 static const char perl_diag_template_text_d19c49af[] = "INSTALL_PREFIX er of langt: `%1$s'";
 static const char perl_diag_template_text_c9bad521[] = "IO-l\303\266g (eins og '%1$s') eru ekki tilt\303\246k";
 static const char perl_diag_template_text_3db82bc1[] = "ioctl er a\303\260eins \303\272tf\303\246rt \303\241 s\303\266kkla";
-static const char perl_diag_template_text_4d8516b0[] = "iterator->new krefst tilv\303\255sunar \303\255 k\303\263\303\260a";
 static const char perl_diag_template_text_7a2a6aef[] = "jafngildi heiltalna (==)";
 static const char perl_diag_template_text_9d906c44[] = "jafngildi heiltalna me\303\260 tilliti til undef (===)";
 static const char perl_diag_template_text_5bd61c8a[] = "jafngildi strengja (eq)";
@@ -2268,6 +2267,7 @@ static const char perl_diag_template_text_d5382ee8[] = "POSIX-mynstri\303\260 [%
 static const char perl_diag_template_text_194b1a00[] = "POSIX-mynstri\303\260 [%1$s %2$s] \303\241 heima inni \303\255 stafaflokkum (en \303\276a\303\260 hefur ekki veri\303\260 \303\272tf\303\246rt)";
 static const char perl_diag_template_text_b850964a[] = "POSIX-mynstri\303\260 [%1$s %2$s] \303\241 heima inni \303\255 stafaflokkum (en \303\276etta mynstur er ekki fullgilt)";
 static const char perl_diag_template_text_a29f3a9e[] = "POSIX-m\303\241lskipanin [%1$s %1$s] er fr\303\241tekin fyrir framt\303\255\303\260arvi\303\260b\303\246tur \303\255 reglulegri seg\303\260; merkt me\303\260 <-- HERE \303\255 m/%2$s <-- HERE %3$s/";
+static const char perl_diag_template_text_656d8db8[] = "producer->new krefst tilv\303\255sunar \303\255 k\303\263\303\260a";
 static const char perl_diag_template_text_00437f8d[] = "pr\303\263f \303\241 afleiddum klasa";
 static const char perl_diag_template_text_f067cfd2[] = "pr\303\263f \303\241 boole-ger\303\260";
 static const char perl_diag_template_text_af83b43a[] = "pr\303\263f \303\241 gildi vi\303\260fangs undirskriftar";
@@ -2837,7 +2837,7 @@ static const char perl_diag_template_text_20e064f5[] = "\303\223gilt t\303\241kn
 static const char perl_diag_template_text_6ca085bb[] = "\303\223gilt vi\303\260b\303\263t sem hefur \303\241hrif \303\241 lykilor\303\260i\303\260 '%1$s'";
 static const char perl_diag_template_text_bd653690[] = "\303\223gilt vi\303\260fang til sv_cat_decode";
 static const char perl_diag_template_text_0c7a934d[] = "\303\223gilt vi\303\260fang \303\255 skilyr\303\260i dispatch-mynsturs";
-static const char perl_diag_template_text_513e8773[] = "\303\223gilt \303\241stand \303\255trara";
+static const char perl_diag_template_text_1e26b953[] = "\303\223gilt \303\241stand framlei\303\260anda";
 static const char perl_diag_template_text_9e4feaa7[] = "\303\223gilt \303\272tg\303\241fusni\303\260 (0 ver\303\260ur a\303\260 standa \303\241 undan tugabrotst\303\241kni)";
 static const char perl_diag_template_text_d3aa0d17[] = "\303\223gilt \303\272tg\303\241fusni\303\260 (alfa \303\241n tugabrots)";
 static const char perl_diag_template_text_44e33d73[] = "\303\223gilt \303\272tg\303\241fusni\303\260 (aukastafshluta vantar)";
@@ -5777,8 +5777,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_is[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_5e1f6f21,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_e97b2c18,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_78373711,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_513e8773,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_4d8516b0,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_1e26b953,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_656d8db8,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_0b036a1d,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_a0883727,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_908ce5f0,  0,   0 },
@@ -10197,12 +10197,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

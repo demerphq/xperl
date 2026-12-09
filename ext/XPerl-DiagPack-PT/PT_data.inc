@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: c0564239a874609e38c02995e58186b4eb3b769133757599ef2f1befc7d3a5a7 */
+/* Language-scoped rendered data SHA-256: 6a09666f8c95a7b86dc040c6d039e2488f9fd1b5a52c23d215fc265fee09ce0f */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1604,7 +1604,7 @@ static const char perl_diag_template_text_e579f914[] = "Esta utiliza\303\247\303
 static const char perl_diag_template_text_6ba48a70[] = "Esta vers\303\243o do OS/2 n\303\243o suporta %1$s.%2$s";
 static const char perl_diag_template_text_920b50e9[] = "Esta vers\303\243o do Perl foi compilada sem suporte para percorrer aleatoriamente as chaves de hash, mas houve uma chamada a Perl_hv_rand_set().";
 static const char perl_diag_template_text_dfefc1f2[] = "estado das indica\303\247\303\265es de compila\303\247\303\243o de eval";
-static const char perl_diag_template_text_f959ed67[] = "Estado de iterador inv\303\241lido";
+static const char perl_diag_template_text_34c52e8f[] = "Estado de produtor inv\303\241lido";
 static const char perl_diag_template_text_a7ee9302[] = "estado de thread desconhecido: %1$s";
 static const char perl_diag_template_text_7a76ede2[] = "Este Perl foi compilado sem suporte para taint. Recusa-se a executar com as op\303\247\303\265es -t ou -T";
 static const char perl_diag_template_text_6fff05a0[] = "Este sistema n\303\243o disp\303\265e de dbm";
@@ -1782,7 +1782,6 @@ static const char perl_diag_template_text_bd37bed5[] = "Iterador de intervalo fo
 static const char perl_diag_template_text_4f733ff7[] = "iterador de substitui\303\247\303\243o";
 static const char perl_diag_template_text_4e57015a[] = "iterador grep";
 static const char perl_diag_template_text_1aaa1fb7[] = "iterador map";
-static const char perl_diag_template_text_4f2c2e04[] = "iterator->new espera uma refer\303\252ncia de c\303\263digo";
 static const char perl_diag_template_text_4174c126[] = "itera\303\247\303\243o de uma fonte como lista";
 static const char perl_diag_template_text_1ee6510c[] = "itera\303\247\303\243o each sobre um array";
 static const char perl_diag_template_text_95ed9dbd[] = "join com uma thread que tem um processo \303\240 espera";
@@ -2549,6 +2548,7 @@ static const char perl_diag_template_text_fb0969a5[] = "Pretendia ter um ']' no 
 static const char perl_diag_template_text_b9532526[] = "Pretendia ter um segundo '#' no coment\303\241rio?\nSe sim, escape-o com '\\' ou coloque-o entre aspas \" ou ' para suprimir esta mensagem\n";
 static const char perl_diag_template_text_7de898ed[] = "Problema de preced\303\252ncia: open %1$s deveria ser open(%2$s)";
 static const char perl_diag_template_text_7f4ab03b[] = "processamento de assinatura";
+static const char perl_diag_template_text_24964b9f[] = "producer->new espera uma refer\303\252ncia de c\303\263digo";
 static const char perl_diag_template_text_9f08f3ee[] = "produ\303\247\303\243o de valores de um gerador";
 static const char perl_diag_template_text_65a8118b[] = "Programa de express\303\243o regular corrompido";
 static const char perl_diag_template_text_9aa76d74[] = "Propagado";
@@ -5803,8 +5803,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_pt[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_268b16cf,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_680928ff,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_c0fc299a,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_f959ed67,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_4f2c2e04,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_34c52e8f,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_24964b9f,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_f0ae22f0,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_6ed0d72c,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_099d8f3a,  0,   0 },
@@ -10267,12 +10267,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

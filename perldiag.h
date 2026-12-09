@@ -592,7 +592,6 @@ enum perl_diag_index {
     perl_diag_error_io_recordseparator_length_not_positive_idx,
     perl_diag_error_io_recordseparator_reference_type_unsupported_idx,
     perl_diag_error_io_socket_operation_unavailable_idx,
-    perl_diag_error_iterator_constructor_code_reference_required_idx,
     perl_diag_error_iterator_declared_reference_count_limit_idx,
     perl_diag_error_iterator_declared_reference_position_limit_idx,
     perl_diag_error_iterator_generator_already_invoked_idx,
@@ -608,7 +607,6 @@ enum perl_diag_index {
     perl_diag_error_iterator_generator_yield_outside_generator_idx,
     perl_diag_error_iterator_generator_yield_without_running_context_idx,
     perl_diag_error_iterator_invalid_loop_variable_idx,
-    perl_diag_error_iterator_invalid_state_idx,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_idx,
     perl_diag_error_iterator_stop_required_idx,
     perl_diag_error_json_backend_option_idx,
@@ -838,6 +836,8 @@ enum perl_diag_index {
     perl_diag_error_phase_begin_unsafe_after_compilation_errors_idx,
     perl_diag_error_phase_call_queue_aborted_idx,
     perl_diag_error_phase_unitcheck_failed_idx,
+    perl_diag_error_producer_constructor_code_reference_required_idx,
+    perl_diag_error_producer_invalid_state_idx,
     perl_diag_error_propagation_eval_context_idx,
     perl_diag_error_propagation_eval_error_text_idx,
     perl_diag_error_propagation_eval_exception_idx,
@@ -2321,7 +2321,6 @@ enum perl_diag_number {
     perl_diag_error_io_recordseparator_length_not_positive_number                              = 1215,
     perl_diag_error_io_recordseparator_reference_type_unsupported_number                       = 1472,
     perl_diag_error_io_socket_operation_unavailable_number                                     = 1998,
-    perl_diag_error_iterator_constructor_code_reference_required_number                        = 1131,
     perl_diag_error_iterator_declared_reference_count_limit_number                             = 1259,
     perl_diag_error_iterator_declared_reference_position_limit_number                          = 1258,
     perl_diag_error_iterator_generator_already_invoked_number                                  = 1067,
@@ -2337,7 +2336,6 @@ enum perl_diag_number {
     perl_diag_error_iterator_generator_yield_outside_generator_number                          = 1165,
     perl_diag_error_iterator_generator_yield_without_running_context_number                    = 1143,
     perl_diag_error_iterator_invalid_loop_variable_number                                      = 1195,
-    perl_diag_error_iterator_invalid_state_number                                              = 1130,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_number                       = 1013,
     perl_diag_error_iterator_stop_required_number                                              = 2797,
     perl_diag_error_json_backend_option_number                                                 = 2849,
@@ -2567,6 +2565,8 @@ enum perl_diag_number {
     perl_diag_error_phase_begin_unsafe_after_compilation_errors_number                         = 1245,
     perl_diag_error_phase_call_queue_aborted_number                                            = 2450,
     perl_diag_error_phase_unitcheck_failed_number                                              = 2454,
+    perl_diag_error_producer_constructor_code_reference_required_number                        = 1131,
+    perl_diag_error_producer_invalid_state_number                                              = 1130,
     perl_diag_error_propagation_eval_context_number                                            = 2451,
     perl_diag_error_propagation_eval_error_text_number                                         = 1436,
     perl_diag_error_propagation_eval_exception_number                                          = 1592,
@@ -6205,16 +6205,16 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
-#define PERL_THROW_ERROR_ITERATOR_INVALID_STATE() \
+#define PERL_THROW_ERROR_PRODUCER_INVALID_STATE() \
     Perl_throw_croak_0_1006( \
-        aTHX_ perl_diag_error_iterator_invalid_state_idx, \
+        aTHX_ perl_diag_error_producer_invalid_state_idx, \
         __FILE__, \
         __LINE__ \
     )
 
-#define PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED() \
+#define PERL_THROW_ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED() \
     Perl_throw_croak_0_1006( \
-        aTHX_ perl_diag_error_iterator_constructor_code_reference_required_idx, \
+        aTHX_ perl_diag_error_producer_constructor_code_reference_required_idx, \
         __FILE__, \
         __LINE__ \
     )
@@ -23187,7 +23187,6 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_IO_RECORDSEPARATOR_LENGTH_NOT_POSITIVE => ERROR_IO_RECORDSEPARATOR_LENGTH_NOT_POSITIVE */
 /* PERL_THROW_ERROR_IO_RECORDSEPARATOR_REFERENCE_TYPE_UNSUPPORTED => ERROR_IO_RECORDSEPARATOR_REFERENCE_TYPE_UNSUPPORTED */
 /* PERL_THROW_ERROR_IO_SOCKET_OPERATION_UNAVAILABLE => ERROR_IO_SOCKET_OPERATION_UNAVAILABLE */
-/* PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED => ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED */
 /* PERL_THROW_ERROR_ITERATOR_DECLARED_REFERENCE_COUNT_LIMIT => ERROR_ITERATOR_DECLARED_REFERENCE_COUNT_LIMIT */
 /* PERL_THROW_ERROR_ITERATOR_DECLARED_REFERENCE_POSITION_LIMIT => ERROR_ITERATOR_DECLARED_REFERENCE_POSITION_LIMIT */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_ALREADY_INVOKED => ERROR_ITERATOR_GENERATOR_ALREADY_INVOKED */
@@ -23202,7 +23201,6 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN => ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT => ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT */
 /* PERL_THROW_ERROR_ITERATOR_INVALID_LOOP_VARIABLE => ERROR_ITERATOR_INVALID_LOOP_VARIABLE */
-/* PERL_THROW_ERROR_ITERATOR_INVALID_STATE => ERROR_ITERATOR_INVALID_STATE */
 /* PERL_THROW_ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE => ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE */
 /* PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED => ERROR_ITERATOR_STOP_REQUIRED */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT => ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT */
@@ -23415,6 +23413,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_PACK_INPUT_UNTERMINATED_COMPRESSED_INTEGER => ERROR_PACK_INPUT_UNTERMINATED_COMPRESSED_INTEGER */
 /* PERL_THROW_ERROR_PHASE_BEGIN_NESTING_LIMIT => ERROR_PHASE_BEGIN_NESTING_LIMIT */
 /* PERL_THROW_ERROR_PHASE_BEGIN_UNSAFE_AFTER_COMPILATION_ERRORS => ERROR_PHASE_BEGIN_UNSAFE_AFTER_COMPILATION_ERRORS */
+/* PERL_THROW_ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED => ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED */
+/* PERL_THROW_ERROR_PRODUCER_INVALID_STATE => ERROR_PRODUCER_INVALID_STATE */
 /* PERL_THROW_ERROR_PROPAGATION_EVAL_EXCEPTION => ERROR_PROPAGATION_EVAL_EXCEPTION */
 /* PERL_THROW_ERROR_REGEXP_CHAR_CLASS_ESCAPE_UNKNOWN => ERROR_REGEXP_CHAR_CLASS_ESCAPE_UNKNOWN */
 /* PERL_THROW_ERROR_REGEXP_CHAR_CLASS_EXTENDED_BINARY_OPERATOR_UNEXPECTED => ERROR_REGEXP_CHAR_CLASS_EXTENDED_BINARY_OPERATOR_UNEXPECTED */
@@ -24264,7 +24264,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 1f03cbb34d02c390d27c7d308a4bd98ac3b6146e240509b52053bd3fe191a3f5 diag_conf.pl
+ * 7b1cd5740bfadc36dbd6b1aa8a26483e1e663e9918c5d68f05a331136802754e diag_conf.pl
  * 835de60378dcd13b200e7355ab615e3b8755d7563656b0ed66d754358557eba1 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

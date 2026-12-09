@@ -3,122 +3,154 @@ package iterator;
 use v5.40;
 no warnings 'experimental::equ';
 
-sub RUNNING   () { 1 }
-sub COMPLETED () { 2 }
-sub FAILED    () { 3 }
+use producer ();
 
-# Keep a yield's remaining values here, rather than on a consumer's stack.
-# A loop which stops early can then resume the same adapter without losing
-# the rest of that yield. Only native iterators use the lifecycle protocol.
+# A private request that asks the closure for its next item without taking
+# it. The methods below are its only users, so the closure stays the sole
+# owner of its buffer.
+my $PEEK = \my $peek_request;
+
+# Keep a batch's remaining items here, rather than on a consumer's stack.
+# A loop which stops early can then resume the same iterator without losing
+# the rest of that batch. Only producers have lifecycle state; any other
+# callable gives one item per call until it returns the stop value.
 sub _iter {
     my ($source, $stop) = @_;
     my $has_stop = @_ == 2;
-    my $native = defined iterator::state($source);
+    my $native = defined producer::state($source);
     my @pending;
     my $done;
+    my $checked;    # the first pending item is known not to be the stop
 
     require builtin;
     my $call_method = defined(builtin::blessed($source))
                       && UNIVERSAL::can($source, 'CALL');
 
-    return iterator->new(sub {
-        return if iterator::state(__SUB__) != RUNNING;
+    my $iterator = producer->new(sub {
+        my $peeking = @_ && ref $_[0] && $_[0] == $PEEK;
+        return if producer::state(__SUB__) != producer::RUNNING;
 
-        # The producer and overloaded comparison can call this adapter
+        # The producer and overloaded comparison can call this iterator
         # again. If that call completes it, the outer call must stop too.
         while (!@pending && !$done) {
             if ($native) {
-                my $state = iterator::state($source);
-                if (!defined($state) || $state != RUNNING) {
+                my $state = producer::state($source);
+                if (!defined($state) || $state != producer::RUNNING) {
                     $done = 1;
                     last;
                 }
                 my @values = $call_method ? $source->CALL() : $source->();
-                return if iterator::state(__SUB__) != RUNNING;
+                return if producer::state(__SUB__) != producer::RUNNING;
                 @pending = @values;
-                $done = iterator::state($source) != RUNNING;
+                $done = producer::state($source) != producer::RUNNING;
             }
             else {
                 my $value = $call_method ? $source->CALL() : $source->();
-                return if iterator::state(__SUB__) != RUNNING;
+                return if producer::state(__SUB__) != producer::RUNNING;
                 push @pending, $value;
             }
         }
 
         unless (@pending) {
-            iterator::set_state(__SUB__, COMPLETED);
+            producer::set_state(__SUB__, producer::COMPLETED);
             return;
         }
+
+        if ($has_stop && !$checked) {
+            my $is_stop = $pending[0] equ $stop;
+            return if producer::state(__SUB__) != producer::RUNNING;
+            if ($is_stop) {
+                @pending = ();
+                producer::set_state(__SUB__, producer::COMPLETED);
+                return;
+            }
+            $checked = 1;
+        }
+        return $pending[0] if $peeking;
+
         my $value = shift @pending;
-        my $is_stop = $has_stop && $value equ $stop;
-        return if iterator::state(__SUB__) != RUNNING;
-        if ($is_stop) {
-            @pending = ();
-            iterator::set_state(__SUB__, COMPLETED);
-            return;
-        }
-        iterator::set_state(__SUB__, COMPLETED) if $done && !@pending;
+        $checked = 0;
+        producer::set_state(__SUB__, producer::COMPLETED) if $done && !@pending;
         return $value;
     });
+    return bless $iterator, __PACKAGE__;
 }
 
-sub next_val {
-    my $iterator = shift;
-    return $iterator->(@_);
+sub more ($self) {
+    my @next = $self->($PEEK);
+    return !!@next;
 }
 
-sub restartable {
-    return;
+sub peek ($self) {
+    my @next = $self->($PEEK);
+    return @next ? $next[0] : ();
 }
 
-sub restart {
-    die "iterator does not support restarting\n";
+sub skip ($self, $count = 1) {
+    my $skipped = 0;
+    while ($skipped < $count && $self->more) {
+        $self->();
+        $skipped++;
+    }
+    return $skipped;
 }
 
 1;
 
 =head1 NAME
 
-iterator - lifecycle protocol for callable iterators
+iterator - one item at a time from a producer
+
+=head1 SYNOPSIS
+
+    use builtin 'iter';
+
+    my $it = iter($producer);
+    while ($it->more) {
+        my $item = $it->();
+        ...
+    }
+
+    my $next = $it->peek;
+    $it->skip(10);
 
 =head1 DESCRIPTION
 
-The C<iterator> package provides the lifecycle protocol used by callable
-iterators.  An iterator is a blessed code reference, so it remains callable
-with the normal Perl syntax.
+L<builtin/iter> returns an iterator when it is called in scalar context.
+The iterator hands out the items of its source one at a time.  A source
+that returns several values from one call, such as a generator that
+yields a list, is split into its items, and the iterator keeps the items
+it has not handed out yet.
 
-The C<next_val> method is a convenience spelling for calling that code
-reference.  It forwards all arguments and preserves the caller's context.
+Calling the iterator, C<< $it->() >>, takes the next item.  At the end it
+returns the empty list.  Since C<undef> can be an item, use C<more> to
+decide whether to take another.
 
-The constructor marks the code reference as C<RUNNING>.  The iterator body can
-    use C<__SUB__> to set its state before returning its final value:
+Calling C<iter> on an iterator returns the same iterator.
 
-    my $it = iterator->new(sub {
-        state $i = 0;
-        __SUB__->set_state(iterator::COMPLETED) if $i == $#items;
-        return $items[$i++];
-    });
+=head1 METHODS
 
-The state describes whether another call may produce a value.  A completed
-iterator may still return its final value on the call that marks it completed.
-An empty return is therefore not, by itself, evidence of exhaustion.
+=over
 
-An iterator is expected to maintain this state accurately.  In particular, it
-must mark itself C<COMPLETED> when it has no more results to produce.  This is
-what allows callers to distinguish an ordinary empty return from the end of a
-sequence.  Perl does not automatically mark an iterator C<FAILED> when its
-body dies; the iterator implementation or its caller decides whether that is
-the appropriate state.
+=item more
 
-The C<generator> package is a specialized iterator.  Its continuation and
-state behavior are documented separately.
+True if another item is available.  It may have to call the source to
+find out, but it keeps the item it obtained for the next call.
 
-The usual spelling for the current callable is C<__SUB__>.  Its fully
-qualified spelling, C<CORE::__SUB__>, is also available when the unqualified
-keyword is not enabled.
+=item peek
 
-The default iterator is not restartable.  Classes that can recreate their
-sequence may override C<restartable> and C<restart>; the base C<restart>
-method reports that restarting is unsupported.
+Returns the next item without taking it, or the empty list at the end.
+
+=item skip
+
+=item skip COUNT
+
+Takes and discards up to COUNT items, one by default.  Returns the number
+of items skipped, which is less than COUNT only at the end.
+
+=back
+
+An iterator is not a L<producer>.  See L<perliterator> for how the two
+relate.
 
 =cut

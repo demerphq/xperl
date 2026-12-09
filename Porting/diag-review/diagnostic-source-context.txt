@@ -2590,10 +2590,10 @@ run.c — The interpreter loop
   XS_generator_running [function, 1693-1713; unreviewed]
     ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT  @ 1708
   XS_iterator_new [function, 1540-1569; unreviewed]
-    ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED  @ 1554
+    ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED  @ 1554
   XS_iterator_set_state [function, 1584-1605; unreviewed]
     ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN  @ 1597
-    ERROR_ITERATOR_INVALID_STATE  @ 1601
+    ERROR_PRODUCER_INVALID_STATE  @ 1601
 
 scope.c — Scope entry and exit code
   File notes: unreviewed

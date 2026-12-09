@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 8f34c64a968dc6da994cc93e23597fee22752ab7e2674f499fa43ee8f25f8286 */
+/* Language-scoped rendered data SHA-256: 31a4b8eab8c60ed74c3395b9348807b13c3163260e04b2897968a95e11579f90 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1244,7 +1244,7 @@ static const char perl_diag_template_text_7b7ab1b3[] = "cyfeirnod arae lvalue";
 static const char perl_diag_template_text_d2bf4347[] = "cyflenwad 1 (~)";
 static const char perl_diag_template_text_d724f8b8[] = "cyflenwad 1 llinyn (~)";
 static const char perl_diag_template_text_8814c344[] = "cyflenwad 1 rhifiadol (~)";
-static const char perl_diag_template_text_48852d58[] = "Cyflwr annilys i'r ailadroddydd";
+static const char perl_diag_template_text_8ee36598[] = "Cyflwr annilys i'r cynhyrchwr";
 static const char perl_diag_template_text_4708fb41[] = "cyflwr edefyn anhysbys %1$s";
 static const char perl_diag_template_text_08767a91[] = "Cyfrif '/' negatif yn unpack";
 static const char perl_diag_template_text_1d29ee5c[] = "cyfrif annisgwyl %1$s ar gyfer OS2::SysInfoFor()";
@@ -1939,7 +1939,6 @@ static const char perl_diag_template_text_42f7c689[] = "Mae gwrthdaro ynghylch y
 static const char perl_diag_template_text_7f1898f1[] = "Mae gwrthdroi dosbarth nodau sy'n cynnwys dilyniant o fwy nag un nod yn anghyfreithlon mewn mynegiant rheolaidd; wedi'i farcio gan <-- HERE yn m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_fb427be7[] = "Mae hierarchaeth y gwrthrych yn cynnwys cynlluniau dosbarth modern anghydnaws";
 static const char perl_diag_template_text_147d9859[] = "Mae INSTALL_PREFIX yn rhy hir: `%1$s'";
-static const char perl_diag_template_text_4729645f[] = "Mae iterator->new yn disgwyl cyfeirnod at god";
 static const char perl_diag_template_text_fe235c90[] = "mae lleoliad yr elipsis ym mhatrwm yr arae yn annilys";
 static const char perl_diag_template_text_da5ccd55[] = "Mae locale '%1$s' yn cynnwys nodau ag ystyron annisgwyl: %2$s. Bydd Perl yn defnyddio'r ystyron disgwyliedig.\n";
 static const char perl_diag_template_text_d917595c[] = "Mae locale '%1$s' yn cynnwys nodau ag ystyron annisgwyl: %2$s. Bydd Perl yn defnyddio'r ystyron disgwyliedig. Set godau: %3$s.\n";
@@ -1960,6 +1959,7 @@ static const char perl_diag_template_text_47a065e6[] = "Mae paru clyfar \303\242
 static const char perl_diag_template_text_4c8f2a02[] = "mae patrwm hash yn gofyn am barau allwedd/gwerth";
 static const char perl_diag_template_text_976e259c[] = "mae patrwm maes gwrthrych yn gofyn am barau allwedd/gwerth";
 static const char perl_diag_template_text_b45c7f7c[] = "Mae priodoledd dosbarth :isa yn gofyn am ddosbarth ond nid yw %1$s yn ddosbarth";
+static const char perl_diag_template_text_fa6a76fb[] = "Mae producer->new yn disgwyl cyfeirnod at god";
 static const char perl_diag_template_text_9078bb58[] = "Mae role yn arbrofol";
 static const char perl_diag_template_text_e87c5842[] = "Mae targed goto wedi'i nythu'n rhy ddwfn";
 static const char perl_diag_template_text_9baa57a3[] = "Mae try/catch/finally yn arbrofol";
@@ -5878,8 +5878,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_11a9e9bc,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_3771b42a,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_5270cef7,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_48852d58,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_4729645f,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_8ee36598,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_fa6a76fb,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_84b4b72a,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_836037de,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_3581b71d,  0,   0 },
@@ -10298,12 +10298,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

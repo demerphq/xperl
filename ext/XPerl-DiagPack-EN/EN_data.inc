@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 1325977c54e6d5d0a41443a3b0961ec24dad7becd5a639928538e691d0586cff */
+/* Language-scoped rendered data SHA-256: 97df05b57361db2eafb5e33edbf5331ab2bc6b448b3456ca99b464c6c3079e98 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1897,7 +1897,6 @@ static const char perl_diag_template_text_209912aa[] = "Invalid diagnostic param
 static const char perl_diag_template_text_8e69fd85[] = "invalid generator";
 static const char perl_diag_template_text_14118fd1[] = "Invalid hexadecimal number in \\N{U+...}";
 static const char perl_diag_template_text_3a71665b[] = "Invalid hexadecimal number in \\N{U+...} in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
-static const char perl_diag_template_text_4a399251[] = "invalid iterator state";
 static const char perl_diag_template_text_3afcbbac[] = "Invalid libuv event wait duration";
 static const char perl_diag_template_text_0e10214b[] = "Invalid libuv operation deadline";
 static const char perl_diag_template_text_1614362c[] = "Invalid locale category specification '%1$s'\n";
@@ -1911,6 +1910,7 @@ static const char perl_diag_template_text_62eec5ec[] = "invalid object field pat
 static const char perl_diag_template_text_ce8809b8[] = "invalid object pattern";
 static const char perl_diag_template_text_68aed954[] = "invalid option -D%1$s, use -D'' to see choices\n";
 static const char perl_diag_template_text_a9f0ad4b[] = "Invalid parameter detected in function %1$s. File: %2$s, line: %3$s\n";
+static const char perl_diag_template_text_413e2ee9[] = "invalid producer state";
 static const char perl_diag_template_text_f4799e2b[] = "Invalid quantifier in {,} in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_e2236212[] = "Invalid range \"%1$s-%2$s\" in transliteration operator";
 static const char perl_diag_template_text_88a9f85f[] = "Invalid range \"\\N{U+%1$s}-\\N{U+%2$s}\" in transliteration operator";
@@ -1945,10 +1945,9 @@ static const char perl_diag_template_text_bc715b43[] = "Invalid version object";
 static const char perl_diag_template_text_4c20d04d[] = "Inverting a character class which contains a multi-character sequence is illegal in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_4f8d03cd[] = "IO layers (like '%1$s') unavailable";
 static const char perl_diag_template_text_f92c6964[] = "ioctl implemented only on sockets";
-static const char perl_diag_template_text_f0dfed78[] = "iter() requires a stop value for a callable without iterator state";
+static const char perl_diag_template_text_56643b73[] = "iter() requires a stop value for a callable that is not a producer";
 static const char perl_diag_template_text_c655efac[] = "iterate a source as a list";
 static const char perl_diag_template_text_fbcedc68[] = "iteration finalizer";
-static const char perl_diag_template_text_2313a1fb[] = "iterator->new expects a code reference";
 static const char perl_diag_template_text_0fb0ccdb[] = "join or string";
 static const char perl_diag_template_text_7ce293f4[] = "join with a thread with a waiter";
 static const char perl_diag_template_text_2022db46[] = "Jump hash bucket count is too large";
@@ -2562,6 +2561,7 @@ static const char perl_diag_template_text_aa2b3401[] = "private hash";
 static const char perl_diag_template_text_ccbf71e2[] = "private subroutine";
 static const char perl_diag_template_text_3889abc1[] = "private value";
 static const char perl_diag_template_text_a26e0788[] = "private variable";
+static const char perl_diag_template_text_fd94ed58[] = "producer->new expects a code reference";
 static const char perl_diag_template_text_aa903de3[] = "Propagated";
 static const char perl_diag_template_text_acca8a75[] = "Prototype '%1$s' overridden by attribute 'prototype(%2$s)' in %3$s";
 static const char perl_diag_template_text_8bbd1e2e[] = "Prototype after '%1$s' for %2$s : %3$s";
@@ -5711,8 +5711,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_558caf43,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_8f17e16f,  0,   0 },
     { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_8e69fd85,  0,   0 },
-    { perl_diag_error_iterator_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_4a399251,  0,   0 },
-    { perl_diag_error_iterator_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_2313a1fb,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_413e2ee9,  0,   0 },
+    { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_fd94ed58,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_9a0e9517,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_b406993d,  0,   0 },
     { perl_diag_error_internal_system_platform_windows_process_pseudo_child_start_timeout_number, UINT64_C(         0), perl_diag_template_text_7b24b334,  0,   0 },
@@ -7499,7 +7499,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_syntax_multisub_name_replaced_number,                                       UINT64_C(         0), perl_diag_template_text_45bb4340,  1,   1 },
     { perl_diag_error_rng_fast_descriptor_invalid_number,                                         UINT64_C(         0), perl_diag_template_text_713dcade,  0,   0 },
     { perl_diag_error_control_flow_dispatch_no_match_number,                                      UINT64_C(         0), perl_diag_template_text_0f892757,  0,   0 },
-    { perl_diag_error_iterator_stop_required_number,                                              UINT64_C(         0), perl_diag_template_text_f0dfed78,  0,   0 },
+    { perl_diag_error_iterator_stop_required_number,                                              UINT64_C(         0), perl_diag_template_text_56643b73,  0,   0 },
     { perl_diag_error_system_signal_localization_read_failed_number,                              UINT64_C(         0), perl_diag_template_text_beef449a,  0,   0 },
     { perl_diag_error_system_signal_localization_restore_failed_number,                           UINT64_C(         0), perl_diag_template_text_7e9b3685,  0,   0 },
     { perl_diag_error_system_signal_localization_block_failed_number,                             UINT64_C(         0), perl_diag_template_text_58290298,  0,   0 },
@@ -10405,12 +10405,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1129 = {
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1130 = {
-    1130, "ERROR_ITERATOR_INVALID_STATE",
+    1130, "ERROR_PRODUCER_INVALID_STATE",
     perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1131 = {
-    1131, "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
+    1131, "ERROR_PRODUCER_CONSTRUCTOR_CODE_REFERENCE_REQUIRED",
     perl_diagpack_param_schema_ids + 0, 0
 };
 

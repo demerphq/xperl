@@ -427,12 +427,14 @@ Other scalar values are rejected at assignment.
 
 =head2 Experimental generators
 
-C<builtin::iter> gives the items of an iterator, a generator, or a callable
-with a stop value. In the list of a C<for> loop, among other items if need
-be, it supplies them one at a time as the loop reaches them, and C<map> and
-C<grep> do the same when it is their only input. Elsewhere in list context
-it collects every item, and in scalar context it returns an iterator
-object. See L<builtin/iter>.
+C<builtin::iter> gives the items of a producer, such as a generator, or of a
+callable with a stop value. In the list of a C<for> loop, among other items
+if need be, it supplies them one at a time as the loop reaches them, and
+C<map> and C<grep> do the same when it is their only input. A list
+assignment to a fixed number of scalars pulls only as many items as it has
+slots. Elsewhere in list context it collects every item, and in scalar context it returns an
+iterator, which hands out the items one at a time and has C<more>, C<peek>
+and C<skip> methods. See L<builtin/iter> and L<iterator>. 
 
 The experimental C<generator> feature creates a callable one-shot generator
 from a block.  Each call resumes the block until its next C<yield>,
@@ -448,16 +450,17 @@ C<exhausted> predicates are methods on generator objects and functions in the
 C<generator::> package.  The C<generator> pragma enables the feature and makes
 the package interface available.
 
-=head2 Callable iterators
+=head2 Callable producers
 
-The experimental C<iterator> package can bless an ordinary code reference as
-a callable iterator.  Its lifecycle can be inspected with the C<running>,
-C<completed>, C<failed>, and C<exhausted> predicates and changed with
-C<set_state>.  An iterator remains callable as the same code reference, and
-an uncaught exception escaping its body is rethrown without automatically
-changing its state; the implementation or caller may explicitly mark it
-failed.  Generators inherit this protocol while continuing to manage their
-continuation state internally.  See L<perlgenerator/CALLABLE ITERATORS>.
+The experimental C<producer> package can bless an ordinary code reference as
+a producer, which returns the next batch of a sequence on each call.  Its
+lifecycle can be inspected with the C<running>, C<completed>, C<failed>, and
+C<exhausted> predicates and changed with C<set_state>.	A producer remains
+callable as the same code reference, and an uncaught exception escaping its
+body is rethrown without automatically changing its state; the
+implementation or caller may explicitly mark it failed.  Generators inherit
+this protocol while continuing to manage their continuation state
+internally.  See L<perliterator> and L<perlgenerator/PRODUCERS>. 
 
 =head2 Complete experimental APIs with C<-E>
 

@@ -7756,7 +7756,7 @@ lib/integer.pm				For "use integer"
 lib/integer.t				For "use integer" testing
 lib/Internals.pod			Document the Internals namespace (implemented by universal.c)
 lib/Internals.t				For Internals::* testing
-lib/iterator.pm				callable iterator protocol
+lib/iterator.pm				items one at a time from a producer
 lib/less.pm				For "use less"
 lib/less.t				See if less support works
 lib/locale.pm				For "use locale"
@@ -7829,6 +7829,7 @@ lib/perl5db/t/with-subroutine				Tests for the Perl debugger
 lib/perlbug.t				Tests for the Perl bug reporter
 lib/PerlIO.pm				PerlIO support module
 lib/Pod/t/Usage.t			See if Pod::Usage works
+lib/producer.pm				callable producer protocol
 lib/SelectSaver.pm			Enforce proper select scoping
 lib/SelectSaver.t			See if SelectSaver works
 lib/sigtrap.pm				For trapping an abort and giving traceback
@@ -8220,7 +8221,7 @@ pod/perlinterp.pod			Overview of the Perl interpreter source and how it works
 pod/perlintro.pod			Perl introduction for beginners
 pod/perliol.pod				C API for Perl's implementation of IO in Layers
 pod/perlipc.pod				Perl interprocess communication
-pod/perliterator.pod			Callable iterators and their lifecycle
+pod/perliterator.pod			Producers, iterators and iter()
 pod/perllexwarn.pod			Perl warnings and their control
 pod/perllocale.pod			Perl locale support
 pod/perllol.pod				Perl data structures: arrays of arrays
@@ -8989,7 +8990,7 @@ t/op/int.t				See if int works
 t/op/isa.t				See if isa works
 t/op/iter_builtin.t			Lazy iterator consumers
 t/op/iter_threads.t			Iterator cloning across interpreter threads
-t/op/iterator.t				See if callable iterators work
+t/op/iterator.t				See if item iterators from iter() work
 t/op/join.t				See if join works
 t/op/kill0.t				See if kill works
 t/op/kill0_child			Process tree script that is kill()ed
@@ -9038,6 +9039,7 @@ t/op/pos.t				See if pos works
 t/op/postfixderef.t			See if ->$* ->@[ et al work
 t/op/pow.t				See if ** works
 t/op/print.t				See if print works
+t/op/producer.t				See if callable producers work
 t/op/protowarn.t			See if the illegalproto warnings work
 t/op/push.t				See if push and pop work
 t/op/pwent.t				See if getpw*() functions work

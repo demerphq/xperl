@@ -136,7 +136,7 @@ our %Modules = (
     },
 
     'XPerl generators' => {
-        'FILES'      => q[lib/generator.pm lib/iterator.pm],
+        'FILES'      => q[lib/generator.pm lib/iterator.pm lib/producer.pm],
         'MAINTAINER' => 'XPERL',
         'UPSTREAM'   => 'xperl/main',
     },
