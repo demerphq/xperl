@@ -8384,6 +8384,30 @@ S_curse_exit_waiting(pTHX)
         my_exit_jump();
 }
 
+/* Call DESTROY on the object that tmpref refers to, and return the value
+ * JMPENV_PUSH() gave. This is separate from curse() so that none of the
+ * variables curse() still needs afterwards can be lost to a longjmp(). */
+static int
+S_curse_call_destroy(pTHX_ SV *tmpref, CV *destructor)
+{
+    int ret;
+    dJMPENV;
+
+    JMPENV_PUSH(ret);
+    if (ret == 0) {
+        dSP;
+
+        EXTEND(SP, 2);
+        PUSHMARK(SP);
+        PUSHs(tmpref);
+        PUTBACK;
+        call_sv(MUTABLE_SV(destructor),
+                    G_DISCARD|G_EVAL|G_KEEPERR|G_VOID);
+    }
+    JMPENV_POP;
+    return ret;
+}
+
 static bool
 S_curse(pTHX_ SV * const sv, const bool check_refcnt)
 {
@@ -8468,7 +8492,6 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                 const I32 old_free_depth = PL_sv_free_depth;
                 I32 old_scopestack_ix;
                 int ret;
-                dJMPENV;
 
                 SvREADONLY_on(tmpref); /* DESTROY() could be naughty */
                 ENTER;
@@ -8487,16 +8510,7 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                 PL_destroy_boundary = &boundary;
                 PL_sv_free_depth = 0;
 
-                JMPENV_PUSH(ret);
-                if (ret == 0) {
-                    EXTEND(SP, 2);
-                    PUSHMARK(SP);
-                    PUSHs(tmpref);
-                    PUTBACK;
-                    call_sv(MUTABLE_SV(destructor),
-                                G_DISCARD|G_EVAL|G_KEEPERR|G_VOID);
-                }
-                JMPENV_POP;
+                ret = S_curse_call_destroy(aTHX_ tmpref, destructor);
 
                 PL_destroy_boundary = boundary.prev;
                 PL_sv_free_depth = old_free_depth;
