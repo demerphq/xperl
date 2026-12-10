@@ -1194,7 +1194,7 @@ like $@, qr'^Undefined format "STDOUT" called',
     method my ne neu next no or our package print printf q qq qr qw qx
     redo require return s say sort state sub tr try unless until use
     when while x xor y role
-    gen yield async await
+    gen yield yield_from async await
   );
   open my $kh, '<', $keywords_file
     or die "Cannot open $keywords_file: $!";
