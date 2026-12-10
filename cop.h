@@ -984,7 +984,7 @@ struct block_loop {
     } itervar_u;
     SV          *itersave; /* the original iteration var */
     SV          *iter_source; /* private reference for a lazy iter() loop */
-    AV          *iter_async_values; /* values returned by an async pull */
+    AV          *iter_async_values; /* set while the owning loop makes a pull */
     PADOFFSET    iter_async_index; /* next variable in a partial loop row */
     union {
         struct { /* CXt_LOOP_ARY, C<for (@ary)>  */

@@ -292,16 +292,6 @@ Perl_async_install_multi(pTHX_ CV *body, SV *name)
                  assert(name); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
-PERL_CALLCONV OP *
-Perl_async_iter_pull(pTHX_ PERL_CONTEXT *cx)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        __attribute__visibility__("hidden");
-#define PERL_ARGS_ASSERT_ASYNC_ITER_PULL        \
-    STMT_START { Perl_assert_aTHX; assert(cx);         \
-                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
 PERL_CALLCONV CV *
 Perl_async_lexical_factory(pTHX_ CV *target, CV *body)
         Perl_attribute_nonnull_aTHX
@@ -321,17 +311,6 @@ Perl_async_load(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_ASYNC_LOAD             \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
-PERL_CALLCONV OP *
-Perl_async_map_pull(pTHX_ SV *adapter, OP *return_op)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
-        __attribute__visibility__("hidden");
-#define PERL_ARGS_ASSERT_ASYNC_MAP_PULL         \
-    STMT_START { Perl_assert_aTHX; assert(adapter); assert(return_op);  \
-                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
 PERL_CALLCONV AV *
@@ -5058,25 +5037,56 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     } STMT_END
 
 PERL_CALLCONV bool
-Perl_iter_generator_collect(pTHX_ PERL_CONTEXT *cx)
+Perl_iter_direct_collect(pTHX_ PERL_CONTEXT *cx)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__visibility__("hidden");
-#define PERL_ARGS_ASSERT_ITER_GENERATOR_COLLECT \
+#define PERL_ARGS_ASSERT_ITER_DIRECT_COLLECT    \
     STMT_START { Perl_assert_aTHX; assert(cx);         \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-PERL_CALLCONV bool
-Perl_iter_generator_next(pTHX_ PERL_CONTEXT *cx, SV **itemp, OP **opp)
+PERL_CALLCONV OP *
+Perl_iter_direct_enter(pTHX_ SV *adapter, OP *return_op)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ITER_DIRECT_ENTER      \
+    STMT_START { Perl_assert_aTHX; assert(adapter); assert(return_op);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__visibility__("hidden");
-#define PERL_ARGS_ASSERT_ITER_GENERATOR_NEXT    \
-    STMT_START { Perl_assert_aTHX; assert(cx); assert(itemp); assert(opp);  \
-                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+#define PERL_ARGS_ASSERT_ITER_DIRECT_NEXT       \
+    STMT_START { Perl_assert_aTHX; assert(cx); assert(opp);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;        \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ITER_DIRECT_PULL       \
+    STMT_START { Perl_assert_aTHX; assert(adapter); assert(by_loop);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_iter_direct_take(pTHX_ SV *adapter, SSize_t base)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ITER_DIRECT_TAKE       \
+    STMT_START { Perl_assert_aTHX; assert(adapter);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV OP *
