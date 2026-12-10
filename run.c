@@ -1576,14 +1576,24 @@ static XS(XS_iterator_new)
     if (!SvROK(iterator_sv) || SvTYPE(SvRV(iterator_sv)) != SVt_PVCV)
         PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED();
 
+    /* The constructor works on the sub it is given: it gives that sub a
+     * lifecycle and blesses it. A sub which has a lifecycle already has
+     * an owner for it. Taking a generator would hide what it is behind a
+     * state which nothing keeps up to date, and taking an iterator would
+     * change the class of an object which someone else made. */
+    if (S_iterator_state(aTHX_ iterator_sv) != PERL_ITERATOR_INVALID)
+        PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR();
+
     iterator_cv = MUTABLE_CV(SvRV(iterator_sv));
-    if (!S_iterator_from_sv(aTHX_ iterator_sv)) {
+    {
         PERL_ITERATOR *iterator;
+        MAGIC *mg;
+
         Newxz(iterator, 1, PERL_ITERATOR);
         iterator->magic = PERL_ITERATOR_MAGIC;
         iterator->state = PERL_ITERATOR_RUNNING;
-        MAGIC *mg = sv_magicext(MUTABLE_SV(iterator_cv), NULL, PERL_MAGIC_ext,
-                               &S_iterator_magic, (char *)iterator, 0);
+        mg = sv_magicext(MUTABLE_SV(iterator_cv), NULL, PERL_MAGIC_ext,
+                         &S_iterator_magic, (char *)iterator, 0);
         mg->mg_flags |= MGf_DUP;
     }
     sv_bless(iterator_sv, gv_stashpvs("iterator", GV_ADD));

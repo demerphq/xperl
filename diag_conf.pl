@@ -34512,6 +34512,32 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::IO::Socket"
         },
+        "ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR" => {
+          "number" => 2931,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:generators",
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "iterator->new cannot take a code reference which is already an iterator or a generator"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
+        },
         "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED" => {
           "number" => 1131,
           "severity" => "FATAL_ERROR",
@@ -118218,6 +118244,13 @@ $CONF = {
           "invalid generator\n\n"
         ],
         "text" => "(F) You attempted to call a value that is not a valid generator.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1219",
+        "headings" => [
+          "iterator->new cannot take a code reference which is already an\niterator or a generator\n\n"
+        ],
+        "text" => "(F) C<iterator-E<gt>new> does not wrap the code reference it is given. It\nmakes that sub an iterator. A generator, or a sub which is an iterator\nalready, has a lifecycle of its own, and cannot be given another.\n\nIf the argument was an anonymous sub written in place, the sub closes\nover no variables. Perl then makes one sub and returns it each time the\nexpression is evaluated, so the second C<iterator-E<gt>new> is handed the\niterator which the first one made. An iterator which is to be made more\nthan once has to close over a variable of its own.  See L<perliterator>.\n\n"
       },
       {
         "code" => "PERLDIAG_0555",

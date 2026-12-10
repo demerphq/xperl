@@ -9,7 +9,7 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 30;
+plan tests => 38;
 
 my @items = qw(one two three);
 my $index = 0;
@@ -68,3 +68,24 @@ my $caught = iterator->new(sub {
 is($caught->(), 42, 'iterator can catch its own exception');
 ok($caught->running, 'caught exception does not fail iterator');
 ok(!$caught->failed, 'iterator remains non-failed after inner eval');
+
+# The constructor works on the sub it is given, so it refuses one which
+# already has a lifecycle.
+{
+    my $made = iterator->new(sub { 1 });
+    ok(!eval { iterator->new($made); 1 }, 'the constructor refuses an iterator');
+    like($@, qr/already an iterator or a generator/, 'and says why');
+    ok(${^ERROR_OBJ}->has_diagnostic('ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR'),
+       'with a diagnostic of its own');
+    is(ref $made, 'iterator', 'the iterator it was given is left alone');
+
+    my $made_generator = gen { yield 1; yield 2 };
+    ok(!eval { iterator->new($made_generator); 1 }, 'the constructor refuses a generator');
+    is(ref $made_generator, 'generator', 'which keeps its class');
+    is($made_generator->(), 1, 'and still runs');
+
+    # An anonymous sub which closes over nothing is one sub, however many
+    # times the expression is evaluated.
+    my @shared = map { eval { iterator->new(sub { 1 }) } } 1, 2;
+    ok($shared[0] && !$shared[1], 'a sub which closes over nothing can be made an iterator once');
+}

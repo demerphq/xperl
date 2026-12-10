@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: aba611352f38929908af90bdcaf733229ab613cc8b5cb8011883d709bf6e9bce */
+/* Language-scoped rendered data SHA-256: f01d27c1de00e9623de3580c905a1c4a241746286e52b9edffe13b92c8cf8bf9 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1948,6 +1948,7 @@ static const char perl_diag_template_text_4f8d03cd[] = "IO layers (like '%1$s') 
 static const char perl_diag_template_text_f92c6964[] = "ioctl implemented only on sockets";
 static const char perl_diag_template_text_f0dfed78[] = "iter() requires a stop value for a callable without iterator state";
 static const char perl_diag_template_text_fbcedc68[] = "iteration finalizer";
+static const char perl_diag_template_text_87b1f4e2[] = "iterator->new cannot take a code reference which is already an iterator or a generator";
 static const char perl_diag_template_text_2313a1fb[] = "iterator->new expects a code reference";
 static const char perl_diag_template_text_0fb0ccdb[] = "join or string";
 static const char perl_diag_template_text_7ce293f4[] = "join with a thread with a waiter";
@@ -5584,6 +5585,7 @@ enum {
     perl_diag_template_start_en_2928,
     perl_diag_template_start_en_2929,
     perl_diag_template_start_en_2930,
+    perl_diag_template_start_en_2931,
     perl_diag_template_end_en,
 };
 
@@ -7638,6 +7640,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_a9f8f239,  1,   1 },
     { perl_diag_error_iterator_generator_native_callback_unsupported_number,                      UINT64_C(         0), perl_diag_template_text_6fc8ee55,  0,   0 },
     { perl_diag_error_iterator_generator_delegate_requires_generator_number,                      UINT64_C(         0), perl_diag_template_text_f72ecd77,  0,   0 },
+    { perl_diag_error_iterator_constructor_already_iterator_number,                               UINT64_C(         0), perl_diag_template_text_87b1f4e2,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9367,6 +9370,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2928, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2929, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2930, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2931, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18429,6 +18433,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2930 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2931 = {
+    2931, "ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19005,7 +19014,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2921, &perl_diagpack_schema_2922, &perl_diagpack_schema_2923,
     &perl_diagpack_schema_2924, &perl_diagpack_schema_2925, &perl_diagpack_schema_2926,
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
-    &perl_diagpack_schema_2930,
+    &perl_diagpack_schema_2930, &perl_diagpack_schema_2931,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
