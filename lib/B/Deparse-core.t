@@ -421,6 +421,7 @@ my %not_tested = map { $_ => 1} qw(
     until
     use
     yield
+    yield_from
     role
     when
     while

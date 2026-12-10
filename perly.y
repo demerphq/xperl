@@ -2085,6 +2085,8 @@ termyield
 			  $$ = newLISTOP(OP_YIELD, 0,
                                       newOP(OP_PUSHMARK, 0),
 				      !$yield_args ? NULL : list($yield_args));
+			  if ($KW_YIELD)
+			      $$->op_private |= OPpYIELD_FROM;
                         }
 	;
 

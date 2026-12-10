@@ -3210,7 +3210,7 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
           goto unknown;
       }
 
-    case 10: /* 9 tokens of length 10 */
+    case 10: /* 10 tokens of length 10 */
       switch (name[0])
       {
         case 'e':
@@ -3386,6 +3386,22 @@ Perl_keyword (pTHX_ const char *name, I32 len, bool all_keywords)
             default:
               goto unknown;
           }
+
+        case 'y':
+          if (name[1] == 'i' &&
+              name[2] == 'e' &&
+              name[3] == 'l' &&
+              name[4] == 'd' &&
+              name[5] == '_' &&
+              name[6] == 'f' &&
+              name[7] == 'r' &&
+              name[8] == 'o' &&
+              name[9] == 'm')
+          {                                       /* yield_from       */
+            return (all_keywords || FEATURE_GENERATOR_IS_ENABLED ? KEY_yield_from : 0);
+          }
+
+          goto unknown;
 
         default:
           goto unknown;
@@ -3727,5 +3743,5 @@ unknown:
 }
 
 /* Generated from:
- * 26028d7fedaa75ab9fc29e633ae8ec60341024debd561c0a0fcb6235b34405cd regen/keywords.pl
+ * 57418ed6030f8256f93f69e7407548ca2058011835424ca78cf31f36b31e6dc6 regen/keywords.pl
  * ex: set ro ft=c: */

@@ -13,7 +13,7 @@ BEGIN {
 use warnings;
 use strict;
 
-my $tests = 75; # not counting those in the __DATA__ section
+my $tests = 83; # not counting those in the __DATA__ section
 
 use B::Deparse;
 my $deparse = B::Deparse->new();
@@ -720,6 +720,27 @@ EOF
 
     my $explicit = $deparse->coderef2text(sub { gen { yield 1; return; } });
     like($explicit, qr/\byield 1;\s*return;\s*\}/, 'explicit empty generator return survives');
+
+    my $delegates = $deparse->coderef2text(sub {
+        my $inner;
+        gen {
+            my $result = yield_from $inner;
+            my @around = ('before', (yield_from $inner), (yield 1), 'after');
+            yield_from $inner;
+            return;
+        }
+    });
+    like($delegates, qr/\$result = \(yield_from \$inner\);/, 'yield_from as the value of an assignment');
+    like($delegates, qr/\('before', \(yield_from \$inner\), \(yield 1\), 'after'\)/,
+        'a yield inside a list keeps parentheses round all of it');
+    like($delegates, qr/^\s*yield_from \$inner;$/m, 'yield_from as a statement');
+    my $in_list = $deparse->coderef2text(sub {
+        gen { my @values = (1, (yield 2, 3)); return; }
+    });
+    like($in_list, qr/\(1, \(yield 2, 3\)\)/, 'a yield of several values inside a list');
+    my $delegate_copy = eval "sub $delegates";
+    ok($delegate_copy, 'deparsed yield_from compiles') or diag $@;
+    is($deparse->coderef2text($delegate_copy), $delegates, 'and deparses to the same text again');
 
     my $source = $deparse->coderef2text(sub {
         gen ($value, $step = 1) { yield $value + $step; return 42; }

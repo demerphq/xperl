@@ -21,6 +21,23 @@ XXX Any important notices here
 
 =head1 Core Enhancements
 
+=head2 Generators can delegate with C<yield_from>
+
+C<yield_from EXPR>, inside a C<gen> block, hands over to another
+generator. Each value that generator yields is yielded by the delegating
+one, the arguments of later calls reach it as the values of its own
+yields, and what it returns becomes the value of the expression.
+
+C<yield> has to be written directly in a C<gen> block, so a helper
+subroutine cannot yield for its caller. Code which is shared between
+generators or which recurses, such as a tree walk, is written as a
+generator and used with C<yield_from>. Each level of delegation costs
+less than half of what a loop which calls the other generator and yields
+each of its values again does, and a delegation uses no C stack however
+deep it goes. See L<perlgenerator/yield_from EXPR>.
+
+C<yield_from> is a keyword wherever the C<generator> feature is enabled.
+
 =head2 Native RNG registration
 
 XS providers for C<${^RNG}> now register callbacks and owned native state
@@ -1287,6 +1304,13 @@ C<ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED> is raised when an
 C<await>, C<cede> or generator C<yield> would suspend a scope in which C
 code has left a cleanup handler pending. Such a scope used to be reported
 as holding an unsupported localization.
+
+=item *
+
+yield_from requires a single generator
+
+C<ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR> is raised when
+the operand of C<yield_from> is not exactly one generator.
 
 =item *
 

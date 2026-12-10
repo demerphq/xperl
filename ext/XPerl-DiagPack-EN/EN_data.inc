@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: f54032df47bc2d97c615e5e0f96229d35d1f63b1bdaf3ed83efe1e8326983515 */
+/* Language-scoped rendered data SHA-256: fb87cf4d6c6851bc7f643cbd90f0afd8f2bff989767bf35fcfe9a16ba7fc4659 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -3127,6 +3127,7 @@ static const char perl_diag_template_text_9ed21aff[] = "XPerl::Task->deferred re
 static const char perl_diag_template_text_92b22246[] = "yield outside a gen";
 static const char perl_diag_template_text_cc0a1e08[] = "yield outside a running gen";
 static const char perl_diag_template_text_fa4c8017[] = "yield values from a generator";
+static const char perl_diag_template_text_5878b0cf[] = "yield_from requires a single generator";
 static const char perl_diag_template_text_ace3b8e4[] = "YOU HAVEN'T DISABLED SET-ID SCRIPTS IN THE KERNEL YET!\nFIX YOUR KERNEL, PUT A C WRAPPER AROUND THIS SCRIPT, OR USE -u AND UNDUMP!\n";
 static const char perl_diag_template_text_546372c1[] = "You may need to predeclare \"%1$s\".";
 static const char perl_diag_template_text_ade21f34[] = "You need to quote \"%1$s\"";
@@ -5582,6 +5583,7 @@ enum {
     perl_diag_template_start_en_2927,
     perl_diag_template_start_en_2928,
     perl_diag_template_start_en_2929,
+    perl_diag_template_start_en_2930,
     perl_diag_template_end_en,
 };
 
@@ -7635,6 +7637,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_e35d1203,  1,   1 },
     { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_a9f8f239,  1,   1 },
     { perl_diag_error_iterator_generator_native_callback_unsupported_number,                      UINT64_C(         0), perl_diag_template_text_6fc8ee55,  0,   0 },
+    { perl_diag_error_iterator_generator_delegate_requires_generator_number,                      UINT64_C(         0), perl_diag_template_text_5878b0cf,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9363,6 +9366,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2927, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2928, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2929, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2930, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18420,6 +18424,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2929 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2930 = {
+    2930, "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -18996,6 +19005,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2921, &perl_diagpack_schema_2922, &perl_diagpack_schema_2923,
     &perl_diagpack_schema_2924, &perl_diagpack_schema_2925, &perl_diagpack_schema_2926,
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
+    &perl_diagpack_schema_2930,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
