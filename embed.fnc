@@ -948,6 +948,7 @@ p	|CV *	|async_lexical_factory					\
 Chp	|void	|async_load
 p	|AV *	|async_multisub_callsite				\
 				|NULLOK const PERL_CONTEXT *cx
+Chp	|PERL_GENERATOR *|async_owner
 Chp	|SV *	|async_wrap	|NN CV *body
 CTp	|void	|atfork_child
 CTp	|void	|atfork_lock

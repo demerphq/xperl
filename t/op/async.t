@@ -218,6 +218,39 @@ SKIP: {
     is(run(ready_sort()), '1 2', 'native callback may await an available result');
 }
 
+# C code which calls back with a plain call_sv() runs the callback on the
+# task's own Perl stack. The native frame beneath it still cannot be left
+# suspended, and the task carries on normally once the call has returned.
+SKIP: {
+    skip 'requires XS::APItest', 4
+        unless eval { require XS::APItest; 1 };
+
+    async sub native_same_stack () {
+        my $scalar = XS::APItest::G_SCALAR();
+
+        eval { XS::APItest::call_sv(sub { await XPerl::Task->delay(0) }, $scalar) };
+        my $await_error = ${^ERROR_OBJ};
+
+        eval { XS::APItest::call_sv(sub { cede }, $scalar) };
+        my $cede_error = ${^ERROR_OBJ};
+
+        my ($ready) = XS::APItest::call_sv(
+            sub { await XPerl::Task->resolved('ready') }, $scalar);
+
+        await XPerl::Task->delay(0);
+        return [ $await_error, $cede_error, $ready ];
+    }
+    my ($await_error, $cede_error, $ready) = @{ run(native_same_stack()) };
+
+    ok($await_error
+            && $await_error->has_diagnostic('ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED'),
+        'a same-stack native callback cannot await an unfinished task');
+    ok($cede_error && $cede_error->has_diagnostic('ERROR_ASYNC_CEDE_OUTSIDE_TASK'),
+        'a same-stack native callback cannot cede');
+    is($ready, 'ready', 'a same-stack native callback may await an available result');
+    pass('the task suspends normally after the native calls return');
+}
+
 {
     my ($task, $continued, $after_await) = (undef, 0, 0);
     async sub self_cancel () {

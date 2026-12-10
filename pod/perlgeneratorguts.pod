@@ -110,10 +110,11 @@ not mistaken for the end of the execution.
 
 A generator's loop dispatches ops with nothing in between. C<pp_yield>
 calls the boundary itself, and the loop calls it once more when the body
-runs off its end. C<S_async_runops()> intercepts C<OP_AWAIT>, C<OP_CEDE>,
-generator calls from inside a task and iteration over generator adapters.
-It calls the boundary after an op only when that op left a suspension
-pending. Ordinary op dispatch outside an execution has no added checks.
+runs off its end. C<S_async_runops()> intercepts generator calls from
+inside a task and iteration over generator adapters, which it sends
+through a relay. It calls the boundary after an op only when that op left
+a suspension pending, as C<pp_await> and C<pp_cede> do. Ordinary op
+dispatch outside an execution has no added checks.
 
 =head2 Suspension
 
@@ -591,13 +592,19 @@ body. That rule is not needed for safety. A yield in a sub called from the
 body passes the same test and suspends the whole call chain, and one
 reached through a native callback is refused like any other.
 
-For tasks, the line is the owning dispatcher. C<S_async_runops()> calls
-C<async_await()> and C<async_cede()> with the execution as the owner.
-A nested loop dispatches the ordinary C<pp_await> and C<pp_cede>, which pass
-no owner. Awaiting an unfinished task there throws
+Tasks use the same test. C<pp_await> and C<pp_cede> ask C<async_owner()>
+for the execution they may suspend. It answers with the running task's
+execution when C<S_execution_owns_loop()> holds, and with NULL in a nested
+loop, in a plain generator and outside any execution. Awaiting an
+unfinished task without an owner throws
 C<ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED>, even when the callback runs
 on the same Perl stack. Awaiting a finished task does not suspend and
 works anywhere.
+
+C<cede> called through a code reference is the one case the loop still
+handles itself. C<S_async_entersub()> recognises the call before the XSUB
+is entered, because an XSUB is a native frame and its return value would
+collide with the one pushed on resume.
 
 =head1 REFERENCE-COUNTED STACKS
 

@@ -4010,18 +4010,18 @@ S_async_iter(pTHX_ GENERATOR_RUN *run)
 }
 
 /* This dispatcher is used only while explicitly driving a suspendable task
- * or a generator adapter. Ordinary opcode dispatch and ordinary generator
- * execution do not test for await. Nested native callbacks enter a different
- * dispatcher, so they cannot inherit this permission. */
+ * or a generator adapter. It sends generator calls and iteration over
+ * generator adapters through the relay, and acts on the suspension which
+ * an await or a cede leaves pending. Those ops find out for themselves
+ * whether they may suspend, through async_owner(), so nothing here grants
+ * that to a native callback running in a loop of its own. */
 static void
 S_async_runops(pTHX_ GENERATOR_RUN *run)
 {
     OP *op = PL_op;
     PERL_DTRACE_PROBE_OP(op);
-    while ((PL_op = op = op->op_type == OP_AWAIT
-            ? async_await(run->generator)
-            : op->op_type == OP_CEDE ? async_cede(run->generator)
-            : op->op_type == OP_ENTERSUB ? S_async_entersub(aTHX_ run)
+    while ((PL_op = op = op->op_type == OP_ENTERSUB
+            ? S_async_entersub(aTHX_ run)
             : op->op_type == OP_ITER ? S_async_iter(aTHX_ run)
             : op->op_ppaddr(aTHX))) {
         PERL_DTRACE_PROBE_OP(op);
@@ -4564,9 +4564,30 @@ Perl_generator_capture(pTHX_ PERL_GENERATOR *generator, SV *value)
     generator->state = PERL_GENERATOR_YIELDED;
 }
 
+/* The task whose execution an await or a cede reached here may suspend. It
+ * is NULL in a plain generator, outside any execution, and in a nested run
+ * loop, where a native frame lies beneath the op. */
+PERL_GENERATOR *
+Perl_async_owner(pTHX)
+{
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    PERL_GENERATOR * const generator = run ? run->generator : NULL;
+
+    PERL_ARGS_ASSERT_ASYNC_OWNER;
+
+    if (!generator || generator->magic != PERL_GENERATOR_MAGIC
+        || generator->state != PERL_GENERATOR_RUNNING
+        || !generator->await_allowed
+        || !S_execution_owns_loop(aTHX_ run))
+        return NULL;
+
+    return generator;
+}
+
 /* Ceding has no recipient for a value. It parks the Perl stack
  * just like await, but asks the driver to requeue this task directly. Only
- * the owning dispatcher can authorize it: a nested C caller cannot park. */
+ * a caller holding the owner can authorize it: a nested C caller cannot
+ * park. */
 OP *
 Perl_async_cede(pTHX_ PERL_GENERATOR *owner)
 {
@@ -4599,9 +4620,9 @@ Perl_async_await(pTHX_ PERL_GENERATOR *owner)
             PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
         Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(value));
     }
-    /* Only the owning dispatcher calls this entry with an owner. A nested
-     * runloop entered by XS, sort or regex code uses pp_await instead. It
-     * cannot leave its native caller suspended, even on the same Perl stack. */
+    /* pp_await finds the owner with async_owner(), which gives none in a
+     * nested run loop entered by XS, sort or regex code. That code cannot
+     * leave its native caller suspended, even on the same Perl stack. */
     if (!owner)
         PERL_THROW_ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED();
     if (!owner->await_allowed)
