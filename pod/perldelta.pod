@@ -496,6 +496,11 @@ changing its state; the implementation or caller may explicitly mark it
 failed.  Generators inherit this protocol while continuing to manage their
 continuation state internally.  See L<perlgenerator/CALLABLE ITERATORS>.
 
+A generator is the form to write by default. An iterator written by hand
+keeps its own place and reports its own lifecycle, and is worth that when
+it is called directly and the cost of each call matters.
+L<perliterator/ITERATOR OR GENERATOR> compares them.
+
 =head2 Complete experimental APIs with C<-E>
 
 The C<-E> command-line switch now enables the complete experimental feature

@@ -18,6 +18,31 @@ L<perlgenerator> for generators.
 
 The iterator protocol is experimental and may change in a future release.
 
+=head1 ITERATOR OR GENERATOR
+
+There are two ways to write something which produces a sequence. Write a
+generator unless you have a reason not to.
+
+A generator, described in L<perlgenerator>, is a block which yields its
+values. Perl keeps its place between calls, so its state lives in ordinary
+lexical variables and its control flow reads as a loop. Its lifecycle is
+kept for it: it is complete when the block ends and failed when the block
+dies. It can hand over to another generator with C<yield from>.
+
+An iterator written by hand, described here, is a code reference which is
+called afresh for each value. It has to keep its own place, in variables
+it closes over, and it has to report its own lifecycle. That is more to
+get right. What it buys is the cost of a call: calling one directly is an
+ordinary sub call, a quarter or so of the cost of resuming a generator.
+Write one where the consumer calls it directly and that difference
+matters, or where the values come from something which is already a
+function to be called repeatedly.
+
+Consumers do not have to care which they were given. Both are called the
+same way, both answer the lifecycle predicates, and L<builtin/iter> takes
+either. Both can C<await> when it is a task which calls them, and neither
+can otherwise.
+
 =head1 CREATING AN ITERATOR
 
 Use C<iterator-E<gt>new> with a code reference:

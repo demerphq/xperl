@@ -299,9 +299,12 @@ block and the other places where a C<yield> does.
 
 =head1 CALLABLE ITERATORS
 
-Generators are one kind of callable iterator.  The more general C<iterator>
-package can attach lifecycle state to an ordinary code reference while
-preserving normal call syntax:
+Generators are one kind of callable iterator, and the one to reach for
+first.  The more general C<iterator> package can attach lifecycle state to
+an ordinary code reference while preserving normal call syntax.  Such an
+iterator keeps its own place and reports its own lifecycle, and in return a
+direct call to it costs only a sub call.  L<perliterator/ITERATOR OR
+GENERATOR> compares the two.
 
     my $it = iterator->new(sub {
         state $i = 0;
