@@ -425,4 +425,25 @@ for my $shape ('for', 'map') {
     ok(run($root->()), "$shape over owners completes");
 }
 
+# Suspending weakens the task's references to its owner. A task which then
+# turns out not to be suspendable carries on running, and needs them strong
+# again: nothing else may be holding the owner.
+{
+    require Scalar::Util;
+    my $refused_weak;
+    my $body = async sub ($self) {
+        await XPerl::Task->delay(0);    # owned_by takes effect while suspended
+        my $refused = !eval { local %SIG; await XPerl::Task->delay(0); 1 };
+        $refused_weak = [$refused, Scalar::Util::isweak($self)];
+        return 1;
+    };
+    my $root = async sub () {
+        my $owner = HashOwner->new;
+        return await $body->($owner)->owned_by($owner);
+    };
+    ok(run($root->()), 'an owned task survives a suspension which was refused');
+    ok($refused_weak->[0], 'the suspension was refused');
+    ok(!$refused_weak->[1], 'and its reference to the owner is strong again');
+}
+
 done_testing();

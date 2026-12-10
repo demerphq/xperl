@@ -4626,8 +4626,10 @@ S_generator_owner_hold(pTHX_ PERL_GENERATOR *generator)
 }
 
 /* Park the current execution, which has a suspension pending. This can
- * throw, before anything has been given up: the execution may hold a
- * binding or a regex match which cannot be set aside. */
+ * throw: the execution may hold a binding or a regex match which cannot be
+ * set aside. Its stacks are still its own then, but the references to its
+ * owning object have already been weakened. The resume's handler makes
+ * them strong again if the execution carries on. */
 static void
 S_execution_park(pTHX_ PERL_GENERATOR *generator)
 {
@@ -5558,9 +5560,13 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
             break;
         if (ret == 3 && PL_restartjmpenv == PL_top_env && PL_restartop) {
             /* A failed park is a caught exception, not a completed yield.
-             * Do not hand its packet to the caller at the next boundary. */
-            if (run.generator->yield_pending)
+             * Do not hand its packet to the caller at the next boundary.
+             * The park had already weakened the references to the owning
+             * object, which a running execution needs strong again. */
+            if (run.generator->yield_pending) {
                 S_generator_drop_packet(aTHX_ run.generator);
+                S_generator_owner_hold(aTHX_ run.generator);
+            }
             PL_op = PL_restartop;
             PL_restartop = NULL;
             PL_restartjmpenv = NULL;
