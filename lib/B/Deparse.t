@@ -13,7 +13,7 @@ BEGIN {
 use warnings;
 use strict;
 
-my $tests = 81; # not counting those in the __DATA__ section
+my $tests = 87; # not counting those in the __DATA__ section
 
 use B::Deparse;
 my $deparse = B::Deparse->new();
@@ -730,10 +730,30 @@ EOF
             return;
         }
     });
-    like($delegates, qr/\$result = \(yield_from \$inner\);/, 'yield_from as the value of an assignment');
-    like($delegates, qr/\('before', \(yield_from \$inner\), \(yield 1\), 'after'\)/,
-        'a yield inside a list keeps parentheses round all of it');
+    like($delegates, qr/\$result = yield_from \$inner;/, 'yield_from as the value of an assignment');
+    like($delegates, qr/\('before', yield_from \$inner, \(yield 1\), 'after'\)/,
+        'inside a list a yield keeps parentheses round all of it and yield_from needs none');
     like($delegates, qr/^\s*yield_from \$inner;$/m, 'yield_from as a statement');
+
+    my $precedence = $deparse->coderef2text(sub {
+        my $inner;
+        gen {
+            my $sum = yield_from($inner) + 1;
+            my $inside = yield_from($inner || $sum);
+            my $outside = yield_from $inner || $sum;
+            my $element = yield_from($inner)->[0];
+            return;
+        }
+    });
+    like($precedence, qr/\$sum = yield_from\(\$inner\) \+ 1;/, 'yield_from with a tighter operator after it');
+    like($precedence, qr/\$inside = yield_from\(\$inner \|\| \$sum\);/, 'a looser operator in its operand');
+    like($precedence, qr/\$outside = yield_from \$inner \|\| \$sum;/, 'a looser operator after it');
+    like($precedence, qr/\$element = yield_from\(\$inner\)->\[0\];/, 'a subscript of its result');
+
+    my $precedence_copy = eval "sub $precedence";
+    ok($precedence_copy, 'and all of it compiles') or diag $@;
+    is($deparse->coderef2text($precedence_copy), $precedence, 'and deparses to the same text again');
+
     my $in_list = $deparse->coderef2text(sub {
         gen { my @values = (1, (yield 2, 3)); return; }
     });

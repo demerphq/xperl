@@ -6441,11 +6441,16 @@ enum perl_diag_selector_domain_id {
         Perl_yyerror_diag_pvn_params(aTHX_ perl_diag_error_syntax_invalid_idx, NULL, 0, 0, Perl_diag_source_params(NULL, __FILE__, __LINE__)); \
     } STMT_END
 
-#define PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR() \
+#define PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR(ma_keyword) \
     STMT_START { \
         STMT_START { \
+        const char * const in_keyword = (const char *)(ma_keyword); \
+        AV * const params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV()))); \
+         \
+        SV * const tmpl_keyword = Perl_diag_setup_param(aTHX_ params_av, perl_diag_error_iterator_generator_yield_outside_generator_idx, 0, 0, perl_diag_selector_invalid); \
+        sv_setpvf(tmpl_keyword, "%s", in_keyword); \
         STMT_START { \
-        Perl_yyerror_diag_pvn_params(aTHX_ perl_diag_error_iterator_generator_yield_outside_generator_idx, NULL, 0, 0, Perl_diag_source_params(NULL, __FILE__, __LINE__)); \
+        Perl_yyerror_diag_pvn_params(aTHX_ perl_diag_error_iterator_generator_yield_outside_generator_idx, NULL, 0, 0, Perl_diag_source_params(params_av, __FILE__, __LINE__)); \
         YYERROR; \
     } STMT_END; \
     } STMT_END; \
@@ -21951,6 +21956,12 @@ enum perl_diag_selector_domain_id {
         YYERROR; \
     } STMT_END
 
+#define PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN() \
+    PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR("yield_from")
+
+#define PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN() \
+    PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR("yield")
+
 #define PERL_THROW_ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_REQUIRED() \
     PERL_THROW_ERROR_MUTATION_REFERENCE_ALIASING_REFERENT_TYPE_MISMATCH_DIE(perl_diag_selector_domain_1172_0_scalar_6)
 
@@ -22367,6 +22378,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_ADD_COMPILE_ERR_ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT => ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT */
 /* PERL_ADD_COMPILE_ERR_ERROR_COMPILATION_UNCLASSIFIED_PARSER_ERROR => ERROR_COMPILATION_UNCLASSIFIED_PARSER_ERROR */
 /* PERL_ADD_COMPILE_ERR_ERROR_IO_HANDLE_BAREWORD_NAME_FORBIDDEN => ERROR_IO_HANDLE_BAREWORD_NAME_FORBIDDEN */
+/* PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN => ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR */
+/* PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN => ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR */
 /* PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR => ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR */
 /* PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_LIST_CONTEXT_REQUIRED => ERROR_ITERATOR_LIST_CONTEXT_REQUIRED */
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_ASSIGNMENT_MIXED_SCALAR_AND_LIST_TARGETS => ERROR_MUTATION_ASSIGNMENT_MIXED_SCALAR_AND_LIST_TARGETS */
@@ -24360,7 +24373,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 41882635b5d47b2376b7b8528bf006d101149dcb1ab9dbf22056b958bfa2a403 diag_conf.pl
+ * 1ab7231f11e1117dbd09240e03884f10b31f213bc11699f7cbcfc725128231bc diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

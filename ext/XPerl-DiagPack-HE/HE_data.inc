@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: e83c740a43ce355f5ac0448ff337b4ee158c5777d45a77750aacd5db50ddd9a6 */
+/* Language-scoped rendered data SHA-256: 69f415159a88fb0f25f0c635002de9f5bb79b75a1f37f4773e4602a1aa19031d */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -980,6 +980,7 @@ static const char perl_diag_template_text_37e941b1[] = "%1$s \327\224\327\225\32
 static const char perl_diag_template_text_37958474[] = "%1$s \327\224\327\225\327\246\327\220 \327\236\327\251\327\231\327\236\327\225\327\251, \327\225\327\231\327\231\327\242\327\234\327\235 \327\221\326\276Perl %2$s";
 static const char perl_diag_template_text_3e138103[] = "%1$s \327\234\327\220 \327\224\327\227\327\226\327\231\327\250 \327\242\327\250\327\232 \327\220\327\236\327\252";
 static const char perl_diag_template_text_55270ae8[] = "%1$s \327\234\327\220 \327\236\327\236\327\225\327\236\327\251!\n";
+static const char perl_diag_template_text_853acb9b[] = "%1$s \327\236\327\227\327\225\327\245 \327\234\326\276gen";
 static const char perl_diag_template_text_889e046b[] = "%1$s \327\236\327\236\327\252\327\231\327\240\327\224 \327\234\327\233\327\234 \327\224\327\246\327\220\327\246\327\220\327\231\327\235 \327\250\327\247 \327\242\327\235 all => 1 \327\233\327\251\327\224\327\236\327\220\327\222\327\250 \327\224\327\225\327\220 undef";
 static const char perl_diag_template_text_f44bef3c[] = "%1$s \327\236\327\242\327\225\327\234\327\235 \327\234\327\220 \327\224\327\225\327\233\327\240\327\241";
 static const char perl_diag_template_text_599e7f42[] = "%1$s \327\236\327\246\327\244\327\224 \327\234\327\220\327\225\327\221\327\231\327\231\327\247\327\230 XPerl::Fork::Process";
@@ -1349,7 +1350,6 @@ static const char perl_diag_template_text_6c39a166[] = "XPerl::Fork::at_fork \32
 static const char perl_diag_template_text_ea043e22[] = "XPerl::Heap->new \327\236\327\246\327\244\327\224 \327\234\327\251\327\236\327\225\327\252 \327\220\327\244\327\251\327\250\327\225\327\231\327\225\327\252 \327\225\327\234\327\242\327\250\327\233\327\231\327\235 \327\221\327\226\327\225\327\222\327\225\327\252";
 static const char perl_diag_template_text_2fc4bb05[] = "XPerl::JSON: \327\224\327\220\327\244\327\251\327\250\327\225\327\252 %1$s \327\223\327\225\327\250\327\251\327\252 \327\220\327\252 \327\236\327\240\327\222\327\240\327\225\327\237 \327\224\327\247\327\246\327\224 %2$s";
 static const char perl_diag_template_text_5579b29d[] = "XPerl::Task->deferred \327\223\327\225\327\250\327\251\327\252 \327\224\327\247\327\251\327\250 \327\250\327\251\327\231\327\236\327\224";
-static const char perl_diag_template_text_341cf21d[] = "yield \327\236\327\227\327\225\327\245 \327\234\326\276gen";
 static const char perl_diag_template_text_a19b71cb[] = "yield \327\236\327\227\327\225\327\245 \327\234\326\276gen \327\251\327\250\327\245";
 static const char perl_diag_template_text_54b2b551[] = "yield_from \327\223\327\225\327\250\327\251 \327\236\327\227\327\225\327\234\327\234 \327\231\327\227\327\231\327\223";
 static const char perl_diag_template_text_04cca1cd[] = "\327\220\327\221\326\276\327\224\327\230\327\231\327\244\327\225\327\241 '%1$s' \327\224\327\225\327\227\327\234\327\243 \327\242\327\234 \327\231\327\223\327\231 \327\224\327\252\327\233\327\225\327\240\327\224 'prototype(%2$s)' \327\221\326\276%3$s";
@@ -5732,7 +5732,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_he[] = {
     { perl_diag_error_syntax_dispatch_on_outside_dispatch_number,                                 UINT64_C(         0), perl_diag_template_text_d7908d56,  0,   0 },
     { perl_diag_error_syntax_dispatch_non_on_statement_number,                                    UINT64_C(         0), perl_diag_template_text_390973ea,  0,   0 },
     { perl_diag_error_syntax_invalid_number,                                                      UINT64_C(         0), perl_diag_template_text_152290c4,  0,   0 },
-    { perl_diag_error_iterator_generator_yield_outside_generator_number,                          UINT64_C(         0), perl_diag_template_text_341cf21d,  0,   0 },
+    { perl_diag_error_iterator_generator_yield_outside_generator_number,                          UINT64_C(         0), perl_diag_template_text_853acb9b,  1,   1 },
     { perl_diag_error_internal_syntax_lexer_api_contract_invalid_number,                          UINT64_C(         0), perl_diag_template_text_4cc60977,  1,   1 },
     { perl_diag_error_internal_syntax_parser_flags_invalid_number,                                UINT64_C(         0), perl_diag_template_text_0bba2fa5,  1,   1 },
     { perl_diag_error_internal_numeric_conversion_base_unsupported_number,                        UINT64_C(         0), perl_diag_template_text_1c4a7d80,  1,   1 },
@@ -7772,7 +7772,7 @@ static const perl_diag_template_t perl_diag_templates_he[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_he_1161, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_he_1162, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_he_1164, NULL                        },
-    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_he_1165, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_he_1165, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_he_1166, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_he_1167, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_he_1168, NULL                        },
@@ -9355,6 +9355,7 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
     { NULL,                       NULL   },
     { "modifier",                 "text" },
     { "option",                   "char" },
+    { "keyword",                  "text" },
     { "operation",                "text" },
     { "base",                     "iv"   },
     { "count",                    "uv"   },
@@ -9412,7 +9413,6 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
     { "subroutine",               "text" },
     { "var_name",                 "text" },
     { "sequence",                 "text" },
-    { "keyword",                  "text" },
     { "code_point",               "text" },
     { "maximum",                  "uv"   },
     { "constant",                 "text" },
@@ -9744,53 +9744,53 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
 
 static const U16 perl_diagpack_param_schema_ids[] = {
     0,
-      36,   68,  166,  174,  175,  173,  176,  177,  178,  179,   36,   68,  166,  174,  175,  176,
-     177,  178,  179,  197,  233,  234,  235,  306,  305,  308,   56,    3,   68,  166,  170,  118,
-     319,  320,  321,  322,  323,   15,   75,   18,  229,   77,  243,  244,  245,  326,  334,  335,
-     250,  198,  336,  337,  338,  325,  339,  205,  340,   68,  341,  342,  343,    3,  375,  357,
-     376,  377,  118,  370,  371,   48,   33,   41,   49,   50,   51,   52,    3,  170,  118,  370,
-     371,  373,  374,   17,   18,   76,   86,   87,   88,    3,  100,  101,  102,  103,  104,   23,
-      24,   83,   79,   86,  194,   16,   17,   18,  229,   77,  123,  197,  233,  234,  235,  236,
-       3,  237,  238,  239,  240,    3,  221,  246,  202,  247,  248,  249,  250,  296,  297,  298,
-     299,  182,  183,  197,  233,  305,  306,   56,    3,  197,  233,  310,  311,   56,    3,    3,
-     170,  118,  370,  371,  372,   75,   78,   79,   86,   89,   24,   83,   84,   90,  123,   63,
-     214,  215,  216,  217,  251,  252,   39,  182,  183,  256,   36,  257,  258,  259,  170,   56,
-      68,  166,  276,  197,  233,  307,   56,    3,  197,  233,  309,   56,    3,   68,  314,  115,
-      56,  315,    3,  370,  371,  118,  120,    3,  370,  371,  118,  359,   53,   54,   55,   56,
-      53,   56,   55,   54,   17,   18,   76,   77,   31,   78,   79,   90,   31,   78,   79,   86,
-     116,  117,  118,   14,   33,  153,  154,  115,  171,  172,  124,  168,   68,  166,  181,  150,
-      23,   24,   18,   76,    3,  189,   68,  166,  198,  199,  200,  201,   15,   17,   18,   76,
-      15,  125,   17,   18,  208,  209,  210,  211,   16,   75,   80,   76,  197,  228,   36,    3,
-      16,   17,   80,   76,  172,  230,  231,  232,   19,   15,   82,  121,  239,    3,  240,  221,
-     197,   25,   56,    3,   15,   24,  121,   92,  251,  252,  182,  183,   15,   17,   78,   79,
-     268,  271,  272,  273,   29,  275,  182,  183,   61,   62,  182,  183,  282,  283,  182,  183,
-      37,   38,  182,  183,  282,  291,  182,  183,  292,  293,  182,  183,  301,  302,  182,  183,
-     197,  309,   56,    3,  197,  233,   56,    3,  312,   33,  313,    5,  330,  331,  332,  333,
-      36,  115,  344,  345,   29,  349,   68,  166,   46,  383,  384,  385,   12,   13,   14,   53,
-      54,   47,   57,   56,   55,   29,   63,   64,   72,   73,   74,   31,   78,   84,   17,   83,
-      84,   91,   17,   18,   31,   78,   92,    3,   94,   53,   95,   96,   97,   25,   24,   83,
-      17,  121,   84,   31,  121,   84,   15,  128,   18,   15,  130,  131,  138,  139,  140,   72,
-     142,  143,  146,  147,  148,  151,  152,    5,  165,   68,  166,  173,   68,  166,   68,  166,
-     180,   15,   17,   83,   25,   17,   18,   23,   17,   18,  170,  182,  183,    3,  184,  185,
-      30,   82,   78,   23,   17,   83,  190,  191,  192,  190,  119,  192,  196,  197,   15,  203,
-     204,  202,   33,  205,  206,   16,   75,   18,  223,   29,  224,  225,   15,   17,    3,  226,
-     227,  241,   53,   14,  225,   25,   17,   16,   75,  253,  115,  255,  195,  261,   68,  262,
-      71,  264,  265,  268,  271,  273,   47,   46,   36,  277,  278,  262,  282,  182,  183,  284,
+      37,   68,  166,  174,  175,  173,  176,  177,  178,  179,   37,   68,  166,  174,  175,  176,
+     177,  178,  179,  197,  233,  234,  235,  306,  305,  308,   57,    4,   68,  166,  170,  118,
+     319,  320,  321,  322,  323,   16,   75,   19,  229,   77,  243,  244,  245,  326,  334,  335,
+     250,  198,  336,  337,  338,  325,  339,  205,  340,   68,  341,  342,  343,    4,  375,  357,
+     376,  377,  118,  370,  371,   49,   34,   42,   50,   51,   52,   53,    4,  170,  118,  370,
+     371,  373,  374,   18,   19,   76,   86,   87,   88,    4,  100,  101,  102,  103,  104,   24,
+      25,   83,   79,   86,  194,   17,   18,   19,  229,   77,  123,  197,  233,  234,  235,  236,
+       4,  237,  238,  239,  240,    4,  221,  246,  202,  247,  248,  249,  250,  296,  297,  298,
+     299,  182,  183,  197,  233,  305,  306,   57,    4,  197,  233,  310,  311,   57,    4,    4,
+     170,  118,  370,  371,  372,   75,   78,   79,   86,   89,   25,   83,   84,   90,  123,   63,
+     214,  215,  216,  217,  251,  252,   40,  182,  183,  256,   37,  257,  258,  259,  170,   57,
+      68,  166,  276,  197,  233,  307,   57,    4,  197,  233,  309,   57,    4,   68,  314,  115,
+      57,  315,    4,  370,  371,  118,  120,    4,  370,  371,  118,  359,   54,   55,   56,   57,
+      54,   57,   56,   55,   18,   19,   76,   77,   32,   78,   79,   90,   32,   78,   79,   86,
+     116,  117,  118,   15,   34,  153,  154,  115,  171,  172,  124,  168,   68,  166,  181,  150,
+      24,   25,   19,   76,    4,  189,   68,  166,  198,  199,  200,  201,   16,   18,   19,   76,
+      16,  125,   18,   19,  208,  209,  210,  211,   17,   75,   80,   76,  197,  228,   37,    4,
+      17,   18,   80,   76,  172,  230,  231,  232,   20,   16,   82,  121,  239,    4,  240,  221,
+     197,   26,   57,    4,   16,   25,  121,   92,  251,  252,  182,  183,   16,   18,   78,   79,
+     268,  271,  272,  273,   30,  275,  182,  183,   61,   62,  182,  183,  282,  283,  182,  183,
+      38,   39,  182,  183,  282,  291,  182,  183,  292,  293,  182,  183,  301,  302,  182,  183,
+     197,  309,   57,    4,  197,  233,   57,    4,  312,   34,  313,    6,  330,  331,  332,  333,
+      37,  115,  344,  345,   30,  349,   68,  166,   47,  383,  384,  385,   13,   14,   15,   54,
+      55,   48,   58,   57,   56,   30,   63,   64,   72,   73,   74,   32,   78,   84,   18,   83,
+      84,   91,   18,   19,   32,   78,   92,    4,   94,   54,   95,   96,   97,   26,   25,   83,
+      18,  121,   84,   32,  121,   84,   16,  128,   19,   16,  130,  131,  138,  139,  140,   72,
+     142,  143,  146,  147,  148,  151,  152,    6,  165,   68,  166,  173,   68,  166,   68,  166,
+     180,   16,   18,   83,   26,   18,   19,   24,   18,   19,  170,  182,  183,    4,  184,  185,
+      31,   82,   78,   24,   18,   83,  190,  191,  192,  190,  119,  192,  196,  197,   16,  203,
+     204,  202,   34,  205,  206,   17,   75,   19,  223,   30,  224,  225,   16,   18,    4,  226,
+     227,  241,   54,   15,  225,   26,   18,   17,   75,  253,  115,  255,  195,  261,   68,  262,
+      71,  264,  265,  268,  271,  273,   48,   47,   37,  277,  278,  262,  282,  182,  183,  284,
      182,  183,  285,  182,  183,  286,  182,  183,  287,  182,  183,  288,  182,  183,  289,  182,
-     183,  290,  182,  183,    1,  182,  183,   59,  182,  183,    3,  182,  183,  294,  182,  183,
-     292,  182,  183,  295,  182,  183,  300,  182,  183,  303,  182,  183,  197,   56,    3,  316,
-     314,  317,  325,  328,   52,  355,  356,  357,   33,   68,  166,   68,  166,  115,   10,  381,
-      14,    9,   11,   15,   19,   26,   27,   30,   31,   35,   36,   40,   36,   41,   33,   36,
-      47,   58,   56,   29,   65,   68,   14,    3,   69,   36,   70,   82,   83,   85,   33,   17,
-      93,   25,   82,  119,   15,  124,  125,  115,   17,   15,  129,  132,  133,  134,  135,  136,
-     137,  144,   70,  149,  150,  151,  155,  156,   66,  158,  159,  160,  161,  162,   46,  163,
-     164,  167,   14,  168,  169,  186,  170,   27,  188,    7,  193,  115,  195,  198,   44,    3,
-     125,   22,  207,  209,   36,  209,  212,  156,  213,  218,  219,  220,  221,   15,  222,  197,
-       3,   36,  156,  127,  242,  170,  254,  260,   33,   10,  263,  145,  266,  266,   93,  200,
-     279,  260,  302,    3,  134,  115,  318,  327,  202,  115,  202,  329,  202,  115,   29,   36,
-      46,  347,    5,  351,  350,   14,  268,  354,  345,   36,  344,  358,  359,  360,  361,  363,
-     364,  366,   14,   71,  368,   36,  369,  379,  357,  120,  380,   10,   14,  382,  144,  381,
-     386,  120,   33,    2,    4,    6,    8,   20,   21,   28,   32,   34,   42,   43,   45,   60,
+     183,  290,  182,  183,    1,  182,  183,   60,  182,  183,    4,  182,  183,  294,  182,  183,
+     292,  182,  183,  295,  182,  183,  300,  182,  183,  303,  182,  183,  197,   57,    4,  316,
+     314,  317,  325,  328,   53,  355,  356,  357,   34,   68,  166,   68,  166,  115,   11,  381,
+      15,   10,   12,   16,   20,   27,   28,   31,   32,   36,   37,   41,   37,   42,   34,   37,
+      48,   59,   57,   30,   65,   68,   15,    4,   69,   37,   70,   82,   83,   85,   34,   18,
+      93,   26,   82,  119,   16,  124,  125,  115,   18,   16,  129,  132,  133,  134,  135,  136,
+     137,  144,   70,  149,  150,  151,  155,  156,   66,  158,  159,  160,  161,  162,   47,  163,
+     164,  167,   15,  168,  169,  186,  170,   28,  188,    8,  193,  115,  195,  198,   45,    4,
+     125,   23,  207,  209,   37,  209,  212,  156,  213,  218,  219,  220,  221,   16,  222,  197,
+       4,   37,  156,  127,  242,  170,  254,  260,   34,   11,  263,  145,  266,  266,   93,  200,
+     279,  260,  302,    4,  134,  115,  318,  327,  202,  115,  202,  329,  202,  115,   30,   37,
+      47,  347,    6,  351,  350,   15,  268,  354,  345,   37,  344,  358,  359,  360,  361,  363,
+     364,  366,   15,   71,  368,   37,  369,  379,  357,  120,  380,   11,   15,  382,  144,  381,
+     386,  120,   34,    2,    3,    5,    7,    9,   21,   22,   29,   33,   35,   43,   44,   46,
       67,   81,   98,   99,  105,  106,  107,  108,  109,  110,  111,  112,  113,  114,  122,  126,
      141,  157,  187,  267,  269,  270,  274,  280,  281,  304,  324,  346,  348,  352,  353,  362,
      365,  367,  378,  387,
@@ -10543,7 +10543,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1164 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1165 = {
     1165, "ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR",
-    perl_diagpack_param_schema_ids + 0, 0
+    perl_diagpack_param_schema_ids + 741, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1166 = {
@@ -10558,7 +10558,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1167 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1168 = {
     1168, "ERROR_INTERNAL_NUMERIC_CONVERSION_BASE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 741, 1
+    perl_diagpack_param_schema_ids + 742, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1169 = {
@@ -10568,12 +10568,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1169 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1170 = {
     1170, "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_INVALID_FORMAT",
-    perl_diagpack_param_schema_ids + 742, 1
+    perl_diagpack_param_schema_ids + 743, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1171 = {
     1171, "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_FORMATTING_FAILED",
-    perl_diagpack_param_schema_ids + 742, 1
+    perl_diagpack_param_schema_ids + 743, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1172 = {
@@ -10608,7 +10608,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1177 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1178 = {
     1178, "ERROR_IO_FILESYSTEM_DIRECTORY_CHDIR_FAILED",
-    perl_diagpack_param_schema_ids + 743, 1
+    perl_diagpack_param_schema_ids + 744, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1179 = {
@@ -10663,7 +10663,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1188 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1189 = {
     1189, "ERROR_SYMBOL_TABLE_SLOT_SYMBOL_INVALID",
-    perl_diagpack_param_schema_ids + 744, 1
+    perl_diagpack_param_schema_ids + 745, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1190 = {
@@ -10683,7 +10683,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1192 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1193 = {
     1193, "ERROR_MUTATION_LVALUE_RETURN_VALUE_NOT_MODIFIABLE",
-    perl_diagpack_param_schema_ids + 745, 1
+    perl_diagpack_param_schema_ids + 746, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1194 = {
@@ -10773,7 +10773,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1211 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1212 = {
     1212, "ERROR_SYNTAX_CALL_COMMA_AFTER_INDIRECT_NAME",
-    perl_diagpack_param_schema_ids + 746, 1
+    perl_diagpack_param_schema_ids + 747, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1213 = {
@@ -10918,7 +10918,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1240 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1241 = {
     1241, "ERROR_UNICODE_UTF16_SCRIPT_ENCODING_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 747, 1
+    perl_diagpack_param_schema_ids + 748, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1242 = {
@@ -11193,7 +11193,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1313 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1314 = {
     1314, "ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH",
-    perl_diagpack_param_schema_ids + 748, 1
+    perl_diagpack_param_schema_ids + 749, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1347 = {
@@ -11468,12 +11468,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1406 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1407 = {
     1407, "ERROR_CALL_BINDING_TYPE_SCALAR_CONTAINER_ACCESS_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 749, 1
+    perl_diagpack_param_schema_ids + 750, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1408 = {
     1408, "ERROR_SYNTAX_SOURCE_NON_ASCII_CHARACTER_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 750, 1
+    perl_diagpack_param_schema_ids + 751, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1410 = {
@@ -11488,7 +11488,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1411 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1412 = {
     1412, "ERROR_SYNTAX_NUMERIC_LITERAL_BASE_DIGITS_MISSING",
-    perl_diagpack_param_schema_ids + 751, 1
+    perl_diagpack_param_schema_ids + 752, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1414 = {
@@ -11568,7 +11568,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1428 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1429 = {
     1429, "ERROR_SYNTAX_DECLARATION_USE_NO_IN_EXPRESSION",
-    perl_diagpack_param_schema_ids + 752, 1
+    perl_diagpack_param_schema_ids + 741, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1430 = {
@@ -17478,7 +17478,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2741 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2742 = {
     2742, "ERROR_DIAGNOSTIC_API_RENDER_FORMAT_UNKNOWN",
-    perl_diagpack_param_schema_ids + 742, 1
+    perl_diagpack_param_schema_ids + 743, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2743 = {

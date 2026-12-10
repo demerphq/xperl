@@ -5,7 +5,7 @@
  */
 
 case 2: /* @1: %empty  */
-#line 207 "perly.y"
+#line 208 "perly.y"
                         {
 			  parser->expect = XSTATE;
                           (yyval.ival) = 0;
@@ -14,7 +14,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 3: /* grammar: GRAMPROG @1 remember stmtseq  */
-#line 212 "perly.y"
+#line 213 "perly.y"
                         {
 			  newPROG(block_end((ps[-1].val.ival),(ps[0].val.opval)));
 			  PL_compiling.cop_seq = 0;
@@ -24,7 +24,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 4: /* @2: %empty  */
-#line 218 "perly.y"
+#line 219 "perly.y"
                         {
 			  parser->expect = XTERM;
                           (yyval.ival) = 0;
@@ -33,7 +33,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 5: /* grammar: GRAMEXPR @2 optexpr  */
-#line 223 "perly.y"
+#line 224 "perly.y"
                         {
 			  PL_eval_root = (ps[0].val.opval);
 			  (yyval.ival) = 0;
@@ -42,7 +42,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 6: /* @3: %empty  */
-#line 228 "perly.y"
+#line 229 "perly.y"
                         {
 			  parser->expect = XBLOCK;
                           (yyval.ival) = 0;
@@ -51,7 +51,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 7: /* grammar: GRAMBLOCK @3 block  */
-#line 233 "perly.y"
+#line 234 "perly.y"
                         {
 			  PL_pad_reset_pending = TRUE;
 			  PL_eval_root = (ps[0].val.opval);
@@ -63,7 +63,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 8: /* @4: %empty  */
-#line 241 "perly.y"
+#line 242 "perly.y"
                         {
 			  parser->expect = XSTATE;
                           (yyval.ival) = 0;
@@ -72,7 +72,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 9: /* grammar: GRAMBARESTMT @4 barestmt  */
-#line 246 "perly.y"
+#line 247 "perly.y"
                         {
 			  PL_pad_reset_pending = TRUE;
 			  PL_eval_root = (ps[0].val.opval);
@@ -84,7 +84,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 10: /* @5: %empty  */
-#line 254 "perly.y"
+#line 255 "perly.y"
                         {
 			  parser->expect = XSTATE;
                           (yyval.ival) = 0;
@@ -93,7 +93,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 11: /* grammar: GRAMFULLSTMT @5 fullstmt  */
-#line 259 "perly.y"
+#line 260 "perly.y"
                         {
 			  PL_pad_reset_pending = TRUE;
 			  PL_eval_root = (ps[0].val.opval);
@@ -105,7 +105,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 12: /* @6: %empty  */
-#line 267 "perly.y"
+#line 268 "perly.y"
                         {
 			  parser->expect = XSTATE;
                           (yyval.ival) = 0;
@@ -114,7 +114,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 13: /* grammar: GRAMSTMTSEQ @6 stmtseq  */
-#line 272 "perly.y"
+#line 273 "perly.y"
                         {
 			  PL_eval_root = (ps[0].val.opval);
 			  (yyval.ival) = 0;
@@ -123,7 +123,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 14: /* @7: %empty  */
-#line 277 "perly.y"
+#line 278 "perly.y"
                         {
 			  parser->expect = XSTATE;
 			  (yyval.ival) = 0;
@@ -132,7 +132,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 15: /* grammar: GRAMSUBSIGNATURE @7 subsigguts  */
-#line 282 "perly.y"
+#line 283 "perly.y"
                         {
 			  PL_eval_root = (ps[0].val.opval);
 			  (yyval.ival) = 0;
@@ -141,7 +141,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 16: /* bare_statement_block: block cont  */
-#line 291 "perly.y"
+#line 292 "perly.y"
                 {
 			(yyval.opval) = new_block_statement ((ps[-1].val.opval), (ps[0].val.opval));
 		}
@@ -149,7 +149,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 17: /* @8: %empty  */
-#line 299 "perly.y"
+#line 300 "perly.y"
                 {
 			/* Consume the deparser's private mark before nested dispatches. */
 			HV *hints = GvHV(PL_hintgv);
@@ -162,7 +162,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 18: /* bare_statement_dispatch: KW_DISPATCH dispatch_header @8 remember dispatch_subject_binding PERLY_PAREN_OPEN mexpr PERLY_PAREN_CLOSE dispatch_on_block  */
-#line 313 "perly.y"
+#line 314 "perly.y"
                 {
 			OP *subject = (ps[-2].val.opval);
 			OP *dispatch_op = NULL;
@@ -225,7 +225,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 19: /* dispatch_header: %empty  */
-#line 375 "perly.y"
+#line 376 "perly.y"
                 {
 			const line_t saved_copline = parser->copline;
 			parser->copline = (line_t)(ps[0].val.ival);
@@ -236,31 +236,31 @@ case 2: /* @1: %empty  */
     break;
 
   case 20: /* dispatch_subject_binding: %empty  */
-#line 385 "perly.y"
+#line 386 "perly.y"
                 { (yyval.opval) = NULL; }
 
     break;
 
   case 21: /* $@9: %empty  */
-#line 386 "perly.y"
+#line 387 "perly.y"
                 { parser->in_my = KEY_my; }
 
     break;
 
   case 22: /* dispatch_subject_binding: KW_MY $@9 scalar  */
-#line 388 "perly.y"
+#line 389 "perly.y"
                 { (yyval.opval) = my((ps[0].val.opval)); intro_my(); }
 
     break;
 
   case 23: /* $@10: %empty  */
-#line 397 "perly.y"
+#line 398 "perly.y"
                 { dispatch_pattern_prepare((ps[0].val.opval)); }
 
     break;
 
   case 24: /* bare_statement_on: KW_ON PERLY_PAREN_OPEN dispatch_pattern_start remember dispatch_pattern_expr $@10 dispatch_pattern_end dispatch_on_guard PERLY_PAREN_CLOSE mblock  */
-#line 402 "perly.y"
+#line 403 "perly.y"
                 {
 			if (!parser->in_dispatch_on_stmtseq) {
 				PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_DISPATCH_ON_OUTSIDE_DISPATCH();
@@ -293,13 +293,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 25: /* $@11: %empty  */
-#line 437 "perly.y"
+#line 438 "perly.y"
         { dispatch_pattern_prepare((ps[0].val.opval)); }
 
     break;
 
   case 26: /* bare_statement_multisub: multi_kind BAREWORD startmultisub remember multisub_header PERLY_PAREN_OPEN dispatch_pattern_start multisub_pattern $@11 dispatch_pattern_end dispatch_on_guard PERLY_PAREN_CLOSE mblock  */
-#line 439 "perly.y"
+#line 440 "perly.y"
         {
             OP *pattern = (ps[-5].val.opval);
             dispatch_pattern_preserve_concat(pattern);
@@ -324,56 +324,56 @@ case 2: /* @1: %empty  */
     break;
 
   case 27: /* startmultisub: %empty  */
-#line 463 "perly.y"
+#line 464 "perly.y"
         { (yyval.ival) = multisub_begin((ps[0].val.opval), (ps[(-1) - (0)].val.ival) & CVf_IsMETHOD,
                              (ps[(-1) - (0)].val.ival) & PERL_CVf_ASYNC); }
 
     break;
 
   case 28: /* multi_kind: KW_MULTI_SUB  */
-#line 468 "perly.y"
+#line 469 "perly.y"
                    { (yyval.ival) = 0; }
 
     break;
 
   case 29: /* multi_kind: KW_MULTI_METHOD  */
-#line 469 "perly.y"
+#line 470 "perly.y"
                       { (yyval.ival) = CVf_IsMETHOD; }
 
     break;
 
   case 30: /* multi_kind: KW_ASYNC KW_MULTI_SUB  */
-#line 470 "perly.y"
+#line 471 "perly.y"
                             { (yyval.ival) = PERL_CVf_ASYNC; }
 
     break;
 
   case 31: /* multi_kind: KW_ASYNC KW_MULTI_METHOD  */
-#line 471 "perly.y"
+#line 472 "perly.y"
                                { (yyval.ival) = PERL_CVf_ASYNC | CVf_IsMETHOD; }
 
     break;
 
   case 32: /* multisub_header: %empty  */
-#line 476 "perly.y"
+#line 477 "perly.y"
         { (yyval.opval) = newSTATEOP(0, NULL, NULL); }
 
     break;
 
   case 33: /* multisub_pattern: optexpr  */
-#line 481 "perly.y"
+#line 482 "perly.y"
         { (yyval.opval) = newANONLIST((ps[0].val.opval)); }
 
     break;
 
   case 34: /* dispatch_pattern_expr: mexpr  */
-#line 486 "perly.y"
+#line 487 "perly.y"
                 { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 35: /* dispatch_pattern_object: DISPATCH_CLASS anonymous  */
-#line 491 "perly.y"
+#line 492 "perly.y"
                 {
 			OP *args = op_append_elem(OP_LIST, (ps[-1].val.opval), (ps[0].val.opval));
 			(yyval.opval) = newUNOP(OP_DISPATCHCOERCE, 0, args);
@@ -383,7 +383,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 36: /* dispatch_pattern_object: DISPATCH_CLASS REFGEN term  */
-#line 497 "perly.y"
+#line 498 "perly.y"
                 {
 			OP *shape = newUNOP(OP_REFGEN, 0, (ps[0].val.opval));
 			OP *args = op_append_elem(OP_LIST, (ps[-2].val.opval), shape);
@@ -394,7 +394,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 37: /* dispatch_pattern_start: %empty  */
-#line 507 "perly.y"
+#line 508 "perly.y"
                 { SvREFCNT_dec(parser->dispatch_pattern_vars);
 		  parser->in_dispatch_pattern = TRUE;
 		  parser->dispatch_pattern_vars = newHV();
@@ -403,7 +403,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 38: /* dispatch_pattern_end: %empty  */
-#line 515 "perly.y"
+#line 516 "perly.y"
                 { parser->in_dispatch_pattern = FALSE;
 		  intro_my();
 		  (yyval.ival) = 0; }
@@ -411,25 +411,25 @@ case 2: /* @1: %empty  */
     break;
 
   case 39: /* dispatch_pattern_pin_target: scalar  */
-#line 522 "perly.y"
+#line 523 "perly.y"
                 { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 40: /* dispatch_on_guard: %empty  */
-#line 527 "perly.y"
+#line 528 "perly.y"
                 { (yyval.opval) = NULL; }
 
     break;
 
   case 41: /* dispatch_on_guard: KW_IF condition  */
-#line 529 "perly.y"
+#line 530 "perly.y"
                 { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 42: /* @12: %empty  */
-#line 534 "perly.y"
+#line 535 "perly.y"
                 {
 			(yyval.ival) = parser->in_dispatch_on_stmtseq;
 			parser->in_dispatch_on_stmtseq = TRUE;
@@ -438,7 +438,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 43: /* $@13: %empty  */
-#line 539 "perly.y"
+#line 540 "perly.y"
                 {
 			parser->in_dispatch_on_stmtseq = (ps[-1].val.ival);
 		}
@@ -446,7 +446,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 44: /* dispatch_on_block: PERLY_BRACE_OPEN mremember @12 dispatch_on_stmtseq $@13 PERLY_BRACE_CLOSE  */
-#line 543 "perly.y"
+#line 544 "perly.y"
                 {
 			bool invalid = FALSE;
 			OP *kid;
@@ -471,13 +471,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 45: /* dispatch_on_stmtseq: %empty  */
-#line 567 "perly.y"
+#line 568 "perly.y"
                 { (yyval.opval) = NULL; }
 
     break;
 
   case 46: /* dispatch_on_stmtseq: dispatch_on_stmtseq fullstmt  */
-#line 569 "perly.y"
+#line 570 "perly.y"
                 {
 			(yyval.opval) = op_append_list(OP_LINESEQ, (ps[-1].val.opval), (ps[0].val.opval));
 			PL_pad_reset_pending = TRUE;
@@ -488,7 +488,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 47: /* bare_statement_class_declaration: KW_CLASS BAREWORD BAREWORD optattrlist PERLY_SEMICOLON  */
-#line 584 "perly.y"
+#line 585 "perly.y"
                 {
 			SV *header = class_deparse_header((ps[-2].val.opval), (ps[-3].val.opval), (ps[-1].val.opval), false);
 			package ((ps[-2].val.opval), (ps[-3].val.opval));
@@ -502,7 +502,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 48: /* @14: %empty  */
-#line 602 "perly.y"
+#line 603 "perly.y"
                        {
 			SV *header = class_deparse_header((ps[-3].val.opval), (ps[-4].val.opval), (ps[-2].val.opval), false);
 			package ((ps[-3].val.opval), (ps[-4].val.opval));
@@ -516,7 +516,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 49: /* bare_statement_class_definition: KW_CLASS BAREWORD BAREWORD optattrlist PERLY_BRACE_OPEN remember @14 stmtseq PERLY_BRACE_CLOSE  */
-#line 613 "perly.y"
+#line 614 "perly.y"
                 {
 			OP *body = block_end((ps[-3].val.ival), (ps[-1].val.opval));
 			(yyval.opval) = new_block_statement(op_prepend_elem(OP_LINESEQ, (ps[-2].val.opval), body), NULL);
@@ -527,7 +527,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 50: /* bare_statement_role_declaration: KW_ROLE BAREWORD BAREWORD optattrlist PERLY_SEMICOLON  */
-#line 627 "perly.y"
+#line 628 "perly.y"
                 {
 			SV *header = class_deparse_header((ps[-2].val.opval), (ps[-3].val.opval), (ps[-1].val.opval), true);
 			package ((ps[-2].val.opval), (ps[-3].val.opval));
@@ -541,7 +541,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 51: /* @15: %empty  */
-#line 645 "perly.y"
+#line 646 "perly.y"
                        {
 			SV *header = class_deparse_header((ps[-3].val.opval), (ps[-4].val.opval), (ps[-2].val.opval), true);
 			package ((ps[-3].val.opval), (ps[-4].val.opval));
@@ -555,7 +555,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 52: /* bare_statement_role_definition: KW_ROLE BAREWORD BAREWORD optattrlist PERLY_BRACE_OPEN remember @15 stmtseq PERLY_BRACE_CLOSE  */
-#line 656 "perly.y"
+#line 657 "perly.y"
                 {
 			OP *body = block_end((ps[-3].val.ival), (ps[-1].val.opval));
 			(yyval.opval) = new_block_statement(op_prepend_elem(OP_LINESEQ, (ps[-2].val.opval), body), NULL);
@@ -566,7 +566,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 53: /* bare_statement_default: KW_DEFAULT block  */
-#line 667 "perly.y"
+#line 668 "perly.y"
                 {
 			(yyval.opval) = newWHENOP(0, op_scope((ps[0].val.opval)));
 		}
@@ -574,7 +574,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 54: /* bare_statement_defer: KW_DEFER mblock  */
-#line 674 "perly.y"
+#line 675 "perly.y"
                 {
 			(yyval.opval) = newDEFEROP(0, op_scope((ps[0].val.opval)));
 		}
@@ -582,7 +582,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 55: /* bare_statement_expression: sideff PERLY_SEMICOLON  */
-#line 682 "perly.y"
+#line 683 "perly.y"
                 {
 			(yyval.opval) = (ps[-1].val.opval);
 		}
@@ -590,7 +590,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 56: /* bare_statement_field_declaration: fielddecl PERLY_SEMICOLON  */
-#line 690 "perly.y"
+#line 691 "perly.y"
                 {
 			(yyval.opval) = (ps[-1].val.opval);
 		}
@@ -598,7 +598,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 57: /* $@16: %empty  */
-#line 701 "perly.y"
+#line 702 "perly.y"
                 {
 			parser->expect = XTERM;
 		}
@@ -606,7 +606,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 58: /* $@17: %empty  */
-#line 706 "perly.y"
+#line 707 "perly.y"
                 {
 			parser->expect = XTERM;
 		}
@@ -614,7 +614,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 59: /* bare_statement_for: KW_FOR PERLY_PAREN_OPEN remember mnexpr PERLY_SEMICOLON $@16 texpr PERLY_SEMICOLON $@17 mintro mnexpr PERLY_PAREN_CLOSE mblock  */
-#line 713 "perly.y"
+#line 714 "perly.y"
                 {
 			OP *initop = (ps[-9].val.opval);
 			OP *forop = newWHILEOP(0, 1, NULL, scalar((ps[-6].val.opval)), (ps[0].val.opval), (ps[-2].val.opval), (ps[-3].val.ival));
@@ -633,7 +633,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 60: /* bare_statement_for: KW_FOR KW_MY remember my_scalar PERLY_PAREN_OPEN mexpr PERLY_PAREN_CLOSE mblock cont  */
-#line 736 "perly.y"
+#line 737 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-6].val.ival), newFOROP(0, (ps[-5].val.opval), (ps[-3].val.opval), (ps[-1].val.opval), (ps[0].val.opval)));
 			parser->copline = (line_t)(ps[-8].val.ival);
@@ -642,7 +642,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 61: /* bare_statement_for: KW_FOR KW_MY remember PERLY_PAREN_OPEN my_list_of_itervars PERLY_PAREN_CLOSE PERLY_PAREN_OPEN mexpr PERLY_PAREN_CLOSE mblock cont  */
-#line 751 "perly.y"
+#line 752 "perly.y"
                 {
 			if ((ps[-6].val.opval)->op_type == OP_PADSV)
 				/* degenerate case of 1 var: for my ($x) ....
@@ -655,7 +655,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 62: /* bare_statement_for: KW_FOR scalar PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock cont  */
-#line 767 "perly.y"
+#line 768 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-4].val.ival), newFOROP(0, op_lvalue((ps[-6].val.opval), OP_ENTERLOOP), (ps[-3].val.opval), (ps[-1].val.opval), (ps[0].val.opval)));
 			parser->copline = (line_t)(ps[-7].val.ival);
@@ -664,7 +664,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 63: /* @18: %empty  */
-#line 775 "perly.y"
+#line 776 "perly.y"
                 {
 			parser->in_my = 0;
 			(yyval.opval) = my((ps[0].val.opval));
@@ -673,7 +673,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 64: /* bare_statement_for: KW_FOR my_refgen remember my_var @18 PERLY_PAREN_OPEN mexpr PERLY_PAREN_CLOSE mblock cont  */
-#line 784 "perly.y"
+#line 785 "perly.y"
                 {
 			(yyval.opval) = block_end(
 				(ps[-7].val.ival),
@@ -694,7 +694,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 65: /* bare_statement_for: KW_FOR REFGEN refgen_topic PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock cont  */
-#line 809 "perly.y"
+#line 810 "perly.y"
                 {
 			(yyval.opval) = block_end (
 				(ps[-4].val.ival),
@@ -712,7 +712,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 66: /* bare_statement_for: KW_FOR PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock cont  */
-#line 829 "perly.y"
+#line 830 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-4].val.ival), newFOROP(0, NULL, (ps[-3].val.opval), (ps[-1].val.opval), (ps[0].val.opval)));
 			parser->copline = (line_t)(ps[-6].val.ival);
@@ -721,7 +721,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 67: /* bare_statement_format: KW_FORMAT startformsub formname formblock  */
-#line 840 "perly.y"
+#line 841 "perly.y"
                 {
 			CV *fmtcv = PL_compcv;
 			newFORM((ps[-2].val.ival), (ps[-1].val.opval), (ps[0].val.opval));
@@ -735,7 +735,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 68: /* bare_statement_given: KW_GIVEN PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock  */
-#line 858 "perly.y"
+#line 859 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-3].val.ival), newGIVENOP((ps[-2].val.opval), op_scope((ps[0].val.opval)), 0));
 			parser->copline = (line_t)(ps[-5].val.ival);
@@ -744,7 +744,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 69: /* bare_statement_if: KW_IF PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock else  */
-#line 872 "perly.y"
+#line 873 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-4].val.ival), newCONDOP(OPpSTATEMENT<<8,
                                         (ps[-3].val.opval), op_scope((ps[-1].val.opval)), (ps[0].val.opval)));
@@ -754,7 +754,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 70: /* bare_statement_null: PERLY_SEMICOLON  */
-#line 881 "perly.y"
+#line 882 "perly.y"
                 {
 			(yyval.opval) = NULL;
 			parser->copline = NOLINE;
@@ -763,7 +763,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 71: /* bare_statement_package_declaration: KW_PACKAGE BAREWORD BAREWORD PERLY_SEMICOLON  */
-#line 897 "perly.y"
+#line 898 "perly.y"
                 {
 			package ((ps[-1].val.opval), (ps[-2].val.opval));
 			(yyval.opval) = NULL;
@@ -772,7 +772,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 72: /* $@19: %empty  */
-#line 909 "perly.y"
+#line 910 "perly.y"
                 {
 			package ((ps[-2].val.opval), (ps[-3].val.opval));
 		}
@@ -780,7 +780,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 73: /* bare_statement_package_definition: KW_PACKAGE BAREWORD BAREWORD PERLY_BRACE_OPEN remember $@19 stmtseq PERLY_BRACE_CLOSE  */
-#line 914 "perly.y"
+#line 915 "perly.y"
                 {
             (yyval.opval) = new_block_statement (block_end ((ps[-3].val.ival), (ps[-1].val.opval)), NULL);
 			if (parser->copline > (line_t)(ps[-4].val.ival))
@@ -790,7 +790,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 74: /* $@20: %empty  */
-#line 924 "perly.y"
+#line 925 "perly.y"
                 {
 			switch((ps[-1].val.ival)) {
 				case KEY_ADJUST:
@@ -805,7 +805,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 75: /* bare_statement_phaser: PHASER startsub $@20 optsubbody  */
-#line 935 "perly.y"
+#line 936 "perly.y"
                 {
 			OP *body = (ps[0].val.opval);
 			SvREFCNT_inc_simple_void(PL_compcv);
@@ -828,7 +828,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 76: /* $@21: %empty  */
-#line 962 "perly.y"
+#line 963 "perly.y"
                 {
 			init_named_cv(PL_compcv, (ps[-1].val.opval));
 			if ((ps[-2].val.ival) & CVf_IsMETHOD) {
@@ -846,7 +846,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 77: /* bare_statement_sub_signature: sigsub_or_method_named subname startsub $@21 subattrlist optsigsubbody  */
-#line 977 "perly.y"
+#line 978 "perly.y"
                 {
 			OP *body = (ps[0].val.opval);
 			if (((ps[-5].val.ival) & PERL_CVf_ASYNC) && !body)
@@ -866,7 +866,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 78: /* $@22: %empty  */
-#line 999 "perly.y"
+#line 1000 "perly.y"
                 {
 			if ((ps[-2].val.ival) == KW_ASYNC) {
 			    async_check_name((ps[-1].val.opval));
@@ -880,7 +880,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 79: /* bare_statement_sub_traditional: sub_or_async_named subname startsub $@22 proto subattrlist optsubbody  */
-#line 1011 "perly.y"
+#line 1012 "perly.y"
                 {
 			if ((ps[-6].val.ival) == KW_ASYNC && !(ps[0].val.opval))
 			    PERL_THROW_ERROR_ASYNC_DECLARATION_UNSUPPORTED();
@@ -898,7 +898,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 80: /* $@23: %empty  */
-#line 1032 "perly.y"
+#line 1033 "perly.y"
                 {
 			if(!(ps[0].val.opval)) {
 				PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_DECLARATION_CATCH_VARIABLE_MISSING();
@@ -908,7 +908,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 81: /* bare_statement_try_catch: KW_TRY mblock KW_CATCH remember catch_paren $@23 mblock finally  */
-#line 1039 "perly.y"
+#line 1040 "perly.y"
                 {
 			(yyval.opval) = newTRYCATCHOP(0, (ps[-6].val.opval), (ps[-3].val.opval), block_end((ps[-4].val.ival), op_scope((ps[-1].val.opval))));
 			if((ps[0].val.opval))
@@ -919,7 +919,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 82: /* bare_statement_unless: KW_UNLESS PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock else  */
-#line 1055 "perly.y"
+#line 1056 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-4].val.ival), newCONDOP(OPpSTATEMENT<<8,
                                         (ps[-3].val.opval), (ps[0].val.opval), op_scope((ps[-1].val.opval))));
@@ -929,7 +929,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 83: /* bare_statement_until: KW_UNTIL PERLY_PAREN_OPEN remember iexpr PERLY_PAREN_CLOSE mintro mblock cont  */
-#line 1071 "perly.y"
+#line 1072 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-5].val.ival), newWHILEOP(0, 1, NULL, (ps[-4].val.opval), (ps[-1].val.opval), (ps[0].val.opval), (ps[-2].val.ival)));
 			parser->copline = (line_t)(ps[-7].val.ival);
@@ -938,13 +938,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 84: /* $@24: %empty  */
-#line 1080 "perly.y"
+#line 1081 "perly.y"
                 { CvSPECIAL_on(PL_compcv); /* It's a BEGIN {} */ }
 
     break;
 
   case 85: /* bare_statement_utilize: KW_USE_or_NO startsub $@24 BAREWORD BAREWORD optlistexpr PERLY_SEMICOLON  */
-#line 1087 "perly.y"
+#line 1088 "perly.y"
                 {
 			SvREFCNT_inc_simple_void(PL_compcv);
 			utilize((ps[-6].val.ival), (ps[-5].val.ival), (ps[-3].val.opval), (ps[-2].val.opval), (ps[-1].val.opval));
@@ -955,7 +955,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 86: /* bare_statement_when: KW_WHEN PERLY_PAREN_OPEN remember mexpr PERLY_PAREN_CLOSE mblock  */
-#line 1102 "perly.y"
+#line 1103 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-3].val.ival), newWHENOP((ps[-2].val.opval), op_scope((ps[0].val.opval))));
 		}
@@ -963,7 +963,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 87: /* bare_statement_while: KW_WHILE PERLY_PAREN_OPEN remember texpr PERLY_PAREN_CLOSE mintro mblock cont  */
-#line 1116 "perly.y"
+#line 1117 "perly.y"
                 {
 			(yyval.opval) = block_end((ps[-5].val.ival), newWHILEOP(0, 1, NULL, (ps[-4].val.opval), (ps[-1].val.opval), (ps[0].val.opval), (ps[-2].val.ival)));
 			parser->copline = (line_t)(ps[-7].val.ival);
@@ -972,7 +972,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 88: /* bare_statement_yadayada: YADAYADA PERLY_SEMICOLON  */
-#line 1124 "perly.y"
+#line 1125 "perly.y"
                 {
 			/* diag_listed_as: Unimplemented */
 			(yyval.opval) = newLISTOP(OP_DIE, 0, newOP(OP_PUSHMARK, 0), newSVOP(OP_CONST, 0, newSVpvs("Unimplemented")));
@@ -981,7 +981,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 89: /* subscript_index: PERLY_BRACKET_OPEN expr PERLY_BRACKET_CLOSE  */
-#line 1137 "perly.y"
+#line 1138 "perly.y"
                 {
 			(yyval.opval) = (ps[-1].val.opval);
 		}
@@ -989,7 +989,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 90: /* subscript_keys: PERLY_BRACE_OPEN expr PERLY_SEMICOLON PERLY_BRACE_CLOSE  */
-#line 1151 "perly.y"
+#line 1152 "perly.y"
                 {
 			(yyval.opval) = (ps[-2].val.opval);
 		}
@@ -997,7 +997,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 92: /* subscriptable_reference: term ARROW  */
-#line 1163 "perly.y"
+#line 1164 "perly.y"
                 {
 			(yyval.opval) = (ps[-1].val.opval);
 		}
@@ -1005,43 +1005,43 @@ case 2: /* @1: %empty  */
     break;
 
   case 93: /* sigsub_or_method_named: KW_SUB_named_sig  */
-#line 1171 "perly.y"
+#line 1172 "perly.y"
                         { (yyval.ival) = 0; }
 
     break;
 
   case 94: /* sigsub_or_method_named: KW_ASYNC KW_SUB_named_sig  */
-#line 1173 "perly.y"
+#line 1174 "perly.y"
                         { (yyval.ival) = PERL_CVf_ASYNC; }
 
     break;
 
   case 95: /* sigsub_or_method_named: KW_METHOD_named  */
-#line 1175 "perly.y"
+#line 1176 "perly.y"
                         { (yyval.ival) = CVf_IsMETHOD; }
 
     break;
 
   case 96: /* sigsub_or_method_named: KW_ASYNC KW_METHOD_named  */
-#line 1177 "perly.y"
+#line 1178 "perly.y"
                         { (yyval.ival) = PERL_CVf_ASYNC | CVf_IsMETHOD; }
 
     break;
 
   case 97: /* sub_or_async_named: KW_SUB_named  */
-#line 1181 "perly.y"
+#line 1182 "perly.y"
                              { (yyval.ival) = KW_SUB_named; }
 
     break;
 
   case 98: /* sub_or_async_named: KW_ASYNC KW_SUB_named  */
-#line 1182 "perly.y"
+#line 1183 "perly.y"
                                       { (yyval.ival) = KW_ASYNC; }
 
     break;
 
   case 99: /* block: PERLY_BRACE_OPEN remember stmtseq PERLY_BRACE_CLOSE  */
-#line 1187 "perly.y"
+#line 1188 "perly.y"
                         { if (parser->copline > (line_t)(ps[-3].val.ival))
 			      parser->copline = (line_t)(ps[-3].val.ival);
 			  (yyval.opval) = block_end((ps[-2].val.ival), (ps[-1].val.opval));
@@ -1050,13 +1050,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 100: /* empty: %empty  */
-#line 1194 "perly.y"
+#line 1195 "perly.y"
                                 { (yyval.opval) = NULL; }
 
     break;
 
   case 101: /* formblock: PERLY_EQUAL_SIGN remember PERLY_SEMICOLON FORMRBRACK formstmtseq PERLY_SEMICOLON PERLY_DOT  */
-#line 1199 "perly.y"
+#line 1200 "perly.y"
                         { if (parser->copline > (line_t)(ps[-6].val.ival))
 			      parser->copline = (line_t)(ps[-6].val.ival);
 			  (yyval.opval) = block_end((ps[-5].val.ival), (ps[-2].val.opval));
@@ -1065,14 +1065,14 @@ case 2: /* @1: %empty  */
     break;
 
   case 102: /* remember: %empty  */
-#line 1206 "perly.y"
+#line 1207 "perly.y"
                         { (yyval.ival) = block_start(TRUE);
 			  parser->parsed_sub = 0; }
 
     break;
 
   case 103: /* mblock: PERLY_BRACE_OPEN mremember stmtseq PERLY_BRACE_CLOSE  */
-#line 1211 "perly.y"
+#line 1212 "perly.y"
                         { if (parser->copline > (line_t)(ps[-3].val.ival))
 			      parser->copline = (line_t)(ps[-3].val.ival);
 			  (yyval.opval) = block_end((ps[-2].val.ival), (ps[-1].val.opval));
@@ -1081,44 +1081,44 @@ case 2: /* @1: %empty  */
     break;
 
   case 104: /* mremember: %empty  */
-#line 1218 "perly.y"
+#line 1219 "perly.y"
                         { (yyval.ival) = block_start(FALSE);
 			  parser->parsed_sub = 0; }
 
     break;
 
   case 106: /* $@25: %empty  */
-#line 1227 "perly.y"
+#line 1228 "perly.y"
                         { parser->in_my = KEY_catch; }
 
     break;
 
   case 107: /* catch_paren: PERLY_PAREN_OPEN $@25 catch_varlist PERLY_PAREN_CLOSE  */
-#line 1230 "perly.y"
+#line 1231 "perly.y"
                         { (yyval.opval) = (ps[-1].val.opval); }
 
     break;
 
   case 108: /* catch_varlist: scalar  */
-#line 1234 "perly.y"
+#line 1235 "perly.y"
                         { parser->in_my = 0; intro_my(); (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 109: /* $@26: %empty  */
-#line 1236 "perly.y"
+#line 1237 "perly.y"
                         { parser->in_my = 0; intro_my(); parser->in_my = KEY_catch; }
 
     break;
 
   case 110: /* catch_varlist: scalar $@26 PERLY_COMMA scalar  */
-#line 1239 "perly.y"
+#line 1240 "perly.y"
                         { parser->in_my = 0; intro_my(); (yyval.opval) = newLISTOP(OP_LIST, 0, (ps[-3].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 112: /* stmtseq: stmtseq fullstmt  */
-#line 1246 "perly.y"
+#line 1247 "perly.y"
                         {   (yyval.opval) = op_append_list(OP_LINESEQ, (ps[-1].val.opval), (ps[0].val.opval));
 			    PL_pad_reset_pending = TRUE;
 			    if ((ps[-1].val.opval) && (ps[0].val.opval))
@@ -1128,7 +1128,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 114: /* formstmtseq: formstmtseq formline  */
-#line 1257 "perly.y"
+#line 1258 "perly.y"
                         {   (yyval.opval) = op_append_list(OP_LINESEQ, (ps[-1].val.opval), (ps[0].val.opval));
 			    PL_pad_reset_pending = TRUE;
 			    if ((ps[-1].val.opval) && (ps[0].val.opval))
@@ -1138,7 +1138,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 115: /* fullstmt: barestmt  */
-#line 1266 "perly.y"
+#line 1267 "perly.y"
                         {
 			  (yyval.opval) = (ps[0].val.opval);
 			  if ((ps[0].val.opval) && !(PERL_OP_IS_NULL_COP((ps[0].val.opval))
@@ -1149,13 +1149,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 116: /* fullstmt: labfullstmt  */
-#line 1273 "perly.y"
+#line 1274 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 117: /* labfullstmt: LABEL barestmt  */
-#line 1277 "perly.y"
+#line 1278 "perly.y"
                         {
                           SV *label = cSVOPx_sv((ps[-1].val.opval));
 			  (yyval.opval) = newSTATEOP(SvFLAGS(label) & SVf_UTF8,
@@ -1166,7 +1166,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 118: /* labfullstmt: LABEL labfullstmt  */
-#line 1284 "perly.y"
+#line 1285 "perly.y"
                         {
                           SV *label = cSVOPx_sv((ps[-1].val.opval));
 			  (yyval.opval) = newSTATEOP(SvFLAGS(label) & SVf_UTF8,
@@ -1177,7 +1177,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 149: /* formline: THING formarg  */
-#line 1334 "perly.y"
+#line 1335 "perly.y"
                         { OP *list;
 			  if ((ps[0].val.opval)) {
 			      OP *term = (ps[0].val.opval);
@@ -1196,64 +1196,64 @@ case 2: /* @1: %empty  */
     break;
 
   case 151: /* formarg: FORMLBRACK stmtseq FORMRBRACK  */
-#line 1353 "perly.y"
+#line 1354 "perly.y"
                         { (yyval.opval) = op_unscope((ps[-1].val.opval)); }
 
     break;
 
   case 153: /* sideff: error  */
-#line 1361 "perly.y"
+#line 1362 "perly.y"
                         { (yyval.opval) = NULL; }
 
     break;
 
   case 154: /* sideff: expr  */
-#line 1363 "perly.y"
+#line 1364 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 155: /* sideff: expr KW_IF condition  */
-#line 1365 "perly.y"
+#line 1366 "perly.y"
                         { (yyval.opval) = newLOGOP(OP_AND, OPpSTATEMENT<<8,
                                             (ps[0].val.opval), (ps[-2].val.opval)); }
 
     break;
 
   case 156: /* sideff: expr KW_UNLESS condition  */
-#line 1368 "perly.y"
+#line 1369 "perly.y"
                         { (yyval.opval) = newLOGOP(OP_OR, OPpSTATEMENT<<8,
                                     (ps[0].val.opval), (ps[-2].val.opval)); }
 
     break;
 
   case 157: /* sideff: expr KW_WHILE condition  */
-#line 1371 "perly.y"
+#line 1372 "perly.y"
                         { (yyval.opval) = newLOOPOP(OPf_PARENS, 1, scalar((ps[0].val.opval)), (ps[-2].val.opval)); }
 
     break;
 
   case 158: /* sideff: expr KW_UNTIL iexpr  */
-#line 1373 "perly.y"
+#line 1374 "perly.y"
                         { (yyval.opval) = newLOOPOP(OPf_PARENS, 1, (ps[0].val.opval), (ps[-2].val.opval)); }
 
     break;
 
   case 159: /* sideff: expr KW_FOR condition  */
-#line 1375 "perly.y"
+#line 1376 "perly.y"
                         { (yyval.opval) = newFOROP(0, NULL, (ps[0].val.opval), (ps[-2].val.opval), NULL);
 			  parser->copline = (line_t)(ps[-1].val.ival); }
 
     break;
 
   case 160: /* sideff: expr KW_WHEN condition  */
-#line 1378 "perly.y"
+#line 1379 "perly.y"
                         { (yyval.opval) = newWHENOP((ps[0].val.opval), op_scope((ps[-2].val.opval))); }
 
     break;
 
   case 162: /* else: KW_ELSE mblock  */
-#line 1385 "perly.y"
+#line 1386 "perly.y"
                         {
 			  (yyval.opval) = op_scope((ps[0].val.opval));
 			}
@@ -1261,7 +1261,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 163: /* else: KW_ELSIF PERLY_PAREN_OPEN mexpr PERLY_PAREN_CLOSE mblock else  */
-#line 1389 "perly.y"
+#line 1390 "perly.y"
                         { parser->copline = (line_t)(ps[-5].val.ival);
 			    (yyval.opval) = newCONDOP(OPpSTATEMENT<<8,
 				newSTATEOP(OPf_SPECIAL,NULL,(ps[-3].val.opval)),
@@ -1272,25 +1272,25 @@ case 2: /* @1: %empty  */
     break;
 
   case 165: /* cont: KW_CONTINUE block  */
-#line 1401 "perly.y"
+#line 1402 "perly.y"
                         { (yyval.opval) = op_scope((ps[0].val.opval)); }
 
     break;
 
   case 166: /* finally: %empty  */
-#line 1406 "perly.y"
+#line 1407 "perly.y"
                         { (yyval.opval) = NULL; }
 
     break;
 
   case 167: /* finally: KW_FINALLY block  */
-#line 1408 "perly.y"
+#line 1409 "perly.y"
                         { (yyval.opval) = op_scope((ps[0].val.opval)); }
 
     break;
 
   case 168: /* mintro: %empty  */
-#line 1413 "perly.y"
+#line 1414 "perly.y"
                         { (yyval.ival) = (PL_min_intro_pending &&
 			    PL_max_intro_pending >=  PL_min_intro_pending);
 			  intro_my(); }
@@ -1298,7 +1298,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 171: /* texpr: %empty  */
-#line 1425 "perly.y"
+#line 1426 "perly.y"
                         { YYSTYPE tmplval;
 			  (void)scan_num("1", &tmplval);
 			  (yyval.opval) = tmplval.opval; }
@@ -1306,77 +1306,77 @@ case 2: /* @1: %empty  */
     break;
 
   case 173: /* iexpr: expr  */
-#line 1433 "perly.y"
+#line 1434 "perly.y"
                         { (yyval.opval) = invert(scalar((ps[0].val.opval))); }
 
     break;
 
   case 174: /* mexpr: expr  */
-#line 1438 "perly.y"
+#line 1439 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); intro_my(); }
 
     break;
 
   case 175: /* mnexpr: nexpr  */
-#line 1442 "perly.y"
+#line 1443 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); intro_my(); }
 
     break;
 
   case 176: /* formname: BAREWORD  */
-#line 1445 "perly.y"
+#line 1446 "perly.y"
                                 { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 178: /* startsub: %empty  */
-#line 1450 "perly.y"
+#line 1451 "perly.y"
                         { (yyval.ival) = start_subparse(FALSE, 0);
 			    SAVEFREESV(PL_compcv); }
 
     break;
 
   case 179: /* startanonsub: %empty  */
-#line 1456 "perly.y"
+#line 1457 "perly.y"
                         { (yyval.ival) = start_subparse(FALSE, CVf_ANON);
 			    SAVEFREESV(PL_compcv); }
 
     break;
 
   case 180: /* startgen: KW_GEN startanonsub  */
-#line 1461 "perly.y"
+#line 1462 "perly.y"
                         { CvGENERATOR_on(PL_compcv); (yyval.ival) = (ps[0].val.ival); }
 
     break;
 
   case 181: /* startasync: KW_ASYNC KW_SUB_anon_sig startanonsub  */
-#line 1465 "perly.y"
+#line 1466 "perly.y"
                         { CvASYNC_on(PL_compcv); (yyval.ival) = (ps[0].val.ival); }
 
     break;
 
   case 182: /* startasync: KW_ASYNC KW_METHOD_anon startanonmethod  */
-#line 1467 "perly.y"
+#line 1468 "perly.y"
                         { CvASYNC_on(PL_compcv); (yyval.ival) = (ps[0].val.ival); }
 
     break;
 
   case 183: /* startanonmethod: %empty  */
-#line 1471 "perly.y"
+#line 1472 "perly.y"
                         { (yyval.ival) = start_subparse(FALSE, CVf_ANON|CVf_IsMETHOD);
 			    SAVEFREESV(PL_compcv); }
 
     break;
 
   case 184: /* startformsub: %empty  */
-#line 1476 "perly.y"
+#line 1477 "perly.y"
                         { (yyval.ival) = start_subparse(TRUE, 0);
 			    SAVEFREESV(PL_compcv); }
 
     break;
 
   case 190: /* subattrlist: COLONATTR ATTRLIST  */
-#line 1495 "perly.y"
+#line 1496 "perly.y"
                         {
 			  OP *attrlist = (ps[0].val.opval);
 			  if(attrlist && !PL_parser->sig_seen)
@@ -1387,49 +1387,49 @@ case 2: /* @1: %empty  */
     break;
 
   case 191: /* subattrlist: COLONATTR  */
-#line 1502 "perly.y"
+#line 1503 "perly.y"
                         { (yyval.opval) = NULL; }
 
     break;
 
   case 192: /* attrlist: COLONATTR ATTRLIST  */
-#line 1507 "perly.y"
+#line 1508 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 193: /* attrlist: COLONATTR  */
-#line 1509 "perly.y"
+#line 1510 "perly.y"
                         { (yyval.opval) = NULL; }
 
     break;
 
   case 196: /* sigvar: %empty  */
-#line 1524 "perly.y"
+#line 1525 "perly.y"
                         { parser->in_my = 0; (yyval.ival) = 0; }
 
     break;
 
   case 197: /* sigvar: PRIVATEREF  */
-#line 1526 "perly.y"
+#line 1527 "perly.y"
                         { parser->in_my = 0; (yyval.ival) = (ps[0].val.opval)->op_targ; op_free((ps[0].val.opval)); }
 
     break;
 
   case 198: /* sigslurpsigil: PERLY_SNAIL  */
-#line 1531 "perly.y"
+#line 1532 "perly.y"
                         { (yyval.ival) = '@'; }
 
     break;
 
   case 199: /* sigslurpsigil: PERLY_PERCENT_SIGN  */
-#line 1533 "perly.y"
+#line 1534 "perly.y"
                         { (yyval.ival) = '%'; }
 
     break;
 
   case 200: /* sigslurpelem: sigslurpsigil sigvar  */
-#line 1537 "perly.y"
+#line 1538 "perly.y"
                         {
                             subsignature_append_slurpy((ps[-1].val.ival), (ps[0].val.ival));
                             (yyval.opval) = NULL;
@@ -1438,7 +1438,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 201: /* sigslurpelem: sigslurpsigil sigvar ASSIGNOP  */
-#line 1542 "perly.y"
+#line 1543 "perly.y"
                         {
 			    PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_SIGNATURE_SLURPY_DEFAULT_FORBIDDEN();
 			    (yyval.opval) = NULL;
@@ -1447,7 +1447,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 202: /* sigslurpelem: sigslurpsigil sigvar ASSIGNOP term  */
-#line 1547 "perly.y"
+#line 1548 "perly.y"
                         {
 			    PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_SIGNATURE_SLURPY_DEFAULT_FORBIDDEN();
 			    (yyval.opval) = NULL;
@@ -1456,19 +1456,19 @@ case 2: /* @1: %empty  */
     break;
 
   case 203: /* optcolon: %empty  */
-#line 1554 "perly.y"
+#line 1555 "perly.y"
                         { (yyval.ival) = 0; }
 
     break;
 
   case 204: /* optcolon: PERLY_COLON  */
-#line 1556 "perly.y"
+#line 1557 "perly.y"
                         { (yyval.ival) = ':'; }
 
     break;
 
   case 205: /* sigscalarelem: optcolon PERLY_DOLLAR sigvar  */
-#line 1562 "perly.y"
+#line 1563 "perly.y"
                         {
                             if((ps[-2].val.ival)) {
                                 PADNAME *pn = PadnamelistARRAY(PL_comppad_name)[(ps[0].val.ival)];
@@ -1482,7 +1482,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 206: /* sigscalarelem: optcolon PERLY_DOLLAR sigvar ASSIGNOP optsigscalardefault  */
-#line 1572 "perly.y"
+#line 1573 "perly.y"
                         {
                             if((ps[-4].val.ival)) {
                                 PADNAME *pn = PadnamelistARRAY(PL_comppad_name)[(ps[-2].val.ival)];
@@ -1496,31 +1496,31 @@ case 2: /* @1: %empty  */
     break;
 
   case 207: /* optsigscalardefault: %empty  */
-#line 1585 "perly.y"
+#line 1586 "perly.y"
                         { (yyval.opval) = newOP(OP_NULL, 0); }
 
     break;
 
   case 209: /* sigelem: sigscalarelem  */
-#line 1592 "perly.y"
+#line 1593 "perly.y"
                         { parser->in_my = KEY_sigvar; (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 210: /* sigelem: sigslurpelem  */
-#line 1594 "perly.y"
+#line 1595 "perly.y"
                         { parser->in_my = KEY_sigvar; (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 218: /* subsignature: PERLY_PAREN_OPEN subsigguts PERLY_PAREN_CLOSE  */
-#line 1620 "perly.y"
+#line 1621 "perly.y"
                         { (yyval.opval) = (ps[-1].val.opval); }
 
     break;
 
   case 219: /* $@27: %empty  */
-#line 1623 "perly.y"
+#line 1624 "perly.y"
                         {
                             ENTER;
                             subsignature_start();
@@ -1530,7 +1530,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 220: /* subsigguts: $@27 optsiglist  */
-#line 1629 "perly.y"
+#line 1630 "perly.y"
                         {
 			    if (!FEATURE_SIGNATURES_IS_ENABLED && !CvIsMETHOD(PL_compcv))
 			        PERL_THROW_ERROR_SYNTAX_SIGNATURE_FEATURE_DISABLED();
@@ -1557,13 +1557,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 222: /* optsubbody: PERLY_SEMICOLON  */
-#line 1656 "perly.y"
+#line 1657 "perly.y"
                                 { (yyval.opval) = NULL; }
 
     break;
 
   case 223: /* $@28: %empty  */
-#line 1662 "perly.y"
+#line 1663 "perly.y"
                         {
 			  if (CvIsMETHOD(PL_compcv))
 			      class_method_parse_post_blockstart(PL_compcv);
@@ -1572,7 +1572,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 224: /* subbody: remember $@28 PERLY_BRACE_OPEN stmtseq PERLY_BRACE_CLOSE  */
-#line 1667 "perly.y"
+#line 1668 "perly.y"
                         {
 			  if (parser->copline > (line_t)(ps[-2].val.ival))
 			      parser->copline = (line_t)(ps[-2].val.ival);
@@ -1582,13 +1582,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 226: /* optsigsubbody: PERLY_SEMICOLON  */
-#line 1679 "perly.y"
+#line 1680 "perly.y"
                                    { (yyval.opval) = NULL; }
 
     break;
 
   case 227: /* $@29: %empty  */
-#line 1684 "perly.y"
+#line 1685 "perly.y"
                         {
 			  if (CvIsMETHOD(PL_compcv))
 			      class_method_parse_post_blockstart(PL_compcv);
@@ -1597,13 +1597,13 @@ case 2: /* @1: %empty  */
     break;
 
   case 228: /* $@30: %empty  */
-#line 1689 "perly.y"
+#line 1690 "perly.y"
                         { PL_parser->sig_seen = FALSE; }
 
     break;
 
   case 229: /* sigsubbody: remember $@29 optsubsignature PERLY_BRACE_OPEN $@30 stmtseq PERLY_BRACE_CLOSE  */
-#line 1691 "perly.y"
+#line 1692 "perly.y"
                         {
 			  if (parser->copline > (line_t)(ps[-3].val.ival))
 			      parser->copline = (line_t)(ps[-3].val.ival);
@@ -1614,37 +1614,37 @@ case 2: /* @1: %empty  */
     break;
 
   case 230: /* expr: expr ANDOP expr  */
-#line 1702 "perly.y"
+#line 1703 "perly.y"
                         { (yyval.opval) = newLOGOP(OP_AND, 0, (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 231: /* expr: expr PLUGIN_LOGICAL_AND_LOW_OP expr  */
-#line 1704 "perly.y"
+#line 1705 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 232: /* expr: expr OROP expr  */
-#line 1706 "perly.y"
+#line 1707 "perly.y"
                         { (yyval.opval) = newLOGOP((ps[-1].val.ival), 0, (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 233: /* expr: expr PLUGIN_LOGICAL_OR_LOW_OP expr  */
-#line 1708 "perly.y"
+#line 1709 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 235: /* listexpr: listexpr PERLY_COMMA  */
-#line 1714 "perly.y"
+#line 1715 "perly.y"
                         { (yyval.opval) = (ps[-1].val.opval); }
 
     break;
 
   case 236: /* listexpr: listexpr PERLY_COMMA term  */
-#line 1716 "perly.y"
+#line 1717 "perly.y"
                         {
 			  OP* term = (ps[0].val.opval);
 			  (yyval.opval) = op_append_elem(OP_LIST, (ps[-2].val.opval), term);
@@ -1653,7 +1653,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 238: /* listop: LSTOP indirob listexpr  */
-#line 1725 "perly.y"
+#line 1726 "perly.y"
                         { (yyval.opval) = op_convert_list((ps[-2].val.ival), OPf_STACKED,
 				op_prepend_elem(OP_LIST, newGVREF((ps[-2].val.ival),(ps[-1].val.opval)), (ps[0].val.opval)) );
 			}
@@ -1661,7 +1661,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 239: /* listop: BLKLSTOP block listexpr  */
-#line 1729 "perly.y"
+#line 1730 "perly.y"
                         { (yyval.opval) = op_convert_list((ps[-2].val.ival), OPf_STACKED,
                                 op_prepend_elem(OP_LIST, newUNOP(OP_NULL, 0, op_scope((ps[-1].val.opval))), (ps[0].val.opval)) );
                         }
@@ -1669,7 +1669,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 240: /* listop: FUNC PERLY_PAREN_OPEN indirob expr PERLY_PAREN_CLOSE  */
-#line 1733 "perly.y"
+#line 1734 "perly.y"
                         { (yyval.opval) = op_convert_list((ps[-4].val.ival), OPf_STACKED,
 				op_prepend_elem(OP_LIST, newGVREF((ps[-4].val.ival),(ps[-2].val.opval)), (ps[-1].val.opval)) );
 			}
@@ -1677,7 +1677,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 241: /* listop: term ARROW methodname PERLY_PAREN_OPEN optexpr PERLY_PAREN_CLOSE  */
-#line 1743 "perly.y"
+#line 1744 "perly.y"
                         {
 				(yyval.opval) = build_method_invocation (
 					scalar ((ps[-5].val.opval)),
@@ -1689,7 +1689,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 242: /* listop: term ARROW methodname  */
-#line 1754 "perly.y"
+#line 1755 "perly.y"
                         {
 				(yyval.opval) = build_method_invocation (
 					scalar ((ps[-2].val.opval)),
@@ -1701,7 +1701,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 243: /* listop: term ARROW PERLY_AMPERSAND subname PERLY_PAREN_OPEN optexpr PERLY_PAREN_CLOSE  */
-#line 1769 "perly.y"
+#line 1770 "perly.y"
                         {
 				(yyval.opval) = build_method_invocation (
 					scalar ((ps[-6].val.opval)),
@@ -1713,7 +1713,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 244: /* listop: term ARROW PERLY_AMPERSAND subname  */
-#line 1781 "perly.y"
+#line 1782 "perly.y"
                         {
 				(yyval.opval) = build_method_invocation (
 					scalar ((ps[-3].val.opval)),
@@ -1725,7 +1725,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 245: /* listop: METHCALL0 indirob optlistexpr  */
-#line 1792 "perly.y"
+#line 1793 "perly.y"
                         {
 				(yyval.opval) = build_method_invocation (
 					(ps[-1].val.opval),
@@ -1737,7 +1737,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 246: /* listop: METHCALL indirob PERLY_PAREN_OPEN optexpr PERLY_PAREN_CLOSE  */
-#line 1805 "perly.y"
+#line 1806 "perly.y"
                         {
 				(yyval.opval) = build_method_invocation (
 					(ps[-3].val.opval),
@@ -1749,25 +1749,25 @@ case 2: /* @1: %empty  */
     break;
 
   case 247: /* listop: LSTOP optlistexpr  */
-#line 1813 "perly.y"
+#line 1814 "perly.y"
                         { (yyval.opval) = op_convert_list((ps[-1].val.ival), 0, (ps[0].val.opval)); }
 
     break;
 
   case 248: /* listop: FUNC PERLY_PAREN_OPEN optexpr PERLY_PAREN_CLOSE  */
-#line 1815 "perly.y"
+#line 1816 "perly.y"
                         { (yyval.opval) = op_convert_list((ps[-3].val.ival), 0, (ps[-1].val.opval)); }
 
     break;
 
   case 249: /* listop: FUNC SUBLEXSTART optexpr SUBLEXEND  */
-#line 1817 "perly.y"
+#line 1818 "perly.y"
                         { (yyval.opval) = op_convert_list((ps[-3].val.ival), 0, (ps[-1].val.opval)); }
 
     break;
 
   case 250: /* @31: %empty  */
-#line 1822 "perly.y"
+#line 1823 "perly.y"
                         {
 				SvREFCNT_inc_simple_void(PL_compcv);
 				(yyval.opval) = newANONATTRSUB((ps[-1].val.ival), 0, NULL, (ps[0].val.opval));
@@ -1778,7 +1778,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 251: /* listop: LSTOPSUB startanonsub block @31 optlistexpr  */
-#line 1831 "perly.y"
+#line 1832 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -1794,39 +1794,39 @@ case 2: /* @1: %empty  */
     break;
 
   case 254: /* subscripted: gelem subscript_keys  */
-#line 1853 "perly.y"
+#line 1854 "perly.y"
                         { (yyval.opval) = newBINOP(OP_GELEM, 0, (ps[-1].val.opval), scalar((ps[0].val.opval))); }
 
     break;
 
   case 255: /* subscripted: scalar subscript_index  */
-#line 1855 "perly.y"
+#line 1856 "perly.y"
                         { (yyval.opval) = build_array_element(oopsAV((ps[-1].val.opval)), (ps[0].val.opval)); }
 
     break;
 
   case 256: /* subscripted: subscriptable_reference subscript_index  */
-#line 1857 "perly.y"
+#line 1858 "perly.y"
                         { (yyval.opval) = build_array_element(
 			      ref(newAVREF((ps[-1].val.opval)), OP_RV2AV), (ps[0].val.opval)); }
 
     break;
 
   case 257: /* subscripted: scalar subscript_keys  */
-#line 1860 "perly.y"
+#line 1861 "perly.y"
                         { (yyval.opval) = build_hash_element(oopsHV((ps[-1].val.opval)), (ps[0].val.opval)); }
 
     break;
 
   case 258: /* subscripted: subscriptable_reference subscript_keys  */
-#line 1862 "perly.y"
+#line 1863 "perly.y"
                         { (yyval.opval) = build_hash_element(
 			      ref(newHVREF((ps[-1].val.opval)), OP_RV2HV), (ps[0].val.opval)); }
 
     break;
 
   case 259: /* subscripted: subscriptable_reference PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
-#line 1869 "perly.y"
+#line 1870 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -1840,7 +1840,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 260: /* subscripted: subscriptable_reference PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 1882 "perly.y"
+#line 1883 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -1854,273 +1854,273 @@ case 2: /* @1: %empty  */
     break;
 
   case 261: /* subscripted: PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE subscript_index  */
-#line 1892 "perly.y"
+#line 1893 "perly.y"
                         { (yyval.opval) = newSLICEOP(0, (ps[0].val.opval), (ps[-2].val.opval)); }
 
     break;
 
   case 262: /* subscripted: QWLIST subscript_index  */
-#line 1894 "perly.y"
+#line 1895 "perly.y"
                         { (yyval.opval) = newSLICEOP(0, (ps[0].val.opval), (ps[-1].val.opval)); }
 
     break;
 
   case 263: /* subscripted: PERLY_PAREN_OPEN PERLY_PAREN_CLOSE subscript_index  */
-#line 1896 "perly.y"
+#line 1897 "perly.y"
                         { (yyval.opval) = newSLICEOP(0, (ps[0].val.opval), NULL); }
 
     break;
 
   case 264: /* termbinop: term PLUGIN_HIGH_OP term  */
-#line 1903 "perly.y"
+#line 1904 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 265: /* termbinop: term ASSIGNOP term  */
-#line 1905 "perly.y"
+#line 1906 "perly.y"
                         { (yyval.opval) = newASSIGNOP(OPf_STACKED, (ps[-2].val.opval), (ps[-1].val.ival), (ps[0].val.opval)); }
 
     break;
 
   case 266: /* termbinop: term PLUGIN_ASSIGN_OP term  */
-#line 1907 "perly.y"
+#line 1908 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 267: /* termbinop: term POWOP term  */
-#line 1909 "perly.y"
+#line 1910 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 268: /* termbinop: term PLUGIN_POW_OP term  */
-#line 1911 "perly.y"
+#line 1912 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 269: /* termbinop: term MULOP term  */
-#line 1913 "perly.y"
+#line 1914 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 270: /* termbinop: term PLUGIN_MUL_OP term  */
-#line 1915 "perly.y"
+#line 1916 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 271: /* termbinop: term ADDOP term  */
-#line 1917 "perly.y"
+#line 1918 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 272: /* termbinop: term PLUGIN_ADD_OP term  */
-#line 1919 "perly.y"
+#line 1920 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 273: /* termbinop: term SHIFTOP term  */
-#line 1921 "perly.y"
+#line 1922 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 274: /* termbinop: termrelop  */
-#line 1923 "perly.y"
+#line 1924 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 275: /* termbinop: termeqop  */
-#line 1925 "perly.y"
+#line 1926 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 276: /* termbinop: term BITANDOP term  */
-#line 1927 "perly.y"
+#line 1928 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 277: /* termbinop: term BITOROP term  */
-#line 1929 "perly.y"
+#line 1930 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 278: /* termbinop: term DOTDOT term  */
-#line 1931 "perly.y"
+#line 1932 "perly.y"
                         { (yyval.opval) = build_range((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 279: /* termbinop: term ANDAND term  */
-#line 1933 "perly.y"
+#line 1934 "perly.y"
                         { (yyval.opval) = newLOGOP(OP_AND, 0, (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 280: /* termbinop: term PLUGIN_LOGICAL_AND_OP term  */
-#line 1935 "perly.y"
+#line 1936 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 281: /* termbinop: term OROR term  */
-#line 1937 "perly.y"
+#line 1938 "perly.y"
                         { (yyval.opval) = newLOGOP((ps[-1].val.ival), 0, (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 282: /* termbinop: term PLUGIN_LOGICAL_OR_OP term  */
-#line 1939 "perly.y"
+#line 1940 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 283: /* termbinop: term DORDOR term  */
-#line 1941 "perly.y"
+#line 1942 "perly.y"
                         { (yyval.opval) = newLOGOP(OP_DOR, 0, (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 284: /* termbinop: term MATCHOP term  */
-#line 1943 "perly.y"
+#line 1944 "perly.y"
                         { (yyval.opval) = bind_match((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 285: /* termbinop: term PLUGIN_LOW_OP term  */
-#line 1945 "perly.y"
+#line 1946 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 286: /* termrelop: relopchain  */
-#line 1949 "perly.y"
+#line 1950 "perly.y"
                         { (yyval.opval) = cmpchain_finish((ps[0].val.opval)); }
 
     break;
 
   case 287: /* termrelop: term NCRELOP term  */
-#line 1951 "perly.y"
+#line 1952 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 288: /* termrelop: termrelop NCRELOP  */
-#line 1953 "perly.y"
+#line 1954 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_RECOVER(); }
 
     break;
 
   case 289: /* termrelop: termrelop CHRELOP  */
-#line 1955 "perly.y"
+#line 1956 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_RECOVER(); }
 
     break;
 
   case 290: /* termrelop: term PLUGIN_REL_OP term  */
-#line 1957 "perly.y"
+#line 1958 "perly.y"
                         { (yyval.opval) = build_infix_plugin((ps[-2].val.opval), (ps[0].val.opval), (ps[-1].val.pval)); }
 
     break;
 
   case 291: /* relopchain: term CHRELOP term  */
-#line 1961 "perly.y"
+#line 1962 "perly.y"
                         { (yyval.opval) = cmpchain_start((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 292: /* relopchain: relopchain CHRELOP term  */
-#line 1963 "perly.y"
+#line 1964 "perly.y"
                         { (yyval.opval) = cmpchain_extend((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 293: /* termeqop: eqopchain  */
-#line 1967 "perly.y"
+#line 1968 "perly.y"
                         { (yyval.opval) = cmpchain_finish((ps[0].val.opval)); }
 
     break;
 
   case 294: /* termeqop: term NCEQOP term  */
-#line 1969 "perly.y"
+#line 1970 "perly.y"
                         { (yyval.opval) = build_binary_expression((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 295: /* termeqop: termeqop NCEQOP  */
-#line 1971 "perly.y"
+#line 1972 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_RECOVER(); }
 
     break;
 
   case 296: /* termeqop: termeqop CHEQOP  */
-#line 1973 "perly.y"
+#line 1974 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_RECOVER(); }
 
     break;
 
   case 297: /* eqopchain: term CHEQOP term  */
-#line 1977 "perly.y"
+#line 1978 "perly.y"
                         { (yyval.opval) = cmpchain_start((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 298: /* eqopchain: eqopchain CHEQOP term  */
-#line 1979 "perly.y"
+#line 1980 "perly.y"
                         { (yyval.opval) = cmpchain_extend((ps[-1].val.ival), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 299: /* termunop: PERLY_MINUS term  */
-#line 1984 "perly.y"
+#line 1985 "perly.y"
                         { (yyval.opval) = newUNOP(OP_NEGATE, 0, scalar((ps[0].val.opval))); }
 
     break;
 
   case 300: /* termunop: PERLY_PLUS term  */
-#line 1986 "perly.y"
+#line 1987 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
   case 301: /* termunop: PERLY_EXCLAMATION_MARK term  */
-#line 1989 "perly.y"
+#line 1990 "perly.y"
                         { (yyval.opval) = newUNOP(OP_NOT, 0, scalar((ps[0].val.opval))); }
 
     break;
 
   case 302: /* termunop: PERLY_TILDE term  */
-#line 1991 "perly.y"
+#line 1992 "perly.y"
                         { (yyval.opval) = newUNOP((ps[-1].val.ival), 0, scalar((ps[0].val.opval))); }
 
     break;
 
   case 303: /* termunop: term POSTINC  */
-#line 1993 "perly.y"
+#line 1994 "perly.y"
                         { (yyval.opval) = newUNOP(OP_POSTINC, 0,
 					op_lvalue(scalar((ps[-1].val.opval)), OP_POSTINC)); }
 
     break;
 
   case 304: /* termunop: term POSTDEC  */
-#line 1996 "perly.y"
+#line 1997 "perly.y"
                         { (yyval.opval) = newUNOP(OP_POSTDEC, 0,
 					op_lvalue(scalar((ps[-1].val.opval)), OP_POSTDEC));}
 
     break;
 
   case 305: /* termunop: term POSTJOIN  */
-#line 1999 "perly.y"
+#line 2000 "perly.y"
                         { (yyval.opval) = op_convert_list(OP_JOIN, 0,
 				       op_append_elem(
 					OP_LIST,
@@ -2135,33 +2135,33 @@ case 2: /* @1: %empty  */
     break;
 
   case 306: /* termunop: PREINC term  */
-#line 2010 "perly.y"
+#line 2011 "perly.y"
                         { (yyval.opval) = newUNOP(OP_PREINC, 0,
 					op_lvalue(scalar((ps[0].val.opval)), OP_PREINC)); }
 
     break;
 
   case 307: /* termunop: PREDEC term  */
-#line 2013 "perly.y"
+#line 2014 "perly.y"
                         { (yyval.opval) = newUNOP(OP_PREDEC, 0,
 					op_lvalue(scalar((ps[0].val.opval)), OP_PREDEC)); }
 
     break;
 
   case 308: /* anonymous: PERLY_BRACKET_OPEN optexpr PERLY_BRACKET_CLOSE  */
-#line 2021 "perly.y"
+#line 2022 "perly.y"
                         { (yyval.opval) = newANONLIST((ps[-1].val.opval)); }
 
     break;
 
   case 309: /* anonymous: HASHBRACK optexpr PERLY_SEMICOLON PERLY_BRACE_CLOSE  */
-#line 2023 "perly.y"
+#line 2024 "perly.y"
                         { (yyval.opval) = newANONHASH((ps[-2].val.opval)); }
 
     break;
 
   case 310: /* anonymous: startgen subattrlist sigsubbody  */
-#line 2025 "perly.y"
+#line 2026 "perly.y"
                         { SvREFCNT_inc_simple_void(PL_compcv);
 			  (yyval.opval) = newANONATTRSUB((ps[-2].val.ival), NULL,
 			                      (ps[-1].val.opval), (ps[0].val.opval)); }
@@ -2169,7 +2169,7 @@ case 2: /* @1: %empty  */
     break;
 
   case 311: /* anonymous: startasync subattrlist sigsubbody  */
-#line 2029 "perly.y"
+#line 2030 "perly.y"
                         { SvREFCNT_inc_simple_void(PL_compcv);
 			  (yyval.opval) = newANONATTRSUB((ps[-2].val.ival), NULL,
 			                      (ps[-1].val.opval), (ps[0].val.opval)); }
@@ -2177,33 +2177,33 @@ case 2: /* @1: %empty  */
     break;
 
   case 312: /* anonymous: KW_SUB_anon startanonsub proto subattrlist subbody  */
-#line 2033 "perly.y"
+#line 2034 "perly.y"
                         { SvREFCNT_inc_simple_void(PL_compcv);
 			  (yyval.opval) = newANONATTRSUB((ps[-3].val.ival), (ps[-2].val.opval), (ps[-1].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 313: /* anonymous: KW_SUB_anon startanonsub proto subattrlist  */
-#line 2036 "perly.y"
+#line 2037 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_DECLARATION_SUBROUTINE_ANONYMOUS_BODY_MISSING(); }
 
     break;
 
   case 314: /* anonymous: KW_SUB_anon_sig startanonsub subattrlist sigsubbody  */
-#line 2038 "perly.y"
+#line 2039 "perly.y"
                         { SvREFCNT_inc_simple_void(PL_compcv);
 			  (yyval.opval) = newANONATTRSUB((ps[-2].val.ival), NULL, (ps[-1].val.opval), (ps[0].val.opval)); }
 
     break;
 
   case 315: /* anonymous: KW_SUB_anon_sig startanonsub subattrlist  */
-#line 2041 "perly.y"
+#line 2042 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_DECLARATION_SUBROUTINE_ANONYMOUS_BODY_MISSING(); }
 
     break;
 
   case 316: /* anonymous: KW_METHOD_anon startanonmethod subattrlist sigsubbody  */
-#line 2043 "perly.y"
+#line 2044 "perly.y"
                         {
 			  SvREFCNT_inc_simple_void(PL_compcv);
 			  (yyval.opval) = newANONATTRSUB((ps[-2].val.ival), NULL, (ps[-1].val.opval), (ps[0].val.opval));
@@ -2212,31 +2212,31 @@ case 2: /* @1: %empty  */
     break;
 
   case 317: /* anonymous: KW_METHOD_anon startanonmethod subattrlist  */
-#line 2048 "perly.y"
+#line 2049 "perly.y"
                         { PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_DECLARATION_SUBROUTINE_ANONYMOUS_BODY_MISSING(); }
 
     break;
 
   case 318: /* termdo: KW_DO term  */
-#line 2053 "perly.y"
+#line 2054 "perly.y"
                         { (yyval.opval) = dofile((ps[0].val.opval), (ps[-1].val.ival));}
 
     break;
 
   case 319: /* termdo: KW_DO block  */
-#line 2055 "perly.y"
+#line 2056 "perly.y"
                         { (yyval.opval) = newUNOP(OP_NULL, OPf_SPECIAL, op_scope((ps[0].val.opval)));}
 
     break;
 
   case 320: /* yield_tail: %empty  */
-#line 2060 "perly.y"
+#line 2061 "perly.y"
                         { (yyval.opval) = NULL; }
 
     break;
 
   case 321: /* yield_tail: PERLY_COMMA term yield_tail  */
-#line 2062 "perly.y"
+#line 2063 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval)
 			        ? op_append_elem(OP_LIST, list((ps[-1].val.opval)), (ps[0].val.opval))
 			        : list((ps[-1].val.opval)); }
@@ -2244,23 +2244,41 @@ case 2: /* @1: %empty  */
     break;
 
   case 322: /* yield_args: %empty  */
-#line 2069 "perly.y"
+#line 2070 "perly.y"
                         { (yyval.opval) = NULL; }
 
     break;
 
   case 323: /* yield_args: term yield_tail  */
-#line 2071 "perly.y"
+#line 2072 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval)
 			        ? op_append_elem(OP_LIST, list((ps[-1].val.opval)), (ps[0].val.opval))
 			        : (ps[-1].val.opval); }
 
     break;
 
-  case 324: /* termyield: KW_YIELD yield_args  */
-#line 2078 "perly.y"
+  case 324: /* yield_from_operand: KW_YIELD_FROM  */
+#line 2081 "perly.y"
+                        { (yyval.opval) = NULL; }
+
+    break;
+
+  case 325: /* yield_from_operand: KW_YIELD_FROM term  */
+#line 2083 "perly.y"
+                        { (yyval.opval) = (ps[0].val.opval); }
+
+    break;
+
+  case 326: /* yield_from_operand: KW_YIELD_FROM_FUNC PERLY_PAREN_OPEN optexpr PERLY_PAREN_CLOSE  */
+#line 2085 "perly.y"
+                        { (yyval.opval) = (ps[-1].val.opval); }
+
+    break;
+
+  case 327: /* termyield: KW_YIELD yield_args  */
+#line 2090 "perly.y"
                         { if (!CvGENERATOR(PL_compcv)) {
-			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR();
+			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN();
 			  }
 			  /* A list in parentheses keeps its own list op, which
 			   * takes its own mark off again. Nulling that op, as
@@ -2269,137 +2287,145 @@ case 2: /* @1: %empty  */
 			  (yyval.opval) = newLISTOP(OP_YIELD, 0,
                                       newOP(OP_PUSHMARK, 0),
 				      !(ps[0].val.opval) ? NULL : list((ps[0].val.opval)));
-			  if ((ps[-1].val.ival))
-			      (yyval.opval)->op_private |= OPpYIELD_FROM;
                         }
 
     break;
 
-  case 331: /* term: term PERLY_QUESTION_MARK term PERLY_COLON term  */
-#line 2100 "perly.y"
+  case 328: /* termyield: yield_from_operand  */
+#line 2102 "perly.y"
+                        { if (!CvGENERATOR(PL_compcv)) {
+			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN();
+			  }
+			  (yyval.opval) = newYIELD_FROMOP((ps[0].val.opval));
+                        }
+
+    break;
+
+  case 335: /* term: term PERLY_QUESTION_MARK term PERLY_COLON term  */
+#line 2116 "perly.y"
                         { (yyval.opval) = newCONDOP(0, (ps[-4].val.opval), (ps[-2].val.opval), (ps[0].val.opval)); }
 
     break;
 
-  case 332: /* term: REFGEN term  */
-#line 2102 "perly.y"
+  case 336: /* term: REFGEN term  */
+#line 2118 "perly.y"
                         { (yyval.opval) = newUNOP(OP_REFGEN, 0, (ps[0].val.opval)); }
 
     break;
 
-  case 333: /* term: myattrterm  */
-#line 2104 "perly.y"
-                        { (yyval.opval) = (ps[0].val.opval); }
-
-    break;
-
-  case 334: /* term: KW_LOCAL term  */
-#line 2106 "perly.y"
-                        { (yyval.opval) = localize((ps[0].val.opval),0); }
-
-    break;
-
-  case 335: /* term: PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
-#line 2108 "perly.y"
-                        { (yyval.opval) = sawparens((ps[-1].val.opval)); }
-
-    break;
-
-  case 336: /* term: QWLIST  */
-#line 2110 "perly.y"
-                        { (yyval.opval) = (ps[0].val.opval); }
-
-    break;
-
-  case 337: /* term: PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 2112 "perly.y"
-                        { (yyval.opval) = sawparens(newNULLLIST()); }
-
-    break;
-
-  case 338: /* term: scalar  */
-#line 2114 "perly.y"
-                        { (yyval.opval) = (ps[0].val.opval); }
-
-    break;
-
-  case 339: /* term: star  */
-#line 2116 "perly.y"
-                        { (yyval.opval) = (ps[0].val.opval); }
-
-    break;
-
-  case 340: /* term: hsh  */
-#line 2118 "perly.y"
-                        { (yyval.opval) = (ps[0].val.opval); }
-
-    break;
-
-  case 341: /* term: ary  */
+  case 337: /* term: myattrterm  */
 #line 2120 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 342: /* term: arylen  */
+  case 338: /* term: KW_LOCAL term  */
 #line 2122 "perly.y"
-                        { (yyval.opval) = newUNOP(OP_AV2ARYLEN, 0, ref((ps[0].val.opval), OP_AV2ARYLEN));}
+                        { (yyval.opval) = localize((ps[0].val.opval),0); }
 
     break;
 
-  case 343: /* term: subscripted  */
+  case 339: /* term: PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
 #line 2124 "perly.y"
+                        { (yyval.opval) = sawparens((ps[-1].val.opval)); }
+
+    break;
+
+  case 340: /* term: QWLIST  */
+#line 2126 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 344: /* term: sliceme subscript_index  */
-#line 2126 "perly.y"
-                        { (yyval.opval) = build_list_slice_array((ps[-1].val.opval), (ps[0].val.opval)); }
-
-    break;
-
-  case 345: /* term: kvslice subscript_index  */
+  case 341: /* term: PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
 #line 2128 "perly.y"
-                        { (yyval.opval) = build_list_slice_kv_array((ps[-1].val.opval), (ps[0].val.opval)); }
+                        { (yyval.opval) = sawparens(newNULLLIST()); }
 
     break;
 
-  case 346: /* term: sliceme subscript_keys  */
+  case 342: /* term: scalar  */
 #line 2130 "perly.y"
-                        { (yyval.opval) = build_list_slice_hash((ps[-1].val.opval), (ps[0].val.opval)); }
+                        { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 347: /* term: kvslice subscript_keys  */
+  case 343: /* term: star  */
 #line 2132 "perly.y"
-                        { (yyval.opval) = build_list_slice_kv_hash((ps[-1].val.opval), (ps[0].val.opval)); }
+                        { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 348: /* term: THING  */
+  case 344: /* term: hsh  */
 #line 2134 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 349: /* term: DISPATCH_ELLIPSIS  */
+  case 345: /* term: ary  */
 #line 2136 "perly.y"
+                        { (yyval.opval) = (ps[0].val.opval); }
+
+    break;
+
+  case 346: /* term: arylen  */
+#line 2138 "perly.y"
+                        { (yyval.opval) = newUNOP(OP_AV2ARYLEN, 0, ref((ps[0].val.opval), OP_AV2ARYLEN));}
+
+    break;
+
+  case 347: /* term: subscripted  */
+#line 2140 "perly.y"
+                        { (yyval.opval) = (ps[0].val.opval); }
+
+    break;
+
+  case 348: /* term: sliceme subscript_index  */
+#line 2142 "perly.y"
+                        { (yyval.opval) = build_list_slice_array((ps[-1].val.opval), (ps[0].val.opval)); }
+
+    break;
+
+  case 349: /* term: kvslice subscript_index  */
+#line 2144 "perly.y"
+                        { (yyval.opval) = build_list_slice_kv_array((ps[-1].val.opval), (ps[0].val.opval)); }
+
+    break;
+
+  case 350: /* term: sliceme subscript_keys  */
+#line 2146 "perly.y"
+                        { (yyval.opval) = build_list_slice_hash((ps[-1].val.opval), (ps[0].val.opval)); }
+
+    break;
+
+  case 351: /* term: kvslice subscript_keys  */
+#line 2148 "perly.y"
+                        { (yyval.opval) = build_list_slice_kv_hash((ps[-1].val.opval), (ps[0].val.opval)); }
+
+    break;
+
+  case 352: /* term: THING  */
+#line 2150 "perly.y"
+                        { (yyval.opval) = (ps[0].val.opval); }
+
+    break;
+
+  case 353: /* term: DISPATCH_ELLIPSIS  */
+#line 2152 "perly.y"
                         { (yyval.opval) = newSVOP(OP_CONST, OPpCONST_BARE | OPf_SPECIAL,
 				newSVpvs("...")); }
 
     break;
 
-  case 350: /* $@32: %empty  */
-#line 2139 "perly.y"
+  case 354: /* $@32: %empty  */
+#line 2155 "perly.y"
                 {
 			parser->in_dispatch_pattern_pin = TRUE;
 		}
 
     break;
 
-  case 351: /* term: DISPATCH_PIN $@32 dispatch_pattern_pin_target  */
-#line 2143 "perly.y"
+  case 355: /* term: DISPATCH_PIN $@32 dispatch_pattern_pin_target  */
+#line 2159 "perly.y"
                 {
 			parser->in_dispatch_pattern_pin = FALSE;
 			if (!(ps[0].val.opval)
@@ -2411,8 +2437,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 352: /* term: amper  */
-#line 2153 "perly.y"
+  case 356: /* term: amper  */
+#line 2169 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					0,
@@ -2423,8 +2449,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 353: /* term: amper PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 2164 "perly.y"
+  case 357: /* term: amper PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
+#line 2180 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -2435,8 +2461,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 354: /* term: amper PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
-#line 2176 "perly.y"
+  case 358: /* term: amper PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
+#line 2192 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -2447,8 +2473,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 355: /* term: NOAMP subname optlistexpr  */
-#line 2187 "perly.y"
+  case 359: /* term: NOAMP subname optlistexpr  */
+#line 2203 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -2459,26 +2485,26 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 356: /* term: term ARROW PERLY_DOLLAR PERLY_STAR  */
-#line 2195 "perly.y"
+  case 360: /* term: term ARROW PERLY_DOLLAR PERLY_STAR  */
+#line 2211 "perly.y"
                         { (yyval.opval) = newSVREF((ps[-3].val.opval)); }
 
     break;
 
-  case 357: /* term: term ARROW PERLY_SNAIL PERLY_STAR  */
-#line 2197 "perly.y"
+  case 361: /* term: term ARROW PERLY_SNAIL PERLY_STAR  */
+#line 2213 "perly.y"
                         { (yyval.opval) = newAVREF((ps[-3].val.opval)); }
 
     break;
 
-  case 358: /* term: term ARROW PERLY_PERCENT_SIGN PERLY_STAR  */
-#line 2199 "perly.y"
+  case 362: /* term: term ARROW PERLY_PERCENT_SIGN PERLY_STAR  */
+#line 2215 "perly.y"
                         { (yyval.opval) = newHVREF((ps[-3].val.opval)); }
 
     break;
 
-  case 359: /* term: term ARROW PERLY_AMPERSAND PERLY_STAR  */
-#line 2204 "perly.y"
+  case 363: /* term: term ARROW PERLY_AMPERSAND PERLY_STAR  */
+#line 2220 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					0,
@@ -2489,81 +2515,81 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 360: /* term: term ARROW PERLY_STAR PERLY_STAR  */
-#line 2212 "perly.y"
+  case 364: /* term: term ARROW PERLY_STAR PERLY_STAR  */
+#line 2228 "perly.y"
                         { (yyval.opval) = newGVREF(0,(ps[-3].val.opval)); }
 
     break;
 
-  case 361: /* term: LOOPEX  */
-#line 2214 "perly.y"
+  case 365: /* term: LOOPEX  */
+#line 2230 "perly.y"
                         { (yyval.opval) = newOP((ps[0].val.ival), OPf_SPECIAL);
 			    PL_hints |= HINT_BLOCK_SCOPE; }
 
     break;
 
-  case 362: /* term: LOOPEX term  */
-#line 2217 "perly.y"
+  case 366: /* term: LOOPEX term  */
+#line 2233 "perly.y"
                         { (yyval.opval) = newLOOPEX((ps[-1].val.ival),(ps[0].val.opval)); }
 
     break;
 
-  case 363: /* term: NOTOP listexpr  */
-#line 2219 "perly.y"
+  case 367: /* term: NOTOP listexpr  */
+#line 2235 "perly.y"
                         { (yyval.opval) = newUNOP(OP_NOT, 0, scalar((ps[0].val.opval))); }
 
     break;
 
-  case 364: /* term: UNIOP  */
-#line 2221 "perly.y"
+  case 368: /* term: UNIOP  */
+#line 2237 "perly.y"
                         { (yyval.opval) = newOP((ps[0].val.ival), 0); }
 
     break;
 
-  case 365: /* term: UNIOP block  */
-#line 2223 "perly.y"
+  case 369: /* term: UNIOP block  */
+#line 2239 "perly.y"
                         { (yyval.opval) = newUNOP((ps[-1].val.ival), 0, (ps[0].val.opval)); }
 
     break;
 
-  case 366: /* term: UNIOP term  */
-#line 2225 "perly.y"
+  case 370: /* term: UNIOP term  */
+#line 2241 "perly.y"
                         { (yyval.opval) = newUNOP((ps[-1].val.ival), 0, (ps[0].val.opval)); }
 
     break;
 
-  case 367: /* term: KW_AWAIT  */
-#line 2227 "perly.y"
+  case 371: /* term: KW_AWAIT  */
+#line 2243 "perly.y"
                         { (yyval.opval) = newOP(OP_AWAIT, 0); }
 
     break;
 
-  case 368: /* term: KW_AWAIT block  */
-#line 2229 "perly.y"
+  case 372: /* term: KW_AWAIT block  */
+#line 2245 "perly.y"
                         { (yyval.opval) = newUNOP(OP_AWAIT, 0, (ps[0].val.opval)); }
 
     break;
 
-  case 369: /* term: KW_AWAIT term  */
-#line 2231 "perly.y"
+  case 373: /* term: KW_AWAIT term  */
+#line 2247 "perly.y"
                         { (yyval.opval) = newUNOP(OP_AWAIT, 0, (ps[0].val.opval)); }
 
     break;
 
-  case 370: /* term: KW_REQUIRE  */
-#line 2233 "perly.y"
+  case 374: /* term: KW_REQUIRE  */
+#line 2249 "perly.y"
                         { (yyval.opval) = newOP(OP_REQUIRE, (ps[0].val.ival) ? OPf_SPECIAL : 0); }
 
     break;
 
-  case 371: /* term: KW_REQUIRE term  */
-#line 2235 "perly.y"
+  case 375: /* term: KW_REQUIRE term  */
+#line 2251 "perly.y"
                         { (yyval.opval) = newUNOP(OP_REQUIRE, (ps[-1].val.ival) ? OPf_SPECIAL : 0, (ps[0].val.opval)); }
 
     break;
 
-  case 372: /* term: UNIOPSUB  */
-#line 2237 "perly.y"
+  case 376: /* term: UNIOPSUB  */
+#line 2253 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -2574,8 +2600,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 373: /* term: UNIOPSUB term  */
-#line 2247 "perly.y"
+  case 377: /* term: UNIOPSUB term  */
+#line 2263 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -2586,32 +2612,32 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 374: /* term: FUNC0  */
-#line 2255 "perly.y"
+  case 378: /* term: FUNC0  */
+#line 2271 "perly.y"
                         { (yyval.opval) = newOP((ps[0].val.ival), 0); }
 
     break;
 
-  case 375: /* term: FUNC0 PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 2257 "perly.y"
+  case 379: /* term: FUNC0 PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
+#line 2273 "perly.y"
                         { (yyval.opval) = newOP((ps[-2].val.ival), 0);}
 
     break;
 
-  case 376: /* term: FUNC0OP  */
-#line 2259 "perly.y"
+  case 380: /* term: FUNC0OP  */
+#line 2275 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 377: /* term: FUNC0OP PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 2261 "perly.y"
+  case 381: /* term: FUNC0OP PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
+#line 2277 "perly.y"
                         { (yyval.opval) = (ps[-2].val.opval); }
 
     break;
 
-  case 378: /* term: FUNC0SUB  */
-#line 2264 "perly.y"
+  case 382: /* term: FUNC0SUB  */
+#line 2280 "perly.y"
                         {
 				(yyval.opval) = build_function_invocation (
 					OPf_STACKED,
@@ -2622,22 +2648,22 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 379: /* term: FUNC1 PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 2272 "perly.y"
+  case 383: /* term: FUNC1 PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
+#line 2288 "perly.y"
                         { (yyval.opval) = ((ps[-2].val.ival) == OP_NOT)
                           ? newUNOP((ps[-2].val.ival), 0, newSVOP(OP_CONST, 0, newSViv(0)))
                           : newOP((ps[-2].val.ival), OPf_SPECIAL); }
 
     break;
 
-  case 380: /* term: FUNC1 PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
-#line 2276 "perly.y"
+  case 384: /* term: FUNC1 PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
+#line 2292 "perly.y"
                         { (yyval.opval) = newUNOP((ps[-3].val.ival), 0, (ps[-1].val.opval)); }
 
     break;
 
-  case 381: /* @33: %empty  */
-#line 2278 "perly.y"
+  case 385: /* @33: %empty  */
+#line 2294 "perly.y"
                         {
 			    if (   (ps[0].val.opval)->op_type != OP_TRANS
 			        && (ps[0].val.opval)->op_type != OP_TRANSR
@@ -2651,68 +2677,68 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 382: /* term: PMFUNC @33 SUBLEXSTART listexpr optrepl SUBLEXEND  */
-#line 2289 "perly.y"
+  case 386: /* term: PMFUNC @33 SUBLEXSTART listexpr optrepl SUBLEXEND  */
+#line 2305 "perly.y"
                         { (yyval.opval) = pmruntime((ps[-5].val.opval), (ps[-2].val.opval), (ps[-1].val.opval), 1, (ps[-4].val.ival)); }
 
     break;
 
-  case 386: /* myattrterm: KW_MY myterm attrlist  */
-#line 2298 "perly.y"
+  case 390: /* myattrterm: KW_MY myterm attrlist  */
+#line 2314 "perly.y"
                         { (yyval.opval) = my_attrs((ps[-1].val.opval),(ps[0].val.opval)); }
 
     break;
 
-  case 387: /* myattrterm: KW_MY myterm  */
-#line 2300 "perly.y"
+  case 391: /* myattrterm: KW_MY myterm  */
+#line 2316 "perly.y"
                         { (yyval.opval) = localize((ps[0].val.opval),1); }
 
     break;
 
-  case 388: /* myattrterm: KW_MY REFGEN myterm attrlist  */
-#line 2302 "perly.y"
+  case 392: /* myattrterm: KW_MY REFGEN myterm attrlist  */
+#line 2318 "perly.y"
                         { (yyval.opval) = newUNOP(OP_REFGEN, 0, my_attrs((ps[-1].val.opval),(ps[0].val.opval))); }
 
     break;
 
-  case 389: /* myattrterm: KW_MY REFGEN term  */
-#line 2304 "perly.y"
+  case 393: /* myattrterm: KW_MY REFGEN term  */
+#line 2320 "perly.y"
                         { (yyval.opval) = newUNOP(OP_REFGEN, 0, localize((ps[0].val.opval),1)); }
 
     break;
 
-  case 390: /* myterm: PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
-#line 2309 "perly.y"
+  case 394: /* myterm: PERLY_PAREN_OPEN expr PERLY_PAREN_CLOSE  */
+#line 2325 "perly.y"
                         { (yyval.opval) = sawparens((ps[-1].val.opval)); }
 
     break;
 
-  case 391: /* myterm: PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
-#line 2311 "perly.y"
+  case 395: /* myterm: PERLY_PAREN_OPEN PERLY_PAREN_CLOSE  */
+#line 2327 "perly.y"
                         { (yyval.opval) = sawparens(newNULLLIST()); }
 
     break;
 
-  case 392: /* myterm: scalar  */
-#line 2314 "perly.y"
+  case 396: /* myterm: scalar  */
+#line 2330 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 393: /* myterm: hsh  */
-#line 2316 "perly.y"
+  case 397: /* myterm: hsh  */
+#line 2332 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 394: /* myterm: ary  */
-#line 2318 "perly.y"
+  case 398: /* myterm: ary  */
+#line 2334 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 395: /* fieldvar: scalar  */
-#line 2323 "perly.y"
+  case 399: /* fieldvar: scalar  */
+#line 2339 "perly.y"
                         {
 			  (yyval.pval) = PadnamelistARRAY(PL_comppad_name)[(ps[0].val.opval)->op_targ];
 			  op_free((ps[0].val.opval));
@@ -2720,8 +2746,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 396: /* fieldvar: hsh  */
-#line 2328 "perly.y"
+  case 400: /* fieldvar: hsh  */
+#line 2344 "perly.y"
                         {
 			  (yyval.pval) = PadnamelistARRAY(PL_comppad_name)[(ps[0].val.opval)->op_targ];
 			  op_free((ps[0].val.opval));
@@ -2729,8 +2755,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 397: /* fieldvar: ary  */
-#line 2333 "perly.y"
+  case 401: /* fieldvar: ary  */
+#line 2349 "perly.y"
                         {
 			  (yyval.pval) = PadnamelistARRAY(PL_comppad_name)[(ps[0].val.opval)->op_targ];
 			  op_free((ps[0].val.opval));
@@ -2738,8 +2764,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 398: /* fielddecl: KW_FIELD fieldvar optattrlist  */
-#line 2341 "perly.y"
+  case 402: /* fielddecl: KW_FIELD fieldvar optattrlist  */
+#line 2357 "perly.y"
                         {
 			  parser->in_my = 0;
 			  OP *header = class_deparse_field_header((PADNAME *)(ps[-1].val.pval), (ps[0].val.opval));
@@ -2750,8 +2776,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 399: /* @34: %empty  */
-#line 2349 "perly.y"
+  case 403: /* @34: %empty  */
+#line 2365 "perly.y"
                                {
 			  parser->in_my = 0;
 			  (yyval.opval) = class_deparse_field_header((PADNAME *)(ps[-2].val.pval), (ps[-1].val.opval));
@@ -2763,8 +2789,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 400: /* fielddecl: KW_FIELD fieldvar optattrlist ASSIGNOP @34 term  */
-#line 2358 "perly.y"
+  case 404: /* fielddecl: KW_FIELD fieldvar optattrlist ASSIGNOP @34 term  */
+#line 2374 "perly.y"
                         {
 			  class_set_field_defop((PADNAME *)(ps[-4].val.pval), (ps[-2].val.ival), (ps[0].val.opval));
 			  LEAVE;
@@ -2773,68 +2799,68 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 406: /* optrepl: PERLY_SLASH expr  */
-#line 2378 "perly.y"
+  case 410: /* optrepl: PERLY_SLASH expr  */
+#line 2394 "perly.y"
                                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 407: /* my_scalar: scalar  */
-#line 2384 "perly.y"
+  case 411: /* my_scalar: scalar  */
+#line 2400 "perly.y"
                         { parser->in_my = 0; (yyval.opval) = my((ps[0].val.opval)); }
 
     break;
 
-  case 408: /* list_of_itervars: list_of_itervars PERLY_COMMA  */
-#line 2389 "perly.y"
+  case 412: /* list_of_itervars: list_of_itervars PERLY_COMMA  */
+#line 2405 "perly.y"
                         { (yyval.opval) = (ps[-1].val.opval); }
 
     break;
 
-  case 409: /* list_of_itervars: list_of_itervars PERLY_COMMA scalar  */
-#line 2391 "perly.y"
+  case 413: /* list_of_itervars: list_of_itervars PERLY_COMMA scalar  */
+#line 2407 "perly.y"
                         {
 			  (yyval.opval) = op_append_elem(OP_LIST, (ps[-2].val.opval), (ps[0].val.opval));
 			}
 
     break;
 
-  case 410: /* list_of_itervars: list_of_itervars PERLY_COMMA REFGEN my_var  */
-#line 2395 "perly.y"
+  case 414: /* list_of_itervars: list_of_itervars PERLY_COMMA REFGEN my_var  */
+#line 2411 "perly.y"
                         {
 			  (yyval.opval) = op_append_elem(OP_LIST, (ps[-3].val.opval), newUNOP(OP_REFGEN, 0, (ps[0].val.opval)));
 			}
 
     break;
 
-  case 412: /* list_of_itervars: REFGEN my_var  */
-#line 2400 "perly.y"
+  case 416: /* list_of_itervars: REFGEN my_var  */
+#line 2416 "perly.y"
                         {
 			  (yyval.opval) = newUNOP(OP_REFGEN, 0, (ps[0].val.opval));
 			}
 
     break;
 
-  case 413: /* my_list_of_itervars: list_of_itervars  */
-#line 2406 "perly.y"
+  case 417: /* my_list_of_itervars: list_of_itervars  */
+#line 2422 "perly.y"
                         { parser->in_my = 0; (yyval.opval) = (ps[0].val.opval); }
 
     break;
 
-  case 421: /* amper: PERLY_AMPERSAND indirob  */
-#line 2423 "perly.y"
+  case 425: /* amper: PERLY_AMPERSAND indirob  */
+#line 2439 "perly.y"
                         { (yyval.opval) = newCVREF((ps[-1].val.ival),(ps[0].val.opval)); }
 
     break;
 
-  case 422: /* scalar: PERLY_DOLLAR indirob  */
-#line 2427 "perly.y"
+  case 426: /* scalar: PERLY_DOLLAR indirob  */
+#line 2443 "perly.y"
                         { (yyval.opval) = newSVREF((ps[0].val.opval)); }
 
     break;
 
-  case 423: /* ary: PERLY_SNAIL indirob  */
-#line 2431 "perly.y"
+  case 427: /* ary: PERLY_SNAIL indirob  */
+#line 2447 "perly.y"
                         { (yyval.opval) = newAVREF((ps[0].val.opval));
 			  if ((yyval.opval)) {
 			      (yyval.opval)->op_private |= (ps[-1].val.ival);
@@ -2847,8 +2873,8 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 424: /* hsh: PERLY_PERCENT_SIGN indirob  */
-#line 2443 "perly.y"
+  case 428: /* hsh: PERLY_PERCENT_SIGN indirob  */
+#line 2459 "perly.y"
                         { (yyval.opval) = newHVREF((ps[0].val.opval));
 			  if ((yyval.opval)) {
 			      (yyval.opval)->op_private |= (ps[-1].val.ival);
@@ -2859,62 +2885,62 @@ case 2: /* @1: %empty  */
 
     break;
 
-  case 425: /* arylen: DOLSHARP indirob  */
-#line 2453 "perly.y"
+  case 429: /* arylen: DOLSHARP indirob  */
+#line 2469 "perly.y"
                         { (yyval.opval) = newAVREF((ps[0].val.opval)); }
 
     break;
 
-  case 426: /* arylen: term ARROW DOLSHARP PERLY_STAR  */
-#line 2455 "perly.y"
+  case 430: /* arylen: term ARROW DOLSHARP PERLY_STAR  */
+#line 2471 "perly.y"
                         { (yyval.opval) = newAVREF((ps[-3].val.opval)); }
 
     break;
 
-  case 427: /* star: PERLY_STAR indirob  */
-#line 2459 "perly.y"
+  case 431: /* star: PERLY_STAR indirob  */
+#line 2475 "perly.y"
                         { (yyval.opval) = newGVREF(0,(ps[0].val.opval)); }
 
     break;
 
-  case 429: /* sliceme: term ARROW PERLY_SNAIL  */
-#line 2464 "perly.y"
+  case 433: /* sliceme: term ARROW PERLY_SNAIL  */
+#line 2480 "perly.y"
                         { (yyval.opval) = newAVREF((ps[-2].val.opval)); }
 
     break;
 
-  case 431: /* kvslice: term ARROW PERLY_PERCENT_SIGN  */
-#line 2469 "perly.y"
+  case 435: /* kvslice: term ARROW PERLY_PERCENT_SIGN  */
+#line 2485 "perly.y"
                         { (yyval.opval) = newHVREF((ps[-2].val.opval)); }
 
     break;
 
-  case 433: /* gelem: term ARROW PERLY_STAR  */
-#line 2474 "perly.y"
+  case 437: /* gelem: term ARROW PERLY_STAR  */
+#line 2490 "perly.y"
                         { (yyval.opval) = newGVREF(0,(ps[-2].val.opval)); }
 
     break;
 
-  case 434: /* indirob: BAREWORD  */
-#line 2479 "perly.y"
+  case 438: /* indirob: BAREWORD  */
+#line 2495 "perly.y"
                         { (yyval.opval) = scalar((ps[0].val.opval)); }
 
     break;
 
-  case 435: /* indirob: scalar  */
-#line 2481 "perly.y"
+  case 439: /* indirob: scalar  */
+#line 2497 "perly.y"
                         { (yyval.opval) = scalar((ps[0].val.opval)); }
 
     break;
 
-  case 436: /* indirob: block  */
-#line 2483 "perly.y"
+  case 440: /* indirob: block  */
+#line 2499 "perly.y"
                         { (yyval.opval) = op_scope((ps[0].val.opval)); }
 
     break;
 
-  case 437: /* indirob: PRIVATEREF  */
-#line 2486 "perly.y"
+  case 441: /* indirob: PRIVATEREF  */
+#line 2502 "perly.y"
                         { (yyval.opval) = (ps[0].val.opval); }
 
     break;
@@ -2926,6 +2952,6 @@ case 2: /* @1: %empty  */
     
 
 /* Generated from:
- * e63c2f2496ab769af75ceef7dd683454137987c77018db8436ec2b86dab8b926 perly.y
+ * 6f01a34d7ffa7512df156044d7f90a2c93341037238c8c82ea6c09e6fb1a48cf perly.y
  * ba173fe7f0e9b6b5465fb5d0705af3290ac7d8b511f0eead585307eb6c68918d regen_perly.pl
  * ex: set ro ft=c: */

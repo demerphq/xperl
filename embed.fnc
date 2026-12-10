@@ -3258,6 +3258,8 @@ dp	|CV *	|newXS_len_flags|NULLOK const char *name		\
 				|NULLOK const char * const proto	\
 				|NULLOK SV ** const_svp 		\
 				|U32 flags
+: Used in perly.y
+p	|OP *	|newYIELD_FROMOP|NULLOK OP *operand
 : Used in pp_hot.c and pp_sys.c
 p	|PerlIO *|nextargv	|NN GV *gv				\
 				|bool nomagicopen

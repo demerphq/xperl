@@ -3091,11 +3091,15 @@ sub pp_await {
 
 sub pp_yield {
     my ($self, $op, $cx) = @_;
-    my $name = $self->keyword($op->private & OPpYIELD_FROM
-                              ? 'yield_from' : 'yield');
+    my $kid = $op->first->sibling;
+
+    # yield_from is a unary operator, unlike yield.
+    return $self->maybe_parens_unop('yield_from', $kid, $cx)
+        if $op->private & OPpYIELD_FROM;
+
+    my $name = $self->keyword('yield');
 
     # Several values arrive as one list op of their own.
-    my $kid = $op->first->sibling;
     $kid = $kid->first->sibling
 	if !null($kid) && null($kid->sibling)
 	    && ($kid->name eq 'list'
