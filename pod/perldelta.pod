@@ -571,6 +571,17 @@ There may well be none in a stable release.
 
 =item *
 
+Perl code no longer runs more slowly inside a generator, and runs only
+slightly more slowly inside an async task. The run loops which own these
+executions called into the suspension code after every op. A generator's
+loop now dispatches ops as the ordinary loop does, and a task's loop makes
+that call only when an op has asked to suspend. A loop of arithmetic or of
+sub calls ran about a quarter slower inside a generator and over a third
+slower inside a task than outside one. It now runs at the same speed
+inside a generator and within about a tenth inside a task.
+
+=item *
+
 The I<class> feature's C<:reader> and C<:writer> accessors are now
 implemented in XS for better performance.
 [GH #24187]
