@@ -555,5 +555,104 @@ for my $at (1, 2, 3) {
     run($main->());
 }
 
+# Whatever else is given the items collects them first, and can wait while
+# it does.
+{
+    my $countdown = sub ($from) {
+        gen {
+            for my $n (reverse 1 .. $from) { await XPerl::Task->delay(0); yield $n, -$n }
+            return 'result';
+        };
+    };
+    package AsyncListCounter {
+        sub CALL ($self) {
+            await XPerl::Task->delay(0);
+            return ++$self->{n} > 3 ? undef : $self->{n};
+        }
+    }
+
+    my $main = async sub () {
+        my @events;
+        my $peer = (async sub () { for (1 .. 3) { push @events, 'peer'; cede } })->();
+
+        my @all = ('before', iter($countdown->(2)), 'after');
+        push @events, 'collected';
+        ok(eq_array(\@all, ['before', 2, -2, 1, -1, 'after']),
+            'a list assignment collects from a generator which awaits');
+        ok((grep { $_ eq 'peer' } @events[0 .. $#events - 1]) > 0,
+            'and other tasks run while it waits');
+        await $peer;
+
+        my $g = $countdown->(3);
+        my ($x, $y, $z) = iter($g);
+        ok(eq_array([$x, $y, $z], [3, -3, 2]), 'a list of scalars takes what it needs from one');
+        my @rest = iter($g);
+        ok(eq_array(\@rest, [-2, 1, -1]), 'and leaves the rest of a yield for the next consumer');
+
+        push @all, iter($countdown->(1));
+        ok(eq_array([@all[-3 .. -1]], ['after', 1, -1]), 'push collects from one');
+
+        my @mapped = map { "<$_>" } iter($countdown->(1)), 'x', iter($countdown->(1));
+        ok(eq_array(\@mapped, ['<1>', '<-1>', '<x>', '<1>', '<-1>']),
+            'map over a longer list collects from each');
+        is(join(',', reverse iter($countdown->(2))), '-1,1,-2,2', 'so does reverse');
+        is(join(',', sort { $a <=> $b } iter($countdown->(2))), '-2,-1,1,2', 'and sort');
+        is(scalar(() = iter($countdown->(3))), 6, 'and a count of an empty list');
+        is(join(',', 'a', iter(gen { await XPerl::Task->delay(0); return 'none' }), 'b'), 'a,b',
+            'a generator which waits and yields nothing adds nothing');
+
+        my $n = 0;
+        @all = iter(sub { await XPerl::Task->delay(0); ++$n > 3 ? () : ($n, $n * 10) });
+        ok(eq_array(\@all, [1, 10, 2, 20, 3, 30]), 'a plain sub which awaits can be collected');
+
+        @all = iter(bless({ n => 0 }, 'AsyncListCounter'), undef);
+        ok(eq_array(\@all, [1, 2, 3]), 'and an object whose CALL method awaits');
+
+        $n = 0;
+        @all = ('kept');
+        my $died = !eval {
+            @all = (1, 2, iter(sub { await XPerl::Task->delay(0); die "source died\n" if ++$n > 2; $n }));
+            1;
+        };
+        ok($died && $@ eq "source died\n" && eq_array(\@all, ['kept']),
+            'a source which dies after waiting abandons the list');
+
+        my $nested = gen { yield $_ for iter($countdown->(2)); return };
+        @all = iter($nested);
+        ok(eq_array(\@all, [2, -2, 1, -1]), 'one generator can loop over another which waits');
+
+        my $by_reference = eval { [&{ \&builtin::iter }($countdown->(1))] };
+        like($@, qr/Cannot suspend|waiting for a task|await/i, 'a call by reference cannot wait');
+
+        require XPerl::Task::Channel;
+        my $channel = XPerl::Task::Channel->new(1);
+        my $producer = (async sub () {
+            await $channel->send($_) for 1 .. 4;
+            $channel->close;
+        })->();
+        @all = iter($channel);
+        ok(eq_array(\@all, [1, 2, 3, 4]), 'a channel can be collected until it closes');
+        await $producer;
+    };
+    run($main->());
+
+    # A task which is dropped in the middle of its list lets go of it.
+    my $freed = 0;
+    package AsyncListGuard { sub DESTROY { $freed++ } }
+    my $waiting = async sub () {
+        my @all = (bless([], 'AsyncListGuard'), iter(gen {
+            yield bless([], 'AsyncListGuard');
+            await XPerl::Task->delay(5);
+        }));
+    };
+    run((async sub () {
+        my $task = $waiting->();
+        await XPerl::Task->delay(0);
+        $task->cancel;
+        eval { await $task };
+    })->());
+    is($freed, 2, 'a cancelled task releases the items it had collected');
+}
+
 alarm 0;
 done_testing();

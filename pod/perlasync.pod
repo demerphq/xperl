@@ -886,7 +886,9 @@ meaning, and C<last> stops pulling. Retain the C<iter> adapter to consume its
 remaining queued values in a later loop.
 
 C<map> and C<grep> over C<iter(...)> can wait for their producer in the
-same way, and the block can wait too.
+same way, and the block can wait too. So can anything which collects the
+items, such as C<my @all = iter($generator)>. Only a call to C<iter>
+through a reference, as C<&$ref($generator)>, cannot wait.
 
 A generator which waits is how a sequence that takes time is written when
 its consumer asks for each value. It runs inside the task which consumes
