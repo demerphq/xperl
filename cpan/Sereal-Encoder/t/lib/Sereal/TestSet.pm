@@ -793,6 +793,7 @@ sub floating_point_wire_cases {
             ( ( $Config{nvsize} || 8 ) == 8 ? 1 + 2**-52 : 1 + 2**-53 + 2**-112 ), 5
         ],
         [ 'binary128/double-subnormal', 56, '0000000000000000000000000000cd3b', 2**-1074, 5 ],
+
         # A double rounds this tie to even, which is zero. Do not compute it
         # as 2**-1075: some C libraries round that result away from zero.
         [
@@ -852,7 +853,10 @@ sub perl_lib_args {
 
 sub have_encoder_and_decoder {
     my $ret = check_for_dependency_issues(@_);
-    diag $ret if $ret;
+
+    # A missing or older Encoder is a normal install, not a problem: record
+    # the reason with the TAP output instead of printing it to the terminal.
+    note $ret if $ret;
     return !$ret;
 }
 
