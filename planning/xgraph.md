@@ -14,18 +14,6 @@ are catalog diagnostics, defined in `lib/XGraph/Diagnostics.pm`. What remains:
   is issued even under `no warnings`. The module catalog cannot yet deliver a
   warning that follows warning categories or becomes fatal with them.
 
-## Ithread frozen-store sharing
-
-All graph, vertex-view and cursor classes still use `CLONE_SKIP`. Replace
-it on the graph class with the magic duplication hook described below,
-shared store allocation, thread-safe store lifetime, frozen-store sharing,
-and unavailable child handles for inherited mutable graphs.
-
-Exit condition: focused threaded DEBUGGING, destruction, failure-injection
-and leak tests establish the ownership design. Update the THREADS AND CORE
-INTEGRATION section of the POD and `t/92-threads.t`, which currently tests
-`CLONE_SKIP`.
-
 ## Final validation
 
 Complete the integration documentation and run focused, porting and broad
@@ -45,8 +33,8 @@ copy-on-write mutation. After freeze, all public mutation methods fail with
 graph option changes. Read methods must not write lazy caches, counters or
 other state into the shared store.
 
-Thread support replaces `CLONE_SKIP` with extension magic carrying `MGf_DUP`
-and a reviewed `svt_dup` hook. That hook has exactly two cases:
+The graph class uses extension magic carrying `MGf_DUP`
+and an `svt_dup` hook. That hook has exactly two cases:
 
 1. For a frozen source, allocate a new interpreter-local handle, attach the
    AV/HV values cloned for the child interpreter, point at the same
@@ -58,7 +46,6 @@ and a reviewed `svt_dup` hook. That hook has exactly two cases:
    freeze the parent, copy the mutable store, or give the child implicit
    access to it.
 
-`CLONE_SKIP` is class-wide, so it cannot implement this policy by itself.
 The duplication hook uses the clone parameter and the supported SV
 duplication facilities to attach the child's AV/HV values. It never retains
 a parent-interpreter `SV *`. If any step fails, it releases the store

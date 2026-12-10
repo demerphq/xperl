@@ -27,3 +27,5 @@ Revision history for XGraph
     - Added the bulk from_edges constructor with name-default vertex paths,
       explicit ID mode, grouped labels, duplicate warnings, and atomic input
       validation.
+    - Frozen graphs can be used in several threads, which share their
+      vertices and edges.

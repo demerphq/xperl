@@ -55,13 +55,29 @@ xg_error(pTHX_ const char *condition, const char *name1, SV *value1,
     croak_sv(exception);
 }
 
+/*
+ * Allocate or extend part of a native store.  Any thread may free a store, so
+ * it cannot come from memory which belongs to one interpreter.
+ */
+static void *
+xg_store_alloc(pTHX_ void *old, size_t count, size_t size, const char *object)
+{
+    void *memory = NULL;
+
+    if (count <= (size_t)-1 / size)
+        memory = old ? PerlMemShared_realloc(old, count * size)
+                     : PerlMemShared_calloc(count, size);
+    if (!memory)
+        XG_ERROR1("ALLOCATION_FAILED", "object", newSVpv(object, 0));
+    return memory;
+}
+
 static xg_adj_list *
 xg_adj_new(pTHX)
 {
-    xg_adj_list *list;
     /* An empty list is allocated lazily, so isolated vertices cost no array. */
-    Newxz(list, 1, xg_adj_list);
-    return list;
+    return (xg_adj_list *)xg_store_alloc(aTHX_ NULL, 1, sizeof(xg_adj_list),
+                                         "adjacency list");
 }
 
 static void
@@ -70,8 +86,8 @@ xg_adj_free(pTHX_ xg_adj_list *list)
     if (!list)
         return;
     /* The entries array and its small header have separate allocations. */
-    Safefree(list->entries);
-    Safefree(list);
+    PerlMemShared_free(list->entries);
+    PerlMemShared_free(list);
 }
 
 static void
@@ -91,7 +107,10 @@ xg_adj_reserve(pTHX_ xg_adj_list *list, uint32_t needed)
                       "object", newSVpvs("adjacency list"));
     }
 
-    Renew(list->entries, (size_t)capacity, xg_entry_t);
+    list->entries = (xg_entry_t *)xg_store_alloc(aTHX_ list->entries,
+                                                 (size_t)capacity,
+                                                 sizeof(xg_entry_t),
+                                                 "adjacency list");
     list->capacity = (uint32_t)capacity;
 }
 
@@ -189,7 +208,10 @@ xg_new(pTHX_ U8 acyclic, U8 strict_labels)
     Newxz(graph, 1, xg_graph);
     /* Start small.  xg_vertex_capacity grows this table when needed. */
     graph->vertex_capacity = 16;
-    Newxz(graph->vertices, graph->vertex_capacity, xg_vertex);
+    graph->vertices = (xg_vertex *)xg_store_alloc(aTHX_ NULL,
+                                                  graph->vertex_capacity,
+                                                  sizeof(xg_vertex),
+                                                  "vertex table");
     graph->next_vertex_id = 1;
     graph->acyclic = acyclic;
     graph->strict_labels = strict_labels;
@@ -212,20 +234,105 @@ xg_free_vertices(pTHX_ xg_graph *graph)
         xg_adj_free(aTHX_ graph->vertices[i].in);
         xg_adj_free(aTHX_ graph->vertices[i].out);
     }
-    Safefree(graph->vertices);
+    PerlMemShared_free(graph->vertices);
     graph->vertices = NULL;
 }
 
+#ifdef USE_ITHREADS
+struct xg_store_owners {
+    perl_mutex mutex;
+    UV count;
+};
+
 /*
- * The native vertex/adjacency store is released separately from the Perl
- * registries.  This separation is important when a future frozen store is
- * shared by more than one interpreter.
+ * Make another graph an owner of this one's store.  Nothing else can be using
+ * the source graph, since only its own interpreter can reach it.
  */
-void
+static void
+xg_store_share(pTHX_ xg_graph *source, xg_graph *copy)
+{
+    xg_store_owners *owners = source->owners;
+
+    if (!owners) {
+        owners = (xg_store_owners *)PerlMemShared_calloc(1, sizeof(*owners));
+        if (!owners)
+            Perl_croak(aTHX_ "Out of memory in XGraph");
+        MUTEX_INIT(&owners->mutex);
+        owners->count = 1;
+        source->owners = owners;
+    }
+
+    MUTEX_LOCK(&owners->mutex);
+    owners->count++;
+    MUTEX_UNLOCK(&owners->mutex);
+
+    copy->owners = owners;
+    copy->vertices = source->vertices;
+}
+
+/*
+ * Copy a graph for the interpreter which is being created, or which is taking
+ * a thread's result.  A frozen graph shares its store and gets its own copies
+ * of the registries.  Any other graph could change while both threads were
+ * reading it, so its copy cannot be used.
+ */
+xg_graph *
+xg_thread_dup(pTHX_ xg_graph *source, CLONE_PARAMS *param)
+{
+    xg_graph *copy;
+
+    Newxz(copy, 1, xg_graph);
+    if (!source || !source->frozen || source->unavailable_thread_clone) {
+        copy->unavailable_thread_clone = 1;
+        return copy;
+    }
+
+    copy->vertex_capacity = source->vertex_capacity;
+    copy->next_vertex_id = source->next_vertex_id;
+    copy->live_vertices = source->live_vertices;
+    copy->live_edges = source->live_edges;
+    copy->topology_generation = source->topology_generation;
+    copy->naming_generation = source->naming_generation;
+    copy->acyclic = source->acyclic;
+    copy->strict_labels = source->strict_labels;
+    copy->frozen = 1;
+    xg_store_share(aTHX_ source, copy);
+
+#define XG_DUP(type, field) \
+    copy->field = (type *)sv_dup_inc((const SV *)source->field, param)
+    XG_DUP(AV, labels_by_id);
+    XG_DUP(HV, label_ids_by_name);
+    XG_DUP(HV, vertex_names_by_id);
+    XG_DUP(HV, vertex_ids_by_name);
+    XG_DUP(HV, vertex_metadata_by_id);
+#undef XG_DUP
+    return copy;
+}
+#endif
+
+/* Give up this graph's use of its store.  The last owner frees it. */
+static void
 xg_free_store(pTHX_ xg_graph *graph)
 {
-    if (!graph)
-        return;
+#ifdef USE_ITHREADS
+    xg_store_owners *owners = graph->owners;
+
+    if (owners) {
+        bool last;
+
+        MUTEX_LOCK(&owners->mutex);
+        last = --owners->count == 0;
+        MUTEX_UNLOCK(&owners->mutex);
+
+        graph->owners = NULL;
+        if (!last) {
+            graph->vertices = NULL;
+            return;
+        }
+        MUTEX_DESTROY(&owners->mutex);
+        PerlMemShared_free(owners);
+    }
+#endif
     xg_free_vertices(aTHX_ graph);
 }
 
@@ -247,7 +354,7 @@ xg_free(pTHX_ xg_graph *graph)
 void
 xg_require_usable(pTHX_ const xg_graph *graph)
 {
-    /* A failed ithread clone is deliberately unusable rather than half-valid. */
+    /* The copy which a thread gets of a mutable graph. */
     if (!graph || graph->unavailable_thread_clone)
         XG_ERROR("THREAD_CLONE_REQUIRES_FROZEN");
 }
@@ -332,7 +439,10 @@ xg_vertex_capacity(pTHX_ xg_graph *graph, xg_vertex_id_t id)
         else
             capacity *= 2;
     }
-    Renew(graph->vertices, (size_t)capacity, xg_vertex);
+    graph->vertices = (xg_vertex *)xg_store_alloc(aTHX_ graph->vertices,
+                                                  (size_t)capacity,
+                                                  sizeof(xg_vertex),
+                                                  "vertex table");
     Zero(graph->vertices + graph->vertex_capacity,
          (size_t)capacity - graph->vertex_capacity, xg_vertex);
     graph->vertex_capacity = (uint32_t)capacity;
