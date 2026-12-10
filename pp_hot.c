@@ -5179,12 +5179,17 @@ PP(pp_iter)
     if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values
         && PL_markstack_ptr - PL_markstack > cx->blk_oldmarksp)
     {
-        SV ** const base = PL_stack_base + POPMARK;
+        /* A pull straight from a generator puts everything it yielded
+         * into the adapter's buffer, and is then over. */
+        if (!iter_generator_collect(cx)) {
+            SV ** const base = PL_stack_base + POPMARK;
 
-        if (PL_stack_sp > base)
-            av_push(cx->blk_loop.iter_async_values, newSVsv(*PL_stack_sp));
+            if (PL_stack_sp > base)
+                av_push(cx->blk_loop.iter_async_values,
+                        newSVsv(*PL_stack_sp));
+            rpp_popfree_to_NN(base);
+        }
         /* Releasing the values can run code and move the context stack. */
-        rpp_popfree_to_NN(base);
         cx = CX_CUR();
     }
 
@@ -5268,14 +5273,27 @@ PP(pp_iter)
                 sv = slot ? sv_mortalcopy(*slot) : NULL;
             }
             else {
-                /* A pull made by the task's loop comes back to this
-                 * op from the top, at the same variable: nothing has been
-                 * bound since iter_async_index was read. */
-                OP * const pull = async_iter_pull(cx);
+                const PADOFFSET resume_at = cx->blk_loop.iter_async_index;
+                OP *pull;
 
-                if (pull)
-                    return pull;
-                sv = iter_next(cx->blk_loop.iter_source);
+                /* A pull of a generator which the owning loop has to make
+                 * comes back to this op from the top, and carries on at
+                 * this variable. Nothing else may find that recorded: a
+                 * producer which is called here can leave for the loop's
+                 * next pass without coming back at all. */
+                cx->blk_loop.iter_async_index = i;
+
+                if (iter_generator_next(cx, &sv, &pull)) {
+                    if (pull)
+                        return pull;
+                }
+                else {
+                    cx->blk_loop.iter_async_index = resume_at;
+                    pull = async_iter_pull(cx);
+                    if (pull)
+                        return pull;
+                    sv = iter_next(cx->blk_loop.iter_source);
+                }
             }
             /* Calling the producer can move the context stack. */
             cx = CX_CUR();

@@ -2554,6 +2554,12 @@ ARTdip	|bool	|is_utf8_valid_partial_char_flags			\
 				|const U32 flags
 p	|SV *	|iter_create	|NN SV *source				\
 				|NULLOK SV *stop
+p	|bool	|iter_generator_collect 				\
+				|NN PERL_CONTEXT *cx
+p	|bool	|iter_generator_next					\
+				|NN PERL_CONTEXT *cx			\
+				|NN SV **itemp				\
+				|NN OP **opp
 p	|OP *	|iter_mapwhile	|bool is_map
 p	|SV *	|iter_next	|NN SV *adapter
 : Used in perly.y
