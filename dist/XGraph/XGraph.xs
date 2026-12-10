@@ -26,8 +26,21 @@ xg_magic_free(pTHX_ SV *sv, MAGIC *mg)
     return 0;
 }
 
+#ifdef USE_ITHREADS
+static int
+xg_magic_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
+{
+    /* Perl has copied the pointer, which belongs to the other interpreter. */
+    mg->mg_ptr = (char *)xg_thread_dup(aTHX_ (xg_graph *)mg->mg_ptr, param);
+    return 0;
+}
+#define XG_MAGIC_DUP xg_magic_dup
+#else
+#define XG_MAGIC_DUP NULL
+#endif
+
 static MGVTBL xg_magic_vtbl = {
-    NULL, NULL, NULL, NULL, xg_magic_free, NULL, NULL, NULL
+    NULL, NULL, NULL, NULL, xg_magic_free, NULL, XG_MAGIC_DUP, NULL
 };
 
 static int
@@ -56,6 +69,7 @@ xg_graph_from_sv(pTHX_ SV *sv)
     mg = mg_find(SvRV(sv), PERL_MAGIC_ext);
     if (!mg || mg->mg_virtual != &xg_magic_vtbl)
         XG_ERROR("NOT_A_GRAPH");
+    xg_require_usable(aTHX_ (xg_graph *)mg->mg_ptr);
     return (xg_graph *)mg->mg_ptr;
 }
 
@@ -63,10 +77,14 @@ static SV *
 xg_make_object(pTHX_ const char *class_name, xg_graph *graph)
 {
     SV *object = newSV(0);
-    /* The magic pointer is the native graph owner. */
-    sv_setref_pv(object, class_name, (void *)graph);
-    sv_magicext(SvRV(object), NULL, PERL_MAGIC_ext, &xg_magic_vtbl,
-                (const char *)graph, 0);
+    MAGIC *mg;
+
+    /* The magic pointer is the native graph owner.  The scalar itself would
+     * be copied into new threads, so it holds no pointer. */
+    sv_setref_iv(object, class_name, 0);
+    mg = sv_magicext(SvRV(object), NULL, PERL_MAGIC_ext, &xg_magic_vtbl,
+                     (const char *)graph, 0);
+    mg->mg_flags |= MGf_DUP;
     return object;
 }
 
