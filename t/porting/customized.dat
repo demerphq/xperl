@@ -1,6 +1,7 @@
 # Regenerate this file using:
 #    cd t; ./perl -I../lib porting/customized.t --regen; cd -
 AutoLoader cpan/AutoLoader/t/02AutoSplit.t bb90cda13b88599ad45de4b45799d5218afcb6d8
+Capture::Tiny cpan/Capture-Tiny/t/16-catch-errors.t 8484286d6213268a5396d6afde44d1c99c9f95d7
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/00_load.t 518d6977eda68260e835b0d0371c7c0924396052
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/02_error.t 62dcd1fb33d1f15041a8b75b151816c6003fd2d9
 Cpanel::JSON::XS cpan/Cpanel-JSON-XS/t/17_relaxed.t e7de917752735f720ca41ecc0990631dd2b7cabb

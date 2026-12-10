@@ -51,6 +51,7 @@ my %abs = (
        '../cpan/IPC-SysV' => 1,
        '../cpan/Module-Load' => 1,
        '../cpan/Module-Load-Conditional' => 1,
+       '../cpan/Path-Tiny' => 1,
        '../cpan/Pod-Simple' => 1,
        '../cpan/Test-Simple' => 1,
        '../cpan/podlators' => 1,

@@ -105,9 +105,7 @@ framework. Fix traps in the runtime rather than documenting them.
   them. JSON::PP and Cpanel::JSON::XS already follow it.
 - Protobuf ([checklist](serialization-integration.md)). Sereal,
   Sereal::Encoder and Sereal::Decoder 7.012 are bundled without changes.
-  Left for Sereal: an interoperability round trip against an ordinary Perl.
-  The Sereal session owns Sereal commits;
-  we send it findings and proposed diffs.
+  The Sereal session owns Sereal commits; we send it findings and proposed diffs.
 - XGraph: the duplicate-edge warning
   ([remaining phases](xgraph.md)).
 - XStats: per-object numeric formats; the cost of wider-NV
@@ -123,10 +121,9 @@ framework. Fix traps in the runtime rather than documenting them.
 ## Waiting on Yves
 
 - Whether to support static linking of libuv.
-- Whether to bundle Path::Tiny and Capture::Tiny (recommended: yes), and
-  Moo and Type::Tiny. For Protobuf the parked prep work recommends plain
-  Perl upstream instead ([checklist](serialization-integration.md)).
-  Log::Any stays out.
+- Moo and Type::Tiny are not being bundled for now (decided 2026-12-10).
+  For Protobuf the parked prep work recommends plain Perl upstream instead
+  ([checklist](serialization-integration.md)). Log::Any stays out.
 
 ## After the wrap-up
 

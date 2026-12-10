@@ -1713,6 +1713,7 @@ distclean: realclean
 	-if exist $(LIBDIR)\autodie rmdir /s /q $(LIBDIR)\autodie
 	-if exist $(LIBDIR)\bench rmdir /s /q $(LIBDIR)\bench
 	-if exist $(LIBDIR)\Bundle rmdir /s /q $(LIBDIR)\Bundle
+	-if exist $(LIBDIR)\Capture rmdir /s /q $(LIBDIR)\Capture
 	-if exist $(LIBDIR)\Carp rmdir /s /q $(LIBDIR)\Carp
 	-if exist $(LIBDIR)\Compress rmdir /s /q $(LIBDIR)\Compress
 	-if exist $(LIBDIR)\Config\Perl rmdir /s /q $(LIBDIR)\Config\Perl
@@ -1753,6 +1754,7 @@ distclean: realclean
 	-if exist $(LIBDIR)\Net\SSLeay rmdir /s /q $(LIBDIR)\Net\SSLeay
 	-if exist $(LIBDIR)\Params rmdir /s /q $(LIBDIR)\Params
 	-if exist $(LIBDIR)\Parse rmdir /s /q $(LIBDIR)\Parse
+	-if exist $(LIBDIR)\Path rmdir /s /q $(LIBDIR)\Path
 	-if exist $(LIBDIR)\Perl rmdir /s /q $(LIBDIR)\Perl
 	-if exist $(LIBDIR)\PerlIO rmdir /s /q $(LIBDIR)\PerlIO
 	-if exist $(LIBDIR)\Pod\Html rmdir /s /q $(LIBDIR)\Pod\Html
