@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 8bb2c38d16c0a4bd5b9499cdd66435f225f4d750107c942553c4fcb36f2e79be */
+/* Language-scoped rendered data SHA-256: b79abe8505206ff8b3e2385cbc64d1e88102ad9b0e5349052d6b17a6e98ac467 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -970,14 +970,23 @@ static const char perl_diag_template_text_e9c4faa9[] = "%1$s() meg nem nyitott s
 static const char perl_diag_template_text_6e51e960[] = "%1$s() meg nem nyitott socketen: %2$s";
 static const char perl_diag_template_text_296da428[] = "%1$s, esetleg probl\303\251m\303\241s modul: \342\200\236%2$s\342\200\235";
 static const char perl_diag_template_text_13326cac[] = "%1$s: %2$s";
+static const char perl_diag_template_text_ce350dc6[] = "%1$s: %2$s (libuv %4$s, %3$s)";
 static const char perl_diag_template_text_da4fedee[] = "%1$s: %2$s: v\303\251gzetes bels\305\221 hiba: %3$s; errno=%4$s\n";
 static const char perl_diag_template_text_4c6a901a[] = "%1$s: %2$s: v\303\251gzetes bels\305\221 hiba: %3$s; errno=%4$s\nH\303\255vta: %5$s: %6$s\n";
 static const char perl_diag_template_text_c0195554[] = "%1$s: %2$s: v\303\251gzetes bels\305\221 hiba: %3$s; errno=%4$s, $^E=%5$s\n";
 static const char perl_diag_template_text_6b42c29f[] = "%1$s: %2$s: v\303\251gzetes bels\305\221 hiba: %3$s; errno=%4$s, $^E=%5$s\nH\303\255vta: %6$s: %7$s\n";
+static const char perl_diag_template_text_c56127a5[] = "%1$s: %3$s b\303\241jt volt az elv\303\241rt mennyis\303\251g, de EOF k\303\266vetkezett be, miut\303\241n %2$s b\303\241jt \303\251rkezett";
 static const char perl_diag_template_text_a8aacfe6[] = "%1$s: a bet\303\266lthet\305\221 k\303\266nyvt\303\241r \303\251s a perl bin\303\241risai nem egyeznek (a kapott %2$s handshake-kulcs: %3$s, sz\303\274ks\303\251ges: %4$s)\n";
+static const char perl_diag_template_text_55dba70c[] = "%1$s: a hossznak nemnegat\303\255v eg\303\251sz sz\303\241mnak kell lennie";
 static const char perl_diag_template_text_96b2338e[] = "%1$s: a(z) `%2$s%3$s' n\303\251v t\303\272l hossz\303\272";
+static const char perl_diag_template_text_9b730bd0[] = "%1$s: az adatfolyamhoz m\303\241r tartozik egy pufferelt olvas\303\263";
+static const char perl_diag_template_text_fd07d9dd[] = "%1$s: az elv\303\241laszt\303\263nak nem \303\274res b\303\241jtsorozatnak kell lennie";
+static const char perl_diag_template_text_8cb2b974[] = "%1$s: egy hosszprefixes keret befejezetlen";
+static const char perl_diag_template_text_60bb337f[] = "%1$s: egy m\303\241sik pufferelt olvas\303\241s van folyamatban";
 static const char perl_diag_template_text_7fd75a52[] = "%1$s: hiba az EXE/DLL/INSTALLDIR n\303\251vb\305\221l t\303\266rt\303\251n\305\221 k\303\266nyvt\303\241r-elt\303\241vol\303\255t\303\241skor";
 static const char perl_diag_template_text_90461b8c[] = "%1$s: nem elemezhet\305\221 az EXE/DLL neve: '%2$s'";
+static const char perl_diag_template_text_80817494[] = "%1$s: t\303\272ll\303\251pte a(z) %2$s korl\303\241tj\303\241t (%3$s); haszn\303\241latban: %4$s, k\303\251rt: %5$s";
+static const char perl_diag_template_text_aee114cd[] = "%1$s: \303\251rv\303\251nytelen opci\303\263: %2$s";
 static const char perl_diag_template_text_f12d5f8b[] = "%1$sA require ford\303\255t\303\241sa nem siker\303\274lt";
 static const char perl_diag_template_text_6e9e6d60[] = "'%2$s' alprogram: %3$s ismeretlen n\303\251v szerinti param\303\251ter: %1$s";
 static const char perl_diag_template_text_39f0fd6d[] = "'%2$s' alprogram: %3$s k\303\266telez\305\221 n\303\251v szerinti param\303\251ter hi\303\241nyzik: %1$s";
@@ -1132,6 +1141,7 @@ static const char perl_diag_template_text_f547c46e[] = "A be\303\251p\303\255tet
 static const char perl_diag_template_text_1c2ccd26[] = "A builtin::import csak ford\303\255t\303\241si id\305\221ben h\303\255vhat\303\263 meg";
 static const char perl_diag_template_text_9e53dd2d[] = "A builtin::rand_bytes() darabsz\303\241ma t\303\272l nagy";
 static const char perl_diag_template_text_f40505ae[] = "A builtin::rand_bytes() darabsz\303\241m\303\241nak nemnegat\303\255v eg\303\251sz sz\303\241mnak kell lennie";
+static const char perl_diag_template_text_e55fdb45[] = "A b\303\241jtm\303\251ret-korl\303\241tos csatorn\303\241k b\303\241jtsorozatokat ig\303\251nyelnek";
 static const char perl_diag_template_text_90db6e9c[] = "A catch blokkhoz (VAR) sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_2b93afd7[] = "A catch v\303\241ltoz\303\263 nem deklar\303\241lhat\303\263 \303\272jra \342\200\236%1$s\342\200\235 n\303\251ven";
 static const char perl_diag_template_text_ee64d072[] = "A charnames \303\241ln\303\251vdefin\303\255ci\303\263i nem tartalmazhatnak t\303\266bb egym\303\241st k\303\266vet\305\221 sz\303\263k\303\266zt; a <-- HERE jelzi itt: %1$s";
@@ -1148,6 +1158,7 @@ static const char perl_diag_template_text_aaa77435[] = "A count nem alak\303\255
 static const char perl_diag_template_text_4fcd28e7[] = "A COW-karakterl\303\241nc %1$s %2$s c\303\255m\303\251nek mprotect RW \303\241ltali \303\255rhat\303\263v\303\241 t\303\251tele sikertelen; hibak\303\263d: %3$s";
 static const char perl_diag_template_text_c6c29e37[] = "A COW-karakterl\303\241nc %1$s %2$s c\303\255m\303\251nek mprotect \303\241ltali \303\255r\303\241sv\303\251dett\303\251 t\303\251tele sikertelen; hibak\303\263d: %3$s";
 static const char perl_diag_template_text_c0c51888[] = "A crypt() f\303\274ggv\303\251ny nem \303\251rhet\305\221 el a t\303\272lzott paranoia miatt.";
+static const char perl_diag_template_text_02b473ea[] = "A csatorna kapacit\303\241s\303\241nak pozit\303\255v eg\303\251sz sz\303\241mnak kell lennie";
 static const char perl_diag_template_text_cee933ee[] = "A cserekarakter-lista hosszabb, mint a keres\303\251si lista";
 static const char perl_diag_template_text_0f5cfd78[] = "A csoport nev\303\251nek nem sz\303\241mjegy t\303\255pus\303\272 \\w karakterrel kell kezd\305\221dnie a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_86ab5673[] = "A defer k\303\255s\303\251rleti";
@@ -1188,6 +1199,11 @@ static const char perl_diag_template_text_9656afae[] = "A DosSuppressPopUps(%1$s
 static const char perl_diag_template_text_8a4fc1c1[] = "A dump nem t\303\241mogatott";
 static const char perl_diag_template_text_01b67c65[] = "A duplocale h\303\255v\303\241sa nem siker\303\274lt";
 static const char perl_diag_template_text_987911f1[] = "A each() haszn\303\241lata a hashbe t\303\266rt\303\251n\305\221 besz\303\272r\303\241s ut\303\241n, a hash iter\303\241tor\303\241nak vissza\303\241ll\303\255t\303\241sa n\303\251lk\303\274l, nem defini\303\241lt viselked\303\251st eredm\303\251nyez";
+static const char perl_diag_template_text_642e7598[] = "A feladat k\303\251sleltet\303\251se nem lehet negat\303\255v";
+static const char perl_diag_template_text_d4174a12[] = "A feladat m\303\251g nem fejez\305\221d\303\266tt be";
+static const char perl_diag_template_text_fd678145[] = "A feladat tulajdonos\303\241nak referenci\303\241nak kell lennie";
+static const char perl_diag_template_text_1f85f5ef[] = "A feladatl\303\251p\303\251s \303\251rv\303\251nytelen eredm\303\251nyt adott vissza";
+static const char perl_diag_template_text_e3988366[] = "A feladatvez\303\251rl\305\221 nem fut";
 static const char perl_diag_template_text_bd868ec6[] = "A felszabad\303\255tott mem\303\263ri\303\241n v\303\251gzett realloc() figyelmen k\303\255v\303\274l hagyva";
 static const char perl_diag_template_text_b2318611[] = "A FETCHSIZE negat\303\255v \303\251rt\303\251ket adott vissza";
 static const char perl_diag_template_text_6efd2528[] = "A field k\303\255s\303\251rleti";
@@ -1198,6 +1214,7 @@ static const char perl_diag_template_text_e518be86[] = "A fork() nem \303\251rhe
 static const char perl_diag_template_text_eb0b6b41[] = "A fork_sub eredm\303\251nye nem adhat\303\263 \303\241t a sz\303\274l\305\221nek: %1$s";
 static const char perl_diag_template_text_c4829d92[] = "A form\303\241tum nincs lez\303\241rva";
 static const char perl_diag_template_text_28f4bb03[] = "A forr\303\241ssz\305\261r\305\221k csak b\303\241jtfolyamokra alkalmazhat\303\263k";
+static const char perl_diag_template_text_21202add[] = "A fut\303\241s lez\303\241r\303\241sa k\303\266zben nem lehet I/O-m\305\261veletet lek\303\251rdezni";
 static const char perl_diag_template_text_f9cf7097[] = "A f\303\241jlkezel\305\221 csak olvas\303\241sra van megnyitva";
 static const char perl_diag_template_text_cb6f7049[] = "A f\303\241jlkezel\305\221 csak \303\255r\303\241sra van megnyitva";
 static const char perl_diag_template_text_886d6bb8[] = "A generator::running argumentumai csak gener\303\241torok lehetnek";
@@ -1221,6 +1238,11 @@ static const char perl_diag_template_text_3127360a[] = "A hashminta kulcsai csak
 static const char perl_diag_template_text_3dc14e86[] = "A hashmint\303\241ban a h\303\241rom pontnak az utols\303\263 helyen kell \303\241llnia";
 static const char perl_diag_template_text_7fbe6e19[] = "A hashmint\303\241ban a slurp elemnek az utols\303\263nak kell lennie, \303\251s nem haszn\303\241lhat\303\263 egy\303\274tt h\303\241rom ponttal";
 static const char perl_diag_template_text_cefd0aef[] = "A hashmint\303\241ban kulcs-\303\251rt\303\251k p\303\241rok sz\303\274ks\303\251gesek";
+static const char perl_diag_template_text_9d70d397[] = "A hat\303\241rid\305\221 el\305\221k\303\251sz\303\255t\303\251se k\303\266zben nem lehet I/O-m\305\261veletet lek\303\251rdezni";
+static const char perl_diag_template_text_a389a9bc[] = "A hat\303\241rid\305\221 el\305\221k\303\251sz\303\255t\303\251se k\303\266zben nem lehet I/O-m\305\261veletet regisztr\303\241lni";
+static const char perl_diag_template_text_77af659f[] = "A hat\303\241rid\305\221 el\305\221k\303\251sz\303\255t\303\251s\303\251nek cserelek\303\251pez\303\251st vagy undef \303\251rt\303\251ket kell visszaadnia";
+static const char perl_diag_template_text_ce80943b[] = "A hat\303\241rid\305\221 helyettes\303\255t\303\251s\303\251hez kiv\303\251tel sz\303\274ks\303\251ges";
+static const char perl_diag_template_text_6d599697[] = "A hat\303\241rid\305\221 helyettes\303\255t\305\221je nem tartozik az esed\303\251kes k\303\266teghez";
 static const char perl_diag_template_text_597be1b3[] = "A hat\303\251kony UID be\303\241ll\303\255t\303\241sa nem siker\303\274lt";
 static const char perl_diag_template_text_ced00442[] = "A hat\303\251kony UID vissza\303\241ll\303\255t\303\241sa nem siker\303\274lt";
 static const char perl_diag_template_text_298a183b[] = "A helyben szerkeszt\303\251s munkaf\303\241jlj\303\241t nem siker\303\274lt lez\303\241rni (%1$s): %2$s";
@@ -1249,13 +1271,22 @@ static const char perl_diag_template_text_6a86ad0e[] = "A keres\303\251si minta 
 static const char perl_diag_template_text_49b4a8ad[] = "A kifejezett \303\272jradob\303\241shoz diagnosztikai objektum sz\303\274ks\303\251ges\n";
 static const char perl_diag_template_text_aa7cd134[] = "A kiv\303\251tel dob\303\241si esem\303\251nye nem \303\241ll\303\255thatja be a message_index \303\251rt\303\251k\303\251t\n";
 static const char perl_diag_template_text_ef53ecee[] = "A kiv\303\251tel dob\303\241si esem\303\251ny\303\251nek hashreferenci\303\241nak kell lennie\n";
+static const char perl_diag_template_text_bc2e2b81[] = "A kiv\303\251teles folytat\303\241shoz felf\303\274ggesztett v\303\251grehajt\303\241si kontextus sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_cc2ef80e[] = "A kiv\303\251tel\303\274zenetnek diagnosztik\303\241nak kell lennie.\n";
+static const char perl_diag_template_text_ed559890[] = "A kupac indexe (%1$s) negat\303\255v";
+static const char perl_diag_template_text_53f6af4f[] = "A kupac nem m\303\263dos\303\255that\303\263, am\303\255g a kulcsokat hasonl\303\255tja \303\266ssze";
+static const char perl_diag_template_text_2810efe1[] = "A kupac numerikus kulcsa nem lehet NaN";
+static const char perl_diag_template_text_bfbf015f[] = "A kupachivatkoz\303\241s egy m\303\241sik kupachoz tartozik";
+static const char perl_diag_template_text_27281215[] = "A kupachivatkoz\303\241s olyan bejegyz\303\251sre mutat, amely m\303\241r nem szerepel kupacban";
+static const char perl_diag_template_text_d1ffc31d[] = "A kupacm\305\261veletek nem haszn\303\241lhatnak k\303\266t\303\266tt t\303\266mb\303\266t";
 static const char perl_diag_template_text_1fb21856[] = "A kvantor el\305\221tt nincs semmi a regul\303\241ris kifejez\303\251sben; a <-- HERE jel\303\266li itt: m/%1$s <-- HERE %2$s/";
+static const char perl_diag_template_text_17132783[] = "A k\303\251r\303\251s hat\303\241ridej\303\251hez id\305\221t\303\272ll\303\251p\303\251si kiv\303\251tel sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_30232afa[] = "A k\303\255s\303\251rleti %1$s skal\303\241rra alkalmaz\303\241sa mostant\303\263l tiltott";
 static const char perl_diag_template_text_30fbe571[] = "A k\303\255s\303\251rleti alprogram-al\303\241\303\255r\303\241sok nincsenek enged\303\251lyezve";
 static const char perl_diag_template_text_aa0d42be[] = "A k\303\255s\303\251rleti declared_refs funkci\303\263 nincs enged\303\251lyezve";
 static const char perl_diag_template_text_6215902e[] = "A k\303\266vetkez\305\221 karakterek jelent\303\251se elt\303\251rhet att\303\263l, amit a Perl v\303\241r: %1$s.\n";
 static const char perl_diag_template_text_8664e097[] = "A k\303\266vetkez\305\221 karakterek jelent\303\251se elt\303\251rhet att\303\263l, amit a Perl v\303\241r: %1$s. K\303\263dk\303\251szlet: %2$s.\n";
+static const char perl_diag_template_text_0354ed98[] = "A k\303\266vetkez\305\221 m\305\261velet k\303\266zben: %1$s";
 static const char perl_diag_template_text_3d4b162f[] = "A k\303\266vetkez\305\221 m\305\261velet nincs megval\303\263s\303\255tva: %1$s";
 static const char perl_diag_template_text_4c9b8546[] = "a lejjebb kapcsol\303\241s nem siker\303\274lt";
 static const char perl_diag_template_text_98a4fef7[] = "A length() f\303\274ggv\303\251ny haszn\303\241lata ezen: %1$s (erre gondolt: \"scalar(%1$s)\"?)";
@@ -1263,10 +1294,22 @@ static const char perl_diag_template_text_b9ad2619[] = "A length() f\303\274ggv\
 static const char perl_diag_template_text_601b2f95[] = "A length() f\303\274ggv\303\251ny haszn\303\241lata ezen: %hash (erre gondolt: \"scalar(keys %hash)\"?)";
 static const char perl_diag_template_text_7d95fffb[] = "A length() haszn\303\241lata a @array t\303\266mb\303\266n (tal\303\241n \342\200\236scalar(@array)\342\200\235-t akart\303\241l?)";
 static const char perl_diag_template_text_fd888af3[] = "A lexikai elemz\305\221 k\303\263dja nem Latin-1 karaktert pr\303\263b\303\241lt beilleszteni egy Latin-1 k\303\263dol\303\241s\303\272 bemenetbe";
+static const char perl_diag_template_text_4503b4ea[] = "A libuv-esem\303\251nyciklus legfeljebb 10 ms-ig v\303\241rakozhat";
+static const char perl_diag_template_text_d60e1f6d[] = "A libuv-h\303\241tt\303\251r azonos\303\255t\303\263tere kimer\303\274lt";
+static const char perl_diag_template_text_582737c2[] = "A libuv-h\303\241tt\303\251r ciklusa tov\303\241bbra is foglalt: %1$s";
+static const char perl_diag_template_text_f9c35575[] = "A libuv-h\303\241tt\303\251r egy m\303\241sik interpreterhez tartozik";
+static const char perl_diag_template_text_1b620e51[] = "A libuv-h\303\241tt\303\251r egy m\303\241sik oper\303\241ci\303\263srendszer-sz\303\241lhoz tartozik";
+static const char perl_diag_template_text_9e61278c[] = "A libuv-h\303\241tt\303\251r fork ut\303\241n nem haszn\303\241lhat\303\263";
+static const char perl_diag_template_text_8b12cf31[] = "A libuv-h\303\241tt\303\251r interpreterje le\303\241ll";
+static const char perl_diag_template_text_bec91eb2[] = "A libuv-h\303\241tt\303\251r szolg\303\241ltat\303\241sa le\303\241ll";
+static const char perl_diag_template_text_6efa3d49[] = "A libuv-h\303\241tt\303\251rhez a build \303\251s fut\303\241s sor\303\241n is a r\303\266gz\303\255tett 1.53.0-s libuv-verzi\303\263 sz\303\274ks\303\251ges";
+static const char perl_diag_template_text_2af89c77[] = "A libuv-h\303\241tt\303\251rhez nat\303\255v SIGPIPE-v\303\251delem sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_f079ec4a[] = "A lista\303\251rt\303\251kad\303\241sban nem m\303\263dos\303\255that\303\263 az index/\303\251rt\303\251k szerinti t\303\266mbszelet";
 static const char perl_diag_template_text_f21e90ed[] = "A lista\303\251rt\303\251kad\303\241sban nem m\303\263dos\303\255that\303\263k a kulcsok";
 static const char perl_diag_template_text_acfd660c[] = "A lista\303\251rt\303\251kad\303\241sban nem m\303\263dos\303\255that\303\263k a t\303\266mb kulcsai";
 static const char perl_diag_template_text_6db7dc79[] = "A loadOrdinals t\303\266mb hib\303\241s m\303\251ret\305\261: v\303\241rt %1$s, t\303\251nyleges %2$s";
+static const char perl_diag_template_text_ba028c9a[] = "A megadott objektumnak %1$s oszt\303\241ly\303\272nak kell lennie";
+static const char perl_diag_template_text_edbdfe8e[] = "A megfigyel\303\251shez libuv-\303\255r\303\241si k\303\251r\303\251s sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_80f9cbf2[] = "A mem\303\263riasziv\303\241rg\303\241st ellen\305\221rz\305\221 gyermekfolyamat sikertelen volt; errno: %1$s: %2$s";
 static const char perl_diag_template_text_b8789e67[] = "A mem\303\263riasziv\303\241rg\303\241st ellen\305\221rz\305\221 gyermekfolyamat sikertelen volt; kimenet: %1$s, errno: %2$s: %3$s";
 static const char perl_diag_template_text_56e1683c[] = "A method k\303\255s\303\251rleti";
@@ -1274,6 +1317,7 @@ static const char perl_diag_template_text_b62ab376[] = "A mez\305\221h\303\266z 
 static const char perl_diag_template_text_eacadbaf[] = "A mintakeres\303\251s (m//) alkalmaz\303\241sa erre: %1$s skal\303\241rk\303\251nt fog m\305\261k\303\266dni (%2$s)";
 static const char perl_diag_template_text_caea15c3[] = "A mint\303\241hoz skal\303\241r r\303\266gz\303\255t\303\251si c\303\251l sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_1f6b3704[] = "A modul nev\303\251nek konstansnak kell lennie";
+static const char perl_diag_template_text_4d5b4a92[] = "A monoton \303\263ra nem \303\251rhet\305\221 el";
 static const char perl_diag_template_text_74d9749b[] = "A msgsnd argumentuma t\303\272l r\303\266vid";
 static const char perl_diag_template_text_6ac7d123[] = "A multi deklar\303\241ci\303\263hoz sub vagy method, egy n\303\251v \303\251s egy z\303\241r\303\263jelezett mintalista sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_61d59953[] = "A multi k\303\255s\303\251rleti funkci\303\263";
@@ -1282,6 +1326,8 @@ static const char perl_diag_template_text_1bc402eb[] = "A my_localeconv() v\303\
 static const char perl_diag_template_text_311aedb2[] = "A m\303\241gikus listakonstansok nem t\303\241mogatottak";
 static const char perl_diag_template_text_a09248c2[] = "A m\303\241shol potenci\303\241lisan m\303\263dos\303\255tott lexikai v\303\241ltoz\303\263kb\303\263l k\303\251pzett konstansok t\303\266bb\303\251 nem enged\303\251lyezettek";
 static const char perl_diag_template_text_4d01baec[] = "A m\303\241sol\303\263 met\303\263dus nem hivatkoz\303\241st adott vissza";
+static const char perl_diag_template_text_de38d9b0[] = "A nat\303\255v befejez\303\251si \303\241llapothoz (%1$s) nem tartoznak libuv-hibainform\303\241ci\303\263k (\303\251p\303\255tse \303\272jra az XPerl::Async::IO::UV modult)";
+static const char perl_diag_template_text_ae802386[] = "A nat\303\255v libuv-h\303\241tt\303\251r ebben a buildben nem \303\251rhet\305\221 el";
 static const char perl_diag_template_text_72518bb0[] = "A nat\303\255v objektumnak nincs inicializ\303\241lt r\303\251gi selfje";
 static const char perl_diag_template_text_080cce07[] = "A negat\303\255v ism\303\251tl\303\251ssz\303\241m hat\303\241stalan";
 static const char perl_diag_template_text_5ff593b0[] = "A nem ASCII karakter (0x%1$s) haszn\303\241lata nem enged\303\251lyezett, ha a 'use source::encoding \"ascii\"' \303\251rv\303\251nyben van";
@@ -1338,6 +1384,8 @@ static const char perl_diag_template_text_f2c2e5a4[] = "A require-ben szerepl\30
 static const char perl_diag_template_text_8200ed97[] = "A require-ben szerepl\305\221 csupasz sz\303\263 \342\200\236\\.\342\200\235 karakterl\303\241ncot tartalmaz";
 static const char perl_diag_template_text_7caa5c57[] = "A require-ben szerepl\305\221 csupasz sz\303\263 \342\200\236\\0\342\200\235 karakterl\303\241ncot tartalmaz";
 static const char perl_diag_template_text_3c17f6de[] = "A role k\303\255s\303\251rleti";
+static const char perl_diag_template_text_e032a765[] = "A run egy XPerl::Task objektumot ig\303\251nyel";
+static const char perl_diag_template_text_138b5ead[] = "A run nem \303\241gyazhat\303\263 egym\303\241sba";
 static const char perl_diag_template_text_b170cb02[] = "A r\303\251gi hivatkozott objektum m\303\241r egy \303\251l\305\221 nat\303\255v objektumhoz tartozik";
 static const char perl_diag_template_text_ab574d30[] = "A r\303\251gi referenci\303\241k t\303\272l\303\251lik nat\303\255v objektumukat; a r\303\251gi hivatkozott objektumr\303\263l elt\303\241vol\303\255tottuk a bless \303\241llapotot";
 static const char perl_diag_template_text_ab65e784[] = "A r\303\251gi selfnek az eredeti objektum oszt\303\241ly\303\241ban meg\303\241ldott, nem nat\303\255v referenci\303\241nak kell lennie";
@@ -1357,6 +1405,7 @@ static const char perl_diag_template_text_04bb0527[] = "A sleep(%1$s) \303\251rt
 static const char perl_diag_template_text_e887aaf2[] = "A slurpy param\303\251ternek kell az utols\303\263nak lennie";
 static const char perl_diag_template_text_e4f5f1c2[] = "A slurpy param\303\251ternek nem adhat\303\263 alap\303\251rtelmezett \303\251rt\303\251k";
 static const char perl_diag_template_text_1113ef3b[] = "A socket c\303\255me csonkolva lett a %1$s() h\303\255v\303\241sban";
+static const char perl_diag_template_text_546dd6c9[] = "A sorba \303\241ll\303\255tott \303\255r\303\263hoz akt\303\255v fut\303\241s sz\303\274ks\303\251ges";
 static const char perl_diag_template_text_7041652a[] = "A splice() eltol\303\241sa t\303\272lmutat a t\303\266mb v\303\251g\303\251n";
 static const char perl_diag_template_text_5d264fd4[] = "A srand() argumentuma hivatkoz\303\241s, amelyhez nincs karakterl\303\241nc-t\303\272lterhel\303\251s";
 static const char perl_diag_template_text_22d8b9f8[] = "A stat-nak \303\241tadott t\303\266mb skal\303\241rr\303\241 lesz alak\303\255tva";
@@ -1382,6 +1431,15 @@ static const char perl_diag_template_text_2b479e83[] = "A sz\303\241rmaztatott d
 static const char perl_diag_template_text_49f7607d[] = "A sz\303\263 szerinti f\303\274gg\305\221leges sz\303\263k\303\266z haszn\303\241lata a [] karakteroszt\303\241lyban elavult /xx alatt";
 static const char perl_diag_template_text_a4b75aa5[] = "A tartom\303\241ny mindk\303\251t v\303\251gpontj\303\241n Unicode-jel\303\266l\303\251st kell haszn\303\241lni, vagy egyiken sem";
 static const char perl_diag_template_text_a28a6f73[] = "A tartom\303\241nyiter\303\241tor k\303\255v\303\274l esik az eg\303\251sz sz\303\241mok tartom\303\241ny\303\241n";
+static const char perl_diag_template_text_9998efad[] = "A task elutas\303\255t\303\241s\303\241hoz defini\303\241lt kiv\303\251tel sz\303\274ks\303\251ges";
+static const char perl_diag_template_text_1c50863a[] = "A task eredm\303\251ny\303\251t el\305\221\303\241ll\303\255t\303\263 f\303\251l elhagyta az eredm\303\251nyt";
+static const char perl_diag_template_text_c84c2f69[] = "A task id\305\221korl\303\241tj\303\241nak nemnegat\303\255v, v\303\251ges sz\303\241mnak kell lennie";
+static const char perl_diag_template_text_0ce14de1[] = "A task megszak\303\255tva";
+static const char perl_diag_template_text_4c9bd800[] = "A taskcsoport gy\303\241rf\303\274ggv\303\251ny\303\251nek az \303\241ltala \303\272jonnan l\303\251trehozott taskot kell visszaadnia";
+static const char perl_diag_template_text_9164b10a[] = "A taskcsoport m\303\241r nem fogad \303\272j tagokat";
+static const char perl_diag_template_text_774bcb3a[] = "A taskcsoport visszah\303\255v\303\241s\303\241nak k\303\263dhivatkoz\303\241snak kell lennie";
+static const char perl_diag_template_text_aab49e73[] = "A taskcsoporthoz a l\303\251trehoz\303\263 fut\303\241s sz\303\274ks\303\251ges";
+static const char perl_diag_template_text_a68e1df0[] = "A taskra v\303\241rakoz\303\263 vagy cedelt gener\303\241tor csak taskb\303\263l h\303\255vhat\303\263 meg, nat\303\255v visszah\303\255v\303\241sb\303\263l nem";
 static const char perl_diag_template_text_467dfbe5[] = "A transzliter\303\241ci\303\263s helyettes\303\255t\303\251si r\303\251sz nincs lez\303\241rva";
 static const char perl_diag_template_text_a563832e[] = "A transzliter\303\241ci\303\263s minta nincs lez\303\241rva";
 static const char perl_diag_template_text_5d884be5[] = "A try/catch/finally k\303\255s\303\251rleti";
@@ -1414,6 +1472,7 @@ static const char perl_diag_template_text_f1d3be46[] = "A v\303\241ltoz\303\263 
 static const char perl_diag_template_text_81fa47f2[] = "A v\303\241ltoz\303\263-interpol\303\241ci\303\263 nem enged\303\251lyezett a dupla id\303\251z\305\221jeles dispatch mint\303\241kban";
 static const char perl_diag_template_text_fa86ed84[] = "A waitpid nem haszn\303\241lhat\303\263 jelz\305\221kkel";
 static const char perl_diag_template_text_7ffe1a1a[] = "A yield fut\303\263 gen-en k\303\255v\303\274l lett megh\303\255vva";
+static const char perl_diag_template_text_75fa8dce[] = "A yield_from egyetlen gener\303\241tort ig\303\251nyel";
 static const char perl_diag_template_text_b341b689[] = "A z\303\241r\303\263 $ karaktert \\$ form\303\241ban kell le\303\255rni, vagy meg kell adni a v\303\241ltoz\303\263 nev\303\251t: $name";
 static const char perl_diag_template_text_7e8787a5[] = "A {,} ism\303\251tl\303\251si mennyis\303\251ge nagyobb, mint %1$s a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%2$s <-- HERE %3$s/";
 static const char perl_diag_template_text_78f9940f[] = "A {n,m} kvantor n > m eset\303\251n nem illeszkedhet";
@@ -1673,6 +1732,7 @@ static const char perl_diag_template_text_a08a0e21[] = "av_reify megh\303\255v\3
 static const char perl_diag_template_text_e26a4de3[] = "Az !~ haszn\303\241lata a tr///r oper\303\241torral \303\251rtelmetlen";
 static const char perl_diag_template_text_027d0e6b[] = "Az !~ haszn\303\241lata az s///r oper\303\241torral \303\251rtelmetlen";
 static const char perl_diag_template_text_ce31fc1d[] = "Az -i kapcsol\303\263 haszn\303\241lata f\303\241jlnevek n\303\251lk\303\274l a parancssorban; olvas\303\241s a STDIN-r\305\221l";
+static const char perl_diag_template_text_67c8cb17[] = "Az adatfolyamhoz m\303\241r tartozik egy sorba \303\241ll\303\255tott \303\255r\303\263";
 static const char perl_diag_template_text_4b356ccb[] = "Az ADJUST k\303\255s\303\251rleti";
 static const char perl_diag_template_text_ceb8e257[] = "Az aktu\303\241lis \303\266sszevon\303\241s eredm\303\251nye tartalmazza ezt: '%1$s'.";
 static const char perl_diag_template_text_010fa5d6[] = "Az all k\303\255s\303\251rleti jelleg\305\261";
@@ -1681,6 +1741,12 @@ static const char perl_diag_template_text_07df05cf[] = "Az alprogram attrib\303\
 static const char perl_diag_template_text_7b6b333c[] = "Az al\303\241\303\255r\303\241sokban haszn\303\241lt n\303\251vvel ell\303\241tott param\303\251terek k\303\255s\303\251rletiek";
 static const char perl_diag_template_text_23444d01[] = "Az any k\303\255s\303\251rleti";
 static const char perl_diag_template_text_f6d91b7b[] = "Az ASCII nyomtathat\303\263 karakterek tartom\303\241nyai csak a \342\200\2360-9\342\200\235, \342\200\236A-Z\342\200\235 vagy \342\200\236a-z\342\200\235 r\303\251szhalmazai lehetnek";
+static const char perl_diag_template_text_e7f52af5[] = "Az async deklar\303\241ci\303\263hoz n\303\251vvel ell\303\241tott t\303\266rzs vagy n\303\251vtelen, szignat\303\272r\303\241val rendelkez\305\221 alprogram sz\303\274ks\303\251ges";
+static const char perl_diag_template_text_d62d62a7[] = "Az aszinkron feladat nem adhat vissza gener\303\241tor\303\251rt\303\251keket";
+static const char perl_diag_template_text_4b4ab7ba[] = "Az aszinkron tiszt\303\255t\303\241si hat\303\263k\303\266r m\303\241r nem fogad kezel\305\221ket";
+static const char perl_diag_template_text_e8d8431a[] = "Az aszinkron tiszt\303\255t\303\241si hat\303\263k\303\266r visszah\303\255v\303\241s\303\241nak k\303\263dreferenci\303\241nak kell lennie";
+static const char perl_diag_template_text_c297747a[] = "Az await nem f\303\274ggeszthet\305\221 fel a saj\303\241t Perl-v\303\251grehajt\303\241si ciklus\303\241n k\303\255v\303\274l: ezt a k\303\263dot nem task futtatja, vagy egy nat\303\255v visszah\303\255v\303\241son bel\303\274l van, p\303\251ld\303\241ul egy sort blokkban";
+static const char perl_diag_template_text_de60e886[] = "Az await XPerl::Task objektumot ig\303\251nyel";
 static const char perl_diag_template_text_1cba465f[] = "Az azonos\303\255t\303\263 t\303\272l hossz\303\272";
 static const char perl_diag_template_text_89b8cb79[] = "Az each anonim hash-en mindig az elej\303\251r\305\221l indul";
 static const char perl_diag_template_text_d69979d3[] = "Az each anonim t\303\266mb\303\266n mindig az elej\303\251r\305\221l indul";
@@ -1689,6 +1755,9 @@ static const char perl_diag_template_text_5124a242[] = "Az elseif helyett elsif 
 static const char perl_diag_template_text_e239568b[] = "Az el\303\251r\303\251si \303\272t instabil: a munkak\303\266nyvt\303\241r v\303\241ratlanul megv\303\241ltozott";
 static const char perl_diag_template_text_f6288743[] = "Az enhanced_xx k\303\255s\303\251rleti";
 static const char perl_diag_template_text_78eb9f67[] = "Az escape n\303\251lk\303\274li nyit\303\263 kapcsos z\303\241r\303\263jel itt nem megengedett a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
+static const char perl_diag_template_text_37e2e511[] = "Az esem\303\251nykezel\305\221 h\303\241tt\303\251r nem tud f\303\241jlle\303\255r\303\263kat figyelni";
+static const char perl_diag_template_text_9da803ab[] = "Az esem\303\251nykezel\305\221 h\303\241tt\303\251r nem tud I/O-k\303\251r\303\251seket beny\303\272jtani";
+static const char perl_diag_template_text_14a258e4[] = "Az esem\303\251nykezel\305\221 h\303\241tt\303\251r nem z\303\241rhat\303\263 le, am\303\255g akt\303\255v regisztr\303\241ci\303\263i vannak";
 static const char perl_diag_template_text_928dcfb1[] = "Az EVAL poz\303\255ci\303\263v\303\241ltoz\303\241s n\303\251lk\303\274l t\303\272ll\303\251pte a korl\303\241tot a regul\303\241ris kifejez\303\251sben";
 static const char perl_diag_template_text_5cea3a50[] = "Az exists argumentuma nem HASH- vagy ARRAY-elem, illetve szubrutin";
 static const char perl_diag_template_text_028e90a7[] = "Az exists argumentuma nem szubrutinn\303\251v";
@@ -1700,7 +1769,10 @@ static const char perl_diag_template_text_54eb9068[] = "Az INSTALL_PREFIX t\303\
 static const char perl_diag_template_text_1547fc3d[] = "Az IO-r\303\251tegek (p\303\251ld\303\241ul: \342\200\236%1$s\342\200\235) nem \303\251rhet\305\221k el";
 static const char perl_diag_template_text_87914309[] = "Az ioctl csak socketeken van megval\303\263s\303\255tva";
 static const char perl_diag_template_text_7a2f53db[] = "Az ism\303\251tl\305\221d\305\221 form\303\241tumsor soha nem \303\251r v\303\251get (~~ \303\251s @#)";
+static const char perl_diag_template_text_86005bf9[] = "Az iter() csak listak\303\266rnyezetben haszn\303\241lhat\303\263";
+static const char perl_diag_template_text_2f3fa008[] = "Az iter() megh\303\255vhat\303\263 forr\303\241st ig\303\251nyel";
 static const char perl_diag_template_text_a8a48a1d[] = "Az iterator->new k\303\263dreferenci\303\241t v\303\241r";
+static const char perl_diag_template_text_1aa4a4b3[] = "Az iterator->new nem fogadhat olyan k\303\263dreferenci\303\241t, amely m\303\241r iter\303\241tor vagy gener\303\241tor";
 static const char perl_diag_template_text_9b3b619c[] = "Az lstat() el\305\221tti stat nem lstat volt";
 static const char perl_diag_template_text_c3e4c9bb[] = "Az lvalue attrib\303\272tum figyelmen k\303\255v\303\274l marad, mert az alprogram m\303\241r defini\303\241lva van";
 static const char perl_diag_template_text_2932feeb[] = "Az nl_langinfo \303\274res \303\251rt\303\251ket adott a(z) %1$s elemhez a felt\303\251telezett\n\342\200\236%2$s\342\200\235 ter\303\274leti be\303\241ll\303\255t\303\241sban; a t\303\251nyleges be\303\241ll\303\255t\303\241s pedig\n\342\200\236%3$s\342\200\235\n a k\303\263dk\303\251szlet: \342\200\236%4$s\342\200\235; radix=\342\200\236%5$s\342\200\235; January=\342\200\236%6$s\342\200\235; strtod(1,5)=%7$s, strtod(1.5)=%8$s\n";
@@ -1726,6 +1798,10 @@ static const char perl_diag_template_text_e40c8b78[] = "Az RNG::SeedBase::bytes(
 static const char perl_diag_template_text_5f7672c3[] = "Az utas\303\255t\303\241s val\303\263sz\303\255n\305\261leg nem \303\251rhet\305\221 el";
 static const char perl_diag_template_text_8454c5f0[] = "Az XPerl::Fork::at_fork f\303\274ggv\303\251nynek \303\241tadott \342\200\236%1$s\342\200\235 fork hook nem k\303\263dhivatkoz\303\241s";
 static const char perl_diag_template_text_a8cb944c[] = "Az XPerl::Fork::at_fork \303\274res k\303\266rnyezetben azonnal eldobn\303\241 az \305\221r\303\251t: tartsa meg a visszaadott \305\221rt, vagy adja \303\241t a permanent => 1 opci\303\263t";
+static const char perl_diag_template_text_e692c22f[] = "Az XPerl::Heap cmp \303\251s keys be\303\241ll\303\255t\303\241sa nem haszn\303\241lhat\303\263 egy\303\274tt";
+static const char perl_diag_template_text_4804b8bc[] = "Az XPerl::Heap->new a be\303\241ll\303\255t\303\241sneveket \303\251s -\303\251rt\303\251keket p\303\241ronk\303\251nt v\303\241rja";
+static const char perl_diag_template_text_4cd6b541[] = "Az XPerl::JSON eset\303\251n a(z) %1$s be\303\241ll\303\255t\303\241shoz a(z) %2$s h\303\241tt\303\251r sz\303\274ks\303\251ges";
+static const char perl_diag_template_text_baedafaf[] = "Az XPerl::Task->deferred listakontextust ig\303\251nyel";
 static const char perl_diag_template_text_0c315e04[] = "Az \303\241ll\303\255t\303\241s meghi\303\272sult (%1$s?): %2$s %3$s:%4$s\n";
 static const char perl_diag_template_text_2ac6c8e6[] = "Az \303\241ll\303\255t\303\241s meghi\303\272sult (%1$s?): %2$s (%3$s:%4$s)\n";
 static const char perl_diag_template_text_732577fd[] = "Az \303\241t\303\255r\303\241s (tr///) alkalmaz\303\241sa erre: %1$s skal\303\241rk\303\251nt fog m\305\261k\303\266dni (%2$s)";
@@ -1782,6 +1858,7 @@ static const char perl_diag_template_text_bf7c9502[] = "dispatch-on \303\241gak 
 static const char perl_diag_template_text_293f40de[] = "do blokk";
 static const char perl_diag_template_text_04b92d05[] = "DOS alatt nem \303\241ll\303\255that\303\263 be a t\303\255pus";
 static const char perl_diag_template_text_e1fd9eae[] = "Duplik\303\241lt kulcs: \342\200\236%1$s\342\200\235 a dispatch hash mint\303\241j\303\241ban";
+static const char perl_diag_template_text_854843b1[] = "Duplik\303\241lt libuv-k\303\251r\303\251s- vagy figyel\305\221azonos\303\255t\303\263";
 static const char perl_diag_template_text_ada63ac7[] = "each alkalmaz\303\241sa t\303\266mbre";
 static const char perl_diag_template_text_e5024509[] = "egyes komplemens k\303\251pz\303\251se (~)";
 static const char perl_diag_template_text_48e21600[] = "egyetlen referenci\303\241t l\303\251trehoz\303\263 konstruktor";
@@ -1839,6 +1916,7 @@ static const char perl_diag_template_text_369f21cf[] = "Ez a perl taint t\303\24
 static const char perl_diag_template_text_c82c9946[] = "Ezen a g\303\251pen nincs dbm";
 static const char perl_diag_template_text_3fd09dd3[] = "Ezen a platformon nem tehet\305\221k glob\303\241lisan l\303\241that\303\263v\303\241 a bet\303\266lt\303\266tt szimb\303\263lumok a(z) %1$s bet\303\266lt\303\251sekor";
 static const char perl_diag_template_text_933b4efc[] = "Ezen a rendszeren nem lehet listakioszt\303\241st v\303\251gezni a %ENV v\303\241ltoz\303\263n";
+static const char perl_diag_template_text_03c38127[] = "Ezt a fut\303\241st egyetlen futtathat\303\263 feladat sem tudja befejezni";
 static const char perl_diag_template_text_bf7f74df[] = "Feldolgoz\303\263k\303\263d bels\305\221 hib\303\241ja (%1$s)";
 static const char perl_diag_template_text_fa1c2aa3[] = "Felesleges (%1$s%2$s) \342\200\223 haszn\303\241lja a /%2$s m\303\263dos\303\255t\303\263t a regul\303\241ris kifejez\303\251sben; a jel\303\266l\303\251s helye: m/%3$s <-- HERE %4$s/";
 static const char perl_diag_template_text_698c57e4[] = "Felesleges (%1$s%2$s) \342\200\223 ne haszn\303\241lja a /%2$s m\303\263dos\303\255t\303\263t a regul\303\241ris kifejez\303\251sben; a jel\303\266l\303\251s helye: m/%3$s <-- HERE %4$s/";
@@ -1878,6 +1956,7 @@ static const char perl_diag_template_text_74123690[] = "foreach ciklusba val\303
 static const char perl_diag_template_text_7fe18ed9[] = "forr\303\241s bej\303\241r\303\241sa listak\303\251nt";
 static const char perl_diag_template_text_1260ec23[] = "Furcsa m\303\241solat: %1$s";
 static const char perl_diag_template_text_d3aecb7c[] = "fut";
+static const char perl_diag_template_text_634a5532[] = "Fut\303\241s k\303\266zben nem lehet alaphelyzetbe \303\241ll\303\255tani a libuv-h\303\241tteret";
 static const char perl_diag_template_text_39dd7ffc[] = "F\303\241jlle\303\255r\303\263 ut\303\241n nem megengedett a vessz\305\221";
 static const char perl_diag_template_text_543e9551[] = "get_layers: ismeretlen argumentum: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_d02d8bcb[] = "given blokkb\303\263l val\303\263 kil\303\251p\303\251s";
@@ -2006,6 +2085,7 @@ static const char perl_diag_template_text_eaafd5de[] = "hozz\303\241f\305\261z\3
 static const char perl_diag_template_text_ebf144c4[] = "Hozz\303\241rendel\303\251s egyszerre list\303\241hoz \303\251s skal\303\241rhoz";
 static const char perl_diag_template_text_856ac86b[] = "id\303\251z\305\221jeles parancsv\303\251grehajt\303\241s (``, qx)";
 static const char perl_diag_template_text_f70dd93b[] = "Id\305\221t\303\272ll\303\251p\303\251s a m\303\241sik sz\303\241l defin\303\255ci\303\263j\303\241ra v\303\241rva\n";
+static const char perl_diag_template_text_f7950218[] = "Id\305\221t\303\272ll\303\251p\303\251s a taskra v\303\241rakoz\303\241s k\303\266zben";
 static const char perl_diag_template_text_fc409819[] = "illeszt\303\251si poz\303\255ci\303\263";
 static const char perl_diag_template_text_6290a7da[] = "index/\303\251rt\303\251k p\303\241rokat tartalmaz\303\263 t\303\266mbszelet";
 static const char perl_diag_template_text_f27f3d4d[] = "Inicializ\303\241latlan \303\251rt\303\251k haszn\303\241lata a(z) %1$s m\305\261veletben";
@@ -2028,6 +2108,7 @@ static const char perl_diag_template_text_8ec01e47[] = "Ismeretlen kapcsol\303\2
 static const char perl_diag_template_text_49962405[] = "Ismeretlen karakter: %1$s; jel\303\266l\303\251se <-- HERE ut\303\241n: %2$s<-- HERE, a(z) %3$s. oszlop k\303\266zel\303\251ben";
 static const char perl_diag_template_text_4502fe52[] = "Ismeretlen karaktern\303\251v: '%1$s'";
 static const char perl_diag_template_text_c9bfb932[] = "Ismeretlen karakteroszt\303\241ly: %1$s";
+static const char perl_diag_template_text_3f6c7daa[] = "Ismeretlen libuv-h\303\241tt\303\251rm\305\261velet";
 static const char perl_diag_template_text_3973722c[] = "Ismeretlen magicfuncs->shape \303\251rt\303\251k: %1$s";
 static const char perl_diag_template_text_cab14350[] = "Ismeretlen mez\305\221attrib\303\272tum: %1$s";
 static const char perl_diag_template_text_20dc664f[] = "Ismeretlen opci\303\263 (\342\200\236%1$s\342\200\235) lett \303\241tadva a(z) %2$s f\303\274ggv\303\251nynek";
@@ -2045,6 +2126,7 @@ static const char perl_diag_template_text_60a2a2ed[] = "Ismeretlen ter\303\274le
 static const char perl_diag_template_text_153b7933[] = "Ismeretlen Unicode-kapcsol\303\263bet\305\261: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_36d1fc58[] = "Ismeretlen Unicode-kapcsol\303\263\303\251rt\303\251k: %1$s";
 static const char perl_diag_template_text_2ae0a0b9[] = "Ismeretlen verbminta (\342\200\236%1$s\342\200\235) a regul\303\241ris kifejez\303\251sben; a <-- HERE jel\303\266li itt: m/%2$s <-- %3$s/";
+static const char perl_diag_template_text_15c8dbbf[] = "Ismeretlen XPerl::Heap-be\303\241ll\303\255t\303\241s: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_cdd793a4[] = "Ismeretlen \342\200\236(*...)\342\200\235 szerkezet (\342\200\236%1$s\342\200\235) a regul\303\241ris kifejez\303\251sben; a <-- HERE jel\303\266li itt: m/%2$s <-- %3$s/";
 static const char perl_diag_template_text_610c7471[] = "Ismeretlen, felhaszn\303\241l\303\263 \303\241ltal defini\303\241lt tulajdons\303\241gn\303\251v\n";
 static const char perl_diag_template_text_b243806e[] = "ismert nev\305\261 met\303\263dus";
@@ -2119,6 +2201,7 @@ static const char perl_diag_template_text_f745701e[] = "K\303\255s\303\251rlet i
 static const char perl_diag_template_text_6688cf1f[] = "K\303\255s\303\251rlet ideiglenes \303\251rt\303\251k mutat\303\263j\303\241nak packol\303\241s\303\241ra";
 static const char perl_diag_template_text_e8e0134c[] = "K\303\255s\303\251rlet oszt\303\241lyba val\303\263 bless-el\303\251sre";
 static const char perl_diag_template_text_ee6b6bd4[] = "K\303\255s\303\251rlet referencia bless-el\303\251s\303\251re";
+static const char perl_diag_template_text_18493980[] = "K\303\266rk\303\266r\303\266s feladatf\303\274gg\305\221s\303\251g";
 static const char perl_diag_template_text_58abe723[] = "K\303\266telez\305\221 param\303\251ter \303\241ll az opcion\303\241lis param\303\251ter ut\303\241n";
 static const char perl_diag_template_text_12f7d238[] = "k\303\266vetkez\305\221 utas\303\255t\303\241s";
 static const char perl_diag_template_text_d2669aee[] = "k\303\266vetkez\305\221 utas\303\255t\303\241s hibakeres\303\251se";
@@ -2217,6 +2300,7 @@ static const char perl_diag_template_text_ef454755[] = "Nem biztons\303\241gos k
 static const char perl_diag_template_text_7c8e958c[] = "Nem biztons\303\241gos k\303\266nyvt\303\241r a(z) %1$s m\305\261veletben setuid futtat\303\241sa k\303\266zben";
 static const char perl_diag_template_text_ed8dfac1[] = "Nem biztons\303\241gos, felhaszn\303\241l\303\263 \303\241ltal defini\303\241lt tulajdons\303\241g\n";
 static const char perl_diag_template_text_e2d5d13d[] = "Nem biztons\303\241gos, priv\303\241t haszn\303\241lat\303\272 fel\303\274l\303\255r\303\241s\n";
+static const char perl_diag_template_text_ca2a4a93[] = "Nem blokkolhat\303\263k a szign\303\241lok a lokaliz\303\241ci\303\263k v\303\241lt\303\241sa k\303\266zben";
 static const char perl_diag_template_text_04594238[] = "Nem defini\303\241lt \303\251rt\303\251k nem haszn\303\241lhat\303\263 ARRAY referenciak\303\251nt";
 static const char perl_diag_template_text_d937308a[] = "Nem defini\303\241lt \303\251rt\303\251k nem haszn\303\241lhat\303\263 f\303\241jlkezel\305\221-referenciak\303\251nt";
 static const char perl_diag_template_text_e856582e[] = "Nem defini\303\241lt \303\251rt\303\251k nem haszn\303\241lhat\303\263 HASH referenciak\303\251nt";
@@ -2229,6 +2313,7 @@ static const char perl_diag_template_text_3b38e25c[] = "Nem enged\303\251lyezett
 static const char perl_diag_template_text_8b40e33a[] = "Nem enged\303\251lyezett kulcs el\303\251r\303\251s\303\251re tett k\303\255s\303\251rlet a korl\303\241tozott hashben: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_9b63d922[] = "Nem enged\303\251lyezett kulcs t\303\266rl\303\251s\303\251re tett k\303\255s\303\251rlet a korl\303\241tozott hashb\305\221l: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_bcedc520[] = "Nem enged\303\251lyezett t\303\266bb slurpy param\303\251ter";
+static const char perl_diag_template_text_8aff35b2[] = "Nem feladatrekord";
 static const char perl_diag_template_text_a82c516b[] = "Nem felismert escape \\%1$s; v\303\241ltozatlanul tov\303\241bbadva";
 static const char perl_diag_template_text_5d1c5df6[] = "Nem friss\303\255thet\305\221 a(z) %1$s (%2$s) erre: %3$s";
 static const char perl_diag_template_text_62a6bfd6[] = "Nem GLOB-ra mutat\303\263 referencia";
@@ -2253,6 +2338,9 @@ static const char perl_diag_template_text_5588c53d[] = "Nem hozhat\303\263 l\303
 static const char perl_diag_template_text_a3bbe376[] = "Nem hozhat\303\263 l\303\251tre POSIX 2008 C ter\303\274leti be\303\241ll\303\255t\303\241si objektum";
 static const char perl_diag_template_text_794cf697[] = "Nem h\303\255vhat\303\263 destruktor a(z) 0x%1$s c\303\255mhez a glob\303\241lis destrukci\303\263 sor\303\241n\n";
 static const char perl_diag_template_text_d5d3bf00[] = "Nem h\303\255vhat\303\263 meg a CONSTRUCT, am\303\255g az oszt\303\241ly t\303\241rol\303\263ja inicializ\303\241l\303\241s vagy felszabad\303\255t\303\241s alatt \303\241ll";
+static const char perl_diag_template_text_61df6a2c[] = "Nem h\303\255vhat\303\263 meg olyan gener\303\241tor, amely egy m\303\241sik h\303\255v\303\263 befejezetlen h\303\255v\303\241s\303\241n bel\303\274l van felf\303\274ggesztve";
+static const char perl_diag_template_text_a0819f71[] = "Nem I/O-kezel\305\221\303\241llapot";
+static const char perl_diag_template_text_b1012b1e[] = "Nem I/O-l\303\251p\303\251s m\305\261velet";
 static const char perl_diag_template_text_6e1ec1b1[] = "Nem ind\303\255that\303\263 el a(z) \"%1$s\": %2$s";
 static const char perl_diag_template_text_d867a58c[] = "Nem ind\303\255that\303\263 el a(z) %1$s \"%2$s\": %3$s\n";
 static const char perl_diag_template_text_e18d6ad8[] = "Nem ind\303\255that\303\263 el: %1$s";
@@ -2261,13 +2349,17 @@ static const char perl_diag_template_text_90ca0b3e[] = "Nem ismert a(z) \\%1$s t
 static const char perl_diag_template_text_5a22d8d5[] = "Nem ismert, hogyan k\303\251rhet\305\221 le a f\303\241jln\303\251v";
 static const char perl_diag_template_text_09e09da8[] = "Nem karakter t\303\255pus\303\272 argumentum ('%1$s') az OS2::Errors2Drive() f\303\274ggv\303\251nynek";
 static const char perl_diag_template_text_4ab03125[] = "Nem karakterl\303\241ncot adott meg bitmaszkk\303\251nt";
+static const char perl_diag_template_text_bb3fd0e1[] = "Nem kellett volna els\303\274tni az aszinkron I/O-id\305\221t\303\272ll\303\251p\303\251s sablonj\303\241t";
 static const char perl_diag_template_text_11fec617[] = "Nem keverhet\305\221k a deklar\303\241ci\303\263t\303\255pusok enn\303\251l: %1$s";
 static const char perl_diag_template_text_e881aed9[] = "Nem k\303\251rhet\305\221 le a modul r\303\266vid neve egy le\303\255r\303\263b\303\263l";
 static const char perl_diag_template_text_a460265c[] = "Nem lehet a francba se fork-olni\n";
+static const char perl_diag_template_text_2c526de7[] = "Nem lehet a saj\303\241t Perl-v\303\251grehajt\303\241si ciklus\303\241n k\303\255v\303\274l cede m\305\261veletet v\303\251gezni: ezt a k\303\263dot nem task futtatja, vagy egy nat\303\255v visszah\303\255v\303\241son bel\303\274l van, p\303\251ld\303\241ul egy sort blokkban";
 static const char perl_diag_template_text_c26b5a35[] = "Nem lehet a(z) %1$s f\303\274ggv\303\251ny\303\251t venni: %2$s";
 static const char perl_diag_template_text_8aaa1e88[] = "Nem lehet a(z) %1$s gy\303\266k\303\251t venni: %2$s";
 static const char perl_diag_template_text_9c3ec643[] = "Nem lehet a(z) %1$s k\303\266nyvt\303\241rba l\303\251pni";
 static const char perl_diag_template_text_b5858e55[] = "Nem lehet bless-elni egy objektumreferenci\303\241t";
+static const char perl_diag_template_text_b142440c[] = "Nem lehet felf\303\274ggeszteni a v\303\251grehajt\303\241st, am\303\255g egy nem t\303\241mogatott regexes illeszt\303\251s hat\303\263k\303\266rben van";
+static const char perl_diag_template_text_e4d98674[] = "Nem lehet folytatni vagy lez\303\241rni egy fut\303\263 async v\303\251grehajt\303\241si kontextust";
 static const char perl_diag_template_text_eef712e1[] = "Nem lehet forkolni, am\303\255g %1$s fajt\303\241j\303\272 fork hookok futnak";
 static const char perl_diag_template_text_4ddcba80[] = "Nem lehet hivatkoz\303\241st megnyitni";
 static const char perl_diag_template_text_8bae1888[] = "Nem lehet k\303\251tir\303\241ny\303\272 cs\303\266vet megnyitni";
@@ -2280,7 +2372,10 @@ static const char perl_diag_template_text_5443a179[] = "Nem lehet mro_method_cha
 static const char perl_diag_template_text_eb1dbaa6[] = "Nem lehet m\303\241solni ide: %1$s";
 static const char perl_diag_template_text_9b6c722f[] = "Nem lehet return utas\303\255t\303\241st szubrutinon k\303\255v\303\274l haszn\303\241lni.";
 static const char perl_diag_template_text_4b653868[] = "Nem lehet tie-olni egy nem reifik\303\241lhat\303\263 t\303\266mb\303\266t";
+static const char perl_diag_template_text_a89a214c[] = "Nem lehet yield-et haszn\303\241lni sort-blokkban, regex-k\303\263dblokkban, defer-blokkban vagy m\303\241s nat\303\255v visszah\303\255v\303\241sban";
+static const char perl_diag_template_text_8c89fade[] = "Nem lehet yieldet v\303\251grehajtani, am\303\255g egy nem t\303\241mogatott lokaliz\303\241ci\303\263 hat\303\263k\303\266rben van";
 static const char perl_diag_template_text_6622307d[] = "Nem lehet \303\241tv\303\241ltani a glob\303\241lis ter\303\274leti be\303\241ll\303\255t\303\241sra";
+static const char perl_diag_template_text_f334c215[] = "Nem lehet \303\251rt\303\251ket visszaadni, am\303\255g hat\303\263k\303\266rtiszt\303\255t\303\241si kezel\305\221 van f\303\274gg\305\221ben";
 static const char perl_diag_template_text_c877b85b[] = "Nem lehet \342\200\236%1$s\342\200\235 utas\303\255t\303\241ssal kil\303\251pni egy elz\303\241rt szubrutinb\303\263l.";
 static const char perl_diag_template_text_f3e52517[] = "Nem lehet \342\200\236%1$s\342\200\235 utas\303\255t\303\241ssal kil\303\251pni egy fork hookb\303\263l.";
 static const char perl_diag_template_text_8b720805[] = "Nem lehet \342\200\236%1$s\342\200\235 utas\303\255t\303\241ssal kil\303\251pni egy fork_sub t\303\266rzsb\305\221l.";
@@ -2312,6 +2407,7 @@ static const char perl_diag_template_text_fda87528[] = "Nem nyithat\303\263 meg:
 static const char perl_diag_template_text_b98294ec[] = "Nem okt\303\241lis karakter";
 static const char perl_diag_template_text_a769e05a[] = "Nem oldhat\303\263 fel a(z) \342\200\236%1$s\342\200\235 met\303\263dus a(z) \342\200\236%2$s\342\200\235 t\303\272lterhel\303\251s\303\251hez a(z) \342\200\236%3$s\342\200\235 csomagban";
 static const char perl_diag_template_text_c0381c8c[] = "Nem olvashat\303\263 a CRTL environ\n";
+static const char perl_diag_template_text_52a9e6a1[] = "Nem olvashat\303\263 a lokaliz\303\241lt szign\303\241lkezel\303\251s";
 static const char perl_diag_template_text_17cdb367[] = "Nem POSIX-oszt\303\241lyk\303\251nt kezelve, mert a n\303\251v csak kisbet\305\261kb\305\221l \303\241llhat";
 static const char perl_diag_template_text_dc4fb395[] = "Nem POSIX-oszt\303\241lyk\303\251nt kezelve, mert a \342\200\236^\342\200\235 jelnek a kett\305\221spont ut\303\241n kell \303\241llnia";
 static const char perl_diag_template_text_dcc8fbe2[] = "Nem POSIX-oszt\303\241lyk\303\251nt kezelve, mert benne nem lehet sz\303\263k\303\266z";
@@ -2358,6 +2454,7 @@ static const char perl_diag_template_text_13506d4c[] = "Nem tal\303\241lhat\303\
 static const char perl_diag_template_text_b384558f[] = "Nem tal\303\241lhat\303\263: %1$s az @INC k\303\266nyvt\303\241raiban";
 static const char perl_diag_template_text_dfef5bd4[] = "Nem tal\303\241lhat\303\263: %1$s:   %2$s";
 static const char perl_diag_template_text_d3dc106c[] = "Nem tal\303\241lhat\303\263: %1$s:   %2$s: %3$s";
+static const char perl_diag_template_text_6b4ceb82[] = "Nem telep\303\255thet\305\221 \303\272jra a lokaliz\303\241lt szign\303\241lkezel\305\221";
 static const char perl_diag_template_text_bf7b8e26[] = "Nem t\303\241mogatott argumentum a dispatch-predik\303\241tumban";
 static const char perl_diag_template_text_194581c4[] = "Nem t\303\241mogatott f\303\274ggv\303\251nyh\303\255v\303\241s a dispatch-mint\303\241ban";
 static const char perl_diag_template_text_d7ed13e2[] = "Nem t\303\241mogatott kifejez\303\251s a dispatch-minta \303\266sszef\305\261z\303\251s\303\251ben";
@@ -2372,12 +2469,16 @@ static const char perl_diag_template_text_ed2755c6[] = "Nem t\303\241mogatott \3
 static const char perl_diag_template_text_f2d62838[] = "Nem t\303\266lthet\305\221 be a(z) `%1$s' DLL, a(z) `%2$s' modul probl\303\251m\303\241s lehet";
 static const char perl_diag_template_text_9b589e09[] = "Nem t\303\266mbreferencia a mod2fname f\303\274ggv\303\251nynek";
 static const char perl_diag_template_text_f73025f9[] = "Nem Unicode k\303\263dponttal (0x%1$s) t\303\266rt\303\251nt egyez\303\251s Unicode-tulajdons\303\241g alapj\303\241n; ez nem felt\303\251tlen\303\274l hordozhat\303\263";
+static const char perl_diag_template_text_16f1b0c9[] = "Nem vonhat\303\263 vissza a szign\303\241llokaliz\303\241ci\303\263 v\303\241lt\303\241sa";
 static const char perl_diag_template_text_14e96ec4[] = "Nem v\303\251gezhet\305\221 helyben t\303\266rt\303\251n\305\221 szerkeszt\303\251s a(z) %1$s f\303\241jlon: nem hozhat\303\263 l\303\251tre ideiglenes n\303\251v: %2$s";
 static const char perl_diag_template_text_afc0fb45[] = "Nem v\303\251gezhet\305\221 helyben t\303\266rt\303\251n\305\221 szerkeszt\303\251s: %1$s nem regul\303\241ris f\303\241jl";
 static const char perl_diag_template_text_77283c03[] = "Nem v\303\251gezhet\305\221 helyben t\303\266rt\303\251n\305\221 szerkeszt\303\251s: %1$s neve nem lenne egyedi";
 static const char perl_diag_template_text_46a3716e[] = "Nem XSUB-referencia";
 static const char perl_diag_template_text_447dc92e[] = "Nem \303\241llap\303\255that\303\263 meg a(z) %1$s oper\303\241tor oszt\303\241lya; felt\303\251telezett oszt\303\241ly: BASEOP\n";
 static const char perl_diag_template_text_15d4fb04[] = "Nem \303\241ll\303\255that\303\263 be k\303\266t\303\266tt @DB::args t\303\266mb.";
+static const char perl_diag_template_text_721a134c[] = "Nem \303\241ll\303\255that\303\263 vissza a lokaliz\303\241lt szign\303\241lkezel\305\221";
+static const char perl_diag_template_text_c070a7c7[] = "Nem \303\274temez\305\221rekord";
+static const char perl_diag_template_text_5781061c[] = "Nincs a dispatchhez illeszked\305\221 z\303\241rad\303\251k";
 static const char perl_diag_template_text_377d05c0[] = "Nincs bemeneti f\303\241jl a parancssori < ut\303\241n";
 static const char perl_diag_template_text_b83e341c[] = "Nincs defini\303\241lva a DB::DB rutin.";
 static const char perl_diag_template_text_13356b85[] = "Nincs defini\303\241lva a DB::sub rutin.";
@@ -2825,6 +2926,7 @@ static const char perl_diag_template_text_3bb95576[] = "T\303\272l sok egym\303\
 static const char perl_diag_template_text_c3ca064c[] = "T\303\272l sok r\303\266gz\303\255t\305\221csoport (a korl\303\241t %1$s) ebben a regul\303\241ris kifejez\303\251sben: m/%2$s%3$s/";
 static const char perl_diag_template_text_71a61030[] = "T\303\272l sok szerep egyetlen kompoz\303\255ci\303\263ban (maximum: %1$s)";
 static const char perl_diag_template_text_fe771ed5[] = "T\303\272l sz\303\251les mez\305\221 az \342\200\236u\342\200\235 form\303\241tumban a pack f\303\274ggv\303\251nyben";
+static const char perl_diag_template_text_d4a1ecbe[] = "T\303\272ll\303\251pte a csatorna %1$s korl\303\241tj\303\241t (%2$s)";
 static const char perl_diag_template_text_3e81b25e[] = "T\303\272ll\303\251pte a f\303\274gg\305\221ben l\303\251v\305\221 jelz\303\251sek maxim\303\241lis sz\303\241m\303\241t (%1$s)";
 static const char perl_diag_template_text_78e1e9d8[] = "U0 m\303\263d b\303\241jtsztringen";
 static const char perl_diag_template_text_7e9511a3[] = "Ugr\303\241s nem defini\303\241lt szubrutinra.";
@@ -2862,6 +2964,7 @@ static const char perl_diag_template_text_8ebaa31e[] = "V\303\241ratlan ')' a re
 static const char perl_diag_template_text_869d266c[] = "V\303\241ratlan ']' a hozz\303\241 tartoz\303\263 ')' n\303\251lk\303\274l a (?[... alakban a regul\303\241ris kifejez\303\251sben; a <-- HERE jel\303\266li itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_225eb9ca[] = "V\303\241ratlan bin\303\241ris oper\303\241tor ('%1$s') megel\305\221z\305\221 operandus n\303\251lk\303\274l a regul\303\241ris kifejez\303\251sben; a <-- HERE jelzi itt: m/%2$s <-- HERE %3$s/";
 static const char perl_diag_template_text_be2d72eb[] = "V\303\241ratlan elem a my_localeconv sz\303\241m\303\241ra: %1$s";
+static const char perl_diag_template_text_d1e61181[] = "V\303\241ratlan I/O-h\303\241tt\303\251resem\303\251ny: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_ed77d176[] = "V\303\241ratlan karakter a regul\303\241ris kifejez\303\251sben; a <-- HERE jel\303\266li itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_afa5afd6[] = "V\303\241ratlan karakterek a :does attrib\303\272tum elemz\303\251sekor: %1$s";
 static const char perl_diag_template_text_2967bf99[] = "V\303\241ratlan karakterek a class :isa attrib\303\272tum elemz\303\251sekor: %1$s";
@@ -2910,16 +3013,20 @@ static const char perl_diag_template_text_28760203[] = "\303\211rv\303\251nytele
 static const char perl_diag_template_text_d20392f2[] = "\303\211rv\303\251nytelen a \342\200\236\\c{\342\200\235 sorozat";
 static const char perl_diag_template_text_a93d687a[] = "\303\211rv\303\251nytelen argumentum a dispatch-predik\303\241tumban";
 static const char perl_diag_template_text_d5cf94f8[] = "\303\211rv\303\251nytelen argumentum az sv_cat_decode sz\303\241m\303\241ra";
+static const char perl_diag_template_text_263c2590[] = "\303\211rv\303\251nytelen async v\303\251grehajt\303\241si kontextus";
+static const char perl_diag_template_text_f4a34b15[] = "\303\211rv\303\251nytelen aszinkron tiszt\303\255t\303\241si hat\303\263k\303\266r-be\303\241ll\303\255t\303\241s";
 static const char perl_diag_template_text_fbdf63e6[] = "\303\211rv\303\251nytelen attrib\303\272tumlista-elv\303\241laszt\303\263: %1$s";
 static const char perl_diag_template_text_e531c6fa[] = "\303\211rv\303\251nytelen bemenet a diagnosztika k\303\266zvetlen megjelen\303\255t\303\251s\303\251hez\n";
 static const char perl_diag_template_text_7536b2ff[] = "\303\211rv\303\251nytelen bin\303\241ris sz\303\241mjegy (\342\200\236%1$s\342\200\235); figyelmen k\303\255v\303\274l hagyva";
 static const char perl_diag_template_text_d335ea15[] = "\303\211rv\303\251nytelen bin\303\241ris sz\303\241mjegy: \342\200\236%1$s\342\200\235";
 static const char perl_diag_template_text_976d8c2e[] = "\303\211rv\303\251nytelen bitsz\303\241m a vec-ben";
+static const char perl_diag_template_text_d3a81519[] = "\303\211rv\303\251nytelen csatornaopci\303\263: %1$s";
 static const char perl_diag_template_text_d5d6ab83[] = "\303\211rv\303\251nytelen csoporthivatkoz\303\241s a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_1bd8d5a0[] = "\303\211rv\303\251nytelen diagnosztikai param\303\251terrekord a k\303\266zvetlen megjelen\303\255t\303\251shez\n";
 static const char perl_diag_template_text_c9289398[] = "\303\211rv\303\251nytelen elv\303\241laszt\303\263karakter: %1$s%2$s%3$s; PerlIO-r\303\251teg specifik\303\241ci\303\263ja: %4$s";
 static const char perl_diag_template_text_60f2d642[] = "\303\211rv\303\251nytelen felhaszn\303\241l\303\263 \303\241ltal defini\303\241lt tulajdons\303\241gn\303\251v\n";
 static const char perl_diag_template_text_1249b1bf[] = "\303\211rv\303\251nytelen gener\303\241tor";
+static const char perl_diag_template_text_d3359c0d[] = "\303\211rv\303\251nytelen gyors RNG-le\303\255r\303\263";
 static const char perl_diag_template_text_863462d1[] = "\303\211rv\303\251nytelen hexadecim\303\241lis sz\303\241m a \\N{U+...} alakban";
 static const char perl_diag_template_text_13d5cf72[] = "\303\211rv\303\251nytelen hexadecim\303\241lis sz\303\241m a \\N{U+...} alakban a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_293c1b91[] = "\303\211rv\303\251nytelen hexadecim\303\241lis sz\303\241mjegy (\342\200\236%1$s\342\200\235); figyelmen k\303\255v\303\274l hagyva";
@@ -2931,6 +3038,8 @@ static const char perl_diag_template_text_961934ff[] = "\303\211rv\303\251nytele
 static const char perl_diag_template_text_57c61933[] = "\303\211rv\303\251nytelen konverzi\303\263 (%1$s): \"%2$s\"";
 static const char perl_diag_template_text_513eb455[] = "\303\211rv\303\251nytelen konverzi\303\263 (%1$s): a karakterl\303\241nc v\303\251ge";
 static const char perl_diag_template_text_ff432f45[] = "\303\211rv\303\251nytelen kvantor a {,} szerkezetben a regul\303\241ris kifejez\303\251sben; a <-- HERE jel\303\266li itt: m/%1$s <-- HERE %2$s/";
+static const char perl_diag_template_text_0ce9cf35[] = "\303\211rv\303\251nytelen libuv-esem\303\251nyv\303\241rakoz\303\241si id\305\221tartam";
+static const char perl_diag_template_text_42ed2be9[] = "\303\211rv\303\251nytelen libuv-m\305\261veleti hat\303\241rid\305\221";
 static const char perl_diag_template_text_4e3bc6f5[] = "\303\211rv\303\251nytelen minta a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_04db3866[] = "\303\211rv\303\251nytelen moduln\303\251v: %1$s; a -%2$s kapcsol\303\263 argumentuma egyetlen \342\200\236:\342\200\235 karaktert tartalmaz";
 static const char perl_diag_template_text_2d143560[] = "\303\211rv\303\251nytelen modulszint\305\261 diagnosztikai katal\303\263gus: %1$s (%2$s)";
@@ -2985,6 +3094,7 @@ static const char perl_diag_template_text_dd9c38d5[] = "\303\211rv\303\251nytele
 static const char perl_diag_template_text_661f0515[] = "\303\211rv\303\251nytelen verzi\303\263form\303\241tum (t\303\266rt r\303\251sz sz\303\274ks\303\251ges)";
 static const char perl_diag_template_text_d3cff0d0[] = "\303\211rv\303\251nytelen verzi\303\263form\303\241tum (verzi\303\263 sz\303\274ks\303\251ges)";
 static const char perl_diag_template_text_ef533d60[] = "\303\211rv\303\251nytelen verzi\303\263objektum";
+static const char perl_diag_template_text_1ae1ec4c[] = "\303\211rv\303\251nytelen \303\251rt\303\251k (\342\200\236%2$s\342\200\235) az XPerl::Heap \342\200\236%1$s\342\200\235 be\303\241ll\303\255t\303\241s\303\241hoz";
 static const char perl_diag_template_text_7d011d7a[] = "\303\211rv\303\251nytelen \303\251rt\303\251k a(z) %2$s f\303\274ggv\303\251nynek \303\241tadott \342\200\236%1$s\342\200\235 opci\303\263hoz";
 static const char perl_diag_template_text_7c027c5b[] = "\303\211rv\303\251nytelen \342\200\236%1$s\342\200\235 t\303\255pus a(z) %2$s form\303\241tumban";
 static const char perl_diag_template_text_f7578dd7[] = "\303\211rv\303\251nytelen \342\200\236\\c{\342\200\235 sorozat a regul\303\241ris kifejez\303\251sben; ezt jel\303\266li: <-- HERE itt: m/%1$s <-- HERE %2$s/";
@@ -3716,7 +3826,8 @@ static const U8 perl_diag_template_argument_indices_hu[] = {
     0,
       0,   1,   2,   3,   4,   5,   6,   7,   8,   9,   1,   2,   3,   4,   5,   8,   0,   1,   2,
      3,   5,   6,   0,   1,   2,   3,   4,   6,   0,   1,   5,   6,   0,   2,   3,   4,   0,   1,
-    6,   0,   3,   5,   1,   2,   5,   1,   2,   4,   0,   1,   3,   0,   5,
+    6,   0,   3,   5,   1,   2,   5,   1,   2,   4,   0,   1,   3,   0,   1,   4,   0,   5,   0,
+    4,
 };
 
 enum {
@@ -5308,6 +5419,116 @@ enum {
     perl_diag_template_start_hu_2792,
     perl_diag_template_start_hu_2793,
     perl_diag_template_start_hu_2794 = perl_diag_template_start_hu_2793 + 2,
+    perl_diag_template_start_hu_2795,
+    perl_diag_template_start_hu_2796,
+    perl_diag_template_start_hu_2797,
+    perl_diag_template_start_hu_2798,
+    perl_diag_template_start_hu_2799,
+    perl_diag_template_start_hu_2800,
+    perl_diag_template_start_hu_2801,
+    perl_diag_template_start_hu_2802,
+    perl_diag_template_start_hu_2803,
+    perl_diag_template_start_hu_2804,
+    perl_diag_template_start_hu_2805,
+    perl_diag_template_start_hu_2806,
+    perl_diag_template_start_hu_2807,
+    perl_diag_template_start_hu_2808,
+    perl_diag_template_start_hu_2809,
+    perl_diag_template_start_hu_2810,
+    perl_diag_template_start_hu_2811,
+    perl_diag_template_start_hu_2812,
+    perl_diag_template_start_hu_2813,
+    perl_diag_template_start_hu_2814,
+    perl_diag_template_start_hu_2815,
+    perl_diag_template_start_hu_2816,
+    perl_diag_template_start_hu_2817,
+    perl_diag_template_start_hu_2818,
+    perl_diag_template_start_hu_2819,
+    perl_diag_template_start_hu_2820,
+    perl_diag_template_start_hu_2821,
+    perl_diag_template_start_hu_2822,
+    perl_diag_template_start_hu_2823,
+    perl_diag_template_start_hu_2824,
+    perl_diag_template_start_hu_2826,
+    perl_diag_template_start_hu_2827,
+    perl_diag_template_start_hu_2828,
+    perl_diag_template_start_hu_2829,
+    perl_diag_template_start_hu_2830,
+    perl_diag_template_start_hu_2831,
+    perl_diag_template_start_hu_2832,
+    perl_diag_template_start_hu_2833,
+    perl_diag_template_start_hu_2834,
+    perl_diag_template_start_hu_2835,
+    perl_diag_template_start_hu_2836,
+    perl_diag_template_start_hu_2837,
+    perl_diag_template_start_hu_2838,
+    perl_diag_template_start_hu_2839,
+    perl_diag_template_start_hu_2840,
+    perl_diag_template_start_hu_2841,
+    perl_diag_template_start_hu_2842,
+    perl_diag_template_start_hu_2843,
+    perl_diag_template_start_hu_2844,
+    perl_diag_template_start_hu_2845,
+    perl_diag_template_start_hu_2846,
+    perl_diag_template_start_hu_2847,
+    perl_diag_template_start_hu_2848,
+    perl_diag_template_start_hu_2849,
+    perl_diag_template_start_hu_2850,
+    perl_diag_template_start_hu_2851,
+    perl_diag_template_start_hu_2852,
+    perl_diag_template_start_hu_2853,
+    perl_diag_template_start_hu_2854,
+    perl_diag_template_start_hu_2855,
+    perl_diag_template_start_hu_2856,
+    perl_diag_template_start_hu_2857,
+    perl_diag_template_start_hu_2858,
+    perl_diag_template_start_hu_2859,
+    perl_diag_template_start_hu_2860,
+    perl_diag_template_start_hu_2861,
+    perl_diag_template_start_hu_2862,
+    perl_diag_template_start_hu_2863,
+    perl_diag_template_start_hu_2864,
+    perl_diag_template_start_hu_2865,
+    perl_diag_template_start_hu_2866,
+    perl_diag_template_start_hu_2867,
+    perl_diag_template_start_hu_2868,
+    perl_diag_template_start_hu_2869,
+    perl_diag_template_start_hu_2870,
+    perl_diag_template_start_hu_2871,
+    perl_diag_template_start_hu_2872,
+    perl_diag_template_start_hu_2873,
+    perl_diag_template_start_hu_2874,
+    perl_diag_template_start_hu_2875,
+    perl_diag_template_start_hu_2876,
+    perl_diag_template_start_hu_2877,
+    perl_diag_template_start_hu_2878,
+    perl_diag_template_start_hu_2879,
+    perl_diag_template_start_hu_2880,
+    perl_diag_template_start_hu_2881,
+    perl_diag_template_start_hu_2882,
+    perl_diag_template_start_hu_2883,
+    perl_diag_template_start_hu_2884,
+    perl_diag_template_start_hu_2885,
+    perl_diag_template_start_hu_2886,
+    perl_diag_template_start_hu_2887,
+    perl_diag_template_start_hu_2888,
+    perl_diag_template_start_hu_2889,
+    perl_diag_template_start_hu_2890,
+    perl_diag_template_start_hu_2891,
+    perl_diag_template_start_hu_2892,
+    perl_diag_template_start_hu_2893,
+    perl_diag_template_start_hu_2894,
+    perl_diag_template_start_hu_2895,
+    perl_diag_template_start_hu_2896,
+    perl_diag_template_start_hu_2897,
+    perl_diag_template_start_hu_2898,
+    perl_diag_template_start_hu_2899,
+    perl_diag_template_start_hu_2900,
+    perl_diag_template_start_hu_2901,
+    perl_diag_template_start_hu_2902,
+    perl_diag_template_start_hu_2903,
+    perl_diag_template_start_hu_2904,
+    perl_diag_template_start_hu_2905,
     perl_diag_template_start_hu_2906,
     perl_diag_template_start_hu_2907,
     perl_diag_template_start_hu_2908,
@@ -5331,6 +5552,11 @@ enum {
     perl_diag_template_start_hu_2926,
     perl_diag_template_start_hu_2927,
     perl_diag_template_start_hu_2928,
+    perl_diag_template_start_hu_2929,
+    perl_diag_template_start_hu_2930,
+    perl_diag_template_start_hu_2931,
+    perl_diag_template_start_hu_2940,
+    perl_diag_template_start_hu_2941,
     perl_diag_template_end_hu,
 };
 
@@ -5897,7 +6123,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_object_definition_role_existing_isa_forbidden_number,                       UINT64_C(         0), perl_diag_template_text_981962c6,  1,   1 },
     { perl_diag_error_object_field_attribute_unknown_number,                                      UINT64_C(         0), perl_diag_template_text_cab14350,  1,   1 },
     { perl_diag_error_overload_operation_method_not_found_number,                                 UINT64_C(  0x010201), perl_diag_template_text_8c382fd6,  2,  40 },
-    { perl_diag_error_overload_operation_method_not_found_number,                                 UINT64_C(  0x020101), perl_diag_template_text_fe15e250,  2,  52 },
+    { perl_diag_error_overload_operation_method_not_found_number,                                 UINT64_C(  0x020101), perl_diag_template_text_fe15e250,  2,  55 },
     { perl_diag_error_overload_operation_method_not_found_number,                                 UINT64_C(  0x020201), perl_diag_template_text_c7ce6836,  3,  40 },
     { perl_diag_error_overload_operation_method_not_found_number,                                 UINT64_C(  0x000202), perl_diag_template_text_237a4228,  2,  40 },
     { perl_diag_error_overload_operation_method_not_found_number,                                 UINT64_C(  0x000002), perl_diag_template_text_9c117427,  1,   1 },
@@ -7215,6 +7441,116 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_runtime_multisub_not_complete_number,                                       UINT64_C(      0x01), perl_diag_template_text_31d9da62,  1,   1 },
     { perl_diag_error_runtime_multisub_not_complete_number,                                       UINT64_C(      0x02), perl_diag_template_text_1063f719,  1,   1 },
     { perl_diag_error_syntax_multisub_name_replaced_number,                                       UINT64_C(         0), perl_diag_template_text_19c1c707,  1,   1 },
+    { perl_diag_error_rng_fast_descriptor_invalid_number,                                         UINT64_C(         0), perl_diag_template_text_d3359c0d,  0,   0 },
+    { perl_diag_error_control_flow_dispatch_no_match_number,                                      UINT64_C(         0), perl_diag_template_text_5781061c,  0,   0 },
+    { perl_diag_error_iterator_source_not_callable_number,                                        UINT64_C(         0), perl_diag_template_text_2f3fa008,  0,   0 },
+    { perl_diag_error_system_signal_localization_read_failed_number,                              UINT64_C(         0), perl_diag_template_text_52a9e6a1,  0,   0 },
+    { perl_diag_error_system_signal_localization_restore_failed_number,                           UINT64_C(         0), perl_diag_template_text_721a134c,  0,   0 },
+    { perl_diag_error_system_signal_localization_block_failed_number,                             UINT64_C(         0), perl_diag_template_text_ca2a4a93,  0,   0 },
+    { perl_diag_error_system_signal_localization_rollback_failed_number,                          UINT64_C(         0), perl_diag_template_text_16f1b0c9,  0,   0 },
+    { perl_diag_error_system_signal_localization_reinstall_failed_number,                         UINT64_C(         0), perl_diag_template_text_6b4ceb82,  0,   0 },
+    { perl_diag_error_iterator_generator_localization_unsupported_number,                         UINT64_C(         0), perl_diag_template_text_8c89fade,  0,   0 },
+    { perl_diag_error_async_declaration_unsupported_number,                                       UINT64_C(         0), perl_diag_template_text_e7f52af5,  0,   0 },
+    { perl_diag_error_async_exception_requires_suspension_number,                                 UINT64_C(         0), perl_diag_template_text_bc2e2b81,  0,   0 },
+    { perl_diag_error_async_fiber_required_number,                                                UINT64_C(         0), perl_diag_template_text_263c2590,  0,   0 },
+    { perl_diag_error_async_fiber_running_number,                                                 UINT64_C(         0), perl_diag_template_text_e4d98674,  0,   0 },
+    { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_a68e1df0,  0,   0 },
+    { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_c297747a,  0,   0 },
+    { perl_diag_error_async_task_required_number,                                                 UINT64_C(         0), perl_diag_template_text_de60e886,  0,   0 },
+    { perl_diag_error_async_relay_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_61df6a2c,  0,   0 },
+    { perl_diag_error_iterator_generator_match_unsupported_number,                                UINT64_C(         0), perl_diag_template_text_b142440c,  0,   0 },
+    { perl_diag_error_async_io_failure_number,                                                    UINT64_C(         0), perl_diag_template_text_13326cac,  2,   1 },
+    { perl_diag_error_async_io_timeout_number,                                                    UINT64_C(         0), perl_diag_template_text_13326cac,  2,   1 },
+    { perl_diag_error_async_io_system_failure_number,                                             UINT64_C(         0), perl_diag_template_text_13326cac,  2,   1 },
+    { perl_diag_error_async_io_resolver_number,                                                   UINT64_C(         0), perl_diag_template_text_13326cac,  2,   1 },
+    { perl_diag_error_async_task_cancelled_number,                                                UINT64_C(         0), perl_diag_template_text_0ce14de1,  0,   0 },
+    { perl_diag_note_async_io_operation_number,                                                   UINT64_C(         0), perl_diag_template_text_0354ed98,  1,   1 },
+    { perl_diag_error_async_task_abandoned_number,                                                UINT64_C(         0), perl_diag_template_text_1c50863a,  0,   0 },
+    { perl_diag_error_async_task_exception_required_number,                                       UINT64_C(         0), perl_diag_template_text_9998efad,  0,   0 },
+    { perl_diag_error_async_deferred_list_context_number,                                         UINT64_C(         0), perl_diag_template_text_baedafaf,  0,   0 },
+    { perl_diag_error_async_io_libuv_number,                                                      UINT64_C(         0), perl_diag_template_text_ce350dc6,  4,  29 },
+    { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_de38d9b0,  1,   1 },
+    { perl_diag_error_async_io_limit_number,                                                      UINT64_C(         0), perl_diag_template_text_80817494,  5,   1 },
+    { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_2c526de7,  0,   0 },
+    { perl_diag_error_async_channel_capacity_number,                                              UINT64_C(         0), perl_diag_template_text_02b473ea,  0,   0 },
+    { perl_diag_error_async_task_timeout_number,                                                  UINT64_C(         0), perl_diag_template_text_f7950218,  0,   0 },
+    { perl_diag_error_async_timeout_duration_number,                                              UINT64_C(         0), perl_diag_template_text_c84c2f69,  0,   0 },
+    { perl_diag_error_async_channel_limit_number,                                                 UINT64_C(         0), perl_diag_template_text_d4a1ecbe,  2,   1 },
+    { perl_diag_error_async_channel_option_number,                                                UINT64_C(         0), perl_diag_template_text_d3a81519,  1,   1 },
+    { perl_diag_error_async_channel_value_number,                                                 UINT64_C(         0), perl_diag_template_text_e55fdb45,  0,   0 },
+    { perl_diag_error_async_writer_context_number,                                                UINT64_C(         0), perl_diag_template_text_546dd6c9,  0,   0 },
+    { perl_diag_error_async_writer_in_use_number,                                                 UINT64_C(         0), perl_diag_template_text_67c8cb17,  0,   0 },
+    { perl_diag_error_async_reader_option_number,                                                 UINT64_C(         0), perl_diag_template_text_aee114cd,  2,  57 },
+    { perl_diag_error_async_reader_owner_number,                                                  UINT64_C(         0), perl_diag_template_text_9b730bd0,  1,   1 },
+    { perl_diag_error_async_reader_active_number,                                                 UINT64_C(         0), perl_diag_template_text_60bb337f,  1,   1 },
+    { perl_diag_error_async_reader_frame_pending_number,                                          UINT64_C(         0), perl_diag_template_text_8cb2b974,  1,   1 },
+    { perl_diag_error_async_reader_length_number,                                                 UINT64_C(         0), perl_diag_template_text_55dba70c,  1,   1 },
+    { perl_diag_error_async_reader_delimiter_number,                                              UINT64_C(         0), perl_diag_template_text_fd07d9dd,  1,   1 },
+    { perl_diag_error_async_reader_eof_number,                                                    UINT64_C(         0), perl_diag_template_text_c56127a5,  3,  52 },
+    { perl_diag_error_async_group_context_number,                                                 UINT64_C(         0), perl_diag_template_text_aab49e73,  0,   0 },
+    { perl_diag_error_async_group_closed_number,                                                  UINT64_C(         0), perl_diag_template_text_9164b10a,  0,   0 },
+    { perl_diag_error_async_group_callback_number,                                                UINT64_C(         0), perl_diag_template_text_774bcb3a,  0,   0 },
+    { perl_diag_error_async_group_factory_number,                                                 UINT64_C(         0), perl_diag_template_text_4c9bd800,  0,   0 },
+    { perl_diag_error_async_scope_option_number,                                                  UINT64_C(         0), perl_diag_template_text_f4a34b15,  0,   0 },
+    { perl_diag_error_async_scope_closed_number,                                                  UINT64_C(         0), perl_diag_template_text_4b4ab7ba,  0,   0 },
+    { perl_diag_error_async_scope_callback_number,                                                UINT64_C(         0), perl_diag_template_text_e8d8431a,  0,   0 },
+    { perl_diag_error_json_backend_option_number,                                                 UINT64_C(         0), perl_diag_template_text_4cd6b541,  2,   1 },
+    { perl_diag_error_async_task_owner_number,                                                    UINT64_C(         0), perl_diag_template_text_fd678145,  0,   0 },
+    { perl_diag_error_async_task_step_result_number,                                              UINT64_C(         0), perl_diag_template_text_1f85f5ef,  0,   0 },
+    { perl_diag_error_async_clock_unavailable_number,                                             UINT64_C(         0), perl_diag_template_text_4d5b4a92,  0,   0 },
+    { perl_diag_error_async_driver_not_running_number,                                            UINT64_C(         0), perl_diag_template_text_e3988366,  0,   0 },
+    { perl_diag_error_async_task_circular_dependency_number,                                      UINT64_C(         0), perl_diag_template_text_18493980,  0,   0 },
+    { perl_diag_error_async_task_generator_yield_number,                                          UINT64_C(         0), perl_diag_template_text_d62d62a7,  0,   0 },
+    { perl_diag_error_async_task_delay_invalid_number,                                            UINT64_C(         0), perl_diag_template_text_642e7598,  0,   0 },
+    { perl_diag_error_async_task_incomplete_number,                                               UINT64_C(         0), perl_diag_template_text_d4174a12,  0,   0 },
+    { perl_diag_error_async_io_register_during_expiry_number,                                     UINT64_C(         0), perl_diag_template_text_a389a9bc,  0,   0 },
+    { perl_diag_error_async_io_poll_during_expiry_number,                                         UINT64_C(         0), perl_diag_template_text_9d70d397,  0,   0 },
+    { perl_diag_error_async_io_poll_closing_number,                                               UINT64_C(         0), perl_diag_template_text_21202add,  0,   0 },
+    { perl_diag_error_async_io_request_timeout_required_number,                                   UINT64_C(         0), perl_diag_template_text_17132783,  0,   0 },
+    { perl_diag_error_async_io_timeout_template_number,                                           UINT64_C(         0), perl_diag_template_text_bb3fd0e1,  0,   0 },
+    { perl_diag_error_async_backend_watch_unsupported_number,                                     UINT64_C(         0), perl_diag_template_text_37e2e511,  0,   0 },
+    { perl_diag_error_async_backend_submit_unsupported_number,                                    UINT64_C(         0), perl_diag_template_text_9da803ab,  0,   0 },
+    { perl_diag_error_async_backend_expiry_result_number,                                         UINT64_C(         0), perl_diag_template_text_77af659f,  0,   0 },
+    { perl_diag_error_async_backend_expiry_foreign_number,                                        UINT64_C(         0), perl_diag_template_text_6d599697,  0,   0 },
+    { perl_diag_error_async_backend_expiry_exception_number,                                      UINT64_C(         0), perl_diag_template_text_ce80943b,  0,   0 },
+    { perl_diag_error_async_backend_event_unknown_number,                                         UINT64_C(         0), perl_diag_template_text_d1e61181,  1,   1 },
+    { perl_diag_error_async_backend_close_busy_number,                                            UINT64_C(         0), perl_diag_template_text_14a258e4,  0,   0 },
+    { perl_diag_error_async_run_task_required_number,                                             UINT64_C(         0), perl_diag_template_text_e032a765,  0,   0 },
+    { perl_diag_error_async_run_nested_number,                                                    UINT64_C(         0), perl_diag_template_text_138b5ead,  0,   0 },
+    { perl_diag_error_async_run_stalled_number,                                                   UINT64_C(         0), perl_diag_template_text_03c38127,  0,   0 },
+    { perl_diag_error_async_libuv_unavailable_number,                                             UINT64_C(         0), perl_diag_template_text_ae802386,  0,   0 },
+    { perl_diag_error_async_libuv_sigpipe_number,                                                 UINT64_C(         0), perl_diag_template_text_2af89c77,  0,   0 },
+    { perl_diag_error_async_libuv_interpreter_number,                                             UINT64_C(         0), perl_diag_template_text_f9c35575,  0,   0 },
+    { perl_diag_error_async_libuv_exiting_number,                                                 UINT64_C(         0), perl_diag_template_text_8b12cf31,  0,   0 },
+    { perl_diag_error_async_libuv_forked_number,                                                  UINT64_C(         0), perl_diag_template_text_9e61278c,  0,   0 },
+    { perl_diag_error_async_libuv_thread_number,                                                  UINT64_C(         0), perl_diag_template_text_1b620e51,  0,   0 },
+    { perl_diag_error_async_libuv_service_closing_number,                                         UINT64_C(         0), perl_diag_template_text_bec91eb2,  0,   0 },
+    { perl_diag_error_async_libuv_version_number,                                                 UINT64_C(         0), perl_diag_template_text_6efa3d49,  0,   0 },
+    { perl_diag_error_async_libuv_ids_exhausted_number,                                           UINT64_C(         0), perl_diag_template_text_d60e1f6d,  0,   0 },
+    { perl_diag_error_async_libuv_deadline_invalid_number,                                        UINT64_C(         0), perl_diag_template_text_42ed2be9,  0,   0 },
+    { perl_diag_error_async_libuv_operation_unknown_number,                                       UINT64_C(         0), perl_diag_template_text_3f6c7daa,  0,   0 },
+    { perl_diag_error_async_libuv_id_duplicate_number,                                            UINT64_C(         0), perl_diag_template_text_854843b1,  0,   0 },
+    { perl_diag_error_async_libuv_observe_kind_number,                                            UINT64_C(         0), perl_diag_template_text_edbdfe8e,  0,   0 },
+    { perl_diag_error_async_libuv_pump_wait_number,                                               UINT64_C(         0), perl_diag_template_text_4503b4ea,  0,   0 },
+    { perl_diag_error_async_libuv_wait_invalid_number,                                            UINT64_C(         0), perl_diag_template_text_0ce9cf35,  0,   0 },
+    { perl_diag_error_async_libuv_reset_running_number,                                           UINT64_C(         0), perl_diag_template_text_634a5532,  0,   0 },
+    { perl_diag_error_async_libuv_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_582737c2,  1,   1 },
+    { perl_diag_error_async_io_step_operation_number,                                             UINT64_C(         0), perl_diag_template_text_b1012b1e,  0,   0 },
+    { perl_diag_error_async_io_handle_state_number,                                               UINT64_C(         0), perl_diag_template_text_a0819f71,  0,   0 },
+    { perl_diag_error_async_task_record_number,                                                   UINT64_C(         0), perl_diag_template_text_8aff35b2,  0,   0 },
+    { perl_diag_error_iterator_generator_cleanup_unsupported_number,                              UINT64_C(         0), perl_diag_template_text_f334c215,  0,   0 },
+    { perl_diag_error_async_scheduler_record_number,                                              UINT64_C(         0), perl_diag_template_text_c070a7c7,  0,   0 },
+    { perl_diag_error_heap_array_tied_number,                                                     UINT64_C(         0), perl_diag_template_text_d1ffc31d,  0,   0 },
+    { perl_diag_error_heap_index_negative_number,                                                 UINT64_C(         0), perl_diag_template_text_ed559890,  1,   1 },
+    { perl_diag_error_heap_busy_number,                                                           UINT64_C(         0), perl_diag_template_text_53f6af4f,  0,   0 },
+    { perl_diag_error_heap_handle_foreign_number,                                                 UINT64_C(         0), perl_diag_template_text_bfbf015f,  0,   0 },
+    { perl_diag_error_heap_handle_inactive_number,                                                UINT64_C(         0), perl_diag_template_text_27281215,  0,   0 },
+    { perl_diag_error_heap_key_nan_number,                                                        UINT64_C(         0), perl_diag_template_text_2810efe1,  0,   0 },
+    { perl_diag_error_heap_object_invalid_number,                                                 UINT64_C(         0), perl_diag_template_text_ba028c9a,  1,   1 },
+    { perl_diag_error_heap_option_conflict_number,                                                UINT64_C(         0), perl_diag_template_text_e692c22f,  0,   0 },
+    { perl_diag_error_heap_option_unknown_number,                                                 UINT64_C(         0), perl_diag_template_text_15c8dbbf,  1,   1 },
+    { perl_diag_error_heap_option_value_number,                                                   UINT64_C(         0), perl_diag_template_text_1ae1ec4c,  2,   1 },
+    { perl_diag_error_heap_options_odd_number,                                                    UINT64_C(         0), perl_diag_template_text_4804b8bc,  0,   0 },
     { perl_diag_error_fork_child_hook_failed_number,                                              UINT64_C(         0), perl_diag_template_text_3da14b3c,  1,   1 },
     { perl_diag_error_fork_parent_hook_failed_number,                                             UINT64_C(         0), perl_diag_template_text_6267d0d9,  2,   1 },
     { perl_diag_error_fork_hook_arguments_odd_number,                                             UINT64_C(         0), perl_diag_template_text_a24acccf,  0,   0 },
@@ -7243,6 +7579,11 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_f4ba131c,  1,   1 },
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_0fcbe86d,  1,   1 },
     { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_eb0b6b41,  1,   1 },
+    { perl_diag_error_iterator_generator_native_callback_unsupported_number,                      UINT64_C(         0), perl_diag_template_text_a89a214c,  0,   0 },
+    { perl_diag_error_iterator_generator_delegate_requires_generator_number,                      UINT64_C(         0), perl_diag_template_text_75fa8dce,  0,   0 },
+    { perl_diag_error_iterator_constructor_already_iterator_number,                               UINT64_C(         0), perl_diag_template_text_1aa4a4b3,  0,   0 },
+    { perl_diag_error_iterator_list_context_needed_number,                                        UINT64_C(         0), perl_diag_template_text_86005bf9,  0,   0 },
+    { perl_diag_error_iterator_list_context_required_number,                                      UINT64_C(         0), perl_diag_template_text_86005bf9,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -8837,6 +9178,116 @@ static const perl_diag_template_t perl_diag_templates_hu[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2792, NULL                        },
     { 1,   2,  perl_diag_word_group_none, perl_diag_template_start_hu_2793, perl_diag_selectors_hu_2789 },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2794, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2795, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2796, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2797, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2798, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2799, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2800, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2801, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2802, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2803, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2804, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2805, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2806, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2807, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2808, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2809, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2810, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2811, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2812, NULL                        },
+    { 0,   5,  perl_diag_word_group_none, perl_diag_template_start_hu_2813, NULL                        },
+    { 0,   5,  perl_diag_word_group_none, perl_diag_template_start_hu_2814, NULL                        },
+    { 0,   5,  perl_diag_word_group_none, perl_diag_template_start_hu_2815, NULL                        },
+    { 0,   6,  perl_diag_word_group_none, perl_diag_template_start_hu_2816, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2817, NULL                        },
+    { 0,   3,  perl_diag_word_group_none, perl_diag_template_start_hu_2818, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2819, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2820, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2821, NULL                        },
+    { 0,   7,  perl_diag_word_group_none, perl_diag_template_start_hu_2822, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2823, NULL                        },
+    { 0,   8,  perl_diag_word_group_none, perl_diag_template_start_hu_2824, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2826, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2827, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2828, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2829, NULL                        },
+    { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_hu_2830, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2831, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2832, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2833, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2834, NULL                        },
+    { 0,   5,  perl_diag_word_group_none, perl_diag_template_start_hu_2835, NULL                        },
+    { 0,   4,  perl_diag_word_group_none, perl_diag_template_start_hu_2836, NULL                        },
+    { 0,   4,  perl_diag_word_group_none, perl_diag_template_start_hu_2837, NULL                        },
+    { 0,   4,  perl_diag_word_group_none, perl_diag_template_start_hu_2838, NULL                        },
+    { 0,   4,  perl_diag_word_group_none, perl_diag_template_start_hu_2839, NULL                        },
+    { 0,   4,  perl_diag_word_group_none, perl_diag_template_start_hu_2840, NULL                        },
+    { 0,   5,  perl_diag_word_group_none, perl_diag_template_start_hu_2841, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2842, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2843, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2844, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2845, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2846, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2847, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2848, NULL                        },
+    { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_hu_2849, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2850, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2851, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2852, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2853, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2854, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2855, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2856, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2857, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2858, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2859, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2860, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2861, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2862, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2863, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2864, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2865, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2866, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2867, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2868, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2869, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2870, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2871, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2872, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2873, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2874, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2875, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2876, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2877, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2878, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2879, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2880, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2881, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2882, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2883, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2884, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2885, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2886, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2887, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2888, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2889, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2890, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2891, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2892, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2893, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2894, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2895, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2896, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2897, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2898, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2899, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2900, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2901, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2902, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2903, NULL                        },
+    { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_hu_2904, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2905, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2906, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_hu_2907, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2908, NULL                        },
@@ -8860,6 +9311,11 @@ static const perl_diag_template_t perl_diag_templates_hu[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2926, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2927, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_hu_2928, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2929, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2930, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2931, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2940, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_hu_2941, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -9233,6 +9689,17 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
     { "owner",                    "text" },
     { "problem",                  "text" },
     { "declaration_kind",         "text" },
+    { "transferred",              "uv"   },
+    { "progress_known",           "uv"   },
+    { "resolver_code",            "iv"   },
+    { "uv_status",                "iv"   },
+    { "uv_name",                  "text" },
+    { "resource",                 "text" },
+    { "used",                     "uv"   },
+    { "requested",                "uv"   },
+    { "seconds",                  "text" },
+    { "limit_name",               "text" },
+    { "backend",                  "text" },
     { "pid",                      "iv"   },
     { "contained",                "text" },
     { "sub",                      "text" },
@@ -9247,50 +9714,53 @@ static const U16 perl_diagpack_param_schema_ids[] = {
       36,   68,  166,  174,  175,  173,  176,  177,  178,  179,   36,   68,  166,  174,  175,  176,
      177,  178,  179,  197,  233,  234,  235,  306,  305,  308,   56,    3,   68,  166,  170,  118,
      319,  320,  321,  322,  323,   15,   75,   18,  229,   77,  243,  244,  245,  326,  334,  335,
-     250,  198,  336,  337,  338,  325,  339,  205,  340,   68,  341,  342,  343,   48,   33,   41,
-      49,   50,   51,   52,   17,   18,   76,   86,   87,   88,    3,  100,  101,  102,  103,  104,
-      23,   24,   83,   79,   86,  194,   16,   17,   18,  229,   77,  123,  197,  233,  234,  235,
-     236,    3,  237,  238,  239,  240,    3,  221,  246,  202,  247,  248,  249,  250,  296,  297,
-     298,  299,  182,  183,  197,  233,  305,  306,   56,    3,  197,  233,  310,  311,   56,    3,
-      75,   78,   79,   86,   89,   24,   83,   84,   90,  123,   63,  214,  215,  216,  217,  251,
-     252,   39,  182,  183,  256,   36,  257,  258,  259,  170,   56,   68,  166,  276,  197,  233,
-     307,   56,    3,  197,  233,  309,   56,    3,   68,  314,  115,   56,  315,   53,   54,   55,
-      56,   53,   56,   55,   54,   17,   18,   76,   77,   31,   78,   79,   90,   31,   78,   79,
-      86,  116,  117,  118,   14,   33,  153,  154,  115,  171,  172,  124,  168,   68,  166,  181,
-     150,   23,   24,   18,   76,    3,  189,   68,  166,  198,  199,  200,  201,   15,   17,   18,
-      76,   15,  125,   17,   18,  208,  209,  210,  211,   16,   75,   80,   76,  197,  228,   36,
-       3,   16,   17,   80,   76,  172,  230,  231,  232,   19,   15,   82,  121,  239,    3,  240,
-     221,  197,   25,   56,    3,   15,   24,  121,   92,  251,  252,  182,  183,   15,   17,   78,
-      79,  268,  271,  272,  273,   29,  275,  182,  183,   61,   62,  182,  183,  282,  283,  182,
-     183,   37,   38,  182,  183,  282,  291,  182,  183,  292,  293,  182,  183,  301,  302,  182,
-     183,  197,  309,   56,    3,  197,  233,   56,    3,  312,   33,  313,    5,  330,  331,  332,
-     333,   36,  115,  344,  345,   29,  349,   68,  166,   46,  372,  373,  374,   12,   13,   14,
-      53,   54,   47,   57,   56,   55,   29,   63,   64,   72,   73,   74,   31,   78,   84,   17,
-      83,   84,   91,   17,   18,   31,   78,   92,    3,   94,   53,   95,   96,   97,   25,   24,
-      83,   17,  121,   84,   31,  121,   84,   15,  128,   18,   15,  130,  131,  138,  139,  140,
-      72,  142,  143,  146,  147,  148,  151,  152,    5,  165,   68,  166,  173,   68,  166,   68,
-     166,  180,   15,   17,   83,   25,   17,   18,   23,   17,   18,  170,  182,  183,    3,  184,
-     185,   30,   82,   78,   23,   17,   83,  190,  191,  192,  190,  119,  192,  196,  197,   15,
-     203,  204,  202,   33,  205,  206,   16,   75,   18,  223,   29,  224,  225,   15,   17,    3,
-     226,  227,  241,   53,   14,  225,   25,   17,   16,   75,  253,  115,  255,  195,  261,   68,
-     262,   71,  264,  265,  268,  271,  273,   47,   46,   36,  277,  278,  262,  282,  182,  183,
-     284,  182,  183,  285,  182,  183,  286,  182,  183,  287,  182,  183,  288,  182,  183,  289,
-     182,  183,  290,  182,  183,    1,  182,  183,   59,  182,  183,    3,  182,  183,  294,  182,
-     183,  292,  182,  183,  295,  182,  183,  300,  182,  183,  303,  182,  183,  197,   56,    3,
-     316,  314,  317,  325,  328,   52,  355,  356,  357,   33,   68,  166,   68,  166,  115,   10,
-     370,   14,    9,   11,   15,   19,   26,   27,   30,   31,   35,   36,   40,   36,   41,   33,
-      36,   47,   58,   56,   29,   65,   68,   14,    3,   69,   36,   70,   82,   83,   85,   33,
-      17,   93,   25,   82,  119,   15,  124,  125,  115,   17,   15,  129,  132,  133,  134,  135,
-     136,  137,  144,   70,  149,  150,  151,  155,  156,   66,  158,  159,  160,  161,  162,   46,
-     163,  164,  167,   14,  168,  169,  186,  170,   27,  188,    7,  193,  115,  195,  198,   44,
-       3,  125,   22,  207,  209,   36,  209,  212,  156,  213,  218,  219,  220,  221,   15,  222,
-     197,    3,   36,  156,  127,  242,  170,  254,  260,   33,   10,  263,  145,  266,  266,   93,
-     200,  279,  260,  302,    3,  134,  115,  318,  327,  202,  115,  202,  329,  202,  115,   29,
-      36,   46,  347,    5,  351,  350,   14,  268,  354,  345,   36,  344,  358,  359,  360,  361,
-     363,  364,  366,   14,   71,  368,   36,  369,   10,   14,  371,  144,  370,  375,  120,   33,
-       2,    4,    6,    8,   20,   21,   28,   32,   34,   42,   43,   45,   60,   67,   81,   98,
-      99,  105,  106,  107,  108,  109,  110,  111,  112,  113,  114,  122,  126,  141,  157,  187,
-     267,  269,  270,  274,  280,  281,  304,  324,  346,  348,  352,  353,  362,  365,  367,  376,
+     250,  198,  336,  337,  338,  325,  339,  205,  340,   68,  341,  342,  343,    3,  375,  357,
+     376,  377,  118,  370,  371,   48,   33,   41,   49,   50,   51,   52,    3,  170,  118,  370,
+     371,  373,  374,   17,   18,   76,   86,   87,   88,    3,  100,  101,  102,  103,  104,   23,
+      24,   83,   79,   86,  194,   16,   17,   18,  229,   77,  123,  197,  233,  234,  235,  236,
+       3,  237,  238,  239,  240,    3,  221,  246,  202,  247,  248,  249,  250,  296,  297,  298,
+     299,  182,  183,  197,  233,  305,  306,   56,    3,  197,  233,  310,  311,   56,    3,    3,
+     170,  118,  370,  371,  372,   75,   78,   79,   86,   89,   24,   83,   84,   90,  123,   63,
+     214,  215,  216,  217,  251,  252,   39,  182,  183,  256,   36,  257,  258,  259,  170,   56,
+      68,  166,  276,  197,  233,  307,   56,    3,  197,  233,  309,   56,    3,   68,  314,  115,
+      56,  315,    3,  370,  371,  118,  120,    3,  370,  371,  118,  359,   53,   54,   55,   56,
+      53,   56,   55,   54,   17,   18,   76,   77,   31,   78,   79,   90,   31,   78,   79,   86,
+     116,  117,  118,   14,   33,  153,  154,  115,  171,  172,  124,  168,   68,  166,  181,  150,
+      23,   24,   18,   76,    3,  189,   68,  166,  198,  199,  200,  201,   15,   17,   18,   76,
+      15,  125,   17,   18,  208,  209,  210,  211,   16,   75,   80,   76,  197,  228,   36,    3,
+      16,   17,   80,   76,  172,  230,  231,  232,   19,   15,   82,  121,  239,    3,  240,  221,
+     197,   25,   56,    3,   15,   24,  121,   92,  251,  252,  182,  183,   15,   17,   78,   79,
+     268,  271,  272,  273,   29,  275,  182,  183,   61,   62,  182,  183,  282,  283,  182,  183,
+      37,   38,  182,  183,  282,  291,  182,  183,  292,  293,  182,  183,  301,  302,  182,  183,
+     197,  309,   56,    3,  197,  233,   56,    3,  312,   33,  313,    5,  330,  331,  332,  333,
+      36,  115,  344,  345,   29,  349,   68,  166,   46,  383,  384,  385,   12,   13,   14,   53,
+      54,   47,   57,   56,   55,   29,   63,   64,   72,   73,   74,   31,   78,   84,   17,   83,
+      84,   91,   17,   18,   31,   78,   92,    3,   94,   53,   95,   96,   97,   25,   24,   83,
+      17,  121,   84,   31,  121,   84,   15,  128,   18,   15,  130,  131,  138,  139,  140,   72,
+     142,  143,  146,  147,  148,  151,  152,    5,  165,   68,  166,  173,   68,  166,   68,  166,
+     180,   15,   17,   83,   25,   17,   18,   23,   17,   18,  170,  182,  183,    3,  184,  185,
+      30,   82,   78,   23,   17,   83,  190,  191,  192,  190,  119,  192,  196,  197,   15,  203,
+     204,  202,   33,  205,  206,   16,   75,   18,  223,   29,  224,  225,   15,   17,    3,  226,
+     227,  241,   53,   14,  225,   25,   17,   16,   75,  253,  115,  255,  195,  261,   68,  262,
+      71,  264,  265,  268,  271,  273,   47,   46,   36,  277,  278,  262,  282,  182,  183,  284,
+     182,  183,  285,  182,  183,  286,  182,  183,  287,  182,  183,  288,  182,  183,  289,  182,
+     183,  290,  182,  183,    1,  182,  183,   59,  182,  183,    3,  182,  183,  294,  182,  183,
+     292,  182,  183,  295,  182,  183,  300,  182,  183,  303,  182,  183,  197,   56,    3,  316,
+     314,  317,  325,  328,   52,  355,  356,  357,   33,   68,  166,   68,  166,  115,   10,  381,
+      14,    9,   11,   15,   19,   26,   27,   30,   31,   35,   36,   40,   36,   41,   33,   36,
+      47,   58,   56,   29,   65,   68,   14,    3,   69,   36,   70,   82,   83,   85,   33,   17,
+      93,   25,   82,  119,   15,  124,  125,  115,   17,   15,  129,  132,  133,  134,  135,  136,
+     137,  144,   70,  149,  150,  151,  155,  156,   66,  158,  159,  160,  161,  162,   46,  163,
+     164,  167,   14,  168,  169,  186,  170,   27,  188,    7,  193,  115,  195,  198,   44,    3,
+     125,   22,  207,  209,   36,  209,  212,  156,  213,  218,  219,  220,  221,   15,  222,  197,
+       3,   36,  156,  127,  242,  170,  254,  260,   33,   10,  263,  145,  266,  266,   93,  200,
+     279,  260,  302,    3,  134,  115,  318,  327,  202,  115,  202,  329,  202,  115,   29,   36,
+      46,  347,    5,  351,  350,   14,  268,  354,  345,   36,  344,  358,  359,  360,  361,  363,
+     364,  366,   14,   71,  368,   36,  369,  379,  357,  120,  380,   10,   14,  382,  144,  381,
+     386,  120,   33,    2,    4,    6,    8,   20,   21,   28,   32,   34,   42,   43,   45,   60,
+      67,   81,   98,   99,  105,  106,  107,  108,  109,  110,  111,  112,  113,  114,  122,  126,
+     141,  157,  187,  267,  269,  270,  274,  280,  281,  304,  324,  346,  348,  352,  353,  362,
+     365,  367,  378,  387,
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1001 = {
@@ -9305,7 +9775,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1002 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1003 = {
     1003, "ERROR_REGEXP_MODIFIER_LITERAL_UNKNOWN",
-    perl_diagpack_param_schema_ids + 502, 1
+    perl_diagpack_param_schema_ids + 533, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1006 = {
@@ -9365,7 +9835,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1018 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1019 = {
     1019, "ERROR_RUN_OPTION_VALUE_REQUIRED",
-    perl_diagpack_param_schema_ids + 705, 1
+    perl_diagpack_param_schema_ids + 740, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1020 = {
@@ -10055,27 +10525,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1167 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1168 = {
     1168, "ERROR_INTERNAL_NUMERIC_CONVERSION_BASE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 706, 1
+    perl_diagpack_param_schema_ids + 741, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1169 = {
     1169, "ERROR_INTERNAL_SYSTEM_PROCESS_CHILD_ERRNO_PIPE_PARTIAL_READ",
-    perl_diagpack_param_schema_ids + 317, 1
+    perl_diagpack_param_schema_ids + 348, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1170 = {
     1170, "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_INVALID_FORMAT",
-    perl_diagpack_param_schema_ids + 707, 1
+    perl_diagpack_param_schema_ids + 742, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1171 = {
     1171, "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_FORMATTING_FAILED",
-    perl_diagpack_param_schema_ids + 707, 1
+    perl_diagpack_param_schema_ids + 742, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1172 = {
     1172, "ERROR_MUTATION_REFERENCE_ALIASING_REFERENT_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 619, 1
+    perl_diagpack_param_schema_ids + 650, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1173 = {
@@ -10090,42 +10560,42 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1174 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1175 = {
     1175, "ERROR_RUN_OPTION_MODULE_NAME_REQUIRED",
-    perl_diagpack_param_schema_ids + 705, 1
+    perl_diagpack_param_schema_ids + 740, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1176 = {
     1176, "ERROR_RUN_OPTION_PROGRAM_TEXT_REQUIRED",
-    perl_diagpack_param_schema_ids + 705, 1
+    perl_diagpack_param_schema_ids + 740, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1177 = {
     1177, "ERROR_RUN_ENVIRONMENT_PERL5OPT_FORBIDDEN_SWITCH",
-    perl_diagpack_param_schema_ids + 705, 1
+    perl_diagpack_param_schema_ids + 740, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1178 = {
     1178, "ERROR_IO_FILESYSTEM_DIRECTORY_CHDIR_FAILED",
-    perl_diagpack_param_schema_ids + 708, 1
+    perl_diagpack_param_schema_ids + 743, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1179 = {
     1179, "ERROR_SYSTEM_PROCESS_SHEBANG_EXEC_FAILED",
-    perl_diagpack_param_schema_ids + 547, 1
+    perl_diagpack_param_schema_ids + 578, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1180 = {
     1180, "ERROR_SYSTEM_SIGNAL_UNKNOWN_HOOK",
-    perl_diagpack_param_schema_ids + 544, 1
+    perl_diagpack_param_schema_ids + 575, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1181 = {
     1181, "ERROR_IO_INPLACE_EDIT_PATH_CONTEXT_INVALID",
-    perl_diagpack_param_schema_ids + 547, 2
+    perl_diagpack_param_schema_ids + 578, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1182 = {
     1182, "ERROR_IO_INPLACE_EDIT_CANNOT_CREATE_BACKUP",
-    perl_diagpack_param_schema_ids + 334, 3
+    perl_diagpack_param_schema_ids + 365, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1183 = {
@@ -10140,12 +10610,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1184 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1185 = {
     1185, "ERROR_PACK_FORMAT_INVALID_MODIFIER",
-    perl_diagpack_param_schema_ids + 87, 3
+    perl_diagpack_param_schema_ids + 102, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1186 = {
     1186, "ERROR_SECURITY_OPERATION_MASK_TRAP",
-    perl_diagpack_param_schema_ids + 549, 2
+    perl_diagpack_param_schema_ids + 580, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1187 = {
@@ -10160,7 +10630,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1188 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1189 = {
     1189, "ERROR_SYMBOL_TABLE_SLOT_SYMBOL_INVALID",
-    perl_diagpack_param_schema_ids + 709, 1
+    perl_diagpack_param_schema_ids + 744, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1190 = {
@@ -10180,32 +10650,32 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1192 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1193 = {
     1193, "ERROR_MUTATION_LVALUE_RETURN_VALUE_NOT_MODIFIABLE",
-    perl_diagpack_param_schema_ids + 710, 1
+    perl_diagpack_param_schema_ids + 745, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1194 = {
     1194, "ERROR_MUTATION_LVALUE_RETURN_AGGREGATE_IN_SCALAR_CONTEXT",
-    perl_diagpack_param_schema_ids + 627, 1
+    perl_diagpack_param_schema_ids + 658, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1195 = {
     1195, "ERROR_ITERATOR_INVALID_LOOP_VARIABLE",
-    perl_diagpack_param_schema_ids + 549, 2
+    perl_diagpack_param_schema_ids + 580, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1196 = {
     1196, "INVALID_PACKAGE_CODE_SUFFIX",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1197 = {
     1197, "ERROR_PACK_FORMAT_INHERITED_BYTE_ORDER_CONFLICT",
-    perl_diagpack_param_schema_ids + 87, 2
+    perl_diagpack_param_schema_ids + 102, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1198 = {
     1198, "ERROR_PACK_FORMAT_CONFLICTING_BYTE_ORDER_MODIFIERS",
-    perl_diagpack_param_schema_ids + 87, 2
+    perl_diagpack_param_schema_ids + 102, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1199 = {
@@ -10215,7 +10685,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1199 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1200 = {
     1200, "ERROR_INTERNAL_SCALAR_MAGIC_SHAPE_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 81, 2
+    perl_diagpack_param_schema_ids + 96, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1201 = {
@@ -10230,52 +10700,52 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1202 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1203 = {
     1203, "ERROR_INTERNAL_REGEXP_DATA_NEXT_NODE_OPCODE_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 81, 2
+    perl_diagpack_param_schema_ids + 96, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1204 = {
     1204, "ERROR_INTERNAL_SCALAR_MAGIC_TYPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1206 = {
     1206, "ERROR_LEXICAL_EXPORT_REFERENCE_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 619, 1
+    perl_diagpack_param_schema_ids + 650, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1207 = {
     1207, "ERROR_IO_INPLACE_EDIT_CANNOT_CLOSE_WORK_FILE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1208 = {
     1208, "ERROR_SYNTAX_QUOTED_STRING_HEREDOC_INDENTATION_MISMATCH",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1209 = {
     1209, "ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1210 = {
     1210, "ERROR_UNICODE_UTF8_UNPACK_CHARACTER_INVALID",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1211 = {
     1211, "ERROR_SECURITY_PRIVILEGE_SETUID_INPUT_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 551, 2
+    perl_diagpack_param_schema_ids + 582, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1212 = {
     1212, "ERROR_SYNTAX_CALL_COMMA_AFTER_INDIRECT_NAME",
-    perl_diagpack_param_schema_ids + 711, 1
+    perl_diagpack_param_schema_ids + 746, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1213 = {
     1213, "ERROR_PACK_FORMAT_MISSING_GROUP_TERMINATOR",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1214 = {
@@ -10285,12 +10755,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1214 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1215 = {
     1215, "ERROR_IO_RECORDSEPARATOR_LENGTH_NOT_POSITIVE",
-    perl_diagpack_param_schema_ids + 278, 1
+    perl_diagpack_param_schema_ids + 309, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1216 = {
     1216, "ERROR_OBJECT_COMPOSITION_DIRECT_ROLE_LIMIT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1217 = {
@@ -10305,12 +10775,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1218 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1219 = {
     1219, "ERROR_RUN_OPTION_UNICODE_UNKNOWN_LETTER",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1220 = {
     1220, "ERROR_INTERNAL_SCALAR_MAGIC_SHAPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1221 = {
@@ -10320,12 +10790,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1221 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1222 = {
     1222, "ERROR_INTERNAL_SCALAR_MAGIC_VERSION_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1223 = {
     1223, "ERROR_UNICODE_WIDE_CHARACTER_BYTE_CONVERSION_FAILED_IN_OPERATION",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1224 = {
@@ -10335,62 +10805,62 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1224 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1225 = {
     1225, "ERROR_INTERNAL_REGEXP_COMPILER_TRIE_LITERAL_NODE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 406, 2
+    perl_diagpack_param_schema_ids + 437, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1226 = {
     1226, "ERROR_INTERNAL_ITERATOR_BODY_OP_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1227 = {
     1227, "ERROR_INTERNAL_STACK_SAVE_UNWIND_BASE_INVALID",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1228 = {
     1228, "ERROR_INTERNAL_OPCODE_CONSTANT_FOLD_SCALAR_JUMP_STATUS_INVALID",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1229 = {
     1229, "ERROR_INTERNAL_STACK_SAVE_ENTRY_TYPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1230 = {
     1230, "ERROR_INTERNAL_PAD_STATE_ALLOCATION_ARRAY_MISMATCH",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1231 = {
     1231, "ERROR_INTERNAL_PAD_STATE_FREE_ARRAY_MISMATCH",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1232 = {
     1232, "ERROR_INTERNAL_PAD_STATE_RESET_ARRAY_MISMATCH",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1233 = {
     1233, "ERROR_INTERNAL_PAD_STATE_SWIPE_ARRAY_MISMATCH",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1234 = {
     1234, "ERROR_INTERNAL_SCALAR_STRING_INSERT_BOUNDS_INVALID",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1235 = {
     1235, "ERROR_INTERNAL_SCALAR_UPGRADE_BODY_TYPE_DOWNGRADE",
-    perl_diagpack_param_schema_ids + 81, 2
+    perl_diagpack_param_schema_ids + 96, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1236 = {
     1236, "WARNING_INTERNAL_MEMORY_CV_OP_SLAB_UNRELEASED",
-    perl_diagpack_param_schema_ids + 418, 1
+    perl_diagpack_param_schema_ids + 449, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1237 = {
@@ -10415,7 +10885,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1240 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1241 = {
     1241, "ERROR_UNICODE_UTF16_SCRIPT_ENCODING_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 712, 1
+    perl_diagpack_param_schema_ids + 747, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1242 = {
@@ -10545,7 +11015,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1267 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1268 = {
     1268, "ERROR_SYSTEM_PLATFORM_PLAN9_NETWORK_FUNCTION_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1285 = {
@@ -10690,7 +11160,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1313 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1314 = {
     1314, "ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH",
-    perl_diagpack_param_schema_ids + 713, 1
+    perl_diagpack_param_schema_ids + 748, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1347 = {
@@ -10860,7 +11330,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1384 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1385 = {
     1385, "WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID",
-    perl_diagpack_param_schema_ids + 555, 2
+    perl_diagpack_param_schema_ids + 586, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1386 = {
@@ -10940,57 +11410,57 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1400 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1401 = {
     1401, "ERROR_REGEXP_MODIFIER_LITERAL_CHARSET_CONFLICT",
-    perl_diagpack_param_schema_ids + 290, 2
+    perl_diagpack_param_schema_ids + 321, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1403 = {
     1403, "ERROR_REGEXP_MODIFIER_LITERAL_REPEATED",
-    perl_diagpack_param_schema_ids + 146, 1
+    perl_diagpack_param_schema_ids + 167, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1404 = {
     1404, "ERROR_CALL_BINDING_ARITY_TOO_FEW_ARGUMENTS",
-    perl_diagpack_param_schema_ids + 557, 2
+    perl_diagpack_param_schema_ids + 588, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1405 = {
     1405, "ERROR_CALL_BINDING_ARITY_TOO_MANY_ARGUMENTS",
-    perl_diagpack_param_schema_ids + 557, 2
+    perl_diagpack_param_schema_ids + 588, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1406 = {
     1406, "ERROR_SYNTAX_CALL_COMMA_MISSING",
-    perl_diagpack_param_schema_ids + 559, 2
+    perl_diagpack_param_schema_ids + 590, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1407 = {
     1407, "ERROR_CALL_BINDING_TYPE_SCALAR_CONTAINER_ACCESS_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 714, 1
+    perl_diagpack_param_schema_ids + 749, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1408 = {
     1408, "ERROR_SYNTAX_SOURCE_NON_ASCII_CHARACTER_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 715, 1
+    perl_diagpack_param_schema_ids + 750, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1410 = {
     1410, "ERROR_SYNTAX_NUMERIC_LITERAL_OCTAL_DIGIT_INVALID",
-    perl_diagpack_param_schema_ids + 624, 1
+    perl_diagpack_param_schema_ids + 655, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1411 = {
     1411, "ERROR_SYNTAX_NUMERIC_LITERAL_BINARY_DIGIT_INVALID",
-    perl_diagpack_param_schema_ids + 624, 1
+    perl_diagpack_param_schema_ids + 655, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1412 = {
     1412, "ERROR_SYNTAX_NUMERIC_LITERAL_BASE_DIGITS_MISSING",
-    perl_diagpack_param_schema_ids + 716, 1
+    perl_diagpack_param_schema_ids + 751, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1414 = {
     1414, "ERROR_SYNTAX_DECLARATION_OUR_NAME_QUALIFIED",
-    perl_diagpack_param_schema_ids + 473, 2
+    perl_diagpack_param_schema_ids + 504, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1415 = {
@@ -11000,12 +11470,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1415 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1416 = {
     1416, "ERROR_SYNTAX_DECLARATION_DECLARATOR_REPEATED",
-    perl_diagpack_param_schema_ids + 561, 2
+    perl_diagpack_param_schema_ids + 592, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1417 = {
     1417, "ERROR_CALL_BINDING_TYPE_EXPRESSION_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 62, 7
+    perl_diagpack_param_schema_ids + 70, 7
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1418 = {
@@ -11015,12 +11485,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1418 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1419 = {
     1419, "ERROR_MUTATION_LVALUE_TARGET_NOT_MODIFIABLE",
-    perl_diagpack_param_schema_ids + 174, 4
+    perl_diagpack_param_schema_ids + 205, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1420 = {
     1420, "ERROR_SYNTAX_DECLARATION_TARGET_NOT_DECLARABLE",
-    perl_diagpack_param_schema_ids + 337, 3
+    perl_diagpack_param_schema_ids + 368, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1421 = {
@@ -11035,37 +11505,37 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1422 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1423 = {
     1423, "ERROR_MUTATION_REFERENCE_ALIASING_TARGET_NOT_SUPPORTED",
-    perl_diagpack_param_schema_ids + 178, 4
+    perl_diagpack_param_schema_ids + 209, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1424 = {
     1424, "ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_TARGET_NOT_SUPPORTED",
-    perl_diagpack_param_schema_ids + 174, 2
+    perl_diagpack_param_schema_ids + 205, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1425 = {
     1425, "ERROR_MUTATION_LVALUE_CALL_NON_LVALUE_SUBROUTINE_IN_CONTEXT",
-    perl_diagpack_param_schema_ids + 340, 3
+    perl_diagpack_param_schema_ids + 371, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1426 = {
     1426, "ERROR_SYNTAX_DECLARATION_SPECIAL_CONTROL_NAME_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 563, 2
+    perl_diagpack_param_schema_ids + 594, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1427 = {
     1427, "ERROR_SYNTAX_DECLARATION_SPECIAL_NAME_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 563, 2
+    perl_diagpack_param_schema_ids + 594, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1428 = {
     1428, "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_NAMED_SEQUENCE_TOO_LONG",
-    perl_diagpack_param_schema_ids + 505, 1
+    perl_diagpack_param_schema_ids + 536, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1429 = {
     1429, "ERROR_SYNTAX_DECLARATION_USE_NO_IN_EXPRESSION",
-    perl_diagpack_param_schema_ids + 717, 1
+    perl_diagpack_param_schema_ids + 752, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1430 = {
@@ -11075,7 +11545,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1430 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1432 = {
     1432, "ERROR_UNICODE_CODE_POINT_HEX_ESCAPE_OVERFLOW",
-    perl_diagpack_param_schema_ids + 282, 2
+    perl_diagpack_param_schema_ids + 313, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1434 = {
@@ -11085,12 +11555,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1434 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1435 = {
     1435, "ERROR_OVERLOAD_CONSTANT_CONVERSION_FAILED",
-    perl_diagpack_param_schema_ids + 343, 3
+    perl_diagpack_param_schema_ids + 374, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1437 = {
     1437, "ERROR_SYNTAX_VERSION_INVALID_DECLARATION",
-    perl_diagpack_param_schema_ids + 278, 1
+    perl_diagpack_param_schema_ids + 309, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1438 = {
@@ -11100,12 +11570,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1438 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1439 = {
     1439, "ERROR_SYNTAX_DECLARATION_ATTRIBUTE_LIST_SUFFIX_INVALID",
-    perl_diagpack_param_schema_ids + 565, 2
+    perl_diagpack_param_schema_ids + 596, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1440 = {
     1440, "ERROR_SYNTAX_DELIMITER_UNCLOSED_STRUCTURE",
-    perl_diagpack_param_schema_ids + 278, 1
+    perl_diagpack_param_schema_ids + 309, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1444 = {
@@ -11135,22 +11605,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1448 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1449 = {
     1449, "ERROR_INTERNAL_SYMBOL_TABLE_PACKAGE_NAME_LENGTH_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 602, 1
+    perl_diagpack_param_schema_ids + 633, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1450 = {
     1450, "ERROR_PACK_BOUNDS_PACK_POSITION_OUTSIDE_STRING",
-    perl_diagpack_param_schema_ids + 718, 1
+    perl_diagpack_param_schema_ids + 753, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1451 = {
     1451, "ERROR_IO_OPEN_SCRIPT_INPUT_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 567, 2
+    perl_diagpack_param_schema_ids + 598, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1452 = {
     1452, "ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK",
-    perl_diagpack_param_schema_ids + 569, 2
+    perl_diagpack_param_schema_ids + 600, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1453 = {
@@ -11160,27 +11630,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1453 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1454 = {
     1454, "ERROR_CALL_LOOKUP_UNDEFINED_SUBROUTINE_NEAR_LABEL",
-    perl_diagpack_param_schema_ids + 571, 2
+    perl_diagpack_param_schema_ids + 602, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1455 = {
     1455, "ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_REQUIRED",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1456 = {
     1456, "ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1458 = {
     1458, "ERROR_INTERNAL_PAD_OFFSET_CLEAR_SAVE_ENCODING_OVERFLOW",
-    perl_diagpack_param_schema_ids + 346, 3
+    perl_diagpack_param_schema_ids + 377, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1459 = {
     1459, "ERROR_INTERNAL_PAD_OFFSET_VALUE_SAVE_ENCODING_OVERFLOW",
-    perl_diagpack_param_schema_ids + 346, 1
+    perl_diagpack_param_schema_ids + 377, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1460 = {
@@ -11200,27 +11670,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1462 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1463 = {
     1463, "ERROR_IO_INPLACE_EDIT_CANNOT_REPLACE_ORIGINAL",
-    perl_diagpack_param_schema_ids + 182, 4
+    perl_diagpack_param_schema_ids + 213, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1464 = {
     1464, "ERROR_INTERNAL_STACK_ARGUMENT_OP_CAPACITY_NOT_EXTENDED",
-    perl_diagpack_param_schema_ids + 186, 3
+    perl_diagpack_param_schema_ids + 217, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1465 = {
     1465, "WARNING_INTERNAL_OPCODE_OP_STRUCTURE_CLASS_UNRECOGNIZED",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1466 = {
     1466, "ERROR_INTERNAL_MUTATION_TIE_BACKEND_PACKAGE_MISSING",
-    perl_diagpack_param_schema_ids + 235, 3
+    perl_diagpack_param_schema_ids + 266, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1467 = {
     1467, "ERROR_INTERNAL_MUTATION_TIE_BACKEND_ENTRY_POINT_MISSING",
-    perl_diagpack_param_schema_ids + 235, 3
+    perl_diagpack_param_schema_ids + 266, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1468 = {
@@ -11230,187 +11700,187 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1468 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1469 = {
     1469, "ERROR_INTERNAL_LOCALE_DATA_LANGINFO_ITEM_UNHANDLED",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1471 = {
     1471, "ERROR_SYSTEM_PROCESS_PRCTL_NAME_SET_FAILED",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1472 = {
     1472, "ERROR_IO_RECORDSEPARATOR_REFERENCE_TYPE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 719, 1
+    perl_diagpack_param_schema_ids + 754, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1473 = {
     1473, "ERROR_INTERNAL_OPCODE_CONSTANT_FOLD_LIST_JUMP_STATUS_INVALID",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1474 = {
     1474, "ERROR_CONTROL_FLOW_SCOPE_ESCAPE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 69, 2
+    perl_diagpack_param_schema_ids + 84, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1475 = {
     1475, "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_TRANSLITERATION_FINAL_MARKER_INVALID",
-    perl_diagpack_param_schema_ids + 573, 2
+    perl_diagpack_param_schema_ids + 604, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1476 = {
     1476, "ERROR_INTERNAL_ITERATOR_VARIABLE_LIST_PUSHMARK_REQUIRED",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1477 = {
     1477, "ERROR_INTERNAL_ITERATOR_VARIABLE_REFERENCE_OP_INVALID",
-    perl_diagpack_param_schema_ids + 352, 2
+    perl_diagpack_param_schema_ids + 383, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1478 = {
     1478, "ERROR_INTERNAL_ITERATOR_SCALAR_VARIABLE_OP_REQUIRED",
-    perl_diagpack_param_schema_ids + 352, 2
+    perl_diagpack_param_schema_ids + 383, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1479 = {
     1479, "ERROR_INTERNAL_ITERATOR_VARIABLE_PAD_TARGET_DISCONTIGUOUS",
-    perl_diagpack_param_schema_ids + 134, 3
+    perl_diagpack_param_schema_ids + 155, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1480 = {
     1480, "ERROR_INTERNAL_CALL_CV_LOOKUP_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1481 = {
     1481, "ERROR_INTERNAL_OPCODE_CUSTOM_METADATA_FIELD_INVALID",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1482 = {
     1482, "ERROR_INTERNAL_OPCODE_CUSTOM_REGISTRATION_FAILED",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1483 = {
     1483, "ERROR_INTERNAL_MEMORY_PAGE_SIZE_QUERY_FAILED",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1484 = {
     1484, "ERROR_RUN_OPTION_SHEBANG_SWITCH_NOT_EMULATABLE",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1485 = {
     1485, "ERROR_RUN_OPTION_UNKNOWN_SWITCH",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1486 = {
     1486, "ERROR_SECURITY_PRIVILEGE_FDSCRIPT_NAME_SYNTAX_INVALID",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1487 = {
     1487, "ERROR_SECURITY_PRIVILEGE_SETGID_INPUT_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 551, 2
+    perl_diagpack_param_schema_ids + 582, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1488 = {
     1488, "ERROR_SECURITY_PRIVILEGE_FDSCRIPT_INPUT_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 551, 2
+    perl_diagpack_param_schema_ids + 582, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1489 = {
     1489, "ERROR_IO_LAYER_APPLICATION_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1490 = {
     1490, "ERROR_IO_LAYER_OPEN_TOO_MANY_ARGUMENTS",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1491 = {
     1491, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_INCREMENT_RESULT_NONPOSITIVE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1492 = {
     1492, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_INCREMENT_FD_NEGATIVE",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1493 = {
     1493, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_DECREMENT_FD_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1494 = {
     1494, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_DECREMENT_COUNT_NONPOSITIVE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1495 = {
     1495, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_DECREMENT_FD_NEGATIVE",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1496 = {
     1496, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_QUERY_FD_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1497 = {
     1497, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_QUERY_COUNT_NONPOSITIVE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1498 = {
     1498, "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_QUERY_FD_NEGATIVE",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1499 = {
     1499, "ERROR_MUTATION_LVALUE_RETURN_HASH_KEY_VALUE_SLICE_NOT_MODIFIABLE",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1500 = {
     1500, "ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT",
-    perl_diagpack_param_schema_ids + 575, 2
+    perl_diagpack_param_schema_ids + 606, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1501 = {
     1501, "ERROR_INTERNAL_STACK_CALL_CONTEXT_MISSING",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1502 = {
     1502, "ERROR_COMPILATION_TOO_MANY_ERRORS",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1503 = {
     1503, "ERROR_CONTROL_FLOW_LOOP_OUTSIDE_LOOP_BLOCK",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1504 = {
     1504, "ERROR_INTERNAL_SCALAR_COPY_SOURCE_FREED",
-    perl_diagpack_param_schema_ids + 186, 1
+    perl_diagpack_param_schema_ids + 217, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1505 = {
     1505, "ERROR_INTERNAL_STACK_ARGUMENT_XSUB_CAPACITY_NOT_EXTENDED",
-    perl_diagpack_param_schema_ids + 69, 6
+    perl_diagpack_param_schema_ids + 84, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1506 = {
     1506, "ERROR_PACK_FORMAT_STAR_IN_LENGTH",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1507 = {
@@ -11425,22 +11895,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1508 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1509 = {
     1509, "ERROR_PACK_FORMAT_POSITION_BEFORE_START",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1510 = {
     1510, "ERROR_PACK_FORMAT_GROUP_STARTS_WITH_COUNT",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1511 = {
     1511, "ERROR_PACK_FORMAT_GROUP_NESTING_TOO_DEEP",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1512 = {
     1512, "ERROR_PACK_FORMAT_MALFORMED_LENGTH_INTEGER",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1513 = {
@@ -11450,7 +11920,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1513 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1514 = {
     1514, "ERROR_INTERNAL_PACK_MARK_OUTSIDE_BUFFER",
-    perl_diagpack_param_schema_ids + 349, 3
+    perl_diagpack_param_schema_ids + 380, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1515 = {
@@ -11460,12 +11930,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1515 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1516 = {
     1516, "ERROR_INTERNAL_PACK_UTF8_PREDICTED_INPUT_EXHAUSTED",
-    perl_diagpack_param_schema_ids + 129, 5
+    perl_diagpack_param_schema_ids + 150, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1517 = {
     1517, "ERROR_INTERNAL_PACK_INPUT_LENGTH_MISMATCH",
-    perl_diagpack_param_schema_ids + 186, 4
+    perl_diagpack_param_schema_ids + 217, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1518 = {
@@ -11480,137 +11950,137 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1519 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1520 = {
     1520, "ERROR_INTERNAL_REGEXP_COMPILER_PROPERTY_SET_OPERATION_UNKNOWN",
-    perl_diagpack_param_schema_ids + 352, 3
+    perl_diagpack_param_schema_ids + 383, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1521 = {
     1521, "ERROR_INTERNAL_REGEXP_DATA_DEBUG_OPCODE_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1522 = {
     1522, "ERROR_INTERNAL_REGEXP_COMPILER_STUDY_VARYING_OPCODE_UNHANDLED",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1523 = {
     1523, "ERROR_INTERNAL_REGEXP_COMPILER_STUDY_SIMPLE_OPCODE_UNHANDLED",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1524 = {
     1524, "ERROR_INTERNAL_REGEXP_COMPILER_STUDY_EXTENDED_CLASS_UNRESOLVED",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1525 = {
     1525, "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_ENTRY_COUNT_NEGATIVE",
-    perl_diagpack_param_schema_ids + 134, 3
+    perl_diagpack_param_schema_ids + 155, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1526 = {
     1526, "ERROR_INTERNAL_REGEXP_EXECUTION_CHAR_CLASS_LOCALE_CLASS_UNKNOWN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1527 = {
     1527, "ERROR_INTERNAL_REGEXP_EXECUTION_START_CLASS_OPCODE_UNHANDLED",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1528 = {
     1528, "ERROR_INTERNAL_REGEXP_EXECUTION_REPEAT_OPCODE_UNHANDLED",
-    perl_diagpack_param_schema_ids + 211, 2
+    perl_diagpack_param_schema_ids + 242, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1529 = {
     1529, "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_OPERATION_FLAGS_UNKNOWN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1530 = {
     1530, "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_ITERATION_FLAGS_UNKNOWN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1531 = {
     1531, "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_SCALAR_FLAGS_UNKNOWN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1532 = {
     1532, "WARNING_CLEANUP_MAGIC_DESTRUCTOR_DURING_GLOBAL_DESTRUCTION",
-    perl_diagpack_param_schema_ids + 186, 1
+    perl_diagpack_param_schema_ids + 217, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1533 = {
     1533, "ERROR_NUMERIC_CONVERSION_INTEGER_COERCION_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 355, 3
+    perl_diagpack_param_schema_ids + 386, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1534 = {
     1534, "ERROR_NUMERIC_CONVERSION_NUMBER_COERCION_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 355, 3
+    perl_diagpack_param_schema_ids + 386, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1535 = {
     1535, "ERROR_INTERNAL_SCALAR_UNDEFINE_FREED_VALUE",
-    perl_diagpack_param_schema_ids + 186, 1
+    perl_diagpack_param_schema_ids + 217, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1536 = {
     1536, "ERROR_INTERNAL_SCALAR_STRING_CHOP_POINTER_OUT_OF_BOUNDS",
-    perl_diagpack_param_schema_ids + 186, 3
+    perl_diagpack_param_schema_ids + 217, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1537 = {
     1537, "ERROR_INTERNAL_SCALAR_BACKREF_SINGLE_REFERRER_MISMATCH",
-    perl_diagpack_param_schema_ids + 186, 2
+    perl_diagpack_param_schema_ids + 217, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1538 = {
     1538, "ERROR_TYPE_STRING_SCALAR_COERCION_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 355, 3
+    perl_diagpack_param_schema_ids + 386, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1539 = {
     1539, "ERROR_INTERNAL_SCALAR_COPY_SOURCE_FREED_WITH_DESTINATION",
-    perl_diagpack_param_schema_ids + 186, 2
+    perl_diagpack_param_schema_ids + 217, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1540 = {
     1540, "ERROR_INTERNAL_SCALAR_COPY_SOURCE_NOT_SCALAR_IN_OPERATION",
-    perl_diagpack_param_schema_ids + 355, 3
+    perl_diagpack_param_schema_ids + 386, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1541 = {
     1541, "ERROR_INTERNAL_SCALAR_COPY_TARGET_TYPE_UNSUPPORTED_IN_OPERATION",
-    perl_diagpack_param_schema_ids + 355, 3
+    perl_diagpack_param_schema_ids + 386, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1542 = {
     1542, "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_REVERSED_PRINTABLE",
-    perl_diagpack_param_schema_ids + 235, 2
+    perl_diagpack_param_schema_ids + 266, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1543 = {
     1543, "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1544 = {
     1544, "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_CASEMOD_MARKER_EXPECTED",
-    perl_diagpack_param_schema_ids + 358, 3
+    perl_diagpack_param_schema_ids + 389, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1545 = {
     1545, "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_CASEMOD_ESCAPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1546 = {
     1546, "ERROR_INTERNAL_SYNTAX_PLUGIN_INFIX_PARTIAL_IDENTIFIER_MATCH",
-    perl_diagpack_param_schema_ids + 211, 2
+    perl_diagpack_param_schema_ids + 242, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1547 = {
@@ -11620,157 +12090,157 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1547 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1548 = {
     1548, "ERROR_COMPILATION_FILE_HAS_ERRORS",
-    perl_diagpack_param_schema_ids + 577, 2
+    perl_diagpack_param_schema_ids + 608, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1549 = {
     1549, "ERROR_COMPILATION_EXECUTION_ABORTED",
-    perl_diagpack_param_schema_ids + 577, 2
+    perl_diagpack_param_schema_ids + 608, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1550 = {
     1550, "ERROR_INTERNAL_UNICODE_UTF16_FILTER_BLOCK_MODE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1551 = {
     1551, "ERROR_USER_OPAQUE_RENDERED_MESSAGE",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1552 = {
     1552, "ERROR_INTERNAL_UNICODE_CASE_MAPPING_LATIN1_OUTLIER_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 235, 2
+    perl_diagpack_param_schema_ids + 266, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1553 = {
     1553, "ERROR_INTERNAL_MEMORY_POOL_REALLOC_OWNER_MISMATCH",
-    perl_diagpack_param_schema_ids + 186, 3
+    perl_diagpack_param_schema_ids + 217, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1554 = {
     1554, "ERROR_INTERNAL_MEMORY_POOL_FREE_OWNER_MISMATCH",
-    perl_diagpack_param_schema_ids + 186, 3
+    perl_diagpack_param_schema_ids + 217, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1555 = {
     1555, "ERROR_INTERNAL_MEMORY_POOL_FREE_NEXT_LINK_MISSING",
-    perl_diagpack_param_schema_ids + 186, 1
+    perl_diagpack_param_schema_ids + 217, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1556 = {
     1556, "ERROR_INTERNAL_MEMORY_POOL_FREE_LINKS_INCONSISTENT",
-    perl_diagpack_param_schema_ids + 190, 4
+    perl_diagpack_param_schema_ids + 221, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1557 = {
     1557, "ERROR_SYSTEM_PROCESS_EXECUTABLE_LOOKUP_FAILED",
-    perl_diagpack_param_schema_ids + 361, 3
+    perl_diagpack_param_schema_ids + 392, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1558 = {
     1558, "ERROR_RUN_OPTION_UNICODE_INVALID_MASK",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1559 = {
     1559, "WARNING_RUN_ENVIRONMENT_HASH_PERTURBATION_INVALID",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1560 = {
     1560, "ERROR_LOAD_ABI_INTERPRETER_SIZE_MISMATCH",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1561 = {
     1561, "ERROR_LOAD_ABI_PERL_API_VERSION_MISMATCH",
-    perl_diagpack_param_schema_ids + 69, 2
+    perl_diagpack_param_schema_ids + 84, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1562 = {
     1562, "ERROR_IO_DBM_FILTER_REENTRY",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1563 = {
     1563, "ERROR_IO_FILESYSTEM_PATH_CONVERSION_INVALID_ARGUMENT_COUNT",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1564 = {
     1564, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_SYSTEM_INFO_PROCESSOR_COUNT_TOO_LARGE",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1565 = {
     1565, "ERROR_SYSTEM_PLATFORM_OS2_SYSTEM_INFO_QUERY_COUNT_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1566 = {
     1566, "ERROR_SYSTEM_PLATFORM_OS2_MODULE_HEADER_BUFFER_SIZE_ZERO",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1567 = {
     1567, "ERROR_SYSTEM_PLATFORM_OS2_PROCESS_TYPE_QUERY_KIND_UNKNOWN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1568 = {
     1568, "ERROR_SYSTEM_PLATFORM_OS2_PIPE_OPEN_MODE_INVALID",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1569 = {
     1569, "ERROR_SYSTEM_PLATFORM_OS2_PIPE_CONNECT_MODE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1570 = {
     1570, "ERROR_SYSTEM_PLATFORM_OS2_PIPE_CONTROL_OPERATION_UNKNOWN",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1571 = {
     1571, "ERROR_SYSTEM_PLATFORM_OS2_PIPE_WAIT_ARGUMENT_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 69, 1
+    perl_diagpack_param_schema_ids + 84, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1572 = {
     1572, "WARNING_SYSTEM_SIGNAL_WINDOWS_PROCESS_TERMINATING",
-    perl_diagpack_param_schema_ids + 352, 2
+    perl_diagpack_param_schema_ids + 383, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1574 = {
     1574, "WARNING_OBJECT_CONSTRUCTOR_ARGUMENT_PAIRS_ODD",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1575 = {
     1575, "ERROR_OBJECT_CONSTRUCTOR_CLASS_INCOMPLETE",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1576 = {
     1576, "ERROR_OBJECT_CONSTRUCTOR_UNKNOWN_PARAMETERS",
-    perl_diagpack_param_schema_ids + 364, 3
+    perl_diagpack_param_schema_ids + 395, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1577 = {
     1577, "ERROR_OBJECT_DEFINITION_CLASS_REOPEN_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1578 = {
     1578, "ERROR_OBJECT_DEFINITION_CLASS_EXISTING_ISA_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1579 = {
     1579, "ERROR_OBJECT_COMPOSITION_INHERITANCE_NATIVE_SUPERCLASS_REQUIRED",
-    perl_diagpack_param_schema_ids + 720, 1
+    perl_diagpack_param_schema_ids + 755, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1580 = {
@@ -11785,27 +12255,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1581 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1582 = {
     1582, "ERROR_INTERNAL_OBJECT_COMPOSITION_ROLE_FIELD_LAYOUT_MISSING",
-    perl_diagpack_param_schema_ids + 721, 1
+    perl_diagpack_param_schema_ids + 756, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1583 = {
     1583, "ERROR_INTERNAL_OBJECT_COMPOSITION_ROLE_PROTOTYPE_MISSING",
-    perl_diagpack_param_schema_ids + 721, 1
+    perl_diagpack_param_schema_ids + 756, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1584 = {
     1584, "ERROR_OBJECT_DEFINITION_ROLE_REOPEN_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1585 = {
     1585, "ERROR_OBJECT_DEFINITION_ROLE_PACKAGE_ALREADY_CLASS",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1586 = {
     1586, "ERROR_OBJECT_DEFINITION_ROLE_EXISTING_ISA_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 364, 1
+    perl_diagpack_param_schema_ids + 395, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1588 = {
@@ -11815,67 +12285,67 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1588 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1589 = {
     1589, "ERROR_OVERLOAD_OPERATION_METHOD_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 75, 6
+    perl_diagpack_param_schema_ids + 90, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1590 = {
     1590, "ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_DEPTH_EXCEEDED",
-    perl_diagpack_param_schema_ids + 722, 1
+    perl_diagpack_param_schema_ids + 757, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1591 = {
     1591, "ERROR_OBJECT_COMPOSITION_INHERITANCE_METHOD_CHANGE_PACKAGE_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 723, 1
+    perl_diagpack_param_schema_ids + 758, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1592 = {
     1592, "ERROR_PROPAGATION_EVAL_EXCEPTION",
-    perl_diagpack_param_schema_ids + 724, 1
+    perl_diagpack_param_schema_ids + 759, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1594 = {
     1594, "WARNING_COMPILATION_UNCLASSIFIED_DEFERRED_MESSAGE",
-    perl_diagpack_param_schema_ids + 725, 1
+    perl_diagpack_param_schema_ids + 760, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1595 = {
     1595, "ERROR_OBJECT_METHOD_CALL_INVOCANT_REQUIRED",
-    perl_diagpack_param_schema_ids + 726, 1
+    perl_diagpack_param_schema_ids + 761, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1596 = {
     1596, "ERROR_OBJECT_METHOD_CALL_UNINITIALIZED_INVOCANT",
-    perl_diagpack_param_schema_ids + 726, 1
+    perl_diagpack_param_schema_ids + 761, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1597 = {
     1597, "WARNING_USER_REFERENCE",
-    perl_diagpack_param_schema_ids + 727, 1
+    perl_diagpack_param_schema_ids + 762, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1598 = {
     1598, "ERROR_IO_HANDLE_INVALID_VALUE",
-    perl_diagpack_param_schema_ids + 728, 1
+    perl_diagpack_param_schema_ids + 763, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1599 = {
     1599, "ERROR_SYNTAX_DECLARATION_SUBROUTINE_NAMED_SUFFIX_INVALID",
-    perl_diagpack_param_schema_ids + 729, 1
+    perl_diagpack_param_schema_ids + 764, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1600 = {
     1600, "ERROR_OBJECT_COMPOSITION_NATIVE_ROLE_REQUIRED",
-    perl_diagpack_param_schema_ids + 730, 1
+    perl_diagpack_param_schema_ids + 765, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1601 = {
     1601, "ERROR_LEXICAL_IMPORT_INVALID_VERSION_BUNDLE",
-    perl_diagpack_param_schema_ids + 731, 1
+    perl_diagpack_param_schema_ids + 766, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1602 = {
     1602, "ERROR_OBJECT_FIELD_ATTRIBUTE_GENERATED_METHOD_NAME_INVALID",
-    perl_diagpack_param_schema_ids + 171, 1
+    perl_diagpack_param_schema_ids + 192, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1603 = {
@@ -11885,7 +12355,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1603 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1604 = {
     1604, "ERROR_INTERNAL_ARRAY_EXTEND_INDEX_INVALID",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1605 = {
@@ -11900,37 +12370,37 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1606 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1607 = {
     1607, "ERROR_INTERNAL_SYMBOL_TABLE_GLOB_NAME_LENGTH_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1608 = {
     1608, "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_VALUE_TAG_UNKNOWN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1609 = {
     1609, "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CHAIN_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1610 = {
     1610, "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_FETCH_PV_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1611 = {
     1611, "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_FETCH_SV_UTF8_FLAG_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1612 = {
     1612, "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CREATE_SV_UTF8_FLAG_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1613 = {
     1613, "ERROR_INTERNAL_OPCODE_LABEL_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1614 = {
@@ -11945,42 +12415,42 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1615 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1616 = {
     1616, "ERROR_INTERNAL_OBJECT_COMPOSITION_INHERITANCE_MRO_DATA_STORE_FAILED",
-    perl_diagpack_param_schema_ids + 262, 2
+    perl_diagpack_param_schema_ids + 293, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1617 = {
     1617, "ERROR_INTERNAL_OBJECT_COMPOSITION_INHERITANCE_MRO_REGISTER_FAILED",
-    perl_diagpack_param_schema_ids + 262, 2
+    perl_diagpack_param_schema_ids + 293, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1618 = {
     1618, "ERROR_PHASE_BEGIN_NESTING_LIMIT",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1619 = {
     1619, "ERROR_INTERNAL_PAD_NAME_ADD_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1620 = {
     1620, "ERROR_INTERNAL_PAD_NAME_FIND_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1621 = {
     1621, "ERROR_INTERNAL_PAD_NAME_LEXICAL_FIND_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1622 = {
     1622, "ERROR_INTERNAL_MEMORY_PAGE_SIZE_NONPOSITIVE",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1623 = {
     1623, "WARNING_INTERNAL_SYSTEM_PROCESS_LEAK_DUMP_CHILD_REPORTED_FAILURE",
-    perl_diagpack_param_schema_ids + 194, 4
+    perl_diagpack_param_schema_ids + 225, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1624 = {
@@ -11990,87 +12460,87 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1624 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1625 = {
     1625, "ERROR_IO_LAYER_ABI_FUNCTION_TABLE_SIZE_MISMATCH",
-    perl_diagpack_param_schema_ids + 579, 2
+    perl_diagpack_param_schema_ids + 610, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1626 = {
     1626, "ERROR_IO_LAYER_ABI_INSTANCE_TOO_SMALL",
-    perl_diagpack_param_schema_ids + 579, 2
+    perl_diagpack_param_schema_ids + 610, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1627 = {
     1627, "ERROR_INTERNAL_MUTATION_ASSIGNMENT_SHARED_RHS_COPY_REQUIRED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1628 = {
     1628, "ERROR_INTERNAL_STACK_ARGUMENT_GROW_COUNT_NEGATIVE",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1629 = {
     1629, "ERROR_INTERNAL_STACK_SAVE_ALLOCATION_ENCODING_OVERFLOW",
-    perl_diagpack_param_schema_ids + 367, 3
+    perl_diagpack_param_schema_ids + 398, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1630 = {
     1630, "ERROR_INTERNAL_SCALAR_STRING_SET_LENGTH_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1631 = {
     1631, "ERROR_INTERNAL_SCALAR_STRING_FRESH_SET_LENGTH_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1632 = {
     1632, "ERROR_INTERNAL_SCALAR_BACKREF_REFERRER_TYPE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1633 = {
     1633, "ERROR_INTERNAL_SCALAR_COPY_REPLACEMENT_REFCOUNT_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1634 = {
     1634, "ERROR_INTERNAL_UNICODE_UTF8_BYTE_OFFSET_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 579, 2
+    perl_diagpack_param_schema_ids + 610, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1635 = {
     1635, "ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED",
-    perl_diagpack_param_schema_ids + 581, 2
+    perl_diagpack_param_schema_ids + 612, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1636 = {
     1636, "ERROR_INTERNAL_STACK_SAVE_CLONE_ENTRY_TYPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1637 = {
     1637, "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_BUFFER_CAPACITY_EXCEEDED",
-    perl_diagpack_param_schema_ids + 579, 2
+    perl_diagpack_param_schema_ids + 610, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1638 = {
     1638, "ERROR_RUN_OPTION_SHEBANG_SWITCH_TOO_LATE",
-    perl_diagpack_param_schema_ids + 703, 1
+    perl_diagpack_param_schema_ids + 199, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1639 = {
     1639, "ERROR_INTERNAL_UNICODE_UTF16_FILTER_REENTERED_AFTER_ERROR",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1640 = {
     1640, "ERROR_INTERNAL_MEMORY_SIZE_CALLOC_REQUEST_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 579, 2
+    perl_diagpack_param_schema_ids + 610, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1641 = {
     1641, "ERROR_RUN_OPTION_UNICODE_UNKNOWN_FLAG_BITS",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1642 = {
@@ -12150,112 +12620,112 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1657 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1658 = {
     1658, "ERROR_INTERNAL_IO_OPEN_RAW_VALUE_LIST_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1659 = {
     1659, "ERROR_SYSTEM_IPC_CONTROL_BUFFER_LENGTH_INVALID",
-    perl_diagpack_param_schema_ids + 370, 3
+    perl_diagpack_param_schema_ids + 401, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1660 = {
     1660, "ERROR_SYSTEM_SIGNAL_PENDING_LIMIT_REACHED",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1661 = {
     1661, "WARNING_INTERNAL_MEMORY_OP_SLAB_READONLY_PROTECTION_FAILED",
-    perl_diagpack_param_schema_ids + 373, 3
+    perl_diagpack_param_schema_ids + 404, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1662 = {
     1662, "WARNING_INTERNAL_MEMORY_OP_SLAB_READWRITE_PROTECTION_FAILED",
-    perl_diagpack_param_schema_ids + 373, 3
+    perl_diagpack_param_schema_ids + 404, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1663 = {
     1663, "ERROR_INTERNAL_PAD_NAME_LEXICAL_ALLOCATION_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1664 = {
     1664, "ERROR_INTERNAL_OPCODE_CONTEXT_VALUE_INVALID",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1665 = {
     1665, "ERROR_INTERNAL_CALL_BINDING_PROTOTYPE_PROTOTYPE_VALUE_REQUIRED",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1666 = {
     1666, "ERROR_INTERNAL_PAD_OFFSET_SWIPE_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 82, 2
+    perl_diagpack_param_schema_ids + 97, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1667 = {
     1667, "WARNING_INTERNAL_CONTROL_FLOW_EXIT_REQUEST_REPORTED",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1668 = {
     1668, "WARNING_INTERNAL_CONTROL_FLOW_FAILURE_EXIT_REQUEST_REPORTED",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1669 = {
     1669, "ERROR_UNICODE_CODE_POINT_CHR_NONFINITE",
-    perl_diagpack_param_schema_ids + 732, 1
+    perl_diagpack_param_schema_ids + 767, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1670 = {
     1670, "ERROR_PACK_INPUT_NONFINITE_COMPRESSED_INTEGER",
-    perl_diagpack_param_schema_ids + 732, 1
+    perl_diagpack_param_schema_ids + 767, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1671 = {
     1671, "ERROR_INTERNAL_REGEXP_COMPILER_NAMED_CAPTURE_SCANNER_FLAGS_INVALID",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1672 = {
     1672, "ERROR_INTERNAL_SCALAR_TYPE_UPGRADE_TARGET_UNKNOWN",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1673 = {
     1673, "WARNING_INTERNAL_MEMORY_COW_READONLY_PROTECTION_FAILED",
-    perl_diagpack_param_schema_ids + 373, 3
+    perl_diagpack_param_schema_ids + 404, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1674 = {
     1674, "WARNING_INTERNAL_MEMORY_COW_READWRITE_PROTECTION_FAILED",
-    perl_diagpack_param_schema_ids + 373, 3
+    perl_diagpack_param_schema_ids + 404, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1675 = {
     1675, "ERROR_INTERNAL_SCALAR_TYPE_ALLOCATION_TARGET_UNKNOWN",
-    perl_diagpack_param_schema_ids + 252, 1
+    perl_diagpack_param_schema_ids + 283, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1676 = {
     1676, "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_CONCAT_BRACKETS_OPEN",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1677 = {
     1677, "ERROR_SYSTEM_PLATFORM_OS2_MODULE_HEADER_QUERY_FAILED",
-    perl_diagpack_param_schema_ids + 134, 5
+    perl_diagpack_param_schema_ids + 155, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1678 = {
     1678, "ERROR_SYSTEM_PLATFORM_OS2_PIPE_WAIT_ARGUMENT_COUNT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1679 = {
     1679, "ERROR_SYSTEM_PLATFORM_OS2_PIPE_INSTANCE_COUNT_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 82, 1
+    perl_diagpack_param_schema_ids + 97, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1680 = {
@@ -12265,7 +12735,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1680 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1681 = {
     1681, "ERROR_UNICODE_WIDE_CHARACTER_BITWISE_STRING_NOT_BYTES",
-    perl_diagpack_param_schema_ids + 583, 2
+    perl_diagpack_param_schema_ids + 614, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1682 = {
@@ -12275,27 +12745,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1682 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1683 = {
     1683, "ERROR_MUTATION_ELEMENT_ARRAY_VALUE_NOT_CREATABLE",
-    perl_diagpack_param_schema_ids + 733, 1
+    perl_diagpack_param_schema_ids + 768, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1684 = {
     1684, "ERROR_MUTATION_ELEMENT_HASH_VALUE_NOT_CREATABLE",
-    perl_diagpack_param_schema_ids + 645, 1
+    perl_diagpack_param_schema_ids + 676, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1686 = {
     1686, "ERROR_OBJECT_METHOD_CALL_INVOCANT_CLASS_INCOMPATIBLE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1687 = {
     1687, "ERROR_OBJECT_COMPOSITION_METHOD_PROVIDER_CONFLICT",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1688 = {
     1688, "ERROR_OBJECT_FIELD_ATTRIBUTE_PARAMETER_NAME_CONFLICT",
-    perl_diagpack_param_schema_ids + 585, 2
+    perl_diagpack_param_schema_ids + 616, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1689 = {
@@ -12305,7 +12775,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1689 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1690 = {
     1690, "ERROR_OBJECT_FIELD_LEGACY_NAME_NOT_DECLARED",
-    perl_diagpack_param_schema_ids + 376, 3
+    perl_diagpack_param_schema_ids + 407, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1691 = {
@@ -12315,7 +12785,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1691 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1692 = {
     1692, "ERROR_SYNTAX_PROTOTYPE_MALFORMED",
-    perl_diagpack_param_schema_ids + 587, 2
+    perl_diagpack_param_schema_ids + 618, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1693 = {
@@ -12325,7 +12795,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1693 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1694 = {
     1694, "ERROR_OBJECT_FIELD_ACCESS_DECLARING_CLASS_REQUIRED",
-    perl_diagpack_param_schema_ids + 379, 3
+    perl_diagpack_param_schema_ids + 410, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1695 = {
@@ -12355,87 +12825,87 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1720 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1721 = {
     1721, "ERROR_LOAD_REQUIRE_COMPILATION_FAILED",
-    perl_diagpack_param_schema_ids + 197, 1
+    perl_diagpack_param_schema_ids + 228, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1722 = {
     1722, "ERROR_LEXICAL_IMPORT_UNSUPPORTED_VERSION_BUNDLE",
-    perl_diagpack_param_schema_ids + 589, 2
+    perl_diagpack_param_schema_ids + 620, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1723 = {
     1723, "ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION",
-    perl_diagpack_param_schema_ids + 591, 2
+    perl_diagpack_param_schema_ids + 622, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1724 = {
     1724, "ERROR_PACK_INPUT_NONFINITE_VALUE",
-    perl_diagpack_param_schema_ids + 591, 2
+    perl_diagpack_param_schema_ids + 622, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1725 = {
     1725, "ERROR_INTERNAL_DEBUGGER_LINE_MAGIC_KEY_NOT_SCALAR",
-    perl_diagpack_param_schema_ids + 593, 2
+    perl_diagpack_param_schema_ids + 624, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1726 = {
     1726, "ERROR_INTERNAL_UNICODE_INVERSION_LIST_APPEND_ORDER_INVALID",
-    perl_diagpack_param_schema_ids + 382, 3
+    perl_diagpack_param_schema_ids + 413, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1727 = {
     1727, "ERROR_INTERNAL_REGEXP_COMPILER_ROOT_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 734, 1
+    perl_diagpack_param_schema_ids + 769, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1728 = {
     1728, "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_OFFSET_OVERFLOW",
-    perl_diagpack_param_schema_ids + 385, 3
+    perl_diagpack_param_schema_ids + 416, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1729 = {
     1729, "ERROR_CONTROL_FLOW_LOOP_LABEL_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 595, 2
+    perl_diagpack_param_schema_ids + 626, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1730 = {
     1730, "ERROR_OBJECT_METHOD_CALL_UNBLESSED_INVOCANT",
-    perl_diagpack_param_schema_ids + 653, 1
+    perl_diagpack_param_schema_ids + 684, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1731 = {
     1731, "ERROR_INTERNAL_SCALAR_UPGRADE_BODY_TYPE_NOT_UPGRADABLE",
-    perl_diagpack_param_schema_ids + 388, 3
+    perl_diagpack_param_schema_ids + 419, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1732 = {
     1732, "ERROR_INTERNAL_REGEXP_EXECUTION_CHECK_END_SHIFT_NEGATIVE",
-    perl_diagpack_param_schema_ids + 597, 2
+    perl_diagpack_param_schema_ids + 628, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1734 = {
     1734, "ERROR_INTERNAL_SCALAR_BACKREF_VALUE_MISSING_OUTSIDE_DESTRUCTION",
-    perl_diagpack_param_schema_ids + 391, 3
+    perl_diagpack_param_schema_ids + 422, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1735 = {
     1735, "ERROR_INTERNAL_UNICODE_UTF8_CACHED_POSITION_MISMATCH",
-    perl_diagpack_param_schema_ids + 198, 4
+    perl_diagpack_param_schema_ids + 229, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1736 = {
     1736, "ERROR_INTERNAL_MEMORY_SIZE_REALLOC_REQUEST_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 599, 2
+    perl_diagpack_param_schema_ids + 630, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1737 = {
     1737, "ERROR_INTERNAL_UNICODE_UTF16_CONVERSION_BYTE_LENGTH_ODD",
-    perl_diagpack_param_schema_ids + 601, 2
+    perl_diagpack_param_schema_ids + 632, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1738 = {
     1738, "ERROR_INTERNAL_UNICODE_UTF8_DECODER_PROBLEM_UNHANDLED",
-    perl_diagpack_param_schema_ids + 735, 1
+    perl_diagpack_param_schema_ids + 770, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1740 = {
@@ -12450,57 +12920,57 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1741 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1742 = {
     1742, "ERROR_INTERNAL_SCALAR_COPY_DESTINATION_FREED",
-    perl_diagpack_param_schema_ids + 603, 2
+    perl_diagpack_param_schema_ids + 634, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1744 = {
     1744, "ERROR_MUTATION_READ_ONLY_RESTRICTED_HASH_KEY_DELETION",
-    perl_diagpack_param_schema_ids + 645, 1
+    perl_diagpack_param_schema_ids + 676, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1745 = {
     1745, "ERROR_INTERNAL_MUTATION_LVALUE_CALL_ARGUMENT_TREE_INVALID",
-    perl_diagpack_param_schema_ids + 605, 2
+    perl_diagpack_param_schema_ids + 636, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1746 = {
     1746, "ERROR_INTERNAL_MUTATION_LVALUE_CALL_TARGET_TREE_INVALID",
-    perl_diagpack_param_schema_ids + 605, 2
+    perl_diagpack_param_schema_ids + 636, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1747 = {
     1747, "ERROR_STRICT_REFS_BAREWORD_REFERENCE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 607, 2
+    perl_diagpack_param_schema_ids + 638, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1748 = {
     1748, "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_REVERSED_NAMED_ESCAPE",
-    perl_diagpack_param_schema_ids + 609, 2
+    perl_diagpack_param_schema_ids + 640, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1749 = {
     1749, "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_REVERSED_HEX_ESCAPE",
-    perl_diagpack_param_schema_ids + 609, 2
+    perl_diagpack_param_schema_ids + 640, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1750 = {
     1750, "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_SUBSCRIPT_HEURISTIC_STATE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 394, 3
+    perl_diagpack_param_schema_ids + 425, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1751 = {
     1751, "ERROR_IO_OPEN_SCRIPT_NULL_INPUT_OPEN_FAILED",
-    perl_diagpack_param_schema_ids + 611, 2
+    perl_diagpack_param_schema_ids + 642, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1754 = {
     1754, "ERROR_LOAD_HOOK_INC_METHODS_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 613, 2
+    perl_diagpack_param_schema_ids + 644, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1755 = {
     1755, "ERROR_TYPE_UNINITIALIZED_REFERENCE_VALUE_REQUIRED",
-    perl_diagpack_param_schema_ids + 330, 1
+    perl_diagpack_param_schema_ids + 361, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1756 = {
@@ -12510,12 +12980,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1756 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1757 = {
     1757, "ERROR_OVERLOAD_METHOD_RESOLUTION_FAILED",
-    perl_diagpack_param_schema_ids + 202, 4
+    perl_diagpack_param_schema_ids + 233, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1760 = {
     1760, "ERROR_INTERNAL_ASSERTION_FAILED",
-    perl_diagpack_param_schema_ids + 397, 3
+    perl_diagpack_param_schema_ids + 428, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1761 = {
@@ -12555,42 +13025,42 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1767 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1768 = {
     1768, "ERROR_INTERNAL_REGEXP_COMPILER_DIAGNOSTIC_WARNING_MAPPING_MISSING",
-    perl_diagpack_param_schema_ids + 400, 3
+    perl_diagpack_param_schema_ids + 431, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1770 = {
     1770, "ERROR_INTERNAL_REGEXP_COMPILER_DIAGNOSTIC_PATTERN_OFFSET_NEGATIVE",
-    perl_diagpack_param_schema_ids + 206, 4
+    perl_diagpack_param_schema_ids + 237, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1772 = {
     1772, "ERROR_OBJECT_METHOD_LOOKUP_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1773 = {
     1773, "ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1774 = {
     1774, "ERROR_CALL_LOOKUP_INHERITED_AUTOLOAD_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1775 = {
     1775, "ERROR_SYNTAX_QUOTED_STRING_TERMINATOR_MISSING",
-    perl_diagpack_param_schema_ids + 242, 3
+    perl_diagpack_param_schema_ids + 273, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1778 = {
     1778, "ERROR_SYNTAX_SOURCE_CHARACTER_UNRECOGNIZED",
-    perl_diagpack_param_schema_ids + 403, 3
+    perl_diagpack_param_schema_ids + 434, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1779 = {
     1779, "ERROR_SYNTAX_IDENTIFIER_QUALIFIED_COMPONENT_MISSING",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1780 = {
@@ -12600,152 +13070,152 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1780 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1781 = {
     1781, "ERROR_REGEXP_LIMIT_SIZE_OR_ALLOCATION_EXCEEDED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1782 = {
     1782, "ERROR_REGEXP_GROUP_SUBROUTINE_WHOLE_PATTERN_CALL_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1783 = {
     1783, "ERROR_INTERNAL_REGEXP_COMPILER_EVAL_CODE_BLOCK_METADATA_MISSING",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1784 = {
     1784, "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1785 = {
     1785, "ERROR_INTERNAL_REGEXP_COMPILER_BRANCH_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1786 = {
     1786, "ERROR_REGEXP_LIMIT_CAPTURE_COUNT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1787 = {
     1787, "ERROR_INTERNAL_REGEXP_COMPILER_TRAILING_INPUT",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1788 = {
     1788, "ERROR_INTERNAL_REGEXP_COMPILER_PIECE_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1789 = {
     1789, "ERROR_INTERNAL_REGEXP_COMPILER_ATOM_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1790 = {
     1790, "ERROR_INTERNAL_REGEXP_COMPILER_ESCAPE_NAMED_SUBPATTERN_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1791 = {
     1791, "ERROR_INTERNAL_REGEXP_COMPILER_CHAR_CLASS_ATOM_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1792 = {
     1792, "ERROR_INTERNAL_REGEXP_COMPILER_GROUP_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1793 = {
     1793, "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1794 = {
     1794, "ERROR_INTERNAL_REGEXP_COMPILER_ESCAPE_NAMED_SINGLE_VALUE_REQUIRES_UTF8",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1795 = {
     1795, "ERROR_INTERNAL_REGEXP_COMPILER_LOCALE_FOLD_SOURCE_MAPPING_MISSING",
-    perl_diagpack_param_schema_ids + 409, 3
+    perl_diagpack_param_schema_ids + 440, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1796 = {
     1796, "ERROR_INTERNAL_REGEXP_COMPILER_CHAR_CLASS_EXTENDED_RESULT_MISSING",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1797 = {
     1797, "ERROR_REGEXP_GROUP_COMMENT_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1798 = {
     1798, "ERROR_REGEXP_LIMIT_LOOKBEHIND_LENGTH_EXCEEDED",
-    perl_diagpack_param_schema_ids + 406, 3
+    perl_diagpack_param_schema_ids + 437, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1799 = {
     1799, "ERROR_INTERNAL_REGEXP_COMPILER_DIAGNOSTIC_DEBUG_OPCODE_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 210, 4
+    perl_diagpack_param_schema_ids + 241, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1800 = {
     1800, "ERROR_REGEXP_MESSAGE_AT_LOCATION",
-    perl_diagpack_param_schema_ids + 412, 3
+    perl_diagpack_param_schema_ids + 443, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1801 = {
     1801, "ERROR_VALUE_RESTRICTED_HASH_KEY_ACCESS_DISALLOWED",
-    perl_diagpack_param_schema_ids + 645, 1
+    perl_diagpack_param_schema_ids + 676, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1802 = {
     1802, "ERROR_VALUE_RESTRICTED_HASH_KEY_DELETION_DISALLOWED",
-    perl_diagpack_param_schema_ids + 645, 1
+    perl_diagpack_param_schema_ids + 676, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1803 = {
     1803, "ERROR_TAINT_DEPENDENCY_INSECURE",
-    perl_diagpack_param_schema_ids + 415, 2
+    perl_diagpack_param_schema_ids + 446, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1804 = {
     1804, "ERROR_TAINT_ENVIRONMENT_HASH_ALIAS_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 415, 3
+    perl_diagpack_param_schema_ids + 446, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1805 = {
     1805, "ERROR_TAINT_ENVIRONMENT_GLOB_ALIAS_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 415, 2
+    perl_diagpack_param_schema_ids + 446, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1806 = {
     1806, "ERROR_TAINT_OPERATION_INSECURE",
-    perl_diagpack_param_schema_ids + 415, 2
+    perl_diagpack_param_schema_ids + 446, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1807 = {
     1807, "ERROR_TAINT_ENVIRONMENT_DIRECTORY_INSECURE",
-    perl_diagpack_param_schema_ids + 415, 2
+    perl_diagpack_param_schema_ids + 446, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1808 = {
     1808, "ERROR_TAINT_ENVIRONMENT_VARIABLE_INSECURE",
-    perl_diagpack_param_schema_ids + 415, 2
+    perl_diagpack_param_schema_ids + 446, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1810 = {
     1810, "ERROR_SYSTEM_PLATFORM_VMS_ENVIRONMENT_ENUMERATION_SENDER_UNKNOWN",
-    perl_diagpack_param_schema_ids + 615, 2
+    perl_diagpack_param_schema_ids + 646, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1811 = {
     1811, "ERROR_INTERNAL_FORMAT_PRINTF_BUFFER_OVERFLOW",
-    perl_diagpack_param_schema_ids + 736, 1
+    perl_diagpack_param_schema_ids + 771, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1814 = {
@@ -12755,12 +13225,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1814 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1816 = {
     1816, "ERROR_INTERNAL_UNICODE_UTF8_FORWARD_HOP_START_OUT_OF_BOUNDS",
-    perl_diagpack_param_schema_ids + 418, 3
+    perl_diagpack_param_schema_ids + 449, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1817 = {
     1817, "ERROR_INTERNAL_THREADS_CONTEXT_LOOKUP_FAILED",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1818 = {
@@ -12785,17 +13255,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1821 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1822 = {
     1822, "ERROR_INTERNAL_PAD_STATE_ARRAY_PAIR_INCONSISTENT",
-    perl_diagpack_param_schema_ids + 251, 3
+    perl_diagpack_param_schema_ids + 282, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1823 = {
     1823, "ERROR_INTERNAL_PAD_STATE_ACTIVE_ARRAY_REQUIRED",
-    perl_diagpack_param_schema_ids + 251, 3
+    perl_diagpack_param_schema_ids + 282, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1824 = {
     1824, "ERROR_RUN_OPTION_STARTUP_SWITCH_REQUIRED",
-    perl_diagpack_param_schema_ids + 617, 2
+    perl_diagpack_param_schema_ids + 648, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1826 = {
@@ -12995,17 +13465,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1864 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1866 = {
     1866, "ERROR_INTERNAL_THREADS_API_FAILED_AT_LOCATION",
-    perl_diagpack_param_schema_ids + 214, 4
+    perl_diagpack_param_schema_ids + 245, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1867 = {
     1867, "ERROR_INTERNAL_THREADS_LOCK_MUTEX_ALLOCATION_FAILED",
-    perl_diagpack_param_schema_ids + 262, 2
+    perl_diagpack_param_schema_ids + 293, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1868 = {
     1868, "ERROR_INTERNAL_THREADS_CONDITION_ALLOCATION_FAILED",
-    perl_diagpack_param_schema_ids + 262, 2
+    perl_diagpack_param_schema_ids + 293, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1880 = {
@@ -13020,22 +13490,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1881 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1882 = {
     1882, "ERROR_CALL_BINDING_INVALID_QUALIFIED_XSUB_CALL",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1883 = {
     1883, "ERROR_CALL_BINDING_INVALID_XSUB_CALL",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1884 = {
     1884, "ERROR_CALL_BINDING_INVALID_ANONYMOUS_XSUB_CALL",
-    perl_diagpack_param_schema_ids + 406, 2
+    perl_diagpack_param_schema_ids + 437, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1885 = {
     1885, "ERROR_INTERNAL_MEMORY_SIZE_MALLOC_REQUEST_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1886 = {
@@ -13055,7 +13525,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1888 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1889 = {
     1889, "ERROR_LOAD_ABI_MODULE_PERL_API_VERSION_MISMATCH",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1890 = {
@@ -13095,12 +13565,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1896 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1897 = {
     1897, "ERROR_SYSTEM_PLATFORM_OS2_API_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1898 = {
     1898, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_JOIN_ORDINAL_INVALID",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1899 = {
@@ -13125,7 +13595,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1902 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1903 = {
     1903, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_DETACH_ORDINAL_INVALID",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1904 = {
@@ -13145,7 +13615,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1906 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1907 = {
     1907, "ERROR_SYSTEM_PLATFORM_OS2_MODULE_LOAD_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1908 = {
@@ -13155,7 +13625,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1908 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1909 = {
     1909, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_ORDINAL_TABLE_SIZE_MISMATCH",
-    perl_diagpack_param_schema_ids + 81, 2
+    perl_diagpack_param_schema_ids + 96, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1910 = {
@@ -13165,7 +13635,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1910 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1911 = {
     1911, "ERROR_SYSTEM_PLATFORM_OS2_MODULE_ENTRY_POINT_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1912 = {
@@ -13185,7 +13655,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1914 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1915 = {
     1915, "ERROR_SYSTEM_PLATFORM_OS2_MEMORY_ALLOCATION_API_FAILED",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1917 = {
@@ -13210,7 +13680,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1921 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1922 = {
     1922, "ERROR_SYSTEM_PLATFORM_OS2_PATH_EXECUTABLE_DIRECTORY_MISSING",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1923 = {
@@ -13220,7 +13690,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1923 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1924 = {
     1924, "ERROR_SYSTEM_PLATFORM_OS2_PATH_SUBSTITUTION_NAME_TOO_LONG",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1925 = {
@@ -13245,17 +13715,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1928 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1930 = {
     1930, "ERROR_SYSTEM_PLATFORM_OS2_ERROR_MODE_DOS_ERROR_FAILED",
-    perl_diagpack_param_schema_ids + 409, 2
+    perl_diagpack_param_schema_ids + 440, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1932 = {
     1932, "ERROR_SYSTEM_PLATFORM_OS2_ERROR_MODE_DRIVE_NOT_ALPHABETIC",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1933 = {
     1933, "ERROR_SYSTEM_PLATFORM_OS2_ERROR_MODE_POPUP_SUPPRESSION_FAILED",
-    perl_diagpack_param_schema_ids + 87, 2
+    perl_diagpack_param_schema_ids + 102, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1949 = {
@@ -13270,17 +13740,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1959 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1961 = {
     1961, "ERROR_INTERNAL_THREADS_API_FAILED_WITH_RETURN_CODE",
-    perl_diagpack_param_schema_ids + 214, 2
+    perl_diagpack_param_schema_ids + 245, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1966 = {
     1966, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_CONDITION_SIGNAL_FAILED",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1967 = {
     1967, "ERROR_INTERNAL_THREADS_CONDITION_API_FAILED_WITH_RETURN_CODE",
-    perl_diagpack_param_schema_ids + 214, 2
+    perl_diagpack_param_schema_ids + 245, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1970 = {
@@ -13290,7 +13760,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1970 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1971 = {
     1971, "ERROR_SYSTEM_PLATFORM_VMS_SERVICE_STATUS_FAILED",
-    perl_diagpack_param_schema_ids + 421, 3
+    perl_diagpack_param_schema_ids + 452, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1972 = {
@@ -13315,17 +13785,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1975 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1979 = {
     1979, "ERROR_INTERNAL_THREADS_CONDITION_API_FAILED_WITH_STATUS",
-    perl_diagpack_param_schema_ids + 214, 2
+    perl_diagpack_param_schema_ids + 245, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1987 = {
     1987, "ERROR_INTERNAL_SCALAR_TYPE_CLONE_SOURCE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 605, 1
+    perl_diagpack_param_schema_ids + 636, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1988 = {
     1988, "ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1989 = {
@@ -13335,12 +13805,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1989 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1990 = {
     1990, "ERROR_INTERNAL_OPCODE_BUILTIN_CONSTANT_ID_UNKNOWN",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1991 = {
     1991, "ERROR_INTERNAL_OPCODE_EXECUTION_FREED_OP_CALLED",
-    perl_diagpack_param_schema_ids + 418, 1
+    perl_diagpack_param_schema_ids + 449, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1992 = {
@@ -13380,27 +13850,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_1998 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1999 = {
     1999, "ERROR_INTERNAL_OPCODE_EXECUTION_IMPLEMENTATION_MISSING",
-    perl_diagpack_param_schema_ids + 262, 2
+    perl_diagpack_param_schema_ids + 293, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2000 = {
     2000, "ERROR_CALL_BINDING_TYPE_ARRAY_REFERENCE_REQUIRED",
-    perl_diagpack_param_schema_ids + 409, 2
+    perl_diagpack_param_schema_ids + 440, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2001 = {
     2001, "ERROR_CALL_BINDING_TYPE_HASH_REFERENCE_REQUIRED",
-    perl_diagpack_param_schema_ids + 424, 3
+    perl_diagpack_param_schema_ids + 455, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2002 = {
     2002, "ERROR_CALL_BINDING_TYPE_REFERENCE_TYPE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 427, 3
+    perl_diagpack_param_schema_ids + 458, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2003 = {
     2003, "ERROR_INTERNAL_CALL_BINDING_CORE_ARGUMENT_CLASS_UNKNOWN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2004 = {
@@ -13415,7 +13885,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2005 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2006 = {
     2006, "ERROR_INTERNAL_CONTROL_FLOW_RETURN_CONTEXT_TYPE_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2007 = {
@@ -13455,7 +13925,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2013 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2014 = {
     2014, "ERROR_INTERNAL_CONTROL_FLOW_GOTO_CONTEXT_TYPE_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 367, 2
+    perl_diagpack_param_schema_ids + 398, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2015 = {
@@ -13465,22 +13935,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2015 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2016 = {
     2016, "ERROR_INTERNAL_CONTROL_FLOW_GOTO_UNWIND_INDEX_NEGATIVE",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2017 = {
     2017, "ERROR_LOAD_PERL_VERSION_TOO_NEW",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2018 = {
     2018, "ERROR_LOAD_PERL_VERSION_TOO_OLD",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2019 = {
     2019, "ERROR_LOAD_PERL_VERSION_AMBIGUOUS_REQUIREMENT",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2020 = {
@@ -13495,7 +13965,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2021 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2022 = {
     2022, "ERROR_LOAD_FILENAME_INVALID",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2023 = {
@@ -13525,7 +13995,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2027 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2028 = {
     2028, "ERROR_LOAD_FILE_OPEN_FAILED",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2029 = {
@@ -13565,7 +14035,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2035 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2036 = {
     2036, "ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 619, 2
+    perl_diagpack_param_schema_ids + 650, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2038 = {
@@ -13575,22 +14045,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2038 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2039 = {
     2039, "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_MATCH_OFFSETS_OUT_OF_BOUNDS",
-    perl_diagpack_param_schema_ids + 81, 6
+    perl_diagpack_param_schema_ids + 96, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2041 = {
     2041, "ERROR_INTERNAL_ITERATOR_INVALID_CONTEXT_TYPE",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2042 = {
     2042, "ERROR_INTERNAL_REGEXP_EXECUTION_SUBSTITUTION_STATE_MISSING",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2043 = {
     2043, "ERROR_STRICT_REFS_SUBROUTINE_STRING_REFERENCE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 621, 2
+    perl_diagpack_param_schema_ids + 652, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2045 = {
@@ -13695,7 +14165,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2071 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2072 = {
     2072, "WARNING_VOID_USELESS_EXPRESSION_PV",
-    perl_diagpack_param_schema_ids + 430, 3
+    perl_diagpack_param_schema_ids + 461, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2073 = {
@@ -13730,7 +14200,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2078 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2079 = {
     2079, "WARNING_IO_STANDARD_OUTPUT_HANDLE_REOPENED_FOR_INPUT",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2080 = {
@@ -13755,17 +14225,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2083 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2084 = {
     2084, "WARNING_SEVERE_INPLACE_EDIT_TEMPORARY_OUTPUT_CREATE_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2085 = {
     2085, "WARNING_SEVERE_INPLACE_ARGV_INPUT_OPEN_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2086 = {
     2086, "WARNING_IO_FILEHANDLE_CLOSE_FAILED_WITH_NAME",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2087 = {
@@ -13790,7 +14260,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2090 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2091 = {
     2091, "WARNING_IO_EXEC_EXEC_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2092 = {
@@ -13805,7 +14275,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2093 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2094 = {
     2094, "WARNING_SYNTAX_DIGIT_ESCAPE_TERMINATED_EARLY",
-    perl_diagpack_param_schema_ids + 218, 4
+    perl_diagpack_param_schema_ids + 249, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2095 = {
@@ -13815,17 +14285,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2095 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2096 = {
     2096, "WARNING_SYNTAX_INHERITANCE_PACKAGE_UNAVAILABLE_FOR_SPECIAL_LOOKUP",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2097 = {
     2097, "WARNING_SYNTAX_METHOD_LOOKUP_ANCESTOR_PACKAGE_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 222, 4
+    perl_diagpack_param_schema_ids + 253, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2098 = {
     2098, "WARNING_MISC_VARIABLE_NOT_IMPORTED",
-    perl_diagpack_param_schema_ids + 563, 1
+    perl_diagpack_param_schema_ids + 594, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2099 = {
@@ -13840,7 +14310,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2100 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2101 = {
     2101, "WARNING_ONCE_PACKAGE_NAME_USED_ONCE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2102 = {
@@ -13850,12 +14320,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2102 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2103 = {
     2103, "WARNING_LOCALE_CTYPE_LOCALE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 106, 1
+    perl_diagpack_param_schema_ids + 121, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2104 = {
     2104, "WARNING_LOCALE_CATEGORY_UNRECOGNIZED",
-    perl_diagpack_param_schema_ids + 433, 3
+    perl_diagpack_param_schema_ids + 464, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2105 = {
@@ -13900,7 +14370,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2112 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2113 = {
     2113, "WARNING_SIGNAL_NAMED_HANDLER_UNDEFINED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2114 = {
@@ -13915,7 +14385,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2115 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2116 = {
     2116, "WARNING_SYNTAX_DIGIT_INVALID_RADIX_DIGIT_IGNORED",
-    perl_diagpack_param_schema_ids + 623, 2
+    perl_diagpack_param_schema_ids + 654, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2117 = {
@@ -13930,7 +14400,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2118 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2119 = {
     2119, "WARNING_VOID_USELESS_EXPRESSION_SV",
-    perl_diagpack_param_schema_ids + 430, 3
+    perl_diagpack_param_schema_ids + 461, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2120 = {
@@ -13945,7 +14415,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2121 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2122 = {
     2122, "WARNING_SYNTAX_LOCALIZATION_NO_EFFECT",
-    perl_diagpack_param_schema_ids + 549, 2
+    perl_diagpack_param_schema_ids + 580, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2123 = {
@@ -13955,22 +14425,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2123 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2124 = {
     2124, "WARNING_SYNTAX_PROTOTYPE_DECLARED_PROTOTYPE_OVERRIDDEN_BY_ATTRIBUTE",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2125 = {
     2125, "WARNING_MISC_AGGREGATE_BINDING_SCALARIZED_NAMED",
-    perl_diagpack_param_schema_ids + 226, 4
+    perl_diagpack_param_schema_ids + 257, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2126 = {
     2126, "WARNING_MISC_AGGREGATE_BINDING_SCALARIZED_ANONYMOUS",
-    perl_diagpack_param_schema_ids + 226, 4
+    perl_diagpack_param_schema_ids + 257, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2127 = {
     2127, "WARNING_SYNTAX_PRECEDENCE_UNPARENTHESIZED_NEGATION_WITH_OPERATOR",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2128 = {
@@ -14000,12 +14470,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2132 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2133 = {
     2133, "WARNING_MISC_TRUTH_TEST_MAY_DISCARD_DEFINED_VALUE",
-    perl_diagpack_param_schema_ids + 625, 2
+    perl_diagpack_param_schema_ids + 656, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2134 = {
     2134, "WARNING_SYNTAX_PROTOTYPE_DECLARATION_PROTOTYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 436, 3
+    perl_diagpack_param_schema_ids + 467, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2135 = {
@@ -14065,7 +14535,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2145 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2146 = {
     2146, "WARNING_SYNTAX_ARRAY_BASE_USED_IN_COMPARISON",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2147 = {
@@ -14085,7 +14555,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2149 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2150 = {
     2150, "WARNING_SYNTAX_SORT_COMPARISON_LEXICAL_A_OR_B",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2151 = {
@@ -14095,7 +14565,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2151 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2152 = {
     2152, "WARNING_SYNTAX_JOIN_SEPARATOR_PATTERN_INSTEAD_OF_STRING",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2153 = {
@@ -14110,7 +14580,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2154 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2155 = {
     2155, "WARNING_SYNTAX_LENGTH_NAMED_AGGREGATE_COERCION",
-    perl_diagpack_param_schema_ids + 627, 2
+    perl_diagpack_param_schema_ids + 658, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2156 = {
@@ -14130,7 +14600,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2158 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2159 = {
     2159, "WARNING_SHADOW_DECLARATION_MASKS_EARLIER_BINDING",
-    perl_diagpack_param_schema_ids + 230, 4
+    perl_diagpack_param_schema_ids + 261, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2160 = {
@@ -14145,12 +14615,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2161 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2162 = {
     2162, "WARNING_CLOSURE_LEXICAL_CAPTURE_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 629, 2
+    perl_diagpack_param_schema_ids + 660, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2163 = {
     2163, "WARNING_CLOSURE_LEXICAL_CAPTURE_WILL_NOT_STAY_SHARED",
-    perl_diagpack_param_schema_ids + 631, 2
+    perl_diagpack_param_schema_ids + 662, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2164 = {
@@ -14160,12 +14630,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2164 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2165 = {
     2165, "WARNING_EXPERIMENTAL_ARGS_ARRAY_WITH_SIGNATURES_IMPLICIT_USE",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2166 = {
     2166, "WARNING_EXPERIMENTAL_ARGS_ARRAY_WITH_SIGNATURES_EXPLICIT_USE",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2167 = {
@@ -14185,32 +14655,32 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2169 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2170 = {
     2170, "WARNING_SEVERE_INTERNAL_DESTRUCTION_SCOPE_STACK_UNBALANCED",
-    perl_diagpack_param_schema_ids + 633, 2
+    perl_diagpack_param_schema_ids + 664, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2171 = {
     2171, "WARNING_SEVERE_INTERNAL_DESTRUCTION_SAVE_STACK_UNBALANCED",
-    perl_diagpack_param_schema_ids + 633, 2
+    perl_diagpack_param_schema_ids + 664, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2172 = {
     2172, "WARNING_SEVERE_INTERNAL_DESTRUCTION_TEMP_STACK_FLOOR_UNBALANCED",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2173 = {
     2173, "WARNING_SEVERE_INTERNAL_DESTRUCTION_CONTEXT_STACK_UNBALANCED",
-    perl_diagpack_param_schema_ids + 633, 2
+    perl_diagpack_param_schema_ids + 664, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2174 = {
     2174, "WARNING_SEVERE_INTERNAL_DESTRUCTION_SHARED_STRING_RETAINED",
-    perl_diagpack_param_schema_ids + 409, 2
+    perl_diagpack_param_schema_ids + 440, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2175 = {
     2175, "WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2176 = {
@@ -14220,7 +14690,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2176 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2177 = {
     2177, "WARNING_SEVERE_DEBUGGING_RUN_OPTION_INVALID_FLAG",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2178 = {
@@ -14235,7 +14705,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2179 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2180 = {
     2180, "WARNING_IO_LAYER_SEPARATOR_INVALID",
-    perl_diagpack_param_schema_ids + 234, 4
+    perl_diagpack_param_schema_ids + 265, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2181 = {
@@ -14310,7 +14780,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2194 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2195 = {
     2195, "WARNING_EXITING_CONTROL_TRANSFER_CROSSES_CONTEXT",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2196 = {
@@ -14320,7 +14790,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2196 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2197 = {
     2197, "WARNING_DEPRECATED_DOT_IN_INC_RELATIVE_DO_FILE_NOT_IN_INC",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2198 = {
@@ -14330,7 +14800,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2198 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2199 = {
     2199, "WARNING_SYNTAX_DISPATCH_CONSTANT_UNREACHABLE",
-    perl_diagpack_param_schema_ids + 139, 5
+    perl_diagpack_param_schema_ids + 160, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2201 = {
@@ -14340,12 +14810,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2201 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2202 = {
     2202, "WARNING_GLOB_CHILD_EXIT_FAILED",
-    perl_diagpack_param_schema_ids + 635, 2
+    perl_diagpack_param_schema_ids + 666, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2203 = {
     2203, "WARNING_UTF8_READLINE_MALFORMED_SEQUENCE",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2204 = {
@@ -14365,12 +14835,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2206 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2207 = {
     2207, "WARNING_UNPACK_CHARACTER_WRAPPED_TO_BYTE",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2209 = {
     2209, "WARNING_PACK_UNPACK_BYTE_FORMAT_CHARACTER_WRAPPED",
-    perl_diagpack_param_schema_ids + 87, 2
+    perl_diagpack_param_schema_ids + 102, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2210 = {
@@ -14380,7 +14850,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2210 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2211 = {
     2211, "WARNING_UNPACK_FORMAT_MODIFIER_DUPLICATE",
-    perl_diagpack_param_schema_ids + 439, 3
+    perl_diagpack_param_schema_ids + 470, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2212 = {
@@ -14410,7 +14880,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2216 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2217 = {
     2217, "WARNING_UNTIE_INNER_REFERENCES_REMAIN",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2218 = {
@@ -14430,7 +14900,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2220 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2221 = {
     2221, "WARNING_IO_LSTAT_ON_FILEHANDLE",
-    perl_diagpack_param_schema_ids + 637, 2
+    perl_diagpack_param_schema_ids + 668, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2222 = {
@@ -14440,27 +14910,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2222 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2223 = {
     2223, "WARNING_IO_DIRECTORY_OPERATION_ON_FILEHANDLE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2224 = {
     2224, "WARNING_IO_DIRECTORY_OPERATION_ON_INVALID_HANDLE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2225 = {
     2225, "WARNING_OVERFLOW_TIME_INPUT_OUT_OF_RANGE",
-    perl_diagpack_param_schema_ids + 639, 2
+    perl_diagpack_param_schema_ids + 670, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2226 = {
     2226, "WARNING_OVERFLOW_TIME_INPUT_BELOW_MINIMUM",
-    perl_diagpack_param_schema_ids + 639, 2
+    perl_diagpack_param_schema_ids + 670, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2227 = {
     2227, "WARNING_OVERFLOW_TIME_CONVERSION_FAILED",
-    perl_diagpack_param_schema_ids + 639, 2
+    perl_diagpack_param_schema_ids + 670, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2228 = {
@@ -14480,7 +14950,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2231 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2232 = {
     2232, "WARNING_DEPRECATED_UNICODE_PROPERTY_NAME_PROPERTY_NAME_USED",
-    perl_diagpack_param_schema_ids + 442, 3
+    perl_diagpack_param_schema_ids + 473, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2233 = {
@@ -14495,12 +14965,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2234 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2235 = {
     2235, "WARNING_UTF8_NON_UNICODE_PROPERTY_MATCH_ABOVE_UNICODE_MAX",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2236 = {
     2236, "WARNING_NUMERIC_VALUE_NONNUMERIC_IN_OPERATION",
-    perl_diagpack_param_schema_ids + 445, 3
+    perl_diagpack_param_schema_ids + 476, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2237 = {
@@ -14535,17 +15005,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2242 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2243 = {
     2243, "WARNING_IMPRECISION_INCREMENT_PRECISION_LOSS",
-    perl_diagpack_param_schema_ids + 732, 1
+    perl_diagpack_param_schema_ids + 767, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2244 = {
     2244, "WARNING_IMPRECISION_DECREMENT_PRECISION_LOSS",
-    perl_diagpack_param_schema_ids + 732, 1
+    perl_diagpack_param_schema_ids + 767, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2245 = {
     2245, "WARNING_MISSING_PRINTF_CONVERSION_ARGUMENT_MISSING",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2246 = {
@@ -14560,17 +15030,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2247 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2248 = {
     2248, "WARNING_SYNTAX_PRINTF_CONVERSION_INVALID",
-    perl_diagpack_param_schema_ids + 448, 3
+    perl_diagpack_param_schema_ids + 479, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2249 = {
     2249, "WARNING_REDUNDANT_PRINTF_ARGUMENT_UNUSED",
-    perl_diagpack_param_schema_ids + 250, 2
+    perl_diagpack_param_schema_ids + 281, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2250 = {
     2250, "WARNING_UNINITIALIZED_VALUE_WITH_OPERATION",
-    perl_diagpack_param_schema_ids + 238, 4
+    perl_diagpack_param_schema_ids + 269, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2251 = {
@@ -14580,22 +15050,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2251 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2252 = {
     2252, "WARNING_SYNTAX_ILLEGALPROTO_CHARACTER_AFTER_GREEDY_SLOT",
-    perl_diagpack_param_schema_ids + 87, 3
+    perl_diagpack_param_schema_ids + 102, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2253 = {
     2253, "WARNING_SYNTAX_ILLEGALPROTO_BRACKET_GROUP_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2254 = {
     2254, "WARNING_SYNTAX_ILLEGALPROTO_CHARACTER_UNRECOGNIZED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2255 = {
     2255, "WARNING_SYNTAX_ILLEGALPROTO_CHARACTER_AFTER_UNDERSCORE_INVALID",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2256 = {
@@ -14610,12 +15080,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2257 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2258 = {
     2258, "WARNING_SYNTAX_SUBSTITUTION_BACKREFERENCE_DOLLAR_PREFERRED",
-    perl_diagpack_param_schema_ids + 234, 2
+    perl_diagpack_param_schema_ids + 265, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2259 = {
     2259, "WARNING_MISC_STRING_ESCAPE_UNRECOGNIZED",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2260 = {
@@ -14670,17 +15140,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2269 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2270 = {
     2270, "WARNING_SYNTAX_SUBSTITUTION_EXPRESSION_BACKSLASH_DIGIT",
-    perl_diagpack_param_schema_ids + 234, 2
+    perl_diagpack_param_schema_ids + 265, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2271 = {
     2271, "WARNING_SYNTAX_AMBIGUOUS_SEPARATOR_MISSING_BEFORE_SIGILED_NAME",
-    perl_diagpack_param_schema_ids + 87, 2
+    perl_diagpack_param_schema_ids + 102, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2272 = {
     2272, "WARNING_SYNTAX_AMBIGUOUS_SIGIL_RESOLVED_AS_OPERATOR",
-    perl_diagpack_param_schema_ids + 234, 2
+    perl_diagpack_param_schema_ids + 265, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2273 = {
@@ -14745,7 +15215,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2286 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2287 = {
     2287, "WARNING_SYNTAX_PRECEDENCE_UNPARENTHESIZED_OPEN_BAREWORD",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2288 = {
@@ -14765,7 +15235,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2290 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2291 = {
     2291, "WARNING_SYNTAX_ASSIGNMENT_OPERATOR_REVERSED",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2292 = {
@@ -14780,12 +15250,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2293 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2294 = {
     2294, "WARNING_SYNTAX_AMBIGUOUS_BRACKETED_KEYWORD_DEREFERENCE_RESOLUTION",
-    perl_diagpack_param_schema_ids + 87, 6
+    perl_diagpack_param_schema_ids + 102, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2295 = {
     2295, "WARNING_SYNTAX_AMBIGUOUS_BRACED_NAME_DEREFERENCE_RESOLUTION",
-    perl_diagpack_param_schema_ids + 242, 4
+    perl_diagpack_param_schema_ids + 273, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2296 = {
@@ -14840,12 +15310,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2306 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2307 = {
     2307, "WARNING_MISSING_IMPORT_IMPORT_OR_UNIMPORT_MISSING_WITH_ARGUMENTS",
-    perl_diagpack_param_schema_ids + 246, 4
+    perl_diagpack_param_schema_ids + 277, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2309 = {
     2309, "WARNING_UTF8_TRUNCATED_SEQUENCE_IN_OPERATION",
-    perl_diagpack_param_schema_ids + 641, 2
+    perl_diagpack_param_schema_ids + 672, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2310 = {
@@ -14855,22 +15325,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2310 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2311 = {
     2311, "WARNING_UTF8_TWO_BYTE_SEQUENCE_CONTINUATION_INVALID",
-    perl_diagpack_param_schema_ids + 93, 6
+    perl_diagpack_param_schema_ids + 108, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2314 = {
     2314, "WARNING_UTF8_SURROGATE_CASE_MAPPING_RETURNS_SURROGATE_UNCHANGED",
-    perl_diagpack_param_schema_ids + 250, 3
+    perl_diagpack_param_schema_ids + 281, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2315 = {
     2315, "WARNING_UTF8_NON_UNICODE_CASE_MAPPING_RETURNS_SUPER_UNCHANGED",
-    perl_diagpack_param_schema_ids + 250, 3
+    perl_diagpack_param_schema_ids + 281, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2316 = {
     2316, "WARNING_LOCALE_CASE_MAPPING_CROSSES_BYTE_BOUNDARY",
-    perl_diagpack_param_schema_ids + 250, 4
+    perl_diagpack_param_schema_ids + 281, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2317 = {
@@ -14895,7 +15365,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2320 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2321 = {
     2321, "WARNING_UTF8_SURROGATE_SURROGATE_IN_OUTPUT",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2322 = {
@@ -14905,67 +15375,67 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2322 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2323 = {
     2323, "WARNING_IO_FILEHANDLE_WRONG_DIRECTION_WITH_NAME",
-    perl_diagpack_param_schema_ids + 643, 2
+    perl_diagpack_param_schema_ids + 674, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2324 = {
     2324, "WARNING_IO_FILEHANDLE_WRONG_DIRECTION_WITHOUT_NAME",
-    perl_diagpack_param_schema_ids + 601, 1
+    perl_diagpack_param_schema_ids + 632, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2325 = {
     2325, "WARNING_IO_OPERATION_ON_CLOSED_OR_UNOPENED_HANDLE",
-    perl_diagpack_param_schema_ids + 99, 6
+    perl_diagpack_param_schema_ids + 114, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2326 = {
     2326, "WARNING_IO_DIRHANDLE_USED_AS_FILEHANDLE_SUGGESTION",
-    perl_diagpack_param_schema_ids + 254, 4
+    perl_diagpack_param_schema_ids + 285, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2327 = {
     2327, "WARNING_IO_EXEC_SPAWN_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2328 = {
     2328, "WARNING_IO_EXEC_OS2_PM_PROCESS_SESSION_MISMATCH",
-    perl_diagpack_param_schema_ids + 81, 2
+    perl_diagpack_param_schema_ids + 96, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2329 = {
     2329, "WARNING_IO_EXEC_OS2_FULLSCREEN_PROCESS_SESSION_MISMATCH",
-    perl_diagpack_param_schema_ids + 81, 2
+    perl_diagpack_param_schema_ids + 96, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2330 = {
     2330, "WARNING_IO_EXEC_OS2_SCRIPT_READ_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2331 = {
     2331, "WARNING_IO_EXEC_OS2_INTERPRETER_LINE_ARGUMENT_LIMIT",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2332 = {
     2332, "WARNING_IO_EXEC_OS2_SCRIPT_ARGV0_OVERRIDE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2333 = {
     2333, "WARNING_IO_EXEC_OS2_EXECUTABLE_WITH_ARGV0_OVERRIDE_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2334 = {
     2334, "WARNING_IO_EXEC_OS2_LAUNCH_FAILED",
-    perl_diagpack_param_schema_ids + 222, 3
+    perl_diagpack_param_schema_ids + 253, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2335 = {
     2335, "WARNING_IO_EXEC_SELECTED_LAUNCH_OPERATION_FAILED",
-    perl_diagpack_param_schema_ids + 451, 3
+    perl_diagpack_param_schema_ids + 482, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2336 = {
@@ -14990,7 +15460,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2339 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2340 = {
     2340, "WARNING_MISC_VMS_LOGICAL_VALUE_TRUNCATED",
-    perl_diagpack_param_schema_ids + 262, 2
+    perl_diagpack_param_schema_ids + 293, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2341 = {
@@ -15000,17 +15470,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2341 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2342 = {
     2342, "WARNING_IO_PIPE_VMS_COMMAND_START_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2343 = {
     2343, "WARNING_IO_EXEC_VMS_WAITPID_TARGET_NOT_CHILD",
-    perl_diagpack_param_schema_ids + 579, 2
+    perl_diagpack_param_schema_ids + 610, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2344 = {
     2344, "WARNING_IO_EXEC_VMS_EXEC_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2345 = {
@@ -15020,7 +15490,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2345 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2346 = {
     2346, "WARNING_OVERFLOW_WIN32_SLEEP_MILLISECONDS_RANGE_EXCEEDED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2347 = {
@@ -15035,7 +15505,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2348 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2349 = {
     2349, "WARNING_SEVERE_INTERNAL_SHARED_STRING_FREE_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 645, 2
+    perl_diagpack_param_schema_ids + 676, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2350 = {
@@ -15055,42 +15525,42 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2352 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2353 = {
     2353, "WARNING_SEVERE_INTERNAL_SCALAR_FREE_OUTSIDE_ARENAS",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2354 = {
     2354, "WARNING_SEVERE_DEBUGGING_TEMPORARY_SCALAR_FREE_PREMATURE",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2355 = {
     2355, "WARNING_SEVERE_INTERNAL_ZERO_REFCOUNT_SCALAR_FREE",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2356 = {
     2356, "WARNING_SYNTAX_CONTROL_ESCAPE_PRINTABLE_RESULT",
-    perl_diagpack_param_schema_ids + 87, 2
+    perl_diagpack_param_schema_ids + 102, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2357 = {
     2357, "WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_CODEPOINT",
-    perl_diagpack_param_schema_ids + 258, 4
+    perl_diagpack_param_schema_ids + 289, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2358 = {
     2358, "WARNING_UTF8_NON_UNICODE_CODEPOINT_ABOVE_UNICODE_MAX",
-    perl_diagpack_param_schema_ids + 258, 4
+    perl_diagpack_param_schema_ids + 289, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2359 = {
     2359, "WARNING_UTF8_NONCHAR_NONCHARACTER_ENCODED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2360 = {
     2360, "WARNING_UTF8_SURROGATE_SURROGATE_ENCODED",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2361 = {
@@ -15125,22 +15595,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2366 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2367 = {
     2367, "WARNING_LOCALE_CTYPE_CHARACTER_SEMANTICS_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 105, 6
+    perl_diagpack_param_schema_ids + 120, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2368 = {
     2368, "WARNING_IO_SYSCALLS_ARGUMENT_EMBEDDED_NUL",
-    perl_diagpack_param_schema_ids + 222, 4
+    perl_diagpack_param_schema_ids + 253, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2369 = {
     2369, "WARNING_LOCALE_WIDE_CHARACTER_UNDER_BYTE_CTYPE",
-    perl_diagpack_param_schema_ids + 454, 3
+    perl_diagpack_param_schema_ids + 485, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2370 = {
     2370, "WARNING_OVERFLOW_VERSION_COMPONENT_WITH_LIMIT",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2371 = {
@@ -15150,7 +15620,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2371 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2372 = {
     2372, "WARNING_MISC_VERSION_TRAILING_INVALID_DATA_IGNORED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2373 = {
@@ -15180,7 +15650,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2377 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2378 = {
     2378, "WARNING_SYSTEM_PLATFORM_OS2_PM_RESTORE_MODE_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2379 = {
@@ -15190,27 +15660,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2379 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2380 = {
     2380, "WARNING_SYSTEM_PLATFORM_OS2_FORK_DLL_NAME_LOOKUP_FAILED",
-    perl_diagpack_param_schema_ids + 262, 4
+    perl_diagpack_param_schema_ids + 293, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2381 = {
     2381, "WARNING_SYSTEM_PLATFORM_OS2_FORK_DLL_RELOAD_FAILED",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2382 = {
     2382, "WARNING_INTERNAL_MEMORY_WINDOWS_FREE_TO_WRONG_POOL",
-    perl_diagpack_param_schema_ids + 553, 2
+    perl_diagpack_param_schema_ids + 584, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2383 = {
     2383, "WARNING_REGEXP_MODIFIER_INLINE_GLOBAL_OR_ONCE_IGNORED",
-    perl_diagpack_param_schema_ids + 144, 5
+    perl_diagpack_param_schema_ids + 165, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2384 = {
     2384, "WARNING_REGEXP_MODIFIER_INLINE_CONTINUE_IGNORED",
-    perl_diagpack_param_schema_ids + 266, 4
+    perl_diagpack_param_schema_ids + 297, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2385 = {
@@ -15230,7 +15700,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2387 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2388 = {
     2388, "WARNING_REGEXP_QUANTIFIER_FIXED_COUNT_GREEDINESS_IGNORED",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2389 = {
@@ -15240,12 +15710,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2389 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2390 = {
     2390, "WARNING_REGEXP_MODIFIER_BOUNDARY_FORCES_UNICODE",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2392 = {
     2392, "WARNING_REGEXP_ESCAPE_DIGIT_OUTSIDE_RADIX",
-    perl_diagpack_param_schema_ids + 218, 4
+    perl_diagpack_param_schema_ids + 249, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2393 = {
@@ -15255,27 +15725,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2393 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2394 = {
     2394, "WARNING_REGEXP_ESCAPE_LITERAL_OPEN_BRACE_AMBIGUOUS",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2395 = {
     2395, "WARNING_REGEXP_ESCAPE_LITERAL_CLOSE_DELIMITER_UNESCAPED",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2396 = {
     2396, "WARNING_PORTABLE_REGEXP_CODEPOINT_REQUIRES_PERL_EXTENSION",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2397 = {
     2397, "WARNING_REGEXP_CASE_FOLD_INVERSE_MAPPING_MISSING",
-    perl_diagpack_param_schema_ids + 259, 1
+    perl_diagpack_param_schema_ids + 290, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2398 = {
     2398, "WARNING_REGEXP_CHAR_CLASS_POSIX_OUTER_BRACKETS_MISSING",
-    perl_diagpack_param_schema_ids + 457, 3
+    perl_diagpack_param_schema_ids + 488, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2399 = {
@@ -15295,7 +15765,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2401 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2402 = {
     2402, "WARNING_REGEXP_CHAR_CLASS_ESCAPE_UNKNOWN_ALPHANUMERIC",
-    perl_diagpack_param_schema_ids + 87, 1
+    perl_diagpack_param_schema_ids + 102, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2403 = {
@@ -15335,7 +15805,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2409 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2410 = {
     2410, "WARNING_REGEXP_CHAR_CLASS_ESCAPE_NONPORTABLE_NOTATION",
-    perl_diagpack_param_schema_ids + 222, 2
+    perl_diagpack_param_schema_ids + 253, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2411 = {
@@ -15365,22 +15835,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2415 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2416 = {
     2416, "WARNING_DEPRECATED_COMPONENT_REMOVAL_SCHEDULED",
-    perl_diagpack_param_schema_ids + 647, 2
+    perl_diagpack_param_schema_ids + 678, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2417 = {
     2417, "WARNING_DEPRECATED_COMPONENT_FATALIZATION_SCHEDULED",
-    perl_diagpack_param_schema_ids + 647, 2
+    perl_diagpack_param_schema_ids + 678, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2418 = {
     2418, "ERROR_INTERNAL_OPCODE_BUILTIN_SCALAR_DISPATCH_OP_UNKNOWN",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2419 = {
     2419, "ERROR_INTERNAL_OPCODE_BUILTIN_VOID_DISPATCH_OP_UNKNOWN",
-    perl_diagpack_param_schema_ids + 81, 1
+    perl_diagpack_param_schema_ids + 96, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2420 = {
@@ -15410,7 +15880,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2424 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2425 = {
     2425, "ERROR_STRICT_REFS_STRING_REFERENCE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 460, 3
+    perl_diagpack_param_schema_ids + 491, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2426 = {
@@ -15435,12 +15905,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2429 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2430 = {
     2430, "ERROR_INTERNAL_FORMAT_PRINTF_FREXP_EXPONENT_UNSET",
-    perl_diagpack_param_schema_ids + 591, 1
+    perl_diagpack_param_schema_ids + 622, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2431 = {
     2431, "ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH",
-    perl_diagpack_param_schema_ids + 149, 5
+    perl_diagpack_param_schema_ids + 170, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2432 = {
@@ -15450,17 +15920,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2432 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2433 = {
     2433, "ERROR_CALL_BINDING_NAMED_PARAMETER_UNKNOWN_NAME",
-    perl_diagpack_param_schema_ids + 649, 2
+    perl_diagpack_param_schema_ids + 680, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2434 = {
     2434, "ERROR_CALL_BINDING_NAMED_PARAMETER_REQUIRED_NAME_MISSING",
-    perl_diagpack_param_schema_ids + 649, 2
+    perl_diagpack_param_schema_ids + 680, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2435 = {
     2435, "ERROR_LOAD_ABI_MODULE_HANDSHAKE_MISMATCH",
-    perl_diagpack_param_schema_ids + 270, 4
+    perl_diagpack_param_schema_ids + 301, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2436 = {
@@ -15475,17 +15945,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2437 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2438 = {
     2438, "ERROR_USER_TEXT",
-    perl_diagpack_param_schema_ids + 463, 1
+    perl_diagpack_param_schema_ids + 494, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2439 = {
     2439, "WARNING_USER_TEXT",
-    perl_diagpack_param_schema_ids + 463, 1
+    perl_diagpack_param_schema_ids + 494, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2440 = {
     2440, "ERROR_STRICT_VARS_GLOBAL_SYMBOL_REQUIRES_EXPLICIT_PACKAGE_NAME",
-    perl_diagpack_param_schema_ids + 563, 1
+    perl_diagpack_param_schema_ids + 594, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2441 = {
@@ -15515,7 +15985,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2445 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2446 = {
     2446, "ERROR_PROPAGATION_RETHROW_CONTEXT",
-    perl_diagpack_param_schema_ids + 464, 2
+    perl_diagpack_param_schema_ids + 495, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2447 = {
@@ -15525,17 +15995,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2447 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2448 = {
     2448, "WARNING_PROPAGATION_CAUGHT_EXCEPTION_REPORTED_AS_WARNING",
-    perl_diagpack_param_schema_ids + 463, 3
+    perl_diagpack_param_schema_ids + 494, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2449 = {
     2449, "ERROR_LOAD_HOOK_INC_DIED",
-    perl_diagpack_param_schema_ids + 651, 2
+    perl_diagpack_param_schema_ids + 682, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2450 = {
     2450, "ERROR_PHASE_CALL_QUEUE_ABORTED",
-    perl_diagpack_param_schema_ids + 392, 1
+    perl_diagpack_param_schema_ids + 423, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2451 = {
@@ -15545,7 +16015,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2451 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2452 = {
     2452, "ERROR_COMPILATION_UNCLASSIFIED_ERROR",
-    perl_diagpack_param_schema_ids + 463, 1
+    perl_diagpack_param_schema_ids + 494, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2453 = {
@@ -15560,12 +16030,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2454 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2455 = {
     2455, "ERROR_OBJECT_COMPOSITION_FIELD_PROVIDER_CONFLICT",
-    perl_diagpack_param_schema_ids + 466, 3
+    perl_diagpack_param_schema_ids + 497, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2456 = {
     2456, "ERROR_OBJECT_COMPOSITION_METHOD_IMPLEMENTATION_REQUIRED",
-    perl_diagpack_param_schema_ids + 653, 2
+    perl_diagpack_param_schema_ids + 684, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2457 = {
@@ -15580,17 +16050,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2458 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2459 = {
     2459, "ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED",
-    perl_diagpack_param_schema_ids + 737, 1
+    perl_diagpack_param_schema_ids + 772, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2460 = {
     2460, "ERROR_LOAD_CONTEXT_MODULE_INSTALL_HINT",
-    perl_diagpack_param_schema_ids + 274, 1
+    perl_diagpack_param_schema_ids + 305, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2462 = {
     2462, "ERROR_UNICODE_PROPERTY_DEFINITION_CALLBACK_FAILED",
-    perl_diagpack_param_schema_ids + 197, 1
+    perl_diagpack_param_schema_ids + 228, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2463 = {
@@ -15610,7 +16080,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2466 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2467 = {
     2467, "ERROR_UNICODE_PROPERTY_DEFINITION_RANGE_REVERSED",
-    perl_diagpack_param_schema_ids + 738, 1
+    perl_diagpack_param_schema_ids + 773, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2468 = {
@@ -15625,7 +16095,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2469 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2470 = {
     2470, "ERROR_UNICODE_PROPERTY_DEFINITION_CODEPOINT_OVERFLOW",
-    perl_diagpack_param_schema_ids + 738, 1
+    perl_diagpack_param_schema_ids + 773, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2471 = {
@@ -15665,37 +16135,37 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2477 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2478 = {
     2478, "ERROR_UNICODE_PROPERTY_CONTEXT_INVALID_DEFINITION_AT_PATTERN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2479 = {
     2479, "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS",
-    perl_diagpack_param_schema_ids + 739, 1
+    perl_diagpack_param_schema_ids + 774, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2480 = {
     2480, "ERROR_LOAD_XS_VERSION_PACKAGE_MISMATCH",
-    perl_diagpack_param_schema_ids + 274, 4
+    perl_diagpack_param_schema_ids + 305, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2481 = {
     2481, "ERROR_LOAD_XS_VERSION_BOOTSTRAP_MISMATCH",
-    perl_diagpack_param_schema_ids + 469, 3
+    perl_diagpack_param_schema_ids + 500, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2482 = {
     2482, "ERROR_USER_REFERENCE",
-    perl_diagpack_param_schema_ids + 740, 1
+    perl_diagpack_param_schema_ids + 775, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2483 = {
     2483, "ERROR_OBJECT_COMPOSITION_FAILED",
-    perl_diagpack_param_schema_ids + 655, 2
+    perl_diagpack_param_schema_ids + 686, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2484 = {
     2484, "ERROR_REGEXP_ESCAPE_CONTROL_CHARACTER_INVALID",
-    perl_diagpack_param_schema_ids + 278, 4
+    perl_diagpack_param_schema_ids + 309, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2485 = {
@@ -15760,32 +16230,32 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2496 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2497 = {
     2497, "ERROR_SYNTAX_ESCAPE_CONTROL_OPEN_BRACE_PRINTABLE_RESULT",
-    perl_diagpack_param_schema_ids + 279, 1
+    perl_diagpack_param_schema_ids + 310, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2498 = {
     2498, "ERROR_SYNTAX_ESCAPE_LEGACY_API_UNCALLABLE",
-    perl_diagpack_param_schema_ids + 736, 1
+    perl_diagpack_param_schema_ids + 771, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2499 = {
     2499, "ERROR_UNICODE_CODE_POINT_OCTAL_ESCAPE_OVERFLOW",
-    perl_diagpack_param_schema_ids + 282, 2
+    perl_diagpack_param_schema_ids + 313, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2500 = {
     2500, "ERROR_SYNTAX_DECLARATION_LEXICAL_NAME_QUALIFIED",
-    perl_diagpack_param_schema_ids + 472, 3
+    perl_diagpack_param_schema_ids + 503, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2501 = {
     2501, "ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT",
-    perl_diagpack_param_schema_ids + 154, 5
+    perl_diagpack_param_schema_ids + 175, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2502 = {
     2502, "WARNING_SYNTAX_RUNAWAY_MULTILINE_STRING_SUGGESTION",
-    perl_diagpack_param_schema_ids + 475, 3
+    perl_diagpack_param_schema_ids + 506, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2503 = {
@@ -15805,27 +16275,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2505 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2507 = {
     2507, "ERROR_UNICODE_UTF8_CHARNAME_RESULT_MALFORMED",
-    perl_diagpack_param_schema_ids + 657, 2
+    perl_diagpack_param_schema_ids + 688, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2508 = {
     2508, "ERROR_UNICODE_CHARACTER_NAME_FAILURE_AT_PATTERN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2509 = {
     2509, "ERROR_UNICODE_CODE_POINT_ENCODING_LIMIT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 282, 2
+    perl_diagpack_param_schema_ids + 313, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2510 = {
     2510, "ERROR_UNICODE_CODE_POINT_REGEXP_LIMIT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 282, 4
+    perl_diagpack_param_schema_ids + 313, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2511 = {
     2511, "WARNING_SYNTAX_OPERATOR_EXPECTED",
-    perl_diagpack_param_schema_ids + 741, 1
+    perl_diagpack_param_schema_ids + 776, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2512 = {
@@ -15845,22 +16315,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2514 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2515 = {
     2515, "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_HIERARCHY_INCONSISTENT",
-    perl_diagpack_param_schema_ids + 654, 1
+    perl_diagpack_param_schema_ids + 685, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2516 = {
     2516, "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_MERGE_RESULT_CONTEXT",
-    perl_diagpack_param_schema_ids + 654, 1
+    perl_diagpack_param_schema_ids + 685, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2517 = {
     2517, "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT",
-    perl_diagpack_param_schema_ids + 742, 1
+    perl_diagpack_param_schema_ids + 777, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2518 = {
     2518, "ERROR_OBJECT_COMPOSITION_INHERITANCE_PACKAGE_CREATION_FAILED",
-    perl_diagpack_param_schema_ids + 654, 1
+    perl_diagpack_param_schema_ids + 685, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2519 = {
@@ -15875,7 +16345,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2520 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2521 = {
     2521, "ERROR_OBJECT_METHOD_LOOKUP_NEXT_METHOD_NOT_FOUND",
-    perl_diagpack_param_schema_ids + 653, 2
+    perl_diagpack_param_schema_ids + 684, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2522 = {
@@ -15885,417 +16355,417 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2522 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2523 = {
     2523, "ERROR_REGEXP_GROUP_OPEN_PAREN_UNMATCHED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2524 = {
     2524, "ERROR_REGEXP_CHAR_CLASS_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2525 = {
     2525, "ERROR_REGEXP_GROUP_CLOSE_PAREN_UNMATCHED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2526 = {
     2526, "ERROR_REGEXP_VERB_CONSTRUCT_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 286, 4
+    perl_diagpack_param_schema_ids + 317, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2527 = {
     2527, "ERROR_REGEXP_LIMIT_COMPILE_NESTING_EXCEEDED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2528 = {
     2528, "ERROR_REGEXP_VERB_OPENER_NOT_ADJACENT",
-    perl_diagpack_param_schema_ids + 478, 3
+    perl_diagpack_param_schema_ids + 509, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2529 = {
     2529, "ERROR_REGEXP_GROUP_NAME_INITIAL_CHARACTER_INVALID",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2530 = {
     2530, "ERROR_REGEXP_GROUP_NAME_TARGET_MISSING",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2531 = {
     2531, "ERROR_REGEXP_GROUP_QUESTION_OPENER_NOT_ADJACENT",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2532 = {
     2532, "ERROR_REGEXP_GROUP_NAME_P_PREFIX_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 481, 3
+    perl_diagpack_param_schema_ids + 512, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2533 = {
     2533, "ERROR_REGEXP_MODIFIER_INLINE_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2534 = {
     2534, "ERROR_REGEXP_GROUP_SUBROUTINE_NAMED_CALL_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2535 = {
     2535, "ERROR_REGEXP_GROUP_NAME_DELIMITER_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 484, 3
+    perl_diagpack_param_schema_ids + 515, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2536 = {
     2536, "ERROR_REGEXP_CONDITIONAL_NAME_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 487, 3
+    perl_diagpack_param_schema_ids + 518, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2537 = {
     2537, "ERROR_REGEXP_GROUP_LOOKAROUND_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 490, 3
+    perl_diagpack_param_schema_ids + 521, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2538 = {
     2538, "ERROR_REGEXP_GROUP_REFERENCE_TARGET_MISSING",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2539 = {
     2539, "ERROR_REGEXP_GROUP_REFERENCE_NUMBER_INVALID",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2540 = {
     2540, "ERROR_REGEXP_MODIFIER_INLINE_ASCII_LIMIT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 146, 3
+    perl_diagpack_param_schema_ids + 167, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2541 = {
     2541, "ERROR_REGEXP_MODIFIER_INLINE_REPEATED",
-    perl_diagpack_param_schema_ids + 146, 3
+    perl_diagpack_param_schema_ids + 167, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2542 = {
     2542, "ERROR_REGEXP_MODIFIER_INLINE_CHARSET_CONFLICT",
-    perl_diagpack_param_schema_ids + 290, 4
+    perl_diagpack_param_schema_ids + 321, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2543 = {
     2543, "ERROR_REGEXP_MODIFIER_INLINE_NEGATION_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 146, 3
+    perl_diagpack_param_schema_ids + 167, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2544 = {
     2544, "ERROR_REGEXP_ESCAPE_CLOSE_BRACE_MISSING",
-    perl_diagpack_param_schema_ids + 493, 3
+    perl_diagpack_param_schema_ids + 524, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2545 = {
     2545, "ERROR_REGEXP_ESCAPE_BRACED_CONTENT_MISSING",
-    perl_diagpack_param_schema_ids + 493, 3
+    perl_diagpack_param_schema_ids + 524, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2546 = {
     2546, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_INTERPOLATED_SET_REQUIRED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2547 = {
     2547, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_EXPRESSION_INCOMPLETE",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2548 = {
     2548, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2549 = {
     2549, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_OPERATOR_MISSING",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2550 = {
     2550, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_BINARY_OPERATOR_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 496, 3
+    perl_diagpack_param_schema_ids + 527, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2551 = {
     2551, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_CHARACTER_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2552 = {
     2552, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_CLOSE_BRACKET_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2553 = {
     2553, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_CLOSE_PAREN_UNMATCHED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2554 = {
     2554, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_OPEN_PAREN_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2555 = {
     2555, "ERROR_REGEXP_QUANTIFIER_INTEGER_INVALID",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2556 = {
     2556, "ERROR_REGEXP_LIMIT_QUANTIFIER_COUNT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 499, 3
+    perl_diagpack_param_schema_ids + 530, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2557 = {
     2557, "ERROR_REGEXP_QUANTIFIER_NESTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2558 = {
     2558, "ERROR_REGEXP_QUANTIFIER_TARGET_MISSING",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2559 = {
     2559, "ERROR_REGEXP_VERB_COLON_MISSING",
-    perl_diagpack_param_schema_ids + 295, 3
+    perl_diagpack_param_schema_ids + 326, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2560 = {
     2560, "ERROR_REGEXP_VERB_NAME_UNKNOWN",
-    perl_diagpack_param_schema_ids + 294, 4
+    perl_diagpack_param_schema_ids + 325, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2561 = {
     2561, "ERROR_REGEXP_VERB_ARGUMENT_MISSING",
-    perl_diagpack_param_schema_ids + 295, 3
+    perl_diagpack_param_schema_ids + 326, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2562 = {
     2562, "ERROR_REGEXP_MODIFIER_PROPERTY_WILDCARD_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 502, 3
+    perl_diagpack_param_schema_ids + 533, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2563 = {
     2563, "ERROR_REGEXP_GROUP_SEQUENCE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 505, 3
+    perl_diagpack_param_schema_ids + 536, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2564 = {
     2564, "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 505, 3
+    perl_diagpack_param_schema_ids + 536, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2565 = {
     2565, "ERROR_REGEXP_ESCAPE_LITERAL_OPEN_BRACE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2566 = {
     2566, "ERROR_REGEXP_ESCAPE_PROPERTY_NAME_MISSING",
-    perl_diagpack_param_schema_ids + 493, 3
+    perl_diagpack_param_schema_ids + 524, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2567 = {
     2567, "ERROR_REGEXP_ESCAPE_PROPERTY_SHORT_NAME_INVALID",
-    perl_diagpack_param_schema_ids + 493, 3
+    perl_diagpack_param_schema_ids + 524, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2568 = {
     2568, "ERROR_REGEXP_GROUP_BACKREFERENCE_RELATIVE_TARGET_UNAVAILABLE",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2569 = {
     2569, "ERROR_REGEXP_GROUP_BACKREFERENCE_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2570 = {
     2570, "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2571 = {
     2571, "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2572 = {
     2572, "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_HEX_SEQUENCE_INVALID",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2573 = {
     2573, "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_BRACES_NOT_ADJACENT",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2574 = {
     2574, "ERROR_REGEXP_CHAR_CLASS_N_ESCAPE_NAME_REQUIRED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2575 = {
     2575, "ERROR_REGEXP_CHAR_CLASS_N_ESCAPE_NOT_SINGLE_CHARACTER",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2576 = {
     2576, "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_EMPTY_SEQUENCE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2577 = {
     2577, "ERROR_REGEXP_CONDITIONAL_DEFINE_ALTERNATION_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2578 = {
     2578, "ERROR_REGEXP_CONDITIONAL_UNTERMINATED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2579 = {
     2579, "ERROR_REGEXP_CONDITIONAL_BRANCH_COUNT_EXCEEDED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2580 = {
     2580, "ERROR_REGEXP_CONDITIONAL_TEST_SYNTAX_INVALID",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2581 = {
     2581, "ERROR_REGEXP_GROUP_CONSTRUCT_INCOMPLETE",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2582 = {
     2582, "ERROR_REGEXP_CONDITIONAL_TEST_UNKNOWN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2583 = {
     2583, "ERROR_REGEXP_ESCAPE_GLOBAL_POSITION_IN_WILDCARD_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 508, 3
+    perl_diagpack_param_schema_ids + 539, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2584 = {
     2584, "ERROR_REGEXP_GROUP_LOOKAROUND_MATCH_START_RESET_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2585 = {
     2585, "ERROR_REGEXP_ESCAPE_C_ESCAPE_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2586 = {
     2586, "ERROR_REGEXP_QUANTIFIER_UNBOUNDED_EMPTY_WILDCARD_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2587 = {
     2587, "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 298, 4
+    perl_diagpack_param_schema_ids + 329, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2588 = {
     2588, "ERROR_REGEXP_CHAR_CLASS_RANGE_ENDPOINT_NOT_CHARACTER",
-    perl_diagpack_param_schema_ids + 511, 3
+    perl_diagpack_param_schema_ids + 542, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2589 = {
     2589, "ERROR_REGEXP_CHAR_CLASS_RANGE_REVERSED",
-    perl_diagpack_param_schema_ids + 511, 3
+    perl_diagpack_param_schema_ids + 542, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2590 = {
     2590, "ERROR_REGEXP_CHAR_CLASS_LITERAL_VERTICAL_SPACE_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2591 = {
     2591, "ERROR_REGEXP_CHAR_CLASS_OCTAL_DIGIT_COUNT_INVALID",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2592 = {
     2592, "ERROR_REGEXP_CHAR_CLASS_ESCAPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 514, 3
+    perl_diagpack_param_schema_ids + 545, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2593 = {
     2593, "ERROR_REGEXP_GROUP_SUBROUTINE_CLOSE_PAREN_MISSING",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2594 = {
     2594, "ERROR_REGEXP_GROUP_SUBROUTINE_RELATIVE_CALL_NUMBER_MISSING",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2595 = {
     2595, "ERROR_INTERNAL_REGEXP_COMPILER_LITERAL_LENGTH_OVERFLOW",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2596 = {
     2596, "ERROR_INTERNAL_REGEXP_COMPILER_ATOM_DELIMITER_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2597 = {
     2597, "ERROR_REGEXP_GROUP_SEQUENCE_UNIMPLEMENTED",
-    perl_diagpack_param_schema_ids + 517, 3
+    perl_diagpack_param_schema_ids + 548, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2598 = {
     2598, "ERROR_REGEXP_GROUP_NAME_IDENTIFIER_INVALID",
-    perl_diagpack_param_schema_ids + 111, 6
+    perl_diagpack_param_schema_ids + 126, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2599 = {
     2599, "ERROR_REGEXP_ESCAPE_BOUNDARY_TYPE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 520, 3
+    perl_diagpack_param_schema_ids + 551, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2600 = {
     2600, "ERROR_REGEXP_CHAR_CLASS_POSIX_NAME_UNKNOWN",
-    perl_diagpack_param_schema_ids + 302, 4
+    perl_diagpack_param_schema_ids + 333, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2601 = {
     2601, "ERROR_REGEXP_CHAR_CLASS_POSIX_SYNTAX_RESERVED",
-    perl_diagpack_param_schema_ids + 523, 3
+    perl_diagpack_param_schema_ids + 554, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2602 = {
     2602, "ERROR_REGEXP_CHAR_CLASS_EXTENDED_STRING_PROPERTY_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2603 = {
     2603, "ERROR_REGEXP_CHAR_CLASS_INVERTED_STRING_PROPERTY_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 115, 2
+    perl_diagpack_param_schema_ids + 130, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2604 = {
     2604, "WARNING_REGEXP_CHAR_CLASS_POSIX_SYNTAX_SUSPICIOUS",
-    perl_diagpack_param_schema_ids + 278, 1
+    perl_diagpack_param_schema_ids + 309, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2605 = {
     2605, "ERROR_SYNTAX_IDENTIFIER_CHARACTER_INVALID",
-    perl_diagpack_param_schema_ids + 112, 3
+    perl_diagpack_param_schema_ids + 127, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2606 = {
@@ -16305,7 +16775,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2606 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2607 = {
     2607, "ERROR_OBJECT_CONSTRUCTOR_REQUIRED_PARAMETER_MISSING",
-    perl_diagpack_param_schema_ids + 659, 2
+    perl_diagpack_param_schema_ids + 690, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2608 = {
@@ -16330,7 +16800,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2611 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2612 = {
     2612, "ERROR_VALUE_VERSION_FORMAT_INVALID",
-    perl_diagpack_param_schema_ids + 278, 1
+    perl_diagpack_param_schema_ids + 309, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2613 = {
@@ -16345,27 +16815,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2614 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2615 = {
     2615, "ERROR_STRICT_SUBS_BAREWORD_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 607, 1
+    perl_diagpack_param_schema_ids + 638, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2616 = {
     2616, "ERROR_IO_HANDLE_BAREWORD_NAME_FORBIDDEN",
-    perl_diagpack_param_schema_ids + 743, 1
+    perl_diagpack_param_schema_ids + 778, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2617 = {
     2617, "ERROR_NUMERIC_DOMAIN_LOG_SQRT_ARGUMENT_INVALID",
-    perl_diagpack_param_schema_ids + 661, 2
+    perl_diagpack_param_schema_ids + 692, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2618 = {
     2618, "WARNING_UTF8_SEQUENCE_TOO_SHORT",
-    perl_diagpack_param_schema_ids + 117, 6
+    perl_diagpack_param_schema_ids + 132, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2619 = {
     2619, "WARNING_UTF8_CONTINUATION_WITHOUT_START",
-    perl_diagpack_param_schema_ids + 159, 5
+    perl_diagpack_param_schema_ids + 180, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2620 = {
@@ -16375,57 +16845,57 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2620 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2621 = {
     2621, "WARNING_UTF8_OVERLONG_PREFIX",
-    perl_diagpack_param_schema_ids + 164, 5
+    perl_diagpack_param_schema_ids + 185, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2622 = {
     2622, "WARNING_UTF8_OVERLONG_VALUE",
-    perl_diagpack_param_schema_ids + 123, 6
+    perl_diagpack_param_schema_ids + 138, 6
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2623 = {
     2623, "WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_SEQUENCE_PREFIX",
-    perl_diagpack_param_schema_ids + 306, 4
+    perl_diagpack_param_schema_ids + 337, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2624 = {
     2624, "WARNING_UTF8_NON_UNICODE_ABOVE_UNICODE_SEQUENCE_PREFIX",
-    perl_diagpack_param_schema_ids + 306, 4
+    perl_diagpack_param_schema_ids + 337, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2625 = {
     2625, "WARNING_UTF8_NON_UNICODE_SEQUENCE_VALUE_OVERFLOW",
-    perl_diagpack_param_schema_ids + 310, 4
+    perl_diagpack_param_schema_ids + 341, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2626 = {
     2626, "WARNING_UTF8_EMPTY_SEQUENCE",
-    perl_diagpack_param_schema_ids + 526, 3
+    perl_diagpack_param_schema_ids + 557, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2627 = {
     2627, "WARNING_UTF8_NONCHAR_NONCHARACTER_DECODED",
-    perl_diagpack_param_schema_ids + 258, 4
+    perl_diagpack_param_schema_ids + 289, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2628 = {
     2628, "WARNING_UTF8_SURROGATE_SURROGATE_DECODED",
-    perl_diagpack_param_schema_ids + 258, 4
+    perl_diagpack_param_schema_ids + 289, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2629 = {
     2629, "WARNING_UTF8_SURROGATE_SURROGATE_SEQUENCE_PREFIX",
-    perl_diagpack_param_schema_ids + 306, 4
+    perl_diagpack_param_schema_ids + 337, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2630 = {
     2630, "ERROR_CALL_BINDING_NAMED_PARAMETER_SUMMARY",
-    perl_diagpack_param_schema_ids + 314, 4
+    perl_diagpack_param_schema_ids + 345, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2631 = {
     2631, "NOTE_CONTEXT_LOCATION",
-    perl_diagpack_param_schema_ids + 169, 5
+    perl_diagpack_param_schema_ids + 190, 5
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2632 = {
@@ -16440,12 +16910,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2633 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2634 = {
     2634, "NOTE_CONTEXT_INPUT_LOCATION",
-    perl_diagpack_param_schema_ids + 529, 3
+    perl_diagpack_param_schema_ids + 560, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2636 = {
     2636, "NOTE_HINT_OPERATOR_EXPECTED",
-    perl_diagpack_param_schema_ids + 663, 2
+    perl_diagpack_param_schema_ids + 694, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2637 = {
@@ -16490,17 +16960,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2644 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2645 = {
     2645, "ERROR_INTERNAL_LOCALE_DATA_CONVENTION_VALUE_MISSING",
-    perl_diagpack_param_schema_ids + 645, 1
+    perl_diagpack_param_schema_ids + 676, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2646 = {
     2646, "ERROR_INTERNAL_LOCALE_NAME_CATEGORY_UNKNOWN",
-    perl_diagpack_param_schema_ids + 434, 1
+    perl_diagpack_param_schema_ids + 465, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2647 = {
     2647, "ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN",
-    perl_diagpack_param_schema_ids + 744, 1
+    perl_diagpack_param_schema_ids + 779, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2648 = {
@@ -16515,12 +16985,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2649 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2650 = {
     2650, "ERROR_INTERNAL_LOCALE_SWITCH_SAVED_NAME_RESTORE_FAILED",
-    perl_diagpack_param_schema_ids + 106, 1
+    perl_diagpack_param_schema_ids + 121, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2651 = {
     2651, "ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_ACTIVATION_FAILED",
-    perl_diagpack_param_schema_ids + 665, 2
+    perl_diagpack_param_schema_ids + 696, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2652 = {
@@ -16530,22 +17000,22 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2652 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2653 = {
     2653, "ERROR_INTERNAL_LOCALE_NAME_IGNORED_CATEGORY_OVERRIDE_MISMATCH",
-    perl_diagpack_param_schema_ids + 532, 3
+    perl_diagpack_param_schema_ids + 563, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2654 = {
     2654, "ERROR_INTERNAL_LOCALE_DATA_REPLACEMENT_CHARACTER_UNEXPECTED",
-    perl_diagpack_param_schema_ids + 667, 2
+    perl_diagpack_param_schema_ids + 698, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2655 = {
     2655, "ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING",
-    perl_diagpack_param_schema_ids + 669, 2
+    perl_diagpack_param_schema_ids + 700, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2656 = {
     2656, "ERROR_INTERNAL_LOCALE_NAME_COMPOSITE_BUFFER_CAPACITY_EXCEEDED",
-    perl_diagpack_param_schema_ids + 318, 4
+    perl_diagpack_param_schema_ids + 349, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2657 = {
@@ -16555,7 +17025,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2657 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2658 = {
     2658, "ERROR_INTERNAL_LOCALE_NAME_COMPOSITE_SPECIFICATION_INVALID",
-    perl_diagpack_param_schema_ids + 671, 2
+    perl_diagpack_param_schema_ids + 702, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2659 = {
@@ -16570,27 +17040,27 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2660 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2661 = {
     2661, "NOTE_CONTEXT_LOCALE_ENVIRONMENT_ROW",
-    perl_diagpack_param_schema_ids + 322, 4
+    perl_diagpack_param_schema_ids + 353, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2662 = {
     2662, "WARNING_LOCALE_STARTUP_ENVIRONMENT_SETTINGS_UNSUPPORTED",
-    perl_diagpack_param_schema_ids + 745, 1
+    perl_diagpack_param_schema_ids + 780, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2663 = {
     2663, "NOTE_CONTEXT_LOCALE_FALLBACK_ROW",
-    perl_diagpack_param_schema_ids + 673, 2
+    perl_diagpack_param_schema_ids + 704, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2664 = {
     2664, "WARNING_LOCALE_STARTUP_FALLBACKS_FAILED",
-    perl_diagpack_param_schema_ids + 675, 2
+    perl_diagpack_param_schema_ids + 706, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2665 = {
     2665, "WARNING_LOCALE_STARTUP_FALLBACK_SELECTED",
-    perl_diagpack_param_schema_ids + 673, 2
+    perl_diagpack_param_schema_ids + 704, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2666 = {
@@ -16615,12 +17085,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2669 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2670 = {
     2670, "ERROR_INTERNAL_STACK_JUMP_ROOT_TARGET_MISSING",
-    perl_diagpack_param_schema_ids + 746, 1
+    perl_diagpack_param_schema_ids + 781, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2671 = {
     2671, "WARNING_IO_CLOSED_REOPEN_PRIOR_CLOSE_FAILED",
-    perl_diagpack_param_schema_ids + 529, 1
+    perl_diagpack_param_schema_ids + 560, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2672 = {
@@ -16630,82 +17100,82 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2672 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2673 = {
     2673, "ERROR_INTERNAL_MEMORY_ALLOCATOR_ASSERTION_FAILED",
-    perl_diagpack_param_schema_ids + 326, 4
+    perl_diagpack_param_schema_ids + 357, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2674 = {
     2674, "ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_CHAIN_POINTER_INVALID",
-    perl_diagpack_param_schema_ids + 678, 1
+    perl_diagpack_param_schema_ids + 709, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2675 = {
     2675, "ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_CHAIN_NEXT_POINTER_INVALID",
-    perl_diagpack_param_schema_ids + 677, 2
+    perl_diagpack_param_schema_ids + 708, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2676 = {
     2676, "ERROR_SYSTEM_SIGNAL_HANDLER_MISSING",
-    perl_diagpack_param_schema_ids + 747, 1
+    perl_diagpack_param_schema_ids + 782, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2677 = {
     2677, "NOTE_CONTEXT_OS2_MODULE_LOAD_DETAIL",
-    perl_diagpack_param_schema_ids + 679, 2
+    perl_diagpack_param_schema_ids + 710, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2678 = {
     2678, "NOTE_CONTEXT_OS2_THREAD_STATE_UNKNOWN",
-    perl_diagpack_param_schema_ids + 748, 1
+    perl_diagpack_param_schema_ids + 783, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2679 = {
     2679, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_START_ORDINAL_INVALID",
-    perl_diagpack_param_schema_ids + 681, 1
+    perl_diagpack_param_schema_ids + 712, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2680 = {
     2680, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_START_ID_REUSED",
-    perl_diagpack_param_schema_ids + 681, 2
+    perl_diagpack_param_schema_ids + 712, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2681 = {
     2681, "NOTE_CONTEXT_OS2_ERROR_DESCRIPTION_MISSING",
-    perl_diagpack_param_schema_ids + 683, 2
+    perl_diagpack_param_schema_ids + 714, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2682 = {
     2682, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_EXCEPTION_CHAIN_OUTSIDE_STACK",
-    perl_diagpack_param_schema_ids + 535, 3
+    perl_diagpack_param_schema_ids + 566, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2683 = {
     2683, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_EXCEPTION_HANDLER_MISMATCH",
-    perl_diagpack_param_schema_ids + 685, 2
+    perl_diagpack_param_schema_ids + 716, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2684 = {
     2684, "WARNING_SYSTEM_PLATFORM_OS2_EXCEPTION_HANDLER_UNSET_FAILED",
-    perl_diagpack_param_schema_ids + 687, 2
+    perl_diagpack_param_schema_ids + 718, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2685 = {
     2685, "WARNING_SYSTEM_PLATFORM_OS2_EXCEPTION_HANDLER_SET_FAILED",
-    perl_diagpack_param_schema_ids + 687, 2
+    perl_diagpack_param_schema_ids + 718, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2686 = {
     2686, "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_INIT_MUTEX_FAILED",
-    perl_diagpack_param_schema_ids + 687, 2
+    perl_diagpack_param_schema_ids + 718, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2687 = {
     2687, "ERROR_SYSTEM_PLATFORM_OS2_PATH_LIBPATH_SETUP_FAILED",
-    perl_diagpack_param_schema_ids + 197, 1
+    perl_diagpack_param_schema_ids + 228, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2688 = {
     2688, "WARNING_IO_STDOUT_SHUTDOWN_FLUSH_FAILED",
-    perl_diagpack_param_schema_ids + 197, 1
+    perl_diagpack_param_schema_ids + 228, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2689 = {
@@ -16720,7 +17190,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2690 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2691 = {
     2691, "ERROR_SYSTEM_PLATFORM_VMS_PATH_INC_UNIX_CONVERSION_FAILED",
-    perl_diagpack_param_schema_ids + 547, 1
+    perl_diagpack_param_schema_ids + 578, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2692 = {
@@ -16765,37 +17235,37 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2699 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2700 = {
     2700, "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_PIPE_REOPEN_FAILED",
-    perl_diagpack_param_schema_ids + 749, 1
+    perl_diagpack_param_schema_ids + 784, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2701 = {
     2701, "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_OPEN_FAILED",
-    perl_diagpack_param_schema_ids + 547, 1
+    perl_diagpack_param_schema_ids + 578, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2702 = {
     2702, "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_OUTPUT_OPEN_FAILED",
-    perl_diagpack_param_schema_ids + 547, 1
+    perl_diagpack_param_schema_ids + 578, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2703 = {
     2703, "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_ERROR_OPEN_FAILED",
-    perl_diagpack_param_schema_ids + 547, 1
+    perl_diagpack_param_schema_ids + 578, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2704 = {
     2704, "ERROR_SYSTEM_PLATFORM_VMS_IDENTITY_RIGHTS_LIST_LENGTH_INCONSISTENT",
-    perl_diagpack_param_schema_ids + 689, 2
+    perl_diagpack_param_schema_ids + 720, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2705 = {
     2705, "ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_CRT_PARAMETER_INVALID",
-    perl_diagpack_param_schema_ids + 538, 3
+    perl_diagpack_param_schema_ids + 569, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2706 = {
     2706, "NOTE_CONTEXT_WINDOWS_INVALID_PARAMETER_EXPRESSION",
-    perl_diagpack_param_schema_ids + 750, 1
+    perl_diagpack_param_schema_ids + 785, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2707 = {
@@ -16815,7 +17285,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2709 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2710 = {
     2710, "ERROR_INTERNAL_MEMORY_ALLOCATOR_ASSERTION_EARLY_FAILED",
-    perl_diagpack_param_schema_ids + 326, 4
+    perl_diagpack_param_schema_ids + 357, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2711 = {
@@ -16915,7 +17385,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2729 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2730 = {
     2730, "ERROR_DIAGNOSTIC_API_RECEIVER_TYPE_MISMATCH",
-    perl_diagpack_param_schema_ids + 303, 1
+    perl_diagpack_param_schema_ids + 334, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2731 = {
@@ -16975,7 +17445,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2741 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2742 = {
     2742, "ERROR_DIAGNOSTIC_API_RENDER_FORMAT_UNKNOWN",
-    perl_diagpack_param_schema_ids + 707, 1
+    perl_diagpack_param_schema_ids + 742, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2743 = {
@@ -16990,7 +17460,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2744 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2745 = {
     2745, "WARNING_DIAGNOSTIC_LANGUAGE_PACK_LOAD_FAILED",
-    perl_diagpack_param_schema_ids + 691, 2
+    perl_diagpack_param_schema_ids + 722, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2747 = {
@@ -17035,12 +17505,12 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2754 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2755 = {
     2755, "NOTE_CONTEXT_NEAR_SOURCE_ANNOTATED",
-    perl_diagpack_param_schema_ids + 541, 3
+    perl_diagpack_param_schema_ids + 572, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2756 = {
     2756, "ERROR_VALUE_HASH_CAPACITY_EXCEEDED",
-    perl_diagpack_param_schema_ids + 537, 1
+    perl_diagpack_param_schema_ids + 64, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2757 = {
@@ -17080,37 +17550,37 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2763 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2764 = {
     2764, "ERROR_OBJECT_FIELD_ATTRIBUTE_INHERITED_INVALID",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2765 = {
     2765, "ERROR_OBJECT_FIELD_ATTRIBUTE_PRIVATE_INVALID",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2766 = {
     2766, "ERROR_OBJECT_FIELD_INHERITANCE_MISSING",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2767 = {
     2767, "ERROR_OBJECT_FIELD_INHERITANCE_AMBIGUOUS",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2768 = {
     2768, "ERROR_OBJECT_FIELD_INHERITANCE_PRIVATE",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2769 = {
     2769, "ERROR_OBJECT_FIELD_INHERITANCE_OWNER_MISSING",
-    perl_diagpack_param_schema_ids + 466, 1
+    perl_diagpack_param_schema_ids + 497, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2770 = {
     2770, "ERROR_OBJECT_CONVERSION_OWNER_BUCKET_REQUIRED",
-    perl_diagpack_param_schema_ids + 751, 1
+    perl_diagpack_param_schema_ids + 786, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2771 = {
@@ -17180,17 +17650,17 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2783 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2784 = {
     2784, "ERROR_DIAGNOSTIC_API_CATALOG_INVALID",
-    perl_diagpack_param_schema_ids + 693, 2
+    perl_diagpack_param_schema_ids + 724, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2785 = {
     2785, "ERROR_SYNTAX_DISPATCH_SHAPE_NESTING_TOO_DEEP",
-    perl_diagpack_param_schema_ids + 610, 1
+    perl_diagpack_param_schema_ids + 641, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2786 = {
     2786, "ERROR_OBJECT_CONVERSION_OWNER_AMBIGUOUS",
-    perl_diagpack_param_schema_ids + 751, 1
+    perl_diagpack_param_schema_ids + 786, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2787 = {
@@ -17205,7 +17675,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2788 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2789 = {
     2789, "ERROR_RUNTIME_MULTISUB_NO_MATCH",
-    perl_diagpack_param_schema_ids + 695, 2
+    perl_diagpack_param_schema_ids + 726, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2790 = {
@@ -17225,7 +17695,7 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2792 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2793 = {
     2793, "ERROR_RUNTIME_MULTISUB_NOT_COMPLETE",
-    perl_diagpack_param_schema_ids + 695, 2
+    perl_diagpack_param_schema_ids + 726, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2794 = {
@@ -17233,14 +17703,564 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2794 = {
     perl_diagpack_param_schema_ids + 1, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2795 = {
+    2795, "ERROR_RNG_FAST_DESCRIPTOR_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2796 = {
+    2796, "ERROR_CONTROL_FLOW_DISPATCH_NO_MATCH",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2797 = {
+    2797, "ERROR_ITERATOR_SOURCE_NOT_CALLABLE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2798 = {
+    2798, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_READ_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2799 = {
+    2799, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_RESTORE_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2800 = {
+    2800, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_BLOCK_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2801 = {
+    2801, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_ROLLBACK_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2802 = {
+    2802, "ERROR_SYSTEM_SIGNAL_LOCALIZATION_REINSTALL_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2803 = {
+    2803, "ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2804 = {
+    2804, "ERROR_ASYNC_DECLARATION_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2805 = {
+    2805, "ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2806 = {
+    2806, "ERROR_ASYNC_FIBER_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2807 = {
+    2807, "ERROR_ASYNC_FIBER_RUNNING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2808 = {
+    2808, "ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2809 = {
+    2809, "ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2810 = {
+    2810, "ERROR_ASYNC_TASK_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2811 = {
+    2811, "ERROR_ASYNC_RELAY_BUSY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2812 = {
+    2812, "ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2813 = {
+    2813, "ERROR_ASYNC_IO_FAILURE",
+    perl_diagpack_param_schema_ids + 77, 5
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2814 = {
+    2814, "ERROR_ASYNC_IO_TIMEOUT",
+    perl_diagpack_param_schema_ids + 77, 5
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2815 = {
+    2815, "ERROR_ASYNC_IO_SYSTEM_FAILURE",
+    perl_diagpack_param_schema_ids + 77, 5
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2816 = {
+    2816, "ERROR_ASYNC_IO_RESOLVER",
+    perl_diagpack_param_schema_ids + 144, 6
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2817 = {
+    2817, "ERROR_ASYNC_TASK_CANCELLED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2818 = {
+    2818, "NOTE_ASYNC_IO_OPERATION",
+    perl_diagpack_param_schema_ids + 195, 3
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2819 = {
+    2819, "ERROR_ASYNC_TASK_ABANDONED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2820 = {
+    2820, "ERROR_ASYNC_TASK_EXCEPTION_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2821 = {
+    2821, "ERROR_ASYNC_DEFERRED_LIST_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2822 = {
+    2822, "ERROR_ASYNC_IO_LIBUV",
+    perl_diagpack_param_schema_ids + 77, 7
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2823 = {
+    2823, "ERROR_ASYNC_IO_LIBUV_PROTOCOL",
+    perl_diagpack_param_schema_ids + 82, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2824 = {
+    2824, "ERROR_ASYNC_IO_LIMIT",
+    perl_diagpack_param_schema_ids + 62, 8
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2826 = {
+    2826, "ERROR_ASYNC_CEDE_OUTSIDE_TASK",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2827 = {
+    2827, "ERROR_ASYNC_CHANNEL_CAPACITY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2828 = {
+    2828, "ERROR_ASYNC_TASK_TIMEOUT",
+    perl_diagpack_param_schema_ids + 787, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2829 = {
+    2829, "ERROR_ASYNC_TIMEOUT_DURATION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2830 = {
+    2830, "ERROR_ASYNC_CHANNEL_LIMIT",
+    perl_diagpack_param_schema_ids + 728, 2
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2831 = {
+    2831, "ERROR_ASYNC_CHANNEL_OPTION",
+    perl_diagpack_param_schema_ids + 199, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2832 = {
+    2832, "ERROR_ASYNC_CHANNEL_VALUE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2833 = {
+    2833, "ERROR_ASYNC_WRITER_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2834 = {
+    2834, "ERROR_ASYNC_WRITER_IN_USE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2835 = {
+    2835, "ERROR_ASYNC_READER_OPTION",
+    perl_diagpack_param_schema_ids + 195, 5
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2836 = {
+    2836, "ERROR_ASYNC_READER_OWNER",
+    perl_diagpack_param_schema_ids + 195, 4
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2837 = {
+    2837, "ERROR_ASYNC_READER_ACTIVE",
+    perl_diagpack_param_schema_ids + 195, 4
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2838 = {
+    2838, "ERROR_ASYNC_READER_FRAME_PENDING",
+    perl_diagpack_param_schema_ids + 195, 4
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2839 = {
+    2839, "ERROR_ASYNC_READER_LENGTH",
+    perl_diagpack_param_schema_ids + 195, 4
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2840 = {
+    2840, "ERROR_ASYNC_READER_DELIMITER",
+    perl_diagpack_param_schema_ids + 195, 4
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2841 = {
+    2841, "ERROR_ASYNC_READER_EOF",
+    perl_diagpack_param_schema_ids + 200, 5
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2842 = {
+    2842, "ERROR_ASYNC_GROUP_CONTEXT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2843 = {
+    2843, "ERROR_ASYNC_GROUP_CLOSED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2844 = {
+    2844, "ERROR_ASYNC_GROUP_CALLBACK",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2845 = {
+    2845, "ERROR_ASYNC_GROUP_FACTORY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2846 = {
+    2846, "ERROR_ASYNC_SCOPE_OPTION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2847 = {
+    2847, "ERROR_ASYNC_SCOPE_CLOSED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2848 = {
+    2848, "ERROR_ASYNC_SCOPE_CALLBACK",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2849 = {
+    2849, "ERROR_JSON_BACKEND_OPTION",
+    perl_diagpack_param_schema_ids + 730, 2
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2850 = {
+    2850, "ERROR_ASYNC_TASK_OWNER",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2851 = {
+    2851, "ERROR_ASYNC_TASK_STEP_RESULT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2852 = {
+    2852, "ERROR_ASYNC_CLOCK_UNAVAILABLE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2853 = {
+    2853, "ERROR_ASYNC_DRIVER_NOT_RUNNING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2854 = {
+    2854, "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2855 = {
+    2855, "ERROR_ASYNC_TASK_GENERATOR_YIELD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2856 = {
+    2856, "ERROR_ASYNC_TASK_DELAY_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2857 = {
+    2857, "ERROR_ASYNC_TASK_INCOMPLETE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2858 = {
+    2858, "ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2859 = {
+    2859, "ERROR_ASYNC_IO_POLL_DURING_EXPIRY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2860 = {
+    2860, "ERROR_ASYNC_IO_POLL_CLOSING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2861 = {
+    2861, "ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2862 = {
+    2862, "ERROR_ASYNC_IO_TIMEOUT_TEMPLATE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2863 = {
+    2863, "ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2864 = {
+    2864, "ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2865 = {
+    2865, "ERROR_ASYNC_BACKEND_EXPIRY_RESULT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2866 = {
+    2866, "ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2867 = {
+    2867, "ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2868 = {
+    2868, "ERROR_ASYNC_BACKEND_EVENT_UNKNOWN",
+    perl_diagpack_param_schema_ids + 361, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2869 = {
+    2869, "ERROR_ASYNC_BACKEND_CLOSE_BUSY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2870 = {
+    2870, "ERROR_ASYNC_RUN_TASK_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2871 = {
+    2871, "ERROR_ASYNC_RUN_NESTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2872 = {
+    2872, "ERROR_ASYNC_RUN_STALLED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2873 = {
+    2873, "ERROR_ASYNC_LIBUV_UNAVAILABLE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2874 = {
+    2874, "ERROR_ASYNC_LIBUV_SIGPIPE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2875 = {
+    2875, "ERROR_ASYNC_LIBUV_INTERPRETER",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2876 = {
+    2876, "ERROR_ASYNC_LIBUV_EXITING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2877 = {
+    2877, "ERROR_ASYNC_LIBUV_FORKED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2878 = {
+    2878, "ERROR_ASYNC_LIBUV_THREAD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2879 = {
+    2879, "ERROR_ASYNC_LIBUV_SERVICE_CLOSING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2880 = {
+    2880, "ERROR_ASYNC_LIBUV_VERSION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2881 = {
+    2881, "ERROR_ASYNC_LIBUV_IDS_EXHAUSTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2882 = {
+    2882, "ERROR_ASYNC_LIBUV_DEADLINE_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2883 = {
+    2883, "ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2884 = {
+    2884, "ERROR_ASYNC_LIBUV_ID_DUPLICATE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2885 = {
+    2885, "ERROR_ASYNC_LIBUV_OBSERVE_KIND",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2886 = {
+    2886, "ERROR_ASYNC_LIBUV_PUMP_WAIT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2887 = {
+    2887, "ERROR_ASYNC_LIBUV_WAIT_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2888 = {
+    2888, "ERROR_ASYNC_LIBUV_RESET_RUNNING",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2889 = {
+    2889, "ERROR_ASYNC_LIBUV_BUSY",
+    perl_diagpack_param_schema_ids + 309, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2890 = {
+    2890, "ERROR_ASYNC_IO_STEP_OPERATION",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2891 = {
+    2891, "ERROR_ASYNC_IO_HANDLE_STATE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2892 = {
+    2892, "ERROR_ASYNC_TASK_RECORD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2893 = {
+    2893, "ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2894 = {
+    2894, "ERROR_ASYNC_SCHEDULER_RECORD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2895 = {
+    2895, "ERROR_HEAP_ARRAY_TIED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2896 = {
+    2896, "ERROR_HEAP_INDEX_NEGATIVE",
+    perl_diagpack_param_schema_ids + 768, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2897 = {
+    2897, "ERROR_HEAP_BUSY",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2898 = {
+    2898, "ERROR_HEAP_HANDLE_FOREIGN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2899 = {
+    2899, "ERROR_HEAP_HANDLE_INACTIVE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2900 = {
+    2900, "ERROR_HEAP_KEY_NAN",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2901 = {
+    2901, "ERROR_HEAP_OBJECT_INVALID",
+    perl_diagpack_param_schema_ids + 685, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2902 = {
+    2902, "ERROR_HEAP_OPTION_CONFLICT",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2903 = {
+    2903, "ERROR_HEAP_OPTION_UNKNOWN",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2904 = {
+    2904, "ERROR_HEAP_OPTION_VALUE",
+    perl_diagpack_param_schema_ids + 353, 2
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2905 = {
+    2905, "ERROR_HEAP_OPTIONS_ODD",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t perl_diagpack_schema_2906 = {
     2906, "ERROR_FORK_CHILD_HOOK_FAILED",
-    perl_diagpack_param_schema_ids + 544, 1
+    perl_diagpack_param_schema_ids + 575, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2907 = {
     2907, "ERROR_FORK_PARENT_HOOK_FAILED",
-    perl_diagpack_param_schema_ids + 544, 2
+    perl_diagpack_param_schema_ids + 575, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2908 = {
@@ -17250,67 +18270,67 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2908 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2909 = {
     2909, "ERROR_FORK_HOOK_KIND_UNKNOWN",
-    perl_diagpack_param_schema_ids + 330, 1
+    perl_diagpack_param_schema_ids + 361, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2910 = {
     2910, "ERROR_FORK_HOOK_NOT_CODE",
-    perl_diagpack_param_schema_ids + 330, 1
+    perl_diagpack_param_schema_ids + 361, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2911 = {
     2911, "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED",
-    perl_diagpack_param_schema_ids + 544, 3
+    perl_diagpack_param_schema_ids + 575, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2912 = {
     2912, "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING",
-    perl_diagpack_param_schema_ids + 697, 2
+    perl_diagpack_param_schema_ids + 732, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2913 = {
     2913, "ERROR_FORK_NESTED_IN_HOOK",
-    perl_diagpack_param_schema_ids + 392, 1
+    perl_diagpack_param_schema_ids + 423, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2914 = {
     2914, "ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE",
-    perl_diagpack_param_schema_ids + 699, 2
+    perl_diagpack_param_schema_ids + 734, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2915 = {
     2915, "WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES",
-    perl_diagpack_param_schema_ids + 330, 4
+    perl_diagpack_param_schema_ids + 361, 4
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2916 = {
     2916, "ERROR_FORK_EXIT_HOOK_FAILED",
-    perl_diagpack_param_schema_ids + 544, 2
+    perl_diagpack_param_schema_ids + 575, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2917 = {
     2917, "WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED",
-    perl_diagpack_param_schema_ids + 544, 3
+    perl_diagpack_param_schema_ids + 575, 3
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2918 = {
     2918, "ERROR_FORK_STATUS_LOST",
-    perl_diagpack_param_schema_ids + 701, 2
+    perl_diagpack_param_schema_ids + 736, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2919 = {
     2919, "ERROR_FORK_NOT_A_PROCESS",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2920 = {
     2920, "ERROR_FORK_OPTIONS_ODD",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2921 = {
     2921, "ERROR_FORK_OPTION_UNKNOWN",
-    perl_diagpack_param_schema_ids + 703, 2
+    perl_diagpack_param_schema_ids + 738, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
@@ -17320,32 +18340,57 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2922 = {
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2923 = {
     2923, "ERROR_FORK_CALLBACK_NOT_CODE",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2924 = {
     2924, "ERROR_FORK_OPTION_INVALID",
-    perl_diagpack_param_schema_ids + 703, 2
+    perl_diagpack_param_schema_ids + 738, 2
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2925 = {
     2925, "ERROR_FORK_POOL_NOT_ARRAY",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2926 = {
     2926, "ERROR_FORK_SUB_BODY_FAILED",
-    perl_diagpack_param_schema_ids + 752, 1
+    perl_diagpack_param_schema_ids + 788, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2927 = {
     2927, "ERROR_FORK_WAIT_ALL_NOT_REQUESTED",
-    perl_diagpack_param_schema_ids + 63, 1
+    perl_diagpack_param_schema_ids + 71, 1
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_2928 = {
     2928, "ERROR_FORK_SUB_RESULT_IO",
-    perl_diagpack_param_schema_ids + 197, 1
+    perl_diagpack_param_schema_ids + 228, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2929 = {
+    2929, "ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2930 = {
+    2930, "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2931 = {
+    2931, "ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2940 = {
+    2940, "ERROR_ITERATOR_LIST_CONTEXT_NEEDED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2941 = {
+    2941, "ERROR_ITERATOR_LIST_CONTEXT_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_hu[] = {
@@ -17879,14 +18924,53 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_hu[] = {
     &perl_diagpack_schema_2785, &perl_diagpack_schema_2786, &perl_diagpack_schema_2787,
     &perl_diagpack_schema_2788, &perl_diagpack_schema_2789, &perl_diagpack_schema_2790,
     &perl_diagpack_schema_2791, &perl_diagpack_schema_2792, &perl_diagpack_schema_2793,
-    &perl_diagpack_schema_2794, &perl_diagpack_schema_2906, &perl_diagpack_schema_2907,
-    &perl_diagpack_schema_2908, &perl_diagpack_schema_2909, &perl_diagpack_schema_2910,
-    &perl_diagpack_schema_2911, &perl_diagpack_schema_2912, &perl_diagpack_schema_2913,
-    &perl_diagpack_schema_2914, &perl_diagpack_schema_2915, &perl_diagpack_schema_2916,
-    &perl_diagpack_schema_2917, &perl_diagpack_schema_2918, &perl_diagpack_schema_2919,
-    &perl_diagpack_schema_2920, &perl_diagpack_schema_2921, &perl_diagpack_schema_2922,
-    &perl_diagpack_schema_2923, &perl_diagpack_schema_2924, &perl_diagpack_schema_2925,
-    &perl_diagpack_schema_2926, &perl_diagpack_schema_2927, &perl_diagpack_schema_2928,
+    &perl_diagpack_schema_2794, &perl_diagpack_schema_2795, &perl_diagpack_schema_2796,
+    &perl_diagpack_schema_2797, &perl_diagpack_schema_2798, &perl_diagpack_schema_2799,
+    &perl_diagpack_schema_2800, &perl_diagpack_schema_2801, &perl_diagpack_schema_2802,
+    &perl_diagpack_schema_2803, &perl_diagpack_schema_2804, &perl_diagpack_schema_2805,
+    &perl_diagpack_schema_2806, &perl_diagpack_schema_2807, &perl_diagpack_schema_2808,
+    &perl_diagpack_schema_2809, &perl_diagpack_schema_2810, &perl_diagpack_schema_2811,
+    &perl_diagpack_schema_2812, &perl_diagpack_schema_2813, &perl_diagpack_schema_2814,
+    &perl_diagpack_schema_2815, &perl_diagpack_schema_2816, &perl_diagpack_schema_2817,
+    &perl_diagpack_schema_2818, &perl_diagpack_schema_2819, &perl_diagpack_schema_2820,
+    &perl_diagpack_schema_2821, &perl_diagpack_schema_2822, &perl_diagpack_schema_2823,
+    &perl_diagpack_schema_2824, &perl_diagpack_schema_2826, &perl_diagpack_schema_2827,
+    &perl_diagpack_schema_2828, &perl_diagpack_schema_2829, &perl_diagpack_schema_2830,
+    &perl_diagpack_schema_2831, &perl_diagpack_schema_2832, &perl_diagpack_schema_2833,
+    &perl_diagpack_schema_2834, &perl_diagpack_schema_2835, &perl_diagpack_schema_2836,
+    &perl_diagpack_schema_2837, &perl_diagpack_schema_2838, &perl_diagpack_schema_2839,
+    &perl_diagpack_schema_2840, &perl_diagpack_schema_2841, &perl_diagpack_schema_2842,
+    &perl_diagpack_schema_2843, &perl_diagpack_schema_2844, &perl_diagpack_schema_2845,
+    &perl_diagpack_schema_2846, &perl_diagpack_schema_2847, &perl_diagpack_schema_2848,
+    &perl_diagpack_schema_2849, &perl_diagpack_schema_2850, &perl_diagpack_schema_2851,
+    &perl_diagpack_schema_2852, &perl_diagpack_schema_2853, &perl_diagpack_schema_2854,
+    &perl_diagpack_schema_2855, &perl_diagpack_schema_2856, &perl_diagpack_schema_2857,
+    &perl_diagpack_schema_2858, &perl_diagpack_schema_2859, &perl_diagpack_schema_2860,
+    &perl_diagpack_schema_2861, &perl_diagpack_schema_2862, &perl_diagpack_schema_2863,
+    &perl_diagpack_schema_2864, &perl_diagpack_schema_2865, &perl_diagpack_schema_2866,
+    &perl_diagpack_schema_2867, &perl_diagpack_schema_2868, &perl_diagpack_schema_2869,
+    &perl_diagpack_schema_2870, &perl_diagpack_schema_2871, &perl_diagpack_schema_2872,
+    &perl_diagpack_schema_2873, &perl_diagpack_schema_2874, &perl_diagpack_schema_2875,
+    &perl_diagpack_schema_2876, &perl_diagpack_schema_2877, &perl_diagpack_schema_2878,
+    &perl_diagpack_schema_2879, &perl_diagpack_schema_2880, &perl_diagpack_schema_2881,
+    &perl_diagpack_schema_2882, &perl_diagpack_schema_2883, &perl_diagpack_schema_2884,
+    &perl_diagpack_schema_2885, &perl_diagpack_schema_2886, &perl_diagpack_schema_2887,
+    &perl_diagpack_schema_2888, &perl_diagpack_schema_2889, &perl_diagpack_schema_2890,
+    &perl_diagpack_schema_2891, &perl_diagpack_schema_2892, &perl_diagpack_schema_2893,
+    &perl_diagpack_schema_2894, &perl_diagpack_schema_2895, &perl_diagpack_schema_2896,
+    &perl_diagpack_schema_2897, &perl_diagpack_schema_2898, &perl_diagpack_schema_2899,
+    &perl_diagpack_schema_2900, &perl_diagpack_schema_2901, &perl_diagpack_schema_2902,
+    &perl_diagpack_schema_2903, &perl_diagpack_schema_2904, &perl_diagpack_schema_2905,
+    &perl_diagpack_schema_2906, &perl_diagpack_schema_2907, &perl_diagpack_schema_2908,
+    &perl_diagpack_schema_2909, &perl_diagpack_schema_2910, &perl_diagpack_schema_2911,
+    &perl_diagpack_schema_2912, &perl_diagpack_schema_2913, &perl_diagpack_schema_2914,
+    &perl_diagpack_schema_2915, &perl_diagpack_schema_2916, &perl_diagpack_schema_2917,
+    &perl_diagpack_schema_2918, &perl_diagpack_schema_2919, &perl_diagpack_schema_2920,
+    &perl_diagpack_schema_2921, &perl_diagpack_schema_2922, &perl_diagpack_schema_2923,
+    &perl_diagpack_schema_2924, &perl_diagpack_schema_2925, &perl_diagpack_schema_2926,
+    &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
+    &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
+    &perl_diagpack_schema_2941,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
