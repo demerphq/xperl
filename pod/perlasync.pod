@@ -216,6 +216,27 @@ L<XPerl::Task/Observer timeouts>.
 
 =head1 SUSPENDING EXECUTION
 
+Three things stop a piece of code partway and let other code run. They
+differ in who is given control and in what brings the code back.
+
+                control goes to    it resumes when        what crosses
+
+    yield       the caller of      the caller calls the   values out,
+                the generator      generator again        arguments in
+
+    await TASK  the driver         TASK has finished      TASK's result,
+                                                          or its error
+
+    cede        the driver         the other ready tasks  nothing
+                                   have had a turn
+
+C<yield> belongs to generators and involves no driver. See
+L<perlgenerator>. C<await> and C<cede> are the two ways in which a task
+suspends. They suspend it in the same way and are allowed in the same
+places, which L</SUSPENSION RESTRICTIONS> lists. What differs is what the
+driver is asked to do: wake the task when another has finished, or simply
+put it at the back of the queue.
+
 =head2 await TASK
 
 C<await> accepts one task. If it has succeeded, the expression returns
@@ -275,6 +296,12 @@ ready queue. It accepts no values and waits for no event. If no other
 task is ready, the driver can resume it immediately. Use it between
 batches of a lengthy calculation when other tasks need to run.
 For generator values from C<yield>, see L</GENERATORS>.
+
+C<< await XPerl::Task->delay(0) >> has much the same effect, and is what
+a programmer coming from Python's C<asyncio.sleep(0)> is likely to write.
+It makes a task and a timer for the driver to keep, where C<cede> makes
+nothing, so it costs several times as much. Write C<cede> unless you want
+the task which C<delay> returns, to pass to C<race> for example.
 
 An await can continue straight through a ready result. Here the child
 is ready to run when its parent awaits an already completed task:

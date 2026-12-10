@@ -1696,7 +1696,9 @@ and C<defer> blocks cannot suspend this way.
 Inside a generator body, C<yield> sends values to its caller. C<cede> gives
 the scheduler a turn without producing generator values. A direct call from
 a task relays that handoff and continues waiting for an actual generator
-value. C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior.
+value. C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior: it
+gives other tasks a turn as C<cede> does, but makes a task and a timer to
+do it, and costs several times as much.
 
 The call retains argument aliases. A signature binds its parameters when
 the task starts. Lexical variables, closure bindings and supported dynamic
