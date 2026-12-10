@@ -4025,9 +4025,31 @@ S_async_runops(pTHX_ GENERATOR_RUN *run)
             : op->op_type == OP_ITER ? S_async_iter(aTHX_ run)
             : op->op_ppaddr(aTHX))) {
         PERL_DTRACE_PROBE_OP(op);
-        S_generator_boundary(aTHX_ op, run);
+
+        /* Only an await or a cede leaves the boundary something to do. */
+        if (run->generator->yield_pending)
+            S_generator_boundary(aTHX_ op, run);
     }
     S_generator_boundary(aTHX_ NULL, run);
+}
+
+/* A generator suspends from inside pp_yield, which calls the boundary
+ * itself, so this loop has nothing to check between ops. The boundary
+ * hears from it once, when the body has run off its end. */
+static void
+S_generator_runops(pTHX_ GENERATOR_RUN *run)
+{
+    OP *op = PL_op;
+
+    PERL_DTRACE_PROBE_OP(op);
+    while ((PL_op = op = op->op_ppaddr(aTHX)))
+        PERL_DTRACE_PROBE_OP(op);
+
+    S_generator_boundary(aTHX_ NULL, run);
+
+    /* Leave the loop as runops_standard does. */
+    PERL_ASYNC_CHECK();
+    TAINT_NOT;
 }
 
 void
@@ -4765,7 +4787,7 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
         if (generator->await_allowed)
             S_async_runops(aTHX_ &run);
         else
-            S_runops_with_hook(aTHX_ S_generator_boundary, &run);
+            S_generator_runops(aTHX_ &run);
         break;
     case 2:
         exiting = TRUE;
