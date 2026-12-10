@@ -601,6 +601,14 @@ A generator called from a task also sees the context of each call, as it
 always has outside a task. C<wantarray> and the final C<return> list used
 to keep the context of the first call for the generator's whole life.
 
+C<XPerl::Task::next_value> has been removed. It was the way to use a
+generator which waits from inside a task, and a direct call does that
+now. Write C<scalar $generator-E<gt>()> in its place. That returns the
+first value of a C<yield> of several, where C<next_value> returned the
+last. The C<next_val> method of the C<iterator> class, which generators
+inherited, has been removed too. It only called the iterator, and
+C<< $iterator->(...) >> does the same.
+
 =item *
 
 Perl code no longer runs more slowly inside a generator, and runs only
