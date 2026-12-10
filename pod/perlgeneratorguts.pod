@@ -101,16 +101,19 @@ uses the same record. It is separate from generators and tasks.
 
 C<S_generator_resume()> saves the resumer's state, installs the
 execution's state and pushes a C<JMPENV>. It then runs the body in a
-run loop it owns: C<S_runops_with_hook()> for a generator, or
-C<S_async_runops()> for a task step. Only this loop calls the boundary hook
-C<S_generator_boundary()> after each op. C<PL_runops_boundary_hook> is left
-NULL while the execution runs, so a nested run loop started by XS, C<sort>,
-a tie or any other native callback never sees the hook. The callback's
-return is not mistaken for the end of the execution.
+run loop it owns: C<S_generator_runops()> for a generator, or
+C<S_async_runops()> for a task step. Only this loop reports to
+C<S_generator_boundary()>. C<PL_runops_boundary_hook> is left NULL while
+the execution runs, so a nested run loop started by XS, C<sort>, a tie or
+any other native callback is an ordinary one. The callback's return is
+not mistaken for the end of the execution.
 
-C<S_async_runops()> also intercepts C<OP_AWAIT>, C<OP_CEDE>, generator
-calls from inside a task and iteration over generator adapters. Ordinary
-op dispatch outside an execution has no added checks.
+A generator's loop dispatches ops with nothing in between. C<pp_yield>
+calls the boundary itself, and the loop calls it once more when the body
+runs off its end. C<S_async_runops()> intercepts C<OP_AWAIT>, C<OP_CEDE>,
+generator calls from inside a task and iteration over generator adapters.
+It calls the boundary after an op only when that op left a suspension
+pending. Ordinary op dispatch outside an execution has no added checks.
 
 =head2 Suspension
 
