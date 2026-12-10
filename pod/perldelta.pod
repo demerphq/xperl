@@ -1771,6 +1771,15 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+A producer given to C<iter()> which left with C<next>, C<last> or C<redo>
+for a loop outside itself could crash the interpreter, or fail with
+"Bizarre copy", when a C<for> loop, a C<map> or a C<grep> was consuming
+it outside an async task. The producer is called from C there, and the
+rest of the outer loop went on to run inside that call. Such an exit now
+fails with "Label not found", as it does in a C<sort> block.
+
+=item *
+
 Reading C<$!> or C<$^E> as a string no longer leaves entries on the save
 stack until the enclosing scope ends. A later C<await> or C<cede> in the
 same scope failed because of them, reporting an unsupported
