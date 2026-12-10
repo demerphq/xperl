@@ -226,5 +226,47 @@ alarm 30;
     run($main->());
 }
 
+# A loop inside a generator which a task is running pulls in the same way.
+{
+    my $inner = gen {
+        for my $item (1 .. 3) {
+            await XPerl::Task->delay(0);
+            yield $item;
+        }
+        return;
+    };
+    my $outer = gen {
+        for my $item (iter($inner)) { yield $item * 10 }
+        return;
+    };
+    my $main = async sub () {
+        my @values;
+        for my $value (iter($outer)) { push @values, $value }
+        ok(eq_array(\@values, [10, 20, 30]),
+            'a loop in a generator beneath a task can pull from one which awaits');
+    };
+    run($main->());
+}
+
+# A pull which dies leaves nothing behind on the consumer's stack.
+{
+    my $failing = gen { yield 1; await XPerl::Task->delay(0); die "producer failed\n" };
+    my $following = gen { yield 'a'; yield 'b'; return };
+    my $main = async sub () {
+        my @values = ('before',
+            (map {
+                my @seen;
+                my $ok = eval { for my $value (iter($failing)) { push @seen, $value } 1 };
+                push @seen, $ok ? 'no error' : $@ =~ s/\n//r;
+                for my $value (iter($following)) { push @seen, $value }
+                @seen;
+            } 1),
+            'after');
+        ok(eq_array(\@values, ['before', 1, 'producer failed', 'a', 'b', 'after']),
+            'a failed pull unwinds cleanly inside a larger expression');
+    };
+    run($main->());
+}
+
 alarm 0;
 done_testing();

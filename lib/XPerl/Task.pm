@@ -1663,12 +1663,6 @@ sub next_value ($generator) {
     }
 }
 
-sub _iter_next ($adapter, $values) {
-    my @next = $adapter->();
-    @$values = @next ? ($next[-1]) : ();
-    return;
-}
-
 1;
 
 =head1 NAME

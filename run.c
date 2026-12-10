@@ -3982,7 +3982,7 @@ typedef struct generator_run {
     PERL_GENERATOR *generator;
     JMPENV *env;
     PERL_SI *stackinfo;
-    OP relay_invoke;
+    OP iter_invoke;             /* the call async_iter_pull() has it make */
     PERL_GENERATOR *root;
     PERL_GENERATOR *entering;   /* a callee the loop is about to enter */
     OP enter_redirect;          /* what the wrapper XSUB leaves in PL_op */
@@ -4018,40 +4018,47 @@ Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
 
 static int S_generator_boundary(pTHX_ OP *nextop, void *data);
 
-/* Pull on the task's Perl stack, then revisit the iterator op to bind its
- * result. The loop owns the pending value through suspension and unwind. */
-static OP *
-S_async_iter(pTHX_ GENERATOR_RUN *run)
+/* pp_iter calls this when a for loop over iter() needs its next value. The
+ * loop usually calls the adapter there and then, from C. Beneath a task
+ * that would put a native frame under the producer, and a generator which
+ * awaits could not suspend the task. So where a task's loop is the one
+ * running the op, the adapter is called by that loop instead, as an
+ * ordinary sub call which comes back to the same iter op.
+ *
+ * Returns the op which enters the adapter, or NULL if the caller is to
+ * make the call itself. The values the call returns are left on the stack
+ * above the first of the two marks pushed here. The loop's context records
+ * that a pull is in progress in iter_async_values, which pp_iter fills
+ * from the stack when it is reached again, and which keeps the pull's
+ * place through a suspension or an unwind. */
+OP *
+Perl_async_iter_pull(pTHX_ PERL_CONTEXT *cx)
 {
-    OP * const original = PL_op;
-    PERL_CONTEXT *cx = CX_CUR();
-    AV *values;
-    CV *relay;
-    if (original->op_ppaddr != Perl_pp_iter || !CxFOREACH(cx)
-        || !cx->blk_loop.iter_source || cx->blk_loop.iter_async_values
-        || !is_iter_adapter(cx->blk_loop.iter_source))
-        return original->op_ppaddr(aTHX);
-    relay = get_cv("XPerl::Task::_iter_next", 0);
-    if (!relay)
-        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
-    values = newAV();
-    cx->blk_loop.iter_async_values = values;
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    OP * const iter_op = PL_op;
+
+    PERL_ARGS_ASSERT_ASYNC_ITER_PULL;
+
+    if (!async_owner())
+        return NULL;
+
+    cx->blk_loop.iter_async_values = newAV();
+    PUSHMARK(PL_stack_sp);
     PUSHMARK(PL_stack_sp);
     rpp_xpush_1(cx->blk_loop.iter_source);
-    rpp_xpush_1(sv_2mortal(newRV_inc(MUTABLE_SV(values))));
-    rpp_xpush_1(MUTABLE_SV(relay));
-    Zero(&run->relay_invoke, 1, OP);
-    run->relay_invoke.op_type = OP_ENTERSUB;
-    run->relay_invoke.op_ppaddr = PL_ppaddr[OP_ENTERSUB];
-    run->relay_invoke.op_flags = OPf_STACKED | OPf_WANT_VOID;
-    run->relay_invoke.op_next = original;
-    PL_op = &run->relay_invoke;
+
+    /* Only the call itself reads this op. The adapter's frame remembers
+     * the op to return to, so nothing points here across a suspension. */
+    Zero(&run->iter_invoke, 1, OP);
+    run->iter_invoke.op_type = OP_ENTERSUB;
+    run->iter_invoke.op_ppaddr = PL_ppaddr[OP_ENTERSUB];
+    run->iter_invoke.op_flags = OPf_STACKED | OPf_WANT_LIST;
+    run->iter_invoke.op_next = iter_op;
+    PL_op = &run->iter_invoke;
     return PL_op->op_ppaddr(aTHX);
 }
 
-/* This dispatcher is used only while explicitly driving a suspendable task
- * or a generator adapter. It sends iteration over generator adapters
- * through the relay, and acts on the suspension which an await or a cede
+/* The loop of a task. It acts on the suspension which an await or a cede
  * leaves pending. Those ops find out for themselves whether they may
  * suspend, through async_owner(), so nothing here grants that to a native
  * callback running in a loop of its own.
@@ -4067,9 +4074,7 @@ S_async_runops(pTHX_ GENERATOR_RUN *run)
 
     PERL_DTRACE_PROBE_OP(op);
     for (;;) {
-        while ((PL_op = op = op->op_type == OP_ITER
-                ? S_async_iter(aTHX_ run)
-                : op->op_ppaddr(aTHX))) {
+        while ((PL_op = op = op->op_ppaddr(aTHX))) {
             PERL_DTRACE_PROBE_OP(op);
 
             /* Only an await or a cede leaves the boundary something to do,
