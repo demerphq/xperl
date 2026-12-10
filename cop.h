@@ -1570,6 +1570,7 @@ typedef struct perl_generator {
     struct perl_local_bindings *local_bindings;
     struct perl_execution_chain *chain; /* its call from another execution's loop */
     struct perl_generator  *chain_leaf; /* in a root, the execution now running */
+    struct perl_generator  *chain_callee; /* while suspended, the one it had called */
     bool                    pads_switching;
     PERL_GENERATOR_STATE    state;
     bool                    captured;
