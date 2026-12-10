@@ -471,5 +471,79 @@ for my $at (1, 2, 3) {
         "a producer which leaves at call $at of a loop over two variables ends the loop");
 }
 
+# map and grep have the task's loop run a source which is not a generator,
+# as a for loop does, so that it can wait.
+{
+    package AsyncMapCounter {
+        sub CALL ($self) {
+            await XPerl::Task->delay(0);
+            return ++$self->{n} > 3 ? undef : $self->{n};
+        }
+    }
+
+    my $main = async sub () {
+        my @events;
+        my $peer = (async sub () { for (1 .. 3) { push @events, 'peer'; cede } })->();
+
+        my $m = 0;
+        my $it;
+        $it = iterator->new(sub {
+            await XPerl::Task->delay(0);
+            if (++$m > 3) { $it->set_state(iterator::COMPLETED); return }
+            return ($m, -$m);
+        });
+        my @got = map { push @events, "item $_"; $_ * 2 } iter($it);
+        ok(eq_array(\@got, [2, -2, 4, -4, 6, -6]), 'map over an iterator which awaits');
+        ok((grep { $_ eq 'peer' } @events[0 .. $#events - 1]) > 0,
+            'and other tasks run while it waits');
+        await $peer;
+
+        @got = grep { $_ != 2 } iter(bless({ n => 0 }, 'AsyncMapCounter'), undef);
+        ok(eq_array(\@got, [1, 3]), 'grep over an object whose CALL method awaits');
+
+        my $n = 0;
+        my $shared = iter(sub { await XPerl::Task->delay(0); ++$n > 6 ? undef : $n }, undef);
+        @got = ();
+        for my $x ($shared) { push @got, $x; last if $x == 2 }
+        push @got, map { $_ * 10 } $shared;
+        ok(eq_array(\@got, [1, 2, 30, 40, 50, 60]), 'a loop and a map take turns at a source which awaits');
+
+        $n = 0;
+        @got = ();
+        my $died = !eval {
+            @got = map { $_ } iter(sub { await XPerl::Task->delay(0); die "source died\n" if ++$n > 2; $n }, undef);
+            1;
+        };
+        ok($died && $@ eq "source died\n", 'a source which dies after waiting ends the map with its exception');
+
+        $n = 0;
+        @got = ();
+        no warnings 'exiting';
+        OUTER: for my $pass (1, 2) {
+            push @got, "pass $pass";
+            push @got, map { $_ } iter(sub { next OUTER if ++$n == 2; $n > 4 ? undef : $n }, undef);
+        }
+        ok(eq_array(\@got, ['pass 1', 'pass 2', 3, 4]),
+            'a source in a task which leaves for a loop around the map abandons that map');
+    };
+    run($main->());
+}
+
+# A glob source can wait too.
+{
+    our $glob_calls = 0;
+    sub async_glob_source { await XPerl::Task->delay(0); return ++$glob_calls > 3 ? undef : $glob_calls }
+
+    my $main = async sub () {
+        my @by_for;
+        for my $x (iter(*async_glob_source, undef)) { push @by_for, $x }
+        $glob_calls = 0;
+        my @by_map = map { $_ } iter(*async_glob_source, undef);
+        ok(eq_array(\@by_for, [1, 2, 3]) && eq_array(\@by_map, [1, 2, 3]),
+            'for and map over a glob whose sub awaits');
+    };
+    run($main->());
+}
+
 alarm 0;
 done_testing();

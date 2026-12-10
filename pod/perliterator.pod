@@ -115,9 +115,9 @@ Use C<iter($callable, $stop)> for a callable without lifecycle state. The
 callable receives no arguments and is called until its result matches
 C<$stop>. See L<builtin/iter> for comparison and call rules.
 
-A C<for> loop does not pay for the adapter. It runs the source itself,
-whatever kind of source it is. C<map> and C<grep> call the adapter for
-each item, which costs several times as much.
+C<for>, C<map> and C<grep> do not pay for the adapter. They run the
+source themselves, whatever kind of source it is, so the cost is close
+to that of calling the source yourself.
 
 The source is called from inside the consumer's own machinery, so it
 cannot leave a loop for you. A C<next>, C<last> or C<redo> in the source

@@ -658,4 +658,63 @@ for my $control (qw(next last)) {
     is_deeply(\@got, [1, 2], '... after the items it had produced');
 }
 
+# map and grep draw on the source too, and share the buffer with a loop
+# and with direct calls.
+{
+    my $n = 0;
+    my $it;
+    $it = iterator->new(sub {
+        $it->set_state(iterator::COMPLETED) if ++$n >= 4;
+        return ($n, $n * 10);
+    });
+    my $adapter = iter($it);
+
+    my @got;
+    for my $x ($adapter) { push @got, $x; last }
+    push @got, 'call ' . $adapter->();
+    push @got, map { "map $_" } $adapter;
+    is_deeply(\@got, [1, 'call 10', map { "map $_" } 2, 20, 3, 30, 4, 40],
+       'a loop, a call and a map take turns at an iterator which returns pairs');
+    ok($adapter->completed, 'and the map completes the adapter');
+    is_deeply([map { $_ } $adapter], [], 'a map over a completed adapter has no input');
+
+    $n = 0;
+    my @kept = grep { $_ % 2 } iter(sub { ++$n > 6 ? undef : $n }, undef);
+    is_deeply(\@kept, [1, 3, 5], 'grep over a closure with a stop value');
+    $n = 0;
+    is(scalar(grep { $_ % 2 } iter(sub { ++$n > 6 ? undef : $n }, undef)), 3,
+       'and in scalar context');
+
+    $n = 0;
+    my @nested = map { my $outer = $_; map { "$outer$_" } iter(gen { yield 'a', 'b'; return }) }
+                 iter(sub { ++$n > 2 ? undef : $n }, undef);
+    is_deeply(\@nested, [qw(1a 1b 2a 2b)], 'a map over one source inside a map over another');
+
+    $n = 0;
+    my @sorted = sort {
+        my @inner = map { $_ } iter(sub { ++$n > 2 ? undef : $n }, undef);
+        $a <=> $b
+    } 3, 1, 2;
+    is_deeply(\@sorted, [1, 2, 3], 'a map over a source inside a sort block');
+}
+
+# A glob is a source like any other callable.
+{
+    our $glob_calls = 0;
+    sub iter_glob_source { return ++$glob_calls > 3 ? undef : $glob_calls }
+
+    my @by_for;
+    push @by_for, $_ for iter(*iter_glob_source, undef);
+    $glob_calls = 0;
+    my @by_map = map { $_ } iter(*iter_glob_source, undef);
+    $glob_calls = 0;
+    my $adapter = iter(*iter_glob_source, undef);
+    my @by_call;
+    while ($adapter->running) { my @v = $adapter->(); push @by_call, @v }
+
+    is_deeply(\@by_for, [1, 2, 3], 'for over a glob with a stop value');
+    is_deeply(\@by_map, \@by_for, '... as map gives');
+    is_deeply(\@by_call, \@by_for, '... and as calls of the adapter give');
+}
+
 done_testing;

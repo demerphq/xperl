@@ -946,8 +946,6 @@ p	|CV *	|async_lexical_factory					\
 				|NN CV *target				\
 				|NN CV *body
 Chp	|void	|async_load
-p	|OP *	|async_map_pull |NN SV *adapter 			\
-				|NN OP *return_op
 p	|AV *	|async_multisub_callsite				\
 				|NULLOK const PERL_CONTEXT *cx
 Chp	|PERL_GENERATOR *|async_owner
@@ -2557,10 +2555,19 @@ p	|SV *	|iter_create	|NN SV *source				\
 				|NULLOK SV *stop
 p	|bool	|iter_direct_collect					\
 				|NN PERL_CONTEXT *cx
+p	|OP *	|iter_direct_enter					\
+				|NN SV *adapter 			\
+				|NN OP *return_op
 p	|SV *	|iter_direct_next					\
 				|NN PERL_CONTEXT *cx			\
 				|PADOFFSET index			\
 				|NN OP **opp
+p	|SV *	|iter_direct_pull					\
+				|NN SV *adapter 			\
+				|NN bool *by_loop
+p	|void	|iter_direct_take					\
+				|NN SV *adapter 			\
+				|SSize_t base
 p	|OP *	|iter_mapwhile	|bool is_map
 p	|SV *	|iter_next	|NN SV *adapter
 : Used in perly.y

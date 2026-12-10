@@ -649,15 +649,16 @@ interpreter.
 
 =item *
 
-A C<for> loop over C<iter(...)> now runs the source itself, whatever kind
-of source it is. Each item used to go through the adapter which C<iter>
-returns, a closure written in Perl. Over a generator that cost more than
-three times a direct call to the generator, and now costs the same as
-one. Over an iterator written by hand, or a code reference with a stop
-value, a loop is about four times faster than it was, and about ten times
-faster inside an async task. A generator whose body loops over another
-generator in this way no longer uses C stack for each level either, so
-such loops can nest to a depth which used to crash.
+C<for>, C<map> and C<grep> over C<iter(...)> now run the source
+themselves, whatever kind of source it is. Each item used to go through
+the adapter which C<iter> returns, a closure written in Perl. Over a
+generator that cost more than three times a direct call to the generator,
+and now costs about the same as one. Over an iterator written by hand, or
+a code reference with a stop value, all three are four to six times
+faster than they were, and a C<for> loop inside an async task about ten
+times. A generator whose body loops over another generator in this way no
+longer uses C stack for each level either, so such loops can nest to a
+depth which used to crash.
 
 =item *
 

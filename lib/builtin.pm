@@ -596,10 +596,10 @@ Ordinary callables are called in scalar context. Native iterators are
 called in list context, and their lifecycle limits consumption even when
 a stop value is supplied.
 
-A C<for> loop runs the source itself, for every kind of source, and keeps
-to the rules above without calling the adapter. C<map> and C<grep> call
-the adapter for each item. The two share what has been read ahead, so a
-loop, a C<map> and a direct call can take turns at one adapter.
+C<for>, C<map> and C<grep> run the source themselves, for every kind of
+source, and keep to the rules above without calling the adapter. They
+share what has been read ahead with it, so a loop, a C<map> and a direct
+call can take turns at one adapter.
 
 Outside a task the source is called from within the consuming op. It
 cannot leave with C<next>, C<last> or C<redo> for a loop outside itself:

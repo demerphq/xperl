@@ -861,9 +861,9 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         SV * const done = POPs;
         SV * const pending = POPs;
 
-        /* A source which is not a reference is left to the adapter, which
-         * refuses to call a sub by name. */
-        if (SvROK(source)
+        /* A source which is neither a reference nor a glob is left to the
+         * adapter, which refuses to call a sub by name. */
+        if ((SvROK(source) || isGV_with_GP(source))
             && SvROK(pending) && SvTYPE(SvRV(pending)) == SVt_PVAV
             && SvROK(done))
         {
@@ -4085,23 +4085,6 @@ S_async_call(pTHX_ SV *callee, SV *argument, U8 gimme, OP *return_op)
     return PL_op->op_ppaddr(aTHX);
 }
 
-/* map and grep over iter() call the adapter for each input. Beneath a task
- * that call would put a native frame under a producer which waits, so the
- * task's loop makes it and comes back to return_op, the mapwhile or
- * grepwhile op. Their state says that a pull is in progress, and the values
- * the adapter returns land where the block's results do, so no extra mark
- * is needed. Returns NULL if the caller is to call the adapter itself. */
-OP *
-Perl_async_map_pull(pTHX_ SV *adapter, OP *return_op)
-{
-    PERL_ARGS_ASSERT_ASYNC_MAP_PULL;
-
-    if (!async_owner())
-        return NULL;
-
-    return S_async_call(aTHX_ adapter, NULL, G_LIST, return_op);
-}
-
 /* The loop of a task. It acts on the suspension which an await or a cede
  * leaves pending. Those ops find out for themselves whether they may
  * suspend, through async_owner(), so nothing here grants that to a native
@@ -5700,9 +5683,23 @@ S_iter_call_source(pTHX_ AV *state, PERL_ITERATOR *lifecycle)
     LEAVE;
 }
 
-/* pp_iter calls this for the next item of a loop over iter(), to go into
- * the loop variable at position index. It returns the item, or NULL at the
- * end, unless it sets *opp.
+/* The sub which steps a source through its CALL method, or NULL. The
+ * method's $_[0] is the scalar kept in the state, so a CALL which
+ * assigned to it can have left anything there. */
+static CV *
+S_iter_call_method(pTHX_ SV *source)
+{
+    GV *method;
+
+    if (!SvROK(source) || !SvOBJECT(SvRV(source)))
+        return NULL;
+
+    method = gv_fetchmethod_autoload(SvSTASH(SvRV(source)), "CALL", FALSE);
+    return method && isGV(method) ? GvCV(method) : NULL;
+}
+
+/* for, map and grep over iter() call this for their next item. It returns
+ * the item, or NULL at the end, unless it sets *by_loop.
  *
  * The rules are the adapter's. Every value a source with a lifecycle
  * returns from one call is an item, so a yield of several is spread over
@@ -5713,24 +5710,27 @@ S_iter_call_source(pTHX_ AV *state, PERL_ITERATOR *lifecycle)
  * When the buffer is empty the source has to be run. Where the loop which
  * owns the current execution can do that, it must, so that the source can
  * suspend: a generator is entered through the chain, and beneath a task
- * any other source is called as an ordinary sub. *opp is then the op which
- * does it. It comes back to the iter op, where iter_direct_collect() takes
- * in what was produced. Otherwise the source is run here and now. */
+ * any other source is called as an ordinary sub. *by_loop then says so,
+ * and nothing has been run. The consumer notes that it has a pull in
+ * progress and returns the op from iter_direct_enter(). When the loop
+ * comes back to the consumer's op, iter_direct_take() takes in what was
+ * produced, and the consumer asks here again. Otherwise the source is
+ * run here and now. */
 SV *
-Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
+Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
 {
-    SV * const adapter = cx->blk_loop.iter_source;
     AV * const state = S_iter_state(aTHX_ adapter);
     PERL_ITERATOR *lifecycle;
     AV *pending;
     SV *done;
     U32 kind;
 
-    PERL_ARGS_ASSERT_ITER_DIRECT_NEXT;
+    PERL_ARGS_ASSERT_ITER_DIRECT_PULL;
 
-    *opp = NULL;
+    *by_loop = FALSE;
 
-    /* Only an adapter which was not made by iter() has no state. */
+    /* An adapter has no state if its source is a sub's name. Calling the
+     * adapter gets that refused. */
     if (!state)
         return iter_next(adapter);
 
@@ -5781,36 +5781,15 @@ Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
             }
 
             /* Beneath a task the source may wait, so the task's loop has
-             * to be the one which calls it. */
-            if (async_owner()) {
-                SV *callee = source;
-                SV *argument = NULL;
-
-                /* The method's $_[0] is this very scalar, so a CALL
-                 * which assigned to it can have left anything here. What
-                 * is no longer an object is called below, and fails as
-                 * the adapter's own method call would. */
-                if (kind & ITER_SOURCE_METHOD
-                    && SvROK(source) && SvOBJECT(SvRV(source)))
-                {
-                    GV * const method = gv_fetchmethod_autoload(
-                        SvSTASH(SvRV(source)), "CALL", FALSE);
-
-                    if (method && isGV(method) && GvCV(method)) {
-                        callee = MUTABLE_SV(GvCV(method));
-                        argument = source;
-                    }
-                }
-                if (!(kind & ITER_SOURCE_METHOD) || argument) {
-                    cx->blk_loop.iter_async_values = newAV();
-                    cx->blk_loop.iter_async_index = index;
-                    PUSHMARK(PL_stack_sp);
-                    *opp = S_async_call(aTHX_ callee, argument,
-                                        kind & ITER_SOURCE_LIFECYCLE
-                                            ? G_LIST : G_SCALAR,
-                                        PL_op);
-                    return NULL;
-                }
+             * to be the one which calls it. What is no longer an object
+             * with a CALL method is called below, and fails as the
+             * adapter's own method call would. */
+            if (async_owner()
+                && (!(kind & ITER_SOURCE_METHOD)
+                    || S_iter_call_method(aTHX_ source)))
+            {
+                *by_loop = TRUE;
+                return NULL;
             }
 
             S_iter_call_source(aTHX_ state, lifecycle);
@@ -5847,14 +5826,7 @@ Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
                 && !run->root->await_allowed)
                 PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
 
-            /* The array only records that a pull is in progress, and the
-             * mark is where its values will start. The loop comes back to
-             * the iter op from the top, and carries on at this variable. */
-            cx->blk_loop.iter_async_values = newAV();
-            cx->blk_loop.iter_async_index = index;
-            PUSHMARK(PL_stack_sp);
-            *opp = S_chain_enter_from_op(aTHX_ run, generator, G_LIST, PL_op,
-                                         FALSE);
+            *by_loop = TRUE;
             return NULL;
         }
 
@@ -5881,11 +5853,112 @@ Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
     }
 }
 
-/* The loop which owns the current execution has run the source for a pull
- * which iter_direct_next() began, and is back at the iter op. What the
- * source produced is on the stack above the mark. Take it in, by the
- * rules for its kind: what a generator leaves when it has ended is what it
- * returned, and is dropped.
+/* iter_direct_pull() has said that the loop which owns the current
+ * execution has to run the adapter's source. Returns the op which does
+ * that. The source's values are pushed where the stack now ends, and the
+ * loop carries on at return_op, which is the consumer's own op. */
+OP *
+Perl_iter_direct_enter(pTHX_ SV *adapter, OP *return_op)
+{
+    AV * const state = S_iter_state(aTHX_ adapter);
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    SV *source;
+    SV *callee;
+    SV *argument = NULL;
+    U32 kind;
+
+    PERL_ARGS_ASSERT_ITER_DIRECT_ENTER;
+
+    assert(state && run);
+    source = AvARRAY(state)[ITER_STATE_SOURCE];
+    kind = (U32)SvUV(AvARRAY(state)[ITER_STATE_KIND]);
+
+    if (kind & ITER_SOURCE_GENERATOR)
+        return S_chain_enter_from_op(aTHX_ run,
+            (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(source))).any_ptr,
+            G_LIST, return_op, FALSE);
+
+    callee = source;
+    if (kind & ITER_SOURCE_METHOD) {
+        CV * const method = S_iter_call_method(aTHX_ source);
+
+        assert(method);
+        callee = MUTABLE_SV(method);
+        argument = source;
+    }
+
+    return S_async_call(aTHX_ callee, argument,
+                        kind & ITER_SOURCE_LIFECYCLE ? G_LIST : G_SCALAR,
+                        return_op);
+}
+
+/* The owning loop has run the source, for iter_direct_enter(), and is back
+ * at the consumer's op. What the source produced is on the stack above
+ * the offset base. Take it in, by the rules for its kind, and remove it.
+ * What a generator leaves when it has ended is what it returned, and is
+ * dropped. */
+void
+Perl_iter_direct_take(pTHX_ SV *adapter, SSize_t base)
+{
+    AV * const state = S_iter_state(aTHX_ adapter);
+    const SSize_t count = (PL_stack_sp - PL_stack_base) - base;
+
+    PERL_ARGS_ASSERT_ITER_DIRECT_TAKE;
+
+    if (state) {
+        const U32 kind = (U32)SvUV(AvARRAY(state)[ITER_STATE_KIND]);
+        PERL_ITERATOR * const lifecycle = S_iterator_from_sv(aTHX_ adapter);
+        SV * const source = AvARRAY(state)[ITER_STATE_SOURCE];
+
+        if (!(kind & ITER_SOURCE_GENERATOR))
+            S_iter_absorb(aTHX_ state, lifecycle, base + 1, count);
+        else if (!S_iterator_is_generator(aTHX_ source)
+            || ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(source))).any_ptr)->state
+                    != PERL_GENERATOR_YIELDED)
+            sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
+        else if (lifecycle && lifecycle->state == PERL_ITERATOR_RUNNING) {
+            AV * const pending =
+                MUTABLE_AV(SvRV(AvARRAY(state)[ITER_STATE_PENDING]));
+            SSize_t i;
+
+            /* Copying a value can run code, and that can move the stack. */
+            for (i = 1; i <= count; i++)
+                av_push(pending, newSVsv(PL_stack_base[base + i]));
+        }
+    }
+    rpp_popfree_to_NN(PL_stack_base + base);
+}
+
+/* pp_iter calls this for the next item of a loop over iter(), to go into
+ * the loop variable at position index. It returns the item, or NULL at the
+ * end, unless it sets *opp to the op which has the owning loop run the
+ * source. The loop's context then holds an array in iter_async_values for
+ * as long as that pull is in progress, and a mark says where the values
+ * will start. The loop comes back to the iter op from the top, and carries
+ * on at this variable. */
+SV *
+Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
+{
+    SV * const adapter = cx->blk_loop.iter_source;
+    bool by_loop;
+    SV * const item = iter_direct_pull(adapter, &by_loop);
+
+    PERL_ARGS_ASSERT_ITER_DIRECT_NEXT;
+
+    *opp = NULL;
+    if (!by_loop)
+        return item;
+
+    /* Nothing has run since pp_iter read its context. */
+    cx->blk_loop.iter_async_values = newAV();
+    cx->blk_loop.iter_async_index = index;
+    PUSHMARK(PL_stack_sp);
+    *opp = iter_direct_enter(adapter, PL_op);
+    return NULL;
+}
+
+/* The owning loop is back at the iter op after a pull which
+ * iter_direct_next() began.
  *
  * Returns false if the pull never came back. A source which is an ordinary
  * sub can leave with next or redo aimed at this loop. Unwinding to the
@@ -5894,8 +5967,6 @@ Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
 bool
 Perl_iter_direct_collect(pTHX_ PERL_CONTEXT *cx)
 {
-    SV * const adapter = cx->blk_loop.iter_source;
-    AV * const state = S_iter_state(aTHX_ adapter);
     AV * const marker = cx->blk_loop.iter_async_values;
     const bool returned =
         PL_markstack_ptr - PL_markstack > cx->blk_oldmarksp;
@@ -5904,33 +5975,8 @@ Perl_iter_direct_collect(pTHX_ PERL_CONTEXT *cx)
 
     /* The marker stays on the loop until the values are in, so that the
      * loop releases it if copying one of them dies. */
-    if (returned) {
-        const SSize_t base = POPMARK;
-        const SSize_t count = (PL_stack_sp - PL_stack_base) - base;
-
-        if (state) {
-            const U32 kind = (U32)SvUV(AvARRAY(state)[ITER_STATE_KIND]);
-            PERL_ITERATOR * const lifecycle =
-                S_iterator_from_sv(aTHX_ adapter);
-            SV * const source = AvARRAY(state)[ITER_STATE_SOURCE];
-
-            if (!(kind & ITER_SOURCE_GENERATOR))
-                S_iter_absorb(aTHX_ state, lifecycle, base + 1, count);
-            else if (!S_iterator_is_generator(aTHX_ source)
-                || ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(source))).any_ptr)->state
-                        != PERL_GENERATOR_YIELDED)
-                sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
-            else if (lifecycle && lifecycle->state == PERL_ITERATOR_RUNNING) {
-                AV * const pending =
-                    MUTABLE_AV(SvRV(AvARRAY(state)[ITER_STATE_PENDING]));
-                SSize_t i;
-
-                for (i = 1; i <= count; i++)
-                    av_push(pending, newSVsv(PL_stack_base[base + i]));
-            }
-        }
-        rpp_popfree_to_NN(PL_stack_base + base);
-    }
+    if (returned)
+        iter_direct_take(cx->blk_loop.iter_source, POPMARK);
 
     /* Copying and releasing the values can have moved the context stack.
      * The loop is still the innermost context. */
