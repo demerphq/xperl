@@ -43,8 +43,8 @@ my $batch = iter(gen { yield (); yield undef; yield (0, ''); return (7, 8) });
 @seen = ();
 for ($batch) { push @seen, $_; last }
 is_deeply(\@seen, [undef], 'empty yields are skipped and undef is a value');
-is_deeply([map { $_ } $batch], [0, '', 7, 8],
-          'pending yield and final return values survive an early last');
+is_deeply([map { $_ } $batch], [0, ''],
+          'a pending yield survives an early last, and returned values are not items');
 
 my $direct = iter(gen { yield undef; yield 42 });
 ok(!defined $direct->(), 'direct scalar call returns yielded undef');
@@ -52,9 +52,9 @@ ok(!$direct->completed, 'yielded undef does not mean completion');
 is($direct->(), 42, 'direct scalar call returns the value, not its count');
 is_deeply([$direct->()], [], 'direct list call reports completion');
 
-is_deeply([map { $_ } iter(gen { return (1, 2, 3) }, 'never')], [1, 2, 3],
+is_deeply([map { $_ } iter(gen { yield (1, 2, 3) }, 'never')], [1, 2, 3],
           'native completion applies even when a stop value is supplied');
-is_deeply([map { $_ } iter(gen { return (1, 2, 3) }, 2)], [1],
+is_deeply([map { $_ } iter(gen { yield (1, 2, 3) }, 2)], [1],
           'a native batch stops at a matching value');
 
 my @items = (undef, '', 0, '0', 'stop');
@@ -114,21 +114,21 @@ $calls = 0;
 is_deeply([map { is($calls, $_, 'map input is pulled lazily'); ($_ * 2, $_ * 3) }
            iter(sub { ++$calls }, 4)], [2, 3, 4, 6, 6, 9],
           'map collects each block result');
-is(scalar(map { ($_, $_) } iter(gen { return (1, 2, 3) })), 6,
+is(scalar(map { ($_, $_) } iter(gen { yield (1, 2, 3) })), 6,
    'scalar map counts output values');
-is_deeply([map { () } iter(gen { return (1, 2, 3) })], [],
+is_deeply([map { () } iter(gen { yield (1, 2, 3) })], [],
           'map may return no values on every iteration');
 is_deeply([map { () } 1 .. 10], [], 'ordinary empty map remains safe');
 
 $calls = 0;
 is_deeply([grep { is($calls, $_, 'grep input is pulled lazily'); $_ % 2 }
            iter(sub { ++$calls }, 5)], [1, 3], 'grep retains accepted inputs');
-is(scalar(grep { $_ % 2 } iter(gen { return (1, 2, 3) })), 2,
+is(scalar(grep { $_ % 2 } iter(gen { yield (1, 2, 3) })), 2,
    'scalar grep counts accepted inputs');
-is_deeply([grep { $_ *= 10; 1 } iter(gen { return (1, 2) })], [10, 20],
+is_deeply([grep { $_ *= 10; 1 } iter(gen { yield (1, 2) })], [10, 20],
           'grep returns edits to its current input');
-is_deeply([map { my $n = $_; map { $n + $_ } iter(gen { return (10, 20) }) }
-           iter(gen { return (1, 2) })], [11, 21, 12, 22],
+is_deeply([map { my $n = $_; map { $n + $_ } iter(gen { yield (10, 20) }) }
+           iter(gen { yield (1, 2) })], [11, 21, 12, 22],
           'nested lazy maps have independent state');
 
 $_ = 'outer';
@@ -159,7 +159,7 @@ my @captures = map { $1 } iter(sub {
 is_deeply(\@captures, ['outside', 'outside'], 'producer matches do not replace caller captures');
 is($1, 'outside', 'caller captures survive the consumer');
 
-my @single = (iter(gen { return (4, 5) }));
+my @single = (iter(gen { yield (4, 5) }));
 @seen = ();
 push @seen, $_ for @single;
 is_deeply(\@seen, [4, 5], 'sole adapter in an array follows the list path');
@@ -180,7 +180,7 @@ tie my $tied, 'IterTied', $stored;
 my $previous = $tied;
 (tied $tied)->[0] = 77;
 is_deeply([map { $_ } $tied], [77], 'a tied scalar with a stale adapter reference is ordinary data');
-(tied $tied)->[0] = gen { return (6, 7) };
+(tied $tied)->[0] = gen { yield (6, 7) };
 is_deeply([map { $_ } iter($tied)], [6, 7], 'explicit iter snapshots a tied source');
 
 our @shrinking = ($stored, 42);
@@ -192,7 +192,7 @@ for (reverse @shrinking) {
 is_deeply(\@seen, [42, $stored], 'shrinking an array cannot turn a mixed list into an iterator source');
 
 @seen = ();
-for my ($a, $b) (iter(gen { return (1, 2, 3) })) { push @seen, $a, $b }
+for my ($a, $b) (iter(gen { yield (1, 2, 3) })) { push @seen, $a, $b }
 is_deeply(\@seen, [1, 2, 3, undef], 'multi-variable for pads the final group');
 @seen = ();
 $calls = 0;
@@ -232,6 +232,43 @@ for my $consumer ('map', 'grep') {
     is($IterLifetime::live, 0, "void $consumer releases its inputs");
     cmp_ok($IterLifetime::maximum, '<=', 2,
            "void $consumer retains bounded input storage");
+}
+
+# What a generator returns is its result. A loop over its items does not
+# see it, whichever of for, map and grep does the looping. A direct call
+# and a "yield from" do.
+{
+    my $make = sub { return gen { yield 1; yield 2, 3; return 'result', 'more' } };
+
+    @seen = ();
+    push @seen, $_ for iter($make->());
+    is_deeply(\@seen, [1, 2, 3], 'for does not take returned values as items');
+    is_deeply([map { $_ } iter($make->())], [1, 2, 3], 'nor does map');
+    is_deeply([grep { 1 } iter($make->())], [1, 2, 3], 'nor does grep');
+
+    @seen = ();
+    for my ($first, $second) (iter($make->())) { push @seen, $first, $second }
+    is_deeply(\@seen, [1, 2, 3, undef], 'nor a loop which takes two at a time');
+
+    my $called = $make->();
+    $called->() for 1 .. 2;
+    is_deeply([$called->()], ['result', 'more'], 'a direct call still receives them');
+
+    my $delegates = gen { my @result = yield from $make->(); yield "got @result"; return };
+    is_deeply([map { $_ } iter($delegates)], [1, 2, 3, 'got result more'],
+              'and so does a yield from');
+
+    # An iterator written by hand has no call after its last item. It marks
+    # itself complete as it hands that item over, and the item counts.
+    my @queue = (1, 2);
+    my $manual;
+    $manual = iterator->new(sub {
+        my $item = shift @queue;
+        $manual->set_state(iterator::COMPLETED) unless @queue;
+        return $item;
+    });
+    is_deeply([map { $_ } iter($manual)], [1, 2],
+              'the last item of a hand-written iterator is still an item');
 }
 
 # A source which is called from C cannot leave for a loop outside the call.

@@ -567,9 +567,11 @@ advances to the next item, and C<redo> repeats the current item.
 With one argument, the source must be a native iterator or generator.
 Completion follows its lifecycle state. An empty yield is skipped, and
 C<undef>, C<0>, and the empty string are ordinary values. A generator may
-yield several values at once or return values when it completes. The
-adapter keeps those values until they have been consumed, including when
-a loop stops early and a later consumer resumes the same adapter.
+yield several values at once. The adapter keeps those values until they
+have been consumed, including when a loop stops early and a later consumer
+resumes the same adapter. What a generator returns when it ends is its
+result and not an item: the loop does not see it. A direct call to the
+generator, or a C<yield from> in another generator, does.
 
 In a task-owned C<for> loop, the producer can await or C<cede> while supplying
 an item. The loop retains its pending pull until resumption or cancellation.

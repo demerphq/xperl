@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 118);
+plan(tests => 119);
 
 use generator;
 use experimental qw(class defer try);
@@ -89,8 +89,12 @@ my $trailing = gen { yield 1; leaked_value() };
 $trailing->();
 is_deeply(next_values($trailing), [],
     "the last statement after a yield does not become a completion value");
-is_deeply([ map { $_ } builtin::iter(gen { yield 1; return 2 }) ], [ 1, 2 ],
-    "an explicit return still supplies completion values");
+is_deeply([ map { $_ } builtin::iter(gen { yield 1; return 2 }) ], [ 1 ],
+    "what a generator returns is its result, not an item for a loop");
+my $returns = gen { yield 1; return 2 };
+$returns->();
+is_deeply(next_values($returns), [ 2 ],
+    "an explicit return still supplies completion values to a call");
 
 # The body runs in the context of each call, not only the first one.
 my $scalar_first = gen {

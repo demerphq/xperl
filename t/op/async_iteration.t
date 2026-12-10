@@ -29,11 +29,11 @@ alarm 30;
         my $peer = $other->();
         my @values;
         for my $value (iter($generator)) { push @values, $value }
-        ok(eq_array(\@values, [undef, 10, 20, 30]),
+        ok(eq_array(\@values, [undef, 10, 20]),
             'iteration relays waits and cedes without exposing scheduler values');
         ok(eq_array(\@events, ['before await', 'other task']),
             'a generator await lets another task run before its first item');
-        ok($generator->completed, 'iteration drains generator return values and records completion');
+        ok($generator->completed, 'iteration runs the generator to its end and records completion');
         await $peer;
     };
     run($main->());

@@ -412,6 +412,10 @@ produces an empty list.
 
 When the body executes C<return>, the call that finishes it returns that
 list.  When the body reaches its end, the call returns an empty list.
+The returned list is the generator's result.  A C<yield from> gives it as
+the value of the expression.  A C<for>, C<map> or C<grep> over
+C<iter($generator)> takes the yielded values as its items and does not
+see it.
 Unlike an ordinary sub, a generator does not return the value of its last
 statement, so a body ending in C<yield $_ for @list> produces only the
 yielded items.  The generator then becomes exhausted permanently.

@@ -21,6 +21,14 @@ sub _iter {
     my $call_method = defined(builtin::blessed($source))
                       && UNIVERSAL::can($source, 'CALL');
 
+    # A generator says it has ended on the call after its last yield, and
+    # what that call gives back is what its body returned. That is the
+    # generator's result, for a direct call or a "yield from" to use, and
+    # not one more item. A hand-written iterator has no such call: it marks
+    # itself complete as it hands over its last item.
+    my $generator = $native && defined(builtin::blessed($source))
+                    && $source->isa('generator');
+
     return iterator->new(sub {
         return if iterator::state(__SUB__) != RUNNING;
 
@@ -35,8 +43,8 @@ sub _iter {
                 }
                 my @values = $call_method ? $source->CALL() : $source->();
                 return if iterator::state(__SUB__) != RUNNING;
-                @pending = @values;
                 $done = iterator::state($source) != RUNNING;
+                @pending = $done && $generator ? () : @values;
             }
             else {
                 my $value = $call_method ? $source->CALL() : $source->();

@@ -531,6 +531,19 @@ XXX For a release on a stable branch, this section aspires to be:
 
 [ List each incompatible change as a =head2 entry ]
 
+=head2 A generator's return value is no longer an item in a loop
+
+C<for>, C<map> and C<grep> over C<iter($generator)> used to deliver the
+values of the generator's final C<return> as the last items. They now
+deliver only what it yields. What a generator returns is its result: the
+value of a C<yield from> which delegated to it, and what the direct call
+which finishes it gets back. A generator which returned its last items
+has to yield them.
+
+An iterator written by hand with the C<iterator> class is not affected.
+It marks itself complete as it hands over its last item, and that item is
+still delivered.
+
 =head2 C<wait> and C<waitpid> return a process object
 
 When C<wait> or C<waitpid> reports that a child has ended, it now
