@@ -162,9 +162,9 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
         return 43;
     };
     async sub consume ($generator) {
-        my $first = XPerl::Task::next_value($generator);
+        my $first = scalar $generator->();
         push @events, defined($first) ? 'wrong value' : 'generator undef';
-        return XPerl::Task::next_value($generator);
+        return scalar $generator->();
     }
     async sub adapted () {
         my $consumer = consume($generator);
@@ -186,7 +186,7 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
     is($empty->(), 9, 'bare generator yield suspends before returning');
 
     my $parked = gen { handoff('parked'); yield 'value'; return 'done' };
-    async sub get_one ($gen) { return XPerl::Task::next_value($gen) }
+    async sub get_one ($gen) { return scalar $gen->() }
     async sub cancel_adapter () {
         my $old = get_one($parked);
         cede;

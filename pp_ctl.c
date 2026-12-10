@@ -15246,7 +15246,6 @@ XS(Perl_XPerl_Exception_from_code)
         perl_diag_error_async_task_exception_required_idx,
         perl_diag_error_async_task_circular_dependency_idx,
         perl_diag_error_async_task_generator_yield_idx,
-        perl_diag_error_async_fiber_required_idx,
         perl_diag_error_async_task_delay_invalid_idx,
         perl_diag_error_async_task_incomplete_idx,
         perl_diag_error_async_io_register_during_expiry_idx,

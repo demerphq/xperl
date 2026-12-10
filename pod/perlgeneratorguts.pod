@@ -333,10 +333,8 @@ C<iter_async_values> while the pull is in progress. When the adapter
 returns, C<pp_iter> runs again, finds the array, and fills it from the
 values above the first mark.
 
-C<XPerl::Task::next_value> is a call to the generator in scalar context,
-written in Perl. Nothing else drives a generator on a task's behalf, so
-the only executions which are resumed with C<_step> are the tasks'
-own.
+Nothing drives a generator on a task's behalf, so the only executions
+which are resumed with C<_step> are the tasks' own.
 
 =head2 Delegation with yield from
 

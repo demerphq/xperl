@@ -1643,12 +1643,6 @@ sub _run ($root) {
     return $root->result;
 }
 
-sub next_value ($generator) {
-    die XPerl::Exception->_from_code('ERROR_ASYNC_FIBER_REQUIRED')
-        unless blessed($generator) && $generator->isa('generator');
-    return scalar $generator->();
-}
-
 1;
 
 =head1 NAME
@@ -1700,9 +1694,9 @@ helpers can import it explicitly with C<use builtin 'cede'>. Native callbacks
 and C<defer> blocks cannot suspend this way.
 
 Inside a generator body, C<yield> sends values to its caller. C<cede> gives
-the scheduler a turn without producing generator values. Direct calls from
-tasks and C<next_value> relay that handoff and continue waiting for an actual
-generator value. C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior.
+the scheduler a turn without producing generator values. A direct call from
+a task relays that handoff and continues waiting for an actual generator
+value. C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior.
 
 The call retains argument aliases. A signature binds its parameters when
 the task starts. Lexical variables, closure bindings and supported dynamic
@@ -1996,12 +1990,6 @@ any of them suspends the task. If the task or one of those generators
 cannot be suspended at the point of its call, for example inside
 C<local %SIG>, the error is raised at that call. The generator which
 was waiting keeps its wait for a later caller.
-
-C<XPerl::Task::next_value($generator)> calls a generator in scalar context
-and returns the result, which is the first value of its next yield or its
-return value. It does what C<scalar $generator-E<gt>()> does, and remains
-for code written when a direct call from a task could not wait. It throws
-if its argument is not a generator.
 
 Inside tasks, lazy C<for> loops over C<iter($generator)> relay pending waits
 and C<cede> too. The loop retains its pending pull through suspension and

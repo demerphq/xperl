@@ -130,8 +130,8 @@ is(run(recover()), 'recovered', 'a caught task failure permits further awaits');
         yield $next;
     };
     async sub consume ($g) {
-        my $a = XPerl::Task::next_value($g);
-        my $b = XPerl::Task::next_value($g);
+        my $a = scalar $g->();
+        my $b = scalar $g->();
         return "$a $b";
     }
     is(run(consume($g)), '6 9', 'generator adapter relays waits through its task');
@@ -359,7 +359,7 @@ SKIP: {
 
 {
     async sub later () { await XPerl::Task->delay(0); return 99 }
-    async sub take_one ($generator) { return XPerl::Task::next_value($generator) }
+    async sub take_one ($generator) { return scalar $generator->() }
     my $g = gen {
         my $value = await later();
         yield $value;
@@ -372,7 +372,7 @@ SKIP: {
         my $ok = eval { await $second; 1 };
         ok(!$ok, 'a competing caller of a suspended generator is rejected');
         like($@, qr/suspended inside another caller/, 'competing consumer has a clear diagnostic');
-        is(XPerl::Task::next_value($g), 'second', 'a normal yield leaves the generator free again');
+        is(scalar $g->(), 'second', 'a normal yield leaves the generator free again');
         return $value;
     };
     is(run($root->()), 99, 'competing consumers cannot invent an await result');
@@ -395,9 +395,9 @@ SKIP: {
 
 {
     my $g = gen { return 7 };
-    is(XPerl::Task::next_value($g), 7, 'adapter returns final generator value');
+    is(scalar $g->(), 7, 'adapter returns final generator value');
     for (1 .. 10) {
-        is(XPerl::Task::next_value($g), undef, 'exhausted generator stays exhausted');
+        is(scalar $g->(), undef, 'exhausted generator stays exhausted');
     }
 }
 
