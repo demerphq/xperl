@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 104);
+plan(tests => 108);
 
 use generator;
 use experimental 'class';
@@ -409,6 +409,26 @@ like(runperl(stderr => 1,
              prog => 'my $not_a_generator = gen { 1 }'),
     qr/Can't locate object method "gen"/,
     'generator syntax remains feature gated');
+
+# A yield whose values are in parentheses is still one list operator with
+# one mark. It used to leave a second mark behind, which cut off whatever
+# came before it in a surrounding list and grew the mark stack.
+{
+    my $in_list = gen {
+        my @around = ('before', yield('first', 'second'));
+        yield "@around";
+        my @single = ('before', yield('only'));
+        yield "@single";
+        return;
+    };
+    is_deeply(next_values($in_list), [ 'first', 'second' ],
+        'a parenthesized yield list yields all of its values');
+    is_deeply(next_values($in_list, 'sent'), [ 'before sent' ],
+        'and keeps what precedes it in the surrounding list');
+    is_deeply(next_values($in_list), [ 'only' ], 'a single parenthesized value yields');
+    is_deeply(next_values($in_list, 'again'), [ 'before again' ],
+        'and it too keeps the surrounding list');
+}
 
 undef $finite;
 undef $undef;
