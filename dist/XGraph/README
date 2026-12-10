@@ -420,7 +420,7 @@ The callable returns ``undef`` after exhaustion.  A structural graph mutation
 invalidates an active cursor and the next call throws.  The cursor retains a
 reference to its graph, so the graph remains alive while the callable exists.
 The cursor is an implementation detail of XGraph.  The callable can be
-used inside a generator.  Frozen-store ithread sharing is not implemented yet.
+used inside a generator.
 
 ERRORS
 ------
@@ -435,10 +435,11 @@ for an unknown vertex.  A malformed ID is never treated as ordinary absence.
 THREADS AND PERL CORE INTEGRATION
 ---------------------------------
 
-The graph class and cursor are non-cloneable with ``CLONE_SKIP``.  Frozen
-native stores are not shared between ithreads.  XGraph uses an ordinary Perl
-closure around an XS cursor.  It does not require or provide a new Perl-core
-generator or iterator C API.
+A frozen graph can be used in other threads, which share its vertices and
+edges.  A graph which was not frozen before the thread was created cannot be
+used there.  Cursors stay in the thread which created them.  XGraph uses an
+ordinary Perl closure around an XS cursor.  It does not require or provide a
+new Perl-core generator or iterator C API.
 
 DOCUMENTATION MAP
 -----------------

@@ -108,8 +108,7 @@ framework. Fix traps in the runtime rather than documenting them.
   Left for Sereal: an interoperability round trip against an ordinary Perl.
   The Sereal session owns Sereal commits;
   we send it findings and proposed diffs.
-- XGraph: frozen-store sharing between ithreads and the duplicate-edge
-  warning
+- XGraph: the duplicate-edge warning
   ([remaining phases](xgraph.md)).
 - XStats: per-object numeric formats; the cost of wider-NV
   limb storage; adversarial tests on other NV formats and 32-bit builds,

@@ -51,8 +51,16 @@ typedef struct xg_vertex {
     U8 live;
 } xg_vertex;
 
+/* How many graphs use one native store, when threads share it. */
+typedef struct xg_store_owners xg_store_owners;
+
 typedef struct xg_graph {
-    /* The vertex array is indexed directly by vertex ID. */
+    /*
+     * The native store.  The vertex array is indexed directly by vertex ID.
+     * Frozen graphs in several interpreters can use the same one, so it comes
+     * from shared memory.  Owners is NULL until a thread has shared it.
+     */
+    xg_store_owners *owners;
     xg_vertex *vertices;
     uint32_t vertex_capacity;
     xg_vertex_id_t next_vertex_id;
@@ -89,7 +97,9 @@ typedef struct xg_cursor {
 xg_graph *xg_new(pTHX_ U8 acyclic, U8 strict_labels);
 xg_graph *xg_clone(pTHX_ const xg_graph *source, U8 mutable_copy);
 void xg_free(pTHX_ xg_graph *graph);
-void xg_free_store(pTHX_ xg_graph *graph);
+#ifdef USE_ITHREADS
+xg_graph *xg_thread_dup(pTHX_ xg_graph *source, CLONE_PARAMS *param);
+#endif
 
 void xg_error(pTHX_ const char *condition, const char *name1, SV *value1,
               const char *name2, SV *value2) __attribute__noreturn__;
