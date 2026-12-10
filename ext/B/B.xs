@@ -2292,7 +2292,7 @@ CLASS_FIELD_INIT(hv, index)
             cop = o;
         }
         if (o->op_type != OP_INITFIELD
-            || cUNOP_AUXx(o)->op_aux[0].uv != fi->fieldix
+            || (PADOFFSET)cUNOP_AUXx(o)->op_aux[0].uv != fi->fieldix
             || !(o->op_flags & OPf_KIDS))
             continue;
 
