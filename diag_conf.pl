@@ -34914,6 +34914,32 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
         },
+        "ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED" => {
+          "number" => 2929,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:generators",
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot yield inside a sort block, regex code block, defer block or other native callback"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
+        },
         "ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION" => {
           "number" => 1068,
           "severity" => "FATAL_ERROR",

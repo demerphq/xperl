@@ -219,6 +219,28 @@ Arguments passed to a later call are returned by C<yield>.  In list
 context all of them are returned.  In scalar context the first argument is
 returned.  In void context they are discarded.
 
+C<yield> must be written directly in the C<gen> block.  It can be used in
+a C<map> or C<grep> block there, where each pass through the block can
+pause the generator.  It cannot be used in a C<sort> block, in a
+regular-expression code block, or in a C<defer> or C<finally> block.  Perl
+runs those from inside the sort, the match or the scope exit, which cannot
+be paused part-way.  A C<yield> there throws an exception:
+
+    my $g = gen {
+        my @sorted = sort { yield $a; $a <=> $b } @items; # dies
+    };
+
+The generator can catch that exception and carry on.  To produce values
+from such an operation, collect them first and yield them once it has
+finished:
+
+    my $g = gen {
+        my @seen;
+        my @sorted = sort { push @seen, $a; $a <=> $b } @items;
+        yield $_ for @seen;
+        return @sorted;
+    };
+
 =head1 CALLABLE ITERATORS
 
 Generators are one kind of callable iterator.  The more general C<iterator>
@@ -470,7 +492,8 @@ C<map> and C<grep> producer pulls require immediately available values.
 See L<XPerl::Task>.
 Native callbacks
 such as a C<sort> comparator or a regular-expression code block cannot
-suspend the operation that called them.
+suspend the operation that called them. A C<yield>, an C<await> on an
+unfinished task or a C<cede> there throws an exception.
 
 =head1 THREADS
 
