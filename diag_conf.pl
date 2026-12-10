@@ -5193,7 +5193,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iter() can only be used in list context"
+              "ar" => "لا يمكن استخدام iter() إلا في سياق القائمة",
+              "cy" => "Dim ond mewn cyd-destun rhestr y gellir defnyddio iter()",
+              "de" => "iter() kann nur im Listenkontext verwendet werden",
+              "en" => "iter() can only be used in list context",
+              "es" => "iter() solo se puede usar en contexto de lista",
+              "fa" => "iter() را فقط می\N{ZERO WIDTH NON-JOINER}توان در بافت فهرستی به\N{ZERO WIDTH NON-JOINER}کار برد",
+              "fi" => "iter()-funktiota voi käyttää vain listakontekstissa",
+              "fr" => "iter() ne peut être utilisé qu’en contexte de liste",
+              "he" => "אפשר להשתמש ב-iter() רק בהקשר של רשימה",
+              "hu" => "Az iter() csak listakörnyezetben használható",
+              "is" => "iter() má aðeins nota í list-samhengi",
+              "it" => "iter() può essere usato solo in contesto di lista",
+              "nl" => "iter() kan alleen in lijstcontext worden gebruikt",
+              "pl" => "iter() może być używane tylko w kontekście listowym",
+              "pt" => "iter() só pode ser usado em contexto de lista",
+              "ru" => "iter() можно использовать только в контексте списка",
+              "sr" => "iter() može da se koristi samo u kontekstu liste",
+              "tlh" => "iter() can only be used in list context",
+              "tr" => "iter() yalnızca liste bağlamında kullanılabilir",
+              "uk" => "iter() можна використовувати лише в контексті списку",
+              "zh" => "iter() 只能在列表上下文中使用"
             },
             "args" => []
           },
@@ -19987,7 +20007,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Closing an event backend with live registrations"
+              "ar" => "جارٍ إغلاق واجهة أحداث خلفية لها تسجيلات نشطة",
+              "cy" => "Cau ôl-wyneb digwyddiadau sydd â chofrestriadau byw",
+              "de" => "Ein Event-Backend mit aktiven Registrierungen wird geschlossen",
+              "en" => "Closing an event backend with live registrations",
+              "es" => "Se está cerrando un backend de eventos con registros activos",
+              "fa" => "بستن backendِ رویداد در حالی که ثبت\N{ZERO WIDTH NON-JOINER}های فعالی دارد",
+              "fi" => "Tapahtumataustaa suljetaan, vaikka siinä on yhä aktiivisia rekisteröintejä",
+              "fr" => "Fermeture d'un backend d'événements avec des inscriptions actives",
+              "he" => "אי אפשר לסגור מנגנון אירועים כל עוד רשומות פעילות",
+              "hu" => "Az eseménykezelő háttér nem zárható le, amíg aktív regisztrációi vannak",
+              "is" => "Atburðabakenda er lokað meðan skráningar eru enn virkar",
+              "it" => "Chiusura di un backend degli eventi con registrazioni attive",
+              "nl" => "Een eventbackend met actieve registraties afsluiten",
+              "pl" => "Zamykanie backendu zdarzeń z aktywnymi rejestracjami",
+              "pt" => "Fechamento de um backend de eventos com registros ativos",
+              "ru" => "Закрытие бэкенда событий с активными регистрациями",
+              "sr" => "Zatvara se pozadinski mehanizam događaja sa aktivnim registracijama",
+              "tlh" => "live registrations ghajtaHvIS event backend SoQmoH",
+              "tr" => "Etkin kayıtlar varken olay arka ucu kapatılıyor",
+              "uk" => "Закриття сервера подій із активними реєстраціями",
+              "zh" => "关闭事件后端时仍有有效注册"
             },
             "args" => []
           },
@@ -20008,7 +20048,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unexpected I/O backend event '%{kind}'"
+              "ar" => "حدث غير متوقع في واجهة الإدخال/الإخراج الخلفية '%{kind}'",
+              "cy" => "Digwyddiad ôl-wyneb I/O annisgwyl '%{kind}'",
+              "de" => "Unerwartetes I/O-Backend-Ereignis '%{kind}'",
+              "en" => "Unexpected I/O backend event '%{kind}'",
+              "es" => "Evento inesperado del backend de E/S '%{kind}'",
+              "fa" => "رویداد غیرمنتظرهٔ backendِ ورودی/خروجی '%{kind}'",
+              "fi" => "Odottamaton I/O-taustajärjestelmän tapahtuma '%{kind}'",
+              "fr" => "Événement inattendu du backend d'E/S « %{kind} »",
+              "he" => "אירוע לא צפוי ממנגנון הקלט/פלט '%{kind}'",
+              "hu" => "Váratlan I/O-háttéresemény: „%{kind}”",
+              "is" => "Óvæntur I/O-bakendaatburður '%{kind}'",
+              "it" => "Evento imprevisto del backend I/O '%{kind}'",
+              "nl" => "Onverwachte I/O-backendgebeurtenis '%{kind}'",
+              "pl" => "Nieoczekiwane zdarzenie backendu wejścia/wyjścia „%{kind}”",
+              "pt" => "Evento inesperado do backend de E/S '%{kind}'",
+              "ru" => "Неожиданное событие бэкенда ввода-вывода «%{kind}»",
+              "sr" => "Neočekivani događaj I/O pozadinskog mehanizma '%{kind}'",
+              "tlh" => "I/O backend event '%{kind}' pIHHa'",
+              "tr" => "Beklenmeyen G/Ç arka uç olayı: '%{kind}'",
+              "uk" => "Неочікувана подія серверної частини введення-виведення «%{kind}»",
+              "zh" => "意外的 I/O 后端事件“%{kind}”"
             },
             "args" => [
               {
@@ -20035,7 +20095,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Deadline replacement requires an exception"
+              "ar" => "يتطلب استبدال الموعد النهائي استثناءً",
+              "cy" => "Mae angen eithriad ar amnewidiad dyddiad cau",
+              "de" => "Für eine Deadline-Ersetzung ist eine Ausnahme erforderlich",
+              "en" => "Deadline replacement requires an exception",
+              "es" => "El reemplazo del plazo requiere una excepción",
+              "fa" => "جایگزین مهلت به یک استثنا نیاز دارد",
+              "fi" => "Määräajan korvaus edellyttää poikkeusta",
+              "fr" => "Le remplacement d'échéance nécessite une exception",
+              "he" => "החלפת מועד אחרון מחייבת חריג",
+              "hu" => "A határidő helyettesítéséhez kivétel szükséges",
+              "is" => "Undantekningu vantar fyrir staðgengil frestsins",
+              "it" => "La sostituzione della scadenza richiede un'eccezione",
+              "nl" => "Voor een deadlinevervanging is een uitzondering vereist",
+              "pl" => "Zastępstwo terminu wymaga wyjątku",
+              "pt" => "A substituição do prazo exige uma exceção",
+              "ru" => "Для замены дедлайна требуется исключение",
+              "sr" => "Za zamenu isteka roka potreban je izuzetak",
+              "tlh" => "deadline replacementvaD exception poQ",
+              "tr" => "Son tarih değişikliği için bir özel durum gerekir",
+              "uk" => "Для заміни дедлайну потрібен виняток",
+              "zh" => "截止时间替换项必须包含异常"
             },
             "args" => []
           },
@@ -20056,7 +20136,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Deadline replacement does not belong to the due batch"
+              "ar" => "لا ينتمي بديل الموعد النهائي إلى الدفعة المستحقة",
+              "cy" => "Nid yw'r amnewidiad dyddiad cau'n perthyn i'r swp sy'n ddyledus",
+              "de" => "Die Deadline-Ersetzung gehört nicht zum fälligen Batch",
+              "en" => "Deadline replacement does not belong to the due batch",
+              "es" => "El reemplazo del plazo no pertenece al lote vencido",
+              "fa" => "جایگزین مهلت به دستهٔ سررسیدشده تعلق ندارد",
+              "fi" => "Määräajan korvaus ei kuulu erääntyvään erään",
+              "fr" => "Le remplacement d'échéance n'appartient pas au lot arrivé à échéance",
+              "he" => "החלפת מועד אחרון אינה שייכת לאצווה שהמועד שלה הגיע",
+              "hu" => "A határidő helyettesítője nem tartozik az esedékes köteghez",
+              "is" => "Staðgengill frestsins tilheyrir ekki þeim hópi sem er kominn á gjalddaga",
+              "it" => "La sostituzione della scadenza non appartiene al gruppo in scadenza",
+              "nl" => "De deadlinevervanging hoort niet bij de vervallen batch",
+              "pl" => "Zastępstwo terminu nie należy do partii, której termin upłynął",
+              "pt" => "A substituição do prazo não pertence ao lote vencido",
+              "ru" => "Замена дедлайна не входит в пакет просроченных дедлайнов",
+              "sr" => "Zamena za istek roka ne pripada dospelom skupu",
+              "tlh" => "deadline replacement due batchDaq bulunbe'",
+              "tr" => "Son tarih değişikliği, süresi dolan gruba ait değil",
+              "uk" => "Заміна дедлайну не належить до пакета дедлайнів, що спливає",
+              "zh" => "截止时间替换项不属于已到期批次"
             },
             "args" => []
           },
@@ -20077,7 +20177,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Deadline preparation must return a replacement map or undef"
+              "ar" => "يجب أن يعيد إعداد الموعد النهائي خريطة بديلة أو undef",
+              "cy" => "Rhaid i baratoi'r dyddiad cau ddychwelyd map amnewid neu undef",
+              "de" => "Die Deadline-Vorbereitung muss eine Ersatz-Map oder undef zurückgeben",
+              "en" => "Deadline preparation must return a replacement map or undef",
+              "es" => "La preparación del plazo debe devolver un mapa de reemplazo o undef",
+              "fa" => "آماده\N{ZERO WIDTH NON-JOINER}سازی مهلت باید یک نقشهٔ جایگزین یا undef برگرداند",
+              "fi" => "Määräajan valmistelun on palautettava korvaava kartta tai undef",
+              "fr" => "La préparation de l'échéance doit renvoyer une table de remplacement ou undef",
+              "he" => "הכנת מועד אחרון חייבת להחזיר מפת החלפה או undef",
+              "hu" => "A határidő előkészítésének csereleképezést vagy undef értéket kell visszaadnia",
+              "is" => "Undirbúningur frests verður að skila staðgengilskorti eða undef",
+              "it" => "La preparazione della scadenza deve restituire una mappa sostitutiva oppure undef",
+              "nl" => "De deadlinevoorbereiding moet een vervangende map of undef teruggeven",
+              "pl" => "Przygotowanie terminu musi zwrócić mapę zastępczą albo undef",
+              "pt" => "A preparação do prazo deve retornar um mapa substituto ou undef",
+              "ru" => "Подготовка дедлайнов должна возвращать карту замены или undef",
+              "sr" => "Priprema isteka roka mora da vrati zamensku mapu ili undef",
+              "tlh" => "deadline preparation replacement map pagh undef nobnIS",
+              "tr" => "Son tarih hazırlığı, yeni bir eşleme veya undef döndürmelidir",
+              "uk" => "Підготовка дедлайну має повертати мапу-заміну або undef",
+              "zh" => "截止时间准备必须返回替换映射或 undef"
             },
             "args" => []
           },
@@ -20098,7 +20218,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The event backend cannot submit I/O requests"
+              "ar" => "لا تستطيع واجهة الأحداث الخلفية إرسال طلبات الإدخال/الإخراج",
+              "cy" => "Ni all yr ôl-wyneb digwyddiadau gyflwyno ceisiadau I/O",
+              "de" => "Das Event-Backend kann keine I/O-Requests einreichen",
+              "en" => "The event backend cannot submit I/O requests",
+              "es" => "El backend de eventos no puede enviar solicitudes de E/S",
+              "fa" => "backendِ رویداد نمی\N{ZERO WIDTH NON-JOINER}تواند درخواست\N{ZERO WIDTH NON-JOINER}های ورودی/خروجی را ارسال کند",
+              "fi" => "Tapahtumatausta ei voi lähettää I/O-pyyntöjä",
+              "fr" => "Le backend d'événements ne peut pas soumettre de requêtes d'E/S",
+              "he" => "מנגנון אירועים זה אינו יכול לשלוח בקשות קלט/פלט",
+              "hu" => "Az eseménykezelő háttér nem tud I/O-kéréseket benyújtani",
+              "is" => "Atburðabakendinn getur ekki sent I/O-beiðnir",
+              "it" => "Il backend degli eventi non può inviare richieste I/O",
+              "nl" => "De eventbackend kan geen I/O-verzoeken indienen",
+              "pl" => "Backend zdarzeń nie może wysyłać żądań wejścia/wyjścia",
+              "pt" => "O backend de eventos não pode enviar solicitações de E/S",
+              "ru" => "Бэкенд событий не может отправлять запросы на ввод-вывод",
+              "sr" => "Pozadinski mehanizam događaja ne može da podnosi I/O zahteve",
+              "tlh" => "event backend I/O requests ngeHlaHbe'",
+              "tr" => "Olay arka ucu G/Ç istekleri gönderemiyor",
+              "uk" => "Сервер подій не може надсилати запити введення-виведення",
+              "zh" => "事件后端无法提交 I/O 请求"
             },
             "args" => []
           },
@@ -20119,7 +20259,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The event backend cannot watch filehandles"
+              "ar" => "لا تستطيع واجهة الأحداث الخلفية مراقبة مقابض الملفات",
+              "cy" => "Ni all yr ôl-wyneb digwyddiadau wylio dolenni ffeil",
+              "de" => "Das Event-Backend kann keine Dateihandles überwachen",
+              "en" => "The event backend cannot watch filehandles",
+              "es" => "El backend de eventos no puede observar descriptores de archivo",
+              "fa" => "backendِ رویداد نمی\N{ZERO WIDTH NON-JOINER}تواند filehandleها را پایش کند",
+              "fi" => "Tapahtumatausta ei tue tiedostokahvojen tarkkailua",
+              "fr" => "Le backend d'événements ne peut pas surveiller les descripteurs de fichiers",
+              "he" => "מנגנון אירועים זה אינו יכול לעקוב אחר מתארי קבצים",
+              "hu" => "Az eseménykezelő háttér nem tud fájlleírókat figyelni",
+              "is" => "Atburðabakendinn getur ekki fylgst með skráarhandföngum",
+              "it" => "Il backend degli eventi non può monitorare filehandle",
+              "nl" => "De eventbackend kan geen bestandsdescriptors bewaken",
+              "pl" => "Backend zdarzeń nie może monitorować uchwytów plików",
+              "pt" => "O backend de eventos não pode monitorar identificadores de arquivo",
+              "ru" => "Бэкенд событий не поддерживает наблюдение за файловыми дескрипторами",
+              "sr" => "Pozadinski mehanizam događaja ne može da nadzire deskriptore datoteka",
+              "tlh" => "event backend filehandlemey surveillaHbe'",
+              "tr" => "Olay arka ucu dosya tanıtıcılarını izleyemiyor",
+              "uk" => "Сервер подій не може відстежувати файлові дескриптори",
+              "zh" => "事件后端无法监视文件句柄"
             },
             "args" => []
           },
@@ -20140,7 +20300,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot cede outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block"
+              "ar" => "لا يمكن التنازل عن التنفيذ خارج حلقة تنفيذ Perl المالكة له: إما أن هذا الرمز لا يعمل ضمن مهمة، أو أنه داخل استدعاء أصلي مثل كتلة sort",
+              "cy" => "Methu ildio y tu allan i ddolen weithredu Perl sy'n berchen arno: nid tasg sy'n rhedeg y cod hwn, neu mae y tu mewn i alwad yn ôl frodorol fel bloc sort",
+              "de" => "cede kann außerhalb der zugehörigen Perl-Ausführungsschleife nicht aufgerufen werden: Dieser Code wird nicht von einer Task ausgeführt oder befindet sich in einem nativen Callback, etwa einem Sortierblock",
+              "en" => "Cannot cede outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block",
+              "es" => "No se puede ceder el control fuera del bucle de ejecución de Perl que le corresponde: este código no se está ejecutando dentro de una tarea o está dentro de un callback nativo, como un bloque sort",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان بیرون از حلقهٔ اجرای Perl متعلق به آن cede کرد: این کد در حال اجرا توسط یک task نیست یا داخل یک فراخوانیِ بومی مانند بلوک sort است",
+              "fi" => "cede-kutsua ei voi tehdä sen omistavan Perl-suoritusloopin ulkopuolella: koodi ei ole tehtävän suorituksessa tai se on natiivin takaisinkutsun, kuten lajittelulohkon, sisällä",
+              "fr" => "Impossible de céder en dehors de la boucle d'exécution Perl propriétaire : ce code n'est pas exécuté par une tâche ou se trouve dans un rappel natif, tel qu'un bloc sort",
+              "he" => "אי אפשר לוותר על הביצוע מחוץ ללולאת הביצוע של Perl שבבעלותה: הקוד אינו מופעל על ידי משימה, או שהוא נמצא בתוך callback מקורי כגון בלוק sort",
+              "hu" => "Nem lehet a saját Perl-végrehajtási ciklusán kívül cede műveletet végezni: ezt a kódot nem task futtatja, vagy egy natív visszahíváson belül van, például egy sort blokkban",
+              "is" => "Ekki er hægt að láta frá sér stjórn utan eigin Perl-framkvæmdarlykkju: þessi kóði er ekki keyrður af verkefni eða er inni í innbyggðu afturkalli, svo sem sort-blokk",
+              "it" => "Impossibile cedere il controllo al di fuori del ciclo di esecuzione Perl proprietario: questo codice non è eseguito da un task oppure si trova in una callback nativa, ad esempio un blocco sort",
+              "nl" => "Kan geen uitvoering afstaan buiten de Perl-uitvoeringslus die erbij hoort: deze code wordt niet door een taak uitgevoerd of bevindt zich in een native callback, zoals een sorteerblok",
+              "pl" => "Nie można przekazać sterowania poza należącą do niego pętlę wykonania Perl: ten kod nie jest wykonywany przez zadanie albo znajduje się wewnątrz natywnego wywołania zwrotnego, takiego jak blok sortowania",
+              "pt" => "Não é possível ceder o controle fora do loop de execução Perl proprietário: este código não está sendo executado por uma tarefa ou está dentro de um callback nativo, como um bloco sort",
+              "ru" => "Невозможно передать управление вне принадлежащего ей цикла выполнения Perl: этот код выполняется не в задаче или находится внутри нативного обратного вызова, например блока sort",
+              "sr" => "Nije moguće ustupiti izvršavanje izvan Perl petlje izvršavanja koja ga poseduje: ovaj kod se ne izvršava u zadatku ili je unutar nativnog povratnog poziva, kao što je blok za sortiranje",
+              "tlh" => "taskDaq ghaHbe'chugh pagh native callback botlhDaq (sort block rur) ghaHchugh, DaqwI' Perl execution loop outsideDaq cede chenmoHlaHbe'",
+              "tr" => "Kendisine ait Perl yürütme döngüsünün dışında cede edilemez: bu kod bir görev tarafından çalıştırılmıyor veya sort bloğu gibi yerel bir geri çağırımın içinde",
+              "uk" => "Не можна передати керування поза циклом виконання Perl, якому воно належить: цей код виконується не в задачі або всередині власного зворотного виклику, наприклад блоку sort",
+              "zh" => "无法在所属 Perl 执行循环之外让出执行权：此代码并非由任务运行，或位于 sort 块之类的原生回调内"
             },
             "args" => []
           },
@@ -20161,7 +20341,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Channel capacity must be a positive integer"
+              "ar" => "يجب أن تكون سعة القناة عدداً صحيحاً موجباً",
+              "cy" => "Rhaid i gapasiti'r sianel fod yn gyfanrif positif",
+              "de" => "Die Kanal-Kapazität muss eine positive ganze Zahl sein",
+              "en" => "Channel capacity must be a positive integer",
+              "es" => "La capacidad del canal debe ser un entero positivo",
+              "fa" => "ظرفیت کانال باید عدد صحیحی مثبت باشد",
+              "fi" => "Kanavan kapasiteetin on oltava positiivinen kokonaisluku",
+              "fr" => "La capacité du canal doit être un entier positif",
+              "he" => "קיבולת הערוץ חייבת להיות מספר שלם חיובי",
+              "hu" => "A csatorna kapacitásának pozitív egész számnak kell lennie",
+              "is" => "Rýmd rásar verður að vera jákvæð heiltala",
+              "it" => "La capacità del canale deve essere un intero positivo",
+              "nl" => "De kanaalcapaciteit moet een positief geheel getal zijn",
+              "pl" => "Pojemność kanału musi być dodatnią liczbą całkowitą",
+              "pt" => "A capacidade do canal deve ser um inteiro positivo",
+              "ru" => "Ёмкость канала должна быть положительным целым числом",
+              "sr" => "Kapacitet kanala mora biti pozitivan ceo broj",
+              "tlh" => "Channel capacity'e' integer positive 'oHnIS",
+              "tr" => "Kanal kapasitesi pozitif bir tam sayı olmalıdır",
+              "uk" => "Місткість каналу має бути додатним цілим числом",
+              "zh" => "通道容量必须是正整数"
             },
             "args" => []
           },
@@ -20189,7 +20389,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Channel limit %{limit_name} (%{limit}) exceeded"
+              "ar" => "تم تجاوز حد القناة %{limit_name} (%{limit})",
+              "cy" => "Rhagorwyd ar derfyn sianel %{limit_name} (%{limit})",
+              "de" => "Kanal-Limit %{limit_name} (%{limit}) überschritten",
+              "en" => "Channel limit %{limit_name} (%{limit}) exceeded",
+              "es" => "Se superó el límite del canal %{limit_name} (%{limit})",
+              "fa" => "از حد کانال %{limit_name} (%{limit}) تجاوز شد",
+              "fi" => "Kanavan raja %{limit_name} (%{limit}) ylittyi",
+              "fr" => "Limite du canal %{limit_name} (%{limit}) dépassée",
+              "he" => "נחצתה מגבלת הערוץ %{limit_name} (%{limit})",
+              "hu" => "Túllépte a csatorna %{limit_name} korlátját (%{limit})",
+              "is" => "Farið yfir rásarhámark %{limit_name} (%{limit})",
+              "it" => "Superato il limite del canale %{limit_name} (%{limit})",
+              "nl" => "Kanaallimiet %{limit_name} (%{limit}) overschreden",
+              "pl" => "Przekroczono limit kanału %{limit_name} (%{limit})",
+              "pt" => "Limite do canal %{limit_name} (%{limit}) excedido",
+              "ru" => "Превышен лимит канала %{limit_name} (%{limit})",
+              "sr" => "Prekoračeno je ograničenje kanala %{limit_name} (%{limit})",
+              "tlh" => "Channel limit %{limit_name} (%{limit}) SIQ",
+              "tr" => "Kanal sınırı %{limit_name} (%{limit}) aşıldı",
+              "uk" => "Перевищено ліміт каналу %{limit_name} (%{limit})",
+              "zh" => "超出通道限制 %{limit_name}（%{limit}）"
             },
             "args" => [
               {
@@ -20221,7 +20441,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid channel option %{option}"
+              "ar" => "خيار قناة غير صالح %{option}",
+              "cy" => "Opsiwn sianel annilys %{option}",
+              "de" => "Ungültige Kanaloption %{option}",
+              "en" => "Invalid channel option %{option}",
+              "es" => "Opción de canal no válida: %{option}",
+              "fa" => "گزینهٔ کانال %{option} نامعتبر است",
+              "fi" => "Virheellinen kanava-asetus %{option}",
+              "fr" => "Option de canal invalide %{option}",
+              "he" => "אפשרות ערוץ לא תקינה %{option}",
+              "hu" => "Érvénytelen csatornaopció: %{option}",
+              "is" => "Ógildur rásarvalkostur %{option}",
+              "it" => "Opzione del canale %{option} non valida",
+              "nl" => "Ongeldige kanaaloptie %{option}",
+              "pl" => "Nieprawidłowa opcja kanału %{option}",
+              "pt" => "Opção de canal %{option} inválida",
+              "ru" => "Недопустимая настройка канала %{option}",
+              "sr" => "Nevažeća opcija kanala %{option}",
+              "tlh" => "Channel option %{option} lughbe'",
+              "tr" => "Geçersiz kanal seçeneği %{option}",
+              "uk" => "Недійсний параметр каналу %{option}",
+              "zh" => "通道选项 %{option} 无效"
             },
             "args" => [
               {
@@ -20254,7 +20494,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Byte-limited channels require byte strings"
+              "ar" => "تتطلب القنوات ذات الحدّ بالبايت سلاسل بايتات",
+              "cy" => "Mae sianeli â therfyn beit yn gofyn am linynnau beit",
+              "de" => "Kanäle mit Byte-Limit erfordern Byte-Zeichenketten",
+              "en" => "Byte-limited channels require byte strings",
+              "es" => "Los canales con límite de bytes requieren cadenas de bytes",
+              "fa" => "کانال\N{ZERO WIDTH NON-JOINER}های محدودشده بر اساس بایت به رشته\N{ZERO WIDTH NON-JOINER}های بایتی نیاز دارند",
+              "fi" => "Tavuilla rajatut kanavat vaativat tavujonoja",
+              "fr" => "Les canaux limités en octets nécessitent des chaînes d'octets",
+              "he" => "ערוצים המוגבלים לפי מספר בתים דורשים מחרוזות בתים",
+              "hu" => "A bájtméret-korlátos csatornák bájtsorozatokat igényelnek",
+              "is" => "Rásir með bætamörkum krefjast bætarunustrengja",
+              "it" => "I canali con limite in byte richiedono stringhe di byte",
+              "nl" => "Kanalen met een bytelimiet vereisen byte-strings",
+              "pl" => "Kanały z limitem bajtów wymagają ciągów bajtowych",
+              "pt" => "Canais limitados por bytes requerem strings de bytes",
+              "ru" => "Каналы с ограничением по байтам требуют байтовых строк",
+              "sr" => "Kanali ograničeni po broju bajtova zahtevaju nizove bajtova",
+              "tlh" => "Byte-limited channels'e' byte strings poQ",
+              "tr" => "Bayt sınırlı kanallar bayt dizeleri gerektirir",
+              "uk" => "Канали з обмеженням за байтами потребують байтових рядків",
+              "zh" => "字节数受限的通道要求使用字节字符串"
             },
             "args" => []
           },
@@ -20282,7 +20542,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The monotonic clock is unavailable"
+              "ar" => "الساعة الرتيبة غير متاحة",
+              "cy" => "Nid yw'r cloc undonog ar gael",
+              "de" => "Die monotone Uhr ist nicht verfügbar",
+              "en" => "The monotonic clock is unavailable",
+              "es" => "El reloj monotónico no está disponible",
+              "fa" => "ساعت یکنواخت در دسترس نیست",
+              "fi" => "Monotoninen kello ei ole käytettävissä",
+              "fr" => "L'horloge monotone est indisponible",
+              "he" => "השעון המונוטוני אינו זמין",
+              "hu" => "A monoton óra nem érhető el",
+              "is" => "Einhæfa klukkan er ekki tiltæk",
+              "it" => "L'orologio monotono non è disponibile",
+              "nl" => "De monotone klok is niet beschikbaar",
+              "pl" => "Zegar monotoniczny jest niedostępny",
+              "pt" => "O relógio monotônico está indisponível",
+              "ru" => "Монотонные часы недоступны",
+              "sr" => "Monotoni sat nije dostupan",
+              "tlh" => "monotonic clock tu'lu'be'",
+              "tr" => "Tekdüze saat kullanılamıyor",
+              "uk" => "Монотонний годинник недоступний",
+              "zh" => "单调时钟不可用"
             },
             "args" => []
           },
@@ -20305,7 +20585,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "An async declaration requires a named body or an anonymous signatured subroutine"
+              "ar" => "يتطلب التصريح async جسماً مسمّى أو إجراءً فرعياً مجهولاً ذا توقيع",
+              "cy" => "Mae datganiad async yn gofyn am gorff ag enw neu is-drefn ddienw â llofnod",
+              "de" => "Eine async-Deklaration erfordert einen benannten Rumpf oder eine anonyme Unterroutine mit Signatur",
+              "en" => "An async declaration requires a named body or an anonymous signatured subroutine",
+              "es" => "Una declaración async requiere un cuerpo con nombre o una subrutina anónima con firma",
+              "fa" => "اعلان async به بدنه\N{ZERO WIDTH NON-JOINER}ای نام\N{ZERO WIDTH NON-JOINER}دار یا زیربرنامهٔ بی\N{ZERO WIDTH NON-JOINER}نام با امضای مشخص نیاز دارد",
+              "fi" => "async-määrittely vaatii nimetyn rungon tai anonyymiin aliohjelmaan liitetyn signatuurin",
+              "fr" => "Une déclaration asynchrone nécessite un corps nommé ou une sous-routine anonyme avec signature",
+              "he" => "הצהרת async מחייבת גוף בעל שם או תת־שגרה אנונימית עם חתימה",
+              "hu" => "Az async deklarációhoz névvel ellátott törzs vagy névtelen, szignatúrával rendelkező alprogram szükséges",
+              "is" => "Async-yfirlýsing krefst nafngreinds meginmáls eða nafnlausrar undirrútínu með undirritun",
+              "it" => "Una dichiarazione async richiede un corpo con nome o una subroutine anonima con firma",
+              "nl" => "Een async-declaratie vereist een benoemde body of een anonieme subroutine met signature",
+              "pl" => "Deklaracja async wymaga nazwanego bloku lub anonimowej podprocedury ze sygnaturą",
+              "pt" => "Uma declaração async requer um corpo nomeado ou uma sub-rotina anônima com assinatura",
+              "ru" => "Объявление async требует именованное тело или анонимную подпрограмму с сигнатурой",
+              "sr" => "Async deklaracija zahteva imenovano telo ili anonimnu potprogramsku rutinu sa potpisom",
+              "tlh" => "async declaration'e' pong ghajbogh body pagh anonymous signatured subroutine poQ",
+              "tr" => "Bir async bildirimi, adlandırılmış bir gövde veya anonim, imzalı bir alt yordam gerektirir",
+              "uk" => "Асинхронне оголошення потребує іменованого тіла або анонімної підпрограми із сигнатурою",
+              "zh" => "异步声明需要具名主体或带签名的匿名子程序"
             },
             "args" => []
           },
@@ -20326,7 +20626,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "XPerl::Task->deferred requires list context"
+              "ar" => "يتطلب XPerl::Task->deferred سياق القائمة",
+              "cy" => "Mae XPerl::Task->deferred yn gofyn am gyd-destun rhestr",
+              "de" => "XPerl::Task->deferred erfordert Listenkontext",
+              "en" => "XPerl::Task->deferred requires list context",
+              "es" => "XPerl::Task->deferred requiere contexto de lista",
+              "fa" => "XPerl::Task->deferred به زمینهٔ فهرست نیاز دارد",
+              "fi" => "XPerl::Task->deferred vaatii listakontekstin",
+              "fr" => "XPerl::Task->deferred nécessite le contexte de liste",
+              "he" => "XPerl::Task->deferred דורשת הקשר רשימה",
+              "hu" => "Az XPerl::Task->deferred listakontextust igényel",
+              "is" => "XPerl::Task->deferred krefst list-samhengis",
+              "it" => "XPerl::Task->deferred richiede il contesto di lista",
+              "nl" => "XPerl::Task->deferred vereist lijstcontext",
+              "pl" => "XPerl::Task->deferred wymaga kontekstu listowego",
+              "pt" => "XPerl::Task->deferred requer contexto de lista",
+              "ru" => "XPerl::Task->deferred требует контекст списка",
+              "sr" => "XPerl::Task->deferred zahteva kontekst liste",
+              "tlh" => "list context poQ XPerl::Task->deferred",
+              "tr" => "XPerl::Task->deferred liste bağlamı gerektirir",
+              "uk" => "XPerl::Task->deferred потребує контексту списку",
+              "zh" => "XPerl::Task->deferred 需要列表上下文"
             },
             "args" => []
           },
@@ -20353,7 +20673,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The task driver is not running"
+              "ar" => "مشغّل المهام غير قيد التشغيل",
+              "cy" => "Nid yw'r gyrrwr tasgau'n rhedeg",
+              "de" => "Der Task-Treiber läuft nicht",
+              "en" => "The task driver is not running",
+              "es" => "El controlador de tareas no está en ejecución",
+              "fa" => "driverِ task در حال اجرا نیست",
+              "fi" => "Tehtäväajuri ei ole käynnissä",
+              "fr" => "Le pilote de tâches n'est pas en cours d'exécution",
+              "he" => "מנהל המשימות אינו פועל",
+              "hu" => "A feladatvezérlő nem fut",
+              "is" => "Verkjadrifillinn er ekki í gangi",
+              "it" => "Il driver dei task non è in esecuzione",
+              "nl" => "De taakdriver is niet actief",
+              "pl" => "Sterownik zadań nie działa",
+              "pt" => "O driver de tarefas não está em execução",
+              "ru" => "Драйвер задач не запущен",
+              "sr" => "Pokretač zadataka nije pokrenut",
+              "tlh" => "task driver QaptaHbe'",
+              "tr" => "Görev sürücüsü çalışmıyor",
+              "uk" => "Драйвер завдань не запущено",
+              "zh" => "任务驱动程序未运行"
             },
             "args" => []
           },
@@ -20374,7 +20714,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Exceptional resumption requires a suspended execution context"
+              "ar" => "يتطلب الاستئناف الاستثنائي سياق تنفيذ معلّقاً",
+              "cy" => "Mae ailddechrau eithriadol yn gofyn am gyd-destun gweithredu sydd wedi'i atal",
+              "de" => "Außergewöhnliches Fortsetzen erfordert einen angehaltenen Ausführungskontext",
+              "en" => "Exceptional resumption requires a suspended execution context",
+              "es" => "La reanudación excepcional requiere un contexto de ejecución suspendido",
+              "fa" => "ازسرگیریِ همراه با استثنا به زمینهٔ اجراییِ معلق نیاز دارد",
+              "fi" => "Poikkeustilanteesta jatkaminen vaatii keskeytetyn suorituskontekstin",
+              "fr" => "La reprise avec exception nécessite un contexte d'exécution suspendu",
+              "he" => "חידוש עקב חריגה מחייב הקשר ביצוע מושהה",
+              "hu" => "A kivételes folytatáshoz felfüggesztett végrehajtási kontextus szükséges",
+              "is" => "Undantekningarframhjáhald krefst hengds framkvæmdarsamhengis",
+              "it" => "La ripresa con un'eccezione richiede un contesto di esecuzione sospeso",
+              "nl" => "Hervatten met een uitzondering vereist een gesuspendeerde uitvoeringscontext",
+              "pl" => "Wznowienie z wyjątkiem wymaga zawieszonego kontekstu wykonania",
+              "pt" => "A retomada excepcional requer um contexto de execução suspenso",
+              "ru" => "Для возобновления с исключением требуется приостановленный контекст выполнения",
+              "sr" => "Izuzetni nastavak zahteva suspendovani kontekst izvršavanja",
+              "tlh" => "suspended execution context poQ exceptional resumption",
+              "tr" => "İstisnai yeniden başlatma için askıya alınmış bir yürütme bağlamı gerekir",
+              "uk" => "Для відновлення з винятком потрібен призупинений контекст виконання",
+              "zh" => "异常恢复要求执行上下文处于挂起状态"
             },
             "args" => []
           },
@@ -20395,7 +20755,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid async execution context"
+              "ar" => "سياق تنفيذ async غير صالح",
+              "cy" => "Cyd-destun gweithredu async annilys",
+              "de" => "Ungültiger async-Ausführungskontext",
+              "en" => "Invalid async execution context",
+              "es" => "Contexto de ejecución async no válido",
+              "fa" => "زمینهٔ اجرای async نامعتبر است",
+              "fi" => "Virheellinen async-suorituskonteksti",
+              "fr" => "Contexte d'exécution asynchrone invalide",
+              "he" => "הקשר ביצוע async לא תקין",
+              "hu" => "Érvénytelen async végrehajtási kontextus",
+              "is" => "Ógilt async-framkvæmdarsamhengi",
+              "it" => "Contesto di esecuzione async non valido",
+              "nl" => "Ongeldige async-uitvoeringscontext",
+              "pl" => "Nieprawidłowy kontekst wykonania async",
+              "pt" => "Contexto de execução async inválido",
+              "ru" => "Недопустимый контекст выполнения async-кода",
+              "sr" => "Nevažeći async kontekst izvršavanja",
+              "tlh" => "async execution context lughbe'",
+              "tr" => "Geçersiz async yürütme bağlamı",
+              "uk" => "Недійсний контекст асинхронного виконання",
+              "zh" => "无效的异步执行上下文"
             },
             "args" => []
           },
@@ -20416,7 +20796,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot resume or close a running async execution context"
+              "ar" => "لا يمكن استئناف سياق تنفيذ async قيد التشغيل أو إغلاقه",
+              "cy" => "Methu ailddechrau na chau cyd-destun gweithredu async sy'n rhedeg",
+              "de" => "Ein laufender async-Ausführungskontext kann weder fortgesetzt noch geschlossen werden",
+              "en" => "Cannot resume or close a running async execution context",
+              "es" => "No se puede reanudar ni cerrar un contexto de ejecución async mientras está en ejecución",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان زمینهٔ اجرای async در حال اجرا را ازسر گرفت یا بست",
+              "fi" => "Käynnissä olevaa async-suorituskontekstia ei voi jatkaa eikä sulkea",
+              "fr" => "Impossible de reprendre ou de fermer un contexte d'exécution asynchrone en cours d'exécution",
+              "he" => "אי אפשר לחדש או לסגור הקשר ביצוע async שכבר פועל",
+              "hu" => "Nem lehet folytatni vagy lezárni egy futó async végrehajtási kontextust",
+              "is" => "Ekki er hægt að halda áfram með eða loka async-framkvæmdarsamhengi sem er í keyrslu",
+              "it" => "Impossibile riprendere o chiudere un contesto di esecuzione async in esecuzione",
+              "nl" => "Kan een actieve async-uitvoeringscontext niet hervatten of sluiten",
+              "pl" => "Nie można wznowić ani zamknąć działającego kontekstu wykonania async",
+              "pt" => "Não é possível retomar ou fechar um contexto de execução async em execução",
+              "ru" => "Невозможно возобновить или закрыть выполняющийся контекст async-выполнения",
+              "sr" => "Nije moguće nastaviti ili zatvoriti async kontekst izvršavanja koji je u toku",
+              "tlh" => "QaptaHbogh async execution context resume pagh close chenmoHlaHbe'",
+              "tr" => "Çalışan bir async yürütme bağlamı yeniden başlatılamaz veya kapatılamaz",
+              "uk" => "Не можна відновити або закрити контекст асинхронного виконання, який уже виконується",
+              "zh" => "无法恢复或关闭正在运行的异步执行上下文"
             },
             "args" => []
           },
@@ -20437,7 +20837,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback"
+              "ar" => "لا يمكن استدعاء مولّد ينتظر مهمة أو تنازل عن التنفيذ إلا من داخل مهمة، وخارج أي استدعاء أصلي",
+              "cy" => "Dim ond o dasg y gellir galw generadur sy'n aros am dasg neu sydd wedi ildio, a hynny y tu allan i unrhyw alwad yn ôl frodorol",
+              "de" => "Ein Generator, der auf eine Task wartet oder die Ausführung abgegeben hat, kann nur aus einer Task heraus und außerhalb eines nativen Callbacks aufgerufen werden",
+              "en" => "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback",
+              "es" => "Un generador que está esperando una tarea o ha cedido el control solo puede invocarse desde una tarea, fuera de cualquier callback nativo",
+              "fa" => "مولدی که منتظر یک task است یا واگذار کرده، فقط از داخل یک task و خارج از هر فراخوانیِ بومی قابل فراخوانی است",
+              "fi" => "Tehtävää odottavaa tai luovuttanutta generaattoria voi kutsua vain tehtävästä ja natiivin takaisinkutsun ulkopuolelta",
+              "fr" => "Un générateur en attente d'une tâche ou ayant cédé ne peut être appelé que depuis une tâche et hors de tout rappel natif",
+              "he" => "אפשר לקרוא למחולל שממתין למשימה או שוויתר על הביצוע רק מתוך משימה, ולא מתוך callback מקורי",
+              "hu" => "A taskra várakozó vagy cedelt generátor csak taskból hívható meg, natív visszahívásból nem",
+              "is" => "Aðeins er hægt að kalla á rafall sem bíður eftir verkefni eða hefur látið frá sér stjórn úr verkefni, utan innbyggðs afturkalls",
+              "it" => "Un generatore in attesa di un task o che ha ceduto il controllo può essere chiamato solo da un task, al di fuori di qualsiasi callback nativa",
+              "nl" => "Een generator die op een taak wacht of de uitvoering heeft afgestaan, kan alleen vanuit een taak en buiten elke native callback worden aangeroepen",
+              "pl" => "Generator oczekujący na zadanie lub przekazujący sterowanie może być wywołany tylko z zadania, poza natywnym wywołaniem zwrotnym",
+              "pt" => "Um gerador que está aguardando uma tarefa ou cedeu o controle só pode ser chamado de dentro de uma tarefa, fora de qualquer callback nativo",
+              "ru" => "Генератор, ожидающий задачу или передавший управление, можно вызывать только из задачи и вне любого нативного обратного вызова",
+              "sr" => "Generator koji čeka zadatak ili je ustupio izvršavanje može se pozvati samo iz zadatka, izvan svakog nativnog povratnog poziva",
+              "tlh" => "taskDaq 'oHbe'chugh, native callback botlhDaq 'oHchugh, task waiting pagh ceded generator vIlo'laHbe'",
+              "tr" => "Bir görev bekleyen veya cede etmiş bir generator, yalnızca bir görev içinden ve yerel bir geri çağırımın dışında çağrılabilir",
+              "uk" => "Генератор, який очікує на задачу або передав керування, можна викликати лише із задачі й поза будь-яким власним зворотним викликом",
+              "zh" => "正在等待任务或已让出执行权的生成器，只能从任务中调用，且不能处于任何原生回调内"
             },
             "args" => []
           },
@@ -20458,7 +20878,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A task group callback must be a code reference"
+              "ar" => "يجب أن يكون ردّ نداء مجموعة المهام مرجعاً إلى شيفرة",
+              "cy" => "Rhaid i alwad yn ôl grŵp tasgau fod yn gyfeirnod cod",
+              "de" => "Der Callback einer Task-Gruppe muss eine Code-Referenz sein",
+              "en" => "A task group callback must be a code reference",
+              "es" => "La función de retorno de llamada de un grupo de tareas debe ser una referencia a código",
+              "fa" => "فراخوانِ گروه task باید ارجاعی به کد باشد",
+              "fi" => "Tehtäväryhmän takaisinkutsun on oltava koodiviite",
+              "fr" => "Le rappel d'un groupe de tâches doit être une référence de code",
+              "he" => "callback של קבוצת משימות חייב להיות הפניה לקוד",
+              "hu" => "A taskcsoport visszahívásának kódhivatkozásnak kell lennie",
+              "is" => "Kallbak verkefnahóps verður að vera kóðatilvísun",
+              "it" => "La callback di un gruppo di task deve essere un riferimento a codice",
+              "nl" => "De callback van een taakgroep moet een code-referentie zijn",
+              "pl" => "Procedura zwrotna grupy zadań musi być referencją do kodu",
+              "pt" => "Um callback de grupo de tarefas deve ser uma referência de código",
+              "ru" => "Обратный вызов группы задач должен быть ссылкой на код",
+              "sr" => "Povratni poziv grupe zadataka mora biti referenca na kod",
+              "tlh" => "task group callback'e' code reference 'oHnIS",
+              "tr" => "Görev grubu geri çağırımı bir kod başvurusu olmalıdır",
+              "uk" => "Зворотний виклик групи задач має бути посиланням на код",
+              "zh" => "任务组回调必须是代码引用"
             },
             "args" => []
           },
@@ -20486,7 +20926,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The task group no longer accepts new members"
+              "ar" => "لم تعد مجموعة المهام تقبل أعضاء جدداً",
+              "cy" => "Nid yw'r grŵp tasgau'n derbyn aelodau newydd mwyach",
+              "de" => "Die Task-Gruppe nimmt keine neuen Mitglieder mehr auf",
+              "en" => "The task group no longer accepts new members",
+              "es" => "El grupo de tareas ya no acepta nuevos miembros",
+              "fa" => "گروه task دیگر عضو جدید نمی\N{ZERO WIDTH NON-JOINER}پذیرد",
+              "fi" => "Tehtäväryhmä ei enää hyväksy uusia jäseniä",
+              "fr" => "Le groupe de tâches n'accepte plus de nouveaux membres",
+              "he" => "קבוצת המשימות אינה מקבלת עוד חברים",
+              "hu" => "A taskcsoport már nem fogad új tagokat",
+              "is" => "Verkefnahópurinn tekur ekki lengur við nýjum meðlimum",
+              "it" => "Il gruppo di task non accetta più nuovi membri",
+              "nl" => "De taakgroep accepteert geen nieuwe leden meer",
+              "pl" => "Grupa zadań nie przyjmuje już nowych członków",
+              "pt" => "O grupo de tarefas não aceita mais membros",
+              "ru" => "Группа задач больше не принимает новых участников",
+              "sr" => "Grupa zadataka više ne prihvata nove članove",
+              "tlh" => "task group'e' members chu' lajbe'choH",
+              "tr" => "Görev grubu artık yeni üyeleri kabul etmiyor",
+              "uk" => "Група задач більше не приймає нових учасників",
+              "zh" => "该任务组不再接受新成员"
             },
             "args" => []
           },
@@ -20507,7 +20967,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A task group requires its creating run"
+              "ar" => "تتطلب مجموعة المهام عملية التشغيل التي أنشأتها",
+              "cy" => "Mae grŵp tasgau yn gofyn am y rhediad a'i creodd",
+              "de" => "Eine Task-Gruppe benötigt den Run, in dem sie erstellt wurde",
+              "en" => "A task group requires its creating run",
+              "es" => "Un grupo de tareas requiere la ejecución que lo creó",
+              "fa" => "یک گروه task به اجرای ایجادکنندهٔ خود نیاز دارد",
+              "fi" => "Tehtäväryhmä vaatii luomisajonsa",
+              "fr" => "Un groupe de tâches nécessite l'exécution qui l'a créé",
+              "he" => "קבוצת משימות דורשת את ההרצה שבה נוצרה",
+              "hu" => "A taskcsoporthoz a létrehozó futás szükséges",
+              "is" => "Verkefnahópur krefst keyrslunnar sem stofnaði hann",
+              "it" => "Un gruppo di task richiede l'esecuzione che lo ha creato",
+              "nl" => "Een taakgroep vereist de run waarin deze is aangemaakt",
+              "pl" => "Grupa zadań wymaga przebiegu, który ją utworzył",
+              "pt" => "Um grupo de tarefas requer a execução que o criou",
+              "ru" => "Для группы задач требуется создавший её запуск",
+              "sr" => "Grupa zadataka zahteva pokretanje koje ju je stvorilo",
+              "tlh" => "task group'e' run chenmoHbogh poQ",
+              "tr" => "Bir görev grubu, oluşturulduğu çalıştırmayı gerektirir",
+              "uk" => "Для групи задач потрібен запуск, у якому її створено",
+              "zh" => "任务组需要在创建它的任务中运行"
             },
             "args" => []
           },
@@ -20534,7 +21014,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A task group factory must return its newly created task"
+              "ar" => "يجب أن يعيد مُنشئ مجموعة المهام المهمة التي أنشأها للتو",
+              "cy" => "Rhaid i ffatri grŵp tasgau ddychwelyd y dasg y mae newydd ei chreu",
+              "de" => "Eine Task-Gruppen-Factory muss die neu erstellte Task zurückgeben",
+              "en" => "A task group factory must return its newly created task",
+              "es" => "La fábrica del grupo de tareas debe devolver la tarea que acaba de crear",
+              "fa" => "کارخانهٔ گروه task باید task تازه\N{ZERO WIDTH NON-JOINER}ساخته\N{ZERO WIDTH NON-JOINER}شدهٔ خود را برگرداند",
+              "fi" => "Tehtäväryhmän tehdasfunktion on palautettava luomansa uusi tehtävä",
+              "fr" => "La fabrique d'un groupe de tâches doit renvoyer la tâche qu'elle vient de créer",
+              "he" => "מפעל של קבוצת משימות חייב להחזיר את המשימה שזה עתה יצר",
+              "hu" => "A taskcsoport gyárfüggvényének az általa újonnan létrehozott taskot kell visszaadnia",
+              "is" => "Verksmiðja verkefnahóps verður að skila nýstofnuðu verkefni sínu",
+              "it" => "La factory del gruppo di task deve restituire il task appena creato",
+              "nl" => "De factory van een taakgroep moet de zojuist aangemaakte taak teruggeven",
+              "pl" => "Fabryka grupy zadań musi zwrócić nowo utworzone zadanie",
+              "pt" => "Uma fábrica de grupo de tarefas deve retornar a tarefa recém-criada",
+              "ru" => "Фабрика группы задач должна возвращать только что созданную ею задачу",
+              "sr" => "Fabrika grupe zadataka mora vratiti upravo stvoreni zadatak",
+              "tlh" => "task group factory'e' task chu' chenmoHbogh nobnIS",
+              "tr" => "Görev grubu fabrikası, yeni oluşturduğu görevi döndürmelidir",
+              "uk" => "Фабрика групи задач має повертати щойно створену нею задачу",
+              "zh" => "任务组工厂必须返回其新创建的任务"
             },
             "args" => []
           },
@@ -20562,7 +21062,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: %{message}"
+              "ar" => "%{operation}: %{message}",
+              "cy" => "%{operation}: %{message}",
+              "de" => "%{operation}: %{message}",
+              "en" => "%{operation}: %{message}",
+              "es" => "%{operation}: %{message}",
+              "fa" => "%{operation}: %{message}",
+              "fi" => "%{operation}: %{message}",
+              "fr" => "%{operation} : %{message}",
+              "he" => "%{operation}: %{message}",
+              "hu" => "%{operation}: %{message}",
+              "is" => "%{operation}: %{message}",
+              "it" => "%{operation}: %{message}",
+              "nl" => "%{operation}: %{message}",
+              "pl" => "%{operation}: %{message}",
+              "pt" => "%{operation}: %{message}",
+              "ru" => "%{operation}: %{message}",
+              "sr" => "%{operation}: %{message}",
+              "tlh" => "%{operation}: %{message}",
+              "tr" => "%{operation}: %{message}",
+              "uk" => "%{operation}: %{message}",
+              "zh" => "%{operation}：%{message}"
             },
             "args" => [
               {
@@ -20618,7 +21138,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Not an I/O handle state"
+              "ar" => "ليست هذه حالة مقبض إدخال/إخراج",
+              "cy" => "Nid cyflwr dolen I/O mohono",
+              "de" => "Kein I/O-Handle-Zustand",
+              "en" => "Not an I/O handle state",
+              "es" => "No es un estado de manejador de E/S",
+              "fa" => "وضعیت handle ورودی/خروجی نیست",
+              "fi" => "Ei I/O-kahvan tila",
+              "fr" => "Ce n'est pas un état de descripteur d'E/S",
+              "he" => "זה אינו מצב של ידית קלט/פלט",
+              "hu" => "Nem I/O-kezelőállapot",
+              "is" => "Þetta er ekki I/O-handfangsstaða",
+              "it" => "Non è uno stato di handle I/O",
+              "nl" => "Geen I/O-handelstatus",
+              "pl" => "To nie jest stan uchwytu wejścia/wyjścia",
+              "pt" => "Não é um estado de identificador de E/S",
+              "ru" => "Не является состоянием дескриптора ввода-вывода",
+              "sr" => "Nije stanje I/O rukovaoca",
+              "tlh" => "I/O handle state 'oHbe'",
+              "tr" => "Bir G/Ç tanıtıcısı durumu değil",
+              "uk" => "Це не стан дескриптора введення-виведення",
+              "zh" => "不是 I/O 句柄状态"
             },
             "args" => []
           },
@@ -20640,7 +21180,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})"
+              "ar" => "%{operation}: %{message} (libuv %{uv_name}، %{uv_status})",
+              "cy" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "de" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "en" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "es" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "fa" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "fi" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "fr" => "%{operation} : %{message} (libuv %{uv_name}, %{uv_status})",
+              "he" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "hu" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "is" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "it" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "nl" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "pl" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "pt" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "ru" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "sr" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "tlh" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "tr" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "uk" => "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+              "zh" => "%{operation}：%{message}（libuv %{uv_name}，%{uv_status}）"
             },
             "args" => [
               {
@@ -20706,7 +21266,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Native completion %{uv_status} has no libuv error details (rebuild XPerl::Async::IO::UV)"
+              "ar" => "لا توجد تفاصيل خطأ من libuv للإكمال الأصلي %{uv_status} (أعِد بناء XPerl::Async::IO::UV)",
+              "cy" => "Nid oes manylion gwall libuv ar gyfer cwblhad brodorol %{uv_status} (ailadeiladwch XPerl::Async::IO::UV)",
+              "de" => "Für den nativen Abschluss %{uv_status} liegen keine libuv-Fehlerdetails vor (XPerl::Async::IO::UV neu erstellen)",
+              "en" => "Native completion %{uv_status} has no libuv error details (rebuild XPerl::Async::IO::UV)",
+              "es" => "La finalización nativa %{uv_status} no tiene detalles de error de libuv (recompile XPerl::Async::IO::UV)",
+              "fa" => "تکمیل بومی %{uv_status} جزئیات خطای libuv را ندارد (XPerl::Async::IO::UV را دوباره بسازید)",
+              "fi" => "Natiivilla valmistumisella %{uv_status} ei ole libuv-virheen tietoja (rakenna XPerl::Async::IO::UV uudelleen)",
+              "fr" => "La complétion native %{uv_status} ne comporte aucun détail d'erreur libuv (recompilez XPerl::Async::IO::UV)",
+              "he" => "להשלמה המקורית %{uv_status} אין פרטי שגיאה של libuv (יש לבנות מחדש את XPerl::Async::IO::UV)",
+              "hu" => "A natív befejezési állapothoz (%{uv_status}) nem tartoznak libuv-hibainformációk (építse újra az XPerl::Async::IO::UV modult)",
+              "is" => "Innbyggð lokun %{uv_status} hefur engar libuv-villuupplýsingar (endurbyggðu XPerl::Async::IO::UV)",
+              "it" => "Il completamento nativo %{uv_status} non contiene dettagli sull'errore libuv (ricompilare XPerl::Async::IO::UV)",
+              "nl" => "Native voltooiing %{uv_status} bevat geen libuv-foutdetails (bouw XPerl::Async::IO::UV opnieuw)",
+              "pl" => "Natywne zakończenie %{uv_status} nie zawiera szczegółów błędu libuv (przebuduj XPerl::Async::IO::UV)",
+              "pt" => "A conclusão nativa %{uv_status} não tem detalhes de erro do libuv (recompile XPerl::Async::IO::UV)",
+              "ru" => "У нативного завершения %{uv_status} нет сведений об ошибке libuv (пересоберите XPerl::Async::IO::UV)",
+              "sr" => "Nativni završetak %{uv_status} nema detalje o libuv grešci (ponovo izgradite XPerl::Async::IO::UV)",
+              "tlh" => "Native completion %{uv_status}vaD libuv error details tu'be' (XPerl::Async::IO::UV rebuild)",
+              "tr" => "Yerel tamamlama %{uv_status} için libuv hata ayrıntıları yok (XPerl::Async::IO::UV'yi yeniden derleyin)",
+              "uk" => "Завершення native %{uv_status} не містить відомостей про помилку libuv (перезберіть XPerl::Async::IO::UV)",
+              "zh" => "原生完成状态 %{uv_status} 没有 libuv 错误详情（请重新构建 XPerl::Async::IO::UV）"
             },
             "args" => [
               {
@@ -20740,7 +21320,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: %{resource} limit %{limit} exceeded (in use %{used}, requested %{requested})"
+              "ar" => "%{operation}: تم تجاوز حد %{resource} البالغ %{limit} (المستخدم %{used}، المطلوب %{requested})",
+              "cy" => "%{operation}: rhagorwyd ar derfyn %{resource} %{limit} (defnyddir %{used}, gofynnwyd am %{requested})",
+              "de" => "%{operation}: Limit für %{resource} von %{limit} überschritten (in Verwendung: %{used}, angefordert: %{requested})",
+              "en" => "%{operation}: %{resource} limit %{limit} exceeded (in use %{used}, requested %{requested})",
+              "es" => "%{operation}: se superó el límite de %{resource} de %{limit} (en uso: %{used}; solicitado: %{requested})",
+              "fa" => "%{operation}: از حد %{resource} تجاوز شد (%{used} در حال استفاده، %{requested} درخواست\N{ZERO WIDTH NON-JOINER}شده؛ حد %{limit})",
+              "fi" => "%{operation}: resurssin %{resource} raja %{limit} ylittyi (käytössä %{used}, pyydetty %{requested})",
+              "fr" => "%{operation} : limite de %{resource} dépassée : %{limit} (utilisé : %{used}, demandé : %{requested})",
+              "he" => "%{operation}: נחצתה המגבלה %{limit} עבור %{resource} (בשימוש %{used}, התבקשו %{requested})",
+              "hu" => "%{operation}: túllépte a(z) %{resource} korlátját (%{limit}); használatban: %{used}, kért: %{requested}",
+              "is" => "%{operation}: farið yfir %{resource}-hámarkið %{limit} (í notkun %{used}, óskað eftir %{requested})",
+              "it" => "%{operation}: limite di %{resource} (%{limit}) superato (in uso %{used}, richiesti %{requested})",
+              "nl" => "%{operation}: limiet voor %{resource} (%{limit}) overschreden (in gebruik: %{used}, aangevraagd: %{requested})",
+              "pl" => "%{operation}: przekroczono limit %{resource} wynoszący %{limit} (użyto %{used}, zażądano %{requested})",
+              "pt" => "%{operation}: limite de %{resource} de %{limit} excedido (em uso: %{used}, solicitado: %{requested})",
+              "ru" => "%{operation}: превышен лимит ресурса %{resource}: %{limit} (используется %{used}, запрошено %{requested})",
+              "sr" => "%{operation}: premašeno ograničenje resursa %{resource} od %{limit} (u upotrebi %{used}, zatraženo %{requested})",
+              "tlh" => "%{operation}: %{resource} limit %{limit} vượt (lo'lu' %{used}, tlhob %{requested})",
+              "tr" => "%{operation}: %{resource} sınırı %{limit} aşıldı (kullanımda %{used}, istenen %{requested})",
+              "uk" => "%{operation}: перевищено ліміт %{resource} — використано %{used}, запитано %{requested}, ліміт становить %{limit}",
+              "zh" => "%{operation}：%{resource} 超出限制 %{limit}（已使用 %{used}，请求 %{requested}）"
             },
             "args" => [
               {
@@ -20811,7 +21411,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot poll I/O while the run is closing"
+              "ar" => "لا يمكن استطلاع عمليات الإدخال/الإخراج أثناء إغلاق التشغيل",
+              "cy" => "Methu holi I/O tra bo'r rhediad yn cau",
+              "de" => "Während des Beendens des Runs kann kein I/O abgefragt werden",
+              "en" => "Cannot poll I/O while the run is closing",
+              "es" => "No se puede sondear la E/S mientras se cierra la ejecución",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان هنگام بسته\N{ZERO WIDTH NON-JOINER}شدن اجرا، ورودی/خروجی را پایش کرد",
+              "fi" => "I/O:ta ei voi kysellä suorituksen sulkeutuessa",
+              "fr" => "Impossible de sonder les E/S pendant la fermeture de l'exécution",
+              "he" => "אי אפשר לבדוק קלט/פלט בזמן שההרצה נסגרת",
+              "hu" => "A futás lezárása közben nem lehet I/O-műveletet lekérdezni",
+              "is" => "Ekki er hægt að kanna I/O meðan keyrslunni er að ljúka",
+              "it" => "Impossibile eseguire il polling I/O durante la chiusura dell'esecuzione",
+              "nl" => "I/O pollen kan niet terwijl de run wordt afgesloten",
+              "pl" => "Nie można odpytywać o operacje wejścia/wyjścia podczas zamykania przebiegu",
+              "pt" => "Não é possível consultar operações de E/S enquanto a execução está sendo encerrada",
+              "ru" => "Нельзя проверять ввод-вывод во время завершения запуска",
+              "sr" => "Nije moguće proveravati I/O dok se izvršavanje zatvara",
+              "tlh" => "run narghlu'taHvIS I/O polllaHbe'",
+              "tr" => "Çalışma kapatılırken G/Ç yoklanamaz",
+              "uk" => "Не можна опитувати введення-виведення під час закриття виконання",
+              "zh" => "运行正在关闭时不能轮询 I/O"
             },
             "args" => []
           },
@@ -20832,7 +21452,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot poll I/O during deadline preparation"
+              "ar" => "لا يمكن استطلاع عمليات الإدخال/الإخراج أثناء إعداد الموعد النهائي",
+              "cy" => "Methu holi I/O wrth baratoi'r dyddiad cau",
+              "de" => "Während der Vorbereitung einer Deadline kann kein I/O abgefragt werden",
+              "en" => "Cannot poll I/O during deadline preparation",
+              "es" => "No se puede sondear la E/S durante la preparación del plazo",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان هنگام آماده\N{ZERO WIDTH NON-JOINER}سازی مهلت، ورودی/خروجی را پایش کرد",
+              "fi" => "I/O:ta ei voi kysellä määräajan valmistelun aikana",
+              "fr" => "Impossible de sonder les E/S pendant la préparation de l'échéance",
+              "he" => "אי אפשר לבדוק קלט/פלט במהלך הכנת מועד אחרון",
+              "hu" => "A határidő előkészítése közben nem lehet I/O-műveletet lekérdezni",
+              "is" => "Ekki er hægt að kanna I/O meðan fresturinn er undirbúinn",
+              "it" => "Impossibile eseguire il polling I/O durante la preparazione della scadenza",
+              "nl" => "I/O pollen kan niet tijdens de voorbereiding van een deadline",
+              "pl" => "Nie można odpytywać o operacje wejścia/wyjścia podczas przygotowywania terminu",
+              "pt" => "Não é possível consultar operações de E/S durante a preparação do prazo",
+              "ru" => "Нельзя проверять ввод-вывод во время подготовки дедлайнов",
+              "sr" => "Nije moguće proveravati I/O tokom pripreme isteka roka",
+              "tlh" => "deadline preparation waqtI' I/O polllaHbe'",
+              "tr" => "Son tarih hazırlığı sırasında G/Ç yoklanamaz",
+              "uk" => "Не можна опитувати введення-виведення під час підготовки дедлайну",
+              "zh" => "截止时间准备期间不能轮询 I/O"
             },
             "args" => []
           },
@@ -20853,7 +21493,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot register I/O during deadline preparation"
+              "ar" => "لا يمكن تسجيل عمليات الإدخال/الإخراج أثناء إعداد الموعد النهائي",
+              "cy" => "Methu cofrestru I/O wrth baratoi'r dyddiad cau",
+              "de" => "Während der Vorbereitung einer Deadline kann keine I/O-Registrierung vorgenommen werden",
+              "en" => "Cannot register I/O during deadline preparation",
+              "es" => "No se puede registrar E/S durante la preparación del plazo",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان هنگام آماده\N{ZERO WIDTH NON-JOINER}سازی مهلت، ورودی/خروجی را ثبت کرد",
+              "fi" => "I/O:ta ei voi rekisteröidä määräajan valmistelun aikana",
+              "fr" => "Impossible d'enregistrer des E/S pendant la préparation de l'échéance",
+              "he" => "אי אפשר לרשום קלט/פלט במהלך הכנת מועד אחרון",
+              "hu" => "A határidő előkészítése közben nem lehet I/O-műveletet regisztrálni",
+              "is" => "Ekki er hægt að skrá I/O meðan fresturinn er undirbúinn",
+              "it" => "Impossibile registrare operazioni I/O durante la preparazione della scadenza",
+              "nl" => "I/O registreren kan niet tijdens de voorbereiding van een deadline",
+              "pl" => "Nie można rejestrować operacji wejścia/wyjścia podczas przygotowywania terminu",
+              "pt" => "Não é possível registrar operações de E/S durante a preparação do prazo",
+              "ru" => "Нельзя регистрировать ввод-вывод во время подготовки дедлайнов",
+              "sr" => "Nije moguće registrovati I/O tokom pripreme isteka roka",
+              "tlh" => "deadline preparation waqtI' I/O registration chenmoHlaHbe'",
+              "tr" => "Son tarih hazırlığı sırasında G/Ç kaydedilemez",
+              "uk" => "Не можна реєструвати введення-виведення під час підготовки дедлайну",
+              "zh" => "截止时间准备期间不能注册 I/O"
             },
             "args" => []
           },
@@ -20874,7 +21534,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A request deadline requires a timeout exception"
+              "ar" => "يتطلب الموعد النهائي للطلب استثناءً للمهلة",
+              "cy" => "Mae angen eithriad terfyn amser ar ddyddiad cau cais",
+              "de" => "Eine Request-Deadline erfordert eine Timeout-Ausnahme",
+              "en" => "A request deadline requires a timeout exception",
+              "es" => "Un plazo de solicitud requiere una excepción de tiempo de espera",
+              "fa" => "مهلت درخواست به یک استثنای timeout نیاز دارد",
+              "fi" => "Pyyntökohtainen määräaika edellyttää aikakatkaisupoikkeusta",
+              "fr" => "Une échéance de requête nécessite une exception de délai d'attente",
+              "he" => "מועד אחרון של בקשה מחייב חריגת פסק זמן",
+              "hu" => "A kérés határidejéhez időtúllépési kivétel szükséges",
+              "is" => "Frestur beiðni krefst tímamarksundantekningar",
+              "it" => "Una scadenza di richiesta richiede un'eccezione di timeout",
+              "nl" => "Een deadline voor een verzoek vereist een time-outuitzondering",
+              "pl" => "Termin żądania wymaga wyjątku timeoutu",
+              "pt" => "Um prazo para a solicitação exige uma exceção de timeout",
+              "ru" => "Для дедлайна запроса требуется исключение по тайм-ауту",
+              "sr" => "Rok zahteva izuzetak za istek vremena",
+              "tlh" => "request deadlinevaD timeout exception poQ",
+              "tr" => "Bir istek son tarihi için zaman aşımı özel durumu gerekir",
+              "uk" => "Для дедлайну запиту потрібен виняток тайм-ауту",
+              "zh" => "请求截止时间必须指定超时异常"
             },
             "args" => []
           },
@@ -20895,7 +21575,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: %{message}"
+              "ar" => "%{operation}: %{message}",
+              "cy" => "%{operation}: %{message}",
+              "de" => "%{operation}: %{message}",
+              "en" => "%{operation}: %{message}",
+              "es" => "%{operation}: %{message}",
+              "fa" => "%{operation}: %{message}",
+              "fi" => "%{operation}: %{message}",
+              "fr" => "%{operation} : %{message}",
+              "he" => "%{operation}: %{message}",
+              "hu" => "%{operation}: %{message}",
+              "is" => "%{operation}: %{message}",
+              "it" => "%{operation}: %{message}",
+              "nl" => "%{operation}: %{message}",
+              "pl" => "%{operation}: %{message}",
+              "pt" => "%{operation}: %{message}",
+              "ru" => "%{operation}: %{message}",
+              "sr" => "%{operation}: %{message}",
+              "tlh" => "%{operation}: %{message}",
+              "tr" => "%{operation}: %{message}",
+              "uk" => "%{operation}: %{message}",
+              "zh" => "%{operation}：%{message}"
             },
             "args" => [
               {
@@ -20957,7 +21657,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Not an I/O step operation"
+              "ar" => "ليست هذه عملية خطوة إدخال/إخراج",
+              "cy" => "Nid gweithrediad cam I/O mohono",
+              "de" => "Keine I/O-Schrittoperation",
+              "en" => "Not an I/O step operation",
+              "es" => "No es una operación de paso de E/S",
+              "fa" => "عملیات گام ورودی/خروجی نیست",
+              "fi" => "Ei I/O-suoritusaskeloperaatio",
+              "fr" => "Ce n'est pas une opération d'étape d'E/S",
+              "he" => "זו אינה פעולת שלב קלט/פלט",
+              "hu" => "Nem I/O-lépés művelet",
+              "is" => "Þetta er ekki I/O-skrefaaðgerð",
+              "it" => "Non è un'operazione di passaggio I/O",
+              "nl" => "Geen I/O-stapoperatie",
+              "pl" => "To nie jest operacja kroku wejścia/wyjścia",
+              "pt" => "Não é uma operação de etapa de E/S",
+              "ru" => "Не является операцией шага ввода-вывода",
+              "sr" => "Nije operacija I/O koraka",
+              "tlh" => "I/O step operation 'oHbe'",
+              "tr" => "Bir G/Ç adımı işlemi değil",
+              "uk" => "Це не операція кроку введення-виведення",
+              "zh" => "不是 I/O 步骤操作"
             },
             "args" => []
           },
@@ -20979,7 +21699,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: %{message}"
+              "ar" => "%{operation}: %{message}",
+              "cy" => "%{operation}: %{message}",
+              "de" => "%{operation}: %{message}",
+              "en" => "%{operation}: %{message}",
+              "es" => "%{operation}: %{message}",
+              "fa" => "%{operation}: %{message}",
+              "fi" => "%{operation}: %{message}",
+              "fr" => "%{operation} : %{message}",
+              "he" => "%{operation}: %{message}",
+              "hu" => "%{operation}: %{message}",
+              "is" => "%{operation}: %{message}",
+              "it" => "%{operation}: %{message}",
+              "nl" => "%{operation}: %{message}",
+              "pl" => "%{operation}: %{message}",
+              "pt" => "%{operation}: %{message}",
+              "ru" => "%{operation}: %{message}",
+              "sr" => "%{operation}: %{message}",
+              "tlh" => "%{operation}: %{message}",
+              "tr" => "%{operation}: %{message}",
+              "uk" => "%{operation}: %{message}",
+              "zh" => "%{operation}：%{message}"
             },
             "args" => [
               {
@@ -21035,7 +21775,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: %{message}"
+              "ar" => "%{operation}: %{message}",
+              "cy" => "%{operation}: %{message}",
+              "de" => "%{operation}: %{message}",
+              "en" => "%{operation}: %{message}",
+              "es" => "%{operation}: %{message}",
+              "fa" => "%{operation}: %{message}",
+              "fi" => "%{operation}: %{message}",
+              "fr" => "%{operation} : %{message}",
+              "he" => "%{operation}: %{message}",
+              "hu" => "%{operation}: %{message}",
+              "is" => "%{operation}: %{message}",
+              "it" => "%{operation}: %{message}",
+              "nl" => "%{operation}: %{message}",
+              "pl" => "%{operation}: %{message}",
+              "pt" => "%{operation}: %{message}",
+              "ru" => "%{operation}: %{message}",
+              "sr" => "%{operation}: %{message}",
+              "tlh" => "%{operation}: %{message}",
+              "tr" => "%{operation}: %{message}",
+              "uk" => "%{operation}: %{message}",
+              "zh" => "%{operation}：%{message}"
             },
             "args" => [
               {
@@ -21091,7 +21851,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Expected an unthrown async I/O timeout template"
+              "ar" => "كان متوقعًا قالب مهلة لعمليات الإدخال/الإخراج غير المتزامنة لم يُطلق بعد",
+              "cy" => "Disgwylid templed terfyn amser I/O asyncron heb ei daflu",
+              "de" => "Eine nicht ausgelöste Vorlage für ein asynchrones I/O-Timeout wurde erwartet",
+              "en" => "Expected an unthrown async I/O timeout template",
+              "es" => "Se esperaba una plantilla de tiempo de espera de E/S asíncrona aún no lanzada",
+              "fa" => "یک قالب timeoutِ ورودی/خروجی ناهمگام که هنوز throw نشده انتظار می\N{ZERO WIDTH NON-JOINER}رفت",
+              "fi" => "Odotettiin heittämätöntä asynkronisen I/O:n aikakatkaisupohjaa",
+              "fr" => "Un modèle d'expiration des E/S asynchrones non levé était attendu",
+              "he" => "נדרשה תבנית פסק זמן של קלט/פלט אסינכרוני שטרם נזרקה",
+              "hu" => "Nem kellett volna elsütni az aszinkron I/O-időtúllépés sablonját",
+              "is" => "Væntanlegt var ósend sniðmát fyrir tímamörk ósamstillts I/O",
+              "it" => "Atteso un modello di timeout I/O asincrono non ancora lanciato",
+              "nl" => "Een niet-opgeworpen sjabloon voor een asynchrone I/O-time-out verwacht",
+              "pl" => "Oczekiwano niewyrzuconego szablonu timeoutu asynchronicznej operacji wejścia/wyjścia",
+              "pt" => "Esperado um modelo de timeout de E/S assíncrona ainda não lançado",
+              "ru" => "Ожидался шаблон исключения для тайм-аута асинхронного ввода-вывода, который ещё не был выброшен",
+              "sr" => "Očekivan je predložak asinhronog I/O isteka vremena koji još nije bačen",
+              "tlh" => "unthrown async I/O timeout template loS",
+              "tr" => "Fırlatılmamış bir eşzamansız G/Ç zaman aşımı şablonu bekleniyordu",
+              "uk" => "Очікувався шаблон тайм-ауту асинхронного введення-виведення, який ще не було викликано",
+              "zh" => "预期的是尚未抛出的异步 I/O 超时模板"
             },
             "args" => []
           },
@@ -21112,7 +21892,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend loop remains busy: %{reason}"
+              "ar" => "ما زالت حلقة واجهة libuv الخلفية مشغولة: %{reason}",
+              "cy" => "Mae dolen ôl-wyneb libuv yn parhau'n brysur: %{reason}",
+              "de" => "Die Schleife des libuv-Backends ist weiterhin ausgelastet: %{reason}",
+              "en" => "libuv backend loop remains busy: %{reason}",
+              "es" => "El bucle del backend de libuv sigue ocupado: %{reason}",
+              "fa" => "حلقهٔ backendِ libuv همچنان مشغول است: %{reason}",
+              "fi" => "libuv-taustajärjestelmän silmukka on yhä varattu: %{reason}",
+              "fr" => "La boucle du backend libuv reste occupée : %{reason}",
+              "he" => "לולאת מנגנון libuv עדיין עסוקה: %{reason}",
+              "hu" => "A libuv-háttér ciklusa továbbra is foglalt: %{reason}",
+              "is" => "Lykkja libuv-bakendans er enn upptekin: %{reason}",
+              "it" => "Il ciclo del backend libuv è ancora occupato: %{reason}",
+              "nl" => "De libuv-backendlus blijft bezet: %{reason}",
+              "pl" => "Pętla backendu libuv pozostaje zajęta: %{reason}",
+              "pt" => "O ciclo do backend libuv continua ocupado: %{reason}",
+              "ru" => "Цикл бэкенда libuv остаётся занятым: %{reason}",
+              "sr" => "Petlja libuv pozadinskog mehanizma je i dalje zauzeta: %{reason}",
+              "tlh" => "libuv backend loop QaptaH: %{reason}",
+              "tr" => "libuv arka uç döngüsü hâlâ meşgul: %{reason}",
+              "uk" => "Цикл серверної частини libuv залишається зайнятим: %{reason}",
+              "zh" => "libuv 后端循环仍处于繁忙状态：%{reason}"
             },
             "args" => [
               {
@@ -21139,7 +21939,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid libuv operation deadline"
+              "ar" => "موعد نهائي لعملية libuv غير صالح",
+              "cy" => "Dyddiad cau gweithrediad libuv annilys",
+              "de" => "Ungültige Deadline für einen libuv-Vorgang",
+              "en" => "Invalid libuv operation deadline",
+              "es" => "Plazo de operación de libuv no válido",
+              "fa" => "مهلت عملیات libuv نامعتبر است",
+              "fi" => "Virheellinen libuv-operaation määräaika",
+              "fr" => "Échéance d'opération libuv invalide",
+              "he" => "מועד אחרון לא תקין לפעולת libuv",
+              "hu" => "Érvénytelen libuv-műveleti határidő",
+              "is" => "Ógildur aðgerðarfrestur libuv",
+              "it" => "Scadenza dell'operazione libuv non valida",
+              "nl" => "Ongeldige deadline voor libuv-operatie",
+              "pl" => "Nieprawidłowy termin operacji libuv",
+              "pt" => "Prazo de operação libuv inválido",
+              "ru" => "Недопустимый дедлайн операции libuv",
+              "sr" => "Nevažeći rok libuv operacije",
+              "tlh" => "libuv operation deadline wIvHa'",
+              "tr" => "Geçersiz libuv işlemi son tarihi",
+              "uk" => "Недійсний дедлайн операції libuv",
+              "zh" => "libuv 操作截止时间无效"
             },
             "args" => []
           },
@@ -21160,7 +21980,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend interpreter is shutting down"
+              "ar" => "مفسّر واجهة libuv الخلفية قيد الإغلاق",
+              "cy" => "Mae dehonglydd ôl-wyneb libuv yn cau",
+              "de" => "Der Interpreter des libuv-Backends wird heruntergefahren",
+              "en" => "libuv backend interpreter is shutting down",
+              "es" => "El intérprete del backend de libuv se está cerrando",
+              "fa" => "مفسرِ backendِ libuv در حال خاموش\N{ZERO WIDTH NON-JOINER}شدن است",
+              "fi" => "libuv-taustajärjestelmän tulkki on sammumassa",
+              "fr" => "L'interpréteur du backend libuv est en cours d'arrêt",
+              "he" => "מפרש מנגנון libuv נסגר",
+              "hu" => "A libuv-háttér interpreterje leáll",
+              "is" => "Túlkur libuv-bakendans er að lokast",
+              "it" => "L'interprete del backend libuv è in fase di arresto",
+              "nl" => "De interpreter van de libuv-backend wordt afgesloten",
+              "pl" => "Interpreter backendu libuv jest zamykany",
+              "pt" => "O interpretador do backend libuv está sendo encerrado",
+              "ru" => "Интерпретатор бэкенда libuv завершает работу",
+              "sr" => "Interpreter libuv pozadinskog mehanizma se gasi",
+              "tlh" => "libuv backend interpreter mevchoH",
+              "tr" => "libuv arka ucu yorumlayıcısı kapatılıyor",
+              "uk" => "Інтерпретатор серверної частини libuv завершує роботу",
+              "zh" => "libuv 后端的解释器正在关闭"
             },
             "args" => []
           },
@@ -21181,7 +22021,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend cannot be used after fork"
+              "ar" => "لا يمكن استخدام واجهة libuv الخلفية بعد التفرّع",
+              "cy" => "Ni ellir defnyddio ôl-wyneb libuv ar ôl fforchio",
+              "de" => "Das libuv-Backend kann nach einem Fork nicht verwendet werden",
+              "en" => "libuv backend cannot be used after fork",
+              "es" => "El backend de libuv no se puede usar después de un fork",
+              "fa" => "backendِ libuv پس از fork قابل استفاده نیست",
+              "fi" => "libuv-taustajärjestelmää ei voi käyttää haarautumisen jälkeen",
+              "fr" => "Le backend libuv ne peut pas être utilisé après un fork",
+              "he" => "אי אפשר להשתמש במנגנון libuv לאחר fork",
+              "hu" => "A libuv-háttér fork után nem használható",
+              "is" => "Ekki er hægt að nota libuv-bakendann eftir fork",
+              "it" => "Il backend libuv non può essere usato dopo un fork",
+              "nl" => "De libuv-backend kan na fork niet worden gebruikt",
+              "pl" => "Nie można używać backendu libuv po fork",
+              "pt" => "O backend libuv não pode ser usado após um fork",
+              "ru" => "Бэкенд libuv нельзя использовать после fork",
+              "sr" => "libuv pozadinski mehanizam ne može da se koristi nakon fork operacije",
+              "tlh" => "fork qaSpu'DI' libuv backend lo'laHbe'",
+              "tr" => "libuv arka ucu fork işleminden sonra kullanılamaz",
+              "uk" => "Серверну частину libuv не можна використовувати після fork",
+              "zh" => "fork 后不能使用 libuv 后端"
             },
             "args" => []
           },
@@ -21202,7 +22062,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend identity space exhausted"
+              "ar" => "نفدت مساحة الهويات في واجهة libuv الخلفية",
+              "cy" => "Mae gofod hunaniaeth ôl-wyneb libuv wedi darfod",
+              "de" => "Der Identitätsraum des libuv-Backends ist erschöpft",
+              "en" => "libuv backend identity space exhausted",
+              "es" => "Se agotó el espacio de identidades del backend de libuv",
+              "fa" => "فضای شناسه\N{ZERO WIDTH NON-JOINER}های backendِ libuv تمام شده است",
+              "fi" => "libuv-taustajärjestelmän tunnisteavaruus on loppunut",
+              "fr" => "Espace d'identifiants du backend libuv épuisé",
+              "he" => "מרחב הזהויות של מנגנון libuv אזל",
+              "hu" => "A libuv-háttér azonosítótere kimerült",
+              "is" => "Auðkennarými libuv-bakendans er uppurið",
+              "it" => "Spazio degli identificativi del backend libuv esaurito",
+              "nl" => "De identiteitsruimte van de libuv-backend is uitgeput",
+              "pl" => "Wyczerpano przestrzeń identyfikatorów backendu libuv",
+              "pt" => "Espaço de identidades do backend libuv esgotado",
+              "ru" => "Исчерпано пространство идентификаторов бэкенда libuv",
+              "sr" => "Prostor identiteta libuv pozadinskog mehanizma je iscrpljen",
+              "tlh" => "libuv backend identitymey Daq vI'",
+              "tr" => "libuv arka ucunun kimlik alanı tükendi",
+              "uk" => "Простір ідентифікаторів серверної частини libuv вичерпано",
+              "zh" => "libuv 后端标识空间已耗尽"
             },
             "args" => []
           },
@@ -21223,7 +22103,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Duplicate libuv request or watch identity"
+              "ar" => "هوية مكررة لطلب أو مراقبة libuv",
+              "cy" => "Hunaniaeth cais neu wyliadwriaeth libuv ddyblyg",
+              "de" => "Doppelte Identität für libuv-Request oder -Watch",
+              "en" => "Duplicate libuv request or watch identity",
+              "es" => "Identidad duplicada de solicitud o vigilancia de libuv",
+              "fa" => "شناسهٔ درخواست یا پایش libuv تکراری است",
+              "fi" => "Sama libuv-pyyntö- tai tarkkailutunniste esiintyy useammin kuin kerran",
+              "fr" => "Identifiant de requête ou de surveillance libuv en double",
+              "he" => "זהות כפולה של בקשת libuv או של מעקב",
+              "hu" => "Duplikált libuv-kérés- vagy figyelőazonosító",
+              "is" => "Tvítekið auðkenni libuv-beiðni eða vöktunar",
+              "it" => "Identificativo duplicato di richiesta o monitoraggio libuv",
+              "nl" => "Dubbele identiteit voor een libuv-verzoek of -bewaking",
+              "pl" => "Powielony identyfikator żądania lub monitorowania libuv",
+              "pt" => "Identidade duplicada de solicitação ou monitoramento libuv",
+              "ru" => "Дублируется идентификатор запроса или наблюдения libuv",
+              "sr" => "Duplirani identitet libuv zahteva ili nadzora",
+              "tlh" => "libuv request pagh watch identity teqlu'ta'",
+              "tr" => "Yinelenen libuv istek veya izleme kimliği",
+              "uk" => "Повторюваний ідентифікатор запиту або спостереження libuv",
+              "zh" => "libuv 请求或监视标识重复"
             },
             "args" => []
           },
@@ -21244,7 +22144,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend belongs to another interpreter"
+              "ar" => "تنتمي واجهة libuv الخلفية إلى مفسّر آخر",
+              "cy" => "Mae'r ôl-wyneb libuv yn perthyn i ddehonglydd arall",
+              "de" => "Das libuv-Backend gehört zu einem anderen Interpreter",
+              "en" => "libuv backend belongs to another interpreter",
+              "es" => "El backend de libuv pertenece a otro intérprete",
+              "fa" => "backendِ libuv متعلق به مفسر دیگری است",
+              "fi" => "libuv-taustajärjestelmä kuuluu toiselle tulkille",
+              "fr" => "Le backend libuv appartient à un autre interpréteur",
+              "he" => "מנגנון libuv שייך למפרש אחר",
+              "hu" => "A libuv-háttér egy másik interpreterhez tartozik",
+              "is" => "libuv-bakendinn tilheyrir öðrum túlki",
+              "it" => "Il backend libuv appartiene a un altro interprete",
+              "nl" => "De libuv-backend hoort bij een andere interpreter",
+              "pl" => "Backend libuv należy do innego interpretera",
+              "pt" => "O backend libuv pertence a outro interpretador",
+              "ru" => "Бэкенд libuv принадлежит другому интерпретатору",
+              "sr" => "libuv pozadinski mehanizam pripada drugom interpreteru",
+              "tlh" => "libuv backend latlh interpreterDaq 'oH",
+              "tr" => "libuv arka ucu başka bir yorumlayıcıya ait",
+              "uk" => "Серверна частина libuv належить іншому інтерпретатору",
+              "zh" => "libuv 后端属于另一个解释器"
             },
             "args" => []
           },
@@ -21265,7 +22185,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Observation requires a libuv write request"
+              "ar" => "تتطلب المراقبة طلب كتابة في libuv",
+              "cy" => "Mae arsylwi'n gofyn am gais ysgrifennu libuv",
+              "de" => "Die Beobachtung erfordert einen libuv-Schreib-Request",
+              "en" => "Observation requires a libuv write request",
+              "es" => "La observación requiere una solicitud de escritura de libuv",
+              "fa" => "پایش به یک درخواست نوشتن libuv نیاز دارد",
+              "fi" => "Havainnointi edellyttää libuv-kirjoituspyyntöä",
+              "fr" => "L'observation nécessite une requête d'écriture libuv",
+              "he" => "תצפית מחייבת בקשת כתיבה של libuv",
+              "hu" => "A megfigyeléshez libuv-írási kérés szükséges",
+              "is" => "Vöktun krefst libuv-skrifbeiðni",
+              "it" => "L'osservazione richiede una richiesta di scrittura libuv",
+              "nl" => "Voor observatie is een libuv-schrijfverzoek vereist",
+              "pl" => "Obserwacja wymaga żądania zapisu libuv",
+              "pt" => "A observação requer uma solicitação de escrita libuv",
+              "ru" => "Для наблюдения требуется запрос записи libuv",
+              "sr" => "Za posmatranje je potreban libuv zahtev za pisanje",
+              "tlh" => "observationvaD libuv write request poQ",
+              "tr" => "Gözlem için bir libuv yazma isteği gerekir",
+              "uk" => "Для спостереження потрібен запит запису libuv",
+              "zh" => "观测操作需要 libuv 写入请求"
             },
             "args" => []
           },
@@ -21286,7 +22226,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unknown libuv backend operation"
+              "ar" => "عملية غير معروفة في واجهة libuv الخلفية",
+              "cy" => "Gweithrediad ôl-wyneb libuv anhysbys",
+              "de" => "Unbekannter Vorgang des libuv-Backends",
+              "en" => "Unknown libuv backend operation",
+              "es" => "Operación desconocida del backend de libuv",
+              "fa" => "عملیات backendِ libuv ناشناخته است",
+              "fi" => "Tuntematon libuv-taustajärjestelmän operaatio",
+              "fr" => "Opération du backend libuv inconnue",
+              "he" => "פעולת מנגנון libuv לא מוכרת",
+              "hu" => "Ismeretlen libuv-háttérművelet",
+              "is" => "Óþekkt aðgerð í libuv-bakenda",
+              "it" => "Operazione del backend libuv sconosciuta",
+              "nl" => "Onbekende libuv-backendoperatie",
+              "pl" => "Nieznana operacja backendu libuv",
+              "pt" => "Operação desconhecida do backend libuv",
+              "ru" => "Неизвестная операция бэкенда libuv",
+              "sr" => "Nepoznata operacija libuv pozadinskog mehanizma",
+              "tlh" => "libuv backend operation pIHHa'",
+              "tr" => "Bilinmeyen libuv arka uç işlemi",
+              "uk" => "Невідома операція серверної частини libuv",
+              "zh" => "未知的 libuv 后端操作"
             },
             "args" => []
           },
@@ -21307,7 +22267,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A libuv pump may wait at most 10ms"
+              "ar" => "يمكن لمضخة libuv الانتظار مدة لا تتجاوز 10ms",
+              "cy" => "Gall pwmp libuv aros am 10ms ar y mwyaf",
+              "de" => "Ein libuv-Pump darf höchstens 10 ms warten",
+              "en" => "A libuv pump may wait at most 10ms",
+              "es" => "Una iteración de libuv puede esperar como máximo 10 ms",
+              "fa" => "پمپ libuv حداکثر 10ms می\N{ZERO WIDTH NON-JOINER}تواند منتظر بماند",
+              "fi" => "libuv-silmukka saa odottaa enintään 10 ms",
+              "fr" => "Une boucle libuv ne peut attendre plus de 10 ms",
+              "he" => "המתנה של משאבת libuv יכולה להימשך לכל היותר 10ms",
+              "hu" => "A libuv-eseményciklus legfeljebb 10 ms-ig várakozhat",
+              "is" => "Libuv-dæla má í mesta lagi bíða í 10 ms",
+              "it" => "Un ciclo di elaborazione libuv può attendere al massimo 10 ms",
+              "nl" => "Een libuv-pomp mag hoogstens 10 ms wachten",
+              "pl" => "Pętla libuv może czekać najwyżej 10 ms",
+              "pt" => "Um ciclo de processamento libuv pode aguardar no máximo 10 ms",
+              "ru" => "Ожидание в цикле обработки libuv не может превышать 10 мс",
+              "sr" => "libuv pumpa može da čeka najviše 10 ms",
+              "tlh" => "libuv pump jIm 10ms 'ab poQbe'",
+              "tr" => "Bir libuv döngüsü en fazla 10 ms bekleyebilir",
+              "uk" => "Цикл libuv може чекати не довше ніж 10 мс",
+              "zh" => "libuv 事件泵最多只能等待 10ms"
             },
             "args" => []
           },
@@ -21328,7 +22308,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot reset libuv backend during a run"
+              "ar" => "لا يمكن إعادة ضبط واجهة libuv الخلفية أثناء التشغيل",
+              "cy" => "Methu ailosod ôl-wyneb libuv yn ystod rhediad",
+              "de" => "Das libuv-Backend kann während eines Runs nicht zurückgesetzt werden",
+              "en" => "Cannot reset libuv backend during a run",
+              "es" => "No se puede restablecer el backend de libuv durante una ejecución",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان backendِ libuv را هنگام اجرا بازنشانی کرد",
+              "fi" => "libuv-taustajärjestelmää ei voi nollata suorituksen aikana",
+              "fr" => "Impossible de réinitialiser le backend libuv pendant une exécution",
+              "he" => "אי אפשר לאפס את מנגנון libuv במהלך הרצה",
+              "hu" => "Futás közben nem lehet alaphelyzetbe állítani a libuv-hátteret",
+              "is" => "Ekki er hægt að endurstilla libuv-bakendann meðan keyrsla stendur yfir",
+              "it" => "Impossibile reimpostare il backend libuv durante un'esecuzione",
+              "nl" => "De libuv-backend kan niet tijdens een run worden gereset",
+              "pl" => "Nie można resetować backendu libuv podczas przebiegu",
+              "pt" => "Não é possível redefinir o backend libuv durante uma execução",
+              "ru" => "Нельзя сбрасывать бэкенд libuv во время выполнения",
+              "sr" => "Nije moguće resetovati libuv pozadinski mehanizam tokom izvršavanja",
+              "tlh" => "runtaHvIS libuv backend resetlaHbe'",
+              "tr" => "Çalışma sırasında libuv arka ucu sıfırlanamaz",
+              "uk" => "Не можна скидати серверну частину libuv під час виконання",
+              "zh" => "运行期间不能重置 libuv 后端"
             },
             "args" => []
           },
@@ -21349,7 +22349,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend service is shutting down"
+              "ar" => "خدمة واجهة libuv الخلفية قيد الإغلاق",
+              "cy" => "Mae gwasanaeth ôl-wyneb libuv yn cau",
+              "de" => "Der Dienst des libuv-Backends wird heruntergefahren",
+              "en" => "libuv backend service is shutting down",
+              "es" => "El servicio del backend de libuv se está cerrando",
+              "fa" => "سرویس backendِ libuv در حال خاموش\N{ZERO WIDTH NON-JOINER}شدن است",
+              "fi" => "libuv-taustajärjestelmän palvelu on sammumassa",
+              "fr" => "Le service du backend libuv est en cours d'arrêt",
+              "he" => "שירות מנגנון libuv נסגר",
+              "hu" => "A libuv-háttér szolgáltatása leáll",
+              "is" => "libuv-bakendaþjónustan er að lokast",
+              "it" => "Il servizio del backend libuv è in fase di arresto",
+              "nl" => "De libuv-backendservice wordt afgesloten",
+              "pl" => "Usługa backendu libuv jest zamykana",
+              "pt" => "O serviço do backend libuv está sendo encerrado",
+              "ru" => "Служба бэкенда libuv завершает работу",
+              "sr" => "Servis libuv pozadinskog mehanizma se gasi",
+              "tlh" => "libuv backend service mevchoH",
+              "tr" => "libuv arka uç hizmeti kapatılıyor",
+              "uk" => "Служба серверної частини libuv завершує роботу",
+              "zh" => "libuv 后端服务正在关闭"
             },
             "args" => []
           },
@@ -21370,7 +22390,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The libuv backend requires native SIGPIPE protection"
+              "ar" => "تتطلب واجهة libuv الخلفية حماية SIGPIPE أصلية",
+              "cy" => "Mae angen amddiffyniad SIGPIPE brodorol ar ôl-wyneb libuv",
+              "de" => "Das libuv-Backend erfordert nativen SIGPIPE-Schutz",
+              "en" => "The libuv backend requires native SIGPIPE protection",
+              "es" => "El backend de libuv requiere protección nativa contra SIGPIPE",
+              "fa" => "backendِ libuv به محافظت بومی SIGPIPE نیاز دارد",
+              "fi" => "libuv-taustajärjestelmä edellyttää natiivia SIGPIPE-suojausta",
+              "fr" => "Le backend libuv nécessite une protection native contre SIGPIPE",
+              "he" => "מנגנון libuv מחייב הגנה מקורית מפני SIGPIPE",
+              "hu" => "A libuv-háttérhez natív SIGPIPE-védelem szükséges",
+              "is" => "libuv-bakendinn krefst innbyggðrar SIGPIPE-vörnar",
+              "it" => "Il backend libuv richiede la protezione nativa da SIGPIPE",
+              "nl" => "De libuv-backend vereist native SIGPIPE-bescherming",
+              "pl" => "Backend libuv wymaga natywnej ochrony przed SIGPIPE",
+              "pt" => "O backend libuv requer proteção nativa contra SIGPIPE",
+              "ru" => "Бэкенду libuv требуется нативная защита от SIGPIPE",
+              "sr" => "libuv pozadinski mehanizam zahteva izvornu zaštitu od SIGPIPE signala",
+              "tlh" => "libuv backendvaD native SIGPIPE protection poQ",
+              "tr" => "libuv arka ucu, yerel SIGPIPE koruması gerektirir",
+              "uk" => "Серверна частина libuv потребує нативного захисту від SIGPIPE",
+              "zh" => "libuv 后端需要原生 SIGPIPE 保护"
             },
             "args" => []
           },
@@ -21391,7 +22431,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend belongs to another OS thread"
+              "ar" => "تنتمي واجهة libuv الخلفية إلى خيط نظام تشغيل آخر",
+              "cy" => "Mae'r ôl-wyneb libuv yn perthyn i edefyn OS arall",
+              "de" => "Das libuv-Backend gehört zu einem anderen Betriebssystem-Thread",
+              "en" => "libuv backend belongs to another OS thread",
+              "es" => "El backend de libuv pertenece a otro hilo del sistema operativo",
+              "fa" => "backendِ libuv متعلق به نخ سیستم\N{ZERO WIDTH NON-JOINER}عامل دیگری است",
+              "fi" => "libuv-taustajärjestelmä kuuluu toiselle käyttöjärjestelmän säikeelle",
+              "fr" => "Le backend libuv appartient à un autre thread du système d'exploitation",
+              "he" => "מנגנון libuv שייך לתהליכון מערכת הפעלה אחר",
+              "hu" => "A libuv-háttér egy másik operációsrendszer-szálhoz tartozik",
+              "is" => "libuv-bakendinn tilheyrir öðrum stýrikerfisþræði",
+              "it" => "Il backend libuv appartiene a un altro thread del sistema operativo",
+              "nl" => "De libuv-backend hoort bij een andere OS-thread",
+              "pl" => "Backend libuv należy do innego wątku systemu operacyjnego",
+              "pt" => "O backend libuv pertence a outra thread do sistema operacional",
+              "ru" => "Бэкенд libuv принадлежит другому потоку ОС",
+              "sr" => "libuv pozadinski mehanizam pripada drugoj niti operativnog sistema",
+              "tlh" => "libuv backend latlh OS threadDaq 'oH",
+              "tr" => "libuv arka ucu başka bir işletim sistemi iş parçacığına ait",
+              "uk" => "Серверна частина libuv належить іншому потоку ОС",
+              "zh" => "libuv 后端属于另一个操作系统线程"
             },
             "args" => []
           },
@@ -21412,7 +22472,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The native libuv backend is unavailable in this build"
+              "ar" => "واجهة libuv الخلفية الأصلية غير متاحة في هذا البناء",
+              "cy" => "Nid yw'r ôl-wyneb libuv brodorol ar gael yn yr adeilad hwn",
+              "de" => "Das native libuv-Backend ist in diesem Build nicht verfügbar",
+              "en" => "The native libuv backend is unavailable in this build",
+              "es" => "El backend nativo de libuv no está disponible en esta compilación",
+              "fa" => "backendِ بومی libuv در این ساخت در دسترس نیست",
+              "fi" => "Natiivi libuv-taustajärjestelmä ei ole käytettävissä tässä koontiversiossa",
+              "fr" => "Le backend natif libuv n'est pas disponible dans cette compilation",
+              "he" => "מנגנון libuv המקורי אינו זמין בבנייה זו",
+              "hu" => "A natív libuv-háttér ebben a buildben nem érhető el",
+              "is" => "Innbyggði libuv-bakendinn er ekki tiltækur í þessari byggingu",
+              "it" => "Il backend nativo libuv non è disponibile in questa build",
+              "nl" => "De native libuv-backend is in deze build niet beschikbaar",
+              "pl" => "Natywny backend libuv jest niedostępny w tej kompilacji",
+              "pt" => "O backend nativo libuv não está disponível nesta compilação",
+              "ru" => "В этой сборке недоступен нативный бэкенд libuv",
+              "sr" => "Izvorni libuv pozadinski mehanizam nije dostupan u ovoj izgradnji",
+              "tlh" => "native libuv backend tu'lu'be'",
+              "tr" => "Bu derlemede yerel libuv arka ucu kullanılamıyor",
+              "uk" => "У цій збірці недоступна нативна серверна частина libuv",
+              "zh" => "此构建中没有可用的原生 libuv 后端"
             },
             "args" => []
           },
@@ -21433,7 +22513,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "libuv backend requires the pinned libuv 1.53.0 at build and runtime"
+              "ar" => "تتطلب واجهة libuv الخلفية الإصدار المثبّت libuv 1.53.0 أثناء البناء والتشغيل",
+              "cy" => "Mae angen libuv 1.53.0 penodedig ar ôl-wyneb libuv wrth adeiladu ac wrth redeg",
+              "de" => "Das libuv-Backend erfordert libuv 1.53.0, das beim Build und zur Laufzeit fest vorgegeben ist",
+              "en" => "libuv backend requires the pinned libuv 1.53.0 at build and runtime",
+              "es" => "El backend de libuv requiere libuv 1.53.0, fijada para la compilación y la ejecución",
+              "fa" => "backendِ libuv در زمان ساخت و اجرا به libuv نسخهٔ ثابت 1.53.0 نیاز دارد",
+              "fi" => "libuv-taustajärjestelmä edellyttää kiinnitettyä libuv-versiota 1.53.0 sekä koonnissa että suorituksen aikana",
+              "fr" => "Le backend libuv nécessite la version 1.53.0 épinglée de libuv à la compilation et à l'exécution",
+              "he" => "מנגנון libuv מחייב את libuv 1.53.0 שנקבעה מראש, בזמן הבנייה ובזמן הריצה",
+              "hu" => "A libuv-háttérhez a build és futás során is a rögzített 1.53.0-s libuv-verzió szükséges",
+              "is" => "libuv-bakendinn krefst libuv 1.53.0, sem er fest útgáfa við byggingu og keyrslu",
+              "it" => "Il backend libuv richiede libuv 1.53.0, fissata in fase di build e a runtime",
+              "nl" => "De libuv-backend vereist libuv 1.53.0, vastgelegd voor build en runtime",
+              "pl" => "Backend libuv wymaga przypiętej wersji libuv 1.53.0 podczas kompilacji i działania",
+              "pt" => "O backend libuv requer a versão fixada 1.53.0 do libuv na compilação e em tempo de execução",
+              "ru" => "Для бэкенда libuv требуется закреплённая версия libuv 1.53.0 при сборке и во время выполнения",
+              "sr" => "libuv pozadinski mehanizam zahteva fiksiranu verziju libuv 1.53.0 pri izgradnji i tokom izvršavanja",
+              "tlh" => "libuv backendvaD build je runtimeDaq libuv 1.53.0 poQ",
+              "tr" => "libuv arka ucu, derleme ve çalışma zamanında sabitlenmiş libuv 1.53.0 sürümünü gerektirir",
+              "uk" => "Серверна частина libuv потребує закріпленої версії libuv 1.53.0 під час збирання та виконання",
+              "zh" => "libuv 后端在构建时和运行时都需要指定版本 1.53.0"
             },
             "args" => []
           },
@@ -21454,7 +22554,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid libuv event wait duration"
+              "ar" => "مدة انتظار حدث libuv غير صالحة",
+              "cy" => "Hyd aros digwyddiad libuv annilys",
+              "de" => "Ungültige Wartezeit für libuv-Ereignisse",
+              "en" => "Invalid libuv event wait duration",
+              "es" => "Duración de espera de evento de libuv no válida",
+              "fa" => "مدت انتظار رویداد libuv نامعتبر است",
+              "fi" => "Virheellinen libuv-tapahtuman odotusaika",
+              "fr" => "Durée d'attente d'événement libuv invalide",
+              "he" => "משך המתנה לא תקין לאירוע libuv",
+              "hu" => "Érvénytelen libuv-eseményvárakozási időtartam",
+              "is" => "Ógild biðtímalengd eftir libuv-atburði",
+              "it" => "Durata di attesa degli eventi libuv non valida",
+              "nl" => "Ongeldige wachttijd voor libuv-gebeurtenis",
+              "pl" => "Nieprawidłowy czas oczekiwania na zdarzenie libuv",
+              "pt" => "Duração inválida para aguardar eventos libuv",
+              "ru" => "Недопустимая длительность ожидания события libuv",
+              "sr" => "Nevažeće trajanje čekanja na libuv događaj",
+              "tlh" => "libuv event wait poH wIvHa'",
+              "tr" => "Geçersiz libuv olay bekleme süresi",
+              "uk" => "Недійсна тривалість очікування на події libuv",
+              "zh" => "libuv 事件等待时长无效"
             },
             "args" => []
           },
@@ -21475,7 +22595,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot suspend await outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block"
+              "ar" => "لا يمكن تعليق await خارج حلقة تنفيذ Perl المالكة له: إما أن هذا الرمز لا يعمل ضمن مهمة، أو أنه داخل استدعاء أصلي مثل كتلة sort",
+              "cy" => "Methu atal await y tu allan i ddolen weithredu Perl sy'n berchen arno: nid tasg sy'n rhedeg y cod hwn, neu mae y tu mewn i alwad yn ôl frodorol fel bloc sort",
+              "de" => "await kann außerhalb der zugehörigen Perl-Ausführungsschleife nicht angehalten werden: Dieser Code wird nicht von einer Task ausgeführt oder befindet sich in einem nativen Callback, etwa einem Sortierblock",
+              "en" => "Cannot suspend await outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block",
+              "es" => "No se puede suspender await fuera del bucle de ejecución de Perl que le corresponde: este código no se está ejecutando dentro de una tarea o está dentro de un callback nativo, como un bloque sort",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان await را بیرون از حلقهٔ اجرای Perl متعلق به آن معلق کرد: این کد در حال اجرا توسط یک task نیست یا داخل یک فراخوانیِ بومی مانند بلوک sort است",
+              "fi" => "await-kutsua ei voi keskeyttää sen omistavan Perl-suoritusloopin ulkopuolella: koodi ei ole tehtävän suorituksessa tai se on natiivin takaisinkutsun, kuten lajittelulohkon, sisällä",
+              "fr" => "Impossible de suspendre await en dehors de sa boucle d'exécution Perl propriétaire : ce code n'est pas exécuté par une tâche ou se trouve dans un rappel natif, tel qu'un bloc sort",
+              "he" => "אי אפשר להשהות את await מחוץ ללולאת הביצוע של Perl שבבעלותה: הקוד אינו מופעל על ידי משימה, או שהוא נמצא בתוך callback מקורי כגון בלוק sort",
+              "hu" => "Az await nem függeszthető fel a saját Perl-végrehajtási ciklusán kívül: ezt a kódot nem task futtatja, vagy egy natív visszahíváson belül van, például egy sort blokkban",
+              "is" => "Ekki er hægt að hengja await utan eigin Perl-framkvæmdarlykkju: þessi kóði er ekki keyrður af verkefni eða er inni í innbyggðu afturkalli, svo sem sort-blokk",
+              "it" => "Impossibile sospendere await al di fuori del ciclo di esecuzione Perl proprietario: questo codice non è eseguito da un task oppure si trova in una callback nativa, ad esempio un blocco sort",
+              "nl" => "Kan await niet opschorten buiten de Perl-uitvoeringslus die erbij hoort: deze code wordt niet door een taak uitgevoerd of bevindt zich in een native callback, zoals een sorteerblok",
+              "pl" => "Nie można zawiesić await poza pętlą wykonania Perl, która jest jego właścicielem: ten kod nie jest wykonywany przez zadanie albo znajduje się wewnątrz natywnego wywołania zwrotnego, takiego jak blok sortowania",
+              "pt" => "Não é possível suspender await fora do loop de execução Perl proprietário: este código não está sendo executado por uma tarefa ou está dentro de um callback nativo, como um bloco sort",
+              "ru" => "Невозможно приостановить await вне принадлежащего ему цикла выполнения Perl: этот код выполняется не в задаче или находится внутри нативного обратного вызова, например блока sort",
+              "sr" => "Nije moguće suspendovati await izvan Perl petlje izvršavanja koja ga poseduje: ovaj kod se ne izvršava u zadatku ili je unutar nativnog povratnog poziva, kao što je blok za sortiranje",
+              "tlh" => "DaqwI' Perl execution loop outsideDaq, task runbe'chugh pagh native callback botlhDaq (sort block rur), await suspendlaHbe'",
+              "tr" => "await, kendisine ait Perl yürütme döngüsünün dışında askıya alınamaz: bu kod bir görev tarafından çalıştırılmıyor veya sort bloğu gibi yerel bir geri çağırımın içinde",
+              "uk" => "Не можна призупинити await поза циклом виконання Perl, якому він належить: цей код виконується не в задачі або всередині власного зворотного виклику, наприклад блоку sort",
+              "zh" => "无法在所属 Perl 执行循环之外挂起 await：此代码并非由任务运行，或位于 sort 块之类的原生回调内"
             },
             "args" => []
           },
@@ -21496,7 +22636,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: another buffered read is active"
+              "ar" => "%{operation}: توجد عملية قراءة أخرى مخزّنة مؤقتاً قيد التنفيذ",
+              "cy" => "%{operation}: mae darlleniad byfferedig arall yn weithredol",
+              "de" => "%{operation}: ein anderer gepufferter Lesevorgang ist aktiv",
+              "en" => "%{operation}: another buffered read is active",
+              "es" => "%{operation}: hay otra lectura con búfer activa",
+              "fa" => "%{operation}: خواندن بافرشدهٔ دیگری فعال است",
+              "fi" => "%{operation}: toinen puskuroitu luku on käynnissä",
+              "fr" => "%{operation} : une autre lecture tamponnée est en cours",
+              "he" => "%{operation}: קריאה אחרת עם אגירת נתונים פעילה",
+              "hu" => "%{operation}: egy másik pufferelt olvasás van folyamatban",
+              "is" => "%{operation}: annar biðminnislestur er virkur",
+              "it" => "%{operation}: è già attiva un'altra lettura con buffer",
+              "nl" => "%{operation}: er is al een andere gebufferde leesbewerking actief",
+              "pl" => "%{operation}: inne buforowane odczytywanie jest aktywne",
+              "pt" => "%{operation}: outra leitura com buffer está ativa",
+              "ru" => "%{operation}: уже выполняется другое буферизованное чтение",
+              "sr" => "%{operation}: drugo baferovano čitanje je aktivno",
+              "tlh" => "%{operation}: latlh buffered read QaptaH",
+              "tr" => "%{operation}: başka bir arabelleğe alınmış okuma etkin",
+              "uk" => "%{operation}: інше читання з буферизацією вже виконується",
+              "zh" => "%{operation}：另一个缓冲读取操作正在进行"
             },
             "args" => [
               {
@@ -21547,7 +22707,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: the delimiter must be a nonempty byte string"
+              "ar" => "%{operation}: يجب أن يكون المحدِّد سلسلة بايتات غير فارغة",
+              "cy" => "%{operation}: rhaid i'r amffinydd fod yn llinyn beit nad yw'n wag",
+              "de" => "%{operation}: das Trennzeichen muss eine nichtleere Byte-Zeichenkette sein",
+              "en" => "%{operation}: the delimiter must be a nonempty byte string",
+              "es" => "%{operation}: el delimitador debe ser una cadena de bytes no vacía",
+              "fa" => "%{operation}: جداکننده باید رشتهٔ بایتیِ غیرخالی باشد",
+              "fi" => "%{operation}: erottimen on oltava epätyhjä tavujono",
+              "fr" => "%{operation} : le délimiteur doit être une chaîne d'octets non vide",
+              "he" => "%{operation}: המפריד חייב להיות מחרוזת בתים שאינה ריקה",
+              "hu" => "%{operation}: az elválasztónak nem üres bájtsorozatnak kell lennie",
+              "is" => "%{operation}: aðgreinirinn verður að vera óstrengur af bætum sem er ekki tómur",
+              "it" => "%{operation}: il delimitatore deve essere una stringa di byte non vuota",
+              "nl" => "%{operation}: het scheidingsteken moet een niet-lege byte-string zijn",
+              "pl" => "%{operation}: separator musi być niepustym ciągiem bajtów",
+              "pt" => "%{operation}: o delimitador deve ser uma string de bytes não vazia",
+              "ru" => "%{operation}: разделитель должен быть непустой байтовой строкой",
+              "sr" => "%{operation}: graničnik mora biti neprazan niz bajtova",
+              "tlh" => "%{operation}: delimiter'e' byte string nonempty 'oHnIS",
+              "tr" => "%{operation}: ayraç boş olmayan bir bayt dizisi olmalıdır",
+              "uk" => "%{operation}: роздільник має бути непорожнім байтовим рядком",
+              "zh" => "%{operation}：分隔符必须是非空字节字符串"
             },
             "args" => [
               {
@@ -21598,7 +22778,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: expected %{expected} bytes but reached EOF with %{transferred}"
+              "ar" => "%{operation}: كان المتوقع %{expected} بايت، لكن وصل الإدخال إلى EOF بعد %{transferred}",
+              "cy" => "%{operation}: disgwylid %{expected} beit ond cyrhaeddwyd EOF gyda %{transferred}",
+              "de" => "%{operation}: erwartet wurden %{expected} Bytes, aber das Dateiende wurde nach %{transferred} Bytes erreicht",
+              "en" => "%{operation}: expected %{expected} bytes but reached EOF with %{transferred}",
+              "es" => "%{operation}: se esperaban %{expected} bytes, pero se llegó al fin del archivo tras recibir %{transferred}",
+              "fa" => "%{operation}: انتظار می\N{ZERO WIDTH NON-JOINER}رفت %{expected} بایت خوانده شود، اما با رسیدن به EOF فقط %{transferred} بایت دریافت شد",
+              "fi" => "%{operation}: odotettiin %{expected} tavua, mutta tiedoston loppu (EOF) saavutettiin, kun tavua oli siirretty %{transferred}",
+              "fr" => "%{operation} : %{expected} octets attendus, mais EOF a été atteint après %{transferred}",
+              "he" => "%{operation}: ציפיתי ל־%{expected} בתים, אך הגעתי לסוף הקובץ לאחר %{transferred}",
+              "hu" => "%{operation}: %{expected} bájt volt az elvárt mennyiség, de EOF következett be, miután %{transferred} bájt érkezett",
+              "is" => "%{operation}: búist var við %{expected} bætum en EOF náðist eftir %{transferred}",
+              "it" => "%{operation}: attesi %{expected} byte, ma è stata raggiunta la fine del file dopo %{transferred}",
+              "nl" => "%{operation}: verwachtte %{expected} bytes, maar bereikte EOF na %{transferred} bytes",
+              "pl" => "%{operation}: oczekiwano %{expected} bajtów, ale napotkano EOF po odczytaniu %{transferred}",
+              "pt" => "%{operation}: eram esperados %{expected} bytes, mas foi alcançado o EOF após %{transferred}",
+              "ru" => "%{operation}: ожидалось байт: %{expected}, но достигнут конец файла после получения %{transferred}",
+              "sr" => "%{operation}: očekivano je %{expected} bajtova, ali je dostignut EOF nakon %{transferred}",
+              "tlh" => "%{operation}: %{expected} bytes poQ, 'ach %{transferred} jevtaHvIS EOF pum",
+              "tr" => "%{operation}: %{expected} bayt beklenirken %{transferred} bayttan sonra dosya sonuna ulaşıldı",
+              "uk" => "%{operation}: очікувалося %{expected} байтів, але досягнуто EOF після %{transferred}",
+              "zh" => "%{operation}：预期读取 %{expected} 字节，但已传输 %{transferred} 字节时遇到文件结束"
             },
             "args" => [
               {
@@ -21653,7 +22853,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: a length-prefixed frame is unfinished"
+              "ar" => "%{operation}: إطار مسبوق بالطول غير مكتمل",
+              "cy" => "%{operation}: mae ffrâm â rhagddodiad hyd heb ei chwblhau",
+              "de" => "%{operation}: ein längenpräfixierter Frame ist unvollständig",
+              "en" => "%{operation}: a length-prefixed frame is unfinished",
+              "es" => "%{operation}: hay una trama con longitud prefijada sin terminar",
+              "fa" => "%{operation}: قابِ پیشونددار با طول هنوز کامل نشده است",
+              "fi" => "%{operation}: pituusetuliitteinen kehys on keskeneräinen",
+              "fr" => "%{operation} : une trame préfixée par sa longueur n'est pas terminée",
+              "he" => "%{operation}: מסגרת עם קידומת אורך לא הושלמה",
+              "hu" => "%{operation}: egy hosszprefixes keret befejezetlen",
+              "is" => "%{operation}: lengdarforskeyttur rammi er ófullgerður",
+              "it" => "%{operation}: un frame con prefisso di lunghezza è incompleto",
+              "nl" => "%{operation}: een lengtevoorafgegaan frame is nog niet voltooid",
+              "pl" => "%{operation}: ramka z prefiksem długości jest niedokończona",
+              "pt" => "%{operation}: um quadro prefixado por comprimento está incompleto",
+              "ru" => "%{operation}: кадр с префиксом длины не завершён",
+              "sr" => "%{operation}: okvir sa prefiksom dužine nije dovršen",
+              "tlh" => "%{operation}: length-prefixed frame unfinished 'oH",
+              "tr" => "%{operation}: uzunluk önekli bir çerçeve tamamlanmamış",
+              "uk" => "%{operation}: кадр із префіксом довжини не завершено",
+              "zh" => "%{operation}：长度前缀帧尚未完成"
             },
             "args" => [
               {
@@ -21704,7 +22924,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: the length must be a nonnegative integer"
+              "ar" => "%{operation}: يجب أن يكون الطول عدداً صحيحاً غير سالب",
+              "cy" => "%{operation}: rhaid i'r hyd fod yn gyfanrif nad yw'n negatif",
+              "de" => "%{operation}: die Länge muss eine nichtnegative ganze Zahl sein",
+              "en" => "%{operation}: the length must be a nonnegative integer",
+              "es" => "%{operation}: la longitud debe ser un entero no negativo",
+              "fa" => "%{operation}: طول باید عدد صحیحی نامنفی باشد",
+              "fi" => "%{operation}: pituuden on oltava epänegatiivinen kokonaisluku",
+              "fr" => "%{operation} : la longueur doit être un entier positif ou nul",
+              "he" => "%{operation}: האורך חייב להיות מספר שלם שאינו שלילי",
+              "hu" => "%{operation}: a hossznak nemnegatív egész számnak kell lennie",
+              "is" => "%{operation}: lengdin verður að vera heiltala sem er ekki neikvæð",
+              "it" => "%{operation}: la lunghezza deve essere un intero non negativo",
+              "nl" => "%{operation}: de lengte moet een niet-negatief geheel getal zijn",
+              "pl" => "%{operation}: długość musi być nieujemną liczbą całkowitą",
+              "pt" => "%{operation}: o comprimento deve ser um inteiro não negativo",
+              "ru" => "%{operation}: длина должна быть неотрицательным целым числом",
+              "sr" => "%{operation}: dužina mora biti nenegativan ceo broj",
+              "tlh" => "%{operation}: length'e' integer nonnegative 'oHnIS",
+              "tr" => "%{operation}: uzunluk negatif olmayan bir tam sayı olmalıdır",
+              "uk" => "%{operation}: довжина має бути невід’ємним цілим числом",
+              "zh" => "%{operation}：长度必须是非负整数"
             },
             "args" => [
               {
@@ -21755,7 +22995,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: invalid option %{option}"
+              "ar" => "%{operation}: الخيار %{option} غير صالح",
+              "cy" => "%{operation}: opsiwn annilys %{option}",
+              "de" => "%{operation}: ungültige Option %{option}",
+              "en" => "%{operation}: invalid option %{option}",
+              "es" => "%{operation}: opción no válida %{option}",
+              "fa" => "%{operation}: گزینهٔ %{option} نامعتبر است",
+              "fi" => "%{operation}: virheellinen asetus %{option}",
+              "fr" => "%{operation} : option invalide %{option}",
+              "he" => "%{operation}: האפשרות %{option} אינה תקינה",
+              "hu" => "%{operation}: érvénytelen opció: %{option}",
+              "is" => "%{operation}: ógildur valkostur %{option}",
+              "it" => "%{operation}: opzione %{option} non valida",
+              "nl" => "%{operation}: ongeldige optie %{option}",
+              "pl" => "%{operation}: nieprawidłowa opcja %{option}",
+              "pt" => "%{operation}: opção %{option} inválida",
+              "ru" => "%{operation}: недопустимая настройка %{option}",
+              "sr" => "%{operation}: nevažeća opcija %{option}",
+              "tlh" => "%{operation}: option %{option} lughbe'",
+              "tr" => "%{operation}: geçersiz seçenek %{option}",
+              "uk" => "%{operation}: недійсний параметр %{option}",
+              "zh" => "%{operation}：选项 %{option} 无效"
             },
             "args" => [
               {
@@ -21811,7 +23071,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "%{operation}: the stream already has a buffered reader"
+              "ar" => "%{operation}: للتدفق قارئ مخزّن مؤقتاً بالفعل",
+              "cy" => "%{operation}: mae gan y ffrwd ddarllenydd byfferedig eisoes",
+              "de" => "%{operation}: für den Stream ist bereits ein gepufferter Leser registriert",
+              "en" => "%{operation}: the stream already has a buffered reader",
+              "es" => "%{operation}: el flujo ya tiene un lector con búfer",
+              "fa" => "%{operation}: این جریان از پیش یک خوانندهٔ بافرشده دارد",
+              "fi" => "%{operation}: virralla on jo puskuroidut lukutiedot",
+              "fr" => "%{operation} : le flux possède déjà un lecteur tamponné",
+              "he" => "%{operation}: לזרם כבר יש קורא עם נתונים שנאגרו",
+              "hu" => "%{operation}: az adatfolyamhoz már tartozik egy pufferelt olvasó",
+              "is" => "%{operation}: straumurinn hefur þegar biðminnislesara",
+              "it" => "%{operation}: il flusso ha già un lettore con buffer",
+              "nl" => "%{operation}: de stream heeft al een gebufferde reader",
+              "pl" => "%{operation}: strumień ma już buforowany czytnik",
+              "pt" => "%{operation}: o fluxo já tem um leitor com buffer",
+              "ru" => "%{operation}: у потока уже есть буферизованный читатель",
+              "sr" => "%{operation}: tok već ima baferovan čitač",
+              "tlh" => "%{operation}: streamDaq buffered reader tu'lu'",
+              "tr" => "%{operation}: akışta zaten arabelleğe alınmış bir okuyucu var",
+              "uk" => "%{operation}: у потоку вже є читач із буферизацією",
+              "zh" => "%{operation}：该流已有缓冲读取器"
             },
             "args" => [
               {
@@ -21862,7 +23142,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot call a generator which is suspended inside another caller's unfinished call"
+              "ar" => "لا يمكن استدعاء مولّد معلّق داخل استدعاء غير مكتمل لمستدعٍ آخر",
+              "cy" => "Methu galw generadur sydd wedi'i atal y tu mewn i alwad heb ei chwblhau gan alwr arall",
+              "de" => "Ein Generator, der innerhalb eines noch nicht abgeschlossenen Aufrufs eines anderen Aufrufers angehalten ist, kann nicht aufgerufen werden",
+              "en" => "Cannot call a generator which is suspended inside another caller's unfinished call",
+              "es" => "No se puede invocar un generador suspendido dentro de una llamada aún no finalizada de otro llamador",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان مولدی را فراخوانی کرد که در یک فراخوانیِ پایان\N{ZERO WIDTH NON-JOINER}نیافتهٔ فراخوانندهٔ دیگری معلق است",
+              "fi" => "Generaattoria ei voi kutsua, kun se on keskeytetty toisen kutsujan keskeneräisen kutsun sisällä",
+              "fr" => "Impossible d'appeler un générateur suspendu dans un appel inachevé d'un autre appelant",
+              "he" => "אי אפשר לקרוא למחולל שמושהה בתוך קריאה לא גמורה של קורא אחר",
+              "hu" => "Nem hívható meg olyan generátor, amely egy másik hívó befejezetlen hívásán belül van felfüggesztve",
+              "is" => "Ekki er hægt að kalla á rafall sem er hengdur inni í óloknu kalli annars kallara",
+              "it" => "Impossibile chiamare un generatore sospeso all'interno di una chiamata non ancora terminata di un altro chiamante",
+              "nl" => "Kan een generator die binnen een onafgemaakte aanroep van een andere aanroeper is gesuspendeerd niet aanroepen",
+              "pl" => "Nie można wywołać generatora zawieszonego wewnątrz niedokończonego wywołania innego wywołującego",
+              "pt" => "Não é possível chamar um gerador suspenso dentro de uma chamada não concluída de outro chamador",
+              "ru" => "Невозможно вызвать генератор, приостановленный внутри незавершённого вызова другого вызывающего кода",
+              "sr" => "Nije moguće pozvati generator koji je suspendovan unutar nedovršenog poziva drugog pozivaoca",
+              "tlh" => "latlh caller unfinished callDaq suspendtaHbogh generator vIlo'laHbe'",
+              "tr" => "Başka bir çağırıcının tamamlanmamış çağrısı içinde askıya alınmış bir generator çağrılamaz",
+              "uk" => "Не можна викликати генератор, призупинений усередині незавершеного виклику іншого викликача",
+              "zh" => "无法调用在另一个调用者尚未完成的调用中处于挂起状态的生成器"
             },
             "args" => []
           },
@@ -21883,7 +23183,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "run cannot be nested"
+              "ar" => "لا يمكن تداخل استدعاءات run",
+              "cy" => "Ni ellir nythu run",
+              "de" => "run kann nicht verschachtelt werden",
+              "en" => "run cannot be nested",
+              "es" => "run no se puede anidar",
+              "fa" => "run نمی\N{ZERO WIDTH NON-JOINER}تواند تودرتو باشد",
+              "fi" => "run-kutsua ei voi sisäkkäistää",
+              "fr" => "run ne peut pas être imbriqué",
+              "he" => "אי אפשר לקנן קריאות ל-run",
+              "hu" => "A run nem ágyazható egymásba",
+              "is" => "Ekki er hægt að kalla run inn í annað run",
+              "it" => "run non può essere annidato",
+              "nl" => "run kan niet genest worden",
+              "pl" => "Nie można zagnieżdżać wywołania run",
+              "pt" => "run não pode ser aninhado",
+              "ru" => "Вызов run не может быть вложенным",
+              "sr" => "run ne može biti ugnježden",
+              "tlh" => "run nested chenmoHlaHbe'",
+              "tr" => "run iç içe çağrılamaz",
+              "uk" => "Вкладений виклик run неможливий",
+              "zh" => "不能嵌套调用 run"
             },
             "args" => []
           },
@@ -21904,7 +23224,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "No runnable task can complete this run"
+              "ar" => "لا توجد مهمة قابلة للتشغيل يمكنها إكمال هذا التشغيل",
+              "cy" => "Ni all unrhyw dasg redeg gwblhau'r rhediad hwn",
+              "de" => "Kein ausführbarer Task kann diesen Run abschließen",
+              "en" => "No runnable task can complete this run",
+              "es" => "No hay ninguna tarea ejecutable que pueda completar esta ejecución",
+              "fa" => "هیچ taskِ قابل\N{ZERO WIDTH NON-JOINER}اجرایی نمی\N{ZERO WIDTH NON-JOINER}تواند این run را کامل کند",
+              "fi" => "Mikään suoritettavissa oleva tehtävä ei voi saattaa tätä suoritusta loppuun",
+              "fr" => "Aucune tâche exécutable ne peut mener cette exécution à son terme",
+              "he" => "אין משימה שניתן להריץ כדי להשלים את ההרצה",
+              "hu" => "Ezt a futást egyetlen futtatható feladat sem tudja befejezni",
+              "is" => "Ekkert keyranlegt verkefni getur lokið þessari keyrslu",
+              "it" => "Nessun task eseguibile può completare questa esecuzione",
+              "nl" => "Geen uitvoerbare taak kan deze run voltooien",
+              "pl" => "Żadne gotowe do uruchomienia zadanie nie może ukończyć tego przebiegu",
+              "pt" => "Nenhuma tarefa executável pode concluir esta execução",
+              "ru" => "В этом запуске нет задачи, способной завершиться",
+              "sr" => "Nijedan pokrenjiv zadatak ne može da dovrši ovo izvršavanje",
+              "tlh" => "runvam rInmoHlaHbogh task tu'lu'be'",
+              "tr" => "Bu çalışmayı tamamlayabilecek çalıştırılabilir görev yok",
+              "uk" => "Жодне завдання, готове до виконання, не може завершити цей запуск",
+              "zh" => "没有可运行的任务能够完成此次运行"
             },
             "args" => []
           },
@@ -21925,7 +23265,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "run requires an XPerl::Task"
+              "ar" => "يتطلب run كائن XPerl::Task",
+              "cy" => "Mae angen XPerl::Task ar run",
+              "de" => "run erfordert ein XPerl::Task",
+              "en" => "run requires an XPerl::Task",
+              "es" => "run requiere un XPerl::Task",
+              "fa" => "run به یک XPerl::Task نیاز دارد",
+              "fi" => "run edellyttää XPerl::Task-oliota",
+              "fr" => "run nécessite un XPerl::Task",
+              "he" => "run דורשת XPerl::Task",
+              "hu" => "A run egy XPerl::Task objektumot igényel",
+              "is" => "run krefst XPerl::Task",
+              "it" => "run richiede un XPerl::Task",
+              "nl" => "run vereist een XPerl::Task",
+              "pl" => "run wymaga obiektu XPerl::Task",
+              "pt" => "run requer um XPerl::Task",
+              "ru" => "run требует объект XPerl::Task",
+              "sr" => "run zahteva XPerl::Task",
+              "tlh" => "runvaD XPerl::Task poQ",
+              "tr" => "run için bir XPerl::Task gerekir",
+              "uk" => "Для run потрібен XPerl::Task",
+              "zh" => "run 需要一个 XPerl::Task"
             },
             "args" => []
           },
@@ -21946,7 +23306,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Not a scheduler record"
+              "ar" => "ليس هذا سجل مجدول",
+              "cy" => "Nid cofnod trefnydd mohono",
+              "de" => "Kein Scheduler-Datensatz",
+              "en" => "Not a scheduler record",
+              "es" => "No es un registro de planificador",
+              "fa" => "رکورد scheduler نیست",
+              "fi" => "Ei ajastintietue",
+              "fr" => "Ce n'est pas un enregistrement d'ordonnanceur",
+              "he" => "זו אינה רשומת מתזמן",
+              "hu" => "Nem ütemezőrekord",
+              "is" => "Ekki er scheduler-færsla",
+              "it" => "Non è un record di scheduler",
+              "nl" => "Geen scheduler-record",
+              "pl" => "To nie jest rekord planisty",
+              "pt" => "Não é um registro de escalonador",
+              "ru" => "Не является записью планировщика",
+              "sr" => "Nije zapis planera",
+              "tlh" => "scheduler record 'oHbe'",
+              "tr" => "Bir zamanlayıcı kaydı değil",
+              "uk" => "Це не запис планувальника",
+              "zh" => "不是调度器记录"
             },
             "args" => []
           },
@@ -21967,7 +23347,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "An asynchronous cleanup scope callback must be a code reference"
+              "ar" => "يجب أن يكون ردّ نداء نطاق التنظيف غير المتزامن مرجعًا إلى شيفرة",
+              "cy" => "Rhaid i alwad yn ôl cwmpas glanhau asyncron fod yn gyfeirnod cod",
+              "de" => "Der Callback eines asynchronen Cleanup-Scopes muss eine Code-Referenz sein",
+              "en" => "An asynchronous cleanup scope callback must be a code reference",
+              "es" => "La función de retorno del ámbito de limpieza asíncrona debe ser una referencia a código",
+              "fa" => "callback حوزهٔ پاک\N{ZERO WIDTH NON-JOINER}سازی ناهمگام باید ارجاعی به کد باشد",
+              "fi" => "Asynkronisen siivousalueen takaisinkutsun on oltava koodiviite",
+              "fr" => "Le rappel d'une portée de nettoyage asynchrone doit être une référence de code",
+              "he" => "ההפעלה החוזרת של היקף ניקוי אסינכרוני חייבת להיות הפניה לקוד",
+              "hu" => "Az aszinkron tisztítási hatókör visszahívásának kódreferenciának kell lennie",
+              "is" => "Kallbak ósamstillts hreinsunarsviðs verður að vera kóðatilvísun",
+              "it" => "La callback di un ambito di pulizia asincrona deve essere un riferimento a codice",
+              "nl" => "De callback van een asynchrone opruimscope moet een code-referentie zijn",
+              "pl" => "Procedura wywołania zwrotnego asynchronicznego zakresu sprzątania musi być referencją do kodu",
+              "pt" => "O callback do escopo de limpeza assíncrona deve ser uma referência de código",
+              "ru" => "Обработчик области асинхронной очистки должен быть ссылкой на код",
+              "sr" => "Povratna funkcija opsega asinhronog čišćenja mora biti referenca na kod",
+              "tlh" => "ghItlhqa' Say'moHmeH scope callback 'oHnIS code reference",
+              "tr" => "Eşzamansız temizleme kapsamı geri çağrısı bir kod başvurusu olmalıdır",
+              "uk" => "Зворотний виклик області асинхронного очищення має бути посиланням на код",
+              "zh" => "异步清理作用域回调必须是代码引用"
             },
             "args" => []
           },
@@ -21994,7 +23394,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The asynchronous cleanup scope no longer accepts handlers"
+              "ar" => "لم يعد نطاق التنظيف غير المتزامن يقبل معالجات",
+              "cy" => "Nid yw'r cwmpas glanhau asyncron yn derbyn trinwyr mwyach",
+              "de" => "Der asynchrone Cleanup-Scope nimmt keine Handler mehr auf",
+              "en" => "The asynchronous cleanup scope no longer accepts handlers",
+              "es" => "El ámbito de limpieza asíncrona ya no acepta manejadores",
+              "fa" => "حوزهٔ پاک\N{ZERO WIDTH NON-JOINER}سازی ناهمگام دیگر پذیرای handlerها نیست",
+              "fi" => "Asynkroninen siivousalue ei enää hyväksy käsittelijöitä",
+              "fr" => "La portée de nettoyage asynchrone n'accepte plus de gestionnaires",
+              "he" => "היקף הניקוי האסינכרוני אינו מקבל עוד מטפלים",
+              "hu" => "Az aszinkron tisztítási hatókör már nem fogad kezelőket",
+              "is" => "Ósamstillta hreinsunarsviðið tekur ekki lengur við meðhöndlurum",
+              "it" => "L'ambito di pulizia asincrona non accetta più gestori",
+              "nl" => "De asynchrone opruimscope accepteert geen handlers meer",
+              "pl" => "Asynchroniczny zakres sprzątania nie przyjmuje już procedur obsługi",
+              "pt" => "O escopo de limpeza assíncrona não aceita mais manipuladores",
+              "ru" => "Область асинхронной очистки больше не принимает обработчики",
+              "sr" => "Opseg asinhronog čišćenja više ne prima rukovaoce",
+              "tlh" => "ghItlhqa' Say'moHmeH scope vaj vu'wI' lajbe'",
+              "tr" => "Eşzamansız temizleme kapsamı artık işleyici kabul etmiyor",
+              "uk" => "Область асинхронного очищення більше не приймає обробники",
+              "zh" => "异步清理作用域不再接受处理器"
             },
             "args" => []
           },
@@ -22021,7 +23441,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid asynchronous cleanup scope option"
+              "ar" => "خيار نطاق التنظيف غير المتزامن غير صالح",
+              "cy" => "Opsiwn cwmpas glanhau asyncron annilys",
+              "de" => "Ungültige Option für den asynchronen Cleanup-Scope",
+              "en" => "Invalid asynchronous cleanup scope option",
+              "es" => "Opción de ámbito de limpieza asíncrona no válida",
+              "fa" => "گزینهٔ نامعتبر برای حوزهٔ پاک\N{ZERO WIDTH NON-JOINER}سازی ناهمگام",
+              "fi" => "Virheellinen asynkronisen siivousalueen valitsin",
+              "fr" => "Option de portée de nettoyage asynchrone invalide",
+              "he" => "אפשרות לא תקינה להיקף ניקוי אסינכרוני",
+              "hu" => "Érvénytelen aszinkron tisztítási hatókör-beállítás",
+              "is" => "Ógildur valkostur fyrir ósamstillt hreinsunarsvið",
+              "it" => "Opzione non valida per l'ambito di pulizia asincrona",
+              "nl" => "Ongeldige optie voor asynchrone opruimscope",
+              "pl" => "Nieprawidłowa opcja asynchronicznego zakresu sprzątania",
+              "pt" => "Opção inválida de escopo de limpeza assíncrona",
+              "ru" => "Недопустимый параметр области асинхронной очистки",
+              "sr" => "Nevažeća opcija opsega asinhronog čišćenja",
+              "tlh" => "ghItlhqa' Say'moHmeH scopeDu' vu'wI' wIvHa'",
+              "tr" => "Geçersiz eşzamansız temizleme kapsamı seçeneği",
+              "uk" => "Недійсний параметр області асинхронного очищення",
+              "zh" => "异步清理作用域选项无效"
             },
             "args" => []
           },
@@ -22048,7 +23488,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Task producer abandoned its result"
+              "ar" => "تخلّى منتج المهمة عن نتيجتها",
+              "cy" => "Rhoddodd cynhyrchydd y dasg y gorau iddi cyn darparu ei chanlyniad",
+              "de" => "Task-Erzeuger hat sein Ergebnis aufgegeben",
+              "en" => "Task producer abandoned its result",
+              "es" => "El productor de la tarea abandonó su resultado",
+              "fa" => "تولیدکنندهٔ task نتیجهٔ خود را رها کرد",
+              "fi" => "Tehtävän tuottaja hylkäsi tuloksensa",
+              "fr" => "Le producteur de la tâche a abandonné son résultat",
+              "he" => "יצרן המשימה נטש את התוצאה שלה",
+              "hu" => "A task eredményét előállító fél elhagyta az eredményt",
+              "is" => "Framleiðandi verkefnis hætti við niðurstöðu sína",
+              "it" => "Il produttore del task ha abbandonato il risultato",
+              "nl" => "De taakproducent heeft het resultaat niet geleverd",
+              "pl" => "Producent zadania porzucił jego wynik",
+              "pt" => "O produtor da tarefa abandonou seu resultado",
+              "ru" => "Производитель задачи отказался от результата",
+              "sr" => "Proizvođač zadatka je napustio rezultat",
+              "tlh" => "Task producer result abandonta'",
+              "tr" => "Görev üreticisi sonucunu sağlamadan sonlandı",
+              "uk" => "Виробник задачі покинув її, не надавши результат",
+              "zh" => "任务生产者放弃了其结果"
             },
             "args" => []
           },
@@ -22075,7 +23535,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Task cancelled"
+              "ar" => "أُلغيت المهمة",
+              "cy" => "Tasg wedi'i chanslo",
+              "de" => "Task abgebrochen",
+              "en" => "Task cancelled",
+              "es" => "Tarea cancelada",
+              "fa" => "task لغو شد",
+              "fi" => "Tehtävä peruutettu",
+              "fr" => "Tâche annulée",
+              "he" => "המשימה בוטלה",
+              "hu" => "A task megszakítva",
+              "is" => "Verkefni aflýst",
+              "it" => "Task annullato",
+              "nl" => "Taak geannuleerd",
+              "pl" => "Anulowano zadanie",
+              "pt" => "Tarefa cancelada",
+              "ru" => "Задача отменена",
+              "sr" => "Zadatak je otkazan",
+              "tlh" => "Task qIl",
+              "tr" => "Görev iptal edildi",
+              "uk" => "Задачу скасовано",
+              "zh" => "任务已取消"
             },
             "args" => []
           },
@@ -22103,7 +23583,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Circular task dependency"
+              "ar" => "اعتمادية دائرية بين المهام",
+              "cy" => "Dibyniaeth gylchol rhwng tasgau",
+              "de" => "Zirkuläre Task-Abhängigkeit",
+              "en" => "Circular task dependency",
+              "es" => "Dependencia circular entre tareas",
+              "fa" => "وابستگی دوری میان taskها",
+              "fi" => "Tehtävien välinen riippuvuus on kehämäinen",
+              "fr" => "Dépendance circulaire entre tâches",
+              "he" => "תלות מעגלית בין משימות",
+              "hu" => "Körkörös feladatfüggőség",
+              "is" => "Hringtengd verkefnaafhengi",
+              "it" => "Dipendenza circolare tra task",
+              "nl" => "Circulaire taakafhankelijkheid",
+              "pl" => "Cykliczna zależność między zadaniami",
+              "pt" => "Dependência circular entre tarefas",
+              "ru" => "Обнаружена циклическая зависимость задач",
+              "sr" => "Kružna zavisnost zadataka",
+              "tlh" => "taskmey chavchuq",
+              "tr" => "Döngüsel görev bağımlılığı",
+              "uk" => "Циклічна залежність завдань",
+              "zh" => "任务依赖关系形成循环"
             },
             "args" => []
           },
@@ -22124,7 +23624,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A task delay must be nonnegative"
+              "ar" => "يجب أن يكون تأخير المهمة غير سالب",
+              "cy" => "Rhaid i oedi tasg fod yn ddi-negyddol",
+              "de" => "Eine Task-Verzögerung muss nichtnegativ sein",
+              "en" => "A task delay must be nonnegative",
+              "es" => "El retraso de una tarea debe ser no negativo",
+              "fa" => "تأخیر task باید نامنفی باشد",
+              "fi" => "Tehtävän viiveen on oltava vähintään nolla",
+              "fr" => "Le délai d'une tâche doit être positif ou nul",
+              "he" => "השהיית משימה חייבת להיות אי-שלילית",
+              "hu" => "A feladat késleltetése nem lehet negatív",
+              "is" => "Töf verkefnis verður að vera óneikvæð",
+              "it" => "Il ritardo di un task deve essere non negativo",
+              "nl" => "De vertraging van een taak moet niet-negatief zijn",
+              "pl" => "Opóźnienie zadania musi być nieujemne",
+              "pt" => "O atraso de uma tarefa deve ser não negativo",
+              "ru" => "Задержка задачи должна быть неотрицательной",
+              "sr" => "Kašnjenje zadatka mora biti nenegativno",
+              "tlh" => "task delay pagh puS 'oHnIS",
+              "tr" => "Görev gecikmesi negatif olmamalıdır",
+              "uk" => "Затримка завдання має бути невід’ємною",
+              "zh" => "任务延迟必须为非负数"
             },
             "args" => []
           },
@@ -22145,7 +23665,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Rejecting a task requires a defined exception"
+              "ar" => "يتطلب رفض المهمة استثناءً معرّفاً",
+              "cy" => "Mae gwrthod tasg yn gofyn am eithriad wedi'i ddiffinio",
+              "de" => "Eine Task kann nur mit einer definierten Ausnahme abgelehnt werden",
+              "en" => "Rejecting a task requires a defined exception",
+              "es" => "Para rechazar una tarea se requiere una excepción definida",
+              "fa" => "رد کردن یک task به یک استثنای تعریف\N{ZERO WIDTH NON-JOINER}شده نیاز دارد",
+              "fi" => "Tehtävän hylkääminen vaatii määritellyn poikkeuksen",
+              "fr" => "Le rejet d'une tâche nécessite une exception définie",
+              "he" => "דחיית משימה מחייבת חריגה מוגדרת",
+              "hu" => "A task elutasításához definiált kivétel szükséges",
+              "is" => "Höfnun verkefnis krefst skilgreindrar undantekningar",
+              "it" => "Per rifiutare un task è necessaria un'eccezione definita",
+              "nl" => "Een taak afwijzen vereist een gedefinieerde uitzondering",
+              "pl" => "Odrzucenie zadania wymaga zdefiniowanego wyjątku",
+              "pt" => "Para rejeitar uma tarefa, é necessário fornecer uma exceção definida",
+              "ru" => "Для отклонения задачи требуется заданное исключение",
+              "sr" => "Za odbijanje zadatka potreban je definisan izuzetak",
+              "tlh" => "Task rejectmeH, exception'e' defined poQ",
+              "tr" => "Bir görevi reddetmek için tanımlı bir istisna gerekir",
+              "uk" => "Для відхилення задачі потрібно визначене значення винятку",
+              "zh" => "拒绝任务时必须提供已定义的异常"
             },
             "args" => []
           },
@@ -22173,7 +23713,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "An async task cannot yield generator values"
+              "ar" => "لا يمكن لمهمة غير متزامنة أن تُصدر قيم المولّد",
+              "cy" => "Ni all tasg asyncron gynhyrchu gwerthoedd generadur",
+              "de" => "Eine asynchrone Task kann keine Generatorwerte liefern",
+              "en" => "An async task cannot yield generator values",
+              "es" => "Una tarea asíncrona no puede ceder valores de generador",
+              "fa" => "یک task ناهمگام نمی\N{ZERO WIDTH NON-JOINER}تواند مقدارهای generator را yield کند",
+              "fi" => "Asynkroninen tehtävä ei voi luovuttaa generaattorin arvoja",
+              "fr" => "Une tâche asynchrone ne peut pas produire de valeurs de générateur",
+              "he" => "משימה אסינכרונית אינה יכולה להפיק ערכי מחולל",
+              "hu" => "Az aszinkron feladat nem adhat vissza generátorértékeket",
+              "is" => "Ósamstillt verkefni getur ekki skilað rafallsgildum",
+              "it" => "Un task asincrono non può produrre valori di generatore",
+              "nl" => "Een asynchrone taak kan geen generatorwaarden opleveren",
+              "pl" => "Zadanie asynchroniczne nie może zwracać wartości generatora",
+              "pt" => "Uma tarefa assíncrona não pode produzir valores de gerador",
+              "ru" => "Асинхронная задача не может возвращать значения генератора",
+              "sr" => "Asinhroni zadatak ne može da preda vrednosti generatora",
+              "tlh" => "async task generator ngoD noblaHbe'",
+              "tr" => "Eşzamansız bir görev, üreteç değerleri veremez",
+              "uk" => "Асинхронне завдання не може повертати значення генератора",
+              "zh" => "异步任务不能产生生成器值"
             },
             "args" => []
           },
@@ -22194,7 +23754,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Task has not completed"
+              "ar" => "لم تكتمل المهمة",
+              "cy" => "Nid yw'r dasg wedi'i chwblhau",
+              "de" => "Task wurde nicht abgeschlossen",
+              "en" => "Task has not completed",
+              "es" => "La tarea no ha finalizado",
+              "fa" => "task هنوز کامل نشده است",
+              "fi" => "Tehtävä ei ole vielä valmis",
+              "fr" => "La tâche n'est pas terminée",
+              "he" => "המשימה טרם הושלמה",
+              "hu" => "A feladat még nem fejeződött be",
+              "is" => "Verkefni hefur ekki lokið",
+              "it" => "Il task non è stato completato",
+              "nl" => "De taak is nog niet voltooid",
+              "pl" => "Zadanie nie zostało ukończone",
+              "pt" => "A tarefa ainda não foi concluída",
+              "ru" => "Задача ещё не завершена",
+              "sr" => "Zadatak nije dovršen",
+              "tlh" => "task qaStaHbe'",
+              "tr" => "Görev henüz tamamlanmadı",
+              "uk" => "Завдання ще не завершено",
+              "zh" => "任务尚未完成"
             },
             "args" => []
           },
@@ -22215,7 +23795,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A task owner must be a reference"
+              "ar" => "يجب أن يكون مالك المهمة مرجعًا",
+              "cy" => "Rhaid i berchennog tasg fod yn gyfeirnod",
+              "de" => "Ein Task-Owner muss eine Referenz sein",
+              "en" => "A task owner must be a reference",
+              "es" => "El propietario de una tarea debe ser una referencia",
+              "fa" => "مالک task باید یک ارجاع باشد",
+              "fi" => "Tehtävän omistajan on oltava viite",
+              "fr" => "Le propriétaire d'une tâche doit être une référence",
+              "he" => "בעלים של משימה חייב להיות הפניה",
+              "hu" => "A feladat tulajdonosának referenciának kell lennie",
+              "is" => "Eigandi verkefnis verður að vera tilvísun",
+              "it" => "Il proprietario di un task deve essere un riferimento",
+              "nl" => "De eigenaar van een taak moet een referentie zijn",
+              "pl" => "Właściciel zadania musi być referencją",
+              "pt" => "O proprietário de uma tarefa deve ser uma referência",
+              "ru" => "Владелец задачи должен быть ссылкой",
+              "sr" => "Vlasnik zadatka mora biti referenca",
+              "tlh" => "task owner 'oHnIS reference",
+              "tr" => "Bir görev sahibi başvuru olmalıdır",
+              "uk" => "Власник завдання має бути посиланням",
+              "zh" => "任务所有者必须是引用"
             },
             "args" => []
           },
@@ -22243,7 +23843,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Not a task record"
+              "ar" => "ليس هذا سجل مهمة",
+              "cy" => "Nid cofnod tasg mohono",
+              "de" => "Kein Task-Datensatz",
+              "en" => "Not a task record",
+              "es" => "No es un registro de tarea",
+              "fa" => "رکورد task نیست",
+              "fi" => "Ei tehtävätietue",
+              "fr" => "Ce n'est pas un enregistrement de tâche",
+              "he" => "זו אינה רשומת משימה",
+              "hu" => "Nem feladatrekord",
+              "is" => "Þetta er ekki verkefnisskrá",
+              "it" => "Non è un record di task",
+              "nl" => "Geen task-record",
+              "pl" => "To nie jest rekord zadania",
+              "pt" => "Não é um registro de tarefa",
+              "ru" => "Не является записью задачи",
+              "sr" => "Nije zapis zadatka",
+              "tlh" => "task record 'oHbe'",
+              "tr" => "Bir görev kaydı değil",
+              "uk" => "Це не запис завдання",
+              "zh" => "不是任务记录"
             },
             "args" => []
           },
@@ -22265,7 +23885,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "await requires an XPerl::Task object"
+              "ar" => "يتطلب await كائناً من XPerl::Task",
+              "cy" => "Mae await yn gofyn am wrthrych XPerl::Task",
+              "de" => "await erfordert ein XPerl::Task-Objekt",
+              "en" => "await requires an XPerl::Task object",
+              "es" => "await requiere un objeto XPerl::Task",
+              "fa" => "await به یک شیء XPerl::Task نیاز دارد",
+              "fi" => "await vaatii XPerl::Task-olion",
+              "fr" => "await nécessite un objet XPerl::Task",
+              "he" => "await דורש אובייקט XPerl::Task",
+              "hu" => "Az await XPerl::Task objektumot igényel",
+              "is" => "await krefst XPerl::Task-hlutar",
+              "it" => "await richiede un oggetto XPerl::Task",
+              "nl" => "await vereist een XPerl::Task-object",
+              "pl" => "await wymaga obiektu XPerl::Task",
+              "pt" => "await requer um objeto XPerl::Task",
+              "ru" => "await требует объект XPerl::Task",
+              "sr" => "await zahteva objekat XPerl::Task",
+              "tlh" => "await'e' XPerl::Task Doch poQ",
+              "tr" => "await, bir XPerl::Task nesnesi gerektirir",
+              "uk" => "await потребує об’єкта XPerl::Task",
+              "zh" => "await 需要一个 XPerl::Task 对象"
             },
             "args" => []
           },
@@ -22286,7 +23926,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A task step returned an invalid result"
+              "ar" => "أعادت خطوة المهمة نتيجة غير صالحة",
+              "cy" => "Dychwelodd cam tasg ganlyniad annilys",
+              "de" => "Ein Task-Schritt hat ein ungültiges Ergebnis zurückgegeben",
+              "en" => "A task step returned an invalid result",
+              "es" => "Un paso de tarea devolvió un resultado no válido",
+              "fa" => "یک گام task نتیجهٔ نامعتبری برگرداند",
+              "fi" => "Tehtävän suoritusaskel palautti virheellisen tuloksen",
+              "fr" => "Une étape de tâche a renvoyé un résultat invalide",
+              "he" => "שלב משימה החזיר תוצאה לא תקינה",
+              "hu" => "A feladatlépés érvénytelen eredményt adott vissza",
+              "is" => "Skref verkefnis skilaði ógildri niðurstöðu",
+              "it" => "Un passaggio del task ha restituito un risultato non valido",
+              "nl" => "Een taakstap heeft een ongeldig resultaat teruggegeven",
+              "pl" => "Krok zadania zwrócił nieprawidłowy wynik",
+              "pt" => "Uma etapa da tarefa retornou um resultado inválido",
+              "ru" => "Шаг задачи вернул недопустимый результат",
+              "sr" => "Korak zadatka vratio je nevažeći rezultat",
+              "tlh" => "task step ngoD mughHa'",
+              "tr" => "Bir görev adımı geçersiz bir sonuç döndürdü",
+              "uk" => "Крок завдання повернув недійсний результат",
+              "zh" => "任务步骤返回了无效结果"
             },
             "args" => []
           },
@@ -22307,7 +23967,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Timed out waiting for task"
+              "ar" => "انتهت مهلة انتظار المهمة",
+              "cy" => "Daeth yr amser i aros am dasg i ben",
+              "de" => "Zeitüberschreitung beim Warten auf eine Task",
+              "en" => "Timed out waiting for task",
+              "es" => "Se agotó el tiempo de espera de la tarea",
+              "fa" => "مهلت انتظار برای task به پایان رسید",
+              "fi" => "Aikakatkaisu tehtävää odotettaessa",
+              "fr" => "Délai d'attente dépassé en attendant la tâche",
+              "he" => "תם הזמן שהוקצב להמתנה למשימה",
+              "hu" => "Időtúllépés a taskra várakozás közben",
+              "is" => "Tímamörk biðar eftir verkefni runnu út",
+              "it" => "Tempo scaduto durante l'attesa del task",
+              "nl" => "Time-out bij het wachten op een taak",
+              "pl" => "Przekroczono limit czasu oczekiwania na zadanie",
+              "pt" => "Tempo limite ao aguardar a tarefa",
+              "ru" => "Истекло время ожидания задачи",
+              "sr" => "Isteklo je vreme čekanja na zadatak",
+              "tlh" => "Task waiting poH nI'",
+              "tr" => "Görev beklenirken zaman aşımına uğradı",
+              "uk" => "Час очікування задачі вичерпано",
+              "zh" => "等待任务超时"
             },
             "args" => [
               {
@@ -22341,7 +24021,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Task timeout must be a nonnegative finite number"
+              "ar" => "يجب أن تكون مهلة المهمة عدداً محدوداً غير سالب",
+              "cy" => "Rhaid i derfyn amser tasg fod yn rhif meidraidd nad yw'n negatif",
+              "de" => "Das Task-Zeitlimit muss eine nichtnegative, endliche Zahl sein",
+              "en" => "Task timeout must be a nonnegative finite number",
+              "es" => "El tiempo de espera de la tarea debe ser un número finito no negativo",
+              "fa" => "مهلت زمانی task باید عددی متناهی و نامنفی باشد",
+              "fi" => "Tehtävän aikakatkaisun on oltava epänegatiivinen äärellinen luku",
+              "fr" => "Le délai d'attente de la tâche doit être un nombre fini positif ou nul",
+              "he" => "פסק הזמן של המשימה חייב להיות מספר סופי שאינו שלילי",
+              "hu" => "A task időkorlátjának nemnegatív, véges számnak kell lennie",
+              "is" => "Tímamörk verkefnis verða að vera endanleg, ekki neikvæð tala",
+              "it" => "Il timeout del task deve essere un numero finito non negativo",
+              "nl" => "De time-out voor een taak moet een niet-negatief, eindig getal zijn",
+              "pl" => "Limit czasu zadania musi być nieujemną, skończoną liczbą",
+              "pt" => "O tempo limite da tarefa deve ser um número finito não negativo",
+              "ru" => "Тайм-аут задачи должен быть неотрицательным конечным числом",
+              "sr" => "Vremensko ograničenje zadatka mora biti konačan nenegativan broj",
+              "tlh" => "Task timeout'e' mI' nonnegative, finite 'oHnIS",
+              "tr" => "Görev zaman aşımı, negatif olmayan sonlu bir sayı olmalıdır",
+              "uk" => "Час очікування задачі має бути скінченним невід’ємним числом",
+              "zh" => "任务超时时长必须是非负有限数值"
             },
             "args" => []
           },
@@ -22368,7 +24068,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A queued writer requires an active run"
+              "ar" => "يتطلب الكاتب المدرج في الطابور عملية تشغيل نشطة",
+              "cy" => "Mae ysgrifennwr mewn ciw yn gofyn am rediad gweithredol",
+              "de" => "Ein gepufferter Schreibvorgang erfordert einen aktiven Lauf",
+              "en" => "A queued writer requires an active run",
+              "es" => "Un escritor en cola requiere una ejecución activa",
+              "fa" => "نویسندهٔ صف\N{ZERO WIDTH NON-JOINER}شده به یک اجرای فعال نیاز دارد",
+              "fi" => "Jonoon lisättävä kirjoittaja vaatii aktiivisen ajon",
+              "fr" => "Un écrivain en file d'attente nécessite une exécution active",
+              "he" => "כותב בתור מחייב הרצה פעילה",
+              "hu" => "A sorba állított íróhoz aktív futás szükséges",
+              "is" => "Rithöfundur í biðröð krefst virkrar keyrslu",
+              "it" => "Uno scrittore in coda richiede un'esecuzione attiva",
+              "nl" => "Een wachtrijschrijver vereist een actieve run",
+              "pl" => "Kolejkowany zapis wymaga aktywnego przebiegu",
+              "pt" => "Um escritor enfileirado requer uma execução ativa",
+              "ru" => "Для постановки записи в очередь требуется активный запуск",
+              "sr" => "Red čekanja za upis zahteva aktivno pokretanje",
+              "tlh" => "run active poQ queued writer",
+              "tr" => "Kuyruğa alınmış bir yazıcı etkin bir çalıştırma gerektirir",
+              "uk" => "Для записувача в черзі потрібен активний запуск",
+              "zh" => "排队的写入操作需要正在运行的任务"
             },
             "args" => []
           },
@@ -22395,7 +24115,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The stream already has a queued writer"
+              "ar" => "للتدفق كاتب مدرج في الطابور بالفعل",
+              "cy" => "Mae gan y ffrwd ysgrifennwr mewn ciw eisoes",
+              "de" => "Für den Stream ist bereits ein gepufferter Schreiber registriert",
+              "en" => "The stream already has a queued writer",
+              "es" => "El flujo ya tiene un escritor en cola",
+              "fa" => "این جریان از پیش نویسنده\N{ZERO WIDTH NON-JOINER}ای صف\N{ZERO WIDTH NON-JOINER}شده دارد",
+              "fi" => "Virralla on jo jonoon lisätty kirjoittaja",
+              "fr" => "Le flux a déjà un écrivain en file d'attente",
+              "he" => "לזרם כבר יש כותב בתור",
+              "hu" => "Az adatfolyamhoz már tartozik egy sorba állított író",
+              "is" => "Straumurinn hefur þegar rithöfund í biðröð",
+              "it" => "Il flusso ha già uno scrittore in coda",
+              "nl" => "De stream heeft al een wachtrijschrijver",
+              "pl" => "Strumień ma już kolejkowanego zapisującego",
+              "pt" => "O fluxo já tem um escritor enfileirado",
+              "ru" => "Для потока уже поставлена в очередь запись",
+              "sr" => "Tok već ima upisivač u redu čekanja",
+              "tlh" => "streamDaq queued writer tu'lu'",
+              "tr" => "Akışta zaten kuyruğa alınmış bir yazıcı var",
+              "uk" => "Для потоку вже є записувач у черзі",
+              "zh" => "该流已有排队的写入操作"
             },
             "args" => []
           },
@@ -25146,7 +26886,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "No matching clause for dispatch"
+              "ar" => "لا يوجد شرط مطابق لـ dispatch",
+              "cy" => "Dim cymal cyfatebol ar gyfer dispatch",
+              "de" => "Keine passende Klausel für dispatch",
+              "en" => "No matching clause for dispatch",
+              "es" => "No hay ninguna cláusula coincidente para dispatch",
+              "fa" => "هیچ بند منطبقی برای dispatch پیدا نشد",
+              "fi" => "Ei sopivaa ehtoa dispatch-kutsulle",
+              "fr" => "Aucune clause ne correspond à dispatch",
+              "he" => "אין סעיף תואם עבור dispatch",
+              "hu" => "Nincs a dispatchhez illeszkedő záradék",
+              "is" => "Engin samsvarandi grein fyrir dispatch",
+              "it" => "Nessuna clausola corrispondente per dispatch",
+              "nl" => "Geen overeenkomende clausule voor dispatch",
+              "pl" => "Brak pasującej klauzuli dla dispatch",
+              "pt" => "Nenhuma cláusula correspondente para dispatch",
+              "ru" => "Нет подходящего условия для dispatch",
+              "sr" => "Nijedna klauzula ne odgovara za dispatch",
+              "tlh" => "dispatchvaD clause tu'be'",
+              "tr" => "dispatch için eşleşen bir yan tümce yok",
+              "uk" => "Для dispatch не знайдено відповідного виразу",
+              "zh" => "没有与 dispatch 匹配的子句"
             },
             "args" => []
           },
@@ -29561,7 +31321,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Heap functions cannot operate on a tied array"
+              "ar" => "لا يمكن لدوال الكومة العمل على مصفوفة مربوطة",
+              "cy" => "Ni all swyddogaethau pentwr weithredu ar arae wedi'i chlymu",
+              "de" => "Heap-Funktionen können nicht auf ein gebundenes Array angewendet werden",
+              "en" => "Heap functions cannot operate on a tied array",
+              "es" => "Las funciones de heap no pueden operar sobre un array asociado",
+              "fa" => "توابع heap نمی\N{ZERO WIDTH NON-JOINER}توانند روی آرایهٔ tied کار کنند",
+              "fi" => "Keon funktiot eivät voi toimia sidottuun taulukkoon",
+              "fr" => "Les fonctions de tas ne peuvent pas agir sur un tableau lié",
+              "he" => "פונקציות ערימה אינן יכולות לפעול על מערך קשור",
+              "hu" => "A kupacműveletek nem használhatnak kötött tömböt",
+              "is" => "Heap-föll geta ekki unnið á bundnu fylki",
+              "it" => "Le funzioni heap non possono operare su un array con tie",
+              "nl" => "Heapfuncties kunnen niet werken op een tied array",
+              "pl" => "Funkcje kopca nie mogą działać na tablicy z przypisaną obsługą",
+              "pt" => "As funções de heap não podem operar em um array associado",
+              "ru" => "Функции кучи не могут работать со связанным массивом",
+              "sr" => "Funkcije hipa ne mogu da rade nad povezanim nizom",
+              "tlh" => "tied arrayDaq heap functions lo'laHbe'",
+              "tr" => "Yığın işlevleri bağlanmış bir dizi üzerinde çalışamaz",
+              "uk" => "Функції купи не можуть працювати з прив’язаним масивом",
+              "zh" => "不能对绑定数组执行堆函数"
             },
             "args" => []
           },
@@ -29582,7 +31362,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A heap cannot be changed while it is comparing keys"
+              "ar" => "لا يمكن تغيير الكومة أثناء مقارنة المفاتيح",
+              "cy" => "Ni ellir newid heap wrth gymharu allweddi",
+              "de" => "Ein Heap kann nicht geändert werden, während er Schlüssel vergleicht",
+              "en" => "A heap cannot be changed while it is comparing keys",
+              "es" => "No se puede modificar un heap mientras se comparan sus claves",
+              "fa" => "تا زمانی که کلیدها در حال مقایسه هستند، نمی\N{ZERO WIDTH NON-JOINER}توان هیپ را تغییر داد",
+              "fi" => "Kekoa ei voi muuttaa avainten vertailun aikana",
+              "fr" => "Un tas ne peut pas être modifié pendant la comparaison de ses clés",
+              "he" => "אי אפשר לשנות ערימה בזמן שהיא משווה מפתחות",
+              "hu" => "A kupac nem módosítható, amíg a kulcsokat hasonlítja össze",
+              "is" => "Ekki er hægt að breyta heap meðan verið er að bera saman lykla",
+              "it" => "Non è possibile modificare un heap mentre si stanno confrontando le chiavi",
+              "nl" => "Een heap kan niet worden gewijzigd terwijl sleutels worden vergeleken",
+              "pl" => "Nie można zmieniać kopca podczas porównywania jego kluczy",
+              "pt" => "Uma heap não pode ser alterada enquanto está comparando chaves",
+              "ru" => "Нельзя изменять кучу во время сравнения ключей",
+              "sr" => "Gomila se ne može menjati dok se porede ključevi",
+              "tlh" => "Heap cannot be changed while it is comparing keys",
+              "tr" => "Anahtarları karşılaştırırken bir yığın değiştirilemez",
+              "uk" => "Купу не можна змінювати під час порівняння ключів",
+              "zh" => "正在比较键时，不能更改堆"
             },
             "args" => []
           },
@@ -29603,7 +31403,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The heap handle belongs to a different heap"
+              "ar" => "مقبض الكومة تابع لكومة أخرى",
+              "cy" => "Mae handlen y heap yn perthyn i heap arall",
+              "de" => "Der Heap-Handle gehört zu einem anderen Heap",
+              "en" => "The heap handle belongs to a different heap",
+              "es" => "El identificador del heap pertenece a otro heap",
+              "fa" => "دستهٔ هیپ به هیپ دیگری تعلق دارد",
+              "fi" => "Kekokahva kuuluu toiseen kekoon",
+              "fr" => "Le handle du tas appartient à un autre tas",
+              "he" => "ידית הערימה שייכת לערימה אחרת",
+              "hu" => "A kupachivatkozás egy másik kupachoz tartozik",
+              "is" => "Heap-handfangið tilheyrir öðru heap",
+              "it" => "L'handle dell'heap appartiene a un heap diverso",
+              "nl" => "De heap-handle hoort bij een andere heap",
+              "pl" => "Uchwyt kopca należy do innego kopca",
+              "pt" => "O identificador da heap pertence a outra heap",
+              "ru" => "Дескриптор кучи принадлежит другой куче",
+              "sr" => "Ručka gomile pripada drugoj gomili",
+              "tlh" => "Heap handle belongs to a different heap",
+              "tr" => "Yığın tanıtıcısı farklı bir yığına ait",
+              "uk" => "Дескриптор купи належить іншій купі",
+              "zh" => "此堆句柄属于另一个堆"
             },
             "args" => []
           },
@@ -29624,7 +31444,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "The heap handle refers to an entry that is no longer in a heap"
+              "ar" => "يشير مقبض الكومة إلى مدخل لم يعد موجودًا في أي كومة",
+              "cy" => "Mae handlen y heap yn cyfeirio at gofnod nad yw mewn heap mwyach",
+              "de" => "Der Heap-Handle verweist auf einen Eintrag, der sich nicht mehr in einem Heap befindet",
+              "en" => "The heap handle refers to an entry that is no longer in a heap",
+              "es" => "El identificador del heap hace referencia a una entrada que ya no está en ningún heap",
+              "fa" => "دستهٔ هیپ به مدخلی اشاره می\N{ZERO WIDTH NON-JOINER}کند که دیگر در هیچ هیپی نیست",
+              "fi" => "Kekokahva viittaa alkioon, joka ei enää kuulu mihinkään kekoon",
+              "fr" => "Le handle du tas fait référence à une entrée qui ne se trouve plus dans un tas",
+              "he" => "ידית הערימה מפנה לרשומה שאינה נמצאת עוד בערימה",
+              "hu" => "A kupachivatkozás olyan bejegyzésre mutat, amely már nem szerepel kupacban",
+              "is" => "Heap-handfangið vísar á færslu sem er ekki lengur í neinu heap",
+              "it" => "L'handle dell'heap fa riferimento a un elemento che non si trova più in un heap",
+              "nl" => "De heap-handle verwijst naar een item dat niet langer in een heap staat",
+              "pl" => "Uchwyt kopca wskazuje wpis, którego nie ma już w żadnym kopcu",
+              "pt" => "O identificador da heap refere-se a uma entrada que já não está em nenhuma heap",
+              "ru" => "Дескриптор кучи указывает на запись, которой больше нет в куче",
+              "sr" => "Ručka gomile upućuje na unos koji se više ne nalazi ni u jednoj gomili",
+              "tlh" => "Heap handle refers to an entry no longer in a heap",
+              "tr" => "Yığın tanıtıcısı artık bir yığında bulunmayan bir girdiye başvuruyor",
+              "uk" => "Дескриптор купи посилається на запис, якого більше немає в жодній купі",
+              "zh" => "此堆句柄引用的条目已不属于任何堆"
             },
             "args" => []
           },
@@ -29645,7 +31485,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Heap index %{index} is negative"
+              "ar" => "فهرس الكومة %{index} سالب",
+              "cy" => "Mae mynegai’r heap %{index} yn negatif",
+              "de" => "Heap-Index %{index} ist negativ",
+              "en" => "Heap index %{index} is negative",
+              "es" => "El índice del heap %{index} es negativo",
+              "fa" => "شاخص پشتهٔ هیپ %{index} منفی است",
+              "fi" => "Kekon indeksi %{index} on negatiivinen",
+              "fr" => "L’indice du tas %{index} est négatif",
+              "he" => "אינדקס הערימה %{index} שלילי",
+              "hu" => "A kupac indexe (%{index}) negatív",
+              "is" => "Heap-vísitalan %{index} er neikvæð",
+              "it" => "L'indice dell'heap %{index} è negativo",
+              "nl" => "Heapindex %{index} is negatief",
+              "pl" => "Indeks kopca %{index} jest ujemny",
+              "pt" => "O índice da heap %{index} é negativo",
+              "ru" => "Индекс кучи %{index} отрицательный",
+              "sr" => "Indeks gomile %{index} je negativan",
+              "tlh" => "Heap index %{index} негатив",
+              "tr" => "Yığın indeksi %{index} negatif",
+              "uk" => "Індекс купи %{index} є від’ємним",
+              "zh" => "堆索引 %{index} 为负数"
             },
             "args" => [
               {
@@ -29672,7 +31532,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A numeric heap key cannot be NaN"
+              "ar" => "لا يمكن أن يكون مفتاح الكومة العددي NaN",
+              "cy" => "Ni all allwedd rifol heap fod yn NaN",
+              "de" => "Ein numerischer Heap-Schlüssel kann nicht NaN sein",
+              "en" => "A numeric heap key cannot be NaN",
+              "es" => "Una clave numérica de heap no puede ser NaN",
+              "fa" => "کلید عددی هیپ نمی\N{ZERO WIDTH NON-JOINER}تواند NaN باشد",
+              "fi" => "Numeerinen kekon avain ei voi olla NaN",
+              "fr" => "Une clé numérique de tas ne peut pas être NaN",
+              "he" => "מפתח מספרי בערימה אינו יכול להיות NaN",
+              "hu" => "A kupac numerikus kulcsa nem lehet NaN",
+              "is" => "Tölulykill í heap má ekki vera NaN",
+              "it" => "Una chiave numerica dell'heap non può essere NaN",
+              "nl" => "Een numerieke heapsleutel kan geen NaN zijn",
+              "pl" => "Klucz numeryczny kopca nie może mieć wartości NaN",
+              "pt" => "Uma chave numérica de heap não pode ser NaN",
+              "ru" => "Числовой ключ кучи не может быть NaN",
+              "sr" => "Numerički ključ gomile ne može biti NaN",
+              "tlh" => "A numeric heap key cannot be NaN",
+              "tr" => "Sayısal bir yığın anahtarı NaN olamaz",
+              "uk" => "Числовий ключ купи не може бути NaN",
+              "zh" => "数值堆键不能是 NaN"
             },
             "args" => []
           },
@@ -29693,7 +31573,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Expected an object of class %{class}"
+              "ar" => "كان متوقعًا كائن من الصنف %{class}",
+              "cy" => "Disgwylid gwrthrych o’r dosbarth %{class}",
+              "de" => "Ein Objekt der Klasse %{class} erwartet",
+              "en" => "Expected an object of class %{class}",
+              "es" => "Se esperaba un objeto de la clase %{class}",
+              "fa" => "شیئی از کلاس %{class} انتظار می\N{ZERO WIDTH NON-JOINER}رفت",
+              "fi" => "Odotettiin luokan %{class} oliota",
+              "fr" => "Un objet de la classe %{class} était attendu",
+              "he" => "נדרש אובייקט מהמחלקה %{class}",
+              "hu" => "A megadott objektumnak %{class} osztályúnak kell lennie",
+              "is" => "Búist var við hlut af klasanum %{class}",
+              "it" => "Era atteso un oggetto della classe %{class}",
+              "nl" => "Een object van klasse %{class} verwacht",
+              "pl" => "Oczekiwano obiektu klasy %{class}",
+              "pt" => "Era esperado um objeto da classe %{class}",
+              "ru" => "Ожидался объект класса %{class}",
+              "sr" => "Očekivan je objekat klase %{class}",
+              "tlh" => "Expected an object of class %{class}",
+              "tr" => "%{class} sınıfından bir nesne bekleniyordu",
+              "uk" => "Очікувався об’єкт класу %{class}",
+              "zh" => "应为 %{class} 类的对象"
             },
             "args" => [
               {
@@ -29720,7 +31620,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "XPerl::Heap->new expects option names and values in pairs"
+              "ar" => "يتوقع XPerl::Heap->new أسماء الخيارات وقيمها في أزواج",
+              "cy" => "Mae XPerl::Heap->new yn disgwyl enwau opsiynau a gwerthoedd mewn parau",
+              "de" => "XPerl::Heap->new erwartet Optionsnamen und Werte paarweise",
+              "en" => "XPerl::Heap->new expects option names and values in pairs",
+              "es" => "XPerl::Heap->new espera nombres de opciones y valores en pares",
+              "fa" => "XPerl::Heap->new نام و مقدار گزینه\N{ZERO WIDTH NON-JOINER}ها را به\N{ZERO WIDTH NON-JOINER}صورت جفت انتظار دارد",
+              "fi" => "XPerl::Heap->new odottaa valintojen nimet ja arvot pareittain",
+              "fr" => "XPerl::Heap->new attend des noms d’options et leurs valeurs par paires",
+              "he" => "XPerl::Heap->new מצפה לשמות אפשרויות ולערכים בזוגות",
+              "hu" => "Az XPerl::Heap->new a beállításneveket és -értékeket páronként várja",
+              "is" => "XPerl::Heap->new krefst þess að nöfn valkosta og gildi þeirra komi í pörum",
+              "it" => "XPerl::Heap->new si aspetta nomi e valori delle opzioni in coppie",
+              "nl" => "XPerl::Heap->new verwacht optienamen en waarden in paren",
+              "pl" => "XPerl::Heap->new oczekuje par nazw opcji i ich wartości",
+              "pt" => "XPerl::Heap->new espera nomes de opções e valores em pares",
+              "ru" => "XPerl::Heap->new требует, чтобы имена параметров и их значения передавались парами",
+              "sr" => "XPerl::Heap->new očekuje parove imena i vrednosti opcija",
+              "tlh" => "XPerl::Heap->new expects option names and values in pairs",
+              "tr" => "XPerl::Heap->new, seçenek adlarıyla değerlerinin çiftler hâlinde verilmesini bekler",
+              "uk" => "XPerl::Heap->new очікує пари з назв параметрів та їхніх значень",
+              "zh" => "XPerl::Heap->new 要求选项名和值成对出现"
             },
             "args" => []
           },
@@ -29741,7 +31661,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "XPerl::Heap options cmp and keys cannot be combined"
+              "ar" => "لا يمكن الجمع بين خياري XPerl::Heap cmp وkeys",
+              "cy" => "Ni ellir cyfuno opsiynau XPerl::Heap cmp a keys",
+              "de" => "Die Optionen cmp und keys von XPerl::Heap können nicht kombiniert werden",
+              "en" => "XPerl::Heap options cmp and keys cannot be combined",
+              "es" => "No se pueden combinar las opciones cmp y keys de XPerl::Heap",
+              "fa" => "گزینه\N{ZERO WIDTH NON-JOINER}های cmp و keys برای XPerl::Heap را نمی\N{ZERO WIDTH NON-JOINER}توان با هم به\N{ZERO WIDTH NON-JOINER}کار برد",
+              "fi" => "XPerl::Heap-valintoja cmp ja keys ei voi käyttää yhdessä",
+              "fr" => "Les options cmp et keys de XPerl::Heap ne peuvent pas être combinées",
+              "he" => "אי אפשר לשלב בין האפשרויות cmp ו-keys של XPerl::Heap",
+              "hu" => "Az XPerl::Heap cmp és keys beállítása nem használható együtt",
+              "is" => "Ekki er hægt að nota valkostina cmp og keys saman í XPerl::Heap",
+              "it" => "Le opzioni cmp e keys di XPerl::Heap non possono essere combinate",
+              "nl" => "De opties cmp en keys van XPerl::Heap kunnen niet worden gecombineerd",
+              "pl" => "Nie można łączyć opcji cmp i keys w XPerl::Heap",
+              "pt" => "As opções cmp e keys de XPerl::Heap não podem ser combinadas",
+              "ru" => "Параметры cmp и keys для XPerl::Heap нельзя использовать одновременно",
+              "sr" => "Opcije cmp i keys za XPerl::Heap ne mogu se koristiti zajedno",
+              "tlh" => "XPerl::Heap options cmp and keys cannot be combined",
+              "tr" => "XPerl::Heap seçenekleri cmp ve keys birlikte kullanılamaz",
+              "uk" => "Не можна одночасно використовувати параметри cmp і keys для XPerl::Heap",
+              "zh" => "XPerl::Heap 的选项 cmp 和 keys 不能同时使用"
             },
             "args" => []
           },
@@ -29762,7 +31702,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unknown XPerl::Heap option '%{name}'"
+              "ar" => "خيار XPerl::Heap \N{RIGHT-TO-LEFT MARK}'%{name}' غير معروف",
+              "cy" => "Opsiwn XPerl::Heap anhysbys '%{name}'",
+              "de" => "Unbekannte Option '%{name}' für XPerl::Heap",
+              "en" => "Unknown XPerl::Heap option '%{name}'",
+              "es" => "Opción desconocida de XPerl::Heap: '%{name}'",
+              "fa" => "گزینهٔ ناشناختهٔ XPerl::Heap: «%{name}»",
+              "fi" => "Tuntematon XPerl::Heap-valinta '%{name}'",
+              "fr" => "Option XPerl::Heap '%{name}' inconnue",
+              "he" => "אפשרות לא מוכרת של XPerl::Heap: '%{name}'",
+              "hu" => "Ismeretlen XPerl::Heap-beállítás: „%{name}”",
+              "is" => "Óþekktur XPerl::Heap-valkostur '%{name}'",
+              "it" => "Opzione XPerl::Heap sconosciuta '%{name}'",
+              "nl" => "Onbekende optie '%{name}' voor XPerl::Heap",
+              "pl" => "Nieznana opcja XPerl::Heap „%{name}”",
+              "pt" => "Opção desconhecida de XPerl::Heap: '%{name}'",
+              "ru" => "Неизвестный параметр XPerl::Heap «%{name}»",
+              "sr" => "Nepoznata opcija za XPerl::Heap: '%{name}'",
+              "tlh" => "Unknown XPerl::Heap option '%{name}'",
+              "tr" => "Bilinmeyen XPerl::Heap seçeneği '%{name}'",
+              "uk" => "Невідомий параметр XPerl::Heap «%{name}»",
+              "zh" => "未知的 XPerl::Heap 选项“%{name}”"
             },
             "args" => [
               {
@@ -29790,7 +31750,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid value '%{value}' for XPerl::Heap option '%{name}'"
+              "ar" => "القيمة \N{RIGHT-TO-LEFT MARK}'%{value}' غير صالحة لخيار XPerl::Heap \N{RIGHT-TO-LEFT MARK}'%{name}'",
+              "cy" => "Gwerth annilys '%{value}' ar gyfer opsiwn XPerl::Heap '%{name}'",
+              "de" => "Ungültiger Wert '%{value}' für die XPerl::Heap-Option '%{name}'",
+              "en" => "Invalid value '%{value}' for XPerl::Heap option '%{name}'",
+              "es" => "Valor no válido '%{value}' para la opción '%{name}' de XPerl::Heap",
+              "fa" => "مقدار نامعتبر «%{value}» برای گزینهٔ «%{name}» در XPerl::Heap",
+              "fi" => "Virheellinen arvo '%{value}' XPerl::Heap-valinnalle '%{name}'",
+              "fr" => "Valeur '%{value}' invalide pour l’option XPerl::Heap '%{name}'",
+              "he" => "ערך '%{value}' אינו תקף עבור האפשרות '%{name}' של XPerl::Heap",
+              "hu" => "Érvénytelen érték („%{value}”) az XPerl::Heap „%{name}” beállításához",
+              "is" => "Ógilt gildi '%{value}' fyrir XPerl::Heap-valkostinn '%{name}'",
+              "it" => "Valore '%{value}' non valido per l'opzione XPerl::Heap '%{name}'",
+              "nl" => "Ongeldige waarde '%{value}' voor optie '%{name}' van XPerl::Heap",
+              "pl" => "Nieprawidłowa wartość „%{value}” dla opcji XPerl::Heap „%{name}”",
+              "pt" => "Valor inválido '%{value}' para a opção '%{name}' de XPerl::Heap",
+              "ru" => "Недопустимое значение «%{value}» для параметра XPerl::Heap «%{name}»",
+              "sr" => "Nevažeća vrednost '%{value}' za opciju '%{name}' za XPerl::Heap",
+              "tlh" => "Invalid value '%{value}' for XPerl::Heap option '%{name}'",
+              "tr" => "XPerl::Heap seçeneği '%{name}' için geçersiz değer: '%{value}'",
+              "uk" => "Неприпустиме значення «%{value}» для параметра XPerl::Heap «%{name}»",
+              "zh" => "XPerl::Heap 选项“%{name}”的值“%{value}”无效"
             },
             "args" => [
               {
@@ -34555,7 +36535,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iterator->new cannot take a code reference which is already an iterator or a generator"
+              "ar" => "لا يمكن تمرير مرجع شيفرة إلى iterator->new إذا كان مرجعًا لمكرّر أو مولّد بالفعل",
+              "cy" => "Ni all iterator->new dderbyn cyfeiriad at god sydd eisoes yn iterator neu’n generadur",
+              "de" => "iterator->new kann keine Code-Referenz übernehmen, die bereits ein Iterator oder Generator ist",
+              "en" => "iterator->new cannot take a code reference which is already an iterator or a generator",
+              "es" => "iterator->new no puede aceptar una referencia a código que ya sea un iterador o un generador",
+              "fa" => "iterator->new نمی\N{ZERO WIDTH NON-JOINER}تواند مرجع کدی را بپذیرد که از قبل یک iterator یا generator است",
+              "fi" => "iterator->new ei voi ottaa koodiviitettä, joka on jo iteraattori tai generaattori",
+              "fr" => "iterator->new ne peut pas recevoir une référence de code qui est déjà un itérateur ou un générateur",
+              "he" => "iterator->new אינו יכול לקבל הפניה לקוד שכבר משמש כאיטרטור או כמחולל",
+              "hu" => "Az iterator->new nem fogadhat olyan kódreferenciát, amely már iterátor vagy generátor",
+              "is" => "iterator->new getur ekki tekið kóðaviðfang sem er þegar iterator eða generator",
+              "it" => "iterator->new non può ricevere un riferimento a codice che è già un iteratore o un generatore",
+              "nl" => "iterator->new kan geen codeverwijzing aannemen die al een iterator of generator is",
+              "pl" => "iterator->new nie może otrzymać referencji do kodu, która jest już iteratorem lub generatorem",
+              "pt" => "iterator->new não pode receber uma referência de código que já seja um iterador ou gerador",
+              "ru" => "iterator->new не может принимать ссылку на код, которая уже является итератором или генератором",
+              "sr" => "iterator->new ne može da primi referencu na kod koja je već iterator ili generator",
+              "tlh" => "iterator->new cannot take a code reference which is already an iterator or a generator",
+              "tr" => "iterator->new, zaten iterator veya generator olan bir kod referansını kabul edemez",
+              "uk" => "iterator->new не може приймати посилання на підпрограму, яка вже є ітератором або генератором",
+              "zh" => "iterator->new 不能接收已经是迭代器或生成器的代码引用"
             },
             "args" => []
           },
@@ -34811,7 +36811,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot yield while a scope cleanup handler is pending"
+              "ar" => "لا يمكن إصدار قيمة أثناء وجود معالج تنظيف نطاق معلّق",
+              "cy" => "Methu cynhyrchu gwerth tra bo triniwr glanhau cwmpas yn yr arfaeth",
+              "de" => "Yield ist nicht möglich, solange ein Scope-Cleanup-Handler aussteht",
+              "en" => "Cannot yield while a scope cleanup handler is pending",
+              "es" => "No se puede ceder mientras haya pendiente un manejador de limpieza del ámbito",
+              "fa" => "تا وقتی یک handler پاک\N{ZERO WIDTH NON-JOINER}سازی دامنه در انتظار است، نمی\N{ZERO WIDTH NON-JOINER}توان yield کرد",
+              "fi" => "Arvoja ei voi luovuttaa, kun alueen siivouskäsittelijä on odottamassa",
+              "fr" => "Impossible de produire une valeur tant qu'un gestionnaire de nettoyage de portée est en attente",
+              "he" => "אי אפשר להפיק ערך בזמן שמטפל ניקוי היקף ממתין",
+              "hu" => "Nem lehet értéket visszaadni, amíg hatókörtisztítási kezelő van függőben",
+              "is" => "Ekki er hægt að skila gildi meðan hreinsimeðhöndlari umfangs bíður",
+              "it" => "Impossibile produrre un valore mentre è in attesa un gestore di pulizia dell'ambito",
+              "nl" => "Kan geen yield uitvoeren zolang er een scope-cleanup-handler wacht",
+              "pl" => "Nie można zwracać wartości, gdy oczekuje procedura obsługi sprzątania zakresu",
+              "pt" => "Não é possível produzir valores enquanto há um manipulador de limpeza de escopo pendente",
+              "ru" => "Нельзя возвращать значение, пока ожидает обработчик очистки области видимости",
+              "sr" => "Nije moguće predati vrednost dok je rukovalac čišćenja opsega na čekanju",
+              "tlh" => "scope cleanup handler waitingtaHvIS yieldlaHbe'",
+              "tr" => "Bir kapsam temizleme işleyicisi beklemedeyken değer verilemez",
+              "uk" => "Не можна повертати значення, поки очікує обробник очищення області видимості",
+              "zh" => "作用域清理处理器尚未执行时不能产生值"
             },
             "args" => []
           },
@@ -34885,7 +36905,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "yield_from requires a single generator"
+              "ar" => "يتطلب yield_from مولّدًا واحدًا",
+              "cy" => "Mae yield_from yn gofyn am un generadur",
+              "de" => "yield_from erfordert einen einzelnen Generator",
+              "en" => "yield_from requires a single generator",
+              "es" => "yield_from requiere un único generador",
+              "fa" => "yield_from به یک generator واحد نیاز دارد",
+              "fi" => "yield_from vaatii yhden generaattorin",
+              "fr" => "yield_from nécessite un générateur unique",
+              "he" => "yield_from דורש מחולל יחיד",
+              "hu" => "A yield_from egyetlen generátort igényel",
+              "is" => "yield_from krefst eins generator",
+              "it" => "yield_from richiede un singolo generatore",
+              "nl" => "yield_from vereist één generator",
+              "pl" => "yield_from wymaga pojedynczego generatora",
+              "pt" => "yield_from requer um único gerador",
+              "ru" => "yield_from требует один генератор",
+              "sr" => "yield_from zahteva jedan generator",
+              "tlh" => "yield_from requires a single generator",
+              "tr" => "yield_from tek bir generator gerektirir",
+              "uk" => "yield_from потребує одного генератора",
+              "zh" => "yield_from 需要单个生成器"
             },
             "args" => []
           },
@@ -34958,7 +36998,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot yield with an unsupported localization still in scope"
+              "ar" => "لا يمكن تنفيذ yield ما دام هناك توطين غير مدعوم ضمن النطاق",
+              "cy" => "Methu cynhyrchu gwerth tra bo lleoleiddiad heb ei gynnal yn y cwmpas",
+              "de" => "Ausführung kann nicht fortgesetzt werden, solange eine nicht unterstützte Lokalisierung im Gültigkeitsbereich ist",
+              "en" => "Cannot yield with an unsupported localization still in scope",
+              "es" => "No se puede ceder el control mientras haya una localización no compatible en el ámbito actual",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان با وجود یک محلی\N{ZERO WIDTH NON-JOINER}سازی پشتیبانی\N{ZERO WIDTH NON-JOINER}نشده در محدوده، yield کرد",
+              "fi" => "yield-kutsua ei voi tehdä, kun tuettu lokalisointi on yhä aktiivisena",
+              "fr" => "Impossible de céder l'exécution tant qu'une localisation non prise en charge est encore active",
+              "he" => "אי אפשר לבצע yield כאשר הגדרה מקומית שאינה נתמכת עדיין פעילה",
+              "hu" => "Nem lehet yieldet végrehajtani, amíg egy nem támogatott lokalizáció hatókörben van",
+              "is" => "Ekki er hægt að skila gildi meðan óstudd staðfærsla er enn í gildi",
+              "it" => "Impossibile effettuare yield con una localizzazione non supportata ancora attiva",
+              "nl" => "Kan niet yielden zolang een niet-ondersteunde lokalisatie binnen bereik is",
+              "pl" => "Nie można wykonać yield, gdy w zakresie pozostaje nieobsługiwana lokalizacja",
+              "pt" => "Não é possível ceder o controle enquanto houver uma localização sem suporte no escopo",
+              "ru" => "Невозможно выполнить yield при активной неподдерживаемой локализации",
+              "sr" => "Nije moguće izvršiti yield dok je nepodržana lokalizacija još u opsegu",
+              "tlh" => "scopeDaq unsupported localization taHtaHvIS yield chenmoHlaHbe'",
+              "tr" => "Desteklenmeyen bir yerelleştirme hâlâ kapsamdayken yield yapılamaz",
+              "uk" => "Не можна виконати yield, доки в області видимості залишається непідтримувана локалізація",
+              "zh" => "作用域内仍有不受支持的本地化设置，无法执行 yield"
             },
             "args" => []
           },
@@ -34983,7 +37043,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot suspend with an unsupported regex match still in scope"
+              "ar" => "لا يمكن تعليق التنفيذ ما دام هناك تطابق تعبير نمطي غير مدعوم ضمن النطاق",
+              "cy" => "Methu atal tra bo cyfatebiad regex heb ei gynnal yn y cwmpas",
+              "de" => "Ausführung kann nicht angehalten werden, solange ein nicht unterstützter Regex-Treffer im Gültigkeitsbereich ist",
+              "en" => "Cannot suspend with an unsupported regex match still in scope",
+              "es" => "No se puede suspender la ejecución mientras haya una coincidencia de expresión regular no compatible en el ámbito actual",
+              "fa" => "نمی\N{ZERO WIDTH NON-JOINER}توان با وجود یک تطبیق عبارت باقاعدهٔ پشتیبانی\N{ZERO WIDTH NON-JOINER}نشده در محدوده، اجرا را معلق کرد",
+              "fi" => "Suoritusta ei voi keskeyttää, kun tuettu regex-osuma on yhä aktiivisena",
+              "fr" => "Impossible de suspendre l'exécution tant qu'une correspondance d'expression régulière non prise en charge est encore active",
+              "he" => "אי אפשר להשהות כאשר התאמת regex שאינה נתמכת עדיין פעילה",
+              "hu" => "Nem lehet felfüggeszteni a végrehajtást, amíg egy nem támogatott regexes illesztés hatókörben van",
+              "is" => "Ekki er hægt að hengja framkvæmd meðan óstudd regex-samsvörun er enn í gildi",
+              "it" => "Impossibile sospendere l'esecuzione con una corrispondenza regex non supportata ancora attiva",
+              "nl" => "Kan niet suspenderen zolang een niet-ondersteunde regex-match binnen bereik is",
+              "pl" => "Nie można zawiesić wykonania, gdy w zakresie pozostaje nieobsługiwane dopasowanie wyrażenia regularnego",
+              "pt" => "Não é possível suspender enquanto houver uma correspondência de expressão regular sem suporte no escopo",
+              "ru" => "Невозможно приостановить выполнение при активном неподдерживаемом совпадении регулярного выражения",
+              "sr" => "Nije moguće suspendovati izvršavanje dok je nepodržano regex poklapanje još u opsegu",
+              "tlh" => "scopeDaq unsupported regex match taHtaHvIS suspendlaHbe'",
+              "tr" => "Desteklenmeyen bir regex eşleşmesi hâlâ kapsamdayken askıya alma yapılamaz",
+              "uk" => "Не можна призупинити виконання, доки в області видимості залишається непідтримувана відповідність регулярного виразу",
+              "zh" => "作用域内仍有不受支持的正则表达式匹配，无法挂起"
             },
             "args" => []
           },
@@ -35009,7 +37089,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot yield inside a sort block, regex code block, defer block or other native callback"
+              "ar" => "لا يمكن تنفيذ yield داخل كتلة sort أو كتلة شيفرة regex أو كتلة defer أو أي استدعاء أصلي آخر",
+              "cy" => "Ni ellir ildio o fewn bloc didoli, bloc cod regex, bloc defer na galwad ôl frodorol arall",
+              "de" => "Yield ist innerhalb eines Sortierblocks, Regex-Codeblocks, Defer-Blocks oder eines anderen nativen Callbacks nicht möglich",
+              "en" => "Cannot yield inside a sort block, regex code block, defer block or other native callback",
+              "es" => "No se puede usar yield dentro de un bloque sort, un bloque de código de regex, un bloque defer u otra función de llamada nativa",
+              "fa" => "درون بلوک sort، بلوک کد regex، بلوک defer یا هر فراخوانی بومی دیگری نمی\N{ZERO WIDTH NON-JOINER}توان yield کرد",
+              "fi" => "yield-käskyä ei voi käyttää sort-lohkossa, regex-koodilohkossa, defer-lohkossa tai muussa natiivissa takaisinkutsussa",
+              "fr" => "Impossible d’effectuer un yield dans un bloc sort, un bloc de code regex, un bloc defer ou un autre callback natif",
+              "he" => "אי אפשר לבצע yield בתוך בלוק מיון, בלוק קוד של ביטוי רגולרי, בלוק defer או callback מקורי אחר",
+              "hu" => "Nem lehet yield-et használni sort-blokkban, regex-kódblokkban, defer-blokkban vagy más natív visszahívásban",
+              "is" => "Ekki er hægt að gefa eftir innan sort-blokkar, regex-kóðablokkar, defer-blokkar eða annars innbyggðs svarfalls",
+              "it" => "Non è possibile eseguire yield all'interno di un blocco di ordinamento, di un blocco di codice regex, di un blocco defer o di un'altra callback nativa",
+              "nl" => "Kan geen yield uitvoeren binnen een sort-blok, regex-codeblok, defer-blok of andere native callback",
+              "pl" => "Nie można wykonać yield wewnątrz bloku sortowania, bloku kodu wyrażenia regularnego, bloku defer ani innego natywnego wywołania zwrotnego",
+              "pt" => "Não é possível usar yield dentro de um bloco sort, de código de regex, defer ou outro callback nativo",
+              "ru" => "Нельзя выполнять yield внутри блока сортировки, блока кода регулярного выражения, блока defer или другого нативного обработчика обратного вызова",
+              "sr" => "Nije moguće pozvati yield unutar bloka za sortiranje, bloka koda regularnog izraza, bloka defer ili drugog izvornog povratnog poziva",
+              "tlh" => "Cannot yield inside a sort block, regex code block, defer block or other native callback",
+              "tr" => "Bir sort bloğu, regex kod bloğu, defer bloğu veya başka bir yerel geri çağırım içinde yield kullanılamaz",
+              "uk" => "Не можна виконувати yield усередині блоку сортування, блоку коду регулярного виразу, блоку defer або іншого нативного зворотного виклику",
+              "zh" => "不能在 sort 块、正则表达式代码块、defer 块或其他原生回调中 yield"
             },
             "args" => []
           },
@@ -35352,7 +37452,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iter() can only be used in list context"
+              "ar" => "لا يمكن استخدام iter() إلا في سياق القائمة",
+              "cy" => "Dim ond mewn cyd-destun rhestr y gellir defnyddio iter()",
+              "de" => "iter() kann nur im Listenkontext verwendet werden",
+              "en" => "iter() can only be used in list context",
+              "es" => "iter() solo se puede usar en contexto de lista",
+              "fa" => "iter() را فقط می\N{ZERO WIDTH NON-JOINER}توان در بافت فهرستی به\N{ZERO WIDTH NON-JOINER}کار برد",
+              "fi" => "iter()-funktiota voi käyttää vain listakontekstissa",
+              "fr" => "iter() ne peut être utilisé qu’en contexte de liste",
+              "he" => "אפשר להשתמש ב-iter() רק בהקשר של רשימה",
+              "hu" => "Az iter() csak listakörnyezetben használható",
+              "is" => "iter() má aðeins nota í list-samhengi",
+              "it" => "iter() può essere usato solo in contesto di lista",
+              "nl" => "iter() kan alleen in lijstcontext worden gebruikt",
+              "pl" => "iter() może być używane tylko w kontekście listowym",
+              "pt" => "iter() só pode ser usado em contexto de lista",
+              "ru" => "iter() можно использовать только в контексте списка",
+              "sr" => "iter() može da se koristi samo u kontekstu liste",
+              "tlh" => "iter() can only be used in list context",
+              "tr" => "iter() yalnızca liste bağlamında kullanılabilir",
+              "uk" => "iter() можна використовувати лише в контексті списку",
+              "zh" => "iter() 只能在列表上下文中使用"
             },
             "args" => []
           },
@@ -35422,7 +37542,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iter() requires a callable source"
+              "ar" => "تتطلب iter() مصدراً قابلاً للاستدعاء",
+              "cy" => "Mae iter() yn gofyn am ffynhonnell alwadwy",
+              "de" => "iter() erfordert eine aufrufbare Quelle",
+              "en" => "iter() requires a callable source",
+              "es" => "iter() requiere una fuente invocable",
+              "fa" => "iter() به یک منبع قابل فراخوانی نیاز دارد",
+              "fi" => "iter() vaatii kutsuttavan lähteen",
+              "fr" => "iter() nécessite une source appelable",
+              "he" => "iter() דורשת מקור שניתן לקרוא לו",
+              "hu" => "Az iter() meghívható forrást igényel",
+              "is" => "iter() krefst kallanlegs uppruna",
+              "it" => "iter() richiede una sorgente chiamabile",
+              "nl" => "iter() vereist een aanroepbare bron",
+              "pl" => "iter() wymaga wywoływalnego źródła",
+              "pt" => "iter() requer uma fonte chamável",
+              "ru" => "iter() требует вызываемый источник",
+              "sr" => "iter() zahteva pozivljiv izvor",
+              "tlh" => "iter() callable source poQ",
+              "tr" => "iter() çağrılabilir bir kaynak gerektirir",
+              "uk" => "iter() вимагає викликуване джерело",
+              "zh" => "iter() 需要一个可调用的源"
             },
             "args" => []
           },
@@ -35443,7 +37583,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "XPerl::JSON: %{option} needs the %{backend} backend"
+              "ar" => "يتطلب XPerl::JSON: الخيار %{option} الواجهة الخلفية %{backend}",
+              "cy" => "Mae angen yr ôl-wyneb %{backend} ar XPerl::JSON: %{option}",
+              "de" => "XPerl::JSON: %{option} benötigt das Backend %{backend}",
+              "en" => "XPerl::JSON: %{option} needs the %{backend} backend",
+              "es" => "XPerl::JSON: la opción %{option} requiere el backend %{backend}",
+              "fa" => "XPerl::JSON: گزینهٔ %{option} به backendِ %{backend} نیاز دارد",
+              "fi" => "XPerl::JSON: valinta %{option} edellyttää taustajärjestelmää %{backend}",
+              "fr" => "XPerl::JSON : %{option} nécessite le moteur %{backend}",
+              "he" => "XPerl::JSON: האפשרות %{option} דורשת את מנגנון הקצה %{backend}",
+              "hu" => "Az XPerl::JSON esetén a(z) %{option} beállításhoz a(z) %{backend} háttér szükséges",
+              "is" => "XPerl::JSON: %{option} krefst bakendans %{backend}",
+              "it" => "XPerl::JSON: l'opzione %{option} richiede il backend %{backend}",
+              "nl" => "XPerl::JSON: voor %{option} is de backend %{backend} nodig",
+              "pl" => "XPerl::JSON: opcja %{option} wymaga backendu %{backend}",
+              "pt" => "XPerl::JSON: %{option} requer o backend %{backend}",
+              "ru" => "XPerl::JSON: для параметра %{option} требуется бэкенд %{backend}",
+              "sr" => "XPerl::JSON: opcija %{option} zahteva pozadinski mehanizam %{backend}",
+              "tlh" => "XPerl::JSON: %{option}vaD %{backend} backend poQ",
+              "tr" => "XPerl::JSON: %{option} seçeneği için %{backend} arka ucu gerekir",
+              "uk" => "XPerl::JSON: для параметра %{option} потрібен рушій %{backend}",
+              "zh" => "XPerl::JSON：%{option}需要%{backend}后端"
             },
             "args" => [
               {
@@ -48830,7 +50990,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Invalid RNG fast descriptor"
+              "ar" => "واصف RNG السريع غير صالح",
+              "cy" => "Disgrifydd RNG cyflym annilys",
+              "de" => "Ungültiger schneller RNG-Deskriptor",
+              "en" => "Invalid RNG fast descriptor",
+              "es" => "Descriptor rápido de RNG no válido",
+              "fa" => "توصیفگر سریع RNG نامعتبر است",
+              "fi" => "Virheellinen RNG-pikakuvaus",
+              "fr" => "Descripteur rapide RNG invalide",
+              "he" => "מתאר RNG מהיר לא תקין",
+              "hu" => "Érvénytelen gyors RNG-leíró",
+              "is" => "Ógild lýsing RNG-fastvirkni",
+              "it" => "Descrittore RNG veloce non valido",
+              "nl" => "Ongeldige snelle RNG-descriptor",
+              "pl" => "Nieprawidłowy deskryptor szybkiego generatora liczb losowych",
+              "pt" => "Descritor rápido de RNG inválido",
+              "ru" => "Недопустимый дескриптор быстрого RNG",
+              "sr" => "Nevažeći brzi RNG deskriptor",
+              "tlh" => "RNG fast descriptor lughbe'",
+              "tr" => "Geçersiz RNG hızlı tanımlayıcısı",
+              "uk" => "Недійсний дескриптор швидкого ГВЧ",
+              "zh" => "RNG 快速描述符无效"
             },
             "args" => []
           },
@@ -60526,7 +62706,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unable to block signals while switching localizations"
+              "ar" => "تعذّر حجب الإشارات أثناء تبديل الإعدادات الموطّنة",
+              "cy" => "Methu rhwystro signalau wrth newid lleoleiddiadau",
+              "de" => "Signale können beim Wechsel der Lokalisierung nicht blockiert werden",
+              "en" => "Unable to block signals while switching localizations",
+              "es" => "No se pudieron bloquear las señales al cambiar las localizaciones",
+              "fa" => "مسدودکردن سیگنال\N{ZERO WIDTH NON-JOINER}ها هنگام جابه\N{ZERO WIDTH NON-JOINER}جایی بین محلی\N{ZERO WIDTH NON-JOINER}سازی\N{ZERO WIDTH NON-JOINER}ها ممکن نیست",
+              "fi" => "Signaalien estäminen lokalisointeja vaihdettaessa ei onnistu",
+              "fr" => "Impossible de bloquer les signaux pendant le changement de localisations",
+              "he" => "לא ניתן לחסום אותות בעת החלפת הגדרות מקומיות",
+              "hu" => "Nem blokkolhatók a szignálok a lokalizációk váltása közben",
+              "is" => "Ekki tókst að loka á merki við skipti á staðfærslum",
+              "it" => "Impossibile bloccare i segnali durante il cambio delle localizzazioni",
+              "nl" => "Kan signalen niet blokkeren tijdens het wisselen van lokalisaties",
+              "pl" => "Nie można zablokować sygnałów podczas przełączania lokalizacji",
+              "pt" => "Não foi possível bloquear os sinais durante a troca de localizações",
+              "ru" => "Не удалось заблокировать сигналы при переключении локализаций",
+              "sr" => "Nije moguće blokirati signale tokom promene lokalizacije",
+              "tlh" => "localization choHtaHvIS signals botlaHbe'",
+              "tr" => "Yerelleştirmeler değiştirilirken sinyaller engellenemedi",
+              "uk" => "Не вдалося блокувати сигнали під час перемикання локалізацій",
+              "zh" => "切换本地化设置时无法阻塞信号"
             },
             "args" => []
           },
@@ -60551,7 +62751,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unable to read localized signal disposition"
+              "ar" => "تعذّرت قراءة إعداد الإشارة الموطّن",
+              "cy" => "Methu darllen trefniant signal lleol",
+              "de" => "Lokalisierte Signalbehandlung kann nicht gelesen werden",
+              "en" => "Unable to read localized signal disposition",
+              "es" => "No se pudo leer la disposición localizada de señales",
+              "fa" => "خواندن وضعیت محلی\N{ZERO WIDTH NON-JOINER}شدهٔ سیگنال ممکن نیست",
+              "fi" => "Paikallistetun signaalin käsittelyn lukeminen ei onnistu",
+              "fr" => "Impossible de lire la disposition localisée du signal",
+              "he" => "לא ניתן לקרוא את הגדרת הטיפול המקומית באות",
+              "hu" => "Nem olvasható a lokalizált szignálkezelés",
+              "is" => "Ekki tókst að lesa staðbundna stöðu merkis",
+              "it" => "Impossibile leggere la disposizione localizzata del segnale",
+              "nl" => "Kan de gelokaliseerde signaalafhandeling niet lezen",
+              "pl" => "Nie można odczytać zlokalizowanego ustawienia sygnału",
+              "pt" => "Não foi possível ler a disposição de sinal localizada",
+              "ru" => "Не удалось прочитать локализованное состояние сигнала",
+              "sr" => "Nije moguće pročitati lokalizovano podešavanje signala",
+              "tlh" => "localized signal disposition laDlaHbe'",
+              "tr" => "Yerelleştirilmiş sinyal davranışı okunamadı",
+              "uk" => "Не вдалося прочитати локалізований стан сигналу",
+              "zh" => "无法读取本地化的信号处置方式"
             },
             "args" => []
           },
@@ -60576,7 +62796,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unable to reinstall localized signal handler"
+              "ar" => "تعذّرت إعادة تثبيت معالج الإشارة الموطّن",
+              "cy" => "Methu ailosod triniwr signal lleol",
+              "de" => "Lokalisierter Signal-Handler kann nicht erneut installiert werden",
+              "en" => "Unable to reinstall localized signal handler",
+              "es" => "No se pudo reinstalar el manejador de señales localizado",
+              "fa" => "نصب دوبارهٔ گردانندهٔ سیگنال محلی\N{ZERO WIDTH NON-JOINER}شده ممکن نیست",
+              "fi" => "Paikallistetun signaalinkäsittelijän asentaminen uudelleen ei onnistu",
+              "fr" => "Impossible de réinstaller le gestionnaire de signal localisé",
+              "he" => "לא ניתן להתקין מחדש את מטפל האות המקומי",
+              "hu" => "Nem telepíthető újra a lokalizált szignálkezelő",
+              "is" => "Ekki tókst að setja upp staðbundið merkjafall aftur",
+              "it" => "Impossibile reinstallare il gestore localizzato del segnale",
+              "nl" => "Kan de gelokaliseerde signaalhandler niet opnieuw installeren",
+              "pl" => "Nie można ponownie zainstalować zlokalizowanego procedury obsługi sygnału",
+              "pt" => "Não foi possível reinstalar o manipulador de sinal localizado",
+              "ru" => "Не удалось повторно установить локализованный обработчик сигнала",
+              "sr" => "Nije moguće ponovo instalirati lokalizovani rukovalac signalom",
+              "tlh" => "localized signal handler chu'qa'laHbe'",
+              "tr" => "Yerelleştirilmiş sinyal işleyicisi yeniden yüklenemedi",
+              "uk" => "Не вдалося повторно встановити локалізований обробник сигналу",
+              "zh" => "无法重新安装本地化的信号处理程序"
             },
             "args" => []
           },
@@ -60601,7 +62841,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unable to restore localized signal handler"
+              "ar" => "تعذّرت استعادة معالج الإشارة الموطّن",
+              "cy" => "Methu adfer triniwr signal lleol",
+              "de" => "Lokalisierter Signal-Handler kann nicht wiederhergestellt werden",
+              "en" => "Unable to restore localized signal handler",
+              "es" => "No se pudo restaurar el manejador de señales localizado",
+              "fa" => "بازیابی گردانندهٔ سیگنال محلی\N{ZERO WIDTH NON-JOINER}شده ممکن نیست",
+              "fi" => "Paikallistetun signaalinkäsittelijän palauttaminen ei onnistu",
+              "fr" => "Impossible de restaurer le gestionnaire de signal localisé",
+              "he" => "לא ניתן לשחזר את מטפל האות המקומי",
+              "hu" => "Nem állítható vissza a lokalizált szignálkezelő",
+              "is" => "Ekki tókst að endurheimta staðbundið merkjafall",
+              "it" => "Impossibile ripristinare il gestore localizzato del segnale",
+              "nl" => "Kan de gelokaliseerde signaalhandler niet herstellen",
+              "pl" => "Nie można przywrócić zlokalizowanego procedury obsługi sygnału",
+              "pt" => "Não foi possível restaurar o manipulador de sinal localizado",
+              "ru" => "Не удалось восстановить локализованный обработчик сигнала",
+              "sr" => "Nije moguće vratiti lokalizovani rukovalac signalom",
+              "tlh" => "localized signal handler choHqa'laHbe'",
+              "tr" => "Yerelleştirilmiş sinyal işleyicisi geri yüklenemedi",
+              "uk" => "Не вдалося відновити локалізований обробник сигналу",
+              "zh" => "无法恢复本地化的信号处理程序"
             },
             "args" => []
           },
@@ -60626,7 +62886,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Unable to reverse signal localization switch"
+              "ar" => "تعذّر التراجع عن تبديل توطين الإشارة",
+              "cy" => "Methu gwrthdroi'r newid i leoleiddio signalau",
+              "de" => "Wechsel der Signal-Lokalisierung kann nicht rückgängig gemacht werden",
+              "en" => "Unable to reverse signal localization switch",
+              "es" => "No se pudo revertir el cambio de localización de señales",
+              "fa" => "بازگرداندن تغییر محلی\N{ZERO WIDTH NON-JOINER}سازی سیگنال ممکن نیست",
+              "fi" => "Signaalin lokalisoinnin vaihdon peruuttaminen ei onnistu",
+              "fr" => "Impossible d'annuler le changement de localisation des signaux",
+              "he" => "לא ניתן לבטל את החלפת ההגדרה המקומית של האות",
+              "hu" => "Nem vonható vissza a szignállokalizáció váltása",
+              "is" => "Ekki tókst að afturkalla skipti á staðfærslu merkja",
+              "it" => "Impossibile annullare il cambio della localizzazione del segnale",
+              "nl" => "Kan het wisselen van signaallokalisatie niet terugdraaien",
+              "pl" => "Nie można cofnąć przełączenia lokalizacji sygnału",
+              "pt" => "Não foi possível reverter a troca de localização de sinais",
+              "ru" => "Не удалось отменить переключение локализации сигналов",
+              "sr" => "Nije moguće poništiti promenu lokalizacije signala",
+              "tlh" => "signal localization choH'eghHa'laHbe'",
+              "tr" => "Sinyal yerelleştirme değişikliği geri alınamadı",
+              "uk" => "Не вдалося скасувати перемикання локалізації сигналу",
+              "zh" => "无法撤销信号本地化设置切换"
             },
             "args" => []
           },
@@ -85105,7 +87385,27 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "During %{operation}"
+              "ar" => "أثناء %{operation}",
+              "cy" => "Yn ystod %{operation}",
+              "de" => "Während %{operation}",
+              "en" => "During %{operation}",
+              "es" => "Durante %{operation}",
+              "fa" => "هنگام %{operation}",
+              "fi" => "Operaation %{operation} aikana",
+              "fr" => "Pendant %{operation}",
+              "he" => "במהלך %{operation}",
+              "hu" => "A következő művelet közben: %{operation}",
+              "is" => "Við %{operation}",
+              "it" => "Durante %{operation}",
+              "nl" => "Tijdens %{operation}",
+              "pl" => "Podczas %{operation}",
+              "pt" => "Durante %{operation}",
+              "ru" => "Во время %{operation}",
+              "sr" => "Tokom %{operation}",
+              "tlh" => "%{operation} botlhDaq",
+              "tr" => "%{operation} sırasında",
+              "uk" => "Під час %{operation}",
+              "zh" => "执行 %{operation} 期间"
             },
             "args" => [
               {
