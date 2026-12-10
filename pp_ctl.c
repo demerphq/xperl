@@ -14711,12 +14711,12 @@ PP(pp_yield)
 
 PP(pp_cede)
 {
-    return async_cede(NULL);
+    return async_cede(async_owner());
 }
 
 PP(pp_await)
 {
-    return async_await(NULL);
+    return async_await(async_owner());
 }
 
 static MAGIC *
