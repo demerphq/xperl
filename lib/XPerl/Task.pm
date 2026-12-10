@@ -1669,34 +1669,6 @@ sub _iter_next ($adapter, $values) {
     return;
 }
 
-sub _generator_call {
-    my $context = wantarray;
-    my $generator = shift;
-    my $args = \@_;
-    my $lease = _claim($generator);
-    my $want = !defined $context ? 1 : $context ? 3 : 2;
-    my ($error, $first) = (undef, 1);
-    local $@;
-    local ${^ERROR_OBJ};
-    while (1) {
-        my $packet = _step($generator, $args, $error, $lease, $want, $first);
-        $first = 0;
-        unless ($packet->[0] == 2 || $packet->[0] == 3) {
-            return unless defined $context;
-            return @{$packet->[2]} if $context;
-            return $packet->[1];
-        }
-        my $value;
-        my $ok = eval {
-            if ($packet->[0] == 3) { cede; }
-            else { $value = await $packet->[1]; }
-            1;
-        };
-        $error = $ok ? undef : (${^ERROR_OBJ} // $@);
-        $args = $packet->[0] == 3 ? [] : [$value];
-    }
-}
-
 1;
 
 =head1 NAME
