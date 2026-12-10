@@ -419,8 +419,8 @@ cursor for the next ID:
 The callable returns ``undef`` after exhaustion.  A structural graph mutation
 invalidates an active cursor and the next call throws.  The cursor retains a
 reference to its graph, so the graph remains alive while the callable exists.
-The cursor is an implementation detail of XGraph.  Planned generator
-integration and frozen-store ithread sharing are not implemented yet.
+The cursor is an implementation detail of XGraph.  The callable can be
+used inside a generator.  Frozen-store ithread sharing is not implemented yet.
 
 ERRORS
 ------

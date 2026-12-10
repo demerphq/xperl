@@ -322,8 +322,7 @@ independent edge IDs.  These restrictions keep the topology compact and make
 the boundary between Perl values and native storage clear.
 
 The module is bundled with XPerl.  It is not a drop-in replacement for
-C<Graph>.  Planned generator and frozen-store ithread integration are not
-implemented yet.
+C<Graph>.  Sharing frozen stores between ithreads is not implemented yet.
 
 XS is the bridge that lets a Perl module call C code.  XGraph uses C for the
 topology and algorithms, then turns the results back into ordinary Perl
@@ -1023,6 +1022,22 @@ C<XGraph::ITERATOR_INVALIDATED>.
 The cursor is an ordinary XS object wrapped by Perl code.  It is not a Perl
 generator and it does not suspend an XS call stack.  XGraph does not expose
 C<_vertex_cursor> as a public API.
+
+To use the vertices in a generator, call the iterator inside its body:
+
+    use generator;
+
+    my $names = gen {
+        my $next = $g->vertex_iterator;
+        while (defined(my $id = $next->())) {
+            yield $g->vertex_name_by_id($id);
+        }
+    };
+
+The suspended generator keeps the graph alive.  Changing the graph's
+structure while it is suspended makes its next call throw
+C<XGraph::ITERATOR_INVALIDATED>, which fails the generator unless its body
+catches the exception.  See L<perlgenerator>.
 
 =head2 fold_vertices
 

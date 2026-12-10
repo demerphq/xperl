@@ -6650,6 +6650,7 @@ dist/XGraph/t/90-errors-magic.t				XGraph 90 errors magic test
 dist/XGraph/t/91-clone.t				XGraph 91 clone test
 dist/XGraph/t/92-threads.t				XGraph 92 threads test
 dist/XGraph/t/93-cursor.t				XGraph 93 cursor test
+dist/XGraph/t/93-generator.t				XGraph 93 generator test
 dist/XGraph/t/94-diagnostics.t				XGraph 94 diagnostics test
 dist/XGraph/t/95-randomized.t				XGraph 95 randomized test
 dist/XGraph/t/96-undirected.t				XGraph 96 undirected test
