@@ -942,6 +942,7 @@ Chp	|void	|async_install	|NN CV *target				\
 p	|void	|async_install_multi					\
 				|NN CV *body				\
 				|NN SV *name
+p	|OP *	|async_iter_pull|NN PERL_CONTEXT *cx
 p	|CV *	|async_lexical_factory					\
 				|NN CV *target				\
 				|NN CV *body

@@ -292,6 +292,16 @@ Perl_async_install_multi(pTHX_ CV *body, SV *name)
                  assert(name); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
+PERL_CALLCONV OP *
+Perl_async_iter_pull(pTHX_ PERL_CONTEXT *cx)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ASYNC_ITER_PULL        \
+    STMT_START { Perl_assert_aTHX; assert(cx);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV CV *
 Perl_async_lexical_factory(pTHX_ CV *target, CV *body)
         Perl_attribute_nonnull_aTHX

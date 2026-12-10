@@ -124,11 +124,10 @@ steps to unwind an abandoned execution.
 
 A generator's loop dispatches ops with nothing in between. C<pp_yield>
 calls the boundary itself, and the loop calls it once more when the body
-runs off its end. C<S_async_runops()> is the loop of a task. It intercepts
-iteration over generator adapters, which it sends through a relay written
-in Perl. It calls the boundary after an op only when that op left a
-suspension pending, as C<pp_await> and C<pp_cede> do. Ordinary op dispatch
-outside an execution has no added checks.
+runs off its end. C<S_async_runops()> is the loop of a task. It calls the
+boundary after an op only when that op left a suspension pending, as
+C<pp_await> and C<pp_cede> do. Ordinary op dispatch outside an execution
+has no added checks.
 
 =head2 Suspension
 
@@ -322,11 +321,22 @@ own C<await>. The arguments of that call are dropped. A call from anywhere
 but a task's chain throws C<ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED>,
 because nothing else could do the waiting.
 
-C<XPerl::Task::next_value> and C<for> loops over C<iter($generator)> still
-drive their generator with C<_step> from Perl. The generator is then the
-root of a chain of its own, inside the native frame of C<_step>, and the
-Perl code around it passes each wait on to the task with an C<await> or a
-C<cede> of its own.
+A C<for> loop over C<iter($generator)> reaches its generator through the
+adapter which C<iter> built, a Perl closure. C<pp_iter> normally calls the
+adapter from C with C<iter_next()>, which would put a native frame under
+the generator. When a task's loop is running the op, C<pp_iter> calls
+C<async_iter_pull()> instead. That pushes two marks and the adapter, and
+has the loop run a fabricated C<entersub> whose successor is the same
+C<iter> op. The adapter is entered as an ordinary sub, and the generator
+it calls joins the task's chain. The loop's context holds an array in
+C<iter_async_values> while the pull is in progress. When the adapter
+returns, C<pp_iter> runs again, finds the array, and fills it from the
+values above the first mark.
+
+C<XPerl::Task::next_value> still drives its generator with C<_step> from
+Perl. The generator is then the root of a chain of its own, inside the
+native frame of C<_step>, and the Perl code around it passes each wait on
+to the task with an C<await> or a C<cede> of its own.
 
 =head2 Exceptions inside the execution
 

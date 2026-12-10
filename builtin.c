@@ -1015,11 +1015,12 @@ static OP *ck_builtin_collect(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
 }
 
 /* A direct use of cede compiles to its own op. This is reached when cede
- * is called through a code reference. If the call was made by pp_entersub
- * in the loop which owns a task, that loop can still suspend the task: it
- * looks for a pending suspension once this XSUB has returned, so no native
- * frame is left behind. Any other caller has a frame of its own beneath
- * this one, and async_owner() answers NULL. */
+ * is called through a code reference. If the call was made by an op which
+ * the loop owning a task is running, pp_entersub or pp_goto, that loop
+ * can still suspend the task: it looks for a pending suspension once the
+ * op has returned, and this XSUB's frame has gone by then. A caller which
+ * runs a loop of its own, such as sort or call_sv(), has a native frame
+ * beneath this one, and async_owner() answers NULL. */
 static XS(XS_builtin_cede)
 {
     dXSARGS;
