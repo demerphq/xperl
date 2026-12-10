@@ -2078,11 +2078,13 @@ termyield
 			{ if (!CvGENERATOR(PL_compcv)) {
 			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR();
 			  }
+			  /* A list in parentheses keeps its own list op, which
+			   * takes its own mark off again. Nulling that op, as
+			   * op_force_list() does, would leave the mark behind
+			   * for whatever list the yield is part of. */
 			  $$ = newLISTOP(OP_YIELD, 0,
                                       newOP(OP_PUSHMARK, 0),
-				      !$yield_args ? NULL : (($yield_args->op_flags & OPf_PARENS)
-                                          ? list(op_force_list($yield_args))
-					      : list($yield_args)));
+				      !$yield_args ? NULL : list($yield_args));
                         }
 	;
 
