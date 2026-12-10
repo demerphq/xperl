@@ -4047,6 +4047,19 @@ line.  See L<perlrun|perlrun/-i[extension]> for more details.
 
 (F) You attempted to call a value that is not a valid generator.
 
+=item iterator->new cannot take a code reference which is already an
+iterator or a generator
+
+(F) C<iterator-E<gt>new> does not wrap the code reference it is given. It
+makes that sub an iterator. A generator, or a sub which is an iterator
+already, has a lifecycle of its own, and cannot be given another.
+
+If the argument was an anonymous sub written in place, the sub closes
+over no variables. Perl then makes one sub and returns it each time the
+expression is evaluated, so the second C<iterator-E<gt>new> is handed the
+iterator which the first one made. An iterator which is to be made more
+than once has to close over a variable of its own.  See L<perliterator>.
+
 =item iterator->new expects a code reference
 
 (F) C<iterator-E<gt>new> was called with something other than a code

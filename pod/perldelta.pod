@@ -566,6 +566,17 @@ An iterator written by hand with the C<iterator> class is not affected.
 It marks itself complete as it hands over its last item, and that item is
 still delivered.
 
+=head2 C<iterator-E<gt>new> refuses an iterator or a generator
+
+The constructor blesses the code reference it is given and attaches a
+lifecycle to it. Given a generator it used to do that as well, which hid
+the generator behind a state that nothing updated: C<map> and C<grep> over
+the result never ended. Given an iterator it changed the object's class.
+Both are now errors. A side effect is that an anonymous sub which closes
+over nothing, and is therefore one sub however often its expression is
+evaluated, can be made into an iterator only once. The second attempt used
+to return the first iterator again, in whatever state it had reached.
+
 =head2 C<wait> and C<waitpid> return a process object
 
 When C<wait> or C<waitpid> reports that a child has ended, it now
@@ -1345,6 +1356,14 @@ C<ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED> is raised when an
 C<await>, C<cede> or generator C<yield> would suspend a scope in which C
 code has left a cleanup handler pending. Such a scope used to be reported
 as holding an unsupported localization.
+
+=item *
+
+iterator->new cannot take a code reference which is already an iterator or a generator
+
+C<ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR> is raised when the argument
+of C<iterator-E<gt>new> already has a lifecycle. See
+L</C<iterator-E<gt>new> refuses an iterator or a generator>.
 
 =item *
 
