@@ -2554,7 +2554,7 @@ ARTdip	|bool	|is_utf8_valid_partial_char_flags			\
 				|const U32 flags
 p	|SV *	|iter_create	|NN SV *source				\
 				|NULLOK SV *stop
-p	|bool	|iter_direct_collect					\
+p	|void	|iter_direct_collect					\
 				|NN PERL_CONTEXT *cx
 p	|OP *	|iter_direct_enter					\
 				|NN SV *adapter 			\

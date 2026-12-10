@@ -620,10 +620,10 @@ A plain callable given a stop value is called in scalar context, and only
 that value ends it. An iterator is still called in list context, and ends at
 the stop value or with its own lifecycle, whichever comes first.
 
-Outside a task the source is called from within the consuming op. It
-cannot leave with C<next>, C<last> or C<redo> for a loop outside itself:
-that fails with "Label not found" or "Can't "last" outside a loop
-block", as it does in a C<sort> block.
+The source is called from within the consuming op, inside a task as much
+as outside one. It cannot leave with C<next>, C<last> or C<redo> for a
+loop outside itself: that fails with "Label not found" or "Can't "last"
+outside a loop block", as it does in a C<sort> block.
 
 See L<perliterator>. C<iter> does not make C<map> or C<grep> return a lazy result:
 list context collects the output, while scalar context returns its count.

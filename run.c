@@ -950,7 +950,10 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
  * of that loop would run in the nested run loop, and the call here would
  * be returned to long after its frame had gone. A sort block has the same
  * problem and the same answer: a pseudo block which such an exit cannot
- * cross, so that it fails as an exit with no loop to go to. */
+ * cross, so that it fails as an exit with no loop to go to.
+ *
+ * A producer which a task's loop calls could leave safely, but the same
+ * program would then mean one thing in a task and another elsewhere. */
 #define ITER_CALL_BARRIER_PUSH(gimme) \
     (void)cx_pushblock(CXt_NULL, (gimme), PL_stack_sp, PL_savestack_ix)
 
@@ -5932,6 +5935,23 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
     }
 }
 
+/* A source which the owning loop called for iter_direct_enter() has
+ * returned. Remove the barrier from around the call, and go back to the
+ * consumer. The loop can suspend between the call and its return, so this
+ * op cannot be kept in the loop's own frame, as the op for the call is. */
+static OP *
+S_iter_leave(pTHX)
+{
+    OP * const retop = CX_CUR()->blk_iter_call.retop;
+
+    ITER_CALL_BARRIER_POP;
+    return retop;
+}
+
+static OP S_iter_leave_op = {
+    NULL, NULL, S_iter_leave, 0, OP_NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0
+};
+
 /* iter_direct_pull() has said that the loop which owns the current
  * execution has to run the adapter's source. Returns the op which does
  * that. The source's values are pushed where the stack now ends, and the
@@ -5966,9 +5986,11 @@ Perl_iter_direct_enter(pTHX_ SV *adapter, OP *return_op)
         argument = source;
     }
 
+    ITER_CALL_BARRIER_PUSH(ITER_SOURCE_GIMME(kind));
+    CX_CUR()->blk_iter_call.retop = return_op;
     return S_async_call(aTHX_ callee, argument,
                         ITER_SOURCE_GIMME(kind),
-                        return_op);
+                        &S_iter_leave_op);
 }
 
 /* The owning loop has run the source, for iter_direct_enter(), and is back
@@ -6037,31 +6059,22 @@ Perl_iter_direct_next(pTHX_ PERL_CONTEXT *cx, PADOFFSET index, OP **opp)
 }
 
 /* The owning loop is back at the iter op after a pull which
- * iter_direct_next() began.
- *
- * Returns false if the pull never came back. A source which is an ordinary
- * sub can leave with next or redo aimed at this loop. Unwinding to the
- * loop has then already put both stacks back, the mark has gone with them,
- * and there is nothing to take in: that pass of the loop has no item. */
-bool
+ * iter_direct_next() began. */
+void
 Perl_iter_direct_collect(pTHX_ PERL_CONTEXT *cx)
 {
     AV * const marker = cx->blk_loop.iter_async_values;
-    const bool returned =
-        PL_markstack_ptr - PL_markstack > cx->blk_oldmarksp;
 
     PERL_ARGS_ASSERT_ITER_DIRECT_COLLECT;
 
     /* The marker stays on the loop until the values are in, so that the
      * loop releases it if copying one of them dies. */
-    if (returned)
-        iter_direct_take(cx->blk_loop.iter_source, POPMARK);
+    iter_direct_take(cx->blk_loop.iter_source, POPMARK);
 
     /* Copying and releasing the values can have moved the context stack.
      * The loop is still the innermost context. */
     CX_CUR()->blk_loop.iter_async_values = NULL;
     SvREFCNT_dec(MUTABLE_SV(marker));
-    return returned;
 }
 
 /* An execution entered through a chain died. It fails as it would after a

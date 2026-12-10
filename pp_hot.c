@@ -5171,12 +5171,9 @@ PP(pp_iter)
     const bool lazy_source = cBOOL(pflags & OPpITER_LAZYLIST);
 
     /* The loop which owns this execution has just run the source for this
-     * op, for a pull which iter_direct_next() began. If the pull never
-     * came back, this pass of the loop has no item. */
-    bool abandoned = FALSE;
-
+     * op, for a pull which iter_direct_next() began. */
     if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values) {
-        abandoned = !iter_direct_collect(cx);
+        iter_direct_collect(cx);
         /* Releasing the values can run code and move the context stack. */
         cx = CX_CUR();
     }
@@ -5248,9 +5245,6 @@ PP(pp_iter)
 
         if (UNLIKELY(lazy_source)) {
             assert(type == CXt_LOOP_LIST);
-            if (abandoned)
-                goto retno;
-
             for (;;) {
                 if (cx->blk_loop.iter_source) {
                     OP *pull;
