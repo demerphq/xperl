@@ -4018,49 +4018,6 @@ Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
 
 static int S_generator_boundary(pTHX_ OP *nextop, void *data);
 
-/* A call through a code reference to cede hands off here, before its
- * native XSUB is entered: an XSUB could not be left suspended. To recognise
- * it the callee has to be resolved, so its magic and its code overloading
- * are run here, once, and pp_entersub is given the result. */
-static OP *
-S_async_entersub(pTHX_ GENERATOR_RUN *run)
-{
-    OP * const original = PL_op;
-    SV *callee = *PL_stack_sp;
-    if (!callee)
-        return original->op_ppaddr(aTHX);
-    if (SvGMAGICAL(callee)) {
-        rpp_replace_1_1_NN(sv_mortalcopy(callee));
-        callee = *PL_stack_sp;
-    }
-    if (SvROK(callee) && SvAMAGIC(callee)) {
-        SV *resolved = amagic_deref_call(callee, to_cv_amg);
-        if (resolved != callee) {
-            rpp_replace_1_1_NN(sv_mortalcopy(resolved));
-            callee = *PL_stack_sp;
-        }
-    }
-    {
-        SV *target = SvROK(callee) ? SvRV(callee) : callee;
-        if (SvTYPE(target) == SVt_PVCV
-            && CvISXSUB(MUTABLE_CV(target))
-            && CvXSUBANY(MUTABLE_CV(target)).any_i32 == OP_CEDE
-            && target == MUTABLE_SV(get_cv("builtin::cede", 0))) {
-            const Stack_off_t mark = TOPMARK;
-            const bool hasargs = original->op_flags & OPf_STACKED;
-            if (PL_stack_sp != PL_stack_base + mark + 1
-                || (!hasargs && GvAV(PL_defgv) && AvFILL(GvAV(PL_defgv)) >= 0))
-                croak_xs_usage(MUTABLE_CV(target), "");
-            (void)POPMARK;
-            rpp_popfree_1();
-            return async_cede(run->generator);
-        }
-    }
-    /* A call to a generator needs nothing more. Its wrapper XSUB has this
-     * loop enter it, as the loop of a generator would. */
-    return original->op_ppaddr(aTHX);
-}
-
 /* Pull on the task's Perl stack, then revisit the iterator op to bind its
  * result. The loop owns the pending value through suspension and unwind. */
 static OP *
@@ -4110,9 +4067,8 @@ S_async_runops(pTHX_ GENERATOR_RUN *run)
 
     PERL_DTRACE_PROBE_OP(op);
     for (;;) {
-        while ((PL_op = op = op->op_type == OP_ENTERSUB
-                ? S_async_entersub(aTHX_ run)
-                : op->op_type == OP_ITER ? S_async_iter(aTHX_ run)
+        while ((PL_op = op = op->op_type == OP_ITER
+                ? S_async_iter(aTHX_ run)
                 : op->op_ppaddr(aTHX))) {
             PERL_DTRACE_PROBE_OP(op);
 
