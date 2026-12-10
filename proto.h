@@ -3450,7 +3450,7 @@ Perl_generator_wrap(pTHX_ CV *body)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                           \
     } STMT_END
 
-PERL_CALLCONV void
+PERL_CALLCONV OP *
 Perl_generator_yield_suspend(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_GENERATOR_YIELD_SUSPEND \

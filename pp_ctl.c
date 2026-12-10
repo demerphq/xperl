@@ -14717,8 +14717,7 @@ PP(pp_yield)
     dMARK;
     generator_yield_values(MARK + 1, SP - MARK);
     rpp_popfree_to_NN(MARK);
-    generator_yield_suspend();
-    return PL_op->op_next;
+    return generator_yield_suspend();
 }
 
 PP(pp_cede)
