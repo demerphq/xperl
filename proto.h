@@ -5046,6 +5046,28 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV bool
+Perl_iter_generator_collect(pTHX_ PERL_CONTEXT *cx)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ITER_GENERATOR_COLLECT \
+    STMT_START { Perl_assert_aTHX; assert(cx);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV bool
+Perl_iter_generator_next(pTHX_ PERL_CONTEXT *cx, SV **itemp, OP **opp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ITER_GENERATOR_NEXT    \
+    STMT_START { Perl_assert_aTHX; assert(cx); assert(itemp); assert(opp);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
 PERL_CALLCONV OP *
 Perl_iter_mapwhile(pTHX_ bool is_map)
         Perl_attribute_nonnull_aTHX

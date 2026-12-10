@@ -43,6 +43,7 @@ static XS(XS_generator_running);
 static XS(XS_generator_clone_skip);
 static XS(XS_iterator_new);
 static XS(XS_iterator_state);
+static XS(XS_iterator_is_generator);
 static XS(XS_iterator_set_state);
 static XS(XS_iterator_exhausted);
 static XS(XS_iterator_completed);
@@ -792,6 +793,8 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
 {
     dSP;
     SV *adapter;
+    AV *state = NULL;
+    I32 count;
 
     PERL_ARGS_ASSERT_ITER_CREATE;
     if (!stop && S_iterator_state(aTHX_ source) == PERL_ITERATOR_INVALID)
@@ -810,14 +813,40 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     if (stop)
         XPUSHs(stop);
     PUTBACK;
-    call_pv("iterator::_iter", G_SCALAR);
+    count = call_pv("iterator::_iter", G_LIST);
     SPAGAIN;
-    adapter = POPs;
+
+    /* For a generator the adapter comes with its buffer and its flag for
+     * the generator having ended. See iter_generator_next(). */
+    if (count == 3) {
+        SV * const done = POPs;
+        SV * const pending = POPs;
+
+        if (S_iterator_is_generator(aTHX_ source)
+            && SvROK(pending) && SvTYPE(SvRV(pending)) == SVt_PVAV
+            && SvROK(done))
+        {
+            state = newAV();
+            av_push(state, newSVsv(source));
+            av_push(state, newSVsv(pending));
+            av_push(state, newSVsv(done));
+            SAVEFREESV(MUTABLE_SV(state));
+        }
+    }
+    else {
+        while (count > 1) {
+            (void)POPs;
+            count--;
+        }
+    }
+    adapter = count ? POPs : &PL_sv_undef;
+    if (!SvROK(adapter))
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER();
     SAVEFREESV(SvREFCNT_inc_simple_NN(adapter));
     PUTBACK;
     FREETMPS;
     adapter = sv_mortalcopy(adapter);
-    sv_magicext(SvRV(adapter), NULL, PERL_MAGIC_ext,
+    sv_magicext(SvRV(adapter), MUTABLE_SV(state), PERL_MAGIC_ext,
                 &S_iter_adapter_magic, NULL, 0);
     LEAVE;
     return adapter;
@@ -1540,6 +1569,18 @@ static XS(XS_iterator_new)
     }
     sv_bless(iterator_sv, gv_stashpvs("iterator", GV_ADD));
     ST(0) = iterator_sv;
+    XSRETURN(1);
+}
+
+/* For iterator::_iter. A generator is recognised by what it is and not by
+ * its class, which a program can change. */
+static XS(XS_iterator_is_generator)
+{
+    dXSARGS;
+
+    if (items != 1)
+        croak_xs_usage(cv, "value");
+    ST(0) = boolSV(S_iterator_is_generator(aTHX_ ST(0)));
     XSRETURN(1);
 }
 
@@ -3449,6 +3490,8 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("iterator::new", &XS_iterator_new,
                 __FILE__, "$", 0);
     newXS_flags("iterator::state", &XS_iterator_state,
+                __FILE__, "$", 0);
+    newXS_flags("iterator::_is_generator", &XS_iterator_is_generator,
                 __FILE__, "$", 0);
     newXS_flags("iterator::set_state", &XS_iterator_set_state,
                 __FILE__, "$$", 0);
@@ -5391,6 +5434,30 @@ S_chain_delegate(pTHX_ GENERATOR_RUN *run)
     }
 }
 
+/* Enter a generator from an op of the current execution, which the loop
+ * owning that execution is running. The generator gets no arguments. Its
+ * values, or what it returns, are pushed for return_op to find. */
+static OP *
+S_chain_enter_from_op(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *inner,
+                      U8 gimme, OP *return_op, bool delegated)
+{
+    struct perl_execution_chain *chain = inner->chain;
+
+    if (!chain) {
+        Newxz(chain, 1, struct perl_execution_chain);
+        inner->chain = chain;
+    }
+    assert(!chain->parent);
+    SvREFCNT_dec(MUTABLE_SV(chain->args));
+    chain->args = newAV();
+    chain->gimme = gimme;
+    chain->return_op = return_op;
+    chain->delegated = delegated;
+    run->entering = inner;
+
+    return S_chain_enter(aTHX_ run, FALSE);
+}
+
 /* pp_yield calls this for "yield from EXPR". The generator is entered as
  * a call from this body would enter it, with no arguments and in the
  * context of the expression, and marked as delegated to. Its yields then
@@ -5408,7 +5475,6 @@ Perl_generator_yield_from(pTHX_ SV **values, SSize_t count)
     PERL_GENERATOR * const outer = run ? run->generator : NULL;
     const U8 gimme = GIMME_V;
     PERL_GENERATOR *inner;
-    struct perl_execution_chain *chain;
     SV *wrapper;
 
     PERL_ARGS_ASSERT_GENERATOR_YIELD_FROM;
@@ -5458,20 +5524,189 @@ Perl_generator_yield_from(pTHX_ SV **values, SSize_t count)
         && !run->root->await_allowed)
         PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
 
-    chain = inner->chain;
-    if (!chain) {
-        Newxz(chain, 1, struct perl_execution_chain);
-        inner->chain = chain;
-    }
-    assert(!chain->parent);
-    SvREFCNT_dec(MUTABLE_SV(chain->args));
-    chain->args = newAV();
-    chain->gimme = gimme;
-    chain->return_op = PL_op->op_next;
-    chain->delegated = TRUE;
-    run->entering = inner;
+    return S_chain_enter_from_op(aTHX_ run, inner, gimme, PL_op->op_next,
+                                 TRUE);
+}
 
-    return S_chain_enter(aTHX_ run, FALSE);
+/* The state which iter() set up for an adapter that draws on a generator.
+ * It holds the generator, a reference to the adapter's buffer of values
+ * not yet handed out, and a reference to its flag for the generator having
+ * ended. The adapter's own sub uses the same buffer and flag. NULL for any
+ * other adapter. */
+#define ITER_STATE_SOURCE   0
+#define ITER_STATE_PENDING  1
+#define ITER_STATE_DONE     2
+
+static AV *
+S_iter_generator_state(pTHX_ SV *adapter)
+{
+    MAGIC * const mg = mg_findext(SvRV(adapter), PERL_MAGIC_ext,
+                                  &S_iter_adapter_magic);
+
+    return mg ? MUTABLE_AV(mg->mg_obj) : NULL;
+}
+
+/* pp_iter calls this for a loop over iter(). If the adapter draws on a
+ * generator, this produces the loop's next item itself and returns true.
+ * The adapter's sub, written in Perl, is then not called at all, which is
+ * most of the cost of such a loop. Otherwise it returns false and pp_iter
+ * calls the adapter.
+ *
+ * The rules are the adapter's. Every value of a yield is an item, so a
+ * yield of several is spread over as many passes, and an empty one is
+ * skipped. What the generator returns when it ends is its result and not
+ * an item.
+ *
+ * On a true return *itemp is the item, or NULL at the end, unless *opp is
+ * set. Then the generator has to be run by the loop which owns the current
+ * execution, so that it can suspend, and *opp is the op which does that.
+ * It comes back to the iter op, where iter_generator_collect() picks up
+ * what the generator yielded. Outside any execution, and in a nested loop,
+ * the generator is resumed here and now. */
+bool
+Perl_iter_generator_next(pTHX_ PERL_CONTEXT *cx, SV **itemp, OP **opp)
+{
+    SV * const adapter = cx->blk_loop.iter_source;
+    AV * const state = S_iter_generator_state(aTHX_ adapter);
+    PERL_ITERATOR *lifecycle;
+    AV *pending;
+    SV *done;
+
+    PERL_ARGS_ASSERT_ITER_GENERATOR_NEXT;
+
+    if (!state)
+        return FALSE;
+
+    *itemp = NULL;
+    *opp = NULL;
+    lifecycle = S_iterator_from_sv(aTHX_ adapter);
+    pending = MUTABLE_AV(SvRV(AvARRAY(state)[ITER_STATE_PENDING]));
+    done = SvRV(AvARRAY(state)[ITER_STATE_DONE]);
+
+    for (;;) {
+        SV * const source = AvARRAY(state)[ITER_STATE_SOURCE];
+        GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+        PERL_GENERATOR *generator;
+
+        if (!lifecycle || lifecycle->state != PERL_ITERATOR_RUNNING)
+            return TRUE;
+
+        if (AvFILL(pending) >= 0) {
+            *itemp = sv_2mortal(av_shift(pending));
+            if (SvTRUE(done) && AvFILL(pending) < 0)
+                lifecycle->state = PERL_ITERATOR_COMPLETED;
+            return TRUE;
+        }
+        if (SvTRUE(done)) {
+            lifecycle->state = PERL_ITERATOR_COMPLETED;
+            return TRUE;
+        }
+
+        /* A generator which has been closed is no longer one. */
+        if (!S_iterator_is_generator(aTHX_ source)) {
+            sv_setiv(done, 1);
+            continue;
+        }
+        generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(source))).any_ptr;
+        if (generator->state == PERL_GENERATOR_EXHAUSTED
+            || generator->state == PERL_GENERATOR_FAILED) {
+            sv_setiv(done, 1);
+            continue;
+        }
+
+        /* From here on, the same answers as a call to it would get. */
+        if (S_chain_holds(aTHX_ generator))
+            PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
+        if (generator->pads_switching)
+            PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION();
+        if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
+            S_generator_resume(aTHX_ generator, NULL, NULL, G_LIST);
+
+        if (run && run->root
+            && run->generator->state == PERL_GENERATOR_RUNNING
+            && !generator->await_allowed
+            && S_execution_owns_loop(aTHX_ run))
+        {
+            if (generator->state == PERL_GENERATOR_YIELDED
+                && (generator->awaiting || generator->ceding)
+                && !run->root->await_allowed)
+                PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+
+            /* The array only records that a pull is in progress, and the
+             * mark is where its values will start. */
+            cx->blk_loop.iter_async_values = newAV();
+            PUSHMARK(PL_stack_sp);
+            *opp = S_chain_enter_from_op(aTHX_ run, generator, G_LIST, PL_op,
+                                         FALSE);
+            return TRUE;
+        }
+
+        if (generator->state == PERL_GENERATOR_YIELDED
+            && (generator->awaiting || generator->ceding))
+            PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+
+        if (S_generator_resume(aTHX_ generator, newAV(), NULL, G_LIST)) {
+            AV * const values = generator->values;
+            const SSize_t count = values ? AvFILLp(values) + 1 : 0;
+            SSize_t i;
+
+            /* The generator's body can have completed the adapter while it
+             * ran. What it then yielded is not kept, as the adapter's own
+             * sub would not keep it. */
+            if (lifecycle->state != PERL_ITERATOR_RUNNING)
+                return TRUE;
+
+            for (i = 0; i < count; i++)
+                av_push(pending, newSVsv(AvARRAY(values)[i]));
+        }
+        else
+            sv_setiv(done, 1);
+    }
+}
+
+/* The loop which owns the current execution has run a generator for a
+ * pull which iter_generator_next() began, and is back at the iter op. The
+ * values it yielded are on the stack above the mark. Move them into the
+ * adapter's buffer, or drop them if the generator has ended, since they
+ * are then what it returned. Returns false, having done nothing, if the
+ * pull in progress was one made by calling an adapter's sub. */
+bool
+Perl_iter_generator_collect(pTHX_ PERL_CONTEXT *cx)
+{
+    AV * const state =
+        S_iter_generator_state(aTHX_ cx->blk_loop.iter_source);
+    AV * const marker = cx->blk_loop.iter_async_values;
+    PERL_ITERATOR *lifecycle;
+    SV *source;
+    SV **base;
+
+    PERL_ARGS_ASSERT_ITER_GENERATOR_COLLECT;
+
+    if (!state)
+        return FALSE;
+
+    source = AvARRAY(state)[ITER_STATE_SOURCE];
+    base = PL_stack_base + POPMARK;
+
+    lifecycle = S_iterator_from_sv(aTHX_ cx->blk_loop.iter_source);
+
+    if (!S_iterator_is_generator(aTHX_ source)
+        || ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(source))).any_ptr)->state
+                != PERL_GENERATOR_YIELDED)
+        sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
+    else if (lifecycle && lifecycle->state == PERL_ITERATOR_RUNNING) {
+        AV * const pending =
+            MUTABLE_AV(SvRV(AvARRAY(state)[ITER_STATE_PENDING]));
+        SV **svp;
+
+        for (svp = base + 1; svp <= PL_stack_sp; svp++)
+            av_push(pending, newSVsv(*svp));
+    }
+
+    cx->blk_loop.iter_async_values = NULL;
+    rpp_popfree_to_NN(base);
+    SvREFCNT_dec(MUTABLE_SV(marker));
+    return TRUE;
 }
 
 /* An execution entered through a chain died. It fails as it would after a

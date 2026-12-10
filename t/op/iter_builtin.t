@@ -234,6 +234,59 @@ for my $consumer ('map', 'grep') {
            "void $consumer retains bounded input storage");
 }
 
+# A for loop resumes a generator itself and does not call the adapter for
+# each item. The two share the adapter's buffer, so they can be mixed.
+{
+    my $make = sub { return iter(gen { yield 1, 2, 3; yield 4; return }) };
+
+    my $adapter = $make->();
+    @seen = ();
+    for ($adapter) { push @seen, $_; last }
+    push @seen, map { $adapter->() } 1 .. 3;
+    is_deeply(\@seen, [1, 2, 3, 4], 'direct calls carry on where a loop stopped');
+    ok(!$adapter->completed, 'the adapter is not complete on its last item');
+    is_deeply([$adapter->()], [], 'but on the call after it');
+    ok($adapter->completed, 'as its generator is');
+
+    $adapter = $make->();
+    @seen = ($adapter->());
+    push @seen, $_ for $adapter;
+    is_deeply(\@seen, [1, 2, 3, 4], 'a loop carries on where a direct call stopped');
+    ok($adapter->completed, 'and leaves the adapter complete');
+
+    $adapter = iter(gen { yield $_ for 1 .. 6; return });
+    @seen = ();
+    for my $outer ($adapter) {
+        for my $inner ($adapter) { push @seen, "$outer.$inner"; last if $inner == 3 }
+    }
+    is_deeply(\@seen, ['1.2', '1.3', '4.5', '4.6'], 'nested loops share one adapter');
+
+    my $generator = gen { yield 1; yield 2; return };
+    my $running;
+    $running = gen { push @seen, $_ for iter($running); return };
+    ok(!eval { $running->(); 1 }, 'a generator cannot loop over itself');
+}
+
+# Each level of generators looping over generators used to need C stack.
+fresh_perl_is(<<'PERL', '20000 15000 10000 5000 0', {}, 'loops over generators can nest to a great depth');
+use feature qw(generator signatures);
+use builtin 'iter';
+no warnings;
+my $walk;
+$walk = sub ($depth) {
+    gen {
+        yield $depth if $depth % 5000 == 0;
+        if ($depth) {
+            for my $item (iter($walk->($depth - 1))) { yield $item }
+        }
+        return;
+    }
+};
+my @items;
+push @items, $_ for iter($walk->(20000));
+print "@items";
+PERL
+
 # What a generator returns is its result. A loop over its items does not
 # see it, whichever of for, map and grep does the looping. A direct call
 # and a "yield from" do.
@@ -269,6 +322,38 @@ for my $consumer ('map', 'grep') {
     });
     is_deeply([map { $_ } iter($manual)], [1, 2],
               'the last item of a hand-written iterator is still an item');
+}
+
+# Whether a source is a generator is a matter of what it is, not of the
+# class it has been blessed into, and a source stepped through a CALL
+# method is whatever that method makes of it.
+{
+    package IterBatch {
+        our @ISA = ('generator');
+        # Two steps of the generator for each call.
+        sub CALL { my $self = shift; my @first = $self->(); my @second = $self->(); return (@first, @second) }
+    }
+    my $batched = bless gen { yield 1; yield 2; yield 3 }, 'IterBatch';
+    is_deeply([map { $_ } iter($batched)], [1, 2, 3],
+              'a CALL method which ends the generator loses none of its items');
+
+    my @queue = (1, 2, 3);
+    my $manual;
+    $manual = iterator->new(sub {
+        my $item = shift @queue;
+        $manual->set_state(iterator::COMPLETED) unless @queue;
+        return $item;
+    });
+    bless $manual, 'generator';
+    @seen = ();
+    push @seen, $_ for iter($manual);
+    is_deeply(\@seen, [1, 2, 3], 'an iterator blessed into generator keeps its last item');
+
+    my $elsewhere = bless gen { yield 1; yield 2; return 9 }, 'IterElsewhere';
+    @IterElsewhere::ISA = ('iterator');
+    @seen = ();
+    push @seen, $_ for iter($elsewhere);
+    is_deeply(\@seen, [1, 2], 'a generator blessed into another class still keeps its result back');
 }
 
 # A source which is called from C cannot leave for a loop outside the call.

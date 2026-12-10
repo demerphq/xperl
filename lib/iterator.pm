@@ -26,10 +26,13 @@ sub _iter {
     # generator's result, for a direct call or a "yield from" to use, and
     # not one more item. A hand-written iterator has no such call: it marks
     # itself complete as it hands over its last item.
-    my $generator = $native && defined(builtin::blessed($source))
-                    && $source->isa('generator');
+    # What the source is called decides nothing here. A generator can be
+    # blessed into another class, and something else into this one. One
+    # stepped through a CALL method is whatever that method makes of it.
+    my $generator = $native && !$call_method
+                    && iterator::_is_generator($source);
 
-    return iterator->new(sub {
+    my $adapter = iterator->new(sub {
         return if iterator::state(__SUB__) != RUNNING;
 
         # The producer and overloaded comparison can call this adapter
@@ -68,6 +71,14 @@ sub _iter {
         iterator::set_state(__SUB__, COMPLETED) if $done && !@pending;
         return $value;
     });
+
+    # A for loop over a generator does not come through the sub above for
+    # each item. The core resumes the generator itself and keeps to the
+    # same rules. It is given the buffer and the flag so that the two stay
+    # in step, whichever of them a consumer uses next.
+    return ($adapter, \@pending, \$done)
+        if wantarray && $generator && !$has_stop;
+    return $adapter;
 }
 
 sub restartable {

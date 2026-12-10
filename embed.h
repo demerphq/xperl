@@ -1328,6 +1328,8 @@
 #   define is_iter_map_state(a)                 Perl_is_iter_map_state(aTHX_ a)
 #   define isinfnansv(a)                        Perl_isinfnansv(aTHX_ a)
 #   define iter_create(a,b)                     Perl_iter_create(aTHX_ a,b)
+#   define iter_generator_collect(a)            Perl_iter_generator_collect(aTHX_ a)
+#   define iter_generator_next(a,b,c)           Perl_iter_generator_next(aTHX_ a,b,c)
 #   define iter_mapwhile(a)                     Perl_iter_mapwhile(aTHX_ a)
 #   define iter_next(a)                         Perl_iter_next(aTHX_ a)
 #   define jmaybe(a)                            Perl_jmaybe(aTHX_ a)
