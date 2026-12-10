@@ -3590,6 +3590,45 @@ S_generator_swap_environment(pTHX_ PERL_GENERATOR *generator, bool entering)
 #undef SWAP_ENV
 }
 
+/* What an execution displaces while it runs. It is put back when the
+ * execution suspends, finishes or is unwound. */
+typedef struct execution_resumer {
+    PERL_PROCESS_STATE      state;
+    SV *                    matches;
+    runops_boundary_proc_t  hook;
+    void *                  data;
+    JMPENV *                restartjmpenv;
+} EXECUTION_RESUMER;
+
+/* Make a parked execution the current one again: its stacks, its pads,
+ * its interpreter state and its regex match. The resumer's state must
+ * already have been saved. The execution's bindings and locals are a
+ * separate step, because they can run code and need a JMPENV in place. */
+static void
+S_execution_install(pTHX_ PERL_GENERATOR *generator)
+{
+    if (generator->stack_detached)
+        S_generator_attach_stackinfo(aTHX_ generator);
+    S_generator_install_pads(aTHX_ generator);
+    process_state_restore(&generator->process);
+    if (generator->match_state)
+        S_execution_matches_restore(aTHX_ generator->match_state);
+}
+
+/* Put the resumer's bindings, interpreter state and regex match back.
+ * None of this runs Perl code. The boundary hook and the restart JMPENV
+ * are left to the caller, which restores them at different points on its
+ * different ways out. */
+static void
+S_execution_restore_resumer(pTHX_ PERL_GENERATOR *generator,
+                            EXECUTION_RESUMER *resumer, bool swapped)
+{
+    if (swapped)
+        S_generator_swap_environment(aTHX_ generator, FALSE);
+    process_state_restore(&resumer->state);
+    S_execution_matches_restore(aTHX_ resumer->matches);
+}
+
 static void
 S_generator_free_tmps(pTHX_ PERL_PROCESS_STATE *process)
 {
@@ -3674,8 +3713,7 @@ S_generator_unwind(pTHX_ PERL_GENERATOR *generator, JMPENV *env)
 static void
 S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
 {
-    PERL_PROCESS_STATE caller_state;
-    SV *caller_matches = NULL;
+    EXECUTION_RESUMER resumer;
     AV * volatile cleanup_errors = NULL;
     volatile bool exiting = FALSE;
 
@@ -3695,21 +3733,16 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
             generator->stack_pushed = FALSE;
         }
         else {
-            runops_boundary_proc_t const old_hook = PL_runops_boundary_hook;
-            void * const old_data = PL_runops_boundary_data;
-            JMPENV * const old_restartjmpenv = PL_restartjmpenv;
             int ret;
             dJMPENV;
 
-            caller_matches = S_execution_matches_prepare(aTHX_ TRUE);
-            S_execution_matches_park(aTHX_ caller_matches);
-            process_state_save(&caller_state);
-            if (generator->stack_detached)
-                S_generator_attach_stackinfo(aTHX_ generator);
-            S_generator_install_pads(aTHX_ generator);
-            process_state_restore(&generator->process);
-            if (generator->match_state)
-                S_execution_matches_restore(aTHX_ generator->match_state);
+            resumer.hook = PL_runops_boundary_hook;
+            resumer.data = PL_runops_boundary_data;
+            resumer.restartjmpenv = PL_restartjmpenv;
+            resumer.matches = S_execution_matches_prepare(aTHX_ TRUE);
+            S_execution_matches_park(aTHX_ resumer.matches);
+            process_state_save(&resumer.state);
+            S_execution_install(aTHX_ generator);
             const bool bindings_valid = local_bindings_validate(
                 generator->local_bindings, &generator->process,
                 generator->environment.rsgv);
@@ -3730,12 +3763,10 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
                 process_state_save(&generator->process);
                 JMPENV_POP;
                 S_generator_restore_pads(aTHX_ generator);
-                S_generator_swap_environment(aTHX_ generator, FALSE);
-                process_state_restore(&caller_state);
-                S_execution_matches_restore(aTHX_ caller_matches);
-                PL_runops_boundary_hook = old_hook;
-                PL_runops_boundary_data = old_data;
-                PL_restartjmpenv = old_restartjmpenv;
+                S_execution_restore_resumer(aTHX_ generator, &resumer, TRUE);
+                PL_runops_boundary_hook = resumer.hook;
+                PL_runops_boundary_data = resumer.data;
+                PL_restartjmpenv = resumer.restartjmpenv;
                 JMPENV_JUMP(ret);
             }
             if (ret == 3) {
@@ -3748,12 +3779,10 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
             JMPENV_POP;
             S_generator_pop_stackinfo(aTHX_ generator);
             S_generator_restore_pads(aTHX_ generator);
-            S_generator_swap_environment(aTHX_ generator, FALSE);
-            process_state_restore(&caller_state);
-            S_execution_matches_restore(aTHX_ caller_matches);
-            PL_runops_boundary_hook = old_hook;
-            PL_runops_boundary_data = old_data;
-            PL_restartjmpenv = old_restartjmpenv;
+            S_execution_restore_resumer(aTHX_ generator, &resumer, TRUE);
+            PL_runops_boundary_hook = resumer.hook;
+            PL_runops_boundary_data = resumer.data;
+            PL_restartjmpenv = resumer.restartjmpenv;
             S_generator_free_process_stacks(aTHX_ &generator->process);
         }
     }
@@ -4653,11 +4682,7 @@ S_generator_push_resume_result(pTHX_ PERL_GENERATOR *generator)
 static int
 S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 {
-    PERL_PROCESS_STATE caller_state;
-    SV *caller_matches;
-    runops_boundary_proc_t old_hook = PL_runops_boundary_hook;
-    void * const old_data = PL_runops_boundary_data;
-    JMPENV * const caller_restartjmpenv = PL_restartjmpenv;
+    EXECUTION_RESUMER resumer;
     const bool new_generator = generator->state == PERL_GENERATOR_NEW;
     volatile bool default_variables_swapped = FALSE;
     volatile bool exiting = FALSE;
@@ -4667,6 +4692,9 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     I32 caller_save;
 
     PERL_ARGS_ASSERT_GENERATOR_RESUME;
+    resumer.hook = PL_runops_boundary_hook;
+    resumer.data = PL_runops_boundary_data;
+    resumer.restartjmpenv = PL_restartjmpenv;
     if (generator->pads_switching)
         PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE();
     if (generator->state == PERL_GENERATOR_EXHAUSTED) {
@@ -4702,15 +4730,15 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
                                     &generator->process, generator->environment.rsgv))
             PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE();
     }
-    caller_matches = S_execution_matches_prepare(aTHX_ TRUE);
+    resumer.matches = S_execution_matches_prepare(aTHX_ TRUE);
     if (new_generator)
         generator->initial_args = (AV *)SvREFCNT_inc(args);
     else
         generator->resume_args = (AV *)SvREFCNT_inc(args);
     LEAVE_SCOPE(caller_save);
 
-    S_execution_matches_park(aTHX_ caller_matches);
-    process_state_save(&caller_state);
+    S_execution_matches_park(aTHX_ resumer.matches);
+    process_state_save(&resumer.state);
     generator->invoke.op_flags = OPf_STACKED
         | (context == G_LIST ? OPf_WANT_LIST
            : context == G_VOID ? OPf_WANT_VOID : OPf_WANT_SCALAR);
@@ -4720,14 +4748,8 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     generator->awaiting = FALSE;
     generator->ceding = FALSE;
     generator->state = PERL_GENERATOR_RUNNING;
-    if (generator->stack_pushed) {
-        if (generator->stack_detached)
-            S_generator_attach_stackinfo(aTHX_ generator);
-        S_generator_install_pads(aTHX_ generator);
-        process_state_restore(&generator->process);
-        if (generator->match_state)
-            S_execution_matches_restore(aTHX_ generator->match_state);
-    }
+    if (generator->stack_pushed)
+        S_execution_install(aTHX_ generator);
     /* Native callbacks can run another loop on this same Perl stack. Their
      * return is not completion of the generator. Only its owning loop gets
      * the generator boundary hook. Yield operations use the active data. */
@@ -4842,13 +4864,11 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
         S_generator_pop_stackinfo(aTHX_ generator);
         S_generator_restore_pads(aTHX_ generator);
         JMPENV_POP;
-        if (default_variables_swapped)
-            S_generator_swap_environment(aTHX_ generator, FALSE);
-        process_state_restore(&caller_state);
-        S_execution_matches_restore(aTHX_ caller_matches);
-        PL_runops_boundary_hook = old_hook;
-        PL_runops_boundary_data = old_data;
-        PL_restartjmpenv = caller_restartjmpenv;
+        S_execution_restore_resumer(aTHX_ generator, &resumer,
+                                    default_variables_swapped);
+        PL_runops_boundary_hook = resumer.hook;
+        PL_runops_boundary_data = resumer.data;
+        PL_restartjmpenv = resumer.restartjmpenv;
         S_generator_free_process_stacks(aTHX_ &generator->process);
         S_generator_free_pads(aTHX_ generator);
         local_bindings_free(generator->local_bindings);
@@ -4950,12 +4970,10 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
         }
         S_generator_restore_pads(aTHX_ generator);
         JMPENV_POP;
-        PL_runops_boundary_hook = old_hook;
-        PL_runops_boundary_data = old_data;
-        if (default_variables_swapped)
-            S_generator_swap_environment(aTHX_ generator, FALSE);
-        process_state_restore(&caller_state);
-        S_execution_matches_restore(aTHX_ caller_matches);
+        PL_runops_boundary_hook = resumer.hook;
+        PL_runops_boundary_data = resumer.data;
+        S_execution_restore_resumer(aTHX_ generator, &resumer,
+                                    default_variables_swapped);
         S_generator_free_pads(aTHX_ generator);
         PL_restartjmpenv = PL_top_env;
         {
@@ -4970,8 +4988,8 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     }
     JMPENV_POP;
 
-    PL_runops_boundary_hook = old_hook;
-    PL_runops_boundary_data = old_data;
+    PL_runops_boundary_hook = resumer.hook;
+    PL_runops_boundary_data = resumer.data;
     if (generator->state == PERL_GENERATOR_EXHAUSTED) {
         if (generator->eval_active) {
             process_state_restore(&generator->process);
@@ -4979,17 +4997,15 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
             process_state_save(&generator->process);
             generator->eval_active = FALSE;
         }
-        process_state_restore(&caller_state);
+        process_state_restore(&resumer.state);
         S_generator_attach_stackinfo(aTHX_ generator);
         process_state_restore(&generator->process);
         S_generator_pop_stackinfo(aTHX_ generator);
         generator->captured = FALSE;
     }
-    if (default_variables_swapped)
-        S_generator_swap_environment(aTHX_ generator, FALSE);
-    process_state_restore(&caller_state);
-    S_execution_matches_restore(aTHX_ caller_matches);
-    PL_restartjmpenv = caller_restartjmpenv;
+    S_execution_restore_resumer(aTHX_ generator, &resumer,
+                                default_variables_swapped);
+    PL_restartjmpenv = resumer.restartjmpenv;
     return generator->state == PERL_GENERATOR_YIELDED ? 1 : 0;
 }
 
