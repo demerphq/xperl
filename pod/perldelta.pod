@@ -923,7 +923,7 @@ when adding a decimal point, preserving the input scalar.
 
 =item *
 
-L<Sereal> 7.009, with L<Sereal::Encoder> and L<Sereal::Decoder>, is
+L<Sereal> 7.012, with L<Sereal::Encoder> and L<Sereal::Decoder>, is
 bundled with XPerl for fast binary serialization of Perl data structures.
 It builds with its included Snappy, zlib and Zstandard compression code
 and does not use any system copies of those libraries.

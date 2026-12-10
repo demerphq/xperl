@@ -3476,7 +3476,6 @@ cpan/Sereal-Decoder/Makefile.PL						Sereal::Decoder
 cpan/Sereal-Decoder/miniz.c						Sereal::Decoder
 cpan/Sereal-Decoder/miniz.h						Sereal::Decoder
 cpan/Sereal-Decoder/ppport.h						Sereal::Decoder
-cpan/Sereal-Decoder/ptable.h						Sereal::Decoder
 cpan/Sereal-Decoder/snappy/csnappy.h					Sereal::Decoder
 cpan/Sereal-Decoder/snappy/csnappy_compat.h				Sereal::Decoder
 cpan/Sereal-Decoder/snappy/csnappy_compress.c				Sereal::Decoder
@@ -3489,6 +3488,7 @@ cpan/Sereal-Decoder/srl_decoder.c					Sereal::Decoder
 cpan/Sereal-Decoder/srl_decoder.h					Sereal::Decoder
 cpan/Sereal-Decoder/srl_float.h						Sereal::Decoder
 cpan/Sereal-Decoder/srl_inline.h					Sereal::Decoder
+cpan/Sereal-Decoder/srl_inthash.h					Sereal::Decoder
 cpan/Sereal-Decoder/srl_protocol.h					Sereal::Decoder
 cpan/Sereal-Decoder/srl_reader.h					Sereal::Decoder
 cpan/Sereal-Decoder/srl_reader_checksum.h				Sereal::Decoder
@@ -3572,6 +3572,7 @@ cpan/Sereal-Decoder/t/902_bad_input.t					Sereal::Decoder
 cpan/Sereal-Decoder/t/903_reentrancy.t					Sereal::Decoder
 cpan/Sereal-Decoder/t/903_regr_oob_copy_shortbinary.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/904_regr_thaw_state_reuse.t			Sereal::Decoder
+cpan/Sereal-Decoder/t/905_regr_savestack_scope.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/905_regr_truncated_varint.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/906_regr_oob_offset_underflow.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/907_regr_varint_overflow.t			Sereal::Decoder
@@ -3623,7 +3624,12 @@ cpan/Sereal-Decoder/t/953_regr_empty_utf8_validate.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/953_regr_varint_inlining.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/954_regr_zstd_ctx_reuse.t				Sereal::Decoder
 cpan/Sereal-Decoder/t/955_regr_array_leaf_fastpath.t			Sereal::Decoder
+cpan/Sereal-Decoder/t/956_regr_lazy_ptable.t				Sereal::Decoder
+cpan/Sereal-Decoder/t/957_regr_hash_fastpath.t				Sereal::Decoder
+cpan/Sereal-Decoder/t/958_regr_copy_string_cow.t			Sereal::Decoder
 cpan/Sereal-Decoder/t/959_regr_snappy_truncated_copy.t			Sereal::Decoder
+cpan/Sereal-Decoder/t/964_regr_object_classname_track_flag.t		Sereal::Decoder
+cpan/Sereal-Decoder/t/965_regr_class_slots.t				Sereal::Decoder
 cpan/Sereal-Decoder/t/data/corpus					Sereal::Decoder
 cpan/Sereal-Decoder/t/data/packet_corpus/corpus.pack			Sereal::Decoder
 cpan/Sereal-Decoder/t/lib/Sereal/BulkTest.pm				Sereal::Decoder
@@ -3708,7 +3714,6 @@ cpan/Sereal-Encoder/Makefile.PL						Sereal::Encoder
 cpan/Sereal-Encoder/miniz.c						Sereal::Encoder
 cpan/Sereal-Encoder/miniz.h						Sereal::Encoder
 cpan/Sereal-Encoder/ppport.h						Sereal::Encoder
-cpan/Sereal-Encoder/ptable.h						Sereal::Encoder
 cpan/Sereal-Encoder/qsort.h						Sereal::Encoder
 cpan/Sereal-Encoder/snappy/csnappy.h					Sereal::Encoder
 cpan/Sereal-Encoder/snappy/csnappy_compat.h				Sereal::Encoder
@@ -3725,6 +3730,7 @@ cpan/Sereal-Encoder/srl_encoder.c					Sereal::Encoder
 cpan/Sereal-Encoder/srl_encoder.h					Sereal::Encoder
 cpan/Sereal-Encoder/srl_float.h						Sereal::Encoder
 cpan/Sereal-Encoder/srl_inline.h					Sereal::Encoder
+cpan/Sereal-Encoder/srl_inthash.h					Sereal::Encoder
 cpan/Sereal-Encoder/srl_protocol.h					Sereal::Encoder
 cpan/Sereal-Encoder/srl_reader.h					Sereal::Encoder
 cpan/Sereal-Encoder/srl_reader_checksum.h				Sereal::Encoder
@@ -3823,9 +3829,12 @@ cpan/Sereal-Encoder/t/800_threads.t					Sereal::Encoder
 cpan/Sereal-Encoder/t/900_reentrancy.t					Sereal::Encoder
 cpan/Sereal-Encoder/t/900_regr_compress_bounds.t			Sereal::Encoder
 cpan/Sereal-Encoder/t/901_forged_handle.t				Sereal::Encoder
+cpan/Sereal-Encoder/t/901_regr_savestack_scope.t			Sereal::Encoder
 cpan/Sereal-Encoder/t/902_regr_scalar_fastpath.t			Sereal::Encoder
 cpan/Sereal-Encoder/t/903_regr_str_dedupe.t				Sereal::Encoder
 cpan/Sereal-Encoder/t/904_regr_buffer_growth.t				Sereal::Encoder
+cpan/Sereal-Encoder/t/905_regr_protect_packet.t				Sereal::Encoder
+cpan/Sereal-Encoder/t/906_regr_sort_keys_opt.t				Sereal::Encoder
 cpan/Sereal-Encoder/t/data/corpus					Sereal::Encoder
 cpan/Sereal-Encoder/t/data/packet_corpus/corpus.pack			Sereal::Encoder
 cpan/Sereal-Encoder/t/lib/Sereal/BulkTest.pm				Sereal::Encoder

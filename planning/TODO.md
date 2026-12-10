@@ -104,14 +104,9 @@ framework. Fix traps in the runtime rather than documenting them.
   Maintainers link to the ports patch set, and a porting test that enforces
   them. JSON::PP and Cpanel::JSON::XS already follow it.
 - Protobuf ([checklist](serialization-integration.md)). Sereal,
-  Sereal::Encoder and Sereal::Decoder 7.009 are bundled since 2026-12-08,
-  with the Snappy truncated-copy fix taken early. Left for Sereal: move to
-  7.011 when it is released (its perl-release-7.011 branch has every
-  core-bundling fix), dropping the matching customizations; the Windows
-  recursion limit, which the Sereal session is deriving from the thread's
-  stack on branch `fix/perl-win32-recursion-default`, with stack figures
-  and fixed-depth test results from our VM; and an interoperability round
-  trip against an ordinary Perl. The Sereal session owns Sereal commits;
+  Sereal::Encoder and Sereal::Decoder 7.012 are bundled without changes.
+  Left for Sereal: an interoperability round trip against an ordinary Perl.
+  The Sereal session owns Sereal commits;
   we send it findings and proposed diffs.
 - XGraph: frozen-store sharing between ithreads and the duplicate-edge
   warning

@@ -49,7 +49,8 @@ Sereal, Encoder and Decoder 7.009 were imported into core on 2026-12-08
 from the upstream tag, with the core-build, nmake/MSVC and test fixes from
 `sereal-upstream` branch `xperl/sereal-7.009-core`. Those fixes are handed
 to the Sereal repository as `fix/perl-core-bundling`. Both ports-registry
-patches were already in 7.009, so the registry needed no change.
+patches were already in 7.009, so the registry needed no change. The move to
+7.012 on 2026-12-10 dropped every customization: that release has them all.
 
 ## Release baseline
 
@@ -58,9 +59,9 @@ Current stable candidates, checked against MetaCPAN release metadata on
 
 | Distribution | Candidate | Existing XPerl ports evidence |
 | --- | --- | --- |
-| Sereal-Decoder | 7.009 | 7.001 installed with `repair-v5.45.5`, covering reference-counted-stack custom operations |
-| Sereal-Encoder | 7.009 | 7.001 installed with `xperl-hash-entries` |
-| Sereal | 7.009 | 7.001 installed; the current wrapper requires Encoder and Decoder 7.009 |
+| Sereal-Decoder | 7.012 | 7.001 installed with `repair-v5.45.5`, covering reference-counted-stack custom operations |
+| Sereal-Encoder | 7.012 | 7.001 installed with `xperl-hash-entries` |
+| Sereal | 7.012 | 7.001 installed; the current wrapper requires Encoder and Decoder 7.012 |
 | Protobuf | 0.14 | 0.09 failed during build; inspect and reproduce the recorded failure against the selected release |
 
 `Protobuf` means the CPAN distribution of that name, whose current release
