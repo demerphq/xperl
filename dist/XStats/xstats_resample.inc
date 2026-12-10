@@ -306,7 +306,9 @@ xs_interval(pTHX_ SV *buffer, NV estimate, NV confidence, bool basic,
 {
     NV *values = (NV *)SvPVX(buffer);
     U32 count = (U32)(SvCUR(buffer) / sizeof(NV)), i;
-    XStatsSummary summary;
+    XStatsExactSum total;
+    XStatsSquares squares;
+    XStatsSumStatus status;
     NV lower, upper, error;
     XStatsWide *work;
     HV *result;
@@ -314,10 +316,20 @@ xs_interval(pTHX_ SV *buffer, NV estimate, NV confidence, bool basic,
     if (count < 2)
         xs_condition(aTHX_ "INSUFFICIENT_OBSERVATIONS", "bootstrap_interval", count, 2);
 
-    for (i = 0; i < count; ++i)
-        xs_push(aTHX_ & summary, i, values[i]);
+    Zero(&total, 1, XStatsExactSum);
+    Zero(&squares, 1, XStatsSquares);
+    for (i = 0; i < count; ++i) {
+        status = xs_sum_add(&total, values[i]);
+        if (status == XS_SUM_OK)
+            status = xs_squares_add(&squares, values[i]);
+        if (status != XS_SUM_OK)
+            xs_paired_status(aTHX_ status, "bootstrap_standard_error");
+    }
 
-    error = xs_spread(aTHX_ & summary, count - 1, TRUE, "bootstrap_standard_error");
+    status = xs_spread_value(aTHX_ &total, &squares, count, XS_SAMPLE_DEVIATION, &error);
+    if (status != XS_SUM_OK)
+        xs_paired_result(aTHX_ status, "bootstrap_standard_error");
+
     qsort(values, count, sizeof(NV), xs_compare);
     work = xs_order_scratch(aTHX_ 6);
     lower = xs_interval_quantile(aTHX_ values, count, confidence, FALSE, work);

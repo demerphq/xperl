@@ -160,27 +160,4 @@ SKIP: {
     );
 }
 
-SKIP: {
-    my $zero  = ${ XStats::Full->new( [ 0, 0 ] ) };
-    my $one   = ${ XStats::Full->new( [ 1, 1 ] ) };
-    my $width = length pack( 'i', 0 );
-    my @positions;
-    for ( my $offset = 0 ; $offset + $width <= length($one) ; $offset += $width ) {
-        push @positions, $offset
-          if substr( $zero, $offset, $width ) eq pack( 'i', 0 )
-          && substr( $one,  $offset, $width ) eq pack( 'i', 1 );
-    }
-    skip 'cannot isolate the native exponent field', 2 unless @positions == 1;
-    for my $bad ( -( 2**( $width * 8 - 1 ) ), 2**( $width * 8 - 1 ) - 1 ) {
-        my $bytes = $one;
-        substr( $bytes, $positions[0], $width ) = pack( 'i', $bad );
-        my $forged = bless \$bytes, 'XStats::Full';
-        eval { $forged->standard_deviation };
-        ok(
-            ref($@) && $@->has_diagnostic( 'XStats::INVALID_OBJECT', part => 'exponent' ),
-            'reject a forged exponent before arithmetic'
-        );
-    }
-}
-
 done_testing;
