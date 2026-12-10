@@ -21,6 +21,14 @@ XXX Any important notices here
 
 =head1 Core Enhancements
 
+=head2 C<map> and C<grep> over C<iter()> can wait inside a task
+
+Inside an async task, a C<for> loop over C<iter($generator)> has been able
+to take its items from a generator which awaits or cedes. C<map> and
+C<grep> over the same adapter could not: they failed with "Cannot suspend
+await outside its owning Perl execution loop". They can now, for any
+source C<iter> accepts, and the block may wait as well.
+
 =head2 Generators can delegate with C<yield_from>
 
 C<yield_from EXPR>, inside a C<gen> block, hands over to another

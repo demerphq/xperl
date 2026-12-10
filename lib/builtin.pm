@@ -573,11 +573,11 @@ resumes the same adapter. What a generator returns when it ends is its
 result and not an item: the loop does not see it. A direct call to the
 generator, or a C<yield_from> in another generator, does.
 
-In a task-owned C<for> loop, the producer can await or C<cede> while supplying
-an item. The loop retains its pending pull until resumption or cancellation.
-Multi-variable loops bind each variable before pulling the next item and
-pad incomplete rows with C<undef>. Outside tasks, and in C<map> or C<grep>
-producer pulls, items must be immediately available. Native callbacks cannot
+Inside a task, the producer can await or C<cede> while supplying an item
+to a C<for> loop, a C<map> or a C<grep>. The pending pull is kept until
+the task is resumed or cancelled. Multi-variable loops bind each variable
+before pulling the next item and pad incomplete rows with C<undef>. Outside
+a task, items must be immediately available. Native callbacks cannot
 suspend an enclosing native call. See L<perlasync/GENERATORS>.
 
 With a second argument, any callable can be used. The adapter calls it

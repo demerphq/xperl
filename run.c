@@ -3987,6 +3987,28 @@ Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
 
 static int S_generator_boundary(pTHX_ OP *nextop, void *data);
 
+/* Have the loop which owns the current task call an iter() adapter, as an
+ * ordinary sub call in list context which comes back to return_op. Returns
+ * the op which enters the adapter. */
+static OP *
+S_async_call_adapter(pTHX_ SV *adapter, OP *return_op)
+{
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+
+    PUSHMARK(PL_stack_sp);
+    rpp_xpush_1(adapter);
+
+    /* Only the call itself reads this op. The adapter's frame remembers
+     * the op to return to, so nothing points here across a suspension. */
+    Zero(&run->iter_invoke, 1, OP);
+    run->iter_invoke.op_type = OP_ENTERSUB;
+    run->iter_invoke.op_ppaddr = PL_ppaddr[OP_ENTERSUB];
+    run->iter_invoke.op_flags = OPf_STACKED | OPf_WANT_LIST;
+    run->iter_invoke.op_next = return_op;
+    PL_op = &run->iter_invoke;
+    return PL_op->op_ppaddr(aTHX);
+}
+
 /* pp_iter calls this when a for loop over iter() needs its next value. The
  * loop usually calls the adapter there and then, from C. Beneath a task
  * that would put a native frame under the producer, and a generator which
@@ -4003,9 +4025,6 @@ static int S_generator_boundary(pTHX_ OP *nextop, void *data);
 OP *
 Perl_async_iter_pull(pTHX_ PERL_CONTEXT *cx)
 {
-    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
-    OP * const iter_op = PL_op;
-
     PERL_ARGS_ASSERT_ASYNC_ITER_PULL;
 
     if (!async_owner())
@@ -4013,18 +4032,22 @@ Perl_async_iter_pull(pTHX_ PERL_CONTEXT *cx)
 
     cx->blk_loop.iter_async_values = newAV();
     PUSHMARK(PL_stack_sp);
-    PUSHMARK(PL_stack_sp);
-    rpp_xpush_1(cx->blk_loop.iter_source);
+    return S_async_call_adapter(aTHX_ cx->blk_loop.iter_source, PL_op);
+}
 
-    /* Only the call itself reads this op. The adapter's frame remembers
-     * the op to return to, so nothing points here across a suspension. */
-    Zero(&run->iter_invoke, 1, OP);
-    run->iter_invoke.op_type = OP_ENTERSUB;
-    run->iter_invoke.op_ppaddr = PL_ppaddr[OP_ENTERSUB];
-    run->iter_invoke.op_flags = OPf_STACKED | OPf_WANT_LIST;
-    run->iter_invoke.op_next = iter_op;
-    PL_op = &run->iter_invoke;
-    return PL_op->op_ppaddr(aTHX);
+/* The same for map and grep over iter(). Their state says that a pull is
+ * in progress, and the values the adapter returns land where the block's
+ * results do, so no extra mark is needed. return_op is the mapwhile or
+ * grepwhile op. Returns NULL if the caller is to call the adapter. */
+OP *
+Perl_async_map_pull(pTHX_ SV *adapter, OP *return_op)
+{
+    PERL_ARGS_ASSERT_ASYNC_MAP_PULL;
+
+    if (!async_owner())
+        return NULL;
+
+    return S_async_call_adapter(aTHX_ adapter, return_op);
 }
 
 /* The loop of a task. It acts on the suspension which an await or a cede

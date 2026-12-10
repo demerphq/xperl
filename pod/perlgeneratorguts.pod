@@ -359,6 +359,15 @@ as an ordinary sub. When it returns, C<pp_iter> runs again, finds the
 array in C<iter_async_values>, and takes the last of the values above the
 first mark as the item.
 
+C<map> and C<grep> over C<iter()> keep their own state in an array on the
+stack and always call the adapter. Beneath a task they have the task's
+loop make that call too, with C<async_map_pull()>, so that the producer
+can wait. The call comes back to the C<mapwhile> or C<grepwhile> op. The
+state records that a pull is in progress, and C<iter_mapwhile()> then
+takes what is on the stack as the next input and not as the block's
+result. The adapter's values land where a block's results would, so no
+mark is needed.
+
 Nothing drives a generator on a task's behalf, so the only executions
 which are resumed with C<_step> are the tasks' own.
 
