@@ -486,7 +486,8 @@ C<when>,
 C<while>,
 C<x>,
 C<xor>,
-C<yield>
+C<yield>,
+C<yield_from>
 
 =back
 
@@ -3722,6 +3723,19 @@ the back of the ready queue. It accepts no values. It returns C<undef> in
 scalar context and an empty list in list context. Ordinary Perl helpers
 can use this form while running inside a task. Native callbacks and
 C<defer> blocks cannot suspend their callers. See L<XPerl::Task>.
+
+=item yield_from EXPR
+X<yield_from>
+
+=for Pod::Functions delegate to another generator
+
+Delegates to another generator. Each value that one yields is yielded by
+this generator, the arguments of later calls go to it, and what it returns
+is the value of the expression. Like L<C<yield>|/yield LIST>, it is only
+valid lexically inside a C<gen> block. See
+L<perlgenerator/yield_from EXPR>.
+
+This keyword is experimental and requires C<use feature 'generator'>.
 
 =item glob EXPR
 X<glob> X<wildcard> X<filename, expansion> X<expand>

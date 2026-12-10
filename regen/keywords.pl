@@ -82,6 +82,7 @@ my %feature_kw = (
     any       => 'keyword_any',
     all       => 'keyword_all',
     yield               => 'generator',
+    yield_from          => 'generator',
     async               => 'async',
     await               => 'async',
     gen                 => 'generator',
@@ -278,6 +279,7 @@ __END__
 -does
 +gen
 +yield
++yield_from
 -join
 -keys
 -kill

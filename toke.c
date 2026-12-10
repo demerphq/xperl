@@ -8842,6 +8842,8 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         UNARY_TOKEN(OP_AWAIT,XTERM,1,KW_AWAIT);
 
     case KEY_yield:
+    case KEY_yield_from:
+        pl_yylval.ival = (key == KEY_yield_from);
         PL_expect = XTERM;
         PL_bufptr = s;
         return REPORT(KW_YIELD);

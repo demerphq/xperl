@@ -336,6 +336,46 @@ values above the first mark.
 Nothing drives a generator on a task's behalf, so the only executions
 which are resumed with C<_step> are the tasks' own.
 
+=head2 Delegation with yield_from
+
+C<yield_from EXPR> compiles to the C<yield> op with C<OPpYIELD_FROM> set.
+C<pp_yield> passes the operand to C<generator_yield_from()>, which enters
+the other generator through the chain, as a call from this body would, but
+directly from the op and with C<delegated> set in the callee's C<chain>
+record. The body runs with no arguments and in the context of the
+expression.
+
+When the body of the generator delegated to ends, or it dies, nothing is
+different from an ordinary call. C<S_chain_return()> pushes what it
+returned as the value of the expression, and C<S_chain_fail()> raises its
+error at the op.
+
+A yield is different. The values are not for the delegating generator but
+for whoever called it. C<generator_yield_suspend()> sees C<delegated> and
+calls C<S_chain_delegate()> in place of C<S_chain_return()>. That parks
+the delegating generator too, where it stands in the middle of the
+delegation, with the same values as its own yield, and links the two in
+both directions as a suspended chain is linked. If the delegating
+generator was itself delegated to, the same is done one level further up.
+The values then leave as for any yield: by the jump to the resume if the
+last generator parked is a root, or through C<S_chain_return()> into the
+caller of that generator.
+
+The next call to the delegating generator finds C<chain_callee> set.
+C<S_execution_reenter()>, used by a resume and by a chain entry alike,
+re-enters it without delivering anything and has C<S_chain_resume()> go
+down to the generator which yielded, which receives the call's arguments.
+This is the same pair of walks which suspends and resumes a task from
+beneath a generator. A wait stops at the task and a delegated yield stops
+at the first generator which was called in the ordinary way.
+
+The same rules hold as for a wait. The generator delegated to is held
+while the delegating one is suspended, and before, while it is being
+parked. A delegating generator which cannot be parked gets the error at
+its C<yield_from>, and the value which was on its way out is lost with it,
+as the value of a refused C<yield> is. Freeing a delegating generator cuts
+the link and leaves the other one suspended at its yield.
+
 =head2 Exceptions inside the execution
 
 An exception caught inside the body comes back to the resume's

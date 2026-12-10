@@ -84,6 +84,7 @@
 #   undef KEY_on
 #   undef KEY_role
 #   undef KEY_yield
+#   undef KEY_yield_from
 #   undef MGv2f_SCALARVALUE_AUTOPROPAGATE
 #   undef MGv2f_WITH_KEYHEK
 #   undef NETDB_R_OBSOLETE
@@ -181,6 +182,7 @@
 #     undef OPpPARAM_IF_UNDEF
 #     undef OPpRETURN_GENERATOR_END
 #     undef OPpSELF_IN_PAD
+#     undef OPpYIELD_FROM
 #     undef PERL_ERROR_OBJ
 #     undef PREVENT_LVALUE
 #     undef TRIE_JUMP_TYPE_MAX
@@ -401,6 +403,7 @@
 # define generator_new(a)                       Perl_generator_new(aTHX_ a)
 # define generator_resume(a,b)                  Perl_generator_resume(aTHX_ a,b)
 # define generator_wrap(a)                      Perl_generator_wrap(aTHX_ a)
+# define generator_yield_from(a,b)              Perl_generator_yield_from(aTHX_ a,b)
 # define generator_yield_suspend()              Perl_generator_yield_suspend(aTHX)
 # define generator_yield_values(a,b)            Perl_generator_yield_values(aTHX_ a,b)
 # define get_av(a,b)                            Perl_get_av(aTHX_ a,b)

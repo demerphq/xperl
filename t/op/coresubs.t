@@ -24,7 +24,7 @@ my %unsupported = map +($_=>1), qw (
   field finally for foreach format ge given goto grep gt if isa last le local
   lt m map method my multi ne neu next no or our package print printf q qq qr qw qx
   redo require return s say sort state sub tr try unless until use
- when while x xor y role gen yield async await
+ when while x xor y role gen yield yield_from async await
 );
 $unsupported{dispatch} = $unsupported{on} = 1;
 my %args_for = (
@@ -57,7 +57,7 @@ while(<$kh>) {
     # CORE-sub compiler about them would try to build an opcode-less call.
     next if $word =~ /^(?:dispatch|on|
                          does|equ|neu|
-                         gen|yield|async|await)$/x;
+                         gen|yield|yield_from|async|await)$/x;
     if($unsupported{$word}) {
       $tests ++;
       ok !defined &{"CORE::$word"}, "no CORE::$word";

@@ -3461,6 +3461,13 @@ Perl_generator_wrap(pTHX_ CV *body)
     } STMT_END
 
 PERL_CALLCONV OP *
+Perl_generator_yield_from(pTHX_ SV **values, SSize_t count)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_GENERATOR_YIELD_FROM   \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV OP *
 Perl_generator_yield_suspend(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_GENERATOR_YIELD_SUSPEND \

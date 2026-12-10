@@ -634,7 +634,7 @@ S_maybe_add_coresub(pTHX_ HV * const stash, GV *gv,
     case KEY_eq      : case KEY_equ     : case KEY_eval  : case KEY_field  :
     case KEY_finally:
     case KEY_gen:
-    case KEY_yield:
+    case KEY_yield: case KEY_yield_from:
     case KEY_async:
     case KEY_await:
     case KEY_for     : case KEY_foreach: case KEY_format: case KEY_ge     :

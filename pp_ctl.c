@@ -14715,6 +14715,10 @@ PP(pp_yield)
 {
     dSP;
     dMARK;
+
+    if (PL_op->op_private & OPpYIELD_FROM)
+        return generator_yield_from(MARK + 1, SP - MARK);
+
     generator_yield_values(MARK + 1, SP - MARK);
     rpp_popfree_to_NN(MARK);
     return generator_yield_suspend();

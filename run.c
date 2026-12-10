@@ -55,7 +55,8 @@ static XS(S_async_factory);
 static XS(S_async_step);
 static XS(S_async_close);
 static void S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors);
-static int S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context);
+static int S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args,
+                              SV *exception, U8 context);
 static bool S_chain_call(pTHX_ PERL_GENERATOR *generator, AV *args);
 static bool S_chain_holds(pTHX_ const PERL_GENERATOR *generator);
 static XS(S_task_timer_after);
@@ -1450,23 +1451,20 @@ static XS(S_async_step)
             av_push(args, SvREFCNT_inc(svp ? *svp : &PL_sv_undef));
         }
     }
-    {
-        SV * const old = generator->resume_exception;
-        generator->resume_exception = NULL;
-        SvREFCNT_dec(old);
-    }
-    generator->resume_exception = SvOK(ST(2)) ? newSVsv(ST(2)) : NULL;
     generator->pads_switching = FALSE;
     if (generator->state == PERL_GENERATOR_EXHAUSTED
         || generator->state == PERL_GENERATOR_FAILED) {
-        S_generator_resume(aTHX_ generator, NULL, G_SCALAR);
+        S_generator_resume(aTHX_ generator, NULL, NULL, G_SCALAR);
     }
     else {
+        SV * const exception =
+            SvOK(ST(2)) ? sv_2mortal(newSVsv(ST(2))) : NULL;
+
         if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
             PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION();
         S_generator_resume(aTHX_ generator,
                            MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(args))),
-                           G_SCALAR);
+                           exception, G_SCALAR);
     }
     generator->pads_switching = TRUE;
     packet = newAV();
@@ -3593,6 +3591,7 @@ struct perl_execution_chain {
     OP *                return_op;  /* where the caller carries on */
     U8                  gimme;      /* the context of the call */
     bool                swapped;    /* the callee's bindings are installed */
+    bool                delegated;  /* entered by the caller's "yield_from" */
 };
 
 /* True for an execution which is suspended in the middle of a call some
@@ -3916,6 +3915,7 @@ typedef struct generator_run {
 } GENERATOR_RUN;
 
 static OP *S_chain_return(pTHX_ GENERATOR_RUN *run);
+static OP *S_chain_delegate(pTHX_ GENERATOR_RUN *run);
 
 AV *
 Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
@@ -4161,9 +4161,12 @@ Perl_generator_yield_suspend(pTHX)
         PL_op = nextop;
         /* For a root this does not return: the boundary jumps to its
          * resume. A chain callee is parked, and the loop carries on in the
-         * generator which called it. */
+         * generator which called it, or in that one's caller if it was
+         * delegating. */
         if (S_generator_boundary(aTHX_ nextop, run))
-            return S_chain_return(aTHX_ run);
+            return generator->chain->delegated
+                ? S_chain_delegate(aTHX_ run)
+                : S_chain_return(aTHX_ run);
     }
     return PL_op;
 }
@@ -4688,13 +4691,35 @@ S_generator_push_resume_result(pTHX_ PERL_GENERATOR *generator)
     }
 }
 
-/* Check that a new or suspended execution can take this call, and hand it
- * the arguments. Releasing the previous call's arguments can run Perl
- * code, so the execution is revalidated afterwards and the new arguments
- * stay guarded until it has passed. Returns the holder for the caller's
- * regex match state, which has to be prepared inside that guarded scope. */
+/* The execution which will receive what a call to this one passes in.
+ * That is the execution itself unless it was suspended in the middle of a
+ * call it had made, by a wait further down or because it was delegating.
+ * Then it is the last of the executions it is suspended on. */
+static PERL_GENERATOR *
+S_execution_waiting(pTHX_ PERL_GENERATOR *generator)
+{
+    PERL_UNUSED_CONTEXT;
+    while (generator->chain_callee)
+        generator = generator->chain_callee;
+    return generator;
+}
+
+/* Check that a new or suspended execution can take this call, and hand
+ * over the arguments, and the exception to raise in their place if there
+ * is one. Releasing what the previous call passed in can run Perl code,
+ * so the execution is revalidated afterwards and the new arguments stay
+ * guarded until it has passed. Returns the holder for the caller's regex
+ * match state, which has to be prepared inside that guarded scope.
+ *
+ * The arguments go to the execution which is waiting for them, which may
+ * be some way beneath this one. That is done here, and not on the way
+ * down, because the caller is still the current execution here. What is
+ * replaced is then released on the caller's side. An execution suspended
+ * in the middle of a call runs no statement of its own until that call
+ * ends, so anything left with it would pile up for as long. */
 static SV *
-S_generator_accept_call(pTHX_ PERL_GENERATOR *generator, AV *args)
+S_generator_accept_call(pTHX_ PERL_GENERATOR *generator, AV *args,
+                        SV *exception)
 {
     const bool new_generator = generator->state == PERL_GENERATOR_NEW;
     const I32 caller_save = PL_savestack_ix;
@@ -4711,9 +4736,15 @@ S_generator_accept_call(pTHX_ PERL_GENERATOR *generator, AV *args)
             PERL_THROW_ERROR_ITERATOR_GENERATOR_ALREADY_INVOKED();
     }
     else {
-        AV *old_args = generator->resume_args;
-        generator->resume_args = NULL;
+        PERL_GENERATOR * const waiting =
+            S_execution_waiting(aTHX_ generator);
+        AV * const old_args = waiting->resume_args;
+        SV * const old_exception = waiting->resume_exception;
+
+        waiting->resume_args = NULL;
+        waiting->resume_exception = NULL;
         SvREFCNT_dec((SV *)old_args);
+        SvREFCNT_dec(old_exception);
         /* Releasing old arguments can call Perl and change the resumer's
          * aliases. The new arguments stay guarded until validation succeeds. */
         if (!local_bindings_validate(generator->local_bindings,
@@ -4723,8 +4754,17 @@ S_generator_accept_call(pTHX_ PERL_GENERATOR *generator, AV *args)
     caller_matches = S_execution_matches_prepare(aTHX_ TRUE);
     if (new_generator)
         generator->initial_args = (AV *)SvREFCNT_inc(args);
-    else
-        generator->resume_args = (AV *)SvREFCNT_inc(args);
+    else {
+        /* Nothing since the release could have entered the executions
+         * beneath this one, which are held, but look again all the same. */
+        PERL_GENERATOR * const waiting =
+            S_execution_waiting(aTHX_ generator);
+
+        SvREFCNT_dec((SV *)waiting->resume_args);
+        SvREFCNT_dec(waiting->resume_exception);
+        waiting->resume_args = (AV *)SvREFCNT_inc(args);
+        waiting->resume_exception = SvREFCNT_inc(exception);
+    }
     LEAVE_SCOPE(caller_save);
 
     return caller_matches;
@@ -4950,14 +4990,42 @@ S_generator_begin_run(pTHX_ PERL_GENERATOR *generator, U8 context)
     generator->state = PERL_GENERATOR_RUNNING;
 }
 
-/* The op which enters a generator from the loop of the one which called
- * it. S_chain_call() arranged for the loop to run this straight after the
- * call op. The steps are those of a resume, without a JMPENV or a loop of
- * their own: the root's serve the whole chain. */
-static OP *
-S_chain_enter_op(pTHX)
+static void S_chain_resume(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *parent,
+                           PERL_GENERATOR *child);
+
+/* Continue a suspended execution which has just been made current. It is
+ * usually waiting at a yield or an await of its own, and is given what
+ * this resume or call passed in.
+ *
+ * It may instead have been suspended in the middle of a call it had made:
+ * by a wait further down, or because it was delegating with "yield_from"
+ * and the generator it delegated to yielded. Then it is given nothing.
+ * S_generator_accept_call() has already left what was passed in with the
+ * execution which is waiting, and this goes down to it. */
+static void
+S_execution_reenter(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *generator,
+                    U8 context, volatile bool *swapped)
 {
-    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    PERL_GENERATOR * const callee = generator->chain_callee;
+
+    if (!callee) {
+        S_generator_reentry(aTHX_ generator, run->env, context, swapped, TRUE);
+        return;
+    }
+
+    generator->chain_callee = NULL;
+    callee->chain->parent = NULL;
+    S_generator_reentry(aTHX_ generator, run->env, context, swapped, FALSE);
+    S_chain_resume(aTHX_ run, generator, callee);
+}
+
+/* Enter run->entering from the loop of the execution which is calling it.
+ * The steps are those of a resume, without a JMPENV or a loop of their
+ * own: the root's serve the whole chain. Returns the op at which the
+ * callee starts or carries on. */
+static OP *
+S_chain_enter(pTHX_ GENERATOR_RUN *run, bool from_entersub)
+{
     PERL_GENERATOR * const parent = run->generator;
     PERL_GENERATOR * const child = run->entering;
     struct perl_execution_chain * const chain = child->chain;
@@ -4970,7 +5038,7 @@ S_chain_enter_op(pTHX)
 
     /* The wrapper XSUB returned nothing, so pp_entersub supplied an undef
      * for a call in scalar context. The real value replaces it later. */
-    if (context == G_SCALAR)
+    if (from_entersub && context == G_SCALAR)
         rpp_popfree_1();
 
     /* The callee is still waiting for a task, or has ceded, and whoever
@@ -4991,7 +5059,7 @@ S_chain_enter_op(pTHX)
 
     /* This can throw. The caller is still the current execution, so the
      * error is raised there, at the call. */
-    chain->resumer.matches = S_generator_accept_call(aTHX_ child, args);
+    chain->resumer.matches = S_generator_accept_call(aTHX_ child, args, NULL);
 
     S_execution_matches_park(aTHX_ chain->resumer.matches);
     process_state_save(&chain->resumer.state);
@@ -5016,11 +5084,18 @@ S_chain_enter_op(pTHX)
         && !child->captured)
         S_generator_first_entry(aTHX_ child, &chain->swapped);
     else
-        S_generator_reentry(aTHX_ child, run->env, context, &chain->swapped,
-                            TRUE);
+        S_execution_reenter(aTHX_ run, child, context, &chain->swapped);
 
     run->stackinfo = PL_curstackinfo;
     return PL_op;
+}
+
+/* The op which S_chain_call() has the loop run straight after a call op
+ * whose wrapper XSUB chose the chain. */
+static OP *
+S_chain_enter_op(pTHX)
+{
+    return S_chain_enter(aTHX_ (GENERATOR_RUN *)PL_runops_boundary_data, TRUE);
 }
 
 /* Called by a generator's wrapper XSUB with the arguments of a call. If
@@ -5067,6 +5142,7 @@ S_chain_call(pTHX_ PERL_GENERATOR *generator, AV *args)
     chain->args = args;
     chain->gimme = GIMME_V;
     chain->return_op = PL_op->op_next;
+    chain->delegated = FALSE;
     run->entering = generator;
 
     Zero(&run->enter_op, 1, OP);
@@ -5167,8 +5243,6 @@ S_chain_suspend(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *child)
         SV * const old_value = parent->value;
 
         parent->value = child->value ? newSVsv(child->value) : NULL;
-        if (old_value)
-            sv_2mortal(old_value);
         parent->awaiting = child->awaiting;
         parent->ceding = child->ceding;
         parent->yield_pending = TRUE;
@@ -5180,6 +5254,12 @@ S_chain_suspend(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *child)
 
         chain->parent = parent;
         parent->chain_callee = child;
+
+        /* What the caller reported last time is released here and not
+         * left to its temporaries, which are not cleared while it stays
+         * in the middle of this call. That can run a destructor, like
+         * the park which follows, and the callee is already held. */
+        SvREFCNT_dec(old_value);
         S_execution_park(aTHX_ parent);
 
         if (parent == run->root)
@@ -5192,24 +5272,22 @@ S_chain_suspend(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *child)
     NOT_REACHED;
 }
 
-/* The root of a suspended chain has been made current again, with nothing
- * delivered to it. Enter each execution beneath it in turn, as the call
- * which first entered it did, and give the last of them what the root was
- * resumed with: that is the one which was waiting.
+/* parent heads a suspended chain and has been made current again, with
+ * nothing delivered to it. Enter each execution beneath it in turn, as the
+ * call which first entered it did, and give the last of them what parent
+ * was resumed with: that is the one which was waiting.
  *
  * Each link is cut before the execution above it is re-entered and made
  * again once the one below is current. An error on the way down is then
  * raised in a running execution with nothing suspended beneath it, and
- * whatever it did not reach is left as S_chain_suspend() leaves it. What
- * the root was resumed with is then lost with the caller's temporaries,
- * which own args and exception, and the wait is still there to be made
- * again. */
+ * whatever it did not reach is left as S_chain_suspend() leaves it. The
+ * waiting execution then still holds what it was to be given. That is
+ * never delivered: the next call which reaches it replaces it first. */
 static void
-S_chain_resume(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *child,
-               AV *args, SV *exception)
+S_chain_resume(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *parent,
+               PERL_GENERATOR *child)
 {
     PERL_GENERATOR * const root = run->root;
-    PERL_GENERATOR *parent = root;
 
     while (child) {
         struct perl_execution_chain * const chain = child->chain;
@@ -5222,17 +5300,6 @@ S_chain_resume(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *child,
         if (next) {
             child->chain_callee = NULL;
             next->chain->parent = NULL;
-        }
-        else {
-            AV * const old_args = child->resume_args;
-            SV * const old_exception = child->resume_exception;
-
-            child->resume_args = MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(args)));
-            child->resume_exception = SvREFCNT_inc(exception);
-            if (old_args)
-                sv_2mortal(MUTABLE_SV(old_args));
-            if (old_exception)
-                sv_2mortal(old_exception);
         }
 
         chain->resumer.hook = PL_runops_boundary_hook;
@@ -5258,6 +5325,153 @@ S_chain_resume(pTHX_ GENERATOR_RUN *run, PERL_GENERATOR *child,
         child = next;
     }
     run->stackinfo = PL_curstackinfo;
+}
+
+/* A generator which was entered by its caller's "yield_from" has yielded
+ * and been parked. The values are not for that caller but for whoever
+ * called it. So the caller is parked too, in the middle of the delegation,
+ * holding the same values as its own yield. If it was itself delegated to,
+ * the same happens one level further up.
+ *
+ * The values then leave in the usual way for a yield. If the last one
+ * parked is the root, this jumps to its resume and does not return.
+ * Otherwise it returns the op at which the next caller up carries on, with
+ * the values on its stack. The next call to any of the delegating
+ * generators finds the one it had called recorded in chain_callee, and
+ * S_execution_reenter() goes straight back down. */
+static OP *
+S_chain_delegate(pTHX_ GENERATOR_RUN *run)
+{
+    PERL_GENERATOR * const yielded = run->generator;
+    PERL_GENERATOR *child = S_chain_leave(aTHX_ run);
+
+    for (;;) {
+        PERL_GENERATOR * const parent = run->generator;
+        struct perl_execution_chain * const chain = child->chain;
+        const bool last = parent == run->root || !parent->chain->delegated;
+        AV *old_values = NULL;
+        SV *old_value = NULL;
+
+        /* Only the last generator parked hands the values on, so only it
+         * is given them. Neither is ever changed in place, so they can
+         * be shared with the generator which yielded them. */
+        if (last) {
+            old_values = parent->values;
+            old_value = parent->value;
+            parent->values =
+                MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(yielded->values)));
+            parent->value = SvREFCNT_inc(yielded->value);
+        }
+        parent->awaiting = FALSE;
+        parent->ceding = FALSE;
+        parent->yield_pending = TRUE;
+        parent->yield_context = chain->gimme;
+        PL_op = chain->return_op;
+
+        /* As in S_chain_suspend(): the callee is held before its caller
+         * is parked, and the resume's handler undoes that if the park
+         * throws. The error is then raised at the "yield_from". What
+         * the caller yielded last time is released once the callee is
+         * held, and not left to temporaries which are not cleared for as
+         * long as the delegation lasts. */
+        chain->parent = parent;
+        parent->chain_callee = child;
+        SvREFCNT_dec(MUTABLE_SV(old_values));
+        SvREFCNT_dec(old_value);
+        S_execution_park(aTHX_ parent);
+
+        if (parent == run->root) {
+            run->root->chain_leaf = NULL;
+            PerlProc_longjmp(run->env->je_buf, 3);
+            NOT_REACHED;
+        }
+        if (last)
+            return S_chain_return(aTHX_ run);
+        child = S_chain_leave(aTHX_ run);
+    }
+}
+
+/* pp_yield calls this for "yield_from EXPR". The generator is entered as
+ * a call from this body would enter it, with no arguments and in the
+ * context of the expression, and marked as delegated to. Its yields then
+ * go to this generator's caller, through S_chain_delegate(), and the
+ * arguments of later calls to this generator go to it. When its body ends,
+ * what it returned becomes the value of the expression, and if it dies the
+ * error is raised here, both as for an ordinary call.
+ *
+ * Returns the op at which the loop carries on: in the other generator, or
+ * after the expression if that one had nothing left to run. */
+OP *
+Perl_generator_yield_from(pTHX_ SV **values, SSize_t count)
+{
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    PERL_GENERATOR * const outer = run ? run->generator : NULL;
+    const U8 gimme = GIMME_V;
+    PERL_GENERATOR *inner;
+    struct perl_execution_chain *chain;
+    SV *wrapper;
+
+    PERL_ARGS_ASSERT_GENERATOR_YIELD_FROM;
+
+    if (!outer || outer->magic != PERL_GENERATOR_MAGIC
+        || outer->state != PERL_GENERATOR_RUNNING)
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT();
+
+    /* The other generator's yields suspend this one, so the rule for a
+     * yield applies here too. */
+    if (!S_execution_owns_loop(aTHX_ run))
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED();
+
+    if (count == 1)
+        SvGETMAGIC(values[0]);
+    if (count != 1 || !S_iterator_is_generator(aTHX_ values[0]))
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR();
+
+    wrapper = SvRV(values[0]);
+    inner = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(wrapper)).any_ptr;
+
+    /* Keep it for as long as this statement lasts, which is at least as
+     * long as the delegation. */
+    sv_2mortal(SvREFCNT_inc_simple_NN(wrapper));
+    rpp_popfree_to_NN(values - 1);
+
+    if (S_chain_holds(aTHX_ inner))
+        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
+    if (inner->pads_switching)
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION();
+
+    /* One which has ended has nothing to yield and returns nothing. One
+     * which failed, or is running, cannot be entered, and the resume says
+     * so in the same words as for a call. */
+    if (inner->state == PERL_GENERATOR_EXHAUSTED
+        || inner->state == PERL_GENERATOR_FAILED
+        || (inner->state != PERL_GENERATOR_NEW && !inner->captured)) {
+        S_generator_resume(aTHX_ inner, NULL, NULL, gimme);
+        if (gimme == G_SCALAR)
+            rpp_xpush_1(&PL_sv_undef);
+        return PL_op->op_next;
+    }
+
+    /* Only a task can wait with one which is waiting. */
+    if (inner->state == PERL_GENERATOR_YIELDED
+        && (inner->awaiting || inner->ceding)
+        && !run->root->await_allowed)
+        PERL_THROW_ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED();
+
+    chain = inner->chain;
+    if (!chain) {
+        Newxz(chain, 1, struct perl_execution_chain);
+        inner->chain = chain;
+    }
+    assert(!chain->parent);
+    SvREFCNT_dec(MUTABLE_SV(chain->args));
+    chain->args = newAV();
+    chain->gimme = gimme;
+    chain->return_op = PL_op->op_next;
+    chain->delegated = TRUE;
+    run->entering = inner;
+
+    return S_chain_enter(aTHX_ run, FALSE);
 }
 
 /* An execution entered through a chain died. It fails as it would after a
@@ -5308,7 +5522,8 @@ S_chain_unwind_for_exit(pTHX_ GENERATOR_RUN *run, JMPENV *env)
 }
 
 static int
-S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
+S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, SV *exception,
+                   U8 context)
 {
     EXECUTION_RESUMER resumer;
     const bool new_generator = generator->state == PERL_GENERATOR_NEW;
@@ -5339,7 +5554,8 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
         PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION();
 
-    resumer.matches = S_generator_accept_call(aTHX_ generator, args);
+    resumer.matches = S_generator_accept_call(aTHX_ generator, args,
+                                              exception);
 
     S_execution_matches_park(aTHX_ resumer.matches);
     process_state_save(&resumer.state);
@@ -5383,35 +5599,9 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
             && !generator->captured)
             S_generator_first_entry(aTHX_ generator,
                                     &default_variables_swapped);
-        else {
-            /* It may have been suspended by an execution it had called. */
-            PERL_GENERATOR * const callee = generator->chain_callee;
-
-            if (callee) {
-                /* What this resume was given is for the execution which
-                 * is waiting. Should the way down to it fail, it must not
-                 * be left here for a later resume of this one. */
-                AV * const resume_args = generator->resume_args;
-                SV * const resume_exception = generator->resume_exception;
-
-                generator->resume_args = NULL;
-                generator->resume_exception = NULL;
-                if (resume_args)
-                    sv_2mortal(MUTABLE_SV(resume_args));
-                if (resume_exception)
-                    sv_2mortal(resume_exception);
-
-                generator->chain_callee = NULL;
-                callee->chain->parent = NULL;
-                S_generator_reentry(aTHX_ generator, &cur_env, context,
-                                    &default_variables_swapped, FALSE);
-                S_chain_resume(aTHX_ &run, callee, resume_args,
-                               resume_exception);
-            }
-            else
-                S_generator_reentry(aTHX_ generator, &cur_env, context,
-                                    &default_variables_swapped, TRUE);
-        }
+        else
+            S_execution_reenter(aTHX_ &run, generator, context,
+                                &default_variables_swapped);
     run_execution:
         run.stackinfo = PL_curstackinfo;
         if (generator->await_allowed)
@@ -5505,7 +5695,7 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 int
 Perl_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args)
 {
-    return S_generator_resume(aTHX_ generator, args, GIMME_V);
+    return S_generator_resume(aTHX_ generator, args, NULL, GIMME_V);
 }
 
 static int

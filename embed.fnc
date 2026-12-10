@@ -1973,6 +1973,9 @@ Chp	|int	|generator_resume					\
 				|NN PERL_GENERATOR *generator		\
 				|NULLOK AV *args
 Chp	|SV *	|generator_wrap |NN CV *body
+Chp	|OP *	|generator_yield_from					\
+				|NULLOK SV **values			\
+				|SSize_t count
 Chp	|OP *	|generator_yield_suspend
 Chp	|void	|generator_yield_values 				\
 				|NN SV **values 			\
