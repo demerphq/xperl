@@ -3590,6 +3590,45 @@ S_generator_swap_environment(pTHX_ PERL_GENERATOR *generator, bool entering)
 #undef SWAP_ENV
 }
 
+/* What an execution displaces while it runs. It is put back when the
+ * execution suspends, finishes or is unwound. */
+typedef struct execution_resumer {
+    PERL_PROCESS_STATE      state;
+    SV *                    matches;
+    runops_boundary_proc_t  hook;
+    void *                  data;
+    JMPENV *                restartjmpenv;
+} EXECUTION_RESUMER;
+
+/* Make a parked execution the current one again: its stacks, its pads,
+ * its interpreter state and its regex match. The resumer's state must
+ * already have been saved. The execution's bindings and locals are a
+ * separate step, because they can run code and need a JMPENV in place. */
+static void
+S_execution_install(pTHX_ PERL_GENERATOR *generator)
+{
+    if (generator->stack_detached)
+        S_generator_attach_stackinfo(aTHX_ generator);
+    S_generator_install_pads(aTHX_ generator);
+    process_state_restore(&generator->process);
+    if (generator->match_state)
+        S_execution_matches_restore(aTHX_ generator->match_state);
+}
+
+/* Put the resumer's bindings, interpreter state and regex match back.
+ * None of this runs Perl code. The boundary hook and the restart JMPENV
+ * are left to the caller, which restores them at different points on its
+ * different ways out. */
+static void
+S_execution_restore_resumer(pTHX_ PERL_GENERATOR *generator,
+                            EXECUTION_RESUMER *resumer, bool swapped)
+{
+    if (swapped)
+        S_generator_swap_environment(aTHX_ generator, FALSE);
+    process_state_restore(&resumer->state);
+    S_execution_matches_restore(aTHX_ resumer->matches);
+}
+
 static void
 S_generator_free_tmps(pTHX_ PERL_PROCESS_STATE *process)
 {
@@ -3674,8 +3713,7 @@ S_generator_unwind(pTHX_ PERL_GENERATOR *generator, JMPENV *env)
 static void
 S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
 {
-    PERL_PROCESS_STATE caller_state;
-    SV *caller_matches = NULL;
+    EXECUTION_RESUMER resumer;
     AV * volatile cleanup_errors = NULL;
     volatile bool exiting = FALSE;
 
@@ -3695,21 +3733,16 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
             generator->stack_pushed = FALSE;
         }
         else {
-            runops_boundary_proc_t const old_hook = PL_runops_boundary_hook;
-            void * const old_data = PL_runops_boundary_data;
-            JMPENV * const old_restartjmpenv = PL_restartjmpenv;
             int ret;
             dJMPENV;
 
-            caller_matches = S_execution_matches_prepare(aTHX_ TRUE);
-            S_execution_matches_park(aTHX_ caller_matches);
-            process_state_save(&caller_state);
-            if (generator->stack_detached)
-                S_generator_attach_stackinfo(aTHX_ generator);
-            S_generator_install_pads(aTHX_ generator);
-            process_state_restore(&generator->process);
-            if (generator->match_state)
-                S_execution_matches_restore(aTHX_ generator->match_state);
+            resumer.hook = PL_runops_boundary_hook;
+            resumer.data = PL_runops_boundary_data;
+            resumer.restartjmpenv = PL_restartjmpenv;
+            resumer.matches = S_execution_matches_prepare(aTHX_ TRUE);
+            S_execution_matches_park(aTHX_ resumer.matches);
+            process_state_save(&resumer.state);
+            S_execution_install(aTHX_ generator);
             const bool bindings_valid = local_bindings_validate(
                 generator->local_bindings, &generator->process,
                 generator->environment.rsgv);
@@ -3730,12 +3763,10 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
                 process_state_save(&generator->process);
                 JMPENV_POP;
                 S_generator_restore_pads(aTHX_ generator);
-                S_generator_swap_environment(aTHX_ generator, FALSE);
-                process_state_restore(&caller_state);
-                S_execution_matches_restore(aTHX_ caller_matches);
-                PL_runops_boundary_hook = old_hook;
-                PL_runops_boundary_data = old_data;
-                PL_restartjmpenv = old_restartjmpenv;
+                S_execution_restore_resumer(aTHX_ generator, &resumer, TRUE);
+                PL_runops_boundary_hook = resumer.hook;
+                PL_runops_boundary_data = resumer.data;
+                PL_restartjmpenv = resumer.restartjmpenv;
                 JMPENV_JUMP(ret);
             }
             if (ret == 3) {
@@ -3748,12 +3779,10 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
             JMPENV_POP;
             S_generator_pop_stackinfo(aTHX_ generator);
             S_generator_restore_pads(aTHX_ generator);
-            S_generator_swap_environment(aTHX_ generator, FALSE);
-            process_state_restore(&caller_state);
-            S_execution_matches_restore(aTHX_ caller_matches);
-            PL_runops_boundary_hook = old_hook;
-            PL_runops_boundary_data = old_data;
-            PL_restartjmpenv = old_restartjmpenv;
+            S_execution_restore_resumer(aTHX_ generator, &resumer, TRUE);
+            PL_runops_boundary_hook = resumer.hook;
+            PL_runops_boundary_data = resumer.data;
+            PL_restartjmpenv = resumer.restartjmpenv;
             S_generator_free_process_stacks(aTHX_ &generator->process);
         }
     }
@@ -4071,6 +4100,26 @@ S_execution_owns_loop(pTHX_ const GENERATOR_RUN *run)
         && !CATCH_GET;
 }
 
+/* Forget values handed to a suspension which is not going to happen. They
+ * are left to the next FREETMPS, since releasing them here could run
+ * destructors in the middle of an unwind. */
+static void
+S_generator_drop_packet(pTHX_ PERL_GENERATOR *generator)
+{
+    SV * const value = generator->value;
+    AV * const values = generator->values;
+
+    generator->yield_pending = FALSE;
+    generator->value = NULL;
+    generator->awaiting = FALSE;
+    generator->ceding = FALSE;
+    generator->values = NULL;
+    if (value)
+        sv_2mortal(value);
+    if (values)
+        sv_2mortal(MUTABLE_SV(values));
+}
+
 void
 Perl_generator_mark_return(pTHX)
 {
@@ -4132,19 +4181,7 @@ Perl_generator_yield_suspend(pTHX)
      * the block did. Refuse instead, before any state changes hands. The
      * generator can catch this and yield once the operation is over. */
     if (!S_execution_owns_loop(aTHX_ run)) {
-        AV * const values = generator->values;
-        SV * const value = generator->value;
-
-        generator->yield_pending = FALSE;
-        generator->values = NULL;
-        generator->value = NULL;
-
-        /* Releasing these can run destructors, so leave it to the unwind. */
-        if (values)
-            sv_2mortal(MUTABLE_SV(values));
-        if (value)
-            sv_2mortal(value);
-
+        S_generator_drop_packet(aTHX_ generator);
         PERL_THROW_ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED();
     }
 
@@ -4650,38 +4687,18 @@ S_generator_push_resume_result(pTHX_ PERL_GENERATOR *generator)
     }
 }
 
-static int
-S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
+/* Check that a new or suspended execution can take this call, and hand it
+ * the arguments. Releasing the previous call's arguments can run Perl
+ * code, so the execution is revalidated afterwards and the new arguments
+ * stay guarded until it has passed. Returns the holder for the caller's
+ * regex match state, which has to be prepared inside that guarded scope. */
+static SV *
+S_generator_accept_call(pTHX_ PERL_GENERATOR *generator, AV *args)
 {
-    PERL_PROCESS_STATE caller_state;
-    SV *caller_matches;
-    runops_boundary_proc_t old_hook = PL_runops_boundary_hook;
-    void * const old_data = PL_runops_boundary_data;
-    JMPENV * const caller_restartjmpenv = PL_restartjmpenv;
     const bool new_generator = generator->state == PERL_GENERATOR_NEW;
-    volatile bool default_variables_swapped = FALSE;
-    volatile bool exiting = FALSE;
-    AV * volatile exit_errors = NULL;
-    GENERATOR_RUN run = { generator, NULL, NULL, {0} };
-    int ret;
-    I32 caller_save;
+    const I32 caller_save = PL_savestack_ix;
+    SV *caller_matches;
 
-    PERL_ARGS_ASSERT_GENERATOR_RESUME;
-    if (generator->pads_switching)
-        PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE();
-    if (generator->state == PERL_GENERATOR_EXHAUSTED) {
-        AV * const old_result = generator->result;
-        /* Releasing old values can call this exhausted wrapper again. */
-        generator->result = newAV();
-        SvREFCNT_dec((SV *)old_result);
-        return 0;
-    }
-    if (generator->state == PERL_GENERATOR_FAILED)
-        PERL_THROW_ERROR_ITERATOR_GENERATOR_CANNOT_RESUME_FAILED();
-    if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
-        PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION();
-
-    caller_save = PL_savestack_ix;
     SAVEBOOL(generator->pads_switching);
     SAVEFREESV(args);
     generator->pads_switching = TRUE;
@@ -4709,8 +4726,243 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
         generator->resume_args = (AV *)SvREFCNT_inc(args);
     LEAVE_SCOPE(caller_save);
 
-    S_execution_matches_park(aTHX_ caller_matches);
-    process_state_save(&caller_state);
+    return caller_matches;
+}
+
+/* An eval frame records the JMPENV which restarts it after a catch. In a
+ * suspended execution that was the environment of the resume which last
+ * ran it, and that C frame is gone. */
+static void
+S_execution_adopt_evals(pTHX_ JMPENV *env)
+{
+    I32 i;
+
+    for (i = 0; i <= cxstack_ix; i++) {
+        if (CxTYPE(&cxstack[i]) == CXt_EVAL)
+            cxstack[i].blk_eval.cur_top_env = env;
+    }
+}
+
+/* Start a new execution: give it stacks of its own, swap in its bindings
+ * and leave the interpreter about to call its body. This runs under the
+ * resume's JMPENV. *swapped is set as soon as the bindings are exchanged,
+ * so that an exception from here on still puts them back. */
+static void
+S_generator_first_entry(pTHX_ PERL_GENERATOR *generator, volatile bool *swapped)
+{
+    I32 i;
+
+    process_state_capture(&generator->process);
+#ifdef PERL_RC_STACK
+    push_stackinfo(PERLSI_GENERATOR, 1);
+#else
+    push_stackinfo(PERLSI_GENERATOR, 0);
+#endif
+    generator->stack_pushed = TRUE;
+    S_generator_new_stacks(aTHX);
+    /* The owner is an execution boundary, not a Perl caller frame.
+     * Do not save an unowned pointer to the initial caller's pad. */
+    PL_comppad = NULL;
+    PL_curpad = NULL;
+    /* A new execution has no previous match. Inheriting a caller's
+     * opcode would leave a dangling pointer if that caller returns
+     * while this execution is suspended. */
+    PL_curpm = NULL;
+    PL_curpm_under = NULL;
+    /* The creator may be the scheduler, which holds signals while
+     * it works. The new body receives them normally. */
+    PL_sig_hold = 0;
+    S_generator_swap_environment(aTHX_ generator, TRUE);
+    *swapped = TRUE;
+    PL_in_eval = 0;
+    PL_restartop = NULL;
+    PUSHMARK(PL_stack_sp);
+    create_eval_scope(NULL, PL_stack_sp, G_FAKINGEVAL);
+    generator->eval_active = TRUE;
+    for (i = 0; generator->initial_args
+            && i <= AvFILLp(generator->initial_args); i++)
+        rpp_xpush_1(*av_fetch(generator->initial_args, i, 0));
+    rpp_xpush_1(MUTABLE_SV(generator->body));
+    PL_op = (OP *)&generator->invoke;
+}
+
+/* Continue a suspended execution whose state is already installed: swap
+ * in its bindings, reinstate its locals, and give the suspended op what
+ * this call passed in. This runs under the resume's JMPENV, and can throw
+ * the exception a caller asked to have raised at the suspension point. */
+static void
+S_generator_reentry(pTHX_ PERL_GENERATOR *generator, JMPENV *env,
+                    U8 context, volatile bool *swapped)
+{
+    I32 i;
+
+    S_execution_adopt_evals(aTHX_ env);
+    S_generator_swap_environment(aTHX_ generator, TRUE);
+    *swapped = TRUE;
+    local_bindings_resume(generator->local_bindings, PL_savestack);
+    if (generator->resume_exception) {
+        SV * const error = generator->resume_exception;
+        generator->resume_exception = NULL;
+        Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
+    }
+    /* The body's sub frame was entered by the first call, with that
+     * call's context. Each call runs the body in its own context, so
+     * wantarray and the final return list must follow this call.
+     * An async fiber keeps the context its task was started with. */
+    if (!generator->await_allowed) {
+        for (i = 0; i <= cxstack_ix; i++) {
+            PERL_CONTEXT * const frame = &cxstack[i];
+            if (CxTYPE(frame) == CXt_SUB
+                && frame->blk_sub.cv == generator->body) {
+                frame->blk_gimme = context;
+                break;
+            }
+        }
+    }
+    S_generator_push_resume_result(aTHX_ generator);
+}
+
+/* An execution whose body has ended still has its stacks. Unwind what is
+ * left on them and give them up. The resumer's state is installed around
+ * the stackinfo change, which has to start from the resumer's chain. */
+static void
+S_generator_retire(pTHX_ PERL_GENERATOR *generator, EXECUTION_RESUMER *resumer)
+{
+    if (generator->eval_active) {
+        process_state_restore(&generator->process);
+        dounwind(-1);
+        process_state_save(&generator->process);
+        generator->eval_active = FALSE;
+    }
+    process_state_restore(&resumer->state);
+    S_generator_attach_stackinfo(aTHX_ generator);
+    process_state_restore(&generator->process);
+    S_generator_pop_stackinfo(aTHX_ generator);
+    generator->captured = FALSE;
+}
+
+/* An exception escaped the body. Record it, unwind the execution's frames
+ * and give up its stacks. The caller then puts the resumer back and
+ * rethrows there. */
+static void
+S_generator_fail(pTHX_ PERL_GENERATOR *generator)
+{
+    generator->state = PERL_GENERATOR_FAILED;
+    generator->awaiting = FALSE;
+    generator->ceding = FALSE;
+    generator->eval_active = FALSE;
+    SvREFCNT_dec(generator->error);
+    generator->error = newSVsv(SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
+    if (generator->stack_pushed && cxstack_ix >= 0)
+        dounwind(-1);
+    if (generator->stack_pushed) {
+        /* A new generator may fail before reaching a runops boundary,
+         * so its private stack pointers have not yet been copied into
+         * its saved process state. */
+        process_state_save(&generator->process);
+        S_generator_pop_stackinfo(aTHX_ generator);
+    }
+    S_generator_restore_pads(aTHX_ generator);
+}
+
+/* The process is exiting from inside the body. Unwind the execution under
+ * env, with nothing left for a yield in its cleanup code to find, and give
+ * up its stacks. */
+static void
+S_generator_unwind_for_exit(pTHX_ PERL_GENERATOR *generator, JMPENV *env)
+{
+    generator->eval_active = FALSE;
+    generator->captured = FALSE;
+    generator->yield_pending = FALSE;
+    generator->state = PERL_GENERATOR_EXHAUSTED;
+    PL_runops_boundary_hook = NULL;
+    PL_runops_boundary_data = NULL;
+    S_generator_unwind(aTHX_ generator, env);
+    S_generator_pop_stackinfo(aTHX_ generator);
+    S_generator_restore_pads(aTHX_ generator);
+}
+
+/* Release everything an exiting execution still holds. Its wrapper may
+ * survive into END, so this cannot wait for the wrapper to be freed, even
+ * if the caller keeps a reference to it. */
+static void
+S_generator_release_for_exit(pTHX_ PERL_GENERATOR *generator)
+{
+    I32 floor;
+    AV *release;
+
+    S_generator_free_process_stacks(aTHX_ &generator->process);
+    S_generator_free_pads(aTHX_ generator);
+    local_bindings_free(generator->local_bindings);
+    generator->local_bindings = NULL;
+
+    floor = PL_savestack_ix;
+    release = newAV();
+    SAVEFREESV(release);
+#define RELEASE_FIELD(field) STMT_START {              \
+    if (generator->field) {                            \
+        av_push(release, MUTABLE_SV(generator->field)); \
+        generator->field = NULL;                       \
+    }                                                 \
+} STMT_END
+    RELEASE_FIELD(initial_args);
+    RELEASE_FIELD(resume_args);
+    RELEASE_FIELD(values);
+    RELEASE_FIELD(value);
+    RELEASE_FIELD(result);
+    RELEASE_FIELD(defsv);
+    RELEASE_FIELD(defav);
+    RELEASE_FIELD(errsv);
+    RELEASE_FIELD(errorobj);
+    RELEASE_FIELD(environment.rsgv);
+    RELEASE_FIELD(environment.irs);
+    RELEASE_FIELD(environment.rs);
+    RELEASE_FIELD(environment.hinthv);
+    RELEASE_FIELD(environment.defoutgv);
+    cophh_free(generator->environment.hints_hash);
+    generator->environment.hints_hash = NULL;
+    RELEASE_FIELD(error);
+    RELEASE_FIELD(resume_exception);
+    RELEASE_FIELD(match_state);
+    RELEASE_FIELD(callsite);
+    RELEASE_FIELD(body);
+#undef RELEASE_FIELD
+    LEAVE_SCOPE(floor);
+}
+
+static int
+S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
+{
+    EXECUTION_RESUMER resumer;
+    const bool new_generator = generator->state == PERL_GENERATOR_NEW;
+    volatile bool default_variables_swapped = FALSE;
+    volatile bool exiting = FALSE;
+    AV * volatile exit_errors = NULL;
+    GENERATOR_RUN run = { generator, NULL, NULL, {0} };
+    int ret;
+
+    PERL_ARGS_ASSERT_GENERATOR_RESUME;
+    resumer.hook = PL_runops_boundary_hook;
+    resumer.data = PL_runops_boundary_data;
+    resumer.restartjmpenv = PL_restartjmpenv;
+    if (generator->pads_switching)
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE();
+    if (generator->state == PERL_GENERATOR_EXHAUSTED) {
+        AV * const old_result = generator->result;
+        /* Releasing old values can call this exhausted wrapper again. */
+        generator->result = newAV();
+        SvREFCNT_dec((SV *)old_result);
+        return 0;
+    }
+    if (generator->state == PERL_GENERATOR_FAILED)
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_CANNOT_RESUME_FAILED();
+    if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION();
+
+    resumer.matches = S_generator_accept_call(aTHX_ generator, args);
+
+    S_execution_matches_park(aTHX_ resumer.matches);
+    process_state_save(&resumer.state);
     generator->invoke.op_flags = OPf_STACKED
         | (context == G_LIST ? OPf_WANT_LIST
            : context == G_VOID ? OPf_WANT_VOID : OPf_WANT_SCALAR);
@@ -4720,14 +4972,8 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     generator->awaiting = FALSE;
     generator->ceding = FALSE;
     generator->state = PERL_GENERATOR_RUNNING;
-    if (generator->stack_pushed) {
-        if (generator->stack_detached)
-            S_generator_attach_stackinfo(aTHX_ generator);
-        S_generator_install_pads(aTHX_ generator);
-        process_state_restore(&generator->process);
-        if (generator->match_state)
-            S_execution_matches_restore(aTHX_ generator->match_state);
-    }
+    if (generator->stack_pushed)
+        S_execution_install(aTHX_ generator);
     /* Native callbacks can run another loop on this same Perl stack. Their
      * return is not completion of the generator. Only its owning loop gets
      * the generator boundary hook. Yield operations use the active data. */
@@ -4746,82 +4992,17 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
          * a catch. A nested docatch loop would disappear when we yield. */
         cur_env.je_mustcatch = FALSE;
         if (!new_generator) {
-            I32 i;
-            for (i = 0; i <= cxstack_ix; i++) {
-                if (CxTYPE(&cxstack[i]) == CXt_EVAL)
-                    cxstack[i].blk_eval.cur_top_env = &cur_env;
-            }
+            S_execution_adopt_evals(aTHX_ &cur_env);
             S_generator_owner_hold(aTHX_ generator);
         }
         if (new_generator
             && generator->state == PERL_GENERATOR_RUNNING
-            && !generator->captured) {
-            process_state_capture(&generator->process);
-#ifdef PERL_RC_STACK
-            push_stackinfo(PERLSI_GENERATOR, 1);
-#else
-            push_stackinfo(PERLSI_GENERATOR, 0);
-#endif
-            generator->stack_pushed = TRUE;
-            S_generator_new_stacks(aTHX);
-            /* The owner is an execution boundary, not a Perl caller frame.
-             * Do not save an unowned pointer to the initial caller's pad. */
-            PL_comppad = NULL;
-            PL_curpad = NULL;
-            /* A new execution has no previous match. Inheriting a caller's
-             * opcode would leave a dangling pointer if that caller returns
-             * while this execution is suspended. */
-            PL_curpm = NULL;
-            PL_curpm_under = NULL;
-            /* The creator may be the scheduler, which holds signals while
-             * it works. The new body receives them normally. */
-            PL_sig_hold = 0;
-            S_generator_swap_environment(aTHX_ generator, TRUE);
-            default_variables_swapped = TRUE;
-            PL_in_eval = 0;
-            PL_restartop = NULL;
-            PUSHMARK(PL_stack_sp);
-            create_eval_scope(NULL, PL_stack_sp, G_FAKINGEVAL);
-            generator->eval_active = TRUE;
-            {
-                I32 i;
-                for (i = 0; generator->initial_args
-                        && i <= AvFILLp(generator->initial_args); i++)
-                    rpp_xpush_1(*av_fetch(generator->initial_args, i, 0));
-            }
-            rpp_xpush_1(MUTABLE_SV(generator->body));
-            PL_op = (OP *)&generator->invoke;
-        }
-        else {
-            I32 i;
-            for (i = 0; i <= cxstack_ix; i++) {
-                if (CxTYPE(&cxstack[i]) == CXt_EVAL)
-                    cxstack[i].blk_eval.cur_top_env = &cur_env;
-            }
-            S_generator_swap_environment(aTHX_ generator, TRUE);
-            default_variables_swapped = TRUE;
-            local_bindings_resume(generator->local_bindings, PL_savestack);
-            if (generator->resume_exception) {
-                SV * const error = generator->resume_exception;
-                generator->resume_exception = NULL;
-                Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
-            }
-            /* The body's sub frame was entered by the first call, with that
-             * call's context. Each call runs the body in its own context, so
-             * wantarray and the final return list must follow this call.
-             * An async fiber keeps the context its task was started with. */
-            if (!generator->await_allowed) {
-                for (i = 0; i <= cxstack_ix; i++) {
-                    PERL_CONTEXT * const frame = &cxstack[i];
-                    if (CxTYPE(frame) == CXt_SUB
-                        && frame->blk_sub.cv == generator->body) {
-                        frame->blk_gimme = context;
-                        break;
-                    }
-                }
-            }
-            S_generator_push_resume_result(aTHX_ generator);
-        }
+            && !generator->captured)
+            S_generator_first_entry(aTHX_ generator,
+                                    &default_variables_swapped);
+        else
+            S_generator_reentry(aTHX_ generator, &cur_env, context,
+                                &default_variables_swapped);
     run_execution:
         run.stackinfo = PL_curstackinfo;
         if (generator->await_allowed)
@@ -4832,63 +5013,14 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     case 2:
         exiting = TRUE;
     unwind_exit:
-        generator->eval_active = FALSE;
-        generator->captured = FALSE;
-        generator->yield_pending = FALSE;
-        generator->state = PERL_GENERATOR_EXHAUSTED;
-        PL_runops_boundary_hook = NULL;
-        PL_runops_boundary_data = NULL;
-        S_generator_unwind(aTHX_ generator, &cur_env);
-        S_generator_pop_stackinfo(aTHX_ generator);
-        S_generator_restore_pads(aTHX_ generator);
+        S_generator_unwind_for_exit(aTHX_ generator, &cur_env);
         JMPENV_POP;
-        if (default_variables_swapped)
-            S_generator_swap_environment(aTHX_ generator, FALSE);
-        process_state_restore(&caller_state);
-        S_execution_matches_restore(aTHX_ caller_matches);
-        PL_runops_boundary_hook = old_hook;
-        PL_runops_boundary_data = old_data;
-        PL_restartjmpenv = caller_restartjmpenv;
-        S_generator_free_process_stacks(aTHX_ &generator->process);
-        S_generator_free_pads(aTHX_ generator);
-        local_bindings_free(generator->local_bindings);
-        generator->local_bindings = NULL;
-        {
-            const I32 floor = PL_savestack_ix;
-            AV * const release = newAV();
-            SAVEFREESV(release);
-            /* The wrapper may survive into END. Release its execution now,
-             * even if the caller keeps a reference to that terminal wrapper. */
-#define RELEASE_FIELD(field) STMT_START {              \
-    if (generator->field) {                            \
-        av_push(release, MUTABLE_SV(generator->field)); \
-        generator->field = NULL;                       \
-    }                                                 \
-} STMT_END
-            RELEASE_FIELD(initial_args);
-            RELEASE_FIELD(resume_args);
-            RELEASE_FIELD(values);
-            RELEASE_FIELD(value);
-            RELEASE_FIELD(result);
-            RELEASE_FIELD(defsv);
-            RELEASE_FIELD(defav);
-            RELEASE_FIELD(errsv);
-            RELEASE_FIELD(errorobj);
-            RELEASE_FIELD(environment.rsgv);
-            RELEASE_FIELD(environment.irs);
-            RELEASE_FIELD(environment.rs);
-            RELEASE_FIELD(environment.hinthv);
-            RELEASE_FIELD(environment.defoutgv);
-            cophh_free(generator->environment.hints_hash);
-            generator->environment.hints_hash = NULL;
-            RELEASE_FIELD(error);
-            RELEASE_FIELD(resume_exception);
-            RELEASE_FIELD(match_state);
-            RELEASE_FIELD(callsite);
-            RELEASE_FIELD(body);
-#undef RELEASE_FIELD
-            LEAVE_SCOPE(floor);
-        }
+        S_execution_restore_resumer(aTHX_ generator, &resumer,
+                                    default_variables_swapped);
+        PL_runops_boundary_hook = resumer.hook;
+        PL_runops_boundary_data = resumer.data;
+        PL_restartjmpenv = resumer.restartjmpenv;
+        S_generator_release_for_exit(aTHX_ generator);
         if (exit_errors)
             S_generator_defer_cleanup_errors(aTHX_ exit_errors);
         my_exit_jump();
@@ -4906,19 +5038,8 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
         if (ret == 3 && PL_restartjmpenv == PL_top_env && PL_restartop) {
             /* A failed park is a caught exception, not a completed yield.
              * Do not hand its packet to the caller at the next boundary. */
-            if (generator->yield_pending) {
-                SV * const value = generator->value;
-                AV * const values = generator->values;
-                generator->yield_pending = FALSE;
-                generator->value = NULL;
-                generator->awaiting = FALSE;
-                generator->ceding = FALSE;
-                generator->values = NULL;
-                if (value)
-                    sv_2mortal(value);
-                if (values)
-                    sv_2mortal(MUTABLE_SV(values));
-            }
+            if (generator->yield_pending)
+                S_generator_drop_packet(aTHX_ generator);
             PL_op = PL_restartop;
             PL_restartop = NULL;
             PL_restartjmpenv = NULL;
@@ -4933,29 +5054,12 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 #endif
             goto run_execution;
         }
-        generator->state = PERL_GENERATOR_FAILED;
-        generator->awaiting = FALSE;
-        generator->ceding = FALSE;
-        generator->eval_active = FALSE;
-        SvREFCNT_dec(generator->error);
-        generator->error = newSVsv(SvROK(PERL_ERROR_OBJ) ? PERL_ERROR_OBJ : ERRSV);
-        if (generator->stack_pushed && cxstack_ix >= 0)
-            dounwind(-1);
-        if (generator->stack_pushed) {
-            /* A new generator may fail before reaching a runops boundary,
-             * so its private stack pointers have not yet been copied into
-             * its saved process state. */
-            process_state_save(&generator->process);
-            S_generator_pop_stackinfo(aTHX_ generator);
-        }
-        S_generator_restore_pads(aTHX_ generator);
+        S_generator_fail(aTHX_ generator);
         JMPENV_POP;
-        PL_runops_boundary_hook = old_hook;
-        PL_runops_boundary_data = old_data;
-        if (default_variables_swapped)
-            S_generator_swap_environment(aTHX_ generator, FALSE);
-        process_state_restore(&caller_state);
-        S_execution_matches_restore(aTHX_ caller_matches);
+        PL_runops_boundary_hook = resumer.hook;
+        PL_runops_boundary_data = resumer.data;
+        S_execution_restore_resumer(aTHX_ generator, &resumer,
+                                    default_variables_swapped);
         S_generator_free_pads(aTHX_ generator);
         PL_restartjmpenv = PL_top_env;
         {
@@ -4970,26 +5074,13 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     }
     JMPENV_POP;
 
-    PL_runops_boundary_hook = old_hook;
-    PL_runops_boundary_data = old_data;
-    if (generator->state == PERL_GENERATOR_EXHAUSTED) {
-        if (generator->eval_active) {
-            process_state_restore(&generator->process);
-            dounwind(-1);
-            process_state_save(&generator->process);
-            generator->eval_active = FALSE;
-        }
-        process_state_restore(&caller_state);
-        S_generator_attach_stackinfo(aTHX_ generator);
-        process_state_restore(&generator->process);
-        S_generator_pop_stackinfo(aTHX_ generator);
-        generator->captured = FALSE;
-    }
-    if (default_variables_swapped)
-        S_generator_swap_environment(aTHX_ generator, FALSE);
-    process_state_restore(&caller_state);
-    S_execution_matches_restore(aTHX_ caller_matches);
-    PL_restartjmpenv = caller_restartjmpenv;
+    PL_runops_boundary_hook = resumer.hook;
+    PL_runops_boundary_data = resumer.data;
+    if (generator->state == PERL_GENERATOR_EXHAUSTED)
+        S_generator_retire(aTHX_ generator, &resumer);
+    S_execution_restore_resumer(aTHX_ generator, &resumer,
+                                default_variables_swapped);
+    PL_restartjmpenv = resumer.restartjmpenv;
     return generator->state == PERL_GENERATOR_YIELDED ? 1 : 0;
 }
 
