@@ -41,10 +41,7 @@ sub growth {
 }
 
 is(growth(sub {
-    # growth() runs this twice. A sub which closed over nothing would be
-    # the same sub both times, and can be made an iterator only once.
-    my $own;
-    my $it = iterator->new(sub { $own });
+    my $it = iterator->new(sub { 1 });
     iterator::state($it) for 1 .. 100;
 }), 0, 'state lookups release their returned values');
 

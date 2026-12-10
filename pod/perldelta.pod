@@ -584,10 +584,12 @@ The constructor blesses the code reference it is given and attaches a
 lifecycle to it. Given a generator it used to do that as well, which hid
 the generator behind a state that nothing updated: C<map> and C<grep> over
 the result never ended. Given an iterator it changed the object's class.
-Both are now errors. A side effect is that an anonymous sub which closes
-over nothing, and is therefore one sub however often its expression is
-evaluated, can be made into an iterator only once. The second attempt used
-to return the first iterator again, in whatever state it had reached.
+Both are now errors.
+
+An anonymous sub which closes over nothing is one sub however often its
+expression is evaluated, so a second C<iterator-E<gt>new> over one used to
+return the first iterator again, in whatever state it had reached. Each
+now gets a copy of the sub and is an iterator of its own.
 
 =head2 The C<restart> and C<restartable> methods have been removed
 

@@ -9,7 +9,7 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 38;
+plan tests => 48;
 
 my @items = qw(one two three);
 my $index = 0;
@@ -79,14 +79,46 @@ ok(!$caught->failed, 'iterator remains non-failed after inner eval');
     is(ref $made_generator, 'generator', 'which keeps its class');
     is($made_generator->(), 1, 'and still runs');
 
-    # An anonymous sub which closes over nothing is one sub, however many
-    # times the expression is evaluated.
-    my @shared = map { eval { iterator->new(sub { 1 }) } } 1, 2;
-    ok($shared[0] && !$shared[1], 'a sub which closes over nothing can be made an iterator once');
-
     ok(!iterator->can('restart') && !iterator->can('restartable'),
        'iterators have no restart protocol');
 }
+
+# An anonymous sub which closes over nothing is one sub, however many
+# times the expression is evaluated. The iterators made from it are still
+# independent.
+{
+    our %calls;
+    sub make_counter {
+        return iterator->new(sub { my $self = CORE::__SUB__; return join '-', 'n', ++$calls{$self}, $self->state });
+    }
+    my ($one, $two) = (make_counter(), make_counter());
+    isnt($one, $two, 'a sub which closes over nothing makes a new iterator each time');
+    is($one->(), 'n-1-1', 'the first runs');
+
+    $one->set_state(iterator::COMPLETED);
+    ok($one->completed && $two->running, 'completing it leaves the second running');
+    is($two->(), 'n-1-1', '__SUB__ is the iterator and not the sub they came from');
+    is($one->(), 'n-2-2', 'in the first as well');
+
+    my $three = make_counter();
+    ok($three->running, 'one made after that is running');
+    undef $_ for $one, $two;
+    is($three->(), 'n-1-1', 'and outlives them');
+
+    my $plain = sub { return 'plain' };
+    my $made = iterator->new($plain);
+    is(ref $plain, 'CODE', 'the sub which was given is left alone');
+    is($made->() . $plain->(), 'plainplain', 'and both can be called');
+
+    # Constants, and a closure made inside, belong to whichever is running.
+    my @makers = map { iterator->new(sub { my $x = shift; my $add = sub { $x + 100 }; return $add->() . 'const' }) } 1, 2;
+    is($makers[0]->(1) . $makers[1]->(2), '101const102const', 'an inner closure sees the right variables');
+
+    my @lexical = map { iterator->new(sub { my $x = shift; my sub add { $x + 100 } return add() }) } 1;
+    is($lexical[0]->(1), 101, 'a sub with a lexical sub in it still makes an iterator');
+}
+
+# A subclass constructs through the inherited constructor.
 # A subclass constructs through the inherited constructor.
 {
     package Test::Iterator;

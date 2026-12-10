@@ -4002,10 +4002,12 @@ Perl_rpeep(pTHX_ OP *o)
 
         case OP_RUNCV:
             /* Composed multi methods share an optree across distinct CVs.
-             * Resolve __SUB__ from the invocation rather than the provider. */
+             * Resolve __SUB__ from the invocation rather than the provider.
+             * So does an anonymous sub which closes over nothing, and the
+             * copies of it which iterator->new makes. */
             if (!(o->op_private & OPpOFFBYONE) && !CvCLONE(PL_compcv)
                 && !(CvMULTISUB(PL_compcv) && CvIsMETHOD(PL_compcv))
-             && (!CvANON(PL_compcv) || (!PL_cv_has_eval && !PL_perldb)))
+                && !CvANON(PL_compcv))
             {
                 SV *sv;
                 if (CvEVAL(PL_compcv)) sv = &PL_sv_undef;

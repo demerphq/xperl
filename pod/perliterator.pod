@@ -70,11 +70,13 @@ Because the constructor works on the code reference it is given, it refuses
 one which is already an iterator or a generator. Either has a lifecycle
 already, and a second one laid over it would not be kept up to date. This
 also means that the code reference should be one of your own, made for the
-purpose. An anonymous sub which closes over no variables is a single sub,
-however many times the expression which names it is evaluated, so it can
-be made into an iterator only once. Its C<state> variables would be shared
-in any case. An iterator which is to be made more than once has to close
-over something that belongs to each one, as the examples here do.
+purpose.
+
+An anonymous sub which closes over no variables is a single sub, however
+many times the expression which names it is evaluated. C<new> makes a copy
+of such a sub, so the iterators it returns are independent. A named sub is
+not copied, and can be made into an iterator only once. The same goes for
+an anonymous sub which closes over nothing but declares a lexical sub.
 
 The central responsibility of an iterator is to report its lifecycle
 correctly.  Code that presents itself as an iterator must set
