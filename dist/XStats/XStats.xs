@@ -108,11 +108,8 @@ _stat(obj, operation, population = 0)
         }
         else if (strEQ(operation, "variance") || strEQ(operation, "standard_deviation")) {
             if (!population && d->count < 2) xs_condition(aTHX_ "INSUFFICIENT_OBSERVATIONS", operation, d->count, 2);
-            value = xs_spread(aTHX_ &d->summary,
-                d->count - (population ? 0 : 1),
-                strEQ(operation, "standard_deviation"), population
-                    ? (strEQ(operation, "standard_deviation") ? "population_standard_deviation" : "population_variance")
-                    : operation);
+            value = xs_spread(aTHX_ obj, sv,
+                XS_SPREAD(population, strEQ(operation, "standard_deviation")));
         }
         else xs_condition(aTHX_ "UNKNOWN_OPERATION", operation, 0, 0);
     }
@@ -418,9 +415,8 @@ _merge(obj, other)
   PREINIT:
     SV *sv, *other_sv, *work;
     XStatsData *a, *b;
-    XStatsSummary result, incoming;
+    XStatsSummary result;
     U32 n;
-    NV high, low, weight, ratio;
     XStatsSumStatus status;
     XStatsSparseData *combined;
   CODE:
@@ -434,31 +430,6 @@ _merge(obj, other)
     result = a->summary;
     if (!a->count) result = b->summary;
     else if (b->count) {
-        incoming = b->summary;
-        if ((result.min == 0 && result.max == 0)
-            || ((incoming.min != 0 || incoming.max != 0)
-                && incoming.exponent > result.exponent))
-            xs_rescale(&result, incoming.exponent);
-        else xs_rescale(&incoming, result.exponent);
-        xs_difference(incoming.mean, result.mean, &high, &low);
-        low += incoming.mean_error - result.mean_error;
-        weight = (NV)b->count / n;
-        xs_accumulate(&result.mean, &result.mean_error, high * weight);
-        xs_accumulate(&result.mean, &result.mean_error, low * weight);
-        if (incoming.m2_scale > result.m2_scale) {
-            ratio = result.m2_scale / incoming.m2_scale;
-            result.m2 *= ratio * ratio;
-            result.m2_error *= ratio * ratio;
-            result.m2_scale = incoming.m2_scale;
-        }
-        if (incoming.m2_scale) {
-            ratio = incoming.m2_scale / result.m2_scale;
-            xs_accumulate(&result.m2, &result.m2_error,
-                incoming.m2 * ratio * ratio);
-            xs_accumulate(&result.m2, &result.m2_error,
-                incoming.m2_error * ratio * ratio);
-        }
-        xs_moment(&result, high + low, a->count * weight);
         status = xs_sum_merge(&result.total, &b->summary.total);
         if (status != XS_SUM_OK) xs_sum_failure(aTHX_ status);
         if (b->summary.min < result.min) {
@@ -470,10 +441,6 @@ _merge(obj, other)
             result.max_index = a->count + b->summary.max_index;
         }
     }
-    if (!Perl_isfinite(result.mean) || !Perl_isfinite(result.mean_error)
-        || !Perl_isfinite(result.m2) || !Perl_isfinite(result.m2_error)
-        || !Perl_isfinite(result.m2_scale))
-        xs_condition(aTHX_ "RESULT_OVERFLOW", "moments", 0, 0);
     xs_finish(aTHX_ &result, n);
     work = sv_2mortal(newSVpvn(SvPVX(sv), SvCUR(sv)));
     combined = (XStatsSparseData *)SvPVX(work);
@@ -724,8 +691,7 @@ _mean_stddev(obj, population = 0)
     if (!d->count || (!population && d->count < 2))
         xs_condition(aTHX_ "INSUFFICIENT_OBSERVATIONS", "mean_stddev", d->count, population ? 1 : 2);
     mean = d->summary.mean_result;
-    sd = xs_spread(aTHX_ &d->summary, d->count - (population ? 0 : 1), 1,
-        population ? "population_standard_deviation" : "standard_deviation");
+    sd = xs_spread(aTHX_ obj, sv, XS_SPREAD(population, TRUE));
     EXTEND(SP, 2);
     mPUSHn(mean);
     mPUSHn(sd);

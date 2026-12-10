@@ -6703,6 +6703,7 @@ dist/XStats/t/resampling-rng.t		Independent resampling RNG oracle
 dist/XStats/t/shape.t			Skewness and excess kurtosis tests
 dist/XStats/t/smoothing.t		Exponential smoothing tests
 dist/XStats/t/sparse.t			XStats statistics library
+dist/XStats/t/spread.t			XStats variance and standard deviation tests
 dist/XStats/t/squares.t			Exact sum of squares tests
 dist/XStats/t/statistics.t		XStats statistics library
 dist/XStats/t/summary.t			Structured statistical summary tests
