@@ -113,8 +113,8 @@ framework. Fix traps in the runtime rather than documenting them.
   and fixed-depth test results from our VM; and an interoperability round
   trip against an ordinary Perl. The Sereal session owns Sereal commits;
   we send it findings and proposed diffs.
-- XGraph: catalog diagnostics instead of `croak("XPERL.GRAPH…")`,
-  generator integration, frozen-store sharing between ithreads
+- XGraph: frozen-store sharing between ithreads and the duplicate-edge
+  warning
   ([remaining phases](xgraph.md)).
 - XStats: exact scalar variance and standard deviation, consistent with
   the exact covariance; per-object numeric formats; the cost of wider-NV

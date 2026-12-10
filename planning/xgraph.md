@@ -4,7 +4,7 @@ XGraph ships in `dist/XGraph`. Its POD documents the API, the error codes
 and the current thread behavior. This note keeps the work left after the
 core import and the ownership design that the thread work must follow.
 
-## Generator integration
+## Core integration
 
 The distribution is registered in core (`MANIFEST`,
 `Porting/Maintainers.pl`, perldelta), so the import itself is done. Errors
@@ -13,9 +13,6 @@ are catalog diagnostics, defined in `lib/XGraph/Diagnostics.pm`. What remains:
 - The duplicate-edge warning from bulk construction is still plain text, and
   is issued even under `no warnings`. The module catalog cannot yet deliver a
   warning that follows warning categories or becomes fatal with them.
-- Add generator integration tests against the target XPerl. The cursor is
-  an XS object behind a Perl closure, not a generator, and the POD says
-  generator integration is not implemented yet.
 
 ## Ithread frozen-store sharing
 

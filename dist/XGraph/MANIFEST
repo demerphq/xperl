@@ -29,6 +29,7 @@ t/90-errors-magic.t
 t/91-clone.t
 t/92-threads.t
 t/93-cursor.t
+t/93-generator.t
 t/94-diagnostics.t
 t/95-randomized.t
 t/96-undirected.t
