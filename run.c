@@ -821,6 +821,24 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     return adapter;
 }
 
+/* A producer which is called from C runs in a run loop of its own. If it
+ * left with next, last or redo aimed at a loop outside the call, the rest
+ * of that loop would run in the nested run loop, and the call here would
+ * be returned to long after its frame had gone. A sort block has the same
+ * problem and the same answer: a pseudo block which such an exit cannot
+ * cross, so that it fails as an exit with no loop to go to. */
+#define ITER_CALL_BARRIER_PUSH(gimme) \
+    (void)cx_pushblock(CXt_NULL, (gimme), PL_stack_sp, PL_savestack_ix)
+
+#define ITER_CALL_BARRIER_POP \
+    STMT_START {                                    \
+        PERL_CONTEXT *barrier = CX_CUR();          \
+        assert(CxTYPE(barrier) == CXt_NULL);        \
+        CX_LEAVE_SCOPE(barrier);                    \
+        cx_popblock(barrier);                       \
+        CX_POP(barrier);                            \
+    } STMT_END
+
 /* A NULL result means completion. A yielded undef is an ordinary SV.
  * Keep the producer's temporaries and regex captures inside this call. */
 SV *
@@ -833,9 +851,10 @@ Perl_iter_next(pTHX_ SV *adapter)
     PERL_ARGS_ASSERT_ITER_NEXT;
     ENTER;
     SAVETMPS;
-    SAVEVPTR(PL_curpm);
+    ITER_CALL_BARRIER_PUSH(G_LIST);
     PUSHMARK(PL_stack_sp);
     count = call_sv(adapter, G_LIST);
+    ITER_CALL_BARRIER_POP;
     if (count) {
         value = *PL_stack_sp;
         SAVEFREESV(SvREFCNT_inc_simple_NN(value));

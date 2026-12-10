@@ -84,6 +84,12 @@ Use C<iter($callable, $stop)> for a callable without lifecycle state. The
 callable receives no arguments and is called until its result matches
 C<$stop>. See L<builtin/iter> for comparison and call rules.
 
+The source is called from inside the loop's own machinery, so it cannot
+leave the loop for you. A C<next>, C<last> or C<redo> in the source which
+names a loop outside it fails with "Label not found", as it would in a
+C<sort> block. Inside a task the source is called as an ordinary sub, and
+such an exit ends the loop.
+
 =head1 LIFECYCLE STATES
 
 The C<iterator> package provides these constants:

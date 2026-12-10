@@ -234,4 +234,31 @@ for my $consumer ('map', 'grep') {
            "void $consumer retains bounded input storage");
 }
 
+# A source which is called from C cannot leave for a loop outside the call.
+for my $control (qw(next last redo)) {
+    my $leaving = sub {
+        my $n = 0;
+        return iter(sub {
+            if (++$n == 2) {
+                no warnings 'exiting';
+                next OUTER if $control eq 'next';
+                last OUTER if $control eq 'last';
+                redo OUTER;
+            }
+            return $n > 4 ? undef : $n;
+        }, undef);
+    };
+
+    my @got;
+    my $ok = eval { OUTER: for my $x ($leaving->()) { push @got, $x } 1 };
+    ok(!$ok && $@ =~ /Label not found for "$control OUTER"/,
+       "a source cannot leave a for loop with $control");
+    is_deeply(\@got, [1], '... and the items before it were delivered');
+
+    @got = ();
+    $ok = eval { OUTER: for my $pass (1) { @got = map { $_ } $leaving->() } 1 };
+    ok(!$ok && $@ =~ /Label not found for "$control OUTER"/,
+       "nor a loop around a map with $control");
+}
+
 done_testing;
