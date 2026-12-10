@@ -463,9 +463,13 @@ Other scalar values are rejected at assignment.
 
 =head2 Experimental generators
 
-C<builtin::iter> lets C<for>, C<map>, and C<grep> pull from an iterator or
-generator one item at a time. It also accepts a callable and a stop value.
-It does not collect the input before entering the consumer's body. See
+C<builtin::iter> gives a list the items of an iterator, such as a generator,
+or of a plain callable, which ends when it returns an empty list or an
+optional stop value. In the list of a C<for> loop, among other items if need
+be, it supplies them one at a time as the loop reaches them, and C<map> and
+C<grep> do the same when it is their only input. A list assignment to a
+fixed number of scalars pulls only as many items as it has slots. Any other
+list collects every item. Using C<iter> outside a list is an error. See
 L<builtin/iter>.
 
 The experimental C<generator> feature creates a callable one-shot generator

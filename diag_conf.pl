@@ -939,6 +939,7 @@ $META = {
     "is_weak",
     "isa",
     "iter",
+    "iterlist",
     "join",
     "keys",
     "kill",
@@ -1390,6 +1391,7 @@ $META = {
     "is_weak",
     "isa",
     "iter",
+    "iterlist",
     "join",
     "keys",
     "kill",
@@ -5176,6 +5178,31 @@ $CONF = {
             "parser_action" => "recover"
           },
           "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
+        },
+        "ERROR_ITERATOR_LIST_CONTEXT_REQUIRED" => {
+          "number" => 2941,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_COMPILE",
+          "code" => "ERROR_ITERATOR_LIST_CONTEXT_REQUIRED",
+          "macro" => "PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_LIST_CONTEXT_REQUIRED",
+          "source_files" => [
+            "op.c"
+          ],
+          "tags" => [
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "iter() can only be used in list context"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "YYERROR",
+            "parser_action" => "collect"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
         },
         "ERROR_MUTATION_ASSIGNMENT_MIXED_SCALAR_AND_LIST_TARGETS" => {
           "number" => 1388,
@@ -35310,6 +35337,31 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator"
         },
+        "ERROR_ITERATOR_LIST_CONTEXT_NEEDED" => {
+          "number" => 2940,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_LIST_CONTEXT_NEEDED",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_LIST_CONTEXT_NEEDED",
+          "source_files" => [
+            "builtin.c",
+            "pp_ctl.c"
+          ],
+          "tags" => [
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "iter() can only be used in list context"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
+        },
         "ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE" => {
           "number" => 1013,
           "severity" => "FATAL_ERROR",
@@ -35356,12 +35408,12 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator"
         },
-        "ERROR_ITERATOR_STOP_REQUIRED" => {
+        "ERROR_ITERATOR_SOURCE_NOT_CALLABLE" => {
           "number" => 2797,
           "severity" => "FATAL_ERROR",
           "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_ITERATOR_STOP_REQUIRED",
-          "macro" => "PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED",
+          "code" => "ERROR_ITERATOR_SOURCE_NOT_CALLABLE",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE",
           "source_files" => [
             "run.c"
           ],
@@ -35370,7 +35422,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iter() requires a stop value for a callable without iterator state"
+              "en" => "iter() requires a callable source"
             },
             "args" => []
           },

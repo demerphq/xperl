@@ -3763,7 +3763,7 @@ PP(pp_grepstart)
 
     if ((PL_op->op_type == OP_MAPSTART || PL_op->op_type == OP_GREPSTART)
         && PL_stack_sp == PL_stack_base + TOPMARK + 1
-        && is_iter_adapter(*PL_stack_sp))
+        && is_iter_marker(*PL_stack_sp))
         return S_iter_mapstart(aTHX_ *PL_stack_sp);
 
     if (PL_stack_base + TOPMARK == PL_stack_sp) {
@@ -6682,13 +6682,6 @@ PP(pp_enteriter)
                 (priv & OPpITER_REVERSED) ?
                 AvFILL(cx->blk_loop.state_u.ary.ary) + 1 :
                 -1;
-            if (!SvRMAGICAL(maybe_ary)
-                && AvFILLp(MUTABLE_AV(maybe_ary)) == 0
-                && !(PL_op->op_next->op_private & OPpITER_INDEXED)) {
-                SV *source = AvARRAY(MUTABLE_AV(maybe_ary))[0];
-                if (is_iter_adapter(source))
-                    cx->blk_loop.iter_source = newSVsv(source);
-            }
         }
         /* rpp_extend(1) not needed in this branch
          * because we just popped 1 item */
@@ -6704,16 +6697,6 @@ PP(pp_enteriter)
         /* pre-extend stack so pp_iter doesn't have to check every time
          * it pushes yes/no */
         rpp_extend(1);
-    }
-
-    /* Freeze the reference, not the caller's variable. Assigning to that
-     * variable inside the loop must not change which iterator we drain. */
-    if (CxTYPE(cx) == CXt_LOOP_LIST
-        && cx->blk_oldsp == cx->blk_loop.state_u.stack.basesp + 1
-        && !(PL_op->op_next->op_private & OPpITER_INDEXED)) {
-        SV *source = PL_stack_base[cx->blk_oldsp];
-        if (is_iter_adapter(source))
-            cx->blk_loop.iter_source = newSVsv(source);
     }
 
     return NORMAL;
@@ -14763,6 +14746,28 @@ PP(pp_yield)
     generator_yield_values(MARK + 1, SP - MARK);
     rpp_popfree_to_NN(MARK);
     return generator_yield_suspend();
+}
+
+/* builtin::iter. The compiler rejects it outside a list where it can tell,
+ * but the context of a sub's last value is only known now. */
+PP(pp_iterlist)
+{
+    const SSize_t markoff = POPMARK;
+    SV ** const mark = PL_stack_base + markoff;
+    SV *adapter;
+
+    if (GIMME_V != G_LIST)
+        PERL_THROW_ERROR_ITERATOR_LIST_CONTEXT_NEEDED();
+
+    adapter = iter_create(sv_mortalcopy(mark[1]),
+                          PL_stack_sp - mark > 1 ? mark[2] : NULL);
+    /* Creating the adapter runs Perl code, which can move the stack. */
+    rpp_popfree_to_NN(PL_stack_base + markoff);
+
+    iter_push_list(adapter, cBOOL(PL_op->op_private & OPpITERLIST_LAZY),
+                   (PL_op->op_private & OPpITERLIST_SLOTS_MASK)
+                       >> OPpITERLIST_SLOTS_SHIFT);
+    return NORMAL;
 }
 
 PP(pp_cede)

@@ -4863,6 +4863,14 @@ Perl_is_iter_map_state(pTHX_ SV *sv)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV bool
+Perl_is_iter_marker(pTHX_ SV *sv)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_IS_ITER_MARKER         \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV I32
 Perl_is_lvalue_sub(pTHX)
         Perl_attribute_nonnull_aTHX
@@ -5072,11 +5080,10 @@ PERL_CALLCONV SV *
 Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
         __attribute__visibility__("hidden");
 #define PERL_ARGS_ASSERT_ITER_DIRECT_PULL       \
-    STMT_START { Perl_assert_aTHX; assert(adapter); assert(by_loop);  \
-                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    STMT_START { Perl_assert_aTHX; assert(adapter);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV void
@@ -5103,6 +5110,16 @@ Perl_iter_next(pTHX_ SV *adapter)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__visibility__("hidden");
 #define PERL_ARGS_ASSERT_ITER_NEXT              \
+    STMT_START { Perl_assert_aTHX; assert(adapter);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_iter_push_list(pTHX_ SV *adapter, bool lazy, UV limit)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_ITER_PUSH_LIST         \
     STMT_START { Perl_assert_aTHX; assert(adapter);    \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END

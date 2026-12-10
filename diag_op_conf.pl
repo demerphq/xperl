@@ -820,6 +820,14 @@ grammatical selector fields; it is not a template parameter.
           "status" => "reviewed",
           "tags" => {}
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "تكرار على عناصر مصدر بوصفه قائمة",
+            "void_expression" => "تكرار على عناصر مصدر بوصفه قائمة"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "join" => {
           "forms" => {
             "default" => "عملية join أو سلسلة نصية",
@@ -2708,6 +2716,14 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "iteradur dolen foreach",
             "soft_mutation" => "iteradur dolen foreach"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iteru ffynhonnell fel rhestr",
+            "soft_mutation" => "iteru ffynhonnell fel rhestr"
           },
           "status" => "draft",
           "tags" => {}
@@ -5084,6 +5100,18 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "iterlist" => {
+          "forms" => {
+            "accusative" => "eine Iteration einer Quelle als Liste",
+            "dative" => "einer Iteration einer Quelle als Liste",
+            "default" => "Iteration einer Quelle als Liste",
+            "indefinite" => "eine Iteration einer Quelle als Liste"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
+          }
+        },
         "join" => {
           "forms" => {
             "accusative" => "join oder interpolierte Zeichenkette",
@@ -7052,6 +7080,12 @@ grammatical selector fields; it is not a template parameter.
             "void_expression" => "foreach loop iterator"
           }
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iterate a source as a list",
+            "void_expression" => "iterate a source as a list"
+          }
+        },
         "join" => {
           "forms" => {
             "default" => "join or string",
@@ -8701,6 +8735,16 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "masculine"
+          }
+        },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iteración de una fuente como lista",
+            "indefinite" => "una iteración de una fuente como lista"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
           }
         },
         "join" => {
@@ -10572,6 +10616,14 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "پیمایش یک منبع به‌صورت فهرست",
+            "void_expression" => "پیمایش یک منبع به‌صورت فهرست"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "join" => {
           "forms" => {
             "default" => "join یا رشته",
@@ -12329,6 +12381,15 @@ grammatical selector fields; it is not a template parameter.
             "illative" => "foreach-silmukan iteraattoriin",
             "nominative" => "foreach-silmukan iteraattori",
             "partitive" => "foreach-silmukan iteraattoria"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "iterlist" => {
+          "forms" => {
+            "illative" => "lähteen iterointiin listana",
+            "nominative" => "lähteen iterointi listana",
+            "partitive" => "lähteen iterointia listana"
           },
           "status" => "draft",
           "tags" => {}
@@ -14380,6 +14441,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "itération d’une source sous forme de liste",
+            "indefinite" => "une itération d’une source sous forme de liste"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
+          }
+        },
         "join" => {
           "forms" => {
             "default" => "join ou chaîne interpolée",
@@ -16248,6 +16319,14 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "איטרציה על מקור כרשימה",
+            "void_expression" => "איטרציה על מקור כרשימה"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "join" => {
           "forms" => {
             "default" => "פעולת join או מחרוזת",
@@ -17813,6 +17892,13 @@ grammatical selector fields; it is not a template parameter.
         "iter" => {
           "forms" => {
             "nominative" => "foreach ciklus iterátora"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "iterlist" => {
+          "forms" => {
+            "nominative" => "forrás bejárása listaként"
           },
           "status" => "draft",
           "tags" => {}
@@ -19723,6 +19809,17 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "masculine"
+          }
+        },
+        "iterlist" => {
+          "forms" => {
+            "accusative" => "ítrun uppsprettu sem lista",
+            "dative" => "ítrun uppsprettu sem lista",
+            "default" => "ítrun uppsprettu sem lista"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
           }
         },
         "join" => {
@@ -21952,6 +22049,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iterazione di una sorgente come lista",
+            "indefinite" => "un’iterazione di una sorgente come lista"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
+          }
+        },
         "join" => {
           "forms" => {
             "default" => "join o stringa interpolata",
@@ -24058,6 +24165,16 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "foreach-lusiterator",
             "indefinite" => "een foreach-lusiterator"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "common"
+          }
+        },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iteratie over een bron als lijst",
+            "indefinite" => "een iteratie over een bron als lijst"
           },
           "status" => "draft",
           "tags" => {
@@ -26296,6 +26413,18 @@ grammatical selector fields; it is not a template parameter.
           },
           "status" => "draft",
           "tags" => {}
+        },
+        "iterlist" => {
+          "forms" => {
+            "accusative" => "iterowanie po źródle jak po liście",
+            "genitive" => "iterowania po źródle jak po liście",
+            "locative" => "iterowaniu po źródle jak po liście",
+            "nominative" => "iterowanie po źródle jak po liście"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "neuter"
+          }
         },
         "join" => {
           "forms" => {
@@ -28542,6 +28671,16 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "masculine"
+          }
+        },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iteração de uma fonte como lista",
+            "indefinite" => "uma iteração de uma fonte como lista"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
           }
         },
         "join" => {
@@ -30907,6 +31046,18 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "masculine"
+          }
+        },
+        "iterlist" => {
+          "forms" => {
+            "accusative" => "итерацию по источнику как по списку",
+            "genitive" => "итерации по источнику как по списку",
+            "nominative" => "итерация по источнику как по списку",
+            "prepositional" => "итерации по источнику как по списку"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
           }
         },
         "join" => {
@@ -33558,6 +33709,16 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "iterlist" => {
+          "forms" => {
+            "accusative" => "итерацију извора као листе",
+            "genitive" => "итерације извора као листе",
+            "locative" => "о итерацији извора као листе",
+            "nominative" => "итерација извора као листе"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "join" => {
           "forms" => {
             "accusative" => "спајање или ниску",
@@ -35631,6 +35792,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "iterlist" => {
+          "forms" => {
+            "default" => "iterate a source as a list"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "join" => {
           "forms" => {
             "default" => "join pagh string"
@@ -37146,6 +37314,14 @@ grammatical selector fields; it is not a template parameter.
         "iter" => {
           "forms" => {
             "default" => "foreach döngüsü yineleyicisi"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "iterlist" => {
+          "forms" => {
+            "default" => "bir kaynak üzerinde liste gibi yineleme",
+            "void_expression" => "bir kaynak üzerinde liste gibi yineleme"
           },
           "status" => "draft",
           "tags" => {}
@@ -39209,6 +39385,18 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "masculine"
+          }
+        },
+        "iterlist" => {
+          "forms" => {
+            "accusative" => "ітерацію джерела як списку",
+            "genitive" => "ітерації джерела як списку",
+            "locative" => "ітерації джерела як списку",
+            "nominative" => "ітерація джерела як списку"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
           }
         },
         "join" => {
@@ -41323,6 +41511,13 @@ grammatical selector fields; it is not a template parameter.
         "iter" => {
           "forms" => {
             "default" => "foreach 循环迭代器"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "iterlist" => {
+          "forms" => {
+            "default" => "将数据源作为列表进行迭代"
           },
           "status" => "draft",
           "tags" => {}

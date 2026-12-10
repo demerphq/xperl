@@ -1996,8 +1996,8 @@ was waiting keeps its wait for a later caller.
 Inside tasks, lazy C<for> loops over C<iter($generator)> relay pending waits
 and C<cede> too. The loop retains its pending pull through suspension and
 releases it on unwind. Each variable in a multi-variable loop is bound
-before pulling the next item. C<last> stops pulling, and retaining the
-adapter preserves queued values for another loop. Cancelling a loop releases
+before pulling the next item. C<last> stops pulling, and the
+generator keeps queued values for another loop. Cancelling a loop releases
 its generator claim while leaving borrowed dependencies available.
 
 Outside a task, direct calls and iteration cannot relay pending waits.

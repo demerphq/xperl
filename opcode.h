@@ -593,6 +593,7 @@ EXTCONST char* const PL_op_name[] INIT({
 	"multisubfail",
 	"dispatchfail",
 	"await",
+	"iterlist",
         "freed",
 });
 
@@ -1046,6 +1047,7 @@ EXTCONST char* const PL_op_desc[] INIT({
 	"multisub",
 	"dispatch without a matching clause",
 	"await",
+	"iterate a source as a list",
     "freed op",
 });
 
@@ -1504,6 +1506,7 @@ INIT({
 	Perl_pp_multisubfail,
 	Perl_pp_dispatchfail,
 	Perl_pp_await,
+	Perl_pp_iterlist,
 });
 
 EXT Perl_check_t PL_check[] /* or perlvars.h */
@@ -1957,6 +1960,7 @@ INIT({
 	Perl_ck_null,		/* multisubfail */
 	Perl_ck_null,		/* dispatchfail */
 	Perl_ck_fun,		/* await */
+	Perl_ck_null,		/* iterlist */
 
 /* The final entries are function pointers not attached to an opcode.
  * These are to be used to compare with function pointers in the earlier
@@ -1973,9 +1977,9 @@ INIT({
 
 /* Indexes into PL_check for the comparison function pointers */
 #ifdef PERL_IN_PEEP_C
-  #define PERL_CK_NULL  449
-  #define PERL_CK_EXISTS  450
-  #define PERL_CK_DELETE  451
+  #define PERL_CK_NULL  450
+  #define PERL_CK_EXISTS  451
+  #define PERL_CK_DELETE  452
 #endif
 
 EXTCONST U32 PL_opargs[] INIT({
@@ -2428,6 +2432,7 @@ EXTCONST U32 PL_opargs[] INIT({
 	0x00000604,	/* multisubfail */
 	0x00000000,	/* dispatchfail */
 	0x00001104,	/* await */
+	0x00091401,	/* iterlist */
 });
 
 END_EXTERN_C
@@ -2440,6 +2445,8 @@ END_EXTERN_C
 #define OPpCALLER_PKG           0x01
 #define OPpCOREARGS_DEREF1      0x01
 #define OPpENTERSUB_INARGS      0x01
+#define OPpITERLIST_LAZY        0x01
+#define OPpITERLIST_SLOTS_SHIFT 0x01
 #define OPpPADHV_ISKEYS         0x01
 #define OPpRETURN_GENERATOR_END 0x01
 #define OPpRV2HV_ISKEYS         0x01
@@ -2488,6 +2495,7 @@ END_EXTERN_C
 #define OPpCONST_TOKEN_SHIFT    0x06
 #define SVrt_GLOB               0x06
 #define OPpARG3_MASK            0x07
+#define OPpITERLIST_SLOTS_BITS  0x07
 #define OPpPADRANGE_COUNTSHIFT  0x07
 #define SVrt_REGEXP             0x07
 #define OPpCALLER_SUB           0x08
@@ -2520,6 +2528,7 @@ END_EXTERN_C
 #define OPpDEREF_AV             0x10
 #define OPpEVAL_COPHH           0x10
 #define OPpFT_AFTER_t           0x10
+#define OPpITER_LAZYLIST        0x10
 #define OPpLVREF_AV             0x10
 #define OPpMAYBE_TRUEBOOL       0x10
 #define OPpMULTIDEREF_EXISTS    0x10
@@ -2604,6 +2613,7 @@ END_EXTERN_C
 #define OPpCONST_TOKEN_MASK     0xc0
 #define OPpCONST_TOKEN_PACKAGE  0xc0
 #define OPpDISPATCHCOERCE_MASK  0xfe
+#define OPpITERLIST_SLOTS_MASK  0xfe
 START_EXTERN_C
 
 /* PL_op_private_labels[]: the short descriptions of private flags.
@@ -2694,6 +2704,8 @@ EXTCONST char PL_op_private_labels[] INIT( {
     'K','E','Y','S','\0',
     'K','V','S','L','I','C','E','\0',
     'L','2','R','\0',
+    'L','A','Z','Y','\0',
+    'L','A','Z','Y','L','I','S','T','\0',
     'L','E','X','\0',
     'L','I','N','E','\0',
     'L','I','N','E','N','U','M','\0',
@@ -2737,6 +2749,7 @@ EXTCONST char PL_op_private_labels[] INIT( {
     'S','K','I','P','L','O','G','O','P','\0',
     'S','L','I','C','E','\0',
     'S','L','I','C','E','W','A','R','N','\0',
+    'S','L','O','T','S','\0',
     'S','Q','U','A','S','H','\0',
     'S','T','A','T','E','\0',
     'S','T','M','T','\0',
@@ -2775,18 +2788,19 @@ EXTCONST char PL_op_private_labels[] INIT( {
 EXTCONST I16 PL_op_private_bitfields[] INIT( {
     0, 8, -1,
     0, 8, -1,
-    0, 920, 1, 666, 2, 86, 3, 343, -1,
-    0, 971, -1,
+    0, 940, 1, 680, 2, 86, 3, 343, -1,
+    0, 991, -1,
     0, 8, -1,
     0, 8, -1,
-    0, -1, 1, 36, 2, 357, 3, 101, 4, 737, 5, 798, 6, 338, 7, 755, 8, 659, 9, 567, 10, 503, 11, 279, 12, 950, 13, 495, 14, 791, 15, 958, -1,
-    0, 978, -1,
-    0, 967, -1,
-    1, -1, 0, 899, 1, 49, 2, 386, -1,
+    0, -1, 1, 36, 2, 357, 3, 101, 4, 751, 5, 812, 6, 338, 7, 769, 8, 673, 9, 581, 10, 503, 11, 279, 12, 970, 13, 495, 14, 805, 15, 978, -1,
+    0, 998, -1,
+    0, 987, -1,
+    1, -1, 0, 919, 1, 49, 2, 386, -1,
     1, 8, -1,
+    1, 874, -1,
     4, -1, 1, 205, 2, 212, 3, 219, -1,
-    4, -1, 0, 899, 1, 49, 2, 386, 3, 151, -1,
-    6, 914, 1, 551, 2, 266, 3, 708, -1,
+    4, -1, 0, 919, 1, 49, 2, 386, 3, 151, -1,
+    6, 934, 1, 565, 2, 266, 3, 722, -1,
 
 });
 
@@ -3011,21 +3025,21 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
      217, /* leave */
       -1, /* scope */
      219, /* enteriter */
-     223, /* iter */
+     224, /* iter */
       -1, /* enterloop */
-     226, /* leaveloop */
-     228, /* return */
-     229, /* last */
-     229, /* next */
-     229, /* redo */
-     229, /* dump */
-     231, /* goto */
+     228, /* leaveloop */
+     230, /* return */
+     231, /* last */
+     231, /* next */
+     231, /* redo */
+     231, /* dump */
+     233, /* goto */
       61, /* exit */
-     234, /* method */
-     234, /* method_named */
-     234, /* method_super */
-     234, /* method_redir */
-     234, /* method_redir_super */
+     236, /* method */
+     236, /* method_named */
+     236, /* method_super */
+     236, /* method_redir */
+     236, /* method_redir_super */
        0, /* entergiven */
        0, /* leavegiven */
        0, /* enterdispatch */
@@ -3035,11 +3049,11 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
        0, /* enterwhen */
        0, /* leavewhen */
        0, /* dispatch_on */
-     236, /* dispatchcoerce */
+     238, /* dispatchcoerce */
        0, /* dispatch */
       -1, /* break */
       -1, /* continue */
-     238, /* open */
+     240, /* open */
       61, /* close */
       61, /* pipe_op */
       61, /* fileno */
@@ -3085,33 +3099,33 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
        0, /* getpeername */
        0, /* lstat */
        0, /* stat */
-     243, /* ftrread */
-     243, /* ftrwrite */
-     243, /* ftrexec */
-     243, /* fteread */
-     243, /* ftewrite */
-     243, /* fteexec */
-     248, /* ftis */
-     248, /* ftsize */
-     248, /* ftmtime */
-     248, /* ftatime */
-     248, /* ftctime */
-     248, /* ftrowned */
-     248, /* fteowned */
-     248, /* ftzero */
-     248, /* ftsock */
-     248, /* ftchr */
-     248, /* ftblk */
-     248, /* ftfile */
-     248, /* ftdir */
-     248, /* ftpipe */
-     248, /* ftsuid */
-     248, /* ftsgid */
-     248, /* ftsvtx */
-     248, /* ftlink */
-     248, /* fttty */
-     248, /* fttext */
-     248, /* ftbinary */
+     245, /* ftrread */
+     245, /* ftrwrite */
+     245, /* ftrexec */
+     245, /* fteread */
+     245, /* ftewrite */
+     245, /* fteexec */
+     250, /* ftis */
+     250, /* ftsize */
+     250, /* ftmtime */
+     250, /* ftatime */
+     250, /* ftctime */
+     250, /* ftrowned */
+     250, /* fteowned */
+     250, /* ftzero */
+     250, /* ftsock */
+     250, /* ftchr */
+     250, /* ftblk */
+     250, /* ftfile */
+     250, /* ftdir */
+     250, /* ftpipe */
+     250, /* ftsuid */
+     250, /* ftsgid */
+     250, /* ftsvtx */
+     250, /* ftlink */
+     250, /* fttty */
+     250, /* fttext */
+     250, /* ftbinary */
       61, /* chdir */
      109, /* chown */
       85, /* chroot */
@@ -3136,12 +3150,12 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
      109, /* system */
      109, /* exec */
      109, /* kill */
-     252, /* getppid */
+     254, /* getppid */
      109, /* getpgrp */
      109, /* setpgrp */
      109, /* getpriority */
      109, /* setpriority */
-     252, /* time */
+     254, /* time */
       -1, /* tms */
        0, /* localtime */
       61, /* gmtime */
@@ -3161,7 +3175,7 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
        0, /* require */
        0, /* dofile */
       -1, /* hintseval */
-     253, /* entereval */
+     255, /* entereval */
      201, /* leaveeval */
        0, /* entertry */
       -1, /* leavetry */
@@ -3200,17 +3214,17 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
        0, /* lock */
        0, /* once */
       -1, /* custom */
-     260, /* coreargs */
-     264, /* avhvswitch */
+     262, /* coreargs */
+     266, /* avhvswitch */
        3, /* runcv */
        0, /* fc */
       -1, /* padcv */
       -1, /* introcv */
       -1, /* clonecv */
-     266, /* padrange */
-     268, /* refassign */
-     274, /* lvref */
-     280, /* lvrefslice */
+     268, /* padrange */
+     270, /* refassign */
+     276, /* lvref */
+     282, /* lvrefslice */
       17, /* lvavref */
        0, /* anonconst */
       13, /* isa */
@@ -3220,30 +3234,31 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
        0, /* entertrycatch */
       -1, /* leavetrycatch */
       -1, /* poptry */
-     281, /* catch */
-     283, /* pushdefer */
+     283, /* catch */
+     285, /* pushdefer */
        0, /* is_bool */
        0, /* is_weak */
        0, /* weaken */
        0, /* unweaken */
       53, /* blessed */
-     285, /* refaddr */
-     285, /* reftype */
-     285, /* ceil */
-     285, /* floor */
+     287, /* refaddr */
+     287, /* reftype */
+     287, /* ceil */
+     287, /* floor */
        0, /* is_tainted */
-     288, /* helemexistsor */
-     290, /* methstart */
-     293, /* initfield */
+     290, /* helemexistsor */
+     292, /* methstart */
+     295, /* initfield */
       -1, /* classname */
-     296, /* multiparam */
+     298, /* multiparam */
      205, /* paramtest */
        0, /* paramstore */
-     298, /* yield */
+     300, /* yield */
       -1, /* cede */
       -1, /* multisubfail */
       -1, /* dispatchfail */
        0, /* await */
+     301, /* iterlist */
 
 });
 
@@ -3263,96 +3278,97 @@ EXTCONST I16  PL_op_private_bitdef_ix[]  INIT( {
 
 EXTCONST U16  PL_op_private_bitdefs[] INIT( {
     0x0003, /* scalar, prototype, refgen, srefgen, readline, regcmaybe, regcreset, regcomp, substcont, chop, schop, defined, study, preinc, i_preinc, predec, i_predec, postinc, i_postinc, postdec, i_postdec, not, ucfirst, lcfirst, uc, lc, quotemeta, aeach, avalues, each, pop, shift, grepstart, anywhile, mapstart, mapwhile, range, dor, andassign, orassign, dorassign, argcheck, entergiven, leavegiven, enterdispatch, leavedispatch, enterdispatchon, leavedispatchon, enterwhen, leavewhen, dispatch_on, dispatch, untie, tied, dbmclose, getsockname, getpeername, lstat, stat, readlink, readdir, telldir, rewinddir, closedir, localtime, alarm, require, dofile, entertry, ghbyname, gnbyname, gpbyname, shostent, snetent, sprotoent, sservent, gpwnam, gpwuid, ggrnam, ggrgid, lock, once, fc, anonconst, cmpchain_and, cmpchain_dup, entertrycatch, is_bool, is_weak, weaken, unweaken, is_tainted, paramstore, await */
-    0x48dc, 0x6c79, /* pushmark */
+    0x4a9c, 0x6ef9, /* pushmark */
     0x00bd, /* wantarray, runcv */
-    0x0bfe, 0x0694, 0x1df0, 0x6dcc, 0x6788, 0x4f45, /* const */
-    0x48dc, 0x55f9, /* gvsv */
+    0x0c5e, 0x0694, 0x1df0, 0x704c, 0x6948, 0x5105, /* const */
+    0x4a9c, 0x57b9, /* gvsv */
     0x1c55, /* gv */
     0x0067, /* gelem, lt, i_lt, gt, i_gt, le, i_le, ge, i_ge, eq, i_eq, ne, i_ne, equ, i_equ, neu, i_neu, ncmp, i_ncmp, slt, sgt, sle, sge, seq, sne, sequ, sneu, scmp, smartmatch, lslice, xor, isa, does */
-    0x48dc, 0x6c78, 0x0977, /* padsv */
-    0x48dc, 0x6c78, 0x0003, /* padsv_store, lvavref */
-    0x48dc, 0x6c78, 0x08b4, 0x49cc, 0x6a49, /* padav */
-    0x48dc, 0x6c78, 0x08b4, 0x0950, 0x49cc, 0x6a48, 0x4241, /* padhv */
-    0x48dc, 0x20b8, 0x0976, 0x49cc, 0x4e68, 0x6dc4, 0x0003, /* rv2gv */
-    0x48dc, 0x55f8, 0x0976, 0x6dc4, 0x0003, /* rv2sv */
-    0x49cc, 0x0003, /* av2arylen, akeys, values, keys */
-    0x4ddc, 0x1418, 0x1174, 0x014c, 0x70c8, 0x6dc4, 0x0003, /* rv2cv */
+    0x4a9c, 0x6ef8, 0x09d7, /* padsv */
+    0x4a9c, 0x6ef8, 0x0003, /* padsv_store, lvavref */
+    0x4a9c, 0x6ef8, 0x08b4, 0x4b8c, 0x6c09, /* padav */
+    0x4a9c, 0x6ef8, 0x08b4, 0x0950, 0x4b8c, 0x6c08, 0x4241, /* padhv */
+    0x4a9c, 0x20b8, 0x09d6, 0x4b8c, 0x5028, 0x7044, 0x0003, /* rv2gv */
+    0x4a9c, 0x57b8, 0x09d6, 0x7044, 0x0003, /* rv2sv */
+    0x4b8c, 0x0003, /* av2arylen, akeys, values, keys */
+    0x4f9c, 0x1418, 0x1174, 0x014c, 0x7348, 0x7044, 0x0003, /* rv2cv */
     0x08b4, 0x0950, 0x0003, /* ref, blessed */
-    0x4c1c, 0x0218, 0x6854, 0x43f0, 0x030f, /* ref_cmp */
+    0x4ddc, 0x0218, 0x6a14, 0x43f0, 0x030f, /* ref_cmp */
     0x02af, /* bless, glob, sprintf, formline, unpack, pack, join, anonlist, anonhash, splice, warn, die, reset, exit, close, pipe_op, fileno, umask, binmode, tie, dbmopen, sselect, select, getc, read, enterwrite, sysopen, sysseek, sysread, syswrite, eof, tell, seek, truncate, fcntl, ioctl, send, recv, socket, sockpair, bind, connect, listen, accept, shutdown, gsockopt, ssockopt, chdir, open_dir, seekdir, waitpid, gmtime, shmget, shmctl, shmread, shmwrite, msgget, msgctl, msgsnd, msgrcv, semop, semget, semctl, ghbyaddr, gnbyaddr, gpbynumber, gsbyname, gsbyport, syscall */
-    0x57dc, 0x56f8, 0x3634, 0x3570, 0x0003, /* backtick */
+    0x599c, 0x58b8, 0x3634, 0x3570, 0x0003, /* backtick */
     0x3ffd, /* match */
     0x08b5, /* subst */
-    0x151c, 0x7538, 0x0d54, 0x6b8c, 0x30a8, 0x00c7, /* trans, transr */
+    0x151c, 0x77b8, 0x0d54, 0x6e0c, 0x30a8, 0x00c7, /* trans, transr */
     0x135c, 0x07d8, 0x0067, /* sassign */
-    0x4b3c, 0x1018, 0x0f14, 0x0e10, 0x49cc, 0x08a8, 0x0067, /* aassign */
-    0x7170, 0x0003, /* chomp, schomp, negate, i_negate, scomplement, sin, cos, exp, log, sqrt, int, hex, oct, abs, ord, chr, chroot, rmdir */
-    0x48dc, 0x6c78, 0x4154, 0x7170, 0x0003, /* undef */
-    0x08b4, 0x49cc, 0x0003, /* pos */
-    0x7170, 0x0067, /* pow, multiply, i_multiply, divide, i_divide, modulo, i_modulo, add, i_add, subtract, i_subtract */
+    0x4cfc, 0x1018, 0x0f14, 0x0e10, 0x4b8c, 0x08a8, 0x0067, /* aassign */
+    0x73f0, 0x0003, /* chomp, schomp, negate, i_negate, scomplement, sin, cos, exp, log, sqrt, int, hex, oct, abs, ord, chr, chroot, rmdir */
+    0x4a9c, 0x6ef8, 0x4154, 0x73f0, 0x0003, /* undef */
+    0x08b4, 0x4b8c, 0x0003, /* pos */
+    0x73f0, 0x0067, /* pow, multiply, i_multiply, divide, i_divide, modulo, i_modulo, add, i_add, subtract, i_subtract */
     0x18d8, 0x0067, /* repeat */
-    0x5abc, 0x4cf8, 0x7170, 0x0067, /* concat */
-    0x48dc, 0x03b8, 0x20b4, 0x7170, 0x6eac, 0x0003, /* multiconcat */
-    0x7170, 0x02af, /* stringify, atan2, rand, srand, crypt, push, unshift, flock, chown, unlink, chmod, utime, rename, link, symlink, mkdir, system, exec, kill, getpgrp, setpgrp, getpriority, setpriority, sleep */
-    0x7170, 0x7449, /* left_shift, right_shift, nbit_and, nbit_xor, nbit_or, ncomplement */
-    0x7449, /* bit_and, bit_xor, bit_or, sbit_and, sbit_xor, sbit_or, complement */
-    0x08b4, 0x7170, 0x0003, /* length */
-    0x6050, 0x49cc, 0x024b, /* substr */
-    0x7170, 0x024b, /* substr_left */
-    0x49cc, 0x0067, /* vec */
-    0x4c78, 0x08b4, 0x7170, 0x02af, /* index, rindex */
-    0x48dc, 0x55f8, 0x08b4, 0x49cc, 0x6a48, 0x6dc4, 0x0003, /* rv2av */
+    0x5c7c, 0x4eb8, 0x73f0, 0x0067, /* concat */
+    0x4a9c, 0x03b8, 0x20b4, 0x73f0, 0x712c, 0x0003, /* multiconcat */
+    0x73f0, 0x02af, /* stringify, atan2, rand, srand, crypt, push, unshift, flock, chown, unlink, chmod, utime, rename, link, symlink, mkdir, system, exec, kill, getpgrp, setpgrp, getpriority, setpriority, sleep */
+    0x73f0, 0x76c9, /* left_shift, right_shift, nbit_and, nbit_xor, nbit_or, ncomplement */
+    0x76c9, /* bit_and, bit_xor, bit_or, sbit_and, sbit_xor, sbit_or, complement */
+    0x08b4, 0x73f0, 0x0003, /* length */
+    0x6210, 0x4b8c, 0x024b, /* substr */
+    0x73f0, 0x024b, /* substr_left */
+    0x4b8c, 0x0067, /* vec */
+    0x4e38, 0x08b4, 0x73f0, 0x02af, /* index, rindex */
+    0x4a9c, 0x57b8, 0x08b4, 0x4b8c, 0x6c08, 0x7044, 0x0003, /* rv2av */
     0x079f, /* aelemfast, aelemfast_lex, aelemfastlex_store */
-    0x48dc, 0x47d8, 0x0976, 0x49cc, 0x0067, /* aelem, helem */
-    0x48dc, 0x49cc, 0x6a49, /* aslice, hslice */
-    0x49cd, /* kvaslice, kvhslice */
-    0x48dc, 0x6998, 0x42f4, 0x0003, /* delete */
-    0x6ff8, 0x0003, /* exists */
-    0x48dc, 0x55f8, 0x08b4, 0x0950, 0x49cc, 0x6a48, 0x6dc4, 0x4241, /* rv2hv */
-    0x48dc, 0x47d8, 0x1594, 0x1fd0, 0x49cc, 0x6dc4, 0x0003, /* multideref */
-    0x48dc, 0x55f8, 0x0550, 0x446c, 0x33a9, /* split */
-    0x48dc, 0x2bb9, /* list */
-    0x48dc, 0x6c78, 0x0294, 0x7170, 0x02af, /* emptyavhv */
-    0x1830, 0x3c6c, 0x6148, 0x3d64, 0x51e1, /* sort */
+    0x4a9c, 0x4998, 0x09d6, 0x4b8c, 0x0067, /* aelem, helem */
+    0x4a9c, 0x4b8c, 0x6c09, /* aslice, hslice */
+    0x4b8d, /* kvaslice, kvhslice */
+    0x4a9c, 0x6b58, 0x42f4, 0x0003, /* delete */
+    0x7278, 0x0003, /* exists */
+    0x4a9c, 0x57b8, 0x08b4, 0x0950, 0x4b8c, 0x6c08, 0x7044, 0x4241, /* rv2hv */
+    0x4a9c, 0x4998, 0x1594, 0x1fd0, 0x4b8c, 0x7044, 0x0003, /* multideref */
+    0x4a9c, 0x57b8, 0x0550, 0x462c, 0x33a9, /* split */
+    0x4a9c, 0x2bb9, /* list */
+    0x4a9c, 0x6ef8, 0x0294, 0x73f0, 0x02af, /* emptyavhv */
+    0x1830, 0x3c6c, 0x6308, 0x3d64, 0x53a1, /* sort */
     0x3c6c, 0x0003, /* reverse */
     0x08b4, 0x0003, /* grepwhile */
-    0x4598, 0x0003, /* flip, flop */
-    0x6d38, 0x0003, /* and, or */
-    0x48dc, 0x6d38, 0x0003, /* cond_expr */
-    0x48dc, 0x1418, 0x0976, 0x014c, 0x70c8, 0x6dc4, 0x3481, /* entersub */
-    0x5dd8, 0x0003, /* leavesub, leavesublv, leavewrite, leaveeval */
+    0x4758, 0x0003, /* flip, flop */
+    0x6fb8, 0x0003, /* and, or */
+    0x4a9c, 0x6fb8, 0x0003, /* cond_expr */
+    0x4a9c, 0x1418, 0x09d6, 0x014c, 0x7348, 0x7044, 0x3481, /* entersub */
+    0x5f98, 0x0003, /* leavesub, leavesublv, leavewrite, leaveeval */
     0x07ea, 0x0003, /* argelem */
     0x329c, 0x3178, 0x0003, /* argdefelem, paramtest */
-    0x00bc, 0x2e38, 0x0734, 0x2ef0, 0x6fec, 0x44e8, 0x2144, 0x5ba1, /* caller */
+    0x00bc, 0x2e38, 0x0734, 0x2ef0, 0x726c, 0x46a8, 0x2144, 0x5d61, /* caller */
     0x2fb5, /* nextstate, dbstate */
-    0x469c, 0x5dd9, /* leave */
-    0x48dc, 0x55f8, 0x148c, 0x61c5, /* enteriter */
-    0x5cac, 0x36c8, 0x61c5, /* iter */
-    0x469c, 0x0067, /* leaveloop */
+    0x485c, 0x5f99, /* leave */
+    0x4a9c, 0x57b8, 0x4510, 0x148c, 0x6385, /* enteriter */
+    0x4510, 0x5e6c, 0x36c8, 0x6385, /* iter */
+    0x485c, 0x0067, /* leaveloop */
     0x2941, /* return */
-    0x765c, 0x0003, /* last, next, redo, dump */
-    0x765c, 0x70c8, 0x0003, /* goto */
-    0x5004, 0x0003, /* method, method_named, method_super, method_redir, method_redir_super */
+    0x78dc, 0x0003, /* last, next, redo, dump */
+    0x78dc, 0x7348, 0x0003, /* goto */
+    0x51c4, 0x0003, /* method, method_named, method_super, method_redir, method_redir_super */
     0x091e, 0x0003, /* dispatchcoerce */
-    0x57dc, 0x56f8, 0x3634, 0x3570, 0x02af, /* open */
+    0x599c, 0x58b8, 0x3634, 0x3570, 0x02af, /* open */
     0x2590, 0x27ec, 0x26a8, 0x2464, 0x0003, /* ftrread, ftrwrite, ftrexec, fteread, ftewrite, fteexec */
     0x2590, 0x27ec, 0x26a8, 0x0003, /* ftis, ftsize, ftmtime, ftatime, ftctime, ftrowned, fteowned, ftzero, ftsock, ftchr, ftblk, ftfile, ftdir, ftpipe, ftsuid, ftsgid, ftsvtx, ftlink, fttty, fttext, ftbinary */
-    0x7171, /* getppid, time */
-    0x1ef8, 0x5f54, 0x1230, 0x0a0c, 0x73c8, 0x2d44, 0x0003, /* entereval */
-    0x4a9c, 0x0018, 0x1744, 0x1661, /* coreargs */
-    0x49cc, 0x01e7, /* avhvswitch */
-    0x48dc, 0x073b, /* padrange */
-    0x48dc, 0x6c78, 0x0a96, 0x3f4c, 0x1d48, 0x0067, /* refassign */
-    0x48dc, 0x6c78, 0x0a96, 0x3f4c, 0x1d48, 0x0003, /* lvref */
-    0x48dd, /* lvrefslice */
-    0x64bc, 0x0003, /* catch */
+    0x73f1, /* getppid, time */
+    0x1ef8, 0x6114, 0x1230, 0x0a0c, 0x7648, 0x2d44, 0x0003, /* entereval */
+    0x4c5c, 0x0018, 0x1744, 0x1661, /* coreargs */
+    0x4b8c, 0x01e7, /* avhvswitch */
+    0x4a9c, 0x073b, /* padrange */
+    0x4a9c, 0x6ef8, 0x0af6, 0x3f4c, 0x1d48, 0x0067, /* refassign */
+    0x4a9c, 0x6ef8, 0x0af6, 0x3f4c, 0x1d48, 0x0003, /* lvref */
+    0x4a9d, /* lvrefslice */
+    0x667c, 0x0003, /* catch */
     0x21fc, 0x0003, /* pushdefer */
-    0x7170, 0x70c8, 0x0003, /* refaddr, reftype, ceil, floor */
+    0x73f0, 0x7348, 0x0003, /* refaddr, reftype, ceil, floor */
     0x159c, 0x0003, /* helemexistsor */
-    0x37dc, 0x6618, 0x0003, /* methstart */
+    0x37dc, 0x67d8, 0x0003, /* methstart */
     0x3ac8, 0x3924, 0x0003, /* initfield */
-    0x599c, 0x0003, /* multiparam */
+    0x5b5c, 0x0003, /* multiparam */
     0x23dd, /* yield */
+    0x097e, 0x4461, /* iterlist */
 
 });
 
@@ -3576,8 +3592,8 @@ EXTCONST U8 PL_op_private_valid[] INIT( {
     /* ENTER      */ (0),
     /* LEAVE      */ (OPpREFCOUNTED|OPpLVALUE),
     /* SCOPE      */ (0),
-    /* ENTERITER  */ (OPpITER_REVERSED|OPpITER_DEF|OPpOUR_INTRO|OPpLVAL_INTRO),
-    /* ITER       */ (OPpITER_REVERSED|OPpITER_INDEXED|OPpITER_REFALIAS),
+    /* ENTERITER  */ (OPpITER_REVERSED|OPpITER_DEF|OPpITER_LAZYLIST|OPpOUR_INTRO|OPpLVAL_INTRO),
+    /* ITER       */ (OPpITER_REVERSED|OPpITER_INDEXED|OPpITER_REFALIAS|OPpITER_LAZYLIST),
     /* ENTERLOOP  */ (0),
     /* LEAVELOOP  */ (OPpARG2_MASK|OPpLVALUE),
     /* RETURN     */ (OPpRETURN_GENERATOR_END),
@@ -3810,6 +3826,7 @@ EXTCONST U8 PL_op_private_valid[] INIT( {
     /* MULTISUBFAIL */ (0),
     /* DISPATCHFAIL */ (0),
     /* AWAIT      */ (OPpARG1_MASK),
+    /* ITERLIST   */ (OPpITERLIST_LAZY|OPpITERLIST_SLOTS_MASK),
 
 });
 

@@ -24,28 +24,37 @@ sub is_deeply {
 }
 
 my $n = 0;
-my $plain = iter(sub { ++$n }, 4);
-is($plain->(), 1, 'parent consumes first callable value');
-is_deeply(threads->create(sub { [map { $_ } $plain] })->join, [2, 3],
-          'child consumes its own copy of a callable adapter');
-is_deeply([map { $_ } $plain], [2, 3], 'child does not change parent adapter state');
+my $plain = iterator->new(sub {
+    CORE::__SUB__->set_state(iterator::COMPLETED) if $n == 2;
+    return ++$n;
+});
+my ($first) = iter($plain);
+is($first, 1, 'parent consumes the first value');
+is_deeply(threads->create(sub { [map { $_ } iter($plain)] })->join, [2, 3],
+          'child consumes its own copy of an iterator');
+is_deeply([map { $_ } iter($plain)], [2, 3], 'child does not change the parent iterator');
 
-my $native = iter(gen { yield (10, 20); yield 30 });
-is($native->(), 10, 'parent queues a native batch');
-is_deeply(threads->create(sub { [map { $_ } $native] })->join, [20],
-          'child receives queued values without resuming the parent continuation');
-is_deeply([map { $_ } $native], [20, 30], 'parent continuation remains usable');
+my @batches = ([10, 20], [30]);
+my $batched = iterator->new(sub {
+    CORE::__SUB__->set_state(iterator::COMPLETED) if @batches == 1;
+    return @{shift @batches};
+});
+($first) = iter($batched);
+is($first, 10, 'parent leaves part of a batch unread');
+is_deeply(threads->create(sub { [map { $_ } iter($batched)] })->join, [20, 30],
+          'child has its own copy of the unread items');
+is_deeply([map { $_ } iter($batched)], [20, 30], 'and the parent keeps its own');
 
 {
     use feature 'generator';
     my $bare = gen { yield 7 };
     ok(threads->create(sub { !defined iterator::state($bare) })->join,
-       'generator continuation is skipped independently of adapter creation');
+       'generator continuation is skipped when a thread is created');
     is($bare->(), 7, 'parent generator remains usable after cloning');
 }
 
-my $loop_source = iter(sub { state $i = 0; ++$i }, 3);
-for my $value ($loop_source) {
+my $loop_source = sub { state $i = 0; ++$i };
+for my $value (iter($loop_source, 3)) {
     is(threads->create(sub { $value })->join, $value,
        'cloning an active foreach keeps the current loop value');
 }

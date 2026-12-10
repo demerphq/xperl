@@ -17,16 +17,26 @@ sub is_deeply {
     ok(eq_array($got, $expected), $name);
 }
 
+# The first use of iter() loads what it needs.
+fresh_perl_is(<<'CODE', '1 2 3', {}, 'iter() works in a program that loads nothing else');
+use builtin 'iter';
+no warnings 'experimental::builtin';
+my @values = (1, 2, 3, undef);
+print join ' ', iter(sub { shift @values }, undef);
+CODE
+
 my $calls = 0;
-my $stream = iter(sub { ++$calls }, 5);
-is($calls, 0, 'constructing iter does not call the producer');
+my $stream = iterator->new(sub {
+    CORE::__SUB__->set_state(iterator::COMPLETED) if $calls == 3;
+    return ++$calls;
+});
 {
     local $@ = 'earlier error';
-    my $unused = iter(sub { 1 }, 2);
-    is($@, 'earlier error', 'constructing an adapter preserves the current exception');
+    my @unused = iter(sub { return });
+    is($@, 'earlier error', 'iter preserves the current exception');
 }
 my @seen;
-for ($stream) {
+for (iter($stream)) {
     is($calls, $_, 'for pulls one item before entering the body');
     push @seen, $_;
     last if $_ == 2;
@@ -34,23 +44,28 @@ for ($stream) {
 is_deeply(\@seen, [1, 2], 'last stops an unbounded producer immediately');
 is($calls, 2, 'last does not request another item');
 @seen = ();
-push @seen, $_ for $stream;
-is_deeply(\@seen, [3, 4], 'a later loop resumes the same adapter');
-is($calls, 5, 'the stop value is consumed but not returned');
-is_deeply([map { $_ } $stream], [], 'completed adapter stays empty');
+push @seen, $_ for iter($stream);
+is_deeply(\@seen, [3, 4], 'a later loop resumes the same iterator');
+is_deeply([map { $_ } iter($stream)], [], 'a completed iterator stays empty');
+is($calls, 4, 'and is not called again');
 
-my $batch = iter(gen { yield (); yield undef; yield (0, ''); return (7, 8) });
+$calls = 0;
+is_deeply([iter(sub { ++$calls }, 5)], [1 .. 4], 'a stop value is not returned');
+is($calls, 5, 'but it is consumed');
+
+my $batch = gen { yield (); yield undef; yield (0, ''); return (7, 8) };
 @seen = ();
-for ($batch) { push @seen, $_; last }
+for (iter($batch)) { push @seen, $_; last }
 is_deeply(\@seen, [undef], 'empty yields are skipped and undef is a value');
-is_deeply([map { $_ } $batch], [0, ''],
+is_deeply([map { $_ } iter($batch)], [0, ''],
           'a pending yield survives an early last, and returned values are not items');
 
-my $direct = iter(gen { yield undef; yield 42 });
-ok(!defined $direct->(), 'direct scalar call returns yielded undef');
-ok(!$direct->completed, 'yielded undef does not mean completion');
-is($direct->(), 42, 'direct scalar call returns the value, not its count');
-is_deeply([$direct->()], [], 'direct list call reports completion');
+my $undef = gen { yield undef; yield 42 };
+my $count = my ($item) = iter($undef);
+is($count, 1, 'a yielded undef is an item');
+ok(!defined $item, 'and gives undef');
+is_deeply([iter($undef)], [42], 'and does not mean the end');
+is_deeply([iter($undef)], [], 'which comes later');
 
 is_deeply([map { $_ } iter(gen { yield (1, 2, 3) }, 'never')], [1, 2, 3],
           'native completion applies even when a stop value is supplied');
@@ -63,8 +78,91 @@ is_deeply([map { $_ } iter(sub { shift @items }, 'stop')], [undef, '', 0, '0'],
 @items = ('', 0, undef, 99);
 is_deeply([map { $_ } iter(sub { shift @items }, undef)], ['', 0],
           'explicit undef stop matches only undef');
-eval { iter(sub { 1 }) };
-like("$@", qr/requires a stop value/, 'plain callable requires an explicit stop');
+
+# Without a stop value, a plain callable ends when it returns an empty list.
+my @batches = ([1, 2], [undef], [0, ''], [], [99]);
+my $batched = sub { @{shift @batches} };
+is_deeply([map { $_ } iter($batched)], [1, 2, undef, 0, ''],
+          'a plain callable gives its batches until an empty list');
+is(scalar @batches, 1, 'the empty list is the last call');
+
+is_deeply([map { $_ } iter(sub { return })], [],
+          'a plain callable that returns nothing is empty');
+
+@batches = ([1, 2, 3], [4], []);
+for (iter($batched)) { last }
+is_deeply([map { $_ } iter($batched)], [4],
+          'a plain callable does not keep the rest of a batch');
+
+# An iterator's state decides when it ends, and an empty list does not.
+@batches = ([1], [], [2]);
+my $stateful = iterator->new(sub {
+    CORE::__SUB__->set_state(iterator::COMPLETED) if @batches == 1;
+    return @{shift @batches};
+});
+is_deeply([map { $_ } iter($stateful)], [1, 2],
+          'an empty batch does not end an iterator');
+
+# A stop value ends an iterator early.
+@batches = ([1], [], [2, 'stop'], [3]);
+$stateful = iterator->new(sub {
+    CORE::__SUB__->set_state(iterator::COMPLETED) if @batches == 1;
+    return @{shift @batches};
+});
+is_deeply([map { $_ } iter($stateful, 'stop')], [1, 2],
+          'an iterator ends at a stop value');
+ok($stateful->running, 'without changing its state');
+
+# iter() gives a list, so the compiler rejects it anywhere else.
+{
+    my $wrong = qr/^iter\(\) can only be used in list context/;
+
+    for my $code ('my $x = iter($source)', 'scalar(iter($source))',
+                  'if (iter($source)) { }', 'while (my $x = iter($source)) { }',
+                  '1 + iter($source)', 'iter($source)->()', 'iter(iter($source))',
+                  '$hash{x} = iter($source)', 'my $x = $y ? iter($source) : 1',
+                  'my $x = do { 1; iter($source) }', 'iter($source); 1') {
+        my $ran = 0;
+        my $ok = eval "no strict; \$ran = 1; $code; 1";
+        ok(!$ok, "rejected: $code");
+        like("$@", $wrong, '... with the reason');
+        is($ran, 0, '... before anything runs');
+    }
+
+    # The caller's context decides for the last value of a sub.
+    sub pass_on { return iter(gen { yield 1, 2 }) }
+    sub last_value { iter(gen { yield 1, 2 }) }
+    sub either { return wantarray ? iter(gen { yield 1, 2 }) : 'scalar' }
+
+    for my $name ('pass_on', 'last_value') {
+        my $sub = main->can($name);
+        is_deeply([$sub->()], [1, 2], "$name gives its caller a list");
+        ok(!eval { my $x = $sub->(); 1 }, "$name cannot give a scalar");
+        like("$@", $wrong, '... with the reason');
+        ok(!eval { $sub->(); 1 }, "$name cannot be called for nothing");
+    }
+    is(scalar(either()), 'scalar', 'a sub can ask what its caller wants');
+
+    # The same holds for a call through a reference.
+    my $ref = \&builtin::iter;
+    is_deeply([$ref->(gen { yield 1, 2 })], [1, 2], 'a reference gives a list');
+    ok(!eval { my $x = $ref->(gen { yield 1 }); 1 }, 'but not a scalar');
+    like("$@", $wrong, '... with the reason');
+
+    # Every kind of list will do.
+    my @list = (iter(gen { yield 1 }), [iter(gen { yield 2 })]->[0],
+                (iter(gen { yield 3, 4 }))[1], sort(iter(gen { yield 6, 5 })));
+    is_deeply(\@list, [1, 2, 4, 5, 6], 'lists of other kinds are accepted');
+    my %hash = iter(gen { yield a => 1 });
+    is($hash{a}, 1, 'a hash can be filled from iter()');
+}
+
+# Something that cannot be called is rejected at once.
+for my $source (undef, 'name', [1, 2], {}) {
+    my $ok = eval { my @items = iter($source); 1 };
+    like($ok ? '' : "$@", qr/^iter\(\) requires a callable source/,
+         'rejects ' . (ref $source || $source // 'undef'));
+}
 
 {
     package IterCallable;
@@ -74,6 +172,13 @@ like("$@", qr/requires a stop value/, 'plain callable requires an explicit stop'
 }
 my $object = bless { calls => 0 }, 'IterCallable';
 is_deeply([map { $_ } iter($object, 3)], [1, 2], 'CALL takes precedence over call overload');
+@batches = ([1, 2], [3], []);
+{
+    package IterBatches;
+    sub CALL { @{shift @batches} }
+}
+is_deeply([map { $_ } iter(bless {}, "IterBatches")], [1, 2, 3],
+          "an object with CALL ends at an empty list too");
 {
     package IterOverload;
     use overload '&{}' => sub { my $self = shift; sub { ++$self->{calls} } }, fallback => 1;
@@ -82,14 +187,16 @@ $object = bless { calls => 0 }, 'IterOverload';
 is_deeply([map { $_ } iter($object, 3)], [1, 2], 'call overload works without CALL');
 
 my ($recursive, $recursive_calls);
-$recursive = iter(sub {
+$recursive = iterator->new(sub {
     if (!$recursive_calls++) {
-        my @end = $recursive->();
-        return 42;
+        my @nested = iter($recursive);
+        return "@nested, 2";
     }
-    return 0;
-}, 0);
-is_deeply([$recursive->()], [], 'completion during a recursive pull remains final');
+    CORE::__SUB__->set_state(iterator::COMPLETED);
+    return 1;
+});
+is_deeply([iter($recursive)], ['1, 2'], 'an iterator can finish inside a recursive pull');
+is($recursive_calls, 2, 'and is not called again');
 
 $calls = 0;
 my $redo = 0;
@@ -102,11 +209,11 @@ for (iter(sub { ++$calls }, 4)) {
 is_deeply(\@seen, [1, 3], 'redo repeats the current item and next advances');
 is($calls, 4, 'redo does not pull from the producer');
 
-my $replace = iter(gen { yield 1; yield 2 });
+my $replace = gen { yield 1; yield 2 };
 @seen = ();
-for ($replace) {
+for (iter($replace)) {
     push @seen, $_;
-    $replace = iter(gen { yield 99 });
+    $replace = gen { yield 99 };
 }
 is_deeply(\@seen, [1, 2], 'reassigning the source variable does not redirect a loop');
 
@@ -160,16 +267,14 @@ is_deeply(\@captures, ['outside', 'outside'], 'producer matches do not replace c
 is($1, 'outside', 'caller captures survive the consumer');
 
 my @single = (iter(gen { yield (4, 5) }));
-@seen = ();
-push @seen, $_ for @single;
-is_deeply(\@seen, [4, 5], 'sole adapter in an array follows the list path');
-my $stored = iter(gen { yield 9 });
+is_deeply(\@single, [4, 5], 'a list assignment drains iter now');
+my $stored = gen { yield 9 };
 @seen = ();
 push @seen, $_ for (1, $stored, 2);
-is_deeply(\@seen, [1, $stored, 2], 'mixed list retains an adapter as an ordinary value');
+is_deeply(\@seen, [1, $stored, 2], 'mixed list retains a generator as an ordinary value');
 my @indexed;
 for my ($index, $value) (indexed($stored)) { push @indexed, $index, $value }
-is_deeply(\@indexed, [0, $stored], 'indexed optimization does not consume a stored adapter');
+is_deeply(\@indexed, [0, $stored], 'indexed optimization does not consume a stored generator');
 
 {
     package IterTied;
@@ -179,7 +284,7 @@ is_deeply(\@indexed, [0, $stored], 'indexed optimization does not consume a stor
 tie my $tied, 'IterTied', $stored;
 my $previous = $tied;
 (tied $tied)->[0] = 77;
-is_deeply([map { $_ } $tied], [77], 'a tied scalar with a stale adapter reference is ordinary data');
+is_deeply([map { $_ } $tied], [77], 'a tied scalar with a stale generator reference is ordinary data');
 (tied $tied)->[0] = gen { yield (6, 7) };
 is_deeply([map { $_ } iter($tied)], [6, 7], 'explicit iter snapshots a tied source');
 
@@ -201,13 +306,13 @@ is_deeply(\@seen, [1, 2, 3], 'last can terminate an infinite source');
 
 for my $consumer ('map', 'grep') {
     $calls = 0;
-    my $unbounded = iter(sub { ++$calls }, -1);
+    my $unbounded = iterator->new(sub { ++$calls });
     OUTER: for (1) {
         if ($consumer eq 'map') {
-            map { last OUTER if $_ == 3; $_ } $unbounded;
+            map { last OUTER if $_ == 3; $_ } iter($unbounded);
         }
         else {
-            grep { last OUTER if $_ == 3; 1 } $unbounded;
+            grep { last OUTER if $_ == 3; 1 } iter($unbounded);
         }
     }
     is($calls, 3, "$consumer stops pulling when its body leaves the enclosing loop");
@@ -226,40 +331,36 @@ for my $consumer ('map', 'grep') {
 for my $consumer ('map', 'grep') {
     $IterLifetime::maximum = 0;
     my $n = 0;
-    my $input = iter(sub { ++$n <= 1000 ? IterLifetime->new : undef }, undef);
-    if ($consumer eq 'map') { map { $_ } $input }
-    else { grep { 1 } $input }
+    my $input = sub { ++$n <= 1000 ? IterLifetime->new : undef };
+    if ($consumer eq 'map') { map { $_ } iter($input, undef) }
+    else { grep { 1 } iter($input, undef) }
     is($IterLifetime::live, 0, "void $consumer releases its inputs");
     cmp_ok($IterLifetime::maximum, '<=', 2,
            "void $consumer retains bounded input storage");
 }
 
-# A for loop resumes a generator itself and does not call the adapter for
-# each item. The two share the adapter's buffer, so they can be mixed.
+# A for loop resumes a generator itself. Loops and other consumers of one
+# generator share its buffer, so they can be mixed.
 {
-    my $make = sub { return iter(gen { yield 1, 2, 3; yield 4; return }) };
+    my $make = sub { return gen { yield 1, 2, 3; yield 4; return } };
 
-    my $adapter = $make->();
+    my $source = $make->();
     @seen = ();
-    for ($adapter) { push @seen, $_; last }
-    push @seen, map { $adapter->() } 1 .. 3;
-    is_deeply(\@seen, [1, 2, 3, 4], 'direct calls carry on where a loop stopped');
-    ok(!$adapter->completed, 'the adapter is not complete on its last item');
-    is_deeply([$adapter->()], [], 'but on the call after it');
-    ok($adapter->completed, 'as its generator is');
+    for (iter($source)) { push @seen, $_; last }
+    for (1 .. 3) { my ($item) = iter($source); push @seen, $item }
+    is_deeply(\@seen, [1, 2, 3, 4], 'assignments carry on where a loop stopped');
 
-    $adapter = $make->();
-    @seen = ($adapter->());
-    push @seen, $_ for $adapter;
-    is_deeply(\@seen, [1, 2, 3, 4], 'a loop carries on where a direct call stopped');
-    ok($adapter->completed, 'and leaves the adapter complete');
+    $source = $make->();
+    @seen = my ($item) = iter($source);
+    push @seen, $_ for iter($source);
+    is_deeply(\@seen, [1, 2, 3, 4], 'a loop carries on where an assignment stopped');
 
-    $adapter = iter(gen { yield $_ for 1 .. 6; return });
+    $source = gen { yield $_ for 1 .. 6; return };
     @seen = ();
-    for my $outer ($adapter) {
-        for my $inner ($adapter) { push @seen, "$outer.$inner"; last if $inner == 3 }
+    for my $outer (iter($source)) {
+        for my $inner (iter($source)) { push @seen, "$outer.$inner"; last if $inner == 3 }
     }
-    is_deeply(\@seen, ['1.2', '1.3', '4.5', '4.6'], 'nested loops share one adapter');
+    is_deeply(\@seen, ['1.2', '1.3', '4.5', '4.6'], 'nested loops share one generator');
 
     my $generator = gen { yield 1; yield 2; return };
     my $running;
@@ -376,14 +477,13 @@ PERL
     is_deeply([map { $_ } iter($countdown, 2)], [3], 'a stop value applies to what ITER returned');
 
     package IterNotOne { sub new { return bless [], $_[0] } sub ITER { return 42 } }
-    ok(!eval { iter(IterNotOne->new); 1 }, 'ITER has to return an iterator or a generator');
+    ok(!eval { my @items = iter(IterNotOne->new); 1 }, 'ITER has to return an iterator or a generator');
 
     package IterPlain { sub new { return bless [], $_[0] } }
-    ok(!eval { iter(IterPlain->new); 1 }, 'an object with no ITER method still needs a stop value');
+    ok(!eval { my @items = iter(IterPlain->new); 1 }, 'an object with no ITER method has to be callable');
 }
 
-# A for loop draws on the source itself and does not call the adapter. It
-# has to give what calling the adapter gives, for every kind of source.
+# Every consumer gives the same items, for every kind of source.
 {
     package IterCounter {
         sub new { return bless { n => 0 }, $_[0] }
@@ -410,113 +510,104 @@ PERL
 
     my @sources = (
         'a closure with a stop value',
-            sub { my $n = 0; iter(sub { ++$n > 4 ? undef : $n }, undef) },
+            sub { my $n = 0; [sub { ++$n > 4 ? undef : $n }, undef] },
             [1, 2, 3, 4],
         'a closure with a string stop value',
-            sub { my @v = qw(a b END c); iter(sub { shift @v }, 'END') },
+            sub { my @v = qw(a b END c); [sub { shift @v }, 'END'] },
             ['a', 'b'],
         'a closure which returns a list',
-            sub { my $n = 0; iter(sub { ++$n > 3 ? undef : ($n, $n * 10) }, undef) },
+            sub { my $n = 0; [sub { ++$n > 3 ? undef : ($n, $n * 10) }, undef] },
             [10, 20, 30],
         'a closure which returns nothing',
-            sub { my $n = 0; iter(sub { ++$n > 2 ? 'x' : () }, 'x') },
+            sub { my $n = 0; [sub { ++$n > 2 ? 'x' : () }, 'x'] },
             [undef, undef],
         'an undef stop value does not match an empty string',
-            sub { my @v = ('a', '', 'b', undef, 'c'); iter(sub { shift @v }, undef) },
+            sub { my @v = ('a', '', 'b', undef, 'c'); [sub { shift @v }, undef] },
             ['a', '', 'b'],
         'an empty stop value does not match undef',
-            sub { my @v = ('a', undef, 'b', '', 'c'); iter(sub { shift @v }, '') },
+            sub { my @v = ('a', undef, 'b', '', 'c'); [sub { shift @v }, ''] },
             ['a', undef, 'b'],
         'a stop value is compared as a string',
-            sub { my @v = (1, 2.0, '3.0', 3, 4); iter(sub { shift @v }, 3) },
+            sub { my @v = (1, 2.0, '3.0', 3, 4); [sub { shift @v }, 3] },
             [1, 2, '3.0'],
         'a stop value is compared through overloading',
             sub {
                 my @v = map { my $x = $_; bless \$x, 'IterStringy' } qw(a b z c);
-                iter(sub { shift @v }, 'z');
+                [sub { shift @v }, 'z'];
             },
             ['a', 'b'],
         'an iterator',
-            sub { iter($completing->(4, sub { $_[0] })) },
+            sub { [$completing->(4, sub { $_[0] })] },
             [1, 2, 3, 4],
         'an iterator which returns several values',
-            sub { iter($completing->(3, sub { ($_[0], $_[0] * 10) })) },
+            sub { [$completing->(3, sub { ($_[0], $_[0] * 10) })] },
             [1, 10, 2, 20, 3, 30],
         'an iterator which returns nothing on some calls',
-            sub { iter($completing->(6, sub { $_[0] % 2 ? () : $_[0] })) },
+            sub { [$completing->(6, sub { $_[0] % 2 ? () : $_[0] })] },
             [2, 4, 6],
         'an iterator which returns values as it completes',
-            sub { iter($completing->(2, sub { $_[0] }, ['last', 'two'])) },
+            sub { [$completing->(2, sub { $_[0] }, ['last', 'two'])] },
             [1, 2, 'last', 'two'],
         'an iterator with a stop value',
-            sub { my $n = 0; iter(iterator->new(sub { $n += 2; ($n - 1, $n) }), 4) },
+            sub { my $n = 0; [iterator->new(sub { $n += 2; ($n - 1, $n) }), 4] },
             [1, 2, 3],
         'a generator',
-            sub { iter(gen { yield $_ for 1 .. 4; return 99 }) },
+            sub { [gen { yield $_ for 1 .. 4; return 99 }] },
             [1, 2, 3, 4],
         'a generator with a stop value',
-            sub { iter(gen { yield 1, 2, 3; yield 4, 5, 6; return 99 }, 5) },
+            sub { [gen { yield 1, 2, 3; yield 4, 5, 6; return 99 }, 5] },
             [1, 2, 3, 4],
         'an object with a CALL method',
-            sub { iter(IterCounter->new, undef) },
+            sub { [IterCounter->new, undef] },
             [1, 2, 3, 4],
     );
 
     while (my ($name, $make, $expected) = splice @sources, 0, 3) {
-        my (@by_for, @by_call, @by_map);
+        my (@by_for, @by_list, @by_map);
 
-        push @by_for, $_ for $make->();
+        my ($source, @stop) = @{ $make->() };
+        if (@stop) { push @by_for, $_ for iter($source, $stop[0]) }
+        else       { push @by_for, $_ for iter($source) }
 
-        my $adapter = $make->();
-        while ($adapter->running) {
-            my @values = $adapter->();
-            last unless @values || $adapter->running;
-            push @by_call, @values;
-        }
+        ($source, @stop) = @{ $make->() };
+        @by_list = @stop ? iter($source, $stop[0]) : iter($source);
 
-        @by_map = map { $_ } $make->();
+        ($source, @stop) = @{ $make->() };
+        @by_map = @stop ? map { $_ } iter($source, $stop[0]) : map { $_ } iter($source);
 
         no warnings 'uninitialized';
         is_deeply(\@by_for, $expected, "for over $name");
-        is_deeply(\@by_call, \@by_for, "... as calls of the adapter give");
+        is_deeply(\@by_list, \@by_for, "... as a list assignment gives");
         is_deeply(\@by_map, \@by_for, "... and as map gives");
     }
 }
 
-# The loop and the adapter share one buffer, so they can take turns.
+# Loops over one closure take turns.
 {
     my $n = 0;
-    my $it = iter(sub { ++$n > 6 ? undef : $n }, undef);
+    my $source = sub { ++$n > 6 ? undef : $n };
     my @got;
-    for my $x ($it) { push @got, $x; last if $x == 2 }
-    push @got, 'call ' . $it->();
-    for my $x ($it) { push @got, $x }
-    is_deeply(\@got, [1, 2, 'call 3', 4, 5, 6], 'a loop, a call and a loop take turns at a closure');
-    ok($it->completed, 'and the loop completes the adapter');
+    for my $x (iter($source, undef)) { push @got, $x; last if $x == 2 }
+    my ($one) = iter($source, undef);
+    push @got, "one $one";
+    for my $x (iter($source, undef)) { push @got, $x }
+    is_deeply(\@got, [1, 2, 'one 3', 4, 5, 6], 'a loop, an assignment and a loop take turns at a closure');
 
     $n = 0;
-    $it = iter(sub { ++$n > 5 ? undef : $n }, undef);
     @got = ();
-    for my ($x, $y) ($it) { push @got, "$x:" . ($y // 'undef') }
+    for my ($x, $y) (iter(sub { ++$n > 5 ? undef : $n }, undef)) { push @got, "$x:" . ($y // 'undef') }
     is_deeply(\@got, ['1:2', '3:4', '5:undef'], 'a loop over several variables fills the last row with undef');
 }
 
 # What the source does around its values.
 {
     my $n = 0;
-    my $it = iter(sub { die "source died\n" if ++$n == 2; $n > 4 ? undef : $n }, undef);
+    my $it = sub { die "source died\n" if ++$n == 2; $n > 4 ? undef : $n };
     my @got;
-    ok(!eval { for my $x ($it) { push @got, $x } 1 }, 'a source which dies ends the loop');
+    ok(!eval { for my $x (iter($it, undef)) { push @got, $x } 1 }, 'a source which dies ends the loop');
     is($@, "source died\n", 'with its exception');
-    for my $x ($it) { push @got, $x }
-    is_deeply(\@got, [1, 3, 4], 'and a later loop carries on, as the adapter would');
-
-    $n = 0;
-    my $self;
-    $self = iter(sub { $self->set_state(iterator::COMPLETED) if ++$n == 3; $n }, undef);
-    @got = ();
-    for my $x ($self) { push @got, $x }
-    is_deeply(\@got, [1, 2], 'a source which completes the adapter ends the loop there');
+    for my $x (iter($it, undef)) { push @got, $x }
+    is_deeply(\@got, [1, 3, 4], 'and a later loop carries on');
 
     $n = 0;
     @got = ();
@@ -544,7 +635,7 @@ PERL
 for my $control (qw(next last redo)) {
     my $leaving = sub {
         my $n = 0;
-        return iter(sub {
+        return sub {
             if (++$n == 2) {
                 no warnings 'exiting';
                 next OUTER if $control eq 'next';
@@ -552,17 +643,17 @@ for my $control (qw(next last redo)) {
                 redo OUTER;
             }
             return $n > 4 ? undef : $n;
-        }, undef);
+        };
     };
 
     my @got;
-    my $ok = eval { OUTER: for my $x ($leaving->()) { push @got, $x } 1 };
+    my $ok = eval { OUTER: for my $x (iter($leaving->(), undef)) { push @got, $x } 1 };
     ok(!$ok && $@ =~ /Label not found for "$control OUTER"/,
        "a source cannot leave a for loop with $control");
     is_deeply(\@got, [1], '... and the items before it were delivered');
 
     @got = ();
-    $ok = eval { OUTER: for my $pass (1) { @got = map { $_ } $leaving->() } 1 };
+    $ok = eval { OUTER: for my $pass (1) { @got = map { $_ } iter($leaving->(), undef) } 1 };
     ok(!$ok && $@ =~ /Label not found for "$control OUTER"/,
        "nor a loop around a map with $control");
 }
@@ -572,22 +663,22 @@ for my $control (qw(next last redo)) {
 for my $control (qw(next last)) {
     my $leaving = sub {
         my $n = 0;
-        return iter(sub {
+        return sub {
             if (++$n == 2) {
                 no warnings 'exiting';
                 next if $control eq 'next';
                 last;
             }
             return $n > 4 ? undef : $n;
-        }, undef);
+        };
     };
     my $refused = qr/Can't "$control" outside a loop block/;
 
-    ok(!eval { for my $x ($leaving->()) { } 1 } && $@ =~ $refused,
+    ok(!eval { for my $x (iter($leaving->(), undef)) { } 1 } && $@ =~ $refused,
        "a source cannot leave a for loop with a bare $control");
-    ok(!eval { my @got = map { $_ } $leaving->(); 1 } && $@ =~ $refused,
+    ok(!eval { my @got = map { $_ } iter($leaving->(), undef); 1 } && $@ =~ $refused,
        "... nor a map");
-    ok(!eval { my $n = grep { 1 } $leaving->(); 1 } && $@ =~ $refused,
+    ok(!eval { my $n = grep { 1 } iter($leaving->(), undef); 1 } && $@ =~ $refused,
        "... nor a grep");
 }
 
@@ -601,30 +692,28 @@ for my $control (qw(next last)) {
     ok(!eval { my @got = map { $_ } iter('main::iter_named', 'stop'); 1 } && $@ =~ $by_name,
        '... as map does not');
 
-    # A source which calls its own adapter leaves values in the buffer.
+    # A source which iterates over itself leaves values in the buffer.
     my @reentered;
     for my $consumer (qw(for map)) {
-        my ($adapter, $it);
+        my $it;
         my $n = 0;
         $it = iterator->new(sub {
             my $call = ++$n;
-            if ($call == 1) { my $inner = $adapter->(); return ('outer', "got $inner") }
+            if ($call == 1) { my ($inner) = iter($it); return ('outer', "got $inner") }
             if ($call >= 4) { $it->set_state(iterator::COMPLETED); return }
             return ("a$call", "b$call");
         });
-        $adapter = iter($it);
 
         my @got;
-        if ($consumer eq 'for') { push @got, $_ for $adapter }
-        else                    { @got = map { $_ } $adapter }
+        if ($consumer eq 'for') { push @got, $_ for iter($it) }
+        else                    { @got = map { $_ } iter($it) }
         push @reentered, "@got";
     }
     is($reentered[0], 'b2 outer got a2 a3 b3',
        'values which a re-entrant source left in the buffer come first');
     is($reentered[1], $reentered[0], '... through map as well');
 
-    # The stop value is compared as the adapter compares it, whatever
-    # pragmas are in force around the loop.
+    # The stop value is compared in the same way, whatever pragmas are in force around the loop.
     package IterEqOnly {
         use overload 'eq' => sub { ${ $_[0] } eq (ref $_[1] ? ${ $_[1] } : $_[1]) },
                      '""' => sub { 'object' };
@@ -658,8 +747,7 @@ for my $control (qw(next last)) {
     is_deeply(\@got, [1, 2], '... after the items it had produced');
 }
 
-# map and grep draw on the source too, and share the buffer with a loop
-# and with direct calls.
+# map and grep draw on the source too, and share the buffer with a loop.
 {
     my $n = 0;
     my $it;
@@ -667,16 +755,13 @@ for my $control (qw(next last)) {
         $it->set_state(iterator::COMPLETED) if ++$n >= 4;
         return ($n, $n * 10);
     });
-    my $adapter = iter($it);
-
     my @got;
-    for my $x ($adapter) { push @got, $x; last }
-    push @got, 'call ' . $adapter->();
-    push @got, map { "map $_" } $adapter;
-    is_deeply(\@got, [1, 'call 10', map { "map $_" } 2, 20, 3, 30, 4, 40],
-       'a loop, a call and a map take turns at an iterator which returns pairs');
-    ok($adapter->completed, 'and the map completes the adapter');
-    is_deeply([map { $_ } $adapter], [], 'a map over a completed adapter has no input');
+    for my $x (iter($it)) { push @got, $x; last }
+    my ($one) = iter($it);
+    push @got, "one $one", map { "map $_" } iter($it);
+    is_deeply(\@got, [1, 'one 10', map { "map $_" } 2, 20, 3, 30, 4, 40],
+       'a loop, an assignment and a map take turns at an iterator which returns pairs');
+    is_deeply([map { $_ } iter($it)], [], 'a map over a completed iterator has no input');
 
     $n = 0;
     my @kept = grep { $_ % 2 } iter(sub { ++$n > 6 ? undef : $n }, undef);
@@ -707,14 +792,156 @@ for my $control (qw(next last)) {
     push @by_for, $_ for iter(*iter_glob_source, undef);
     $glob_calls = 0;
     my @by_map = map { $_ } iter(*iter_glob_source, undef);
-    $glob_calls = 0;
-    my $adapter = iter(*iter_glob_source, undef);
-    my @by_call;
-    while ($adapter->running) { my @v = $adapter->(); push @by_call, @v }
 
     is_deeply(\@by_for, [1, 2, 3], 'for over a glob with a stop value');
     is_deeply(\@by_map, \@by_for, '... as map gives');
-    is_deeply(\@by_call, \@by_for, '... and as calls of the adapter give');
+}
+
+# A stored iterator is an ordinary value; iter() asks for its items.
+{
+    my $it = gen { yield 1; yield 2 };
+    my @got;
+    for ($it) { push @got, $_ }
+    is(scalar(@got), 1, 'a loop over a stored iterator visits it once');
+    ok(ref $got[0] eq ref $it, '... as the iterator itself');
+    is_deeply([map { $_ } iter($it)], [1, 2], '... and iter() still drains it');
+}
+
+# iter() items among other items are pulled as the loop reaches them.
+{
+    my @log;
+    my $n = 0;
+    my $source = sub { push @log, "pull"; ++$n };
+    for my $v ('a', iter($source, 3), 'b') { push @log, $v }
+    is_deeply(\@log, ['a', 'pull', 1, 'pull', 2, 'pull', 'b'],
+              'a mixed list pulls each item when the loop needs it');
+
+    my @seen;
+    for my $v (1, iter(gen { yield (2, 3) }), 4, iter(gen { yield (5) }), 6) {
+        push @seen, $v;
+    }
+    is_deeply(\@seen, [1 .. 6], 'several iterators in one list');
+
+    @seen = ();
+    for my $v (iter(gen { return }), 'only') { push @seen, $v }
+    is_deeply(\@seen, ['only'], 'an empty iterator contributes nothing');
+
+    $n = 0;
+    my $infinite = iterator->new(sub { ++$n });
+    @seen = ();
+    for my $v (0, iter($infinite), 'never') { push @seen, $v; last if $v == 2 }
+    is_deeply(\@seen, [0, 1, 2], 'last stops an infinite iterator in a mixed list');
+}
+
+# Items, not calls, are the unit: several values from one call are all
+# delivered, and a row may span iterators and ordinary items.
+{
+    my @seen;
+    for my $v (iter(gen { yield (1, 2, 3); yield (4) })) { push @seen, $v }
+    is_deeply(\@seen, [1, 2, 3, 4], 'every value of a multi-value yield is visited');
+
+    @seen = ();
+    for my ($a, $b) (iter(gen { yield (1, 2, 3) }), 4, iter(gen { yield (5) })) {
+        push @seen, [$a, $b];
+    }
+    is_deeply([map { join ' ', map { $_ // 'undef' } @$_ } @seen],
+              ['1 2', '3 4', '5 undef'],
+              'rows span iterators and ordinary items');
+}
+
+# Outside a consumer that pulls, iter() in list context drains.
+{
+    my @all = iter(gen { yield (1, 2); yield 3 });
+    is_deeply(\@all, [1, 2, 3], 'list assignment gets every item');
+    is(join(',', iter(gen { yield ('x', 'y') })), 'x,y', 'a function argument list too');
+    my $count = () = iter(gen { yield (1, 2, 3, 4) });
+    is($count, 4, 'counting assignment drains');
+
+    my @seen;
+    for my $v (reverse iter(gen { yield (1, 2, 3) })) { push @seen, $v }
+    is_deeply(\@seen, [3, 2, 1], 'reverse drains before the loop');
+
+    my @pairs;
+    for my ($i, $v) (indexed iter(gen { yield ('a', 'b') })) { push @pairs, "$i=$v" }
+    is_deeply(\@pairs, ['0=a', '1=b'], 'indexed drains before the loop');
+
+    my $ref = \&builtin::iter;
+    is_deeply([$ref->(gen { yield (7, 8) })], [7, 8], 'a call through a reference drains');
+}
+
+# A list assignment to a fixed set of scalars takes only what it needs.
+{
+    my $calls = 0;
+    my $it = iterator->new(sub { ++$calls });
+
+    my ($first) = iter($it);
+    is($first, 1, 'one scalar takes one item');
+    is($calls, 1, '... and pulls no further');
+
+    my ($x, undef, $z) = iter($it);
+    is("$x $z", '2 4', 'undef takes a place too');
+    is($calls, 4, '... and three places pull three items');
+
+    my $gen = gen { yield (1, 2, 3); yield (4) };
+    my ($p, $q) = iter($gen);
+    is("$p $q", '1 2', 'several values from one call fill several places');
+    is_deeply([map { $_ } iter($gen)], [3, 4], '... and the rest stay in the iterator');
+
+    my $short = gen { yield (9) };
+    my $count = (my ($m, $n) = iter($short));
+    is($count, 1, 'the count is the number of items taken');
+    ok(!defined $n, '... and missing items are undef');
+
+    my $drip = gen { yield $_ for 1 .. 3 };
+    my @rows;
+    while (my ($v) = iter($drip)) { push @rows, $v }
+    is_deeply(\@rows, [1, 2, 3], 'while loops over a list assignment from iter');
+
+    my $rest = gen { yield (1, 2, 3) };
+    my ($head, @tail) = iter($rest);
+    is_deeply([$head, @tail], [1, 2, 3], 'an array on the left drains');
+}
+
+# An iterator has one stream of items. What one iter() leaves behind is
+# there for the next.
+{
+    my @batches = ([1, 2], [], [undef, 3], [4, 5, 6]);
+    my $it = iterator->new(sub {
+        my $batch = shift @batches;
+        CORE::__SUB__->set_state(iterator::COMPLETED) if !@batches;
+        return @$batch;
+    });
+
+    my @seen = my ($first) = iter($it);
+    for (iter($it)) { push @seen, $_; last if @seen == 3 }
+    push @seen, iter($it);
+
+    is_deeply(\@seen, [1, 2, undef, 3, 4, 5, 6],
+              'an assignment, a loop and a list share their place');
+}
+
+# A source with a CALL method is pulled in Perl, and the others in C. The
+# stop comparison gives the same answer either way.
+{
+    package Test::Equal;
+    use overload 'eq' => sub { ${ $_[0] } eq lc $_[1] }, '""' => sub { ${ $_[0] } };
+
+    package IterQueue;
+    sub CALL { shift @{$_[0]} }
+}
+for my $case (
+    ['string',   [1, '1.0', 'x', 9], 'x',                                    '1 1.0'],
+    ['undef',    ['', 0, undef, 9],  undef,                                  ' 0'],
+    ['overload', ['a', 'END', 9],    bless(\(my $o = 'end'), 'Test::Equal'), 'a'],
+) {
+    my ($name, $values, $stop, $want) = @$case;
+
+    my @queue = @$values;
+    is(join(' ', iter(sub { shift @queue }, $stop)), $want,
+       "$name stop value ends a plain sub");
+    is(join(' ', iter(bless([@$values], 'IterQueue'), $stop)), $want,
+       "$name stop value ends an object with CALL");
 }
 
 done_testing;
+

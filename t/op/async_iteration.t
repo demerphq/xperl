@@ -39,17 +39,29 @@ alarm 30;
     run($main->());
 }
 
+# A plain sub ends when it returns an empty list.
+{
+    my @batches = ([1, 2], [undef], [], [99]);
+    my $main = async sub () {
+        my @values;
+        for my $value (iter(sub { @{shift @batches} })) { push @values, $value }
+        ok(eq_array(\@values, [1, 2, undef]),
+            "iteration in a task ends at an empty list");
+        is(scalar @batches, 1, "and stops calling the source");
+    };
+    run($main->());
+}
+
 {
     my $generator = gen { yield 10, 20, 30; cede; yield 40; return };
-    my $adapter = iter($generator);
     my $main = async sub () {
         my @first;
-        for my $value ($adapter) { push @first, $value; last }
+        for my $value (iter($generator)) { push @first, $value; last }
         ok(eq_array(\@first, [10]) && !$generator->completed,
             'last stops pulling before the next generator call');
         my @rest;
-        for my $value ($adapter) { push @rest, $value }
-        ok(eq_array(\@rest, [20, 30, 40]), 'a saved adapter retains surplus values after last');
+        for my $value (iter($generator)) { push @rest, $value }
+        ok(eq_array(\@rest, [20, 30, 40]), 'a generator retains surplus values after last');
     };
     run($main->());
 }
@@ -116,10 +128,9 @@ alarm 30;
 {
     my ($source, $resolver) = XPerl::Task->deferred;
     my $generator = gen { yield await $source; return };
-    my $adapter = iter($generator);
     my $consume = async sub () {
         my @values;
-        for my $value ($adapter) { push @values, $value }
+        for my $value (iter($generator)) { push @values, $value }
         return \@values;
     };
     my $main = async sub () {
@@ -182,10 +193,9 @@ alarm 30;
         yield await $source;
         return;
     };
-    my $adapter = iter($generator);
     my $consume = async sub () {
         my @rows;
-        for my ($left, $right) ($adapter) { push @rows, [$left, $right] }
+        for my ($left, $right) (iter($generator)) { push @rows, [$left, $right] }
         return \@rows;
     };
     my $main = async sub () {
@@ -502,10 +512,10 @@ for my $at (1, 2, 3) {
         ok(eq_array(\@got, [1, 3]), 'grep over an object whose CALL method awaits');
 
         my $n = 0;
-        my $shared = iter(sub { await XPerl::Task->delay(0); ++$n > 6 ? undef : $n }, undef);
+        my $shared = sub { await XPerl::Task->delay(0); ++$n > 6 ? undef : $n };
         @got = ();
-        for my $x ($shared) { push @got, $x; last if $x == 2 }
-        push @got, map { $_ * 10 } $shared;
+        for my $x (iter($shared, undef)) { push @got, $x; last if $x == 2 }
+        push @got, map { $_ * 10 } iter($shared, undef);
         ok(eq_array(\@got, [1, 2, 30, 40, 50, 60]), 'a loop and a map take turns at a source which awaits');
 
         $n = 0;

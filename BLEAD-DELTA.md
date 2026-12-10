@@ -81,10 +81,11 @@ the generator is. Iterator classes can also support `restart`, and
 
 #### Consuming sequences with `iter`
 
-Calling an iterator gives its next value, so `for ($gen->())` loops over one
-item. Wrap the iterator in `iter(...)` instead. As the sole input of `for`,
-`map` or `grep`, `iter` pulls one item each time the loop or block needs
-one, until the iterator is exhausted:
+Calling an iterator gives its next values, so `for ($gen->())` loops over
+the result of one call. Write `iter(...)` instead. It stands for all the
+items of its source, and replacing it with those items never changes the
+result. Like `@$aref`, it is a list written as an expression, but its items
+are computed as they are needed:
 
 ```perl
 use xperl;
@@ -100,15 +101,23 @@ my $squares = gen { yield $_ * $_ for 1..10; return };
 my @even = grep { $_ % 2 == 0 } iter($squares);   # 4 16 36 64 100
 
 my $words = gen { yield $_ for qw(apple banana cherry); return };
-my %length = map { $_ => length } iter($words);
+my ($first, $second) = iter($words);              # pulls two items
 ```
 
-The sequence is never expanded into a list, so `for` works on endless
-sources and can stop early with `last`. `map` and `grep` still run to the
-end and collect their results as usual. Pulling an item consumes it: after
-`last`, the item that triggered it is gone from the source. A multi-variable
-loop such as `for my ($key, $value) (iter($pairs))` takes items two at a
-time.
+A `for` loop pulls each item when it reaches it, wherever `iter()` stands
+in its list, as in `for ($header, iter($rows), $footer)`. The rows of a
+multi-variable loop such as `for my ($key, $value) (iter($pairs))` may span
+`iter()` items and plain values. `map` and `grep` pull lazily when an
+`iter()` is their only input, though they still collect their results as
+usual. A list assignment to a fixed number of scalars pulls only as many
+items as it has slots. Any other list drains the source. Outside a list, as
+in `my $x = iter($words)`, `iter()` is a compile-time error.
+
+Pulling an item consumes it: after `last`, the item that triggered it is
+gone from the source.
+
+`iter(sub { ... })` calls a plain closure, which has no completion state,
+until it returns an empty list.
 
 `iter($callable, $stop)` does the same for a plain closure or callable
 object that has no completion state. It calls the code once per item and

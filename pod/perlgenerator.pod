@@ -335,6 +335,9 @@ generator runtime and cannot be changed through this setter.
 Generators inherit this lifecycle protocol, but their C<NEW>, C<YIELDED>, and
 continuation state remain internal to the generator implementation.
 
+To consume a generator one item at a time, whatever the size of each yield,
+use L<builtin/iter>.  See L<perliterator>.
+
 =head2 Generator predicates
 
 The predicates are methods on generator objects, not keywords.  They can also
@@ -543,7 +546,7 @@ generator value.
 
 Task-owned C<for> loops over C<iter($generator)> relay pending waits and
 C<cede> while pulling values. Empty yields are skipped and yielded C<undef>
-is an ordinary item. C<last> leaves surplus values in the adapter for a later
+is an ordinary item. C<last> leaves surplus values in the generator for a later
 consumer, and cancelling a suspended loop releases its generator claim.
 C<map> and C<grep> over C<iter($generator)> can wait for their producer
 in the same way. See L<XPerl::Task>.
@@ -556,10 +559,9 @@ unfinished task or a C<cede> there throws an exception.
 
 A generator's saved execution state belongs to the interpreter which
 created it. Generators are skipped when a new interpreter thread is
-created. A child cannot resume its parent's generator. An adapter made
-with L<builtin/iter> can consume any values already queued in the adapter,
-but cannot resume the parent's continuation. The parent can continue
-using its generator normally.
+created. A child cannot resume its parent's generator, nor consume values
+that a loop in the parent left unread. The parent can continue using its
+generator normally.
 
 Cloning an interpreter with C<CLONEf_COPY_STACKS> while a generator is
 running is unsupported.  The Perl frames do not include the native

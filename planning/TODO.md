@@ -78,6 +78,11 @@ framework. Fix traps in the runtime rather than documenting them.
   `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
   `delete local`, and owner-side glob or topic saves that overlap the error
   roots. Remove the discard fallback afterwards.
+- When an iterator dies inside `iter()`, mark it failed and rethrow the
+  exception unchanged, as generators already do. Errors from the loop body
+  or the stop-value comparison must not mark it, and a plain callable has no
+  state to mark. `perliterator`, `perlgenerator`, `iterator.pm` and
+  `perldelta` now say that dying leaves the state alone.
 
 ## Calls
 

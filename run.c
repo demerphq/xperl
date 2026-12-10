@@ -79,6 +79,14 @@ static XS(S_task_owner_track);
 
 static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
+/* Holds the items an iterator has returned which are still to be taken. */
+static MGVTBL S_iterator_items_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+/* Marks the temporary that an iter() call hands to a foreach, map or grep
+ * directly above it. The magic is on the reference itself, not the
+ * adapter, so a copy of the value is an ordinary reference. */
+static MGVTBL S_iter_marker_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
 /* $1 and friends belong to a regexp, not just to PL_curpm. Two suspended
  * calls can use the same match opcode and overwrite each other's results.
  * We move each live result into its execution's saved state at a switch,
@@ -793,8 +801,7 @@ Perl_is_iter_adapter(pTHX_ SV *sv)
  * here, which is most of what such a loop used to cost. iter_create()
  * leaves what that needs on the adapter's magic: the source, references
  * to the buffer of values not yet handed out and to the flag for the
- * source having ended, both of which belong to the adapter's own sub and
- * are shared with it, what kind of source it is, and the stop value. */
+ * source having ended, both of which are shared with the adapter's sub, what kind of source it is, and the stop value. */
 #define ITER_STATE_SOURCE   0
 #define ITER_STATE_PENDING  1
 #define ITER_STATE_DONE     2
@@ -806,12 +813,39 @@ Perl_is_iter_adapter(pTHX_ SV *sv)
 #define ITER_SOURCE_METHOD      4   /* stepped through its CALL method */
 #define ITER_SOURCE_STOP        8   /* a stop value ends the sequence */
 
+/* A plain callable with a stop value gives one item per call. Anything
+ * else can return several. */
+#define ITER_SOURCE_GIMME(kind) \
+    (((kind) & (ITER_SOURCE_LIFECYCLE|ITER_SOURCE_STOP)) == ITER_SOURCE_STOP \
+        ? G_SCALAR : G_LIST)
+
+/* The items an iterator has returned which no consumer has taken yet. They
+ * belong to the iterator, so every iter() of it continues the same stream.
+ * An adapter holds its source, so holding the adapter here instead would
+ * make a cycle. */
+static AV *
+S_iterator_items(pTHX_ CV *iterator)
+{
+    MAGIC *mg = mg_findext(MUTABLE_SV(iterator), PERL_MAGIC_ext,
+                           &S_iterator_items_magic);
+
+    if (!mg) {
+        AV * const items = newAV();
+        mg = sv_magicext(MUTABLE_SV(iterator), MUTABLE_SV(items),
+                         PERL_MAGIC_ext, &S_iterator_items_magic, NULL, 0);
+        SvREFCNT_dec_NN(items);
+    }
+    return MUTABLE_AV(mg->mg_obj);
+}
+
+
 SV *
 Perl_iter_create(pTHX_ SV *source, SV *stop)
 {
     dSP;
     SV *adapter;
     AV *state = NULL;
+    SV *items;
     I32 count;
 
     PERL_ARGS_ASSERT_ITER_CREATE;
@@ -837,34 +871,44 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         SAVEFREESV(SvREFCNT_inc_simple_NN(source));
     }
 
-    if (!stop && S_iterator_state(aTHX_ source) == PERL_ITERATOR_INVALID)
-        PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED();
+    /* Whether an object can be called is only known by calling it. */
+    if (!stop && !(SvROK(source) && (SvTYPE(SvRV(source)) == SVt_PVCV
+                                     || SvOBJECT(SvRV(source)))))
+        PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE();
 
     if (!get_cv("iterator::_iter", 0)) {
         save_scalar(PL_errgv);
         load_module(PERL_LOADMOD_NOIMPORT, newSVpvs("iterator"), NULL);
     }
+    /* An iterator owns its buffer, so a loop which stops early leaves the
+     * rest of a batch for the next iter() of it. */
+    items = S_iterator_state(aTHX_ source) != PERL_ITERATOR_INVALID
+        ? newRV_inc(MUTABLE_SV(S_iterator_items(aTHX_
+                        MUTABLE_CV(SvROK(source) ? SvRV(source) : source))))
+        : newRV_noinc(MUTABLE_SV(newAV()));
+    SAVEFREESV(items);
+
     SPAGAIN;
     PUSHMARK(SP);
-    XPUSHs(source);
+    EXTEND(SP, 3);
+    PUSHs(source);
+    PUSHs(items);
     if (stop)
-        XPUSHs(stop);
+        PUSHs(stop);
     PUTBACK;
     count = call_pv("iterator::_iter", G_LIST);
     SPAGAIN;
 
-    /* The adapter comes with its buffer and its flag for the source having
+    /* The adapter comes with its flag for the source having
      * ended, for a loop which draws on the source itself. What kind of
      * source it is has to be decided as iterator::_iter decides it. See
      * iter_direct_next(). */
-    if (count == 3) {
+    if (count == 2) {
         SV * const done = POPs;
-        SV * const pending = POPs;
 
         /* A source which is neither a reference nor a glob is left to the
          * adapter, which refuses to call a sub by name. */
         if ((SvROK(source) || isGV_with_GP(source))
-            && SvROK(pending) && SvTYPE(SvRV(pending)) == SVt_PVAV
             && SvROK(done))
         {
             const bool lifecycle =
@@ -887,7 +931,7 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
 
             state = newAV();
             av_push(state, newSVsv(source));
-            av_push(state, newSVsv(pending));
+            av_push(state, newSVsv(items));
             av_push(state, newSVsv(done));
             av_push(state, newSVuv(kind));
             if (stop)
@@ -932,16 +976,48 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         CX_POP(barrier);                            \
     } STMT_END
 
+bool
+Perl_is_iter_marker(pTHX_ SV *sv)
+{
+    PERL_ARGS_ASSERT_IS_ITER_MARKER;
+    return sv && SvTYPE(sv) >= SVt_PVMG && SvMAGIC(sv) && SvROK(sv)
+        && mg_findext(sv, PERL_MAGIC_ext, &S_iter_marker_magic);
+}
+
+/* Pushes what iter() gives a list. A consumer that pulls lazily gets the
+ * marker. A list assignment to a fixed set of scalars gets at most limit
+ * items, so the rest stay with the iterator. Any other list gets every
+ * item now. */
+void
+Perl_iter_push_list(pTHX_ SV *adapter, bool lazy, UV limit)
+{
+    PERL_ARGS_ASSERT_ITER_PUSH_LIST;
+
+    if (lazy) {
+        SV * const marker = sv_mortalcopy(adapter);
+        sv_magicext(marker, NULL, PERL_MAGIC_ext, &S_iter_marker_magic,
+                    NULL, 0);
+        rpp_xpush_1(marker);
+        return;
+    }
+
+    for (UV pulled = 0; !limit || pulled < limit; pulled++) {
+        SV * const value = iter_next(adapter);
+        if (!value)
+            break;
+        rpp_xpush_1(value);
+    }
+}
+
 /* A NULL result means completion. A yielded undef is an ordinary SV.
  * Keep the producer's temporaries and regex captures inside this call. */
-SV *
-Perl_iter_next(pTHX_ SV *adapter)
+static SV *
+S_iter_call_adapter(pTHX_ SV *adapter)
 {
     const SSize_t base = PL_stack_sp - PL_stack_base;
     SV *value = NULL;
     I32 count;
 
-    PERL_ARGS_ASSERT_ITER_NEXT;
     ENTER;
     SAVETMPS;
     ITER_CALL_BARRIER_PUSH(G_LIST);
@@ -958,6 +1034,14 @@ Perl_iter_next(pTHX_ SV *adapter)
         value = sv_mortalcopy(value);
     LEAVE;
     return value;
+}
+
+/* The next item for a consumer which cannot suspend, or NULL at the end. */
+SV *
+Perl_iter_next(pTHX_ SV *adapter)
+{
+    PERL_ARGS_ASSERT_ITER_NEXT;
+    return iter_direct_pull(adapter, NULL);
 }
 
 
@@ -1608,11 +1692,16 @@ static XS(XS_iterator_new)
     dXSARGS;
     SV *iterator_sv;
     CV *iterator_cv;
+    HV *stash;
 
-    if (items == 2 && !SvROK(ST(0)))
+    if (items == 2 && !SvROK(ST(0))) {
         iterator_sv = ST(1);
-    else if (items == 1)
+        stash = gv_stashsv(ST(0), GV_ADD);
+    }
+    else if (items == 1) {
         iterator_sv = ST(0);
+        stash = gv_stashpvs("iterator", GV_ADD);
+    }
     else
         croak_xs_usage(cv, "coderef");
 
@@ -1639,7 +1728,7 @@ static XS(XS_iterator_new)
                          &S_iterator_magic, (char *)iterator, 0);
         mg->mg_flags |= MGf_DUP;
     }
-    sv_bless(iterator_sv, gv_stashpvs("iterator", GV_ADD));
+    sv_bless(iterator_sv, stash);
     ST(0) = iterator_sv;
     XSRETURN(1);
 }
@@ -5628,8 +5717,9 @@ S_iter_is_stop(pTHX_ SV *adapter, SV *value, SV *stop)
 
 /* Take in what one call of the source returned. A source with a lifecycle
  * is called in list context, and every value is an item. It has ended if
- * it says so after the call. Any other source is called in scalar context
- * and gives one item. If the call completed the adapter itself, what it
+ * it says so after the call. A plain callable is called in list context
+ * too, until it returns an empty list, or in scalar context for one item
+ * if there is a stop value. If the call completed the adapter itself, what it
  * returned is not wanted. The values are count entries of the argument
  * stack, starting at offset first. */
 static void
@@ -5644,11 +5734,13 @@ S_iter_absorb(pTHX_ AV *state, PERL_ITERATOR *lifecycle, SSize_t first,
         return;
 
     /* Copying a value can run code, and that code can move the stack. */
-    if (kind & ITER_SOURCE_LIFECYCLE) {
+    if (ITER_SOURCE_GIMME(kind) == G_LIST) {
         for (i = 0; i < count; i++)
             av_push(pending, newSVsv(PL_stack_base[first + i]));
-        if (S_iterator_state(aTHX_ AvARRAY(state)[ITER_STATE_SOURCE])
-                != PERL_ITERATOR_RUNNING)
+        if (kind & ITER_SOURCE_LIFECYCLE
+            ? S_iterator_state(aTHX_ AvARRAY(state)[ITER_STATE_SOURCE])
+                != PERL_ITERATOR_RUNNING
+            : !count)
             sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
     }
     else
@@ -5662,7 +5754,7 @@ S_iter_call_source(pTHX_ AV *state, PERL_ITERATOR *lifecycle)
 {
     const U32 kind = (U32)SvUV(AvARRAY(state)[ITER_STATE_KIND]);
     SV * const source = AvARRAY(state)[ITER_STATE_SOURCE];
-    const U8 gimme = kind & ITER_SOURCE_LIFECYCLE ? G_LIST : G_SCALAR;
+    const U8 gimme = ITER_SOURCE_GIMME(kind);
     const SSize_t base = PL_stack_sp - PL_stack_base;
 
     ENTER;
@@ -5715,7 +5807,7 @@ S_iter_call_method(pTHX_ SV *source)
  * progress and returns the op from iter_direct_enter(). When the loop
  * comes back to the consumer's op, iter_direct_take() takes in what was
  * produced, and the consumer asks here again. Otherwise the source is
- * run here and now. */
+ * run here and now, as it is for a consumer which passes no by_loop. */
 SV *
 Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
 {
@@ -5727,12 +5819,13 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
 
     PERL_ARGS_ASSERT_ITER_DIRECT_PULL;
 
-    *by_loop = FALSE;
+    if (by_loop)
+        *by_loop = FALSE;
 
     /* An adapter has no state if its source is a sub's name. Calling the
      * adapter gets that refused. */
     if (!state)
-        return iter_next(adapter);
+        return S_iter_call_adapter(aTHX_ adapter);
 
     lifecycle = S_iterator_from_sv(aTHX_ adapter);
     pending = MUTABLE_AV(SvRV(AvARRAY(state)[ITER_STATE_PENDING]));
@@ -5759,7 +5852,6 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
                 if (lifecycle->state != PERL_ITERATOR_RUNNING)
                     return NULL;
                 if (is_stop) {
-                    av_clear(pending);
                     lifecycle->state = PERL_ITERATOR_COMPLETED;
                     return NULL;
                 }
@@ -5784,7 +5876,7 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
              * to be the one which calls it. What is no longer an object
              * with a CALL method is called below, and fails as the
              * adapter's own method call would. */
-            if (async_owner()
+            if (by_loop && async_owner()
                 && (!(kind & ITER_SOURCE_METHOD)
                     || S_iter_call_method(aTHX_ source)))
             {
@@ -5816,7 +5908,7 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
         if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
             S_generator_resume(aTHX_ generator, NULL, NULL, G_LIST);
 
-        if (run && run->root
+        if (by_loop && run && run->root
             && run->generator->state == PERL_GENERATOR_RUNNING
             && !generator->await_allowed
             && S_execution_owns_loop(aTHX_ run))
@@ -5888,7 +5980,7 @@ Perl_iter_direct_enter(pTHX_ SV *adapter, OP *return_op)
     }
 
     return S_async_call(aTHX_ callee, argument,
-                        kind & ITER_SOURCE_LIFECYCLE ? G_LIST : G_SCALAR,
+                        ITER_SOURCE_GIMME(kind),
                         return_op);
 }
 
