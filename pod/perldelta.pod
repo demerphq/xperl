@@ -574,6 +574,13 @@ over nothing, and is therefore one sub however often its expression is
 evaluated, can be made into an iterator only once. The second attempt used
 to return the first iterator again, in whatever state it had reached.
 
+=head2 The C<restart> and C<restartable> methods have been removed
+
+No iterator in the core implemented them, and the C<iterator> class only
+supplied a C<restartable> which returned false and a C<restart> which
+died. An object which can be iterated over again provides an C<ITER>
+method, and each C<iter($object)> gets a fresh iterator from it.
+
 =head2 C<wait> and C<waitpid> return a process object
 
 When C<wait> or C<waitpid> reports that a child has ended, it now
