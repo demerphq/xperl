@@ -208,6 +208,56 @@ the task driver to deliver an awaited failure, is thrown at that point. A
 normal resume pushes the resume values for the suspended C<yield>
 expression and continues at the saved op.
 
+=head2 A generator called from a generator
+
+When the body of one generator calls another, the callee does not get a
+resume of its own. A nested resume would add a C<JMPENV> and a run loop
+on the C stack for every level of such calls. Instead the caller's loop
+enters the callee and runs its ops, and comes back to the caller when the
+callee yields, ends or dies. The executions form a chain from the root,
+whose resume owns the loop and the C<JMPENV>, down to the one now
+running. C<GENERATOR_RUN> names both ends, as C<root> and C<generator>.
+The root's record also holds the running one in C<chain_leaf>, because a
+C<longjmp> to the resume can lose what is only in a C local.
+
+The call still reaches the wrapper XSUB first. C<S_chain_call()> decides
+there whether the chain applies. The caller's loop must be the innermost
+one, by the test in L</NATIVE FRAMES>, and the XSUB must have been called
+by C<pp_entersub> in that loop. C<pp_entersub> returns C<< PL_op->op_next >>
+once an XSUB is back, so the XSUB leaves a fabricated op in C<PL_op> whose
+successor is another fabricated op, and returns no values. The loop runs
+that op next. It is C<S_chain_enter_op()>, which performs the steps of a
+resume without the guard: accept the call, save the caller's state,
+install the callee, and enter or re-enter it. What a resume keeps in C
+locals is kept in the callee's C<chain> record instead, allocated the
+first time it is entered this way.
+
+A callee which yields or ends is parked by C<S_generator_boundary()> as
+usual, which then returns to its caller in place of the C<longjmp>.
+C<S_chain_return()> puts the calling execution back and pushes the values
+onto its stack as the result of the call, with the same rules for
+context as the XSUB applies after a nested resume. The loop continues at
+the op after the call.
+
+A callee which dies is caught by its own base eval frame, as always, and
+the C<longjmp> lands on the root's C<JMPENV>. The handler sees that the
+running execution is not the root. C<S_chain_fail()> fails the callee,
+puts its caller back and raises the error again there. That is either
+caught by an eval in the caller, which restarts the loop, or reaches the
+caller's base frame and repeats the step one level up. An C<exit> unwinds
+and releases each execution in turn, innermost first, before the root.
+
+A call from a task takes the relay described under L</The owning run loop>
+instead. So does any call which does not come from C<pp_entersub> in the
+owning loop: one made with C<goto>, from a C<sort> block, by the adapter
+behind C<iter>, or through C<call_sv()>. Those resume the callee in a
+nested loop. A parked execution is the same whichever way it was entered,
+so the two can alternate on one generator.
+
+While a callee runs, its caller is not parked. The caller's pads and
+locals stay in effect, exactly as they do under a nested resume, and a
+caller can itself suspend only once the callee has returned to it.
+
 =head2 Exceptions inside the execution
 
 An exception caught inside the body comes back to the resume's
