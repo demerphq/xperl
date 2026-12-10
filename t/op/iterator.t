@@ -9,7 +9,7 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 50;
+plan tests => 68;
 
 my @items = qw(one two three);
 my $index = 0;
@@ -121,7 +121,52 @@ ok(!$caught->failed, 'iterator remains non-failed after inner eval');
     is($lexical[0]->(1), 101, 'a sub with a lexical sub in it still makes an iterator');
 }
 
-# A subclass constructs through the inherited constructor.
+# What an iterator returned from the call which ended it is its result.
+{
+    use builtin 'iter';
+    no warnings 'experimental::builtin';
+
+    my $make = sub {
+        my @queue = @_;
+        return iterator->new(sub {
+            return shift @queue if @queue;
+            CORE::__SUB__->set_state(iterator::COMPLETED);
+            return ('result', undef, 'more');
+        });
+    };
+    my %source = (
+        'a hand-written iterator' => $make,
+        'a generator' => sub { my @queue = @_; gen { yield $_ for @queue; return ('result', undef, 'more') } },
+    );
+
+    for my $kind (sort keys %source) {
+        my $it = $source{$kind}->(1, 2);
+        is(scalar(() = $it->result), 0, "$kind has no result to begin with");
+        is(scalar($it->result), undef, '... which is undef in scalar context');
+
+        my ($first) = iter($it);
+        is(scalar(() = $it->result), 0, '... nor while it runs');
+        my @rest = iter($it);
+        ok(eq_array([$it->result], ['result', undef, 'more']), '... and then all that it returned');
+        is(scalar($it->result), 'result', '... of which a scalar gets the first');
+
+        my @again = iter($it);
+        ok(eq_array([$it->result], ['result', undef, 'more']), '... and it keeps that');
+        is($it->ITER, $it, '... and is itself what it is iterated over with');
+    }
+
+    my $it = $make->();
+    is(scalar(() = iter($it)), 0, 'an iterator can have no items');
+    is(scalar($it->result), 'result', '... and have a result');
+
+    $it->set_state(iterator::RUNNING);
+    is(scalar(() = $it->result), 0, 'one which is made to run again has none');
+
+    $it = $make->();
+    $it->();
+    is(scalar(() = $it->result), 0, 'nor one which was called directly, as its caller has that');
+}
+
 # A subclass constructs through the inherited constructor.
 {
     package Test::Iterator;

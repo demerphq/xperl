@@ -44,6 +44,8 @@ static XS(XS_generator_clone_skip);
 static XS(XS_iterator_new);
 static XS(XS_iterator_state);
 static XS(XS_iterator_set_state);
+static XS(XS_iterator_ITER);
+static XS(XS_iterator_result);
 static XS(XS_iterator_exhausted);
 static XS(XS_iterator_completed);
 static XS(XS_iterator_failed);
@@ -80,6 +82,7 @@ static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
 /* Holds the items an iterator has returned which are still to be taken. */
 static MGVTBL S_iterator_items_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+static MGVTBL S_iterator_result_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
 /* Marks the temporary that an iter() call hands to a foreach, map or grep
  * directly above it. The magic is on the reference itself, not the
@@ -818,6 +821,51 @@ Perl_is_iter_adapter(pTHX_ SV *sv)
     (((kind) & (ITER_SOURCE_LIFECYCLE|ITER_SOURCE_STOP)) == ITER_SOURCE_STOP \
         ? G_SCALAR : G_LIST)
 
+/* An iterator carries up to three lists of values in its magic: items
+ * which no consumer has taken yet, its result, and what step() last
+ * produced. Magic keeps them with the iterator when a thread copies it. */
+
+/* The list kept under vtbl, or NULL. */
+static AV *
+S_iterator_list(pTHX_ CV *iterator, const MGVTBL *vtbl)
+{
+    MAGIC * const mg = mg_findext(MUTABLE_SV(iterator), PERL_MAGIC_ext, vtbl);
+
+    return mg ? MUTABLE_AV(mg->mg_obj) : NULL;
+}
+
+/* Keep list in place of what was there. A NULL list just drops that. */
+static void
+S_iterator_list_set(pTHX_ CV *iterator, MGVTBL *vtbl, AV *list)
+{
+    MAGIC * const mg = mg_findext(MUTABLE_SV(iterator), PERL_MAGIC_ext, vtbl);
+
+    if (mg) {
+        /* Freeing the old values can run code, so do that last. */
+        SV * const old = mg->mg_obj;
+
+        mg->mg_obj = MUTABLE_SV(list ? (AV *)SvREFCNT_inc_simple_NN(list)
+                                     : newAV());
+        SvREFCNT_dec(old);
+    }
+    else if (list)
+        sv_magicext(MUTABLE_SV(iterator), MUTABLE_SV(list), PERL_MAGIC_ext,
+                    vtbl, NULL, 0);
+}
+
+/* A mortal list of copies of count values on the argument stack, starting
+ * at offset first. Copying one can run code, which can move the stack. */
+static AV *
+S_stack_list(pTHX_ SSize_t first, SSize_t count)
+{
+    AV * const list = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    SSize_t i;
+
+    for (i = 0; i < count; i++)
+        av_push(list, newSVsv(PL_stack_base[first + i]));
+    return list;
+}
+
 /* The items an iterator has returned which no consumer has taken yet. They
  * belong to the iterator, so every iter() of it continues the same stream.
  * An adapter holds its source, so holding the adapter here instead would
@@ -825,18 +873,29 @@ Perl_is_iter_adapter(pTHX_ SV *sv)
 static AV *
 S_iterator_items(pTHX_ CV *iterator)
 {
-    MAGIC *mg = mg_findext(MUTABLE_SV(iterator), PERL_MAGIC_ext,
-                           &S_iterator_items_magic);
+    AV *items = S_iterator_list(aTHX_ iterator, &S_iterator_items_magic);
 
-    if (!mg) {
-        AV * const items = newAV();
-        mg = sv_magicext(MUTABLE_SV(iterator), MUTABLE_SV(items),
-                         PERL_MAGIC_ext, &S_iterator_items_magic, NULL, 0);
+    if (!items) {
+        items = newAV();
+        S_iterator_list_set(aTHX_ iterator, &S_iterator_items_magic, items);
         SvREFCNT_dec_NN(items);
     }
-    return MUTABLE_AV(mg->mg_obj);
+    return items;
 }
 
+/* The state of an iterator and its result go together: there is none until
+ * it has completed, and it is what the call which completed it returned.
+ * Keep the result of one written by hand, from count values on the
+ * argument stack starting at offset first. A generator keeps its own. */
+static void
+S_iterator_keep_result(pTHX_ SV *iterator, SSize_t first, SSize_t count)
+{
+    if (S_iterator_from_sv(aTHX_ iterator)
+        && S_iterator_state(aTHX_ iterator) == PERL_ITERATOR_COMPLETED)
+        S_iterator_list_set(aTHX_
+            MUTABLE_CV(SvROK(iterator) ? SvRV(iterator) : iterator),
+            &S_iterator_result_magic, S_stack_list(aTHX_ first, count));
+}
 
 SV *
 Perl_iter_create(pTHX_ SV *source, SV *stop)
@@ -1786,8 +1845,66 @@ static XS(XS_iterator_set_state)
     if (state == PERL_ITERATOR_INVALID || state > PERL_ITERATOR_FAILED)
         PERL_THROW_ERROR_ITERATOR_INVALID_STATE();
     iterator->state = (PERL_ITERATOR_STATE)state;
+    if (state != PERL_ITERATOR_COMPLETED)
+        S_iterator_list_set(aTHX_
+            MUTABLE_CV(SvROK(iterator_sv) ? SvRV(iterator_sv) : iterator_sv),
+            &S_iterator_result_magic, NULL);
     ST(0) = iterator_sv;
     XSRETURN(1);
+}
+
+/* Return a list from an XSUB whose ax is given: all of it in list context,
+ * or its first value in scalar context, as a call to the iterator would
+ * give. Returns how many values that was. */
+static SSize_t
+S_iterator_return_list(pTHX_ AV *list, SSize_t ax)
+{
+    const U8 gimme = GIMME_V;
+    SSize_t count = list && gimme != G_VOID ? AvFILLp(list) + 1 : 0;
+    SSize_t i;
+
+    if (gimme == G_SCALAR && count > 1)
+        count = 1;
+
+    {
+        SV **sp = PL_stack_base + ax - 1;
+        EXTEND(sp, count);
+    }
+    for (i = 0; i < count; i++)
+        PL_stack_base[ax + i] = sv_mortalcopy(AvARRAY(list)[i]);
+    return count;
+}
+
+/* An iterator is what it is iterated over with. */
+static XS(XS_iterator_ITER)
+{
+    dXSARGS;
+
+    if (items != 1)
+        croak_xs_usage(cv, "iterator");
+    XSRETURN(1);
+}
+
+/* What an iterator returned from the call which completed it. */
+static XS(XS_iterator_result)
+{
+    dXSARGS;
+    SV *iterator;
+    AV *list = NULL;
+
+    if (items != 1)
+        croak_xs_usage(cv, "iterator");
+
+    iterator = ST(0);
+    if (S_iterator_state(aTHX_ iterator) == PERL_ITERATOR_COMPLETED) {
+        CV * const sub = MUTABLE_CV(SvROK(iterator) ? SvRV(iterator)
+                                                    : iterator);
+
+        list = S_iterator_from_sv(aTHX_ iterator)
+            ? S_iterator_list(aTHX_ sub, &S_iterator_result_magic)
+            : ((PERL_GENERATOR *)CvXSUBANY(sub).any_ptr)->result;
+    }
+    XSRETURN(S_iterator_return_list(aTHX_ list, ax));
 }
 
 static XS(XS_iterator_exhausted)
@@ -3671,6 +3788,10 @@ Perl_boot_core_generator(pTHX)
                 __FILE__, "$", 0);
     newXS_flags("iterator::running", &XS_iterator_running,
                 __FILE__, "$", 0);
+    newXS_flags("iterator::ITER", &XS_iterator_ITER, __FILE__, "$", 0);
+    newXS_flags("iterator::result", &XS_iterator_result, __FILE__, "$", 0);
+    newXS_flags("generator::ITER", &XS_iterator_ITER, __FILE__, "$", 0);
+    newXS_flags("generator::result", &XS_iterator_result, __FILE__, "$", 0);
     newXS_flags("generator::exhausted", &XS_generator_exhausted,
                 __FILE__, "$", 0);
     newXS_flags("generator::completed", &XS_generator_completed,
@@ -5752,8 +5873,12 @@ S_iter_absorb(pTHX_ AV *state, PERL_ITERATOR *lifecycle, SSize_t first,
         : !count && ITER_SOURCE_GIMME(kind) == G_LIST)
     {
         sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
-        if (!(kind & ITER_SOURCE_METHOD))
+        if (!(kind & ITER_SOURCE_METHOD)) {
+            if (kind & ITER_SOURCE_LIFECYCLE)
+                S_iterator_keep_result(aTHX_
+                    AvARRAY(state)[ITER_STATE_SOURCE], first, count);
             return;
+        }
     }
 
     /* Copying a value can run code, and that code can move the stack. */

@@ -43,6 +43,14 @@ source C<iter> accepts, and the block of a C<map> or C<grep> may wait as
 well. Calling C<iter> through a reference, as C<&$ref($generator)>, still
 cannot wait.
 
+=head2 Iterators and generators have a C<result> method
+
+What a generator returns when it ends, and what a hand-written iterator
+returns from the call which completes it, is not one of its items, and a
+loop over C<iter($it)> used to lose it. C<< $it->result >> gives it once
+the iterator has completed, and nothing before. Both kinds also have an
+C<ITER> method, which returns the iterator itself.
+
 =head2 Generators can delegate with C<yield_from>
 
 C<yield_from EXPR>, inside a C<gen> block, hands over to another

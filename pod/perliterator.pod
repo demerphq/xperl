@@ -247,6 +247,23 @@ These checks do not call the iterator or move it forward.  They only inspect
 its current state.  They return C<undef> when given a value that is not an
 iterator.
 
+=head1 THE RESULT
+
+What an iterator returned from the call which completed it is its result.
+When the items have gone to a consumer, C<result> gives it:
+
+    for my $line (iter($reader)) { ... }
+    my $summary = $reader->result;
+    my @details = $reader->result;
+
+It gives the whole list in list context, and the first value in scalar
+context.  Until the iterator has completed it gives an empty list, or
+C<undef>.
+
+A direct call which completes an iterator written by hand returns the
+result to its caller, and C<result> does not have it.  A generator keeps
+its result whatever consumed it.
+
 =head1 STARTING AGAIN
 
 An iterator has no way to be started again. Make a new one. A class whose

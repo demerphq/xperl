@@ -595,7 +595,8 @@ consumed, so when a loop stops early, a later C<iter> on the same iterator
 continues with them. What a generator returns when it ends is its result
 and not an item: the loop does not see it. A direct call to the generator,
 or a C<yield_from> in another generator, does. The same goes for what a
-hand-written iterator returns from the call which marks it completed.
+hand-written iterator returns from the call which marks it completed. Once
+the loop is over, C<< $it->result >> gives it.
 
 Inside a task, the producer can await or C<cede> while supplying an item,
 whether to a C<for> loop, a C<map> or a C<grep> or to anything which

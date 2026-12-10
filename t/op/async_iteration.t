@@ -526,6 +526,7 @@ for my $at (1, 2, 3) {
         });
         @got = iter($it);
         ok(eq_array(\@got, [1, 2]), 'what one returns as it ends is not an item in a task either');
+        is(scalar($it->result), 'result', 'but its result');
         ok((grep { $_ eq 'peer' } @events[0 .. $#events - 1]) > 0,
             'and other tasks run while it waits');
         await $peer;
