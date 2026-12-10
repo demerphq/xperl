@@ -675,6 +675,7 @@ $bits{values}{0} = $bf[0];
 @{$bits{warn}}{3,2,1,0} = ($bf[5], $bf[5], $bf[5], $bf[5]);
 $bits{weaken}{0} = $bf[0];
 @{$bits{xor}}{1,0} = ($bf[1], $bf[1]);
+$bits{yield}{7} = 'OPpYIELD_FROM';
 
 
 our %defines = (
@@ -834,6 +835,7 @@ our %defines = (
     OPpTRUEBOOL              =>  32,
     OPpUNDEF_KEEP_PV         =>  32,
     OPpUSEINT                =>   4,
+    OPpYIELD_FROM            => 128,
     PERL_OPpCATCH_SECOND_ARG  => 128,
     SVrt_ARRAY               =>   1,
     SVrt_CODE                =>   3,
@@ -989,6 +991,7 @@ our %labels = (
     OPpTRUEBOOL              => 'BOOL',
     OPpUNDEF_KEEP_PV         => 'KEEP_PV',
     OPpUSEINT                => 'USEINT',
+    OPpYIELD_FROM            => 'FROM',
     PERL_OPpCATCH_SECOND_ARG  => 'SECOND_ARG',
     SVrt_ARRAY               => 'ARRAY',
     SVrt_CODE                => 'CODE',
@@ -1072,6 +1075,7 @@ our %ops_using = (
     OPpTRUEBOOL              => [qw(blessed grepwhile index length padav padhv pos ref rindex rv2av rv2hv subst)],
     OPpUNDEF_KEEP_PV         => [qw(undef)],
     OPpUSEINT                => [qw(bit_and bit_or bit_xor complement left_shift nbit_and nbit_or nbit_xor ncomplement right_shift sbit_and sbit_or sbit_xor)],
+    OPpYIELD_FROM            => [qw(yield)],
     PERL_OPpCATCH_SECOND_ARG  => [qw(catch)],
 );
 

@@ -34817,6 +34817,32 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
         },
+        "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR" => {
+          "number" => 2930,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:generators",
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "yield from requires a single generator"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK_CONTEXT"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator::Generator"
+        },
         "ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER" => {
           "number" => 1129,
           "severity" => "FATAL_ERROR",

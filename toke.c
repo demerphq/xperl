@@ -8842,6 +8842,34 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         UNARY_TOKEN(OP_AWAIT,XTERM,1,KW_AWAIT);
 
     case KEY_yield:
+        /* "yield from EXPR" delegates to another generator. The word is
+         * only special here, straight after yield, and only as a word on
+         * its own with an operand after it: white space has to follow,
+         * and then something which can start a term. So a call written
+         * from(...), a name such as from::there, a method call on a
+         * class called from, and the string in "from => 1" all keep
+         * their ordinary meanings. */
+        pl_yylval.ival = 0;
+        s = skipspace(s);
+        if (memBEGINs(s, (STRLEN)(PL_bufend - s), "from")
+            && s + 4 < PL_bufend && isSPACE(s[4]))
+        {
+            /* Looking past the white space can read another line and
+             * move the buffer, so keep the place as an offset. */
+            const STRLEN at = s - SvPVX(PL_linestr);
+            char * const after = skipspace(s + 4);
+            const STRLEN left = PL_bufend - after;
+
+            s = SvPVX(PL_linestr) + at;
+            if (left
+                && !memCHRs(",;)]}", *after)
+                && !memBEGINs(after, left, "=>")
+                && !memBEGINs(after, left, "->"))
+            {
+                pl_yylval.ival = 1;
+                s = after;
+            }
+        }
         PL_expect = XTERM;
         PL_bufptr = s;
         return REPORT(KW_YIELD);

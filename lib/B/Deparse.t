@@ -13,7 +13,7 @@ BEGIN {
 use warnings;
 use strict;
 
-my $tests = 75; # not counting those in the __DATA__ section
+my $tests = 83; # not counting those in the __DATA__ section
 
 use B::Deparse;
 my $deparse = B::Deparse->new();
@@ -720,6 +720,30 @@ EOF
 
     my $explicit = $deparse->coderef2text(sub { gen { yield 1; return; } });
     like($explicit, qr/\byield 1;\s*return;\s*\}/, 'explicit empty generator return survives');
+
+    my $delegates = $deparse->coderef2text(sub {
+        my $inner;
+        gen {
+            my $result = yield from $inner;
+            my @around = ('before', (yield from $inner), (yield 1), 'after');
+            yield from $inner;
+            yield from => 1;
+            return;
+        }
+    });
+    like($delegates, qr/\$result = \(yield from \$inner\);/, 'yield from as the value of an assignment');
+    like($delegates, qr/\('before', \(yield from \$inner\), \(yield 1\), 'after'\)/,
+        'a yield inside a list keeps parentheses round all of it');
+    like($delegates, qr/^\s*yield from \$inner;$/m, 'yield from as a statement');
+    like($delegates, qr/yield 'from', 1;/, 'a quoted "from" is not turned into the keyword');
+    my $calls_from = $deparse->coderef2text(sub {
+        gen { yield(from(7)); my @values = (1, (yield 2, 3)); return; }
+    });
+    unlike($calls_from, qr/yield from\s/, 'a call to a sub named from does not become a delegation');
+    like($calls_from, qr/\(1, \(yield 2, 3\)\)/, 'a yield of several values inside a list');
+    my $delegate_copy = eval "sub $delegates";
+    ok($delegate_copy, 'deparsed yield from compiles') or diag $@;
+    is($deparse->coderef2text($delegate_copy), $delegates, 'and deparses to the same text again');
 
     my $source = $deparse->coderef2text(sub {
         gen ($value, $step = 1) { yield $value + $step; return 42; }

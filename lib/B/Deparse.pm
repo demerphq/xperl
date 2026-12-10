@@ -79,6 +79,7 @@ BEGIN {
     # Easiest way to keep this code portable between version looks to
     # be to fake up a dummy constant that will never actually be true.
     foreach (qw(OPpSORT_INPLACE OPpSORT_DESCEND OPpITER_INDEXED
+		OPpYIELD_FROM
 		OPpITER_REVERSED OPpITER_REFALIAS OPpCONST_NOVER
 		OPpPAD_STATE PMf_SKIPWHITE RXf_SKIPWHITE
 		PMf_CHARSET PMf_KEEPCOPY PMf_NOCAPTURE CVf_ANONCONST
@@ -3089,7 +3090,35 @@ sub pp_await {
 
 sub pp_yield {
     my ($self, $op, $cx) = @_;
-    return $self->listop($op, $cx, 'yield', $op->first->sibling);
+    my $name = $self->keyword('yield');
+
+    # "from" is not a keyword of its own. It is only special straight
+    # after yield.
+    $name .= ' from' if $op->private & OPpYIELD_FROM;
+
+    # Several values arrive as one list op of their own.
+    my $kid = $op->first->sibling;
+    $kid = $kid->first->sibling
+	if !null($kid) && null($kid->sibling)
+	    && ($kid->name eq 'list'
+		|| $kid->name eq 'null' && B::ppname($kid->targ) eq 'pp_list');
+
+    my @exprs;
+    for (; !null($kid); $kid = $kid->sibling) {
+	push @exprs, $self->deparse($kid, 6);
+    }
+    my $list = join(', ', @exprs);
+
+    # Values which begin with the word "from" and white space would read
+    # back as a delegation.
+    $list = "($list)"
+	if $list =~ /^from\s/ && !($op->private & OPpYIELD_FROM);
+    my $text = @exprs ? "$name $list" : $name;
+
+    # yield takes every term up to the end of the list it is in, even when
+    # its own are in parentheses: "yield(1), 2" yields both. So inside a
+    # larger expression the parentheses go round all of it.
+    return $cx >= 5 || $self->{'parens'} ? "($text)" : $text;
 }
 sub pp_cede { return 'builtin::cede()' }
 sub pp_methstart { '' }

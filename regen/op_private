@@ -705,6 +705,8 @@ addbits('iter',     1 => qw(OPpITER_REVERSED REVERSED),
                     2 => qw(OPpITER_INDEXED  INDEXED),
                     3 => qw(OPpITER_REFALIAS REFALIAS));
 
+addbits('yield',    7 => qw(OPpYIELD_FROM FROM));       # yield from EXPR
+
 
 
 addbits('const',

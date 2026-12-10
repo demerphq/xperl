@@ -3714,6 +3714,11 @@ block, or a C<defer> or C<finally> block it throws an exception, because
 Perl cannot pause a sort, a match or a scope exit part-way. See
 L<perlgenerator/yield LIST>.
 
+C<yield from EXPR> delegates to another generator. Each value that one
+yields is yielded by this generator, the arguments of later calls go to
+it, and what it returns is the value of the expression. See
+L<perlgenerator/yield from EXPR>.
+
 This keyword is experimental and requires C<use feature 'generator'>.
 
 The C<async> feature enables a second form, C<yield;>, outside generator

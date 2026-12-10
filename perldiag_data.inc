@@ -2982,6 +2982,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_ITERATOR_GENERATOR_CANNOT_RESUME_FAILED",                             1053,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED",                              2893,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE",                         1127,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR",                      2930,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER",                                  1129,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED",                         2803,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED",                                2812,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Iterator::Generator",                             "XPerl::Diagnostic::Error::Iterator::Generator",                             "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13278,6 +13279,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2929 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2930 = {
+    2930, "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -15496,6 +15502,7 @@ static const char perl_diag_template_text_63d61c28[] = "XPerl::Heap options cmp 
 static const char perl_diag_template_text_3ba1a4b2[] = "XPerl::Heap->new expects option names and values in pairs";
 static const char perl_diag_template_text_09b38c22[] = "XPerl::JSON: %1$s needs the %2$s backend";
 static const char perl_diag_template_text_9ed21aff[] = "XPerl::Task->deferred requires list context";
+static const char perl_diag_template_text_f72ecd77[] = "yield from requires a single generator";
 static const char perl_diag_template_text_92b22246[] = "yield outside a gen";
 static const char perl_diag_template_text_cc0a1e08[] = "yield outside a running gen";
 static const char perl_diag_template_text_fa4c8017[] = "yield values from a generator";
@@ -18712,6 +18719,7 @@ enum {
     perl_diag_template_start_en_2927,
     perl_diag_template_start_en_2928,
     perl_diag_template_start_en_2929,
+    perl_diag_template_start_en_2930,
     perl_diag_template_end_en,
 };
 
@@ -20765,6 +20773,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_e35d1203,  1,   1 },
     { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_a9f8f239,  1,   1 },
     { perl_diag_error_iterator_generator_native_callback_unsupported_number,                      UINT64_C(         0), perl_diag_template_text_6fc8ee55,  0,   0 },
+    { perl_diag_error_iterator_generator_delegate_requires_generator_number,                      UINT64_C(         0), perl_diag_template_text_f72ecd77,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22493,6 +22502,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2927, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2928, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2929, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2930, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23071,6 +23081,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2921, &perl_diagpack_schema_2922, &perl_diagpack_schema_2923,
     &perl_diagpack_schema_2924, &perl_diagpack_schema_2925, &perl_diagpack_schema_2926,
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
+    &perl_diagpack_schema_2930,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23201,7 +23212,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * d5cf2e5ecf70a66ca5cdfe29362a1cb7d06a3eaa36165fcc489eb6d2eaeb220c diag_conf.pl
+ * b462115bc22c4953d09861ee61e9ddabdd91a335850f00310c2a937bbf6a8be3 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */

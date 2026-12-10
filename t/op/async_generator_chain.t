@@ -412,6 +412,110 @@ PERL
         'next_value works outside a task for a generator which does not wait');
 }
 
+# A caller which is suspended again and again inside one call runs no
+# statement of its own meanwhile. The tasks it reports waiting for must not
+# be kept until that call ends.
+{
+    require Scalar::Util;
+    my $most = 0;
+    my $waits = gen {
+        my @seen;
+        for my $round (1 .. 50) {
+            my $task = later($round);
+            push @seen, $task;
+            Scalar::Util::weaken($seen[-1]);
+            await $task;
+            undef $task;
+            my $alive = grep { defined } @seen;
+            $most = $alive if $alive > $most;
+        }
+        yield 'finished';
+        return;
+    };
+    my $main = async sub () { return scalar $waits->() };
+    is(run($main->()), 'finished', 'a generator can wait many times within one call');
+    cmp_ok($most, '<=', 3, 'and the tasks it waited for are not kept by its caller');
+}
+
+# "yield from" beneath a task. The generator delegated to can wait, and the
+# delegating one is suspended in the middle of the delegation either way:
+# with the task when the other one waits, on its own when it yields.
+{
+    my $inner = gen {
+        yield await later(10);
+        yield await later(20);
+        return 'returned';
+    };
+    my $outer = gen { my $result = yield from $inner; yield $result; return };
+    my $main = async sub () {
+        my @values;
+        push @values, scalar $outer->() for 1 .. 3;
+        return "@values";
+    };
+    is(run($main->()), '10 20 returned', 'a generator delegated to can await beneath a task');
+
+    my $items = gen { for my $item (1 .. 3) { await later(0); yield $item } return };
+    my $wrapped = gen { yield 0; yield from $items; yield 4; return };
+    my $loop = async sub () {
+        my @values;
+        for my $value (iter($wrapped)) { push @values, $value }
+        return "@values";
+    };
+    is(run($loop->()), '0 1 2 3 4', 'a loop over iter() of a delegating generator');
+
+    my ($source, $resolver) = XPerl::Task->deferred;
+    my $waits = gen { yield 1 + await $source; return 'returned' };
+    my $delegates = gen { my $result = yield from $waits; yield "then $result"; return };
+    my $takeover = async sub () {
+        my $first = (async sub () { return scalar $delegates->() })->();
+        cede;
+        my $failure = failure_of(sub { $delegates->() });
+        ok($failure && $failure->has_diagnostic('ERROR_ASYNC_RELAY_BUSY'),
+            'a delegating generator suspended beneath a task is held');
+        $first->cancel;
+        my $second = (async sub () {
+            return join ',', scalar $delegates->(), scalar $delegates->();
+        })->();
+        cede;
+        $resolver->resolve(41);
+        return await $second;
+    };
+    is(run($takeover->()), '42,then returned',
+        'another task takes the wait over through the delegation');
+}
+
+# Parking the delegating generator can run a destructor, which must find
+# the generator delegated to already taken.
+{
+    my @seen;
+    my $inner = gen { yield 1; yield 2; return 'returned' };
+    package DelegateMeddler {
+        sub new ($class) { return bless [], $class }
+        sub DESTROY ($self) {
+            my $failure = main::failure_of(sub { $inner->() });
+            push @seen, $failure && $failure->has_diagnostic('ERROR_ASYNC_RELAY_BUSY')
+                ? 'held' : 'not held';
+        }
+    }
+    my $outer = gen {
+        {
+            my $meddler = DelegateMeddler->new;
+            my $closure = sub { await later(1); return $meddler };
+            $closure->();
+        }
+        my $result = yield from $inner;
+        yield "then $result";
+        return;
+    };
+    my $main = async sub () {
+        my @values;
+        push @values, scalar $outer->() for 1 .. 3;
+        return "@values (@seen)";
+    };
+    is(run($main->()), '1 2 then returned (held)',
+        'a generator delegated to is held while the delegating one is being parked');
+}
+
 # exit from a resumed chain unwinds every execution, innermost first.
 fresh_perl_is(<<'PERL', "leaf cleanup\nmiddle cleanup\ntask cleanup\nEND\n", {}, 'exit from a resumed generator unwinds its callers and the task');
 use xperl;

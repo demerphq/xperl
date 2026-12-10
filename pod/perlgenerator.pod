@@ -241,6 +241,68 @@ finished:
         return @sorted;
     };
 
+=head2 yield from EXPR
+
+C<yield> has to be written in the C<gen> block itself, so a helper
+subroutine cannot yield on a generator's behalf. A generator can hand over
+to another generator instead:
+
+    sub walk ($node) {
+        return gen {
+            return unless $node;
+            yield from walk($node->{left});
+            yield $node->{value};
+            yield from walk($node->{right});
+            return;
+        };
+    }
+
+    my $values = walk($tree);
+    say $values->() until $values->exhausted;
+
+EXPR must evaluate to one generator. While that generator runs, each of
+its yields is a yield of the delegating generator, with the same values.
+The arguments of the next call to the delegating generator become the
+value of the other generator's C<yield>, exactly as if it had been called
+directly. The delegation lasts until the other generator's body ends.
+
+The value of C<yield from> is what the other generator returned. Its body
+runs in the context of the C<yield from> expression, so C<wantarray> and a
+final C<return LIST> follow that context. Where the context is only known
+when the program runs, as in C<return yield from $inner>, it is the
+context in effect when the delegation starts, and it stays the same for
+the whole delegation:
+
+    my $inner = gen { yield 1; yield 2; return 'done' };
+    my $outer = gen {
+        my $result = yield from $inner;   # yields 1, then 2
+        yield "inner said $result";
+        return;
+    };
+
+An exception in the other generator is raised at the C<yield from>, where
+C<eval> or C<try> can catch it, and the other generator has then failed.
+Delegating to a generator which has already ended yields nothing and
+returns an empty list. One which is running, including the delegating
+generator itself, cannot be delegated to.
+
+The other generator is in use for as long as the delegation lasts. A call
+to it from anywhere else throws C<ERROR_ASYNC_RELAY_BUSY>. If the
+delegating generator is abandoned part-way, the other one is free again
+and carries on from where it was.
+
+C<from> is only special directly after C<yield>, and only as a word on its
+own: white space must follow it, and then the operand. C<yield from(...)>
+is still a yield of what a subroutine named C<from> returns, and
+C<< yield from => 1 >>, C<yield from::there(...)> and
+C<< yield from->method >> keep their ordinary meanings too. Only a yield
+of such a call written without parentheses, C<yield from $x>, changes
+meaning.
+
+The rules of L</WHERE C<yield> MAY BE USED> apply to C<yield from> too. It
+is a compile-time error outside a C<gen> block, and it throws in a C<sort>
+block and the other places where a C<yield> does.
+
 =head1 CALLABLE ITERATORS
 
 Generators are one kind of callable iterator.  The more general C<iterator>
@@ -473,7 +535,9 @@ refer to the same sequence.
 C<yield LIST> sends generator values only inside a C<gen> block. A C<map>
 or C<grep> block inside that body can yield. An ordinary subroutine,
 including an anonymous subroutine nested inside the body, cannot send
-generator values with C<yield>.
+generator values with C<yield>. Code which wants to be shared between
+generators, or to recurse, is written as a generator of its own and used
+with L</yield from EXPR>.
 
 C<cede>, imported by C<use async> or C<use xperl>, gives other ready tasks
 a scheduling opportunity. It sends no generator values and needs an active

@@ -2856,6 +2856,7 @@ my %needed_by_ext = map { $_ => 1 } qw(
     OPpPARAM_IF_UNDEF
     OPpRETURN_GENERATOR_END
     OPpSELF_IN_PAD
+    OPpYIELD_FROM
 );
 
 # XXX This is a list of symbols that need to be always visible and are
