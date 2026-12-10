@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 40427311ead13120f558d999f5c37da6a31951eaa2fc9e977a105aabbb39ec61 */
+/* Language-scoped rendered data SHA-256: bbd2db9f5288a8a0244ed29705b8da7fdac0658bd90d17cf7db499d9a970063e */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1951,6 +1951,9 @@ static const char perl_diag_template_text_535b2080[] = "iter() can only be used 
 static const char perl_diag_template_text_c39025d2[] = "iter() requires a callable source";
 static const char perl_diag_template_text_c655efac[] = "iterate a source as a list";
 static const char perl_diag_template_text_fbcedc68[] = "iteration finalizer";
+static const char perl_diag_template_text_f5d860bf[] = "iterator has failed, so it cannot be stepped";
+static const char perl_diag_template_text_52fbfebc[] = "iterator has items left over, so its step cannot take arguments";
+static const char perl_diag_template_text_65eddacd[] = "iterator step requires an iterator or a generator";
 static const char perl_diag_template_text_87b1f4e2[] = "iterator->new cannot take a code reference which is already an iterator or a generator";
 static const char perl_diag_template_text_2313a1fb[] = "iterator->new expects a code reference";
 static const char perl_diag_template_text_0fb0ccdb[] = "join or string";
@@ -5596,6 +5599,9 @@ enum {
     perl_diag_template_start_en_2941,
     perl_diag_template_start_en_2942,
     perl_diag_template_start_en_2943,
+    perl_diag_template_start_en_2944,
+    perl_diag_template_start_en_2945,
+    perl_diag_template_start_en_2946,
     perl_diag_template_end_en,
 };
 
@@ -7655,6 +7661,9 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_iterator_list_context_required_number,                                      UINT64_C(         0), perl_diag_template_text_535b2080,  0,   0 },
     { perl_diag_error_internal_regexp_execution_capture_utf8_offset_cache_mismatch_number,        UINT64_C(         0), perl_diag_template_text_b4fcd4ce,  0,   0 },
     { perl_diag_warning_regexp_capture_subject_unavailable_number,                                UINT64_C(         0), perl_diag_template_text_93c82ff3,  0,   0 },
+    { perl_diag_error_iterator_step_failed_number,                                                UINT64_C(         0), perl_diag_template_text_f5d860bf,  0,   0 },
+    { perl_diag_error_iterator_step_iterator_required_number,                                     UINT64_C(         0), perl_diag_template_text_65eddacd,  0,   0 },
+    { perl_diag_error_iterator_step_unexpected_arguments_number,                                  UINT64_C(         0), perl_diag_template_text_52fbfebc,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9389,6 +9398,9 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2941, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2942, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2943, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2944, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2945, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2946, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18476,6 +18488,21 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2943 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2944 = {
+    2944, "ERROR_ITERATOR_STEP_FAILED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2945 = {
+    2945, "ERROR_ITERATOR_STEP_ITERATOR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2946 = {
+    2946, "ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19054,6 +19081,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
     &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
     &perl_diagpack_schema_2941, &perl_diagpack_schema_2942, &perl_diagpack_schema_2943,
+    &perl_diagpack_schema_2944, &perl_diagpack_schema_2945, &perl_diagpack_schema_2946,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

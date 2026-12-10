@@ -289,6 +289,17 @@ The rules of L</WHERE C<yield> MAY BE USED> apply to C<yield_from> too. It
 is a compile-time error outside a C<gen> block, and it throws in a C<sort>
 block and the other places where a C<yield> does.
 
+=head1 STEPPING
+
+C<step> resumes a generator and says whether it yielded, C<items> gives what
+it yielded, and C<result> what it returned once it has ended:
+
+    while ($gen->step) { handle($gen->items) }
+    say $gen->result;
+
+Arguments to C<step> become the value of the pending C<yield>, as those of a
+direct call do.  See L<perliterator/STEPPING>.
+
 =head1 CALLABLE ITERATORS
 
 Generators are one kind of callable iterator, and the one to reach for

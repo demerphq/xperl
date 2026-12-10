@@ -46,6 +46,8 @@ static XS(XS_iterator_state);
 static XS(XS_iterator_set_state);
 static XS(XS_iterator_ITER);
 static XS(XS_iterator_result);
+static XS(XS_iterator_step);
+static XS(XS_iterator_items);
 static XS(XS_iterator_exhausted);
 static XS(XS_iterator_completed);
 static XS(XS_iterator_failed);
@@ -83,6 +85,7 @@ static MGVTBL S_iter_adapter_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 /* Holds the items an iterator has returned which are still to be taken. */
 static MGVTBL S_iterator_items_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 static MGVTBL S_iterator_result_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+static MGVTBL S_iterator_step_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
 /* Marks the temporary that an iter() call hands to a foreach, map or grep
  * directly above it. The magic is on the reference itself, not the
@@ -1930,6 +1933,21 @@ static XS(XS_iterator_ITER)
     if (items != 1)
         croak_xs_usage(cv, "iterator");
     XSRETURN(1);
+}
+
+/* What the last step() of an iterator produced. */
+static XS(XS_iterator_items)
+{
+    dXSARGS;
+    AV *list = NULL;
+
+    if (items != 1)
+        croak_xs_usage(cv, "iterator");
+    if (S_iterator_state(aTHX_ ST(0)) != PERL_ITERATOR_INVALID)
+        list = S_iterator_list(aTHX_
+            MUTABLE_CV(SvROK(ST(0)) ? SvRV(ST(0)) : ST(0)),
+            &S_iterator_step_magic);
+    XSRETURN(S_iterator_return_list(aTHX_ list, ax));
 }
 
 /* What an iterator returned from the call which completed it. */
@@ -3839,6 +3857,17 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("iterator::result", &XS_iterator_result, __FILE__, "$", 0);
     newXS_flags("generator::ITER", &XS_iterator_ITER, __FILE__, "$", 0);
     newXS_flags("generator::result", &XS_iterator_result, __FILE__, "$", 0);
+    newXS_flags("iterator::items", &XS_iterator_items, __FILE__, "$", 0);
+    newXS_flags("generator::items", &XS_iterator_items, __FILE__, "$", 0);
+    {
+        /* These use reference-counted stack operations. */
+        CV *step = newXS_flags("iterator::step", &XS_iterator_step,
+                               __FILE__, "$;@", 0);
+        CvXS_RCSTACK_on(step);
+        step = newXS_flags("generator::step", &XS_iterator_step,
+                           __FILE__, "$;@", 0);
+        CvXS_RCSTACK_on(step);
+    }
     newXS_flags("generator::exhausted", &XS_generator_exhausted,
                 __FILE__, "$", 0);
     newXS_flags("generator::completed", &XS_generator_completed,
@@ -4326,18 +4355,20 @@ Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
 
 static int S_generator_boundary(pTHX_ OP *nextop, void *data);
 
-/* Have the loop which owns the current task make a call for an op, as an
- * ordinary sub call which comes back to return_op. callee is a code
- * reference or a CV, and argument, if there is one, is its only argument.
- * Returns the op which enters the callee. */
+/* Have the loop which owns the current execution make a call for an op, as
+ * an ordinary sub call which comes back to return_op. callee is a code
+ * reference or a CV, and is given count arguments. Returns the op which
+ * enters the callee. */
 static OP *
-S_async_call(pTHX_ SV *callee, SV *argument, U8 gimme, OP *return_op)
+S_async_call(pTHX_ SV *callee, SV **arguments, SSize_t count, U8 gimme,
+             OP *return_op)
 {
     GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    SSize_t i;
 
     PUSHMARK(PL_stack_sp);
-    if (argument)
-        rpp_xpush_1(argument);
+    for (i = 0; i < count; i++)
+        rpp_xpush_1(arguments[i]);
     rpp_xpush_1(callee);
 
     /* Only the call itself reads this op. The callee's frame remembers
@@ -6197,9 +6228,162 @@ Perl_iter_direct_enter(pTHX_ SV *adapter, OP *return_op)
     }
 
     S_iter_call_begin(aTHX_ source, ITER_SOURCE_GIMME(kind), return_op);
-    return S_async_call(aTHX_ callee, argument,
+    return S_async_call(aTHX_ callee, &argument, argument ? 1 : 0,
                         ITER_SOURCE_GIMME(kind),
                         &S_iter_leave_op);
+}
+
+/* The call which step() made of its iterator has returned, and what it
+ * returned lies above the iterator on the argument stack, at offset base.
+ * Keep it, and say whether it was a step. It was unless it ended the
+ * iterator, whatever it returned. */
+static bool
+S_iterator_step_taken(pTHX_ SSize_t base)
+{
+    SV * const iterator = PL_stack_base[base];
+    const SSize_t count = (PL_stack_sp - PL_stack_base) - base;
+
+    if (S_iterator_state(aTHX_ iterator) == PERL_ITERATOR_RUNNING) {
+        S_iterator_list_set(aTHX_ MUTABLE_CV(SvRV(iterator)),
+                            &S_iterator_step_magic,
+                            S_stack_list(aTHX_ base + 1, count));
+        return TRUE;
+    }
+    S_iterator_keep_result(aTHX_ iterator, base + 1, count);
+    return FALSE;
+}
+
+/* The owning loop has made the call for step(), and goes on after it. */
+static OP *
+S_iterator_step_leave(pTHX)
+{
+    OP * const retop = CX_CUR()->blk_iter_call.retop;
+    const U8 gimme = CX_CUR()->blk_gimme;
+    const SSize_t base = S_iter_call_end(aTHX);
+    const bool stepped = S_iterator_step_taken(aTHX_ base);
+
+    rpp_popfree_to_NN(PL_stack_base + base - 1);
+    if (gimme != G_VOID) {
+        rpp_extend(1);
+        rpp_push_IMM(boolSV(stepped));
+    }
+    return retop;
+}
+
+static OP S_iterator_step_leave_op = {
+    NULL, NULL, S_iterator_step_leave, 0, OP_NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0
+};
+
+/* The op which step() has the owning loop run straight after the op that
+ * called it. The XSUB returned the iterator and the arguments for it. */
+static OP *
+S_iterator_step_enter(pTHX)
+{
+    OP * const retop = PL_op->op_next;
+    const U8 gimme = GIMME_V;
+    AV * const call = MUTABLE_AV(SvRV(*PL_stack_sp));
+
+    sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(call)));
+    rpp_popfree_1_NN();
+    S_iter_call_begin(aTHX_ AvARRAY(call)[0], gimme, retop);
+    return S_async_call(aTHX_ AvARRAY(call)[0], AvARRAY(call) + 1,
+                        AvFILLp(call), G_LIST, &S_iterator_step_leave_op);
+}
+
+/* $iterator->step(@args) calls the iterator for its next items, and returns
+ * whether there were any more to ask for. The items are kept, for items()
+ * to give.
+ *
+ * The iterator may have to wait for a task, so the call is made by the
+ * loop which owns the current execution, if there is one and it is the
+ * loop that called this. S_chain_call() explains how that is arranged. */
+static XS(XS_iterator_step)
+{
+    dXSARGS;
+    const U8 gimme = GIMME_V;
+    const SSize_t base = ax - 1;
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    SV *self;
+    CV *iterator;
+    AV *left;
+    bool stepped = FALSE;
+
+    if (items < 1)
+        croak_xs_usage(cv, "iterator, ...");
+
+    self = ST(0);
+    if (S_iterator_state(aTHX_ self) == PERL_ITERATOR_INVALID)
+        PERL_THROW_ERROR_ITERATOR_STEP_ITERATOR_REQUIRED();
+    iterator = MUTABLE_CV(SvROK(self) ? SvRV(self) : self);
+    sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(iterator)));
+
+    left = S_iterator_list(aTHX_ iterator, &S_iterator_items_magic);
+    if (left && AvFILL(left) >= 0) {
+        AV *list;
+
+        if (items > 1)
+            PERL_THROW_ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS();
+        list = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+        while (AvFILL(left) >= 0)
+            av_push(list, av_shift(left));
+        S_iterator_list_set(aTHX_ iterator, &S_iterator_step_magic, list);
+        stepped = TRUE;
+    }
+    else {
+        PERL_ITERATOR_STATE state;
+
+        S_iterator_list_set(aTHX_ iterator, &S_iterator_step_magic, NULL);
+        state = S_iterator_state(aTHX_ MUTABLE_SV(iterator));
+
+        /* A generator which has failed reports that itself. */
+        if (state == PERL_ITERATOR_FAILED
+            && !S_iterator_is_generator(aTHX_ MUTABLE_SV(iterator)))
+            PERL_THROW_ERROR_ITERATOR_STEP_FAILED();
+
+        if (state != PERL_ITERATOR_COMPLETED) {
+            AV * const call = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+            SSize_t i;
+
+            av_push(call, newRV_inc(MUTABLE_SV(iterator)));
+            for (i = 1; i < items; i++)
+                av_push(call, SvREFCNT_inc_simple_NN(ST(i)));
+
+            if (run && run->root
+                && run->generator->state == PERL_GENERATOR_RUNNING
+                && PL_op->op_type == OP_ENTERSUB
+                && PL_op->op_ppaddr == PL_ppaddr[OP_ENTERSUB]
+                && S_execution_owns_loop(aTHX_ run))
+            {
+                Zero(&run->enter_op, 1, OP);
+                run->enter_op.op_type = OP_NULL;
+                run->enter_op.op_ppaddr = S_iterator_step_enter;
+                run->enter_op.op_flags = gimme;
+                run->enter_op.op_next = PL_op->op_next;
+                Zero(&run->enter_redirect, 1, OP);
+                run->enter_redirect.op_type = OP_NULL;
+                run->enter_redirect.op_ppaddr = PL_ppaddr[OP_NULL];
+                run->enter_redirect.op_next = &run->enter_op;
+                PL_op = &run->enter_redirect;
+
+                rpp_popfree_to_NN(PL_stack_base + base);
+                rpp_xpush_1(sv_2mortal(newRV_inc(MUTABLE_SV(call))));
+                return;
+            }
+
+            S_iter_call_begin(aTHX_ AvARRAY(call)[0], gimme, NULL);
+            PUSHMARK(PL_stack_sp);
+            for (i = 1; i <= AvFILLp(call); i++)
+                rpp_xpush_1(AvARRAY(call)[i]);
+            call_sv(AvARRAY(call)[0], G_LIST);
+            stepped = S_iterator_step_taken(aTHX_ S_iter_call_end(aTHX));
+        }
+    }
+
+    rpp_popfree_to(PL_stack_base + base);
+    if (gimme != G_VOID) {
+        rpp_extend(1);
+        rpp_push_IMM(boolSV(stepped));
+    }
 }
 
 /* The owning loop has run the source, for iter_direct_enter(), and is back
