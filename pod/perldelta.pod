@@ -595,6 +595,12 @@ A generator called from a task also sees the context of each call, as it
 always has outside a task. C<wantarray> and the final C<return> list used
 to keep the context of the first call for the generator's whole life.
 
+C<XPerl::Task::next_value> is now simply a call to the generator in scalar
+context. Its result differs in one case: for a C<yield> of several values
+it returns the first, as a scalar call does, where it used to return the
+last. A generator which calls C<next_value> on itself now gets the same
+error as one which calls itself directly.
+
 =item *
 
 Perl code no longer runs more slowly inside a generator, and runs only

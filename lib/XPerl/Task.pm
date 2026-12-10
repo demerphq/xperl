@@ -1016,7 +1016,7 @@ sub _drive_pp ($task) {
         }
         eval {
             my $args = _delete_args($task) // [_delete_resume_value($task)];
-            $packet = _step(_get_fiber($task), $args, _delete_resume_error($task), undef);
+            $packet = _step(_get_fiber($task), $args, _delete_resume_error($task));
             die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
             if ($packet->[0] == 0) {
                 _finish($task, 2, $packet->[1]);
@@ -1644,23 +1644,9 @@ sub _run ($root) {
 }
 
 sub next_value ($generator) {
-    local $@;
-    local ${^ERROR_OBJ};
-    my ($args, $error) = ([], undef);
-    my $lease = _claim($generator);
-    $args = undef;
-    while (1) {
-        my $packet = _step($generator, $args, $error, $lease);
-        return $packet->[1] unless $packet->[0] == 2 || $packet->[0] == 3;
-        my $value;
-        my $ok = eval {
-            if ($packet->[0] == 3) { cede; }
-            else { $value = await $packet->[1]; }
-            1;
-        };
-        $error = $ok ? undef : (${^ERROR_OBJ} // $@);
-        $args = $packet->[0] == 3 ? [] : [$value];
-    }
+    die XPerl::Exception->_from_code('ERROR_ASYNC_FIBER_REQUIRED')
+        unless blessed($generator) && $generator->isa('generator');
+    return scalar $generator->();
 }
 
 1;
@@ -2011,15 +1997,11 @@ cannot be suspended at the point of its call, for example inside
 C<local %SIG>, the error is raised at that call. The generator which
 was waiting keeps its wait for a later caller.
 
-C<XPerl::Task::next_value($generator)> drives a generator until its next
-ordinary yield or completion. An await inside the generator suspends its
-outer task through this adapter. The child execution returns to the adapter
-before the outer execution suspends, so no native resume frame is retained.
-
-The adapter owns an exclusive claim across each call, including any waits.
-Competing adapters and raw generator calls are rejected while that claim is
-active. Exceptions and cancellation release it. A replacement adapter can
-continue waiting for the saved dependency.
+C<XPerl::Task::next_value($generator)> calls a generator in scalar context
+and returns the result, which is the first value of its next yield or its
+return value. It does what C<scalar $generator-E<gt>()> does, and remains
+for code written when a direct call from a task could not wait. It throws
+if its argument is not a generator.
 
 Inside tasks, lazy C<for> loops over C<iter($generator)> relay pending waits
 and C<cede> too. The loop retains its pending pull through suspension and

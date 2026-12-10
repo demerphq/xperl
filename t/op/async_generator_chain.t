@@ -382,12 +382,34 @@ PERL
     run($main->());
 }
 
-# next_value drives a chain of its own.
+# next_value is a call to the generator in scalar context.
 {
     my $inner = gen { yield await later(3) };
     my $outer = gen { yield 2 * $inner->() };
     my $main = async sub () { return XPerl::Task::next_value($outer) };
-    is(run($main->()), 6, 'next_value drives a generator which calls another');
+    is(run($main->()), 6, 'next_value calls a generator which calls another');
+
+    my $contexts = gen {
+        yield wantarray ? 'list' : 'scalar';
+        yield 'first', 'second';
+        yield wantarray ? 'list' : 'scalar';
+        my @values = ('one', 'two', 'three');
+        return @values;
+    };
+    my $values = async sub () {
+        my @list = $contexts->();
+        return join ',', @list, map { XPerl::Task::next_value($contexts) } 1 .. 3;
+    };
+    is(run($values->()), 'list,first,scalar,3',
+        'next_value gives the body scalar context and returns what a scalar call would');
+
+    my $failure = failure_of(sub { XPerl::Task::next_value(sub { 'not a generator' }) });
+    ok($failure && $failure->has_diagnostic('ERROR_ASYNC_FIBER_REQUIRED'),
+        'next_value accepts only a generator');
+
+    my $plain = gen { yield 'outside' };
+    is(XPerl::Task::next_value($plain), 'outside',
+        'next_value works outside a task for a generator which does not wait');
 }
 
 # exit from a resumed chain unwinds every execution, innermost first.

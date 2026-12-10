@@ -20364,6 +20364,7 @@ $CONF = {
           "code" => "ERROR_ASYNC_FIBER_REQUIRED",
           "macro" => "PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED",
           "source_files" => [
+            "pp_ctl.c",
             "run.c"
           ],
           "message" => {

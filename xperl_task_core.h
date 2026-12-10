@@ -1140,11 +1140,10 @@ static XS(S_tc_drive_body)
     fiber = TD_GET(data, fiber);
     SP -= items;
     PUSHMARK(SP);
-    EXTEND(SP, 4);
+    EXTEND(SP, 3);
     PUSHs(fiber ? fiber : &PL_sv_undef);
     PUSHs(args);
     PUSHs(error ? error : &PL_sv_undef);
-    PUSHs(&PL_sv_undef);
     PUTBACK;
     count = call_sv(MUTABLE_SV(S_tc_gv(aTHX_ TC_GV_STEP)), G_SCALAR);
     SPAGAIN;
