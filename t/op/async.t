@@ -370,9 +370,9 @@ SKIP: {
         my $second = take_one($g);
         my $value = await $first;
         my $ok = eval { await $second; 1 };
-        ok(!$ok, 'a competing generator adapter is rejected');
-        like($@, qr/active async adapter/, 'competing consumer has a clear diagnostic');
-        is(XPerl::Task::next_value($g), 'second', 'normal yield releases the adapter claim');
+        ok(!$ok, 'a competing caller of a suspended generator is rejected');
+        like($@, qr/suspended inside another caller/, 'competing consumer has a clear diagnostic');
+        is(XPerl::Task::next_value($g), 'second', 'a normal yield leaves the generator free again');
         return $value;
     };
     is(run($root->()), 99, 'competing consumers cannot invent an await result');

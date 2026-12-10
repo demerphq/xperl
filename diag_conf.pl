@@ -20411,7 +20411,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A generator which awaits or yields to the scheduler must be driven by the XPerl::Task::next_value adapter"
+              "en" => "A generator which is waiting on a task or has ceded can only be called from a task"
             },
             "args" => []
           },
@@ -21836,7 +21836,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A generator already has an active async adapter"
+              "en" => "Cannot call a generator which is suspended inside another caller's unfinished call"
             },
             "args" => []
           },

@@ -196,8 +196,8 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
     is(run(cancel_adapter()), 'cancelled', 'cancelling an adapter releases its generator claim');
     my $raw = eval { $parked->(); 1 };
     my $park_error = ${^ERROR_OBJ} // $@;
-    ok(!$raw, 'a parked cede needs an adapter outside a task');
-    like("$park_error", qr/adapter/, 'raw resume outside a task explains the required adapter');
+    ok(!$raw, 'a parked cede cannot be resumed outside a task');
+    like("$park_error", qr/only be called from a task/, 'a call outside a task explains what is required');
     is(run(get_one($parked)), 'value', 'replacement adapter resumes a cede');
     is($parked->(), 'done', 'generator can resume directly after its value yield');
 
@@ -209,7 +209,7 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
     $ok = eval { $broken->(); 1 };
     $error = ${^ERROR_OBJ} // $@;
     ok(!$ok, 'raw resume of a failed generator reports failure');
-    unlike("$error", qr/adapter/, 'failed generator has no stale adapter requirement');
+    unlike("$error", qr/only be called from a task/, 'failed generator has no stale requirement for a task');
     $ok = eval { run(get_one($broken)); 1 };
     $error = ${^ERROR_OBJ} // $@;
     ok(!$ok, 'replacement adapter cannot resume a failed generator');
