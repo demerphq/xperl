@@ -1,10 +1,12 @@
 package XPerl::Task::Channel;
 
 use v5.40;
+use feature qw(async defer generator);
+no warnings qw(experimental::defer);
 use XPerl::Exception ();
 use XPerl::Task ();
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 
 sub CLONE_SKIP { return 1 }
 
@@ -81,6 +83,30 @@ sub close ($self) {
     return XPerl::Task::_channel_close($self);
 }
 
+# What iter($channel) draws on: a generator which receives until the
+# channel has been closed and emptied. Each call makes a new one, and
+# several can take from one channel, each item going to one of them.
+#
+# A consumer can be cancelled, or stop early, while its generator is
+# waiting for an item. The receive it had asked for must not stay queued,
+# or the next item sent would go to it and be lost. The generator is
+# unwound when its consumer lets go of it, and withdraws the request then.
+sub ITER ($self) {
+    return gen {
+        my $request;
+        defer { $request->cancel if $request }
+
+        while (1) {
+            $request = $self->receive;
+            my $outcome = await $request;
+            undef $request;
+            last unless $outcome->[0];
+            yield $outcome->[1];
+        }
+        return;
+    };
+}
+
 1;
 
 __END__
@@ -130,6 +156,26 @@ Cancelling a send or receive task removes only that operation. It does not
 cancel the channel or other operations. A task created inside a running
 driver is enrolled immediately. A task created outside a run is enrolled
 when it is first driven.
+
+=head1 ITERATION
+
+Inside a task, a channel can be consumed with C<for>, C<map> or C<grep>
+over C<iter($channel)>:
+
+    for my $item (iter($channel)) {
+        ...
+    }
+
+Each pass receives one item, waiting for it if need be, and the loop ends
+when the channel has been closed and emptied. An item whose value is
+C<undef> is an item like any other. Several loops can draw on one channel,
+and each item goes to one of them. A loop which stops early, or whose task
+is cancelled while it waits, withdraws its request, so no item is lost to
+it. One case remains. An item which has already been handed to a loop is
+lost if that loop's task is cancelled before it next runs, as it is for a
+task which was waiting on C<receive> itself. C<iter> gets all this from
+the channel's C<ITER> method, which returns a new generator each time. See
+L<builtin/iter>.
 
 =head1 RESOURCE LIMITS
 

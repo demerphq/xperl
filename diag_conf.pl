@@ -21448,7 +21448,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot suspend await outside its owning Perl execution loop"
+              "en" => "Cannot suspend await outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block"
             },
             "args" => []
           },

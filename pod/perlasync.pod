@@ -861,6 +861,21 @@ remaining queued values in a later loop.
 C<map> and C<grep> over C<iter(...)> can wait for their producer in the
 same way, and the block can wait too.
 
+A generator which waits is how a sequence that takes time is written when
+its consumer asks for each value. It runs inside the task which consumes
+it and does nothing between requests. Where the producer should run on its
+own, as a separate task, the two are joined by an
+L<XPerl::Task::Channel>, and the consumer loops over the channel in the
+same way:
+
+    my $channel = XPerl::Task::Channel->new(8);
+    # a task which sends its items and then closes the channel
+    my $producer = produce($channel);
+    for my $item (iter($channel)) { say $item }
+    await $producer;
+
+A task itself has one outcome and cannot C<yield>.
+
 Outside a task, generator calls and iteration require an immediately
 available value. Native callbacks cannot suspend an enclosing native call.
 See L<XPerl::Task/GENERATORS> and L<perlgenerator>.

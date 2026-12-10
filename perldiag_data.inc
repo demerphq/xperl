@@ -13871,7 +13871,7 @@ static const char perl_diag_template_text_e917ede2[] = "Cannot resume or close a
 static const char perl_diag_template_text_23761a58[] = "cannot set the state of a generator";
 static const char perl_diag_template_text_c8a00d32[] = "Cannot set tied @DB::args";
 static const char perl_diag_template_text_7c500210[] = "Cannot supply parameters to an already constructed object";
-static const char perl_diag_template_text_1fb0a590[] = "Cannot suspend await outside its owning Perl execution loop";
+static const char perl_diag_template_text_3a57d2fd[] = "Cannot suspend await outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block";
 static const char perl_diag_template_text_a0cae168[] = "Cannot suspend with an unsupported regex match still in scope";
 static const char perl_diag_template_text_fec97a50[] = "Cannot tie unreifiable array";
 static const char perl_diag_template_text_b0891f1f[] = "Cannot use __CLASS__ outside of a method or field initializer expression";
@@ -20648,7 +20648,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_fiber_required_number,                                                UINT64_C(         0), perl_diag_template_text_b2f20361,  0,   0 },
     { perl_diag_error_async_fiber_running_number,                                                 UINT64_C(         0), perl_diag_template_text_e917ede2,  0,   0 },
     { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_e6ba9b4f,  0,   0 },
-    { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_1fb0a590,  0,   0 },
+    { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_3a57d2fd,  0,   0 },
     { perl_diag_error_async_task_required_number,                                                 UINT64_C(         0), perl_diag_template_text_037354ec,  0,   0 },
     { perl_diag_error_async_relay_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_0d16b829,  0,   0 },
     { perl_diag_error_iterator_generator_match_unsupported_number,                                UINT64_C(         0), perl_diag_template_text_a0cae168,  0,   0 },
@@ -23212,7 +23212,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 0580d36f0a85f2ea6aa13a607b3b7fd93dd5481628c2b97508af5d52f3ca9fa3 diag_conf.pl
+ * 4700be339cc0460aa63dcf0b2f2ba0b3e780b51fee853d74da71eaa6c57bcfc4 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */

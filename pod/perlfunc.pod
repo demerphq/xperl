@@ -3721,12 +3721,9 @@ L<perlgenerator/yield from EXPR>.
 
 This keyword is experimental and requires C<use feature 'generator'>.
 
-The C<async> feature enables a second form, C<yield;>, outside generator
-bodies. It gives other ready tasks a turn by putting the current task at
-the back of the ready queue. It accepts no values. It returns C<undef> in
-scalar context and an empty list in list context. Ordinary Perl helpers
-can use this form while running inside a task. Native callbacks and
-C<defer> blocks cannot suspend their callers. See L<XPerl::Task>.
+C<yield> has no meaning outside a C<gen> block, in an C<async> sub or
+anywhere else, and is a compile-time error there. To give other ready
+tasks a turn from code which a task is running, use L<builtin/cede>.
 
 =item glob EXPR
 X<glob> X<wildcard> X<filename, expansion> X<expand>
