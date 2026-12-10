@@ -693,6 +693,7 @@ PERLVARI(I, in_clean_objs,bool,    FALSE)	/* from sv.c */
 PERLVARI(I, sv_free_depth, I32,    0)
 PERLVARI(I, destroy_boundary, struct perl_destroy_boundary *, NULL)
 PERLVARI(I, destroy_exit_pending, bool, FALSE)
+PERLVAR(I, generator_frees, struct perl_generator_frees)
 PERLVARI(I, in_clean_all, bool,    FALSE)	/* ptrs to freed SVs now legal */
 PERLVAR(I, nomemok,	bool)		/* let malloc context handle nomem */
 PERLVARI(I, savebegin,	bool,	FALSE)	/* save BEGINs for compiler	*/

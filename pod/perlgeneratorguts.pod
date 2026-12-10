@@ -721,6 +721,20 @@ ends, outside the free-magic callback, so that a throwing warning hook
 cannot interrupt the wrapper's destruction. An explicit close rethrows the
 first one.
 
+Unwinding an execution, or releasing the pad of its body, can drop the last
+reference to another generator. That one is then freed from inside the
+first free. Each level takes a dozen C frames, so a chain of generators
+which hold each other could exhaust the C stack.
+C<S_generator_magic_free()> therefore nests these frees only to
+C<GENERATOR_FREE_MAX_DEPTH>. A generator dropped any deeper has its chain
+links cut and goes into the queue in C<PL_generator_frees>. The innermost
+free which did go ahead empties the queue before it returns. Every cleanup
+thus still runs before the outermost free is over, but one that was queued
+runs after the rest of the cleanup of the generator which dropped it.
+C<S_curse()> sets the depth and the queue aside while a destructor runs, so
+a generator dropped in C<DESTROY> is not made to wait. C<JMPENV_PUSH>
+restores the depth when it catches an exception.
+
 During global destruction the context stacks are already being torn down.
 The execution's stackinfo is relinked so that the interpreter can reclaim
 it, its private stacks are freed, and no Perl-level unwinding runs.

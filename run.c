@@ -58,7 +58,8 @@ static XS(S_generator_xsub);
 static XS(S_async_factory);
 static XS(S_async_step);
 static XS(S_async_close);
-static void S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors);
+static bool S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors);
+static void S_chain_unlink(pTHX_ PERL_GENERATOR *generator);
 static int S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args,
                               SV *exception, U8 context);
 static bool S_chain_call(pTHX_ PERL_GENERATOR *generator, AV *args);
@@ -1326,15 +1327,58 @@ Perl_generator_new(pTHX_ CV *body)
     return generator;
 }
 
+/* Freeing a generator frees whatever its frames and closures held. When
+ * that was the last reference to another generator, it is freed from inside
+ * the first free, on the same C stack. A chain of generators which delegate
+ * to each other can be many thousands long, so only so many frees nest. The
+ * innermost one allowed puts those it reaches in a queue and frees them
+ * itself, one after another, before it returns.
+ *
+ * The program sees no difference but the order in which some cleanup runs.
+ * The wrapper is gone either way, and the queue is empty by the time the
+ * outermost free returns. A destructor counts its own frees, so that a
+ * generator it drops is gone when it expects. See S_curse() in sv.c. */
+#define GENERATOR_FREE_MAX_DEPTH 32
+
 static int
 S_generator_magic_free(pTHX_ SV *sv, MAGIC *mg)
 {
-    PERL_GENERATOR * const generator = (PERL_GENERATOR *)mg->mg_ptr;
-    if (generator) {
-        mg->mg_ptr = NULL;
-        CvXSUBANY(MUTABLE_CV(sv)).any_ptr = NULL;
-        generator_free(generator);
+    struct perl_generator_frees * const frees = &PL_generator_frees;
+    PERL_GENERATOR *generator = (PERL_GENERATOR *)mg->mg_ptr;
+    const I32 depth = frees->depth;
+    bool exiting;
+
+    if (!generator)
+        return 0;
+    mg->mg_ptr = NULL;
+    CvXSUBANY(MUTABLE_CV(sv)).any_ptr = NULL;
+
+    if (depth >= GENERATOR_FREE_MAX_DEPTH) {
+        /* Cleanup code which runs before this one's turn can reach the
+         * generators it was linked to, which are free of it now. */
+        S_chain_unlink(aTHX_ generator);
+        assert(!generator->free_next);
+        if (frees->first)
+            frees->last->free_next = generator;
+        else
+            frees->first = generator;
+        frees->last = generator;
+        return 0;
     }
+
+    frees->depth = depth + 1;
+    exiting = S_generator_free(aTHX_ generator, NULL);
+    if (depth + 1 == GENERATOR_FREE_MAX_DEPTH) {
+        while ((generator = frees->first)) {
+            frees->first = generator->free_next;
+            /* An exit waits for the whole queue. */
+            if (S_generator_free(aTHX_ generator, NULL))
+                exiting = TRUE;
+        }
+    }
+    frees->depth = depth;
+    if (exiting)
+        my_exit_jump();
     return 0;
 }
 
@@ -1777,7 +1821,8 @@ static XS(S_async_close)
     CvXSUBANY(wrapper).any_ptr = NULL;
     errors = newAV();
     SAVEFREESV(errors);
-    S_generator_free(aTHX_ generator, errors);
+    if (S_generator_free(aTHX_ generator, errors))
+        my_exit_jump();
     if (AvFILLp(errors) >= 0)
         Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(*av_fetch(errors, 0, 0)));
     XSRETURN_EMPTY;
@@ -4115,7 +4160,9 @@ S_generator_unwind(pTHX_ PERL_GENERATOR *generator, JMPENV *env)
     process_state_save(&generator->process);
 }
 
-static void
+/* Unwind and release an execution. Returns true if its cleanup code called
+ * exit. The caller must then continue the exit with my_exit_jump(). */
+static bool
 S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
 {
     EXECUTION_RESUMER resumer;
@@ -4229,14 +4276,14 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
     Safefree(generator);
     if (cleanup_errors && !errors)
         S_generator_defer_cleanup_errors(aTHX_ cleanup_errors);
-    if (exiting)
-        my_exit_jump();
+    return exiting;
 }
 
 void
 Perl_generator_free(pTHX_ PERL_GENERATOR *generator)
 {
-    S_generator_free(aTHX_ generator, NULL);
+    if (S_generator_free(aTHX_ generator, NULL))
+        my_exit_jump();
 }
 
 static void

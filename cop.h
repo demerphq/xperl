@@ -39,6 +39,7 @@ struct jmpenv {
     U16                 je_old_delaymagic; /* saved PL_delaymagic */
     SSize_t             je_old_stack_hwm;
     I32                 je_old_sv_free_depth; /* restored when caught */
+    I32                 je_old_generator_free_depth; /* likewise */
 };
 
 MSVC_DIAG_RESTORE
@@ -77,6 +78,7 @@ typedef struct jmpenv JMPENV;
         PL_start_env.je_mustcatch = TRUE;	\
         PL_start_env.je_old_delaymagic = 0;	\
         PL_start_env.je_old_sv_free_depth = 0;	\
+        PL_start_env.je_old_generator_free_depth = 0;	\
         JE_OLD_STACK_HWM_zero;                  \
     } STMT_END
 
@@ -127,6 +129,7 @@ typedef struct jmpenv JMPENV;
         });                                                             \
         cur_env.je_prev = PL_top_env;					\
         cur_env.je_old_sv_free_depth = PL_sv_free_depth;		\
+        cur_env.je_old_generator_free_depth = PL_generator_frees.depth;	\
         JE_OLD_STACK_HWM_save(cur_env);                                 \
         /* setjmp() is callable in limited contexts which does not */	\
         /* include assignment, so switch() instead */			\
@@ -140,6 +143,7 @@ typedef struct jmpenv JMPENV;
         JE_OLD_STACK_HWM_restore(cur_env);                              \
         /* An exception caught here left any frees begun above us */	\
         PL_sv_free_depth = cur_env.je_old_sv_free_depth;		\
+        PL_generator_frees.depth = cur_env.je_old_generator_free_depth;	\
         PL_top_env = &cur_env;						\
         cur_env.je_mustcatch = FALSE;					\
         cur_env.je_old_delaymagic = PL_delaymagic;			\
@@ -1431,6 +1435,15 @@ Use this typedef to declare variables that are to hold C<struct stackinfo>.
 */
 typedef struct stackinfo PERL_SI;
 
+/* Generators being freed, one inside another, since the innermost
+ * destructor call, and those waiting for a place. See
+ * S_generator_magic_free() in run.c. */
+struct perl_generator_frees {
+    I32                     depth;
+    struct perl_generator * first;
+    struct perl_generator * last;
+};
+
 /* curse() calls a destructor inside one of these. An exit() from the
  * destructor unwinds only to here, so that the free that called it can
  * finish, and is then carried out when that free is complete. */
@@ -1579,6 +1592,7 @@ typedef struct perl_generator {
     struct perl_execution_chain *chain; /* its call from another execution's loop */
     struct perl_generator  *chain_leaf; /* in a root, the execution now running */
     struct perl_generator  *chain_callee; /* while suspended, the one it had called */
+    struct perl_generator  *free_next; /* the next one waiting to be freed */
     bool                    pads_switching;
     PERL_GENERATOR_STATE    state;
     bool                    captured;
