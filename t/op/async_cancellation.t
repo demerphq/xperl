@@ -8,7 +8,8 @@ BEGIN {
 }
 use v5.40;
 use async;
-use builtin qw(refaddr weaken);
+use feature qw(generator);
+use builtin qw(iter refaddr weaken);
 use XPerl::Task::CancellationSource;
 no warnings qw(experimental::builtin experimental::defer);
 
@@ -287,6 +288,87 @@ no warnings qw(experimental::builtin experimental::defer);
 
     is(refaddr(run($root->())), refaddr($token),
         'the token identifies the request branch in a race');
+}
+
+# Cancelling a suspended task unwinds its scopes before cancel() returns.
+{
+    package CancelGuard {
+        our @log;
+        sub new ($class, $name) { bless [$name], $class }
+        sub DESTROY ($self) { push @log, $self->[0] }
+    }
+    our $setting = 'outside';
+
+    # Start a task, let it reach its await, and report what cancelling it
+    # released.
+    async sub released_by_cancel ($body) {
+        my $task = $body->();
+        await XPerl::Task->delay(0);
+        is($task->state, 'waiting', 'the task is suspended');
+        is("@CancelGuard::log", '', 'nothing has been released yet');
+
+        $task->cancel;
+        my $released = "@CancelGuard::log";
+        @CancelGuard::log = ();
+        ok($task->failed, 'the task is cancelled');
+        return $released;
+    }
+
+    my $lexicals = run(released_by_cancel(async sub () {
+        my $outer = CancelGuard->new('outer');
+        {
+            my $inner = CancelGuard->new('inner');
+            await XPerl::Task->delay(60);
+        }
+    }));
+    is($lexicals, 'inner outer', 'lexicals go, innermost scope first');
+
+    my $blocks = run(released_by_cancel(async sub () {
+        local $setting = 'inside';
+        defer { push @CancelGuard::log, "defer:$setting" }
+        try {
+            my $guard = CancelGuard->new('guard');
+            await XPerl::Task->delay(60);
+        }
+        catch ($e) { push @CancelGuard::log, 'caught' }
+        push @CancelGuard::log, 'resumed';
+    }));
+    is($blocks, 'guard defer:inside', 'cleanup blocks run, and nothing sees an exception');
+    is($setting, 'outside', 'a local value is restored');
+
+    my $called = run(released_by_cancel(async sub () {
+        my $sub = sub {
+            my $guard = CancelGuard->new('in call');
+            await XPerl::Task->delay(60);
+        };
+        $sub->();
+    }));
+    is($called, 'in call', 'the frame of a call the task was making goes too');
+
+    my $generator = run(released_by_cancel(async sub () {
+        for my $item (iter(gen {
+            my $guard = CancelGuard->new('in generator');
+            await XPerl::Task->delay(60);
+            yield 1;
+        })) { }
+    }));
+    is($generator, 'in generator', 'and that of a generator it was looping over');
+}
+
+# A task made outside a run starts only when something in a run awaits it.
+# Cancelling it before then leaves nothing to unwind.
+{
+    my $started = 0;
+    my $task = (async sub ($guard) { $started = 1; await XPerl::Task->delay(60) })
+        ->(CancelGuard->new('argument'));
+    run((async sub () {
+        await XPerl::Task->delay(0);
+        $task->cancel;
+    })->());
+
+    ok(!$started, 'the body of an unstarted task never runs');
+    ok($task->failed, 'it is cancelled all the same');
+    is("@CancelGuard::log", 'argument', 'and lets go of its arguments');
 }
 
 done_testing();

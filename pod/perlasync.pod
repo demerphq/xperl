@@ -463,9 +463,12 @@ See L<XPerl::Task::Group>.
 =head2 Terminating a task
 
 C<< $task->cancel >> ends an unstarted or suspended task. Cancelling a
-suspended body unwinds its scopes. Its normal execution ends at the
-suspension point. Code awaiting the cancelled task receives a failure,
-normally C<ERROR_ASYNC_TASK_CANCELLED>. Supply a reason with
+suspended body unwinds its scopes before C<cancel> returns: its lexicals
+are released, C<local> values are restored, and C<defer> and C<finally>
+blocks run. The body is not resumed, so no exception is raised at its
+C<await> and a C<catch> block there does not run. An unstarted body never
+runs, and has nothing to unwind. Code awaiting the cancelled task receives
+a failure, normally C<ERROR_ASYNC_TASK_CANCELLED>. Supply a reason with
 C<< $task->cancel($exception) >>. Cancelling a finished task has no
 effect.
 
