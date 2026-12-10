@@ -883,11 +883,15 @@ S_iter_pull(pTHX_ SV *adapter, AV *state)
             SSize_t count;
 
             PUSHMARK(PL_stack_sp);
-            count = call_sv(source, native ? G_LIST : G_SCALAR);
+            count = call_sv(source, native || !stop ? G_LIST : G_SCALAR);
             for (SSize_t i = count; i > 0; i--)
                 av_push(items, newSVsv(PL_stack_sp[1 - i]));
             rpp_popfree_to(PL_stack_base + base);
             FREETMPS;
+
+            /* Without state or a stop value, an empty list is the end. */
+            if (!native && !stop && !count)
+                break;
         }
     }
 
@@ -923,8 +927,10 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     if (!stop && is_iter_adapter(source))
         return sv_mortalcopy(source);
 
-    if (!stop && S_producer_state(aTHX_ source) == PERL_PRODUCER_INVALID)
-        PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED();
+    /* Whether an object can be called is only known by calling it. */
+    if (!stop && !(SvROK(source) && (SvTYPE(SvRV(source)) == SVt_PVCV
+                                     || SvOBJECT(SvRV(source)))))
+        PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE();
 
     ENTER;
     SAVETMPS;

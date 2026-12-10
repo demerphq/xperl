@@ -39,6 +39,19 @@ alarm 30;
     run($main->());
 }
 
+# A plain sub ends when it returns an empty list.
+{
+    my @batches = ([1, 2], [undef], [], [99]);
+    my $main = async sub () {
+        my @values;
+        for my $value (iter(sub { @{shift @batches} })) { push @values, $value }
+        ok(eq_array(\@values, [1, 2, undef]),
+            "iteration in a task ends at an empty list");
+        is(scalar @batches, 1, "and stops calling the source");
+    };
+    run($main->());
+}
+
 {
     my $generator = gen { yield 10, 20, 30; cede; yield 40; return };
     my $adapter = iter($generator);

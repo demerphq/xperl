@@ -63,8 +63,58 @@ is_deeply([map { $_ } iter(sub { shift @items }, 'stop')], [undef, '', 0, '0'],
 @items = ('', 0, undef, 99);
 is_deeply([map { $_ } iter(sub { shift @items }, undef)], ['', 0],
           'explicit undef stop matches only undef');
-eval { iter(sub { 1 }) };
-like("$@", qr/requires a stop value/, 'plain callable requires an explicit stop');
+
+# Without a stop value, a plain callable ends when it returns an empty list.
+my @batches = ([1, 2], [undef], [0, ''], [], [99]);
+my $batched = sub { @{shift @batches} };
+is_deeply([map { $_ } iter($batched)], [1, 2, undef, 0, ''],
+          'a plain callable gives its batches until an empty list');
+is(scalar @batches, 1, 'the empty list is the last call');
+
+is_deeply([map { $_ } iter(sub { return })], [],
+          'a plain callable that returns nothing is empty');
+
+@batches = ([1, 2, 3], [4], []);
+my $partial = iter($batched);
+for (iter($partial)) { last }
+is_deeply([map { $_ } iter($partial)], [2, 3, 4],
+          'the rest of a batch survives an early last');
+ok(!$partial->more, 'the iterator has ended');
+is_deeply([map { $_ } iter($partial)], [], 'and stays ended');
+
+@batches = ([5], [], [6]);
+my $ended = iter($batched);
+is($ended->(), 5, 'a direct call takes an item');
+ok(!$ended->more, 'more finds the empty list');
+is_deeply([$ended->()], [], 'a direct call after the end gives nothing');
+is(scalar @batches, 1, 'and does not call the source again');
+
+# A producer's state decides when it ends, and an empty list does not.
+require producer;
+@batches = ([1], [], [2]);
+my $stateful = producer->new(sub {
+    CORE::__SUB__->set_state(producer::COMPLETED) if @batches == 1;
+    return @{shift @batches};
+});
+is_deeply([map { $_ } iter($stateful)], [1, 2],
+          'an empty batch does not end a producer');
+
+# A stop value ends a producer early.
+@batches = ([1], [], [2, 'stop'], [3]);
+$stateful = producer->new(sub {
+    CORE::__SUB__->set_state(producer::COMPLETED) if @batches == 1;
+    return @{shift @batches};
+});
+is_deeply([map { $_ } iter($stateful, 'stop')], [1, 2],
+          'a producer ends at a stop value');
+ok($stateful->running, 'without changing its state');
+
+# Something that cannot be called is rejected at once.
+for my $source (undef, 'name', [1, 2], {}) {
+    my $ok = eval { my $it = iter($source); 1 };
+    like($ok ? '' : "$@", qr/^iter\(\) requires a callable source/,
+         'rejects ' . (ref $source || $source // 'undef'));
+}
 
 {
     package IterCallable;
@@ -74,6 +124,13 @@ like("$@", qr/requires a stop value/, 'plain callable requires an explicit stop'
 }
 my $object = bless { calls => 0 }, 'IterCallable';
 is_deeply([map { $_ } iter($object, 3)], [1, 2], 'CALL takes precedence over call overload');
+@batches = ([1, 2], [3], []);
+{
+    package IterBatches;
+    sub CALL { @{shift @batches} }
+}
+is_deeply([map { $_ } iter(bless {}, "IterBatches")], [1, 2, 3],
+          "an object with CALL ends at an empty list too");
 {
     package IterOverload;
     use overload '&{}' => sub { my $self = shift; sub { ++$self->{calls} } }, fallback => 1;

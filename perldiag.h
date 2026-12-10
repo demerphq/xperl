@@ -608,7 +608,7 @@ enum perl_diag_index {
     perl_diag_error_iterator_generator_yield_without_running_context_idx,
     perl_diag_error_iterator_invalid_loop_variable_idx,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_idx,
-    perl_diag_error_iterator_stop_required_idx,
+    perl_diag_error_iterator_source_not_callable_idx,
     perl_diag_error_json_backend_option_idx,
     perl_diag_error_lexical_export_odd_argument_count_idx,
     perl_diag_error_lexical_export_outside_compilation_idx,
@@ -2337,7 +2337,7 @@ enum perl_diag_number {
     perl_diag_error_iterator_generator_yield_without_running_context_number                    = 1143,
     perl_diag_error_iterator_invalid_loop_variable_number                                      = 1195,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_number                       = 1013,
-    perl_diag_error_iterator_stop_required_number                                              = 2797,
+    perl_diag_error_iterator_source_not_callable_number                                        = 2797,
     perl_diag_error_json_backend_option_number                                                 = 2849,
     perl_diag_error_lexical_export_odd_argument_count_number                                   = 1084,
     perl_diag_error_lexical_export_outside_compilation_number                                  = 1355,
@@ -20735,9 +20735,9 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
-#define PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED() \
+#define PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE() \
     Perl_throw_croak_0_1006( \
-        aTHX_ perl_diag_error_iterator_stop_required_idx, \
+        aTHX_ perl_diag_error_iterator_source_not_callable_idx, \
         __FILE__, \
         __LINE__ \
     )
@@ -23202,7 +23202,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT => ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT */
 /* PERL_THROW_ERROR_ITERATOR_INVALID_LOOP_VARIABLE => ERROR_ITERATOR_INVALID_LOOP_VARIABLE */
 /* PERL_THROW_ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE => ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE */
-/* PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED => ERROR_ITERATOR_STOP_REQUIRED */
+/* PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE => ERROR_ITERATOR_SOURCE_NOT_CALLABLE */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT => ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_OUTSIDE_COMPILATION => ERROR_LEXICAL_EXPORT_OUTSIDE_COMPILATION */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_REFERENCE_REQUIRED => ERROR_LEXICAL_EXPORT_REFERENCE_REQUIRED */
@@ -24264,7 +24264,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * d8605b7ee7b7464801431cbcc03625afd2e5b3a4000a47be56d1f5dce493f1bb diag_conf.pl
+ * 50793856f6523d017d0e3534e993c740d5432ee547ea380e6738c81b0919e3db diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

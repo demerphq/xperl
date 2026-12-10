@@ -16,8 +16,9 @@ my $PEEK = \my $peek_request;
 # A producer owns its buffer, so a loop that stops early leaves the rest of
 # a batch for whichever iterator comes next.
 #
-# Only producers have lifecycle state. Any other callable gives one item
-# per call until it returns the stop value.
+# Only producers have lifecycle state, which alone says when they end. Any
+# other callable gives one item per call until it returns the stop value or,
+# without a stop value, gives a batch per call until it returns none.
 sub _iter {
     my ($source, $items, $stop) = @_;
     my $has_stop = @_ == 3;
@@ -33,18 +34,26 @@ sub _iter {
         # The producer and overloaded comparison can call this iterator
         # again. If that call completes it, the outer call must stop too.
         while (producer::state(__SUB__) == producer::RUNNING && !@$items) {
-            if (!$native) {
+            if ($native) {
+                last if producer::state($source) != producer::RUNNING;
+                push @$items, $call_method ? $source->CALL() : $source->();
+            }
+            elsif ($has_stop) {
                 push @$items,
                     scalar($call_method ? $source->CALL() : $source->());
             }
-            elsif (producer::state($source) == producer::RUNNING) {
-                push @$items, $call_method ? $source->CALL() : $source->();
-            }
             else {
-                producer::set_state(__SUB__, producer::COMPLETED);
+                my @batch = $call_method ? $source->CALL() : $source->();
+                last unless @batch;
+                push @$items, @batch;
             }
         }
         return if producer::state(__SUB__) != producer::RUNNING;
+
+        if (!@$items) {
+            producer::set_state(__SUB__, producer::COMPLETED);
+            return;
+        }
 
         my $value = $peeking ? $items->[0] : shift @$items;
 

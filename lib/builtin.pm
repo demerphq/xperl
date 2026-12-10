@@ -583,8 +583,13 @@ Creating the iterator does not call the source or collect its values.
 C<last> stops pulling immediately. C<next> advances to the next item, and
 C<redo> repeats the current item.
 
-With one argument, the source must be a L<producer>, such as a generator.
-Completion follows its lifecycle state. An empty yield is skipped, and
+With one argument, the source can be any callable. A plain one, such as
+C<iter(sub { ... })>, is called in list context until it returns an empty
+list. It can return several values at once, and any value, including
+C<undef>, is an ordinary one.
+
+If the source is a L<producer>, such as a generator, its lifecycle state
+says when it has ended instead. An empty yield is skipped, and
 C<undef>, C<0>, and the empty string are ordinary values. A generator may
 yield several values at once or return values when it completes. Those
 values are kept until they have been consumed, so when a loop stops early,
@@ -597,15 +602,14 @@ pad incomplete rows with C<undef>. Outside tasks, and in C<map> or C<grep>
 producer pulls, items must be immediately available. Native callbacks cannot
 suspend an enclosing native call. See L<perlasync/GENERATORS>.
 
-With a second argument, any callable can be used. The iterator calls it
-without arguments until its result matches the stop value, which is not
-returned. Comparison uses C<equ>: defined values use string equality,
+With a second argument, the iterator also ends when a result matches that
+stop value, which is not returned. Comparison uses C<equ>: defined values use string equality,
 including the usual overloads, and C<undef> matches only C<undef>. An
 object's C<CALL> method takes precedence over calling it as C<$source-E<gt>()>.
 Code references and objects with C<&{}> overloading use the latter form.
-Ordinary callables are called in scalar context. Producers are called in
-list context, and their lifecycle limits consumption even when
-a stop value is supplied.
+A plain callable given a stop value is called in scalar context, and only
+that value ends it. A producer is still called in list context, and ends at
+the stop value or with its own lifecycle, whichever comes first.
 
 The iterator can be called directly to take one item. See L<perliterator>.
 C<iter> does not make C<map> or C<grep> return a lazy result:

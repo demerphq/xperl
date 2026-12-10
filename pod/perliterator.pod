@@ -56,6 +56,11 @@ escaping exception should terminate it.  Consumers can then use
 C<exhausted> reliably instead of trying to guess whether an ordinary return
 value, including an empty list, means that the sequence has ended.
 
+A producer that never changes its state never ends. In particular, a bare
+C<return> is only an empty batch, so a loop over C<iter($producer)> calls it
+again, forever. If an empty list should end the sequence, pass C<iter> a
+plain subroutine instead. See L</Creating an iterator>.
+
 =head2 Calling a producer
 
 A producer can be called directly, or through the C<next_val> convenience
@@ -171,11 +176,23 @@ L<builtin/iter> in scalar context returns an iterator over its source:
 
     my $it = iter($producer);
 
-The source can be any producer, including a generator.  An ordinary
-callable without lifecycle state needs a stop value, and the iterator ends
-when the callable returns it:
+The source can be a producer, such as a generator, or any other callable.
+A producer ends when its state says so, whatever it returns.  A plain
+callable has no state, so it ends when it returns an empty list:
+
+    my $rows = iter(sub { @queue ? shift @queue : () });
+
+It is called in list context, so each call can return several items.  Items
+left over belong to that iterator rather than to the callable.
+
+A second argument gives a stop value, which also ends the iterator when the
+source returns it.  It is not handed out:
 
     my $lines = iter(sub { scalar readline $fh }, undef);
+
+A plain callable given a stop value is called in scalar context and returns
+one item at a time.  A producer ends at the stop value or when its state
+says so, whichever comes first.
 
 Calling C<iter> on an iterator returns the same iterator.
 

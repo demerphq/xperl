@@ -35189,12 +35189,12 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator"
         },
-        "ERROR_ITERATOR_STOP_REQUIRED" => {
+        "ERROR_ITERATOR_SOURCE_NOT_CALLABLE" => {
           "number" => 2797,
           "severity" => "FATAL_ERROR",
           "kind" => "CORE_RUNTIME",
-          "code" => "ERROR_ITERATOR_STOP_REQUIRED",
-          "macro" => "PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED",
+          "code" => "ERROR_ITERATOR_SOURCE_NOT_CALLABLE",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE",
           "source_files" => [
             "run.c"
           ],
@@ -35203,7 +35203,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "iter() requires a stop value for a callable that is not a producer"
+              "en" => "iter() requires a callable source"
             },
             "args" => []
           },
