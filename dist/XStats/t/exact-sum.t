@@ -19,7 +19,10 @@ for
     is( $object->mean,               $h, 'finite mean despite an overflowing sum' );
     is( $object->standard_deviation, 0,  'constant values have zero SD' );
     eval { $object->sum };
-    like( $@, qr/numerical overflow/, 'overflow is reported when sum is requested' );
+    ok(
+        ref($@) && $@->has_diagnostic( 'XStats::RESULT_OVERFLOW', statistic => 'sum' ),
+        'overflow is reported when sum is requested'
+    );
     is( $object->count, 2, 'a failed query preserves the object' );
     $object->add( [ -$h, -$h, 1 ] );
     is( $object->sum,  1,   'later cancellation restores a finite sum' );
@@ -51,7 +54,10 @@ is( $extreme->sum, $smallest,
 is( $extreme->median, $smallest,      'median is independent of summary overflow' );
 is( $extreme->standard_deviation, $h, 'finite SD despite unrepresentable variance' );
 eval { $extreme->variance };
-like( $@, qr/numerical overflow/, 'variance overflows independently' );
+ok(
+    ref($@) && $@->has_diagnostic( 'XStats::RESULT_OVERFLOW', statistic => 'variance' ),
+    'variance overflows independently'
+);
 is( $extreme->sum, $smallest, 'variance failure preserves an exact sum' );
 
 my $counts = XStats::Sparse->new->add( [1] );
@@ -61,7 +67,8 @@ is( $counts->sum,   2**31, 'carry propagation across count growth' );
 is( $counts->mean,  1,     'exact division by a large U32' );
 my $before = $$counts;
 eval { $counts->merge($counts) };
-like( $@, qr/too many observations/, 'U32 count overflow is rejected' );
+ok( ref($@) && $@->has_diagnostic('XStats::TOO_MANY_OBSERVATIONS'),
+    'U32 count overflow is rejected' );
 is( $$counts, $before, 'rejected merge is atomic' );
 
 my $all_counts = XStats::Sparse->new;

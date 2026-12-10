@@ -42,7 +42,7 @@ new(package, input)
     buf = xs_input(aTHX_ input);
     n = (U32)(SvCUR(buf) / sizeof(NV));
     if (SvCUR(buf) > XS_SIZE_MAX - sizeof(XStatsData) - 1)
-        croak("XStats: too many observations");
+        xs_argument(aTHX_ "TOO_MANY_VALUES", "values");
     bytes = offsetof(XStatsData, values) + (STRLEN)n * sizeof(NV);
     if (bytes < sizeof(XStatsData)) bytes = sizeof(XStatsData);
     sv = sv_2mortal(newSV(bytes));
@@ -107,14 +107,14 @@ _stat(obj, operation, population = 0)
             if (status != XS_SUM_OK) xs_paired_result(aTHX_ status, "range");
         }
         else if (strEQ(operation, "variance") || strEQ(operation, "standard_deviation")) {
-            if (!population && d->count < 2) croak("XStats: sample variance requires two observations");
+            if (!population && d->count < 2) xs_condition(aTHX_ "INSUFFICIENT_OBSERVATIONS", operation, d->count, 2);
             value = xs_spread(aTHX_ &d->summary,
                 d->count - (population ? 0 : 1),
                 strEQ(operation, "standard_deviation"), population
                     ? (strEQ(operation, "standard_deviation") ? "population_standard_deviation" : "population_variance")
                     : operation);
         }
-        else croak("XStats: unknown statistic");
+        else xs_condition(aTHX_ "UNKNOWN_OPERATION", operation, 0, 0);
     }
     RETVAL = unsigned_result ? newSVuv((UV)value) : newSVnv(value);
   OUTPUT: RETVAL
@@ -297,7 +297,7 @@ _values(obj, sorted = 0)
     U32 i, n;
   CODE:
     d = xs_data(aTHX_ obj, &sv);
-    if (sv_derived_from(obj, "XStats::Sparse")) croak("XStats: operation requires stored data");
+    if (sv_derived_from(obj, "XStats::Sparse")) xs_argument(aTHX_ "STORED_DATA_REQUIRED", sorted ? "sorted_values" : "values");
     n = d->count;
     values = d->values;
     if (sorted && n > 1) {
@@ -322,7 +322,7 @@ clear(obj)
   CODE:
     d = xs_data(aTHX_ obj, &sv);
     PERL_UNUSED_VAR(d);
-    if (SvREADONLY(sv)) croak("XStats: read-only object");
+    if (SvREADONLY(sv)) xs_condition(aTHX_ "READ_ONLY_OBJECT", "clear", 0, 0);
     incremental = sv_derived_from(obj, "XStats::Sparse");
     bytes = incremental ? sizeof(XStatsSparseData) : sizeof(XStatsData);
     sv_force_normal(sv);
@@ -349,13 +349,13 @@ add(obj, input)
   CODE:
     buf = xs_input(aTHX_ input);
     d = xs_data(aTHX_ obj, &sv);
-    if (SvREADONLY(sv)) croak("XStats: read-only object");
+    if (SvREADONLY(sv)) xs_condition(aTHX_ "READ_ONLY_OBJECT", "add", 0, 0);
     n = (U32)(SvCUR(buf) / sizeof(NV));
     old = d->count;
     incremental = sv_derived_from(obj, "XStats::Sparse");
     if (n > U32_MAX - old || (!incremental
         && (STRLEN)n > (XS_SIZE_MAX - SvCUR(sv) - 1) / sizeof(NV)))
-        croak("XStats: too many observations");
+        xs_condition(aTHX_ "TOO_MANY_OBSERVATIONS", "add", 0, 0);
     values = (NV *)SvPVX(buf);
     if (incremental) {
         work = sv_2mortal(newSVpvn(SvPVX(sv), SvCUR(sv)));
@@ -425,11 +425,11 @@ _merge(obj, other)
     XStatsSparseData *combined;
   CODE:
     if (!sv_derived_from(obj, "XStats::Sparse") || !sv_derived_from(other, "XStats::Sparse"))
-        croak("XStats: merge requires incremental objects");
+        xs_argument(aTHX_ "INCREMENTAL_DATA_REQUIRED", "merge");
     a = xs_data(aTHX_ obj, &sv);
     b = xs_data(aTHX_ other, &other_sv);
-    if (SvREADONLY(sv)) croak("XStats: read-only object");
-    if (b->count > U32_MAX - a->count) croak("XStats: too many observations");
+    if (SvREADONLY(sv)) xs_condition(aTHX_ "READ_ONLY_OBJECT", "merge", 0, 0);
+    if (b->count > U32_MAX - a->count) xs_condition(aTHX_ "TOO_MANY_OBSERVATIONS", "merge", 0, 0);
     n = a->count + b->count;
     result = a->summary;
     if (!a->count) result = b->summary;
@@ -473,7 +473,7 @@ _merge(obj, other)
     if (!Perl_isfinite(result.mean) || !Perl_isfinite(result.mean_error)
         || !Perl_isfinite(result.m2) || !Perl_isfinite(result.m2_error)
         || !Perl_isfinite(result.m2_scale))
-        croak("XStats: numerical overflow");
+        xs_condition(aTHX_ "RESULT_OVERFLOW", "moments", 0, 0);
     xs_finish(aTHX_ &result, n);
     work = sv_2mortal(newSVpvn(SvPVX(sv), SvCUR(sv)));
     combined = (XStatsSparseData *)SvPVX(work);
@@ -701,12 +701,13 @@ _paired(obj, input, operation)
   CODE:
     buffer = xs_input(aTHX_ input);
     d = xs_data(aTHX_ obj, &sv);
-    if (sv_derived_from(obj, "XStats::Sparse")) croak("XStats: paired operations require stored data");
+    if (sv_derived_from(obj, "XStats::Sparse")) xs_argument(aTHX_ "STORED_DATA_REQUIRED", operation);
     n = d->count;
-    if (SvCUR(buffer) / sizeof(NV) != n) croak("XStats: paired lengths differ");
-    if (n < 2) croak("XStats: paired statistics require two observations");
+    if (SvCUR(buffer) / sizeof(NV) != n)
+        xs_paired_lengths(aTHX_ operation, n, (U32)(SvCUR(buffer) / sizeof(NV)));
+    if (n < 2) xs_condition(aTHX_ "INSUFFICIENT_OBSERVATIONS", operation, n, 2);
     if (strNE(operation, "covariance") && strNE(operation, "correlation")
-        && strNE(operation, "linear_regression")) croak("XStats: unknown paired operation");
+        && strNE(operation, "linear_regression")) xs_condition(aTHX_ "UNKNOWN_OPERATION", operation, 0, 0);
     RETVAL = xs_exact_paired(aTHX_ d, (NV *)SvPVX(buffer), operation);
   OUTPUT: RETVAL
 
@@ -721,7 +722,7 @@ _mean_stddev(obj, population = 0)
   PPCODE:
     d = xs_data(aTHX_ obj, &sv);
     if (!d->count || (!population && d->count < 2))
-        croak("XStats: insufficient observations for mean_stddev");
+        xs_condition(aTHX_ "INSUFFICIENT_OBSERVATIONS", "mean_stddev", d->count, population ? 1 : 2);
     mean = d->summary.mean_result;
     sd = xs_spread(aTHX_ &d->summary, d->count - (population ? 0 : 1), 1,
         population ? "population_standard_deviation" : "standard_deviation");

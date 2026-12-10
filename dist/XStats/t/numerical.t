@@ -176,9 +176,8 @@ SKIP: {
         substr( $bytes, $positions[0], $width ) = pack( 'i', $bad );
         my $forged = bless \$bytes, 'XStats::Full';
         eval { $forged->standard_deviation };
-        like(
-            $@,
-            qr/invalid object exponent/,
+        ok(
+            ref($@) && $@->has_diagnostic( 'XStats::INVALID_OBJECT', part => 'exponent' ),
             'reject a forged exponent before arithmetic'
         );
     }

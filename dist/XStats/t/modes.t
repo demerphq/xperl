@@ -25,7 +25,8 @@ ok( !XStats->can('new'), 'the loader has no statistics constructor' );
 ok( !$full->isa('XStats'), 'Full is a standalone statistics class' );
 my $legacy = bless \( my $storage = $$full ), 'XStats';
 eval { XStats::Full::_stat( $legacy, 'count' ) };
-like( $@, qr/expected an XStats object/, 'legacy objects are rejected' );
+ok( ref($@) && $@->has_diagnostic('XStats::NOT_AN_OBJECT'),
+    'legacy objects are rejected' );
 is( mean( [ 1, 2, 3 ] ), 2, 'functions use the full implementation' );
 
 done_testing;

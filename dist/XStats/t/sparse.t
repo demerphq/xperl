@@ -21,7 +21,7 @@ $one->add( [ 101 .. 1000 ] );
 is( length($$one), $size, 'fixed storage' );
 my $before = $$one;
 eval { $one->add( [undef] ) };
-like( $@, qr/plain number/, 'invalid update' );
+ok( ref($@) && $@->has_diagnostic('XStats::INVALID_OBSERVATION'), 'invalid update' );
 is( $$one, $before, 'failed update atomic' );
 my $double = XStats::Sparse->new->add( [ 1, 2 ] );
 $double->merge($double);

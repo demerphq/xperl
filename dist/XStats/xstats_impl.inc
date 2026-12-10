@@ -41,54 +41,82 @@ typedef struct {
 
 STATIC_ASSERT_DECL(offsetof(XStatsData, values) == offsetof(XStatsSparseData, squares));
 
-static void
-xs_condition_detail(pTHX_ const char *condition, const char *operation, U32 actual,
-                    U32 required, bool argument_condition)
+PERL_STATIC_NO_RET __attribute__noreturn__ void
+xs_throw(pTHX_ const char *condition, HV *values)
 {
     dSP;
     SV *exception;
-    HV *values;
-    const PERL_CONTEXT *caller = caller_cx(0, NULL);
-    const COP *site = caller ? caller->blk_oldcop : PL_curcop;
+
     ENTER;
     SAVETMPS;
-    values = newHV();
-    if (strEQ(condition, "RESULT_OVERFLOW"))
-        (void)hv_stores(values, "statistic", newSVpv(operation, 0));
-    else if (argument_condition) {
-        (void)hv_stores(values, "argument", newSVpv(operation, 0));
-    } else {
-        (void)hv_stores(values, "operation", newSVpv(operation, 0));
-        if (strEQ(condition, "INSUFFICIENT_OBSERVATIONS")) {
-            (void)hv_stores(values, "actual", newSVuv(actual));
-            (void)hv_stores(values, "required", newSVuv(required));
-        }
-    }
     PUSHMARK(SP);
     XPUSHs(sv_2mortal(newSVpv(condition, 0)));
     XPUSHs(sv_2mortal(newRV_noinc(MUTABLE_SV(values))));
-    XPUSHs(sv_2mortal(newSVpv(site ? OutCopFILE(site) : "", 0)));
-    XPUSHs(sv_2mortal(newSVuv(site ? CopLINE(site) : 0)));
     PUTBACK;
-    call_pv("XStats::_exception_at", G_SCALAR);
+    call_pv("XStats::_exception", G_SCALAR);
     SPAGAIN;
     exception = sv_2mortal(newSVsv(POPs));
     PUTBACK;
+
     /* The unwind releases this temporary scope and its call arguments. */
     croak_sv(exception);
 }
 
-static void
+PERL_STATIC_NO_RET __attribute__noreturn__ void
 xs_condition(pTHX_ const char *condition, const char *operation, U32 actual,
              U32 required)
 {
-    xs_condition_detail(aTHX_ condition, operation, actual, required, FALSE);
+    HV *values = newHV();
+
+    if (strEQ(condition, "RESULT_OVERFLOW"))
+        (void)hv_stores(values, "statistic", newSVpv(operation, 0));
+    else
+        (void)hv_stores(values, "operation", newSVpv(operation, 0));
+
+    if (strEQ(condition, "INSUFFICIENT_OBSERVATIONS")) {
+        (void)hv_stores(values, "actual", newSVuv(actual));
+        (void)hv_stores(values, "required", newSVuv(required));
+    }
+
+    xs_throw(aTHX_ condition, values);
 }
 
-static void
+PERL_STATIC_NO_RET __attribute__noreturn__ void
 xs_argument(pTHX_ const char *condition, const char *argument)
 {
-    xs_condition_detail(aTHX_ condition, argument, 0, 0, TRUE);
+    HV *values = newHV();
+
+    (void)hv_stores(values, "argument", newSVpv(argument, 0));
+    xs_throw(aTHX_ condition, values);
+}
+
+PERL_STATIC_NO_RET __attribute__noreturn__ void
+xs_invalid_observation(pTHX_ UV index)
+{
+    HV *values = newHV();
+
+    (void)hv_stores(values, "index", newSVuv(index));
+    xs_throw(aTHX_ "INVALID_OBSERVATION", values);
+}
+
+PERL_STATIC_NO_RET __attribute__noreturn__ void
+xs_invalid_object(pTHX_ const char *part)
+{
+    HV *values = newHV();
+
+    (void)hv_stores(values, "part", newSVpv(part, 0));
+    xs_throw(aTHX_ "INVALID_OBJECT", values);
+}
+
+PERL_STATIC_NO_RET __attribute__noreturn__ void
+xs_paired_lengths(pTHX_ const char *operation, U32 expected, U32 actual)
+{
+    HV *values = newHV();
+
+    (void)hv_stores(values, "operation", newSVpv(operation, 0));
+    (void)hv_stores(values, "expected", newSVuv(expected));
+    (void)hv_stores(values, "actual", newSVuv(actual));
+    xs_throw(aTHX_ "PAIRED_LENGTH_MISMATCH", values);
 }
 
 static NV
@@ -177,10 +205,10 @@ static void
 xs_sum_failure(pTHX_ XStatsSumStatus status)
 {
     if (status == XS_SUM_UNSUPPORTED)
-        croak("XStats: unsupported numerical backend");
+        xs_condition(aTHX_ "UNSUPPORTED_NUMERIC_FORMAT", "sum", 0, 0);
     if (status == XS_SUM_OVERFLOW)
         xs_condition(aTHX_ "RESULT_OVERFLOW", "sum", 0, 0);
-    croak("XStats: invalid exact sum storage");
+    xs_condition(aTHX_ "NUMERICAL_INVARIANT", "sum", 0, 0);
 }
 
 static NV
@@ -326,7 +354,7 @@ xs_push(pTHX_ XStatsSummary *s, U32 n, NV x)
     if (!Perl_isfinite(s->mean) || !Perl_isfinite(s->mean_error) ||
         !Perl_isfinite(s->m2) || !Perl_isfinite(s->m2_error) ||
         !Perl_isfinite(s->m2_scale))
-        croak("XStats: numerical overflow");
+        xs_condition(aTHX_ "RESULT_OVERFLOW", "moments", 0, 0);
 }
 
 static SV *
@@ -336,23 +364,19 @@ xs_input_named(pTHX_ SV *arg, const char *argument)
     SSize_t last, i;
     SV *buf;
     NV *v;
-    if (!SvROK(arg) || SvTYPE(SvRV(arg)) != SVt_PVAV) {
-        if (argument)
-            xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
-        croak("XStats: expected an array reference");
-    }
+    const bool observations = !argument;
+
+    if (observations)
+        argument = "values";
+
+    if (!SvROK(arg) || SvTYPE(SvRV(arg)) != SVt_PVAV)
+        xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
     av = (AV *)SvRV(arg);
-    if (SvMAGICAL((SV *)av)) {
-        if (argument)
-            xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
-        croak("XStats: magical arrays are unsupported");
-    }
+    if (SvMAGICAL((SV *)av))
+        xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
     last = av_len(av);
-    if ((UV)(last + 1) > U32_MAX || (UV)(last + 1) > (XS_SIZE_MAX - 1) / sizeof(NV)) {
-        if (argument)
-            xs_argument(aTHX_ "TOO_MANY_VALUES", argument);
-        croak("XStats: too many observations");
-    }
+    if ((UV)(last + 1) > U32_MAX || (UV)(last + 1) > (XS_SIZE_MAX - 1) / sizeof(NV))
+        xs_argument(aTHX_ "TOO_MANY_VALUES", argument);
     buf = sv_2mortal(newSVpvn("", 0));
     SvGROW(buf, (STRLEN)(last + 1) * sizeof(NV) + 1);
     SvPOK_on(buf);
@@ -363,15 +387,15 @@ xs_input_named(pTHX_ SV *arg, const char *argument)
         SV *x = slot ? *slot : NULL;
         if (!x || SvMAGICAL(x) || !SvOK(x) || SvROK(x) ||
             (!SvNIOK(x) && !looks_like_number(x))) {
-            if (argument)
-                xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
-            croak("XStats: observation %" IVdf " is not a plain number", (IV)i);
+            if (observations)
+                xs_invalid_observation(aTHX_ (UV)i);
+            xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
         }
-        v[i] = xs_nv_from_sv(aTHX_ x, argument ? argument : "values");
+        v[i] = xs_nv_from_sv(aTHX_ x, argument);
         if (!Perl_isfinite(v[i])) {
-            if (argument)
-                xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
-            croak("XStats: observations must be finite");
+            if (observations)
+                xs_invalid_observation(aTHX_ (UV)i);
+            xs_argument(aTHX_ "INVALID_NUMERIC_ARRAY", argument);
         }
     }
     SvPVX(buf)[SvCUR(buf)] = 0;
@@ -392,35 +416,35 @@ xs_data(pTHX_ SV *obj, SV **referent)
     STRLEN bytes;
     if (!SvROK(obj) ||
         !(sv_derived_from(obj, "XStats::Full") || sv_derived_from(obj, "XStats::Sparse")))
-        croak("XStats: expected an XStats object");
+        xs_argument(aTHX_ "NOT_AN_OBJECT", "invocant");
     sv = SvRV(obj);
     if (SvTYPE(sv) >= SVt_PVAV || SvMAGICAL(sv) || !SvPOK(sv) || !SvLEN(sv) ||
         SvUTF8(sv) || SvOOK(sv) || SvCUR(sv) < offsetof(XStatsData, values))
-        croak("XStats: invalid object storage");
+        xs_invalid_object(aTHX_ "storage");
     d = (XStatsData *)SvPVX(sv);
     if (d->summary.exponent < NV_MIN_EXP - NV_MANT_DIG + 1 ||
         d->summary.exponent > NV_MAX_EXP)
-        croak("XStats: invalid object exponent");
+        xs_invalid_object(aTHX_ "exponent");
     if (!xs_sum_valid(&d->summary.total))
-        croak("XStats: invalid exact sum storage");
+        xs_invalid_object(aTHX_ "exact sum");
     if (sv_derived_from(obj, "XStats::Sparse")) {
         if (d->valid != (XS_VALID_HEADER | XS_VALID_SQUARES) ||
             SvCUR(sv) != sizeof(XStatsSparseData))
-            croak("XStats: invalid incremental storage");
+            xs_invalid_object(aTHX_ "incremental storage");
         if (!xs_squares_valid(&((XStatsSparseData *)d)->squares))
-            croak("XStats: invalid incremental square storage");
+            xs_invalid_object(aTHX_ "incremental squares");
         *referent = sv;
         return d;
     }
     if (!(d->valid & XS_VALID_HEADER) ||
         (d->valid & ~(XS_VALID_HEADER | XS_VALID_SQUARES)) ||
         (STRLEN)d->count > (SvCUR(sv) - offsetof(XStatsData, values)) / sizeof(NV))
-        croak("XStats: invalid object header");
+        xs_invalid_object(aTHX_ "header");
     bytes = offsetof(XStatsData, values) + (STRLEN)d->count * sizeof(NV);
     if (bytes < sizeof(XStatsData))
         bytes = sizeof(XStatsData);
     if (bytes != SvCUR(sv))
-        croak("XStats: invalid object extent");
+        xs_invalid_object(aTHX_ "extent");
     *referent = sv;
     return d;
 }
@@ -1073,7 +1097,7 @@ xs_sorted_copy(pTHX_ SV *obj, const char *operation, U32 *count)
     SV *sv, *copy;
     XStatsData *data = xs_data(aTHX_ obj, &sv);
     if (sv_derived_from(obj, "XStats::Sparse"))
-        croak("XStats: %s requires stored data", operation);
+        xs_argument(aTHX_ "STORED_DATA_REQUIRED", operation);
     *count = data->count;
     copy = sv_2mortal(newSVpvn((char *)data->values, (STRLEN)*count * sizeof(NV)));
     if (*count > 1)

@@ -100,10 +100,8 @@ that nobody reaches for a plain string.
   `ext/XPerl-*` XS. The remaining sites are `lib/XPerl/REPL/Render.pm` (5
   `die`), `lib/XPerl/REPL/Evaluator.pm` (2), `lib/XPerl/Diagnostic/Catalog.pm`
   (2 argument checks), `lib/XPerl/Async/IO/Process.pm:98` (in the child
-  process), and the bundled X modules. `dist/XGraph` has been converted to a
-  module catalog. `dist/XStats` has 16 `croak("XStats: ...")`
-  calls in its XS and plain `die` checks in `XStats::Full`, alongside the
-  two conditions it already defines through the catalog.
+  process), and the bundled X modules. `dist/XGraph` and `dist/XStats`
+  throw only conditions from their module catalogs.
 - Measure what adding one diagnostic costs today: a `diag_conf.pl` entry,
   regeneration, an allow-list entry in `pp_ctl.c` before
   `XPerl::Exception->_from_code` accepts the code, and the reserved

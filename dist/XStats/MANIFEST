@@ -8,6 +8,7 @@ lib/XStats/Full.pm
 lib/XStats/Functions.pm
 lib/XStats/Sparse.pm
 t/data.t
+t/diagnostics.t
 t/exact-paired.t
 t/exact-sum.t
 t/exceptions.t

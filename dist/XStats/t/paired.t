@@ -26,5 +26,13 @@ ok(
     'constant correlation rejected'
 );
 eval { covariance( [ 1, 2 ], [2] ) };
-like( $@, qr/lengths differ/, 'length mismatch' );
+ok(
+    ref($@) && $@->has_diagnostic(
+        'XStats::PAIRED_LENGTH_MISMATCH',
+        operation => 'covariance',
+        expected  => 2,
+        actual    => 1
+    ),
+    'length mismatch'
+);
 done_testing;

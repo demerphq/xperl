@@ -74,6 +74,12 @@ my %argument_rules = (
       [ 'MathDomain', 'XStats: value outside the domain of %{argument}' ],
     INVALID_ARITY =>
       [ 'Arity', 'XStats: incorrect number of arguments for %{argument}' ],
+    LIST_CONTEXT_REQUIRED =>
+      [ 'ListContext', 'XStats: %{argument} must be called in list context' ],
+    NOT_AN_OBJECT =>
+      [ 'NotAnObject', 'XStats: the %{argument} must be an XStats object' ],
+    INCREMENTAL_DATA_REQUIRED =>
+      [ 'IncrementalData', 'XStats: %{argument} requires XStats::Sparse objects' ],
 );
 
 my $diagnostics = XPerl::Diagnostic::Catalog->define(
@@ -127,6 +133,30 @@ my $diagnostics = XPerl::Diagnostic::Catalog->define(
                     'XPerl::Diagnostic::Error::Numeric'
                 ],
                 [
+                    'UNSUPPORTED_NUMERIC_FORMAT',
+                    'UnsupportedNumericFormat',
+                    'XStats: %{operation} does not support this NV format',
+                    'XPerl::Diagnostic::Error::Numeric'
+                ],
+                [
+                    'TOO_MANY_OBSERVATIONS',
+                    'TooManyObservations',
+                    'XStats: too many observations for %{operation}',
+                    'XPerl::Diagnostic::Error::Numeric::Domain'
+                ],
+                [
+                    'READ_ONLY_OBJECT',
+                    'ReadOnlyObject',
+                    'XStats: cannot %{operation} on a read-only object',
+                    'XPerl::Diagnostic::Error::Mutation::ReadOnly'
+                ],
+                [
+                    'UNKNOWN_OPERATION',
+                    'UnknownOperation',
+                    'XStats: unknown operation %{operation}',
+                    'XPerl::Diagnostic::Error::Internal'
+                ],
+                [
                     'NUMERICAL_RESOLUTION',
                     'NumericalResolution',
                     'XStats: %{operation} cannot be resolved at NV precision',
@@ -163,6 +193,35 @@ my $diagnostics = XPerl::Diagnostic::Catalog->define(
 'XStats: %{operation} requires observations (need %{required}, got %{actual})'
             },
         },
+        INVALID_OBSERVATION => {
+            class     => 'XStats::Diagnostic::InvalidArgument::Observation',
+            parent    => 'XStats::Diagnostic::InvalidArgument',
+            severity  => 'FATAL_ERROR',
+            params    => [ { name => 'index', type => 'uv' } ],
+            templates =>
+              { en => 'XStats: observation %{index} must be a plain finite number' },
+        },
+        INVALID_OBJECT => {
+            class     => 'XStats::Diagnostic::InvalidObject',
+            parent    => 'XPerl::Diagnostic::Error',
+            severity  => 'FATAL_ERROR',
+            params    => [ { name => 'part', type => 'text' } ],
+            templates => { en => 'XStats: the object has an invalid %{part}' },
+        },
+        PAIRED_LENGTH_MISMATCH => {
+            class    => 'XStats::Diagnostic::InvalidArgument::PairedLength',
+            parent   => 'XStats::Diagnostic::InvalidArgument',
+            severity => 'FATAL_ERROR',
+            params   => [
+                { name => 'operation', type => 'text' },
+                { name => 'expected',  type => 'uv' },
+                { name => 'actual',    type => 'uv' },
+            ],
+            templates => {
+                en =>
+'XStats: %{operation} needs %{expected} paired values, got %{actual}'
+            },
+        },
         NUMERICAL_INVARIANT => {
             class     => 'XStats::Diagnostic::NumericalInvariant',
             parent    => 'XPerl::Diagnostic::Error::Internal::Numeric',
@@ -174,11 +233,28 @@ my $diagnostics = XPerl::Diagnostic::Catalog->define(
     },
 );
 
-sub _exception_at {
-    my ( $condition, $values, $file, $line ) = @_;
+# Frames in these files belong to XStats, so an error is reported at the first
+# frame outside them.
+my %own_file = ( __FILE__, 1 );
+
+sub _register_file { $own_file{ $_[0] } = 1 }
+
+# Build the exception without throwing it.  The C code calls this and throws
+# the result itself.
+sub _exception {
+    my ( $condition, $values ) = @_;
+
+    my ( $file, $line );
+    my $depth = 0;
+    while ( my @frame = caller $depth ) {
+        ( $file, $line ) = @frame[ 1, 2 ];
+        last unless $own_file{$file};
+        ++$depth;
+    }
+
     my $exception = XPerl::Exception->_new;
     $exception->append(
-        $diagnostics->_capture( $condition, $values, $file, $line, 1 ) );
+        $diagnostics->_capture( $condition, $values, $file, $line, $depth ) );
     $exception->_record_throw( { reason => 'throw', file => $file, line => $line } );
     return $exception;
 }
@@ -393,27 +469,107 @@ even when each product would underflow. Square overflow is reported only
 when that result is requested. Stored objects cache the result on demand.
 Incremental objects retain a separate bounded exact square accumulator.
 The exact accumulator supports binary64, x87 extended and binary128 NV formats.
-Other NV formats raise an unsupported-backend exception.
-
-Selection and trimming argument conditions inherit from
-C<XStats::Diagnostic::InvalidArgument>. Their codes distinguish
-C<INVALID_PROBABILITY>, C<INVALID_RANK>, C<INVALID_QUANTILE_METHOD>,
-C<INVALID_TRIM_FRACTIONS>, C<INVALID_OPTION_LIST>, C<UNKNOWN_OPTION> and
-C<INVALID_ARITY>. Each carries an C<argument> parameter. Validation wording
-belongs to the diagnostic catalog, so callers can inspect stable codes and
-class ancestry independently of the rendered message.
-Empty scalar-summary queries use the module condition
-C<XStats::INSUFFICIENT_OBSERVATIONS>, with C<operation>, C<actual> and
-C<required> parameters. An overflowing sum uses C<XStats::RESULT_OVERFLOW>,
-with a C<statistic> parameter. These diagnostics inherit from the core numeric
-error classes and travel in an C<XPerl::Exception>. Other error paths are
-being migrated to this experimental module-catalog mechanism.
+Other NV formats raise C<XStats::UNSUPPORTED_NUMERIC_FORMAT>.
 
 Centred calculations retain a residual for the
 running mean, and squared deviations are scaled so standard deviation can
 remain representable even when variance underflows to zero. Results still
 round to the configured NV type. Centred results across differently partitioned
 incremental calculations are not guaranteed bit-identical.
+
+=head1 ERRORS
+
+Failures throw an C<XPerl::Exception> holding a diagnostic with one of the
+codes below.  Check for the code or the class instead of the message text:
+
+    if (!eval { $stats->add(\@values); 1 }) {
+        my $error = $@;
+        die $error
+          unless ref($error)
+          && $error->has_diagnostic('XStats::INVALID_OBSERVATION');
+        ...
+    }
+
+The location is the call in your own code, outside XStats.
+
+=head2 Rejected arguments
+
+These inherit from C<XStats::Diagnostic::InvalidArgument>.  Except where
+noted, each has an C<argument> parameter naming the argument or method.
+
+=over 4
+
+=item Arrays and numbers
+
+C<INVALID_OBSERVATION> has an C<index> parameter, the zero-based position of
+the bad observation.  C<PAIRED_LENGTH_MISMATCH> has C<operation>, C<expected>
+and C<actual>.  The others are C<INVALID_NUMERIC_ARRAY>,
+C<INVALID_NUMERIC_VALUE> and C<TOO_MANY_VALUES>.
+
+=item Calls
+
+C<INVALID_ARITY>, C<INVALID_OPTION_LIST>, C<UNKNOWN_OPTION> and
+C<LIST_CONTEXT_REQUIRED>.
+
+=item Objects
+
+C<NOT_AN_OBJECT>, C<STORED_DATA_REQUIRED> and C<INCREMENTAL_DATA_REQUIRED>.
+
+=item Values
+
+C<COLLAPSED_BIN_EDGES>, C<CONFLICTING_BIN_OPTIONS>, C<INVALID_ADJUSTMENT>,
+C<INVALID_BIN_CLOSURE>, C<INVALID_BIN_COUNT>, C<INVALID_BIN_EDGES>,
+C<INVALID_BIN_RANGE>, C<INVALID_BOOTSTRAP_STATISTIC>, C<INVALID_CONFIDENCE>,
+C<INVALID_FILTER>, C<INVALID_INTERVAL_METHOD>, C<INVALID_MATH_DOMAIN>,
+C<INVALID_MINIMUM_COUNT>, C<INVALID_PROBABILITY>, C<INVALID_QUANTILE_METHOD>,
+C<INVALID_RANK>, C<INVALID_RESAMPLE_COUNT>, C<INVALID_SEED>,
+C<INVALID_SMOOTHING_WEIGHTS> and C<INVALID_TRIM_FRACTIONS>.
+
+=back
+
+=head2 Unsuitable data
+
+Except where noted, each has an C<operation> parameter.
+
+=over 4
+
+=item C<INSUFFICIENT_OBSERVATIONS>
+
+Also has the C<actual> and C<required> counts.
+
+=item C<INPUT_OUT_OF_RANGE>
+
+A number does not fit the NV type.  Its parameter is C<argument>.
+
+=item C<RESULT_OVERFLOW>
+
+The result does not fit the NV type.  Its parameter is C<statistic>.
+
+=item C<NUMERICAL_RESOLUTION>
+
+The result cannot be resolved at NV precision.
+
+=item C<UNDEFINED_STATISTIC>, C<NONZERO_OBSERVATIONS_REQUIRED>, C<NONNEGATIVE_OBSERVATIONS_REQUIRED>
+
+The statistic does not exist for these observations.
+
+=item C<TOO_MANY_OBSERVATIONS>
+
+The object would hold more observations than a U32 can count.
+
+=item C<READ_ONLY_OBJECT>
+
+=item C<INVALID_OBJECT>
+
+The object's private storage has been damaged.  Its parameter is C<part>.
+
+=item C<UNSUPPORTED_MATH>, C<UNSUPPORTED_NUMERIC_FORMAT>
+
+This build of perl cannot calculate the result.
+
+=back
+
+C<NUMERICAL_INVARIANT> and C<UNKNOWN_OPERATION> report bugs in XStats.
 
 =head1 LICENSE
 

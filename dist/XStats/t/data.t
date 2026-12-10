@@ -57,7 +57,10 @@ for my $object ( $stored, XStats::Sparse->new->add( \@values ) ) {
     my $before = $$object;
     Internals::SvREADONLY( $$object, 1 );
     eval { $object->clear };
-    like( $@, qr/read-only object/, 'clear rejects a read-only object' );
+    ok(
+        ref($@) && $@->has_diagnostic( 'XStats::READ_ONLY_OBJECT', operation => 'clear' ),
+        'clear rejects a read-only object'
+    );
     is( $$object, $before, 'rejected clear preserves native storage' );
     Internals::SvREADONLY( $$object, 0 );
 }

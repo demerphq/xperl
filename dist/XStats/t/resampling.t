@@ -36,7 +36,8 @@ for my $options ( [ resamples => 0 ], [ statistic => 'wrong' ], [ seed => -1 ] )
     ok( $@, 'bad option rejected' );
 }
 eval { XStats::Full->new( [] )->resample };
-like( $@, qr/requires observations/, 'empty resampling' );
+ok( ref($@) && $@->has_diagnostic('XStats::INSUFFICIENT_OBSERVATIONS'),
+    'empty resampling' );
 for my $statistic (qw(mean median)) {
     my $data = XStats::Full->new( [ 1, 3, 8, 12 ] );
     for my $seed ( 1 .. 10 ) {
@@ -52,22 +53,16 @@ for my $statistic (qw(mean median)) {
 }
 my $data = XStats::Full->new( [ 1, 2, 3 ] );
 eval { $data->bootstrap_distribution( statistic => 'cases' ) };
-like(
-    $@,
-    qr/statistic must be mean or median/,
+ok(
+    ref($@) && $@->has_diagnostic('XStats::INVALID_BOOTSTRAP_STATISTIC'),
     'raw cases cannot be a bootstrap statistic'
 );
 for my $method (qw(mean_stddev resample bootstrap_distribution bootstrap_interval)) {
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
     eval { my @result = $data->$method('seed') };
-    if ( $method eq 'mean_stddev' ) {
-        like( $@, qr/key\/value pairs/, "$method rejects an incomplete option" );
-    }
-    else {
-        ok( ref($@) && $@->has_diagnostic('XStats::INVALID_OPTION_LIST'),
-            "$method rejects an incomplete option" );
-    }
+    ok( ref($@) && $@->has_diagnostic('XStats::INVALID_OPTION_LIST'),
+        "$method rejects an incomplete option" );
     is_deeply( \@warnings, [], 'option validation does not emit a Perl warning' );
 }
 
