@@ -47,6 +47,15 @@ is_deeply(threads->create(sub { [map { $_ } iter($batched)] })->join, [20, 30],
           'child has its own copy of the unread items');
 is_deeply([map { $_ } iter($batched)], [20, 30], 'and the parent keeps its own');
 
+my $finished = iterator->new(sub {
+    CORE::__SUB__->set_state(iterator::COMPLETED);
+    return 'result', $n;
+});
+() = iter($finished);
+is_deeply(threads->create(sub { [$finished->result] })->join, ['result', $n],
+          'child has its own copy of a result');
+is_deeply([$finished->result], ['result', $n], 'and the parent keeps its own');
+
 {
     use feature 'generator';
     my $bare = gen { yield 7 };
