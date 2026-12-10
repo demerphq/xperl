@@ -602,6 +602,7 @@ enum perl_diag_index {
     perl_diag_error_iterator_generator_invalid_wrapper_idx,
     perl_diag_error_iterator_generator_localization_unsupported_idx,
     perl_diag_error_iterator_generator_match_unsupported_idx,
+    perl_diag_error_iterator_generator_native_callback_unsupported_idx,
     perl_diag_error_iterator_generator_no_suspended_continuation_idx,
     perl_diag_error_iterator_generator_running_invalid_argument_idx,
     perl_diag_error_iterator_generator_state_mutation_forbidden_idx,
@@ -2331,6 +2332,7 @@ enum perl_diag_number {
     perl_diag_error_iterator_generator_invalid_wrapper_number                                  = 1129,
     perl_diag_error_iterator_generator_localization_unsupported_number                         = 2803,
     perl_diag_error_iterator_generator_match_unsupported_number                                = 2812,
+    perl_diag_error_iterator_generator_native_callback_unsupported_number                      = 2929,
     perl_diag_error_iterator_generator_no_suspended_continuation_number                        = 1068,
     perl_diag_error_iterator_generator_running_invalid_argument_number                         = 1128,
     perl_diag_error_iterator_generator_state_mutation_forbidden_number                         = 1119,
@@ -5358,7 +5360,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1725
+#define PERL_DIAG_METADATA_COUNT 1726
 
 #endif
 
@@ -21853,6 +21855,13 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_error) \
     )
 
+#define PERL_THROW_ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_iterator_generator_native_callback_unsupported_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23197,6 +23206,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER => ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED => ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED => ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED */
+/* PERL_THROW_ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED => ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION => ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT => ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT */
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN => ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN */
@@ -24264,7 +24274,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * cf8d63c92ff21f4dc7b7007f6791a96ee0642da59936976647bcfcdd5d086409 diag_conf.pl
+ * 2f4332a42ee2136fe7c4c520033541be7692de8643ec728d04e8f3efadf05077 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */

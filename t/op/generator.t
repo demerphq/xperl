@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 108);
+plan(tests => 113);
 
 use generator;
 use experimental 'class';
@@ -337,23 +337,56 @@ is_deeply(next_values($nested_outer), [ 20 ],
     'nested generator preserves the inner continuation');
 is_deeply(next_values($nested_outer), [], 'nested generator exhausts');
 
+# A sort block and a regex code block run in a nested run loop, with native
+# frames between them and the generator's own loop. A yield there cannot
+# suspend. It is an error the generator can catch before carrying on.
+my $refused = 'ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED';
+
 my $nested_runops_comparisons = 0;
 my $nested_runops = gen {
-    my @sorted = sort {
-        yield "$a:$b";
-        $nested_runops_comparisons++;
-        $a <=> $b;
-    } 2, 1;
+    my @sorted = eval {
+        sort {
+            $nested_runops_comparisons++;
+            yield "$a:$b";
+            $a <=> $b;
+        } 2, 1;
+    };
+    my $exception = ${^ERROR_OBJ};
+
+    yield $exception && $exception->has_diagnostic($refused)
+        ? 'refused' : 'not refused';
     yield "sorted:@sorted";
 };
-is_deeply(next_values($nested_runops), [ '2:1' ],
-    'yield reached through nested runops is deferred safely');
+is_deeply(next_values($nested_runops), [ 'refused' ],
+    'yield inside a sort block is refused');
 is($nested_runops_comparisons, 1,
-    'nested C operation completes before suspension');
-is_deeply(next_values($nested_runops), [ 'sorted:1 2' ],
-    'nested operation completes before the generator resumes');
+    'the refused yield ends the sort at that comparison');
+is_deeply(next_values($nested_runops), [ 'sorted:' ],
+    'the generator carries on after catching the refusal');
 is_deeply(next_values($nested_runops), [],
     'nested-runops generator exhausts');
+
+my $regex_block = gen {
+    my $matched = eval { "ab" =~ /a(?{ yield 'inside' })b/ };
+    my $exception = ${^ERROR_OBJ};
+
+    yield $exception && $exception->has_diagnostic($refused)
+        ? 'refused' : 'not refused';
+    return defined $matched ? 'matched' : 'no match result';
+};
+is_deeply(next_values($regex_block), [ 'refused' ],
+    'yield inside a regex code block is refused');
+is_deeply(next_values($regex_block), [ 'no match result' ],
+    'the refused yield abandons the match');
+
+my $uncaught_refusal = gen {
+    my @sorted = sort { yield 'inside'; $a <=> $b } 2, 1;
+    yield 'not reached';
+};
+ok(!eval { $uncaught_refusal->(); 1 }, 'an uncaught refusal reaches the caller');
+like($@, qr/\ACannot yield inside a sort block, regex code block or other native callback/,
+    'the refusal names where a yield cannot be used');
+ok($uncaught_refusal->failed, 'an uncaught refusal fails the generator');
 
 class GeneratorClassConstructionTest {}
 my $class_inside_generator = gen {

@@ -119,11 +119,12 @@ values into the record and sets C<yield_pending>. It then calls
 C<generator_yield_suspend()>. If C<PL_curstackinfo> is the execution's own
 stackinfo, that calls the boundary hook at once. Otherwise the yield
 was reached on another stackinfo, such as the one C<sort> pushes for its
-comparator. The request then stays pending until control returns to the
-owning loop, which suspends at its next op boundary. That is a deferred
-notification, not a suspension inside the callback. A C<cede> or C<await>
-from a task records its request the same way through
-C<async_cede()> and C<async_await()>.
+comparator or the one a regexp code block runs on. It cannot suspend
+there, so C<generator_yield_suspend()> drops the pending values and throws
+C<ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED>. A C<cede> or
+C<await> from a task records its request through C<async_cede()> and
+C<async_await()>, and the owning loop suspends at the op boundary that
+follows.
 
 C<S_generator_boundary()> parks the execution in this order:
 
@@ -553,11 +554,19 @@ into Perl, such as an XSUB, a C<sort> comparator, a regexp code block, an
 overload or a tie method, has an activation on the C stack which cannot be
 parked and resumed later.
 
-For generators, a yield reached on another stackinfo is deferred until the
-native operation has returned to the owning loop, as described under
-L</Suspension>. The callback has finished by then, so a value cannot be
-sent back into it and any eval it had set up is gone. The immediate path
-in C<generator_yield_suspend()> tests stack identity only.
+For generators, a yield reached on another stackinfo throws, as described
+under L</Suspension>. An earlier design let the native operation finish
+and suspended afterwards. That delivered only the last of several yields,
+and pushed the resume value onto the stack of whichever statement came
+next, so it ended up in the sorted list or in place of the match result.
+
+The test in C<generator_yield_suspend()> is of stack identity only. C code
+which calls back with a plain C<call_sv()> runs a nested loop on the
+generator's own stackinfo, and a yield there would jump out through that C
+frame unnoticed. What rules this out is the compiler: it accepts C<yield>
+only when it is written directly in a C<gen> body, and a block passed to
+such a function is a separate sub. Keep that in mind before relaxing the
+lexical rule.
 
 For tasks, the line is the owning dispatcher. C<S_async_runops()> calls
 C<async_await()> and C<async_cede()> with the execution as the owner.

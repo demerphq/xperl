@@ -4083,11 +4083,31 @@ Perl_generator_yield_suspend(pTHX)
         || !generator->yield_pending)
         PERL_THROW_ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT();
 
-    /* Suspending here is safe only from the runops invocation owned by the
-     * generator.  A yield reached through a nested runops invocation must
-     * first let its active C operation finish; the boundary-aware runloop
-     * will suspend it after control returns to the owning stackinfo. */
-    if (PL_curstackinfo == run->stackinfo) {
+    /* A yield suspends by leaving the run loop that owns the generator. A
+     * sort block or a regex code block runs in a nested loop on another
+     * stack, with native frames in between that cannot be left suspended.
+     * Waiting for that operation to finish would deliver only the last of
+     * its yields, and would hand the resume value to whatever statement
+     * followed it. Refuse instead, before any state changes hands. The
+     * generator can catch this and yield once the operation is over. */
+    if (PL_curstackinfo != run->stackinfo) {
+        AV * const values = generator->values;
+        SV * const value = generator->value;
+
+        generator->yield_pending = FALSE;
+        generator->values = NULL;
+        generator->value = NULL;
+
+        /* Releasing these can run destructors, so leave it to the unwind. */
+        if (values)
+            sv_2mortal(MUTABLE_SV(values));
+        if (value)
+            sv_2mortal(value);
+
+        PERL_THROW_ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED();
+    }
+
+    {
         OP * const nextop = PL_op->op_next;
         PL_op = nextop;
         S_generator_boundary(aTHX_ nextop, run);

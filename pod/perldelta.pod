@@ -1189,6 +1189,18 @@ as holding an unsupported localization.
 
 =item *
 
+Cannot yield inside a sort block, regex code block or other native callback
+
+C<ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED> is raised by a
+generator C<yield> written in a C<sort> block or a regular-expression code
+block. Perl cannot pause a sort or a match part-way. Such a yield used to
+wait for the operation to finish, which delivered only the last of several
+yields and passed the value sent back into the generator to the statement
+that followed. The generator can catch the exception and carry on. C<map>
+and C<grep> blocks are unaffected. See L<perlgenerator/yield LIST>.
+
+=item *
+
 XXX L<message|perldiag/"message">
 
 =back
