@@ -3600,7 +3600,7 @@ static MGVTBL S_iter_map_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
 enum {
     ITER_MAP_SOURCE, ITER_MAP_CURRENT, ITER_MAP_OUTPUT, ITER_MAP_COUNT,
-    ITER_MAP_PULLING    /* true while the owning loop is calling the source */
+    ITER_MAP_PULLING    /* true while the owning loop is running the source */
 };
 
 bool
@@ -3651,29 +3651,29 @@ S_iter_map_deliver(pTHX_ AV *state, bool is_map, SV *value, OP *body,
     return finish;
 }
 
-/* Get the next input from the source. That is normally a call from here.
- * Beneath a task it would put a native frame under a producer which waits,
- * so the task's loop makes the call instead and comes back to the mapwhile
- * or grepwhile op, which is PL_op or follows it. iter_mapwhile() sees from
- * the state that it has a pull to finish and not a block result. */
+/* Get the next input. The adapter is not called: its source is run, as a
+ * for loop runs it. See iter_direct_pull(). Where the loop which owns the
+ * current execution has to do that, so that the source can suspend, it
+ * comes back to the mapwhile or grepwhile op, which is PL_op or follows
+ * it. iter_mapwhile() sees from the state that it has a pull to finish
+ * and not a block result. */
 static OP *
 S_iter_map_advance(pTHX_ AV *state, bool is_map, OP *body, OP *finish)
 {
-    SV * const source = *av_fetch(state, ITER_MAP_SOURCE, FALSE);
-    SV * const pulling = *av_fetch(state, ITER_MAP_PULLING, FALSE);
-    OP * const while_op =
-        PL_op->op_type == OP_MAPSTART || PL_op->op_type == OP_GREPSTART
-            ? PL_op->op_next : PL_op;
-    OP *pull;
+    SV * const adapter = *av_fetch(state, ITER_MAP_SOURCE, FALSE);
+    bool by_loop;
+    SV * const value = iter_direct_pull(adapter, &by_loop);
 
-    sv_setiv(pulling, 1);
-    pull = async_map_pull(source, while_op);
-    if (pull)
-        return pull;
-    sv_setiv(pulling, 0);
+    if (by_loop) {
+        OP * const while_op =
+            PL_op->op_type == OP_MAPSTART || PL_op->op_type == OP_GREPSTART
+                ? PL_op->op_next : PL_op;
 
-    return S_iter_map_deliver(aTHX_ state, is_map, iter_next(source), body,
-                              finish);
+        sv_setiv(*av_fetch(state, ITER_MAP_PULLING, FALSE), 1);
+        return iter_direct_enter(adapter, while_op);
+    }
+
+    return S_iter_map_deliver(aTHX_ state, is_map, value, body, finish);
 }
 
 OP *
@@ -3687,18 +3687,14 @@ Perl_iter_mapwhile(pTHX_ bool is_map)
     AV *output = MUTABLE_AV(*av_fetch(state, ITER_MAP_OUTPUT, FALSE));
     SV * const pulling = *av_fetch(state, ITER_MAP_PULLING, FALSE);
 
-    /* The owning loop has called the source for S_iter_map_advance(). What
-     * it returned is where a block's results would be, and the last of
-     * the values is the item, as for iter_next(). */
+    /* The owning loop has run the source for S_iter_map_advance(). What
+     * it produced is where a block's results would be. It goes into the
+     * adapter's buffer, and the next input is asked for again. */
     if (SvTRUE(pulling)) {
-        SV *value = NULL;
-
         sv_setiv(pulling, 0);
-        if (PL_stack_sp > PL_stack_base + base + 1)
-            value = sv_mortalcopy(*PL_stack_sp);
-        rpp_popfree_to(PL_stack_base + base + 1);
-        return S_iter_map_deliver(aTHX_ state, is_map, value,
-                                  cLOGOP->op_other, PL_op->op_next);
+        iter_direct_take(*av_fetch(state, ITER_MAP_SOURCE, FALSE), base + 1);
+        return S_iter_map_advance(aTHX_ state, is_map, cLOGOP->op_other,
+                                  PL_op->op_next);
     }
 
     if (is_map) {
