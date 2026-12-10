@@ -426,6 +426,37 @@ cpan/bignum/t/scope-bignum.t			Test file related to bignum
 cpan/bignum/t/scope-bigrat.t			Test file related to bignum
 cpan/bignum/t/scope-nested-const.t		Test file related to bignum
 cpan/bignum/t/scope-nested-hex-oct.t		Test file related to bignum
+cpan/Capture-Tiny/Changes			Capture::Tiny release history
+cpan/Capture-Tiny/lib/Capture/Tiny.pm		Capture STDOUT and STDERR from Perl, XS or external programs
+cpan/Capture-Tiny/LICENSE			Capture::Tiny license
+cpan/Capture-Tiny/README			Capture::Tiny documentation
+cpan/Capture-Tiny/t/01-Capture-Tiny.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/02-capture.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/03-tee.t			Capture::Tiny tests
+cpan/Capture-Tiny/t/06-stdout-closed.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/07-stderr-closed.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/08-stdin-closed.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/09-preserve-exit-code.t	Capture::Tiny tests
+cpan/Capture-Tiny/t/10-stdout-string.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/11-stderr-string.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/12-stdin-string.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/13-stdout-tied.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/14-stderr-tied.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/15-stdin-tied.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/16-catch-errors.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/17-pass-results.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/18-custom-capture.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/19-relayering.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/20-stdout-badtie.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/21-stderr-badtie.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/22-stdin-badtie.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/23-all-tied.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/24-all-badtied.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/25-cap-fork.t		Capture::Tiny tests
+cpan/Capture-Tiny/t/lib/Cases.pm		Capture::Tiny tests
+cpan/Capture-Tiny/t/lib/TieEvil.pm		Capture::Tiny tests
+cpan/Capture-Tiny/t/lib/TieLC.pm		Capture::Tiny tests
+cpan/Capture-Tiny/t/lib/Utils.pm		Capture::Tiny tests
 cpan/Compress-Raw-Bzip2/Bzip2.xs			Compress::Raw::Bzip2
 cpan/Compress-Raw-Bzip2/bzip2-src/blocksort.c		Compress::Raw::Bzip2
 cpan/Compress-Raw-Bzip2/bzip2-src/bzip2.patch		Compress::Raw::Bzip2
@@ -2780,6 +2811,44 @@ cpan/parent/t/parent-classfromfile.t		tests for parent.pm
 cpan/parent/t/parent-pmc.t			tests for parent.pm
 cpan/parent/t/parent-returns-false.t		tests for parent.pm
 cpan/parent/t/rt62341.t.disabled		test files for parent.pm
+cpan/Path-Tiny/Changes				Path::Tiny release history
+cpan/Path-Tiny/lib/Path/Tiny.pm			File path utility
+cpan/Path-Tiny/LICENSE				Path::Tiny license
+cpan/Path-Tiny/README				Path::Tiny documentation
+cpan/Path-Tiny/t/basename.t			Path::Tiny tests
+cpan/Path-Tiny/t/basic.t			Path::Tiny tests
+cpan/Path-Tiny/t/children.t			Path::Tiny tests
+cpan/Path-Tiny/t/chmod.t			Path::Tiny tests
+cpan/Path-Tiny/t/data/chmod.txt			Path::Tiny tests
+cpan/Path-Tiny/t/digest.t			Path::Tiny tests
+cpan/Path-Tiny/t/exception.t			Path::Tiny tests
+cpan/Path-Tiny/t/exports.t			Path::Tiny tests
+cpan/Path-Tiny/t/fakelib/PerlIO/utf8_strict.pm	Path::Tiny tests
+cpan/Path-Tiny/t/fakelib/Unicode/UTF8.pm	Path::Tiny tests
+cpan/Path-Tiny/t/filesystem.t			Path::Tiny tests
+cpan/Path-Tiny/t/has_same_bytes.t		Path::Tiny tests
+cpan/Path-Tiny/t/input_output.t			Path::Tiny tests
+cpan/Path-Tiny/t/input_output_no_PU_UU.t	Path::Tiny tests
+cpan/Path-Tiny/t/input_output_no_UU.t		Path::Tiny tests
+cpan/Path-Tiny/t/lib/TestUtils.pm		Path::Tiny tests
+cpan/Path-Tiny/t/locking.t			Path::Tiny tests
+cpan/Path-Tiny/t/mkdir.t			Path::Tiny tests
+cpan/Path-Tiny/t/mkpath.t			Path::Tiny tests
+cpan/Path-Tiny/t/mutable_tree_while_iterating.t	Path::Tiny tests
+cpan/Path-Tiny/t/normalize.t			Path::Tiny tests
+cpan/Path-Tiny/t/overloading.t			Path::Tiny tests
+cpan/Path-Tiny/t/parent.t			Path::Tiny tests
+cpan/Path-Tiny/t/README				Path::Tiny documentation
+cpan/Path-Tiny/t/recurse.t			Path::Tiny tests
+cpan/Path-Tiny/t/rel-abs.t			Path::Tiny tests
+cpan/Path-Tiny/t/sig_die.t			Path::Tiny tests
+cpan/Path-Tiny/t/size.t				Path::Tiny tests
+cpan/Path-Tiny/t/subsumes.t			Path::Tiny tests
+cpan/Path-Tiny/t/symlinks.t			Path::Tiny tests
+cpan/Path-Tiny/t/temp.t				Path::Tiny tests
+cpan/Path-Tiny/t/visit.t			Path::Tiny tests
+cpan/Path-Tiny/t/zz-atomic.t			Path::Tiny tests
+cpan/Path-Tiny/t/zzz-spec.t			Path::Tiny tests
 cpan/Perl-OSType/lib/Perl/OSType.pm	Perl::OSType
 cpan/Perl-OSType/t/OSType.t		Perl::OSType
 cpan/Perl-Tidy/bin/perltidy					Perl::Tidy distribution

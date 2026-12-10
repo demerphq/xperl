@@ -22,6 +22,7 @@
 /Bundle/
 /CPAN.pm
 /CPAN/
+/Capture/
 /Carp.pm
 /Carp/
 /Compress/
@@ -144,6 +145,7 @@
 /POSIX.pod
 /Params/
 /Parse/
+/Path/
 /Perl/
 /PerlIO/
 /Pod/Checker.pm

@@ -245,6 +245,22 @@ our %Modules = (
         ],
     },
 
+    'Capture::Tiny' => {
+        'DISTRIBUTION' => 'DAGOLDEN/Capture-Tiny-0.50.tar.gz',
+        'FILES'        => q[cpan/Capture-Tiny],
+        'EXCLUDED'     => [
+            qr{^xt/},
+            qr{^t/00-report-prereqs},
+            qw( CONTRIBUTING.mkdn cpanfile dist.ini perlcritic.rc ),
+            qr{^examples/},
+            qw( Todo ),
+        ],
+        'CUSTOMIZED'   => [
+            # XPerl records where a caught exception is thrown again.
+            qw( t/16-catch-errors.t ),
+        ],
+    },
+
     'Carp' => {
         'DISTRIBUTION' => 'XSAWYERX/Carp-1.50.tar.gz',
         'FILES'        => q[dist/Carp],
@@ -1066,6 +1082,17 @@ our %Modules = (
         'FILES'        => q[cpan/parent],
         'EXCLUDED'     => [
             qr{^xt}
+        ],
+    },
+
+    'Path::Tiny' => {
+        'DISTRIBUTION' => 'DAGOLDEN/Path-Tiny-0.150.tar.gz',
+        'FILES'        => q[cpan/Path-Tiny],
+        'EXCLUDED'     => [
+            qr{^xt/},
+            qr{^t/00-report-prereqs},
+            qw( CONTRIBUTING.mkdn cpanfile dist.ini perlcritic.rc ),
+            qw( tidyall.ini ),
         ],
     },
 
