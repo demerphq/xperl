@@ -3261,6 +3261,79 @@ With this the five overlaps listed at the top of this section are all
 decided. What was put off until then, and is now unblocked: fuzz
 testing, and runs on threaded and reference-counted-stack builds.
 
+## Handing the work over: the pull requests
+
+2026-12-10. The 77 commits of the working branch were rebased onto the
+current `xperl/main` (five commits further on; no conflicts) and
+restructured into 31, on eight branches, each a draft pull request on
+`demerphq/xperl`. Fix-ups were folded into the commits they repair, and
+the logical steps were kept as separate commits. The tree at the top of
+the stack is byte-identical to the rebased working branch, apart from
+this file.
+
+| PR | Branch | Commits | What it asks to be decided |
+|---|---|---|---|
+| #9 | `claude/pr1-generator-fixes` | 2 | Nothing: the stray mark from `yield(...)`, and the producer `next LABEL` crash |
+| #10 | `claude/pr2-no-per-op-hook` | 4 | A `yield` in a nested run loop throws; the old deferral was tested as intended |
+| #11 | `claude/pr3-linked-executions` | 12 | The architecture: generators and tasks in one run loop |
+| #12 | `claude/pr4-yield-from` | 1 | `yield from`, its lexer rule, and one change to `regen/embed.pl` |
+| #13 | `claude/pr5-next-value` | 4 | Return values are not loop items; `next_value` and `next_val` removed |
+| #14 | `claude/pr6-iter-method` | 1 | The `ITER` hook |
+| #15 | `claude/pr7-iterators-generators` | 7 | `iterator->new` refuses an iterator or generator; `restart` removed; the direct path |
+| #16 | `claude/review-notes` | 1 | These notes, on their own, based on `xperl/main` |
+
+Each is based on the one before, so each shows only its own commits.
+Two things differ from the split first proposed. The `owned_by`
+weak-reference fix could not move to the front, because it lives in code
+the engine refactor creates; it is its own commit in #11. And one review
+fix in #11 ("do not collect a pull which never returned") stays a
+separate commit, since folding it meant reordering it past a commit
+whose diagnostic text it edits.
+
+Validation of the restructured stack, unthreaded `-O2` build configured
+with `-des -Dusedevel`: every one of the 31 commits builds and passes
+the generator, iterator, async, `grep`, `sort`, `list`, Deparse,
+`XS-APItest` generator and porting tests (100 to 103 files); each of the
+seven tips passes the complete core and Porting suites (4,091 to 4,094
+files) apart from `porting/diag_churn.t`.
+
+Two configurations which CI uses, and which had never been run on this
+work, were run on the working branch at `df1917d` before restructuring:
+
+- `-DDEBUGGING -Dusethreads`: the complete suite, 4,081 files, only
+  `porting/diag_churn.t` not passing.
+- `-DDEBUGGING -Accflags=-DPERL_RC_STACK`: the complete suite. Besides
+  `porting/diag_churn.t`, four `Sereal` round-trip tests fail (test 1601
+  of each). They fail in the same way on the base revision `e137ec3` in
+  that configuration, so they are not this work's.
+
+Not run: Windows, macOS, 32-bit, and the address sanitizer with threads.
+
+### The collision with #6
+
+While this was being prepared, demerphq opened #6, "iter() - lazy
+lists, producers and iterators": `iter()` as its own op and a lazy list
+wherever a list is consumed, the `iterator` class split into `producer`
+and `iterator`, unread items kept with the producer, loops and `map` and
+`grep` pulling in C (with a Perl call kept inside a task so that the
+source can await), and a plain sub ending at an empty list. It merges
+cleanly into `xperl/main`. Every branch of this stack conflicts with it.
+
+For #9 to #12 the conflicts are textual: five regions in `run.c` and
+two in `pp_hot.c`, mostly where the in-task loop pull meets the new one.
+From #13 upward the two overlap in design: two versions of the pull in
+C, and two reshapings of the iterator class. What of the top three
+probably survives on his design: a generator's return value not being a
+loop item, the removal of `next_value`, the `ITER` method, and the pull
+through the task's own loop, which would replace the Perl call his
+version keeps. The constructor check, the removal of `restart` and the
+guidance text were written against the single `iterator` class.
+
+The drafts were opened all the same, at the user's direction: demerphq
+knew of them and was waiting to see them before going on with #6.
+Whichever lands first, the other has to be rebased, and the iteration
+part of this stack redone on top of his rather than merged with it.
+
 ## Running list of defects and doc errors found
 
 | # | Where | What |
