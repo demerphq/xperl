@@ -612,8 +612,10 @@ enum perl_diag_index {
     perl_diag_error_iterator_generator_yield_without_running_context_idx,
     perl_diag_error_iterator_invalid_loop_variable_idx,
     perl_diag_error_iterator_invalid_state_idx,
+    perl_diag_error_iterator_list_context_needed_idx,
+    perl_diag_error_iterator_list_context_required_idx,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_idx,
-    perl_diag_error_iterator_stop_required_idx,
+    perl_diag_error_iterator_source_not_callable_idx,
     perl_diag_error_json_backend_option_idx,
     perl_diag_error_lexical_export_odd_argument_count_idx,
     perl_diag_error_lexical_export_outside_compilation_idx,
@@ -2344,8 +2346,10 @@ enum perl_diag_number {
     perl_diag_error_iterator_generator_yield_without_running_context_number                    = 1143,
     perl_diag_error_iterator_invalid_loop_variable_number                                      = 1195,
     perl_diag_error_iterator_invalid_state_number                                              = 1130,
+    perl_diag_error_iterator_list_context_needed_number                                        = 2940,
+    perl_diag_error_iterator_list_context_required_number                                      = 2941,
     perl_diag_error_iterator_range_endpoint_outside_integer_range_number                       = 1013,
-    perl_diag_error_iterator_stop_required_number                                              = 2797,
+    perl_diag_error_iterator_source_not_callable_number                                        = 2797,
     perl_diag_error_json_backend_option_number                                                 = 2849,
     perl_diag_error_lexical_export_odd_argument_count_number                                   = 1084,
     perl_diag_error_lexical_export_outside_compilation_number                                  = 1355,
@@ -5364,7 +5368,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1728
+#define PERL_DIAG_METADATA_COUNT 1730
 
 #endif
 
@@ -20738,9 +20742,9 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
-#define PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED() \
+#define PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE() \
     Perl_throw_croak_0_1006( \
-        aTHX_ perl_diag_error_iterator_stop_required_idx, \
+        aTHX_ perl_diag_error_iterator_source_not_callable_idx, \
         __FILE__, \
         __LINE__ \
     )
@@ -21877,6 +21881,18 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_ITERATOR_LIST_CONTEXT_NEEDED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_iterator_list_context_needed_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_LIST_CONTEXT_REQUIRED() \
+    STMT_START { \
+        Perl_yyerror_diag_pvn_params(aTHX_ perl_diag_error_iterator_list_context_required_idx, NULL, 0, 0, Perl_diag_source_params(NULL, __FILE__, __LINE__)); \
+    } STMT_END
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22306,6 +22322,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_ADD_COMPILE_ERR_ERROR_COMPILATION_UNCLASSIFIED_PARSER_ERROR => ERROR_COMPILATION_UNCLASSIFIED_PARSER_ERROR */
 /* PERL_ADD_COMPILE_ERR_ERROR_IO_HANDLE_BAREWORD_NAME_FORBIDDEN => ERROR_IO_HANDLE_BAREWORD_NAME_FORBIDDEN */
 /* PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR => ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR */
+/* PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_LIST_CONTEXT_REQUIRED => ERROR_ITERATOR_LIST_CONTEXT_REQUIRED */
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_ASSIGNMENT_MIXED_SCALAR_AND_LIST_TARGETS => ERROR_MUTATION_ASSIGNMENT_MIXED_SCALAR_AND_LIST_TARGETS */
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_LVALUE_CALL_NON_LVALUE_SUBROUTINE_IN_CONTEXT => ERROR_MUTATION_LVALUE_CALL_NON_LVALUE_SUBROUTINE_IN_CONTEXT */
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_LVALUE_TARGET_NOT_MODIFIABLE => ERROR_MUTATION_LVALUE_TARGET_NOT_MODIFIABLE */
@@ -23230,8 +23247,9 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT => ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT */
 /* PERL_THROW_ERROR_ITERATOR_INVALID_LOOP_VARIABLE => ERROR_ITERATOR_INVALID_LOOP_VARIABLE */
 /* PERL_THROW_ERROR_ITERATOR_INVALID_STATE => ERROR_ITERATOR_INVALID_STATE */
+/* PERL_THROW_ERROR_ITERATOR_LIST_CONTEXT_NEEDED => ERROR_ITERATOR_LIST_CONTEXT_NEEDED */
 /* PERL_THROW_ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE => ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE */
-/* PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED => ERROR_ITERATOR_STOP_REQUIRED */
+/* PERL_THROW_ERROR_ITERATOR_SOURCE_NOT_CALLABLE => ERROR_ITERATOR_SOURCE_NOT_CALLABLE */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT => ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_OUTSIDE_COMPILATION => ERROR_LEXICAL_EXPORT_OUTSIDE_COMPILATION */
 /* PERL_THROW_ERROR_LEXICAL_EXPORT_REFERENCE_REQUIRED => ERROR_LEXICAL_EXPORT_REFERENCE_REQUIRED */
@@ -24291,7 +24309,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 63df4edb8cf6ba404c98bf752ab63a823d63e4b42b175fe674909c712059a4d1 diag_conf.pl
- * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
- * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
+ * c4f062b40b6551b4ff295d801235fa8cebcaf99a691d38cc416309b469993880 diag_conf.pl
+ * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
+ * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

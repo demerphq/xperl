@@ -5163,10 +5163,12 @@ PP(pp_multideref)
 PP(pp_iter)
 {
     PERL_CONTEXT *cx = CX_CUR();
-    /* Only an iter() loop has a source, and only such a loop can carry an
-     * async pull or a partly bound row. Test that once, so classic loops
-     * do not pay for the generator and async support. */
-    const bool lazy_source = cx->blk_loop.iter_source != NULL;
+    U8 pflags = PL_op->op_private;
+    /* Only a loop over a list with iter() items has sources, and only such
+     * a loop can carry an async pull or a partly bound row. Test that
+     * once, so classic loops do not pay for the generator and async
+     * support. */
+    const bool lazy_source = cBOOL(pflags & OPpITER_LAZYLIST);
 
     /* The loop which owns this execution has just run the source for this
      * op, for a pull which iter_direct_next() began. If the pull never
@@ -5183,7 +5185,6 @@ PP(pp_iter)
         UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_index : 0;
     SV **itersvp = CxITERVAR(cx) + first_index;
     const U8 type = CxTYPE(cx);
-    U8 pflags = PL_op->op_private;
     bool pflag_refalias = (pflags & OPpITER_REFALIAS);
 
     // TODO: This needs to be an opchecker or compiletime complaint
@@ -5246,28 +5247,47 @@ PP(pp_iter)
         bool refalias_this = (i < 24) && (refalias_mask & (1<<i));
 
         if (UNLIKELY(lazy_source)) {
+            assert(type == CXt_LOOP_LIST);
             if (abandoned)
-                sv = NULL;
-            else {
-                OP *pull;
+                goto retno;
 
-                /* Each variable is bound before the next item is asked
-                 * for, since a producer can see the bindings, or suspend,
-                 * between one and the next. */
-                sv = iter_direct_next(cx, i, &pull);
-                if (pull)
-                    return pull;
-            }
-            /* Running the producer can move the context stack. */
-            cx = CX_CUR();
-            itersvp = CxITERVAR(cx) + i;
-            if (!sv) {
-                /* At the end of the items a row which has begun is filled
-                 * out with undef. A row whose pull never came back is not
-                 * a row at all. */
-                if (!i || abandoned)
-                    goto retno;
-                sv = &PL_sv_undef;
+            for (;;) {
+                if (cx->blk_loop.iter_source) {
+                    OP *pull;
+
+                    /* Each variable is bound before the next item is
+                     * asked for, since a producer can see the bindings,
+                     * or suspend, between one and the next. */
+                    sv = iter_direct_next(cx, i, &pull);
+                    if (pull)
+                        return pull;
+
+                    /* Running the producer can move the context stack. */
+                    cx = CX_CUR();
+                    itersvp = CxITERVAR(cx) + i;
+                    if (sv)
+                        break;
+
+                    /* This source is done. Carry on with the rest of the
+                     * list, even part way through a row. */
+                    SV * const ended = cx->blk_loop.iter_source;
+                    cx->blk_loop.iter_source = NULL;
+                    SvREFCNT_dec_NN(ended);
+                    cx = CX_CUR();
+                    itersvp = CxITERVAR(cx) + i;
+                }
+
+                ix = ++cx->blk_loop.state_u.stack.ix;
+                if (ix > cx->blk_oldsp) {
+                    if (!i)
+                        goto retno;
+                    sv = &PL_sv_undef;
+                    break;
+                }
+                sv = PL_stack_base[ix];
+                if (!is_iter_marker(sv))
+                    break;
+                cx->blk_loop.iter_source = newSVsv(sv);
             }
             av = NULL;
             goto loop_ary_common;

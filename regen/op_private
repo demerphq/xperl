@@ -700,10 +700,24 @@ addbits('rv2gv',
 addbits('enteriter',
                     1 => qw(OPpITER_REVERSED REVERSED),# for (reverse ...)
                     3 => qw(OPpITER_DEF      DEF),     # 'for $_'
+                    4 => qw(OPpITER_LAZYLIST LAZYLIST),# has iter() items
 );
 addbits('iter',     1 => qw(OPpITER_REVERSED REVERSED),
                     2 => qw(OPpITER_INDEXED  INDEXED),
-                    3 => qw(OPpITER_REFALIAS REFALIAS));
+                    3 => qw(OPpITER_REFALIAS REFALIAS),
+                    4 => qw(OPpITER_LAZYLIST LAZYLIST));
+
+# An iter() call that a foreach, map or grep pulls from lazily, or that
+# fills a list assignment to this many scalars
+addbits('iterlist',
+    0 => qw(OPpITERLIST_LAZY LAZY),
+    '1..7' => {
+        mask_def      => 'OPpITERLIST_SLOTS_MASK',
+        baseshift_def => 'OPpITERLIST_SLOTS_SHIFT',
+        bitcount_def  => 'OPpITERLIST_SLOTS_BITS',
+        label         => 'SLOTS',
+    },
+);
 
 addbits('yield',    7 => qw(OPpYIELD_FROM FROM));       # yield_from EXPR
 

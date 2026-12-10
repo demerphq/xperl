@@ -9,7 +9,7 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 36;
+plan tests => 38;
 
 my @items = qw(one two three);
 my $index = 0;
@@ -87,3 +87,11 @@ ok(!$caught->failed, 'iterator remains non-failed after inner eval');
     ok(!iterator->can('restart') && !iterator->can('restartable'),
        'iterators have no restart protocol');
 }
+# A subclass constructs through the inherited constructor.
+{
+    package Test::Iterator;
+    our @ISA = ('iterator');
+}
+my $subclassed = Test::Iterator->new(sub { 7 });
+is(ref($subclassed), 'Test::Iterator', 'constructor blesses into the invoking class');
+ok($subclassed->running, 'subclassed iterator has lifecycle state');

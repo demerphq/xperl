@@ -2148,6 +2148,10 @@ Perl_scalar(pTHX_ OP *o)
             NOT_REACHED; /* NOTREACHED */
             break;
 
+        case OP_ITERLIST:
+            PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_LIST_CONTEXT_REQUIRED();
+            break;
+
         case OP_SORT:
             PERL_WARN_WARNING_SCALAR_USELESS_EXPRESSION("sort");
             break;
@@ -2241,6 +2245,10 @@ Perl_scalarvoid(pTHX_ OP *arg)
         o->op_flags = (o->op_flags & ~OPf_WANT) | OPf_WANT_VOID;
 
         switch (o->op_type) {
+        case OP_ITERLIST:
+            PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_LIST_CONTEXT_REQUIRED();
+            break;
+
         default:
             if (!(PL_opargs[o->op_type] & OA_FOLDCONST))
                 break;
@@ -10058,6 +10066,36 @@ Perl_newASSIGNOP(pTHX_ I32 flags, OP *left, I32 optype, OP *right)
         o = newBINOP(OP_AASSIGN, flags, list(op_force_list(right)), curop);
         o->op_private = (U8)(0 | (flags >> 8));
 
+        /* Assigning iter() alone to a fixed set of scalars takes only as
+         * many items as there are places, leaving the rest in the
+         * iterator. With an array or hash on the left it drains. */
+        {
+            OP * const rkid = OpSIBLING(cLISTOPx(cBINOPo->op_first)->op_first);
+
+            if (rkid && rkid->op_type == OP_ITERLIST && !OpHAS_SIBLING(rkid)) {
+                UV slots = 0;
+
+                for (OP *lkid = OpSIBLING(cLISTOPx(curop)->op_first); lkid;
+                     lkid = OpSIBLING(lkid))
+                {
+                    switch (lkid->op_type) {
+                    case OP_PADSV: case OP_RV2SV: case OP_AELEM:
+                    case OP_HELEM: case OP_UNDEF:
+                        slots++;
+                        continue;
+                    default:
+                        slots = 0;
+                        break;
+                    }
+                    break;
+                }
+
+                if (slots
+                    && slots <= OPpITERLIST_SLOTS_MASK >> OPpITERLIST_SLOTS_SHIFT)
+                    rkid->op_private |= (U8)(slots << OPpITERLIST_SLOTS_SHIFT);
+            }
+        }
+
         if (OP_TYPE_IS_OR_WAS(left, OP_LIST))
         {
             OP *lop = cLISTOPx(left)->op_first, *vop, *eop;
@@ -11478,6 +11516,21 @@ Perl_newFOROP(pTHX_ I32 flags, OP *sv, OP *expr, OP *block, OP *cont)
     }
     else {
         expr = op_lvalue(op_force_list(expr), OP_GREPSTART);
+
+        /* An iter() among the items is pulled from as the loop reaches
+         * it, rather than drained before the loop starts. An indexed loop
+         * numbers the items on the stack, so it drains them instead. */
+        if (!(iterpflags & OPpITER_INDEXED)) {
+            for (OP *kid = cLISTOPx(expr)->op_first; kid;
+                 kid = OpSIBLING(kid))
+            {
+                if (kid->op_type == OP_ITERLIST) {
+                    kid->op_private |= OPpITERLIST_LAZY;
+                    enteriterpflags |= OPpITER_LAZYLIST;
+                    iterpflags |= OPpITER_LAZYLIST;
+                }
+            }
+        }
     }
 
     expr = list(expr);
@@ -15614,6 +15667,13 @@ Perl_ck_grep(pTHX_ OP *o)
     gwop->op_targ = pad_alloc(type, SVs_PADTMP);
 
     kid = OpSIBLING(cLISTOPo->op_first);
+
+    /* map or grep over iter() alone pulls one value per pass. */
+    if ((type == OP_GREPWHILE || type == OP_MAPWHILE)
+        && OpSIBLING(kid) && OpSIBLING(kid)->op_type == OP_ITERLIST
+        && !OpHAS_SIBLING(OpSIBLING(kid)))
+        OpSIBLING(kid)->op_private |= OPpITERLIST_LAZY;
+
     for (kid = OpSIBLING(kid); kid; kid = OpSIBLING(kid))
         op_lvalue(kid, OP_GREPSTART);
 

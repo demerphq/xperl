@@ -7,14 +7,18 @@ sub RUNNING   () { 1 }
 sub COMPLETED () { 2 }
 sub FAILED    () { 3 }
 
-# Keep a yield's remaining values here, rather than on a consumer's stack.
-# A loop which stops early can then resume the same adapter without losing
-# the rest of that yield. Only native iterators use the lifecycle protocol.
+# The Perl side of taking an item for iter(). Loops, map and grep pull in C
+# instead (iter_direct_pull in run.c). Both work on the buffer passed here.
+# An iterator owns its buffer, so a loop that stops early leaves the rest of
+# a batch for the next iter().
+#
+# Only iterators have lifecycle state, which alone says when they end. Any
+# other callable gives one item per call until it returns the stop value or,
+# without a stop value, gives a batch per call until it returns none.
 sub _iter {
-    my ($source, $stop) = @_;
-    my $has_stop = @_ == 2;
+    my ($source, $items, $stop) = @_;
+    my $has_stop = @_ == 3;
     my $native = defined iterator::state($source);
-    my @pending;
     my $done;
 
     require builtin;
@@ -43,7 +47,7 @@ sub _iter {
         # or last would then be steering a loop in here, where it should
         # be told that it has no loop to leave.
       PULL:
-        if (!@pending && !$done) {
+        if (!@$items && !$done) {
             if ($native) {
                 my $state = iterator::state($source);
                 if (!defined($state) || $state != RUNNING) {
@@ -53,38 +57,41 @@ sub _iter {
                     my @values = $call_method ? $source->CALL() : $source->();
                     return if iterator::state(__SUB__) != RUNNING;
                     $done = iterator::state($source) != RUNNING;
-                    push @pending, @values unless $done && $generator;
+                    push @$items, @values unless $done && $generator;
                 }
             }
-            else {
+            elsif ($has_stop) {
                 my $value = $call_method ? $source->CALL() : $source->();
                 return if iterator::state(__SUB__) != RUNNING;
-                push @pending, $value;
+                push @$items, $value;
             }
-            goto PULL if !@pending && !$done;
+            else {
+                my @values = $call_method ? $source->CALL() : $source->();
+                return if iterator::state(__SUB__) != RUNNING;
+                $done = !@values;
+                push @$items, @values;
+            }
+            goto PULL if !@$items && !$done;
         }
 
-        unless (@pending) {
+        unless (@$items) {
             iterator::set_state(__SUB__, COMPLETED);
             return;
         }
-        my $value = shift @pending;
+        my $value = shift @$items;
         my $is_stop = $has_stop && $value equ $stop;
         return if iterator::state(__SUB__) != RUNNING;
         if ($is_stop) {
-            @pending = ();
             iterator::set_state(__SUB__, COMPLETED);
             return;
         }
-        iterator::set_state(__SUB__, COMPLETED) if $done && !@pending;
+        iterator::set_state(__SUB__, COMPLETED) if $done && !@$items;
         return $value;
     });
 
-    # A for loop does not come through the sub above for each item. The
-    # core runs the source itself and keeps to the same rules. It is given
-    # the buffer and the flag so that the two stay in step, whichever of
-    # them a consumer uses next.
-    return wantarray ? ($adapter, \@pending, \$done) : $adapter;
+    # The core runs the source itself and keeps to the same rules. It is
+    # given the flag, and has the buffer, so that the two stay in step.
+    return ($adapter, \$done);
 }
 
 1;

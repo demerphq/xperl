@@ -62,7 +62,9 @@ in the normal way:
     say $it->();
 
 The constructor marks the iterator C<RUNNING>.  The code reference itself is
-the iterator; it is not a separate wrapper object.
+the iterator; it is not a separate wrapper object.  A subclass of
+C<iterator> can call C<new> as its own class method, and the code reference
+is blessed into that subclass.
 
 Because the constructor works on the code reference it is given, it refuses
 one which is already an iterator or a generator. Either has a lifecycle
@@ -82,6 +84,11 @@ C<exhausted> reliably instead of
 trying to guess whether an ordinary return value, including an empty list,
 means that the sequence has ended.
 
+An iterator that never changes its state never ends.  In particular, a bare
+C<return> is only an empty result, so a loop over C<iter($it)> calls it
+again, forever.  If an empty list should end the sequence, pass
+L<builtin/iter> a plain subroutine instead.
+
 =head1 CALLING AN ITERATOR
 
 An iterator is called as the code reference it is:
@@ -97,23 +104,45 @@ enabled.
 
 =head1 LAZY CONSUMPTION
 
-L<builtin/iter> adapts an iterator for C<for>, C<map>, and C<grep>:
+C<iter($it)> stands for the items of an iterator.  Replacing it with those
+items never changes the result.  Like C<@$aref>, it is a list written as an
+expression, except that its items are computed as they are needed:
 
     use builtin 'iter';
 
-    for (iter($it)) {
-        say $_;
-        last if finished($_);
-    }
+    for my $item (iter($it)) { ... }      # pulls one at a time
+    my @found = grep { f($_) } iter($it); # pulls one at a time
+    my ($x, $y) = iter($it);              # pulls two
+    my @all = iter($it);                  # pulls everything
 
-The consumer pulls one item at a time. It does not first collect the
-iterator's results into a list. A saved adapter can be reused after an
-early C<last>. Values left over from a multi-value yield belong to that
-adapter, so reuse the adapter to retain them.
+A C<for> loop pulls each item when it reaches it, wherever the C<iter()>
+appears in its list.  C<map> and C<grep> pull lazily when an C<iter()> is
+their only input.  A list assignment to a fixed number of scalars pulls
+only as many items as it has slots.  Any other list drains the iterator.
 
-Use C<iter($callable, $stop)> for a callable without lifecycle state. The
-callable receives no arguments and is called until its result matches
-C<$stop>. See L<builtin/iter> for comparison and call rules.
+C<iter()> cannot be used anywhere else.  In scalar or void context, such as
+C<my $x = iter($it)>, it is a compile-time error.  When C<iter()> is the
+value of a sub, it throws an exception if the sub is not called in list
+context.
+
+An iterator may return several values from one call.  Each is an item, and
+those not yet taken stay with the iterator, so a later C<iter($it)>
+continues where the last one stopped.  Calling the iterator directly skips
+those items and asks for its next result.
+
+A plain callable has no lifecycle state, so C<iter($callable)> calls it
+until it returns an empty list.  It keeps nothing between calls of
+C<iter()>: items left over from its last result are lost.
+
+A second argument gives a stop value, which also ends the sequence and is
+not handed out:
+
+    my @lines = iter(sub { scalar readline $fh }, undef);
+
+A plain callable given a stop value is called in scalar context, and only
+that value ends it.  An iterator ends at the stop value or when its state
+says so, whichever comes first.  See L<builtin/iter> for comparison and
+call rules.
 
 C<for>, C<map> and C<grep> do not pay for the adapter. They run the
 source themselves, whatever kind of source it is, so the cost is close

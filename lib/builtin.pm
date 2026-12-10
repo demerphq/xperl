@@ -559,19 +559,42 @@ cancellation and suspension rules.
 
     my @lengths = map { length } iter(sub { scalar readline $fh }, undef);
 
-Returns an adapter which C<for>, C<map>, and C<grep> consume one item at a
-time when it is their sole input. Creating the adapter does not call the
-source or collect its values. C<last> stops pulling immediately. C<next>
-advances to the next item, and C<redo> repeats the current item.
+Gives the items of a source. Written directly in the list of a C<for>
+loop, C<iter> supplies its items one at a time as the loop reaches them,
+so the loop behaves as if the items had been written there, without
+collecting them first:
 
-With one argument, the source must be a native iterator or generator.
-Completion follows its lifecycle state. An empty yield is skipped, and
+    for my $line ($header, iter($reader), $footer) { ... }
+
+The list may hold several C<iter> calls and ordinary items, and the rows of
+a multi-variable loop may span them. C<map> and C<grep> pull one item at a
+time when C<iter> is their only input. Anywhere else in list context, such
+as a function's arguments, C<iter> collects every item at once, except that
+a list assignment to a fixed number of scalars takes only as many as it
+needs. An C<iter> under C<reverse> or C<indexed> is collected first too.
+
+C<iter> can only be used in list context. Using it as a scalar, as in
+C<my $x = iter($source)>, or for nothing at all, is a compile-time error.
+A sub that returns C<iter($source)> must be called in list context too, or
+it throws an exception.
+
+C<last> stops pulling immediately. C<next> advances to the next item, and
+C<redo> repeats the current item.
+
+With one argument, the source can be any callable. A plain one, such as
+C<iter(sub { ... })>, is called in list context until it returns an empty
+list. It can return several values at once, and any value, including
+C<undef>, is an ordinary one. Values left over when the consumer stops early
+are lost.
+
+If the source is an L<iterator>, such as a generator, its lifecycle state
+says when it has ended instead. An empty yield is skipped, and
 C<undef>, C<0>, and the empty string are ordinary values. A generator may
-yield several values at once. The adapter keeps those values until they
-have been consumed, including when a loop stops early and a later consumer
-resumes the same adapter. What a generator returns when it ends is its
-result and not an item: the loop does not see it. A direct call to the
-generator, or a C<yield_from> in another generator, does.
+yield several values at once. Those values are kept until they have been
+consumed, so when a loop stops early, a later C<iter> on the same iterator
+continues with them. What a generator returns when it ends is its result
+and not an item: the loop does not see it. A direct call to the generator,
+or a C<yield_from> in another generator, does.
 
 Inside a task, the producer can await or C<cede> while supplying an item
 to a C<for> loop, a C<map> or a C<grep>. The pending pull is kept until
@@ -582,34 +605,26 @@ suspend an enclosing native call. See L<perlasync/GENERATORS>.
 
 An object which is not itself an iterator can say what iterating over it
 means by having an C<ITER> method. C<iter($object)> calls it with no
-arguments, each time, and uses the iterator or generator it returns as the
-source. L<XPerl::Task::Channel> does this, so C<iter($channel)> supplies
-the items sent to a channel until it is closed.
+arguments, each time, and uses what it returns as the source.
+L<XPerl::Task::Channel> does this, so C<iter($channel)> supplies the items
+sent to a channel until it is closed.
 
-With a second argument, any callable can be used. The adapter calls it
-without arguments until its result matches the stop value, which is not
-returned. Comparison uses C<equ>: defined values use string equality,
-including the usual overloads, and C<undef> matches only C<undef>. An
-object's C<CALL> method takes precedence over calling it as C<$source-E<gt>()>.
+With a second argument, the sequence also ends when a result matches that
+stop value, which is not returned. Comparison uses C<equ>: defined values
+use string equality, including the usual overloads, and C<undef> matches
+only C<undef>. An object's C<CALL> method takes precedence over calling it as C<$source-E<gt>()>.
 Code references and objects with C<&{}> overloading use the latter form.
-Ordinary callables are called in scalar context. Native iterators are
-called in list context, and their lifecycle limits consumption even when
-a stop value is supplied.
-
-C<for>, C<map> and C<grep> run the source themselves, for every kind of
-source, and keep to the rules above without calling the adapter. They
-share what has been read ahead with it, so a loop, a C<map> and a direct
-call can take turns at one adapter.
+A plain callable given a stop value is called in scalar context, and only
+that value ends it. An iterator is still called in list context, and ends at
+the stop value or with its own lifecycle, whichever comes first.
 
 Outside a task the source is called from within the consuming op. It
 cannot leave with C<next>, C<last> or C<redo> for a loop outside itself:
 that fails with "Label not found" or "Can't "last" outside a loop
 block", as it does in a C<sort> block.
 
-The adapter is itself an iterator and can be called directly to obtain
-one item. In a mixed input list it is an ordinary value. C<iter> does not
-make C<map> or C<grep> return a lazy result: list context collects the
-output, while scalar context returns its count.
+See L<perliterator>. C<iter> does not make C<map> or C<grep> return a lazy result:
+list context collects the output, while scalar context returns its count.
 
 This function is experimental and is not included in Perl version bundles.
 C<use xperl> imports it along with the other builtins.
