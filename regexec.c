@@ -7672,7 +7672,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     SV *sv_commit = NULL;   /* last mark name seen in failure */
     SV *sv_yes_mark = NULL; /* last mark name we have seen
                                during a successful match */
-    U32 lastopen = 0;       /* last open we saw */
     bool has_cutgroup = RXp_HAS_CUTGROUP(rex) ? 1 : 0;
     /* The (*THEN) whose failure is being unwound and the pattern it is
      * in, and the end of an alternation that a failed BRANCH hands on to
@@ -9717,7 +9716,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 (IV)RXp_OFFSp(rex)[n].start_tmp,
                 (UV)maxopenparen
             ));
-            lastopen = n;
             break;
 
         case SROPEN: /*  (*SCRIPT_RUN:  */
@@ -9767,8 +9765,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
                     n = PARNO(cursor);
 
-                    if ( n > lastopen ) /* might be OPEN/CLOSE in the way */
-                        continue;       /* so skip this one */
+                    /* A group opened later in the pattern does not enclose
+                     * the ACCEPT, and may never have been opened at all. */
+                    if ( n > ACCEPT_LAST_CAPTURE(scan) )
+                        continue;
 
                     CLOSE_CAPTURE(rex, n, RXp_OFFSp(rex)[n].start_tmp,
                                      locinput - reginfo->strbeg);
@@ -10416,7 +10416,6 @@ NULL
             /* if paren positive, emulate an OPEN/CLOSE around A */
             if (CURLY_CAPTURE_PARENS(ST.me)) {
                 U32 paren = CURLY_CAPTURE_PARENS(ST.me);
-                lastopen = paren;
                 if (paren > maxopenparen)
                     maxopenparen = paren;
                 scan += NEXT_OFF(scan); /* Skip former OPEN. */
