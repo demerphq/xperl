@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 8973dee8f50964916bf0b7b88b4b5ac899dc9aa02863b3441f672666e7bd6a31 */
+/* Language-scoped rendered data SHA-256: 70640ea595cfc15b5d6a19fcf9dbe2898b5b634d22767f0e7466ff5bddb46f41 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1244,7 +1244,7 @@ static const char perl_diag_template_text_7b7ab1b3[] = "cyfeirnod arae lvalue";
 static const char perl_diag_template_text_d2bf4347[] = "cyflenwad 1 (~)";
 static const char perl_diag_template_text_d724f8b8[] = "cyflenwad 1 llinyn (~)";
 static const char perl_diag_template_text_8814c344[] = "cyflenwad 1 rhifiadol (~)";
-static const char perl_diag_template_text_fc659eca[] = "Cyflwr annilys y gwrthrych producer";
+static const char perl_diag_template_text_8ed3978e[] = "Cyflwr annilys y cynhyrchydd";
 static const char perl_diag_template_text_4708fb41[] = "cyflwr edefyn anhysbys %1$s";
 static const char perl_diag_template_text_08767a91[] = "Cyfrif '/' negatif yn unpack";
 static const char perl_diag_template_text_1d29ee5c[] = "cyfrif annisgwyl %1$s ar gyfer OS2::SysInfoFor()";
@@ -1271,7 +1271,6 @@ static const char perl_diag_template_text_49aaad27[] = "cymhariaeth rifol gt (>)
 static const char perl_diag_template_text_bf3ecd26[] = "cymhariaeth rifol le (<=)";
 static const char perl_diag_template_text_139f3aac[] = "cymhariaeth rifol lt (<)";
 static const char perl_diag_template_text_3ea2a3af[] = "cymhariaeth rifol ne (!=)";
-static const char perl_diag_template_text_5270cef7[] = "cynhyrchydd annilys";
 static const char perl_diag_template_text_9b89898f[] = "cynyddiad cyfanrifol rhagddodol (++)";
 static const char perl_diag_template_text_829a1db9[] = "cynyddiad cyfanrifol \303\264l-ddodol (++)";
 static const char perl_diag_template_text_874a936a[] = "cynyddiad rhagddodol (++)";
@@ -1582,6 +1581,7 @@ static const char perl_diag_template_text_12e4e1f2[] = "Galwyd y fformat anniffi
 static const char perl_diag_template_text_538da165[] = "Galwyd y fformat pen tudalen \"%1$s\", sydd heb ei ddiffinio";
 static const char perl_diag_template_text_afac0a15[] = "Galwyd y ffwythiant cyfeiriadur \"%1$s\", nad yw'n cael ei gynnal";
 static const char perl_diag_template_text_ae3129d6[] = "Galwyd yr isreolwaith anniffiniedig &%1$s, ger y label '%2$s'";
+static const char perl_diag_template_text_6cc5a995[] = "generadur annilys";
 static const char perl_diag_template_text_bfb69f07[] = "get_layers: dadl anhysbys '%1$s'";
 static const char perl_diag_template_text_ec2b9698[] = "Glob heb ei derfynu";
 static const char perl_diag_template_text_84b0dc9b[] = "godi i b\305\265er (**)";
@@ -1986,12 +1986,12 @@ static const char perl_diag_template_text_683b5d40[] = "Mae'r cyfrif yn builtin:
 static const char perl_diag_template_text_8bd1f272[] = "Mae'r cyfrifiad hyd mewnol yn anghywir.\nNi ychwanegwyd \"%1$s\" yn gyfan at \"%2$s\"; angen=%3$s, ar gael=%4$s";
 static const char perl_diag_template_text_17f2d727[] = "Mae'r cymeriad anhecsadegol %1$s yn terfynu %2$s yn gynnar.  Dehonglwyd fel \"%3$s\"";
 static const char perl_diag_template_text_8ae89a9c[] = "Mae'r cymeriad anwythol %1$s yn terfynu %2$s yn gynnar.  Dehonglwyd fel \"%3$s\"";
-static const char perl_diag_template_text_6df7b4e5[] = "Mae'r cynhyrchydd eisoes wedi'i alw";
 static const char perl_diag_template_text_adf631a2[] = "Mae'r dewis amodol (?(condition)... yn cynnwys gormod o ganghennau mewn mynegiant rheolaidd; wedi'i farcio gan <-- HERE yn m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_59988e52[] = "Mae'r dilyniant \"\\c{\" yn annilys";
 static const char perl_diag_template_text_da7e082b[] = "Mae'r dilyniant \"\\c{\" yn annilys yn y mynegiant rheolaidd; wedi'i nodi gan <-- HERE yn m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_f28ce84a[] = "Mae'r ffwythiant adeiledig 'builtin::%1$s' yn arbrofol";
 static const char perl_diag_template_text_b4f198c4[] = "Mae'r gair noeth \"%1$s\" yn cyfeirio at becyn nad yw'n bodoli";
+static const char perl_diag_template_text_ab0b9ce8[] = "Mae'r generadur eisoes wedi'i alw";
 static const char perl_diag_template_text_5d1847d2[] = "Mae'r gweithrediad \"%1$s\" yn dychwelyd ei ddadl ar gyfer y pwynt cod 0x%2$s, sydd y tu allan i Unicode";
 static const char perl_diag_template_text_3b7944d8[] = "Mae'r gweithrediad \"%1$s\" yn dychwelyd ei ddadl heb ei newid ar gyfer nod dirprwyol UTF-16 U+%2$s";
 static const char perl_diag_template_text_033f0d8a[] = "Mae'r gweithredydd '!==' yn arbrofol";
@@ -2250,7 +2250,7 @@ static const char perl_diag_template_text_2a17f297[] = "Ni ellir ailagor y dosba
 static const char perl_diag_template_text_8ce5950e[] = "Ni ellir ailagor y r\303\264l bresennol %1$s";
 static const char perl_diag_template_text_f3beb0d2[] = "Ni ellir ailddatgan \"%1$s\" mewn \"%2$s\"";
 static const char perl_diag_template_text_e9c42bbf[] = "Ni ellir ailddatgan newidyn catch fel \"%1$s\"";
-static const char perl_diag_template_text_18e88301[] = "Ni ellir ailddechrau cynhyrchydd sydd wedi methu";
+static const char perl_diag_template_text_0fda7c0b[] = "Ni ellir ailddechrau generadur sydd wedi methu";
 static const char perl_diag_template_text_cf5618dc[] = "Ni ellir ailenwi %1$s yn %2$s: %3$s, hepgorir y ffeil";
 static const char perl_diag_template_text_bb481844[] = "Ni ellir anwybyddu'r signal CHLD, yn gorfodi'r gosodiad diofyn";
 static const char perl_diag_template_text_be75f3a9[] = "Ni ellir argraffu %1$s gyda printf gan ddefnyddio '%2$s'";
@@ -2388,7 +2388,7 @@ static const char perl_diag_template_text_6ea8e37a[] = "Ni ellir golygu yn ei le
 static const char perl_diag_template_text_5f2780a0[] = "Ni ellir golygu'r ffeil yn ei lle: ni fyddai %1$s yn unigryw";
 static const char perl_diag_template_text_2bb2cdc8[] = "Ni ellir gorfodi %1$s i fod yn llinyn wrth %2$s";
 static const char perl_diag_template_text_0c85843e[] = "Ni ellir gosod $0 gyda prctl(): %1$s";
-static const char perl_diag_template_text_85647ede[] = "ni ellir gosod cyflwr cynhyrchydd";
+static const char perl_diag_template_text_f55da4ec[] = "ni ellir gosod cyflwr generadur";
 static const char perl_diag_template_text_5d1a120c[] = "Ni ellir gosod y math ar DOS";
 static const char perl_diag_template_text_1cab90fb[] = "Ni ellir gosod yr arae @DB::args sydd wedi'i chlymu \303\242 tie";
 static const char perl_diag_template_text_838469fc[] = "Ni ellir gwanhau gwerth nad yw'n gyfeirnod";
@@ -2435,7 +2435,7 @@ static const char perl_diag_template_text_dcc5dff6[] = "Nid oes cromfach gyfateb
 static const char perl_diag_template_text_f517812c[] = "Nid oes dbm ar y peiriant hwn";
 static const char perl_diag_template_text_d1b032ea[] = "Nid oes dosbarth o'r enw %1$s";
 static const char perl_diag_template_text_880b1f84[] = "nid oes gan alwad patrwm dispatch darged y gellir ei alw";
-static const char perl_diag_template_text_3d1b4392[] = "Nid oes gan y cynhyrchydd barhad wedi'i atal dros dro";
+static const char perl_diag_template_text_4a009403[] = "Nid oes gan y generadur barhad wedi'i atal dros dro";
 static const char perl_diag_template_text_c90ef398[] = "Nid oes gan y gwrthrych brodorol legacy self wedi'i ymgychwyn";
 static const char perl_diag_template_text_947d07e8[] = "Nid oes isreolwaith DB::DB wedi'i ddiffinio";
 static const char perl_diag_template_text_fda47093[] = "Nid oes isreolwaith DB::sub wedi'i ddiffinio";
@@ -2484,7 +2484,7 @@ static const char perl_diag_template_text_90f1a640[] = "Nid yw maint tabl ffwyth
 static const char perl_diag_template_text_cfa18f14[] = "Nid yw mewnoliad llinell %1$s y here-doc yn cyfateb i'r amffinydd";
 static const char perl_diag_template_text_9dd35092[] = "Nid yw multi method %1$s yn gyflawn";
 static const char perl_diag_template_text_3c344948[] = "Nid yw multi sub %1$s yn gyflawn";
-static const char perl_diag_template_text_11a9e9bc[] = "Nid yw parhad y cynhyrchydd ar gael";
+static const char perl_diag_template_text_6a2fa3ab[] = "Nid yw parhad y generadur ar gael";
 static const char perl_diag_template_text_acf6b42c[] = "Nid yw Pause wedi'i weithredu\n";
 static const char perl_diag_template_text_7df96f2a[] = "Nid yw perchennog storfa maes etifeddol %1$s yn bresennol yn hierarchaeth y gwrthrych";
 static const char perl_diag_template_text_c2c4ba2b[] = "Nid yw Perl %2$s yn cefnogi'r bwndel fersiwn \"%1$s\" o ffwythiannau adeiledig";
@@ -5806,7 +5806,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_object_field_attribute_writer_requires_scalar_number,                       UINT64_C(         0), perl_diag_template_text_d65ccad5,  0,   0 },
     { perl_diag_error_internal_pack_compressed_integer_buffer_exhausted_number,                   UINT64_C(         0), perl_diag_template_text_e496116b,  0,   0 },
     { perl_diag_error_pack_input_negative_compressed_integer_number,                              UINT64_C(         0), perl_diag_template_text_6ba9dbab,  0,   0 },
-    { perl_diag_error_iterator_generator_cannot_resume_failed_number,                             UINT64_C(         0), perl_diag_template_text_18e88301,  0,   0 },
+    { perl_diag_error_iterator_generator_cannot_resume_failed_number,                             UINT64_C(         0), perl_diag_template_text_0fda7c0b,  0,   0 },
     { perl_diag_error_mutation_tie_array_not_reifiable_number,                                    UINT64_C(         0), perl_diag_template_text_81927956,  0,   0 },
     { perl_diag_error_object_definition_class_name_context_required_number,                       UINT64_C(         0), perl_diag_template_text_e00f94b6,  0,   0 },
     { perl_diag_error_rng_seed_redacted_forbidden_number,                                         UINT64_C(         0), perl_diag_template_text_767b41ab,  0,   0 },
@@ -5820,8 +5820,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_syntax_quoted_string_angle_length_exceeded_number,                          UINT64_C(         0), perl_diag_template_text_132f9819,  0,   0 },
     { perl_diag_error_mutation_tie_fetchsize_result_negative_number,                              UINT64_C(         0), perl_diag_template_text_2c481318,  0,   0 },
     { perl_diag_error_object_field_attribute_parameter_already_assigned_number,                   UINT64_C(         0), perl_diag_template_text_fb97e05f,  0,   0 },
-    { perl_diag_error_iterator_generator_already_invoked_number,                                  UINT64_C(         0), perl_diag_template_text_6df7b4e5,  0,   0 },
-    { perl_diag_error_iterator_generator_no_suspended_continuation_number,                        UINT64_C(         0), perl_diag_template_text_3d1b4392,  0,   0 },
+    { perl_diag_error_iterator_generator_already_invoked_number,                                  UINT64_C(         0), perl_diag_template_text_ab0b9ce8,  0,   0 },
+    { perl_diag_error_iterator_generator_no_suspended_continuation_number,                        UINT64_C(         0), perl_diag_template_text_4a009403,  0,   0 },
     { perl_diag_error_syntax_quoted_string_angle_glob_unterminated_number,                        UINT64_C(         0), perl_diag_template_text_ec2b9698,  0,   0 },
     { perl_diag_error_syntax_identifier_length_exceeded_number,                                   UINT64_C(         0), perl_diag_template_text_e5624347,  0,   0 },
     { perl_diag_error_string_vec_element_width_invalid_number,                                    UINT64_C(         0), perl_diag_template_text_4d3588db,  0,   0 },
@@ -5867,7 +5867,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_rng_bytes_count_too_large_number,                                           UINT64_C(         0), perl_diag_template_text_683b5d40,  0,   0 },
     { perl_diag_error_rng_bytes_count_invalid_number,                                             UINT64_C(         0), perl_diag_template_text_363ac9f0,  0,   0 },
     { perl_diag_error_io_filesystem_path_conversion_empty_input_number,                           UINT64_C(         0), perl_diag_template_text_4db40a34,  0,   0 },
-    { perl_diag_error_iterator_generator_state_mutation_forbidden_number,                         UINT64_C(         0), perl_diag_template_text_85647ede,  0,   0 },
+    { perl_diag_error_iterator_generator_state_mutation_forbidden_number,                         UINT64_C(         0), perl_diag_template_text_f55da4ec,  0,   0 },
     { perl_diag_error_object_conversion_hash_reference_required_number,                           UINT64_C(         0), perl_diag_template_text_36c30cf9,  0,   0 },
     { perl_diag_error_object_conversion_native_class_required_number,                             UINT64_C(         0), perl_diag_template_text_823ac17a,  0,   0 },
     { perl_diag_error_object_conversion_native_object_required_number,                            UINT64_C(         0), perl_diag_template_text_bf51b45c,  0,   0 },
@@ -5875,10 +5875,10 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_internal_regexp_execution_program_magic_invalid_number,                     UINT64_C(         0), perl_diag_template_text_0c3c4f89,  0,   0 },
     { perl_diag_error_system_process_dump_core_qualification_required_number,                     UINT64_C(         0), perl_diag_template_text_f969dc63,  0,   0 },
     { perl_diag_error_system_process_exec_unsupported_number,                                     UINT64_C(         0), perl_diag_template_text_2b7ba34d,  0,   0 },
-    { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_11a9e9bc,  0,   0 },
+    { perl_diag_error_iterator_generator_continuation_unavailable_number,                         UINT64_C(         0), perl_diag_template_text_6a2fa3ab,  0,   0 },
     { perl_diag_error_iterator_generator_running_invalid_argument_number,                         UINT64_C(         0), perl_diag_template_text_3771b42a,  0,   0 },
-    { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_5270cef7,  0,   0 },
-    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_fc659eca,  0,   0 },
+    { perl_diag_error_iterator_generator_invalid_wrapper_number,                                  UINT64_C(         0), perl_diag_template_text_6cc5a995,  0,   0 },
+    { perl_diag_error_producer_invalid_state_number,                                              UINT64_C(         0), perl_diag_template_text_8ed3978e,  0,   0 },
     { perl_diag_error_producer_constructor_code_reference_required_number,                        UINT64_C(         0), perl_diag_template_text_fa6a76fb,  0,   0 },
     { perl_diag_error_pack_input_missing_length_value_number,                                     UINT64_C(         0), perl_diag_template_text_84b4b72a,  0,   0 },
     { perl_diag_error_pack_format_repeat_count_overflow_number,                                   UINT64_C(         0), perl_diag_template_text_836037de,  0,   0 },
