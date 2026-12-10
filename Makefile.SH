@@ -1481,7 +1481,7 @@ _cleaner2:
 	-rmdir lib/Sereal/Decoder lib/Sereal lib/Search lib/Scalar/List
 	-rmdir lib/Scalar lib/RNG/PCG lib/RNG lib/Pod/Text lib/Pod/Simple
 	-rmdir lib/Pod/Perldoc lib/Pod/Html lib/PerlIO/via lib/PerlIO
-	-rmdir lib/Perl/Tidy/VerticalAligner lib/Perl/Tidy lib/Perl
+	-rmdir lib/Perl/Tidy/VerticalAligner lib/Perl/Tidy lib/Perl lib/Path
 	-rmdir lib/Parse/CPAN lib/Parse lib/Params lib/Net/SSLeay lib/Net/FTP
 	-rmdir lib/Module/Load lib/Module/CoreList lib/Module lib/Memoize
 	-rmdir lib/Math/BigRat lib/Math/BigInt lib/Math/BigFloat lib/Math
@@ -1506,13 +1506,13 @@ _cleaner2:
 	-rmdir lib/DBD/SQLite/VirtualTable lib/DBD/SQLite
 	-rmdir lib/DBD/Gofer/Transport lib/DBD/Gofer/Policy lib/DBD/Gofer
 	-rmdir lib/DBD/File lib/DBD lib/Cpanel/JSON lib/Cpanel lib/Config/Perl
-	-rmdir lib/Compress/Raw lib/Compress lib/Carp lib/CPAN/Plugin
-	-rmdir lib/CPAN/Meta/Requirements lib/CPAN/Meta/History lib/CPAN/Meta
-	-rmdir lib/CPAN/LWP lib/CPAN/Kwalify lib/CPAN/HTTP lib/CPAN/FTP
-	-rmdir lib/CPAN/Exception lib/CPAN/API lib/CPAN lib/Bundle
-	-rmdir lib/Attribute lib/Archive/Tar lib/Archive
-	-rmdir lib/App/Prove/State/Result lib/App/Prove/State lib/App/Prove
-	-rmdir lib/App lib/Amiga
+	-rmdir lib/Compress/Raw lib/Compress lib/Carp lib/Capture
+	-rmdir lib/CPAN/Plugin lib/CPAN/Meta/Requirements
+	-rmdir lib/CPAN/Meta/History lib/CPAN/Meta lib/CPAN/LWP
+	-rmdir lib/CPAN/Kwalify lib/CPAN/HTTP lib/CPAN/FTP lib/CPAN/Exception
+	-rmdir lib/CPAN/API lib/CPAN lib/Bundle lib/Attribute lib/Archive/Tar
+	-rmdir lib/Archive lib/App/Prove/State/Result lib/App/Prove/State
+	-rmdir lib/App/Prove lib/App lib/Amiga
 
 _realcleaner:
 	@$(LDLIBPTH) $(MAKE) _cleaner1 CLEAN=distclean

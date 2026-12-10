@@ -930,6 +930,11 @@ and does not use any system copies of those libraries.
 
 =item *
 
+L<Path::Tiny> 0.150 and L<Capture::Tiny> 0.50 are bundled with XPerl, for
+working with files and paths and for capturing what code or a command prints.
+
+=item *
+
 L<Text::CSV_XS> 1.65 is bundled with XPerl for parsing and writing
 comma-separated values.
 
