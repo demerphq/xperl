@@ -124,11 +124,12 @@ steps to unwind an abandoned execution.
 
 A generator's loop dispatches ops with nothing in between. C<pp_yield>
 calls the boundary itself, and the loop calls it once more when the body
-runs off its end. C<S_async_runops()> intercepts generator calls from
-inside a task and iteration over generator adapters, which it sends
-through a relay. It calls the boundary after an op only when that op left
-a suspension pending, as C<pp_await> and C<pp_cede> do. Ordinary op
-dispatch outside an execution has no added checks.
+runs off its end. C<S_async_runops()> is the loop of a task. It intercepts
+iteration over generator adapters, which it sends through a relay written
+in Perl, and calls through a code reference to C<cede>. It calls the
+boundary after an op only when that op left a suspension pending, as
+C<pp_await> and C<pp_cede> do. Ordinary op dispatch outside an execution
+has no added checks.
 
 =head2 Suspension
 
@@ -247,16 +248,86 @@ caught by an eval in the caller, which restarts the loop, or reaches the
 caller's base frame and repeats the step one level up. An C<exit> unwinds
 and releases each execution in turn, innermost first, before the root.
 
-A call from a task takes the relay described under L</The owning run loop>
-instead. So does any call which does not come from C<pp_entersub> in the
-owning loop: one made with C<goto>, from a C<sort> block, by the adapter
-behind C<iter>, or through C<call_sv()>. Those resume the callee in a
-nested loop. A parked execution is the same whichever way it was entered,
-so the two can alternate on one generator.
+A call which does not come from C<pp_entersub> in the owning loop takes
+no part in this: one made with C<goto>, from a C<sort> block, or through
+C<call_sv()>. Those resume the callee in a nested loop. A parked execution
+is the same whichever way it was entered, so the two can alternate on one
+generator.
 
 While a callee runs, its caller is not parked. The caller's pads and
-locals stay in effect, exactly as they do under a nested resume, and a
-caller can itself suspend only once the callee has returned to it.
+locals stay in effect, exactly as they do under a nested resume. A
+generator can itself yield only once the callee has returned to it.
+
+=head2 A generator called from a task
+
+The loop of a task enters the generators its body calls in the same way,
+so a task is the root of a chain too. The difference is what an C<await>
+or a C<cede> does in a generator somewhere beneath it. The wait belongs to
+the task, and the task can only be suspended whole.
+
+C<async_owner()> allows the suspension when the root of the running chain
+is a task and its loop is the innermost one. The op leaves its packet in
+the execution which reached it, the loop calls the boundary, and the
+boundary parks that execution as it would for a yield. Then
+C<S_chain_suspend()> works upwards. It puts each caller back, as
+C<S_chain_return()> would but without pushing any values, and parks it
+where it stands, in the middle of its call. Each one is given a copy of
+the packet, so that C<awaiting>, C<ceding> and C<value> say the same in
+every execution of the chain. When the task itself has been parked, the
+boundary jumps to its resume, and C<XPerl::Task::_step> reports the wait
+to the driver exactly as if the task's own body had made it.
+
+A suspended chain is linked in both directions. Each callee's C<chain>
+record still names its caller, and each caller names its callee in
+C<chain_callee>. That field is set only while the chain is suspended. An
+execution whose caller names it in this way is held: calling it, driving
+it with C<XPerl::Task::_step> or C<_claim>, and closing it all throw
+C<ERROR_ASYNC_RELAY_BUSY>.
+
+Resuming the task re-enters the whole chain. C<S_generator_resume()> finds
+C<chain_callee> set, re-enters the task without delivering anything, and
+C<S_chain_resume()> works downwards. For each callee it saves the caller's
+state in the C<chain> record again, installs the callee and re-enters it,
+as C<S_chain_enter_op()> did for the original call. The resume values, or
+the exception of a wait which failed, are moved from the task's record to
+the last execution and delivered there, at the op which was waiting. The
+loop then carries on from that op.
+
+Both directions can fail part of the way. A caller may hold a C<local> or
+a regex match which cannot be set aside, and a callee's saved bindings may
+no longer be valid when it is re-entered. Either way the error is raised
+in the caller, at its call, and the caller is left running with nothing
+suspended beneath it. The executions below it stay suspended and linked to
+each other, still waiting. What the task was resumed with is dropped, and
+the wait is made again by whoever calls them next.
+
+On the way down that is arranged by cutting each link before the upper
+execution is re-entered and making it again afterwards. On the way up the
+order is the other way round. Parking a caller can run Perl code, in the
+destructors of whatever its finished frames still held, and that code must
+not be able to call or drive the callee which was parked a moment before.
+So the callee is linked to its caller first, which makes it held, and the
+caller is parked second. If that park throws, the handler in
+C<S_generator_resume()> finds an execution which is still running but
+names a callee, and cuts the link there.
+
+That is also the state left behind when a suspended task is cancelled or
+freed. C<S_generator_free()> cuts the link to the execution the task had
+called before unwinding the task's frames. If those frames held the last
+reference to it, it is freed in its turn. Otherwise it stays suspended,
+with C<awaiting> or C<ceding> still set. When a task next calls it,
+C<S_chain_enter_op()> sees that state and does not enter it.
+It calls C<S_chain_suspend()> with the callee as it is, so the new task
+waits for the same thing, and a later resume continues the callee from its
+own C<await>. The arguments of that call are dropped. A call from anywhere
+but a task's chain throws C<ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED>,
+because nothing else could do the waiting.
+
+C<XPerl::Task::next_value> and C<for> loops over C<iter($generator)> still
+drive their generator with C<_step> from Perl. The generator is then the
+root of a chain of its own, inside the native frame of C<_step>, and the
+Perl code around it passes each wait on to the task with an C<await> or a
+C<cede> of its own.
 
 =head2 Exceptions inside the execution
 
@@ -657,9 +728,11 @@ body passes the same test and suspends the whole call chain, and one
 reached through a native callback is refused like any other.
 
 Tasks use the same test. C<pp_await> and C<pp_cede> ask C<async_owner()>
-for the execution they may suspend. It answers with the running task's
-execution when C<S_execution_owns_loop()> holds, and with NULL in a nested
-loop, in a plain generator and outside any execution. Awaiting an
+for the execution they may suspend. It answers with the running execution
+when C<S_execution_owns_loop()> holds and the root of its chain is a task.
+That is the task itself or a generator its loop is running. It answers
+with NULL in a nested loop, in a generator which no task's loop is running,
+and outside any execution. Awaiting an
 unfinished task without an owner throws
 C<ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED>, even when the callback runs
 on the same Perl stack. Awaiting a finished task does not suspend and
