@@ -68,6 +68,60 @@ async sub call_reference () {
 is(run(call_reference()), 42, 'a code reference to cede hands off without retaining a native frame');
 is(prototype(\&builtin::cede), '', 'cede advertises a zero-argument prototype');
 
+# The builtin hands off by itself when it is called through a reference,
+# so the value of the call and the stack around it must be as for any
+# other call which returns an empty list.
+{
+    package CedeTied {
+        sub TIESCALAR ($class, $code) { return bless {code => $code, fetches => 0}, $class }
+        sub FETCH ($self) { ++$self->{fetches}; return $self->{code} }
+    }
+    package CedeOverload {
+        use overload '&{}' => sub ($self, @) { ++$self->{calls}; return $self->{code} },
+            fallback => 1;
+    }
+    my $cede = \&builtin::cede;
+    sub cede_with_caller_arguments { &$cede; return 'inherited' }
+    async sub reference_contexts () {
+        my @seen;
+        my $peer = (async sub () { for (1 .. 5) { push @seen, 'peer'; cede } return 1 })->();
+
+        my $scalar = $cede->();
+        push @seen, defined $scalar ? 'defined' : 'undef';
+        my @list = ($cede->());
+        push @seen, scalar @list;
+        my @around = ('before', $cede->(), 'after');
+        push @seen, "@around";
+
+        tie my $tied, 'CedeTied', $cede;
+        $tied->();
+        push @seen, 'fetched ' . tied($tied)->{fetches};
+        my $object = bless {code => $cede, calls => 0}, 'CedeOverload';
+        $object->();
+        push @seen, "resolved $object->{calls}";
+
+        await $peer;
+        return join ',', @seen;
+    }
+    is(run(reference_contexts()),
+        'peer,undef,peer,0,peer,before after,peer,fetched 1,peer,resolved 1',
+        'a call to cede through a reference hands off and returns nothing in any context');
+
+    async sub reference_arguments () {
+        my $empty = cede_with_caller_arguments();
+        my $refused = !eval { sub { &$cede }->('argument'); 1 };
+        return "$empty," . ($refused ? 'refused' : 'accepted');
+    }
+    is(run(reference_arguments()), 'inherited,refused',
+        'a bare ampersand call to cede checks the arguments it inherits');
+
+    use generator;
+    my $generator = gen { $cede->(); yield 'yielded' };
+    async sub reference_in_generator () { return scalar $generator->() }
+    is(run(reference_in_generator()), 'yielded',
+        'a generator called from a task can cede through a reference');
+}
+
 {
     no feature 'async';
     use builtin 'cede';

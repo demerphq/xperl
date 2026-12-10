@@ -1014,12 +1014,26 @@ static OP *ck_builtin_collect(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
     return ck_entersub_args_proto(entersubop, namegv, prototype);
 }
 
+/* A direct use of cede compiles to its own op. This is reached when cede
+ * is called through a code reference. If the call was made by pp_entersub
+ * in the loop which owns a task, that loop can still suspend the task: it
+ * looks for a pending suspension once this XSUB has returned, so no native
+ * frame is left behind. Any other caller has a frame of its own beneath
+ * this one, and async_owner() answers NULL. */
 static XS(XS_builtin_cede)
 {
     dXSARGS;
+    PERL_GENERATOR *owner;
+
     if (items)
         croak_xs_usage(cv, "");
-    (void)async_cede(NULL);
+
+    owner = async_owner();
+    (void)async_cede(owner);
+
+    /* The call returns the empty list itself, so the resume must not push
+     * a value for the suspended expression as it does for the op. */
+    owner->yield_context = G_VOID;
     XSRETURN_EMPTY;
 }
 

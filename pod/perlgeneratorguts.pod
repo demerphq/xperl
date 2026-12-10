@@ -126,10 +126,9 @@ A generator's loop dispatches ops with nothing in between. C<pp_yield>
 calls the boundary itself, and the loop calls it once more when the body
 runs off its end. C<S_async_runops()> is the loop of a task. It intercepts
 iteration over generator adapters, which it sends through a relay written
-in Perl, and calls through a code reference to C<cede>. It calls the
-boundary after an op only when that op left a suspension pending, as
-C<pp_await> and C<pp_cede> do. Ordinary op dispatch outside an execution
-has no added checks.
+in Perl. It calls the boundary after an op only when that op left a
+suspension pending, as C<pp_await> and C<pp_cede> do. Ordinary op dispatch
+outside an execution has no added checks.
 
 =head2 Suspension
 
@@ -738,10 +737,13 @@ C<ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED>, even when the callback runs
 on the same Perl stack. Awaiting a finished task does not suspend and
 works anywhere.
 
-C<cede> called through a code reference is the one case the loop still
-handles itself. C<S_async_entersub()> recognises the call before the XSUB
-is entered, because an XSUB is a native frame and its return value would
-collide with the one pushed on resume.
+C<cede> called through a code reference reaches the XSUB behind
+C<builtin::cede> and not C<pp_cede>. The XSUB asks C<async_owner()> too.
+When C<pp_entersub> called it from the owning loop, the test holds, and
+the XSUB leaves the suspension pending and returns. Its own frame is gone
+by the time the loop acts on it. The XSUB has already returned the empty
+list as the value of the call, so it sets the suspension's context to void,
+and the resume pushes nothing more.
 
 =head1 REFERENCE-COUNTED STACKS
 
