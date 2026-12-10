@@ -7518,6 +7518,14 @@ Perl_newXS_len_flags(pTHX_ const char *name, STRLEN len, XSUBADDR_t subaddr, con
     } STMT_END
 
 PERL_CALLCONV OP *
+Perl_newYIELD_FROMOP(pTHX_ OP *operand)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_NEWYIELD_FROMOP        \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV OP *
 Perl_new_block_statement(pTHX_ OP *block, OP *cont)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)

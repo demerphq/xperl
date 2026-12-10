@@ -5148,31 +5148,55 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "ar" => "استخدام yield خارج gen",
-              "cy" => "yield y tu allan i gen",
-              "de" => "yield außerhalb eines Generators",
-              "en" => "yield outside a gen",
-              "es" => "yield fuera de un generador",
-              "fa" => "yield بیرون از gen",
-              "fi" => "yield-operaatio gen-rungon ulkopuolella",
-              "fr" => "yield en dehors d'un générateur",
-              "he" => "yield מחוץ ל־gen",
-              "hu" => "yield gen-en kívül",
-              "is" => "yield utan gen",
-              "it" => "yield al di fuori di un blocco gen",
-              "nl" => "yield buiten een generator",
-              "pl" => "yield poza gen",
-              "pt" => "yield fora de um gerador",
-              "ru" => "yield вне gen",
-              "sr" => "yield ван gen-а",
-              "tlh" => "gen HurghDaq yield",
-              "tr" => "gen dışında yield",
-              "uk" => "yield поза gen",
-              "zh" => "在 gen 外部调用了 yield"
+              "ar" => "استخدام %{keyword} خارج gen",
+              "cy" => "%{keyword} y tu allan i gen",
+              "de" => "%{keyword} außerhalb eines Generators",
+              "en" => "%{keyword} outside a gen",
+              "es" => "%{keyword} fuera de un generador",
+              "fa" => "%{keyword} بیرون از gen",
+              "fi" => "%{keyword}-operaatio gen-rungon ulkopuolella",
+              "fr" => "%{keyword} en dehors d'un générateur",
+              "he" => "%{keyword} מחוץ ל־gen",
+              "hu" => "%{keyword} gen-en kívül",
+              "is" => "%{keyword} utan gen",
+              "it" => "%{keyword} al di fuori di un blocco gen",
+              "nl" => "%{keyword} buiten een generator",
+              "pl" => "%{keyword} poza gen",
+              "pt" => "%{keyword} fora de um gerador",
+              "ru" => "%{keyword} вне gen",
+              "sr" => "%{keyword} ван gen-а",
+              "tlh" => "gen HurghDaq %{keyword}",
+              "tr" => "gen dışında %{keyword}",
+              "uk" => "%{keyword} поза gen",
+              "zh" => "在 gen 外部调用了 %{keyword}"
             },
-            "args" => []
+            "args" => [
+              {
+                "name" => "keyword",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
           },
           "counts_as_error" => 1,
+          "variants" => {
+            "ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN" => {
+              "macro" => "PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN",
+              "values" => {
+                "keyword" => {
+                  "en" => "yield_from"
+                }
+              }
+            },
+            "ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN" => {
+              "macro" => "PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN",
+              "values" => {
+                "keyword" => {
+                  "en" => "yield"
+                }
+              }
+            }
+          },
           "emit" => {
             "api" => "YYERROR",
             "parser_action" => "recover"
@@ -120784,9 +120808,9 @@ $CONF = {
       {
         "code" => "PERLDIAG_0560",
         "headings" => [
-          "yield outside a gen\n\n"
+          "%s outside a gen\n\n"
         ],
-        "text" => "(F) The yield operation was invoked without a currently running\ngen body.\n\n"
+        "text" => "(F) C<yield> and C<yield_from> can only be used in a C<gen> block. The message\nnames the one that was used elsewhere.\n\n"
       },
       {
         "code" => "PERLDIAG_0561",

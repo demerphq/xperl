@@ -229,13 +229,10 @@ sub failure_of {
     ok($failure && $failure->has_diagnostic('ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR'),
         'the operand must be a generator');
 
-    my $spare = gen { yield 1 };
-    $failure = failure_of(sub { (gen { yield_from $spare, 2; return })->() });
+    my @spare = (gen { yield 1 });
+    $failure = failure_of(sub { (gen { yield_from @spare; return })->() });
     ok($failure && $failure->has_diagnostic('ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR'),
-        'and the only one');
-    $failure = failure_of(sub { (gen { yield_from (); return })->() });
-    ok($failure && $failure->has_diagnostic('ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR'),
-        'and present');
+        'an array is not one, even if it holds one');
 
     my $self;
     $self = gen { yield_from $self; return };
@@ -297,10 +294,93 @@ sub failure_of {
 
     my $make_list = sub { return gen { yield 'q'; return } };
     my $parens = gen { yield_from($make_list->()); return };
-    is(drain($parens), '[q] []', 'parentheses make no difference');
+    is(drain($parens), '[q] []', 'a call in parentheses');
 
     my %hash = (yield_from => 1);
     is($hash{yield_from}, 1, 'the keyword can still be a hash key');
+}
+
+# It parses as a named unary operator. Parentheses right after it hold the
+# whole operand, with or without space between.
+{
+    my $make = sub {
+        my (@result) = @_;
+        return gen { yield 1; return wantarray ? @result : $result[0] };
+    };
+
+    my $result_of = sub {
+        my ($generator) = @_;
+        my @last;
+        @last = $generator->() until $generator->exhausted;
+        return join ',', @last;
+    };
+
+    is($result_of->(gen { return yield_from($make->(5)) + 1 }), 6,
+        'an operator after the parentheses applies to the result');
+    is($result_of->(gen { return yield_from ($make->(5)) + 1 }), 6,
+        'and does after a space');
+    is($result_of->(gen {
+            return yield_from
+                # a comment
+                ($make->(5)) + 1;
+        }), 6, 'and after a newline and a comment');
+
+    is($result_of->(gen { my @r = (yield_from($make->(5, 6)), 7); return "@r" }), '5 6 7',
+        'what follows a comma is not part of the operand');
+    is($result_of->(gen { my @r = (yield_from $make->(5), 7); return "@r" }), '5 7',
+        'nor is it without parentheses');
+
+    is($result_of->(gen { my $inner = $make->(5); return yield_from $inner == 5 ? 'yes' : 'no' }),
+        'yes', 'comparisons and the conditional operator bind less tightly');
+    is($result_of->(gen { my $inner = $make->(5); return yield_from $inner < 6 }), 1,
+        'and "<" is an operator after the operand');
+    is($result_of->(gen { my $inner = $make->(0); my $r = yield_from $inner || 'other'; return $r }),
+        'other', 'as does ||');
+    is($result_of->(gen { my $inner = $make->(0); my $r = yield_from($inner) // 'other'; return $r }),
+        0, 'and //');
+
+    is($result_of->(gen { my @makers = ($make); return yield_from $makers[-2 + 1]->(5) }), 5,
+        'a subscript and a call belong to the operand');
+    is($result_of->(gen { return yield_from($make->([8, 9]))->[1] }), 9,
+        'an arrow after the parentheses applies to the result');
+
+    is($result_of->(gen {
+            my @sum = map { yield_from($make->($_)) * 2 } 1 .. 3;
+            return "@sum";
+        }), '2 4 6', 'inside a map block');
+
+    # yield is still a list operator.
+    my @yielded = (gen { yield(1), 2; return })->();
+    is("@yielded", '1 2', 'yield takes everything up to the end of the list');
+}
+
+# Its operand has scalar context.
+{
+    my $context;
+    my $inner = gen { yield 1; return };
+    my $choose = sub { $context = wantarray; return $inner };
+
+    drain(gen { my @list = yield_from $choose->(); return });
+    is($context, '', 'the operand has scalar context, even in a list');
+
+    $context = undef;
+    $inner = gen { yield 1; return };
+    drain(gen { yield_from($choose->()); return });
+    is($context, '', 'and in void context');
+}
+
+# The number of operands is checked during compilation.
+{
+    for my $source ('yield_from()', 'yield_from', 'yield_from +()', '1 + yield_from') {
+        ok(!defined eval "sub { gen { $source; return } }", "'$source' does not compile");
+        like($@, qr/^Not enough arguments for yield_from /, 'and says why');
+    }
+
+    for my $source ('yield_from($x, $y)', 'yield_from(my ($p, $q))', 'yield_from(qw(a b))') {
+        ok(!defined eval "my (\$x, \$y); sub { gen { $source; return } }",
+            "'$source' does not compile");
+        like($@, qr/^Too many arguments for yield_from /, 'and says why');
+    }
 }
 
 # The keyword leaves other uses of the word "from" alone, and it exists only
@@ -320,7 +400,15 @@ sub failure_of {
     is($without, 'called with 1', 'a program without generators can use the name');
 
     my $compiled = eval q{ sub { my $g; yield_from $g } };
-    like($@, qr/yield outside a gen/, 'yield_from outside a gen body is a compile-time error');
+    my $error = ${^ERROR_OBJ};
+    like($@, qr/^yield_from outside a gen /, 'yield_from outside a gen body is a compile-time error');
+
+    my $diagnostic = $error
+        && $error->find_diagnostic('ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR');
+    ok($diagnostic, 'which is the one for yield');
+
+    eval q{ sub { yield 1 } };
+    like($@, qr/^yield outside a gen /, 'and that still names yield');
 }
 
 # A delegating generator runs no statement of its own while the delegation

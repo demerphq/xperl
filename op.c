@@ -11950,6 +11950,37 @@ Perl_newWHENOP(pTHX_ OP *cond, OP *block)
     return S_newBLOCKOP(aTHX_ cond_op, block, OP_ENTERWHEN, OP_LEAVEWHEN, 0);
 }
 
+/* Build the op for yield_from, a unary operator. OPERAND is consumed, and is
+ * NULL when there was none.
+ *
+ * It shares yield's op, which takes a list, so the checks ck_fun() would make
+ * of a unary op are made here. The operand gets scalar context before the op
+ * is built, and later context propagation leaves it alone. */
+OP *
+Perl_newYIELD_FROMOP(pTHX_ OP *operand)
+{
+    OP *o;
+
+    PERL_ARGS_ASSERT_NEWYIELD_FROMOP;
+
+    if (!operand || operand->op_type == OP_STUB) {
+        PERL_ADD_COMPILE_ERR_ERROR_CALL_BINDING_ARITY_TOO_FEW_ARGUMENTS(
+            perl_diag_word_operation_none, "yield_from", 0);
+    }
+    else if (operand->op_type == OP_LIST
+             && OpSIBLING(cLISTOPx(operand)->op_first)
+                    != cLISTOPx(operand)->op_last) {
+        PERL_ADD_COMPILE_ERR_ERROR_CALL_BINDING_ARITY_TOO_MANY_ARGUMENTS(
+            perl_diag_word_operation_none, "yield_from", 0);
+    }
+
+    o = newLISTOP(OP_YIELD, 0, newOP(OP_PUSHMARK, 0),
+                  operand ? scalar(operand) : NULL);
+    o->op_private |= OPpYIELD_FROM;
+
+    return o;
+}
+
 /*
 =for apidoc newDEFEROP
 

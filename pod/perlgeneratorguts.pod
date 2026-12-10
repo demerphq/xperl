@@ -390,6 +390,8 @@ which are resumed with C<_step> are the tasks' own.
 =head2 Delegation with yield_from
 
 C<yield_from EXPR> compiles to the C<yield> op with C<OPpYIELD_FROM> set.
+Although that is a list op, C<newYIELD_FROMOP()> allows it only one operand,
+which it puts in scalar context.
 C<pp_yield> passes the operand to C<generator_yield_from()>, which enters
 the other generator through the chain, as a call from this body would, but
 directly from the op and with C<delegated> set in the callee's C<chain>

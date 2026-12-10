@@ -8842,11 +8842,22 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         UNARY_TOKEN(OP_AWAIT,XTERM,1,KW_AWAIT);
 
     case KEY_yield:
-    case KEY_yield_from:
-        pl_yylval.ival = (key == KEY_yield_from);
         PL_expect = XTERM;
         PL_bufptr = s;
         return REPORT(KW_YIELD);
+
+    case KEY_yield_from:
+        /* A named unary operator. As UNI() does for the others, tell the
+         * parser whether parentheses enclose the operand. FUNC1 itself will
+         * not do, as it builds an op of the wrong class. */
+        PL_last_uni = PL_oldbufptr;
+        PL_last_lop_op = OP_YIELD;
+        PL_expect = XTERM;
+        PL_bufptr = s;
+
+        if (*s != '(')
+            s = skipspace(s);
+        return REPORT(*s == '(' ? KW_YIELD_FROM_FUNC : KW_YIELD_FROM);
 
     case KEY_do:
         return yyl_do(aTHX_ s, orig_keyword);

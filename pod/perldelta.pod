@@ -77,7 +77,9 @@ less than half of what a loop which calls the other generator and yields
 each of its values again does, and a delegation uses no C stack however
 deep it goes. See L<perlgenerator/yield_from EXPR>.
 
-C<yield_from> is a keyword wherever the C<generator> feature is enabled.
+C<yield_from> is a keyword wherever the C<generator> feature is enabled. It
+is a named unary operator, so C<yield_from($generator) + 1> adds one to what
+the generator returned.
 
 =head2 Native RNG registration
 

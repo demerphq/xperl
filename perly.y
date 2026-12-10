@@ -72,6 +72,7 @@
 %token <ival> KW_DISPATCH KW_ON
 %token <ival> KW_MULTI_SUB KW_MULTI_METHOD
 %token <ival> KW_TRY KW_CATCH KW_FINALLY KW_DEFER KW_GEN KW_YIELD KW_ASYNC
+%token <ival> KW_YIELD_FROM KW_YIELD_FROM_FUNC
 %token <ival> KW_REQUIRE KW_DO
 
 /* The 'use' and 'no' keywords both emit this */
@@ -132,7 +133,7 @@
 %type <opval> bare_statement_when
 %type <opval> bare_statement_while
 %type <opval> bare_statement_yadayada
-%type <opval> yield_args yield_tail termyield
+%type <opval> yield_args yield_tail yield_from_operand termyield
 %type <opval> subscript_index
 %type <opval> subscript_keys
 %type <opval> subscriptable_reference
@@ -2073,10 +2074,21 @@ yield_args
 			        : $term; }
 	;
 
+/* The lexer gives yield_from one of two tokens, as it does UNIOP and FUNC1.
+ * Arity is checked when the op is built, so every count is accepted here. */
+yield_from_operand
+	:       KW_YIELD_FROM	%prec UNIOP
+			{ $$ = NULL; }
+	|       KW_YIELD_FROM term	%prec UNIOP
+			{ $$ = $term; }
+	|       KW_YIELD_FROM_FUNC PERLY_PAREN_OPEN optexpr PERLY_PAREN_CLOSE
+			{ $$ = $optexpr; }
+	;
+
 termyield
 	:       KW_YIELD yield_args	%prec UNIOP
 			{ if (!CvGENERATOR(PL_compcv)) {
-			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR();
+			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN();
 			  }
 			  /* A list in parentheses keeps its own list op, which
 			   * takes its own mark off again. Nulling that op, as
@@ -2085,8 +2097,12 @@ termyield
 			  $$ = newLISTOP(OP_YIELD, 0,
                                       newOP(OP_PUSHMARK, 0),
 				      !$yield_args ? NULL : list($yield_args));
-			  if ($KW_YIELD)
-			      $$->op_private |= OPpYIELD_FROM;
+                        }
+	|       yield_from_operand
+			{ if (!CvGENERATOR(PL_compcv)) {
+			      PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN();
+			  }
+			  $$ = newYIELD_FROMOP($yield_from_operand);
                         }
 	;
 

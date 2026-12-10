@@ -254,11 +254,18 @@ to another generator instead:
     my $values = walk($tree);
     say $values->() until $values->exhausted;
 
-EXPR must evaluate to one generator. While that generator runs, each of
-its yields is a yield of the delegating generator, with the same values.
-The arguments of the next call to the delegating generator become the
-value of the other generator's C<yield>, exactly as if it had been called
-directly. The delegation lasts until the other generator's body ends.
+C<yield_from> is a L<named unary operator|perlop/Named Unary Operators>,
+unlike C<yield>, which takes a list. If its operand is in parentheses, what
+follows them applies to the result, so C<yield_from($g) + 1> adds one to
+what C<$g> returned. Without parentheses, C<yield_from $g || $default> tests
+the result, but C<yield_from $g + 1> tries to add one to C<$g>.
+
+EXPR is evaluated in scalar context and must be one generator. While that
+generator runs, each of its yields is a yield of the delegating generator,
+with the same values. The arguments of the next call to the delegating
+generator become the value of the other generator's C<yield>, exactly as
+if it had been called directly. The delegation lasts until the other
+generator's body ends.
 
 The value of C<yield_from> is what the other generator returned. Its body
 runs in the context of the C<yield_from> expression, so C<wantarray> and a

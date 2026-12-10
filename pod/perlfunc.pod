@@ -3729,8 +3729,9 @@ X<yield_from>
 Delegates to another generator. Each value that one yields is yielded by
 this generator, the arguments of later calls go to it, and what it returns
 is the value of the expression. Like L<C<yield>|/yield LIST>, it is only
-valid lexically inside a C<gen> block. See
-L<perlgenerator/yield_from EXPR>.
+valid lexically inside a C<gen> block. Unlike C<yield>, it is a
+L<named unary operator|perlop/Named Unary Operators>, and EXPR is evaluated
+in scalar context. See L<perlgenerator/yield_from EXPR>.
 
 This keyword is experimental and requires C<use feature 'generator'>.
 
