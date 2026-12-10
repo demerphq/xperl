@@ -409,4 +409,89 @@ alarm 30;
 }
 
 alarm 0;
+# iter($channel) gives the items sent to a channel to a for loop, a map or
+# a grep, until the channel has been closed and emptied.
+{
+    use builtin qw(iter);
+    no warnings 'experimental::builtin';
+
+    my $produce = sub ($channel, @items) {
+        return (async sub () {
+            await $channel->send($_) for @items;
+            $channel->close;
+            return 'sent';
+        })->();
+    };
+
+    my $main = async sub () {
+        my $channel = XPerl::Task::Channel->new(2);
+        my $producer = $produce->($channel, 10, 20, 30, 40);
+        my @received;
+        for my $item (iter($channel)) { push @received, $item }
+        is("@received", '10 20 30 40', 'a for loop receives until the channel is closed');
+        is(await($producer), 'sent', 'and the producer ran alongside it');
+
+        $channel = XPerl::Task::Channel->new(1);
+        $producer = $produce->($channel, 1 .. 6);
+        is(join(',', map { $_ * 2 } iter($channel)), '2,4,6,8,10,12', 'map over a channel');
+        $channel = XPerl::Task::Channel->new(1);
+        $producer = $produce->($channel, 1 .. 6);
+        is(join(',', grep { $_ % 2 } iter($channel)), '1,3,5', 'grep over a channel');
+
+        $channel = XPerl::Task::Channel->new(4);
+        $producer = $produce->($channel, undef, 0, '', 'x');
+        @received = ();
+        for my $item (iter($channel)) { push @received, defined $item ? "[$item]" : 'undef' }
+        is("@received", 'undef [0] [] [x]', 'undef and false values are items');
+
+        $channel = XPerl::Task::Channel->new(1);
+        $channel->close;
+        @received = ('none');
+        for my $item (iter($channel)) { push @received, $item }
+        is("@received", 'none', 'a channel which is already closed gives no items');
+
+        # A loop which stops early leaves the rest for another.
+        $channel = XPerl::Task::Channel->new(1);
+        $producer = $produce->($channel, 1 .. 5);
+        @received = ();
+        for my $item (iter($channel)) { push @received, $item; last if $item == 2 }
+        for my $item (iter($channel)) { push @received, "later $item" }
+        is("@received", '1 2 later 3 later 4 later 5', 'a second loop carries on after an early last');
+
+        # Each item goes to one consumer.
+        $channel = XPerl::Task::Channel->new(1);
+        $producer = $produce->($channel, 1 .. 6);
+        my $consume = sub () {
+            return (async sub () {
+                my @mine;
+                for my $item (iter($channel)) { push @mine, $item; cede }
+                return \@mine;
+            })->();
+        };
+        my ($first, $second) = ($consume->(), $consume->());
+        my @all = sort { $a <=> $b } @{ await $first }, @{ await $second };
+        is("@all", '1 2 3 4 5 6', 'two loops share a channel without losing or repeating an item');
+
+        # A consumer cancelled while it waits withdraws its request.
+        $channel = XPerl::Task::Channel->new(1);
+        my $cancelled = (async sub () { for my $item (iter($channel)) { } })->();
+        cede;
+        $cancelled->cancel;
+        cede;
+        $producer = $produce->($channel, 1, 2, 3);
+        @received = ();
+        for my $item (iter($channel)) { push @received, $item }
+        is("@received", '1 2 3', 'a cancelled consumer does not swallow the next item');
+    };
+    run($main->());
+
+    my $outside = XPerl::Task::Channel->new(1);
+    my $failure;
+    try { for my $item (iter($outside)) { } }
+    catch ($cause, $exception) { $failure = $exception }
+    ok($failure && $failure->has_diagnostic('ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED'),
+        'a channel cannot be waited on outside a task');
+    like("$failure", qr/not being run by a task/, 'and the error says what is missing');
+}
+
 done_testing();

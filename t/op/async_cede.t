@@ -42,7 +42,7 @@ ok(run(expressions()), 'cede has no return payload');
 my $ok = eval { handoff('outside'); 1 };
 my $error = ${^ERROR_OBJ} // $@;
 ok(!$ok, 'cede requires a task dispatcher');
-like("$error", qr/owning task execution loop/, 'outside cede explains its boundary');
+like("$error", qr/not being run by a task/, 'outside cede explains its boundary');
 
 for my $source ('cede(42)', 'cede(do { die "evaluated" })', 'cede(1, 2)') {
     my $code = eval "sub { $source }";
@@ -145,13 +145,13 @@ async sub native_callback () {
 $ok = eval { run(native_callback()); 1 };
 $error = ${^ERROR_OBJ} // $@;
 ok(!$ok, 'sort callback cannot cede through its native caller');
-like("$error", qr/owning task execution loop/, 'native callback reports suspension boundary');
+like("$error", qr/inside a native callback such as a sort block/, 'native callback reports suspension boundary');
 
 async sub cleanup () { defer { handoff('defer') } return 1 }
 $ok = eval { run(cleanup()); 1 };
 $error = ${^ERROR_OBJ} // $@;
 ok(!$ok, 'defer cannot suspend its cleanup runloop');
-like("$error", qr/owning task execution loop/, 'cleanup reports suspension boundary');
+like("$error", qr/owning Perl execution loop/, 'cleanup reports suspension boundary');
 
 {
     use generator;

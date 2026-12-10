@@ -797,12 +797,31 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     I32 count;
 
     PERL_ARGS_ASSERT_ITER_CREATE;
-    if (!stop && S_iterator_state(aTHX_ source) == PERL_ITERATOR_INVALID)
-        PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED();
 
     ENTER;
     SAVETMPS;
     SAVEVPTR(PL_curpm);
+
+    /* An object which is not an iterator can say what iterating over it
+     * means. Its ITER method returns the iterator to draw on, a new one
+     * for each call of iter(), and everything below applies to that. */
+    if (S_iterator_state(aTHX_ source) == PERL_ITERATOR_INVALID
+        && sv_isobject(source)
+        && gv_fetchmethod_autoload(SvSTASH(SvRV(source)), "ITER", FALSE))
+    {
+        PUSHMARK(SP);
+        XPUSHs(source);
+        PUTBACK;
+        call_method("ITER", G_SCALAR);
+        SPAGAIN;
+        source = POPs;
+        PUTBACK;
+        SAVEFREESV(SvREFCNT_inc_simple_NN(source));
+    }
+
+    if (!stop && S_iterator_state(aTHX_ source) == PERL_ITERATOR_INVALID)
+        PERL_THROW_ERROR_ITERATOR_STOP_REQUIRED();
+
     if (!get_cv("iterator::_iter", 0)) {
         save_scalar(PL_errgv);
         load_module(PERL_LOADMOD_NOIMPORT, newSVpvs("iterator"), NULL);
