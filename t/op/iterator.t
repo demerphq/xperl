@@ -9,7 +9,7 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 38;
+plan tests => 36;
 
 my @items = qw(one two three);
 my $index = 0;
@@ -31,10 +31,6 @@ ok($iterator->exhausted, 'completed iterator is exhausted');
 is(iterator::state($iterator), iterator::COMPLETED,
    'state package function works');
 ok(!iterator::running($iterator), 'running package function sees completion');
-ok(!$iterator->restartable, 'ordinary iterators are not restartable by default');
-eval { $iterator->restart };
-like($@, qr/does not support restarting/,
-    'default restart reports unsupported operation');
 
 iterator::set_state($iterator, iterator::RUNNING);
 ok($iterator->running, 'package setter changes iterator state');
@@ -43,7 +39,6 @@ ok($iterator->completed, 'method setter changes iterator state');
 
 my $generator = gen { yield 1 };
 ok($generator->isa('iterator'), 'generator inherits from iterator');
-ok(!$generator->restartable, 'generators are not restartable by default');
 ok(iterator::running($generator), 'iterator predicate accepts generators');
 is(iterator::state($generator), iterator::RUNNING,
    'iterator state maps generator suspension state');
@@ -88,4 +83,7 @@ ok(!$caught->failed, 'iterator remains non-failed after inner eval');
     # times the expression is evaluated.
     my @shared = map { eval { iterator->new(sub { 1 }) } } 1, 2;
     ok($shared[0] && !$shared[1], 'a sub which closes over nothing can be made an iterator once');
+
+    ok(!iterator->can('restart') && !iterator->can('restartable'),
+       'iterators have no restart protocol');
 }
