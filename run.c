@@ -56,6 +56,7 @@ static XS(S_async_step);
 static XS(S_async_close);
 static void S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors);
 static int S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context);
+static bool S_chain_call(pTHX_ PERL_GENERATOR *generator, AV *args);
 static XS(S_async_claim);
 static XS(S_task_timer_after);
 static XS(S_task_resolver_publish);
@@ -1109,6 +1110,14 @@ S_generator_xsub(pTHX_ CV *cv)
     args = newAV();
     for (i = 0; i < items; i++)
         av_push(args, SvREFCNT_inc_simple(ST(i)));
+    /* The loop of the generator which made this call may be able to enter
+     * this one itself. It then supplies the values, at the op after the
+     * call, and nothing is returned from here. */
+    if (S_chain_call(aTHX_ generator, args)) {
+        /* Keep the wrapper for as long as the caller's statement lasts. */
+        sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(cv)));
+        XSRETURN_EMPTY;
+    }
     if (!generator_resume(generator, args)) {
         SSize_t i;
         AV * const result = generator->result;
@@ -3629,6 +3638,24 @@ S_execution_restore_resumer(pTHX_ PERL_GENERATOR *generator,
     S_execution_matches_restore(aTHX_ resumer->matches);
 }
 
+/* One generator can call another from inside its own run loop. Resuming
+ * the callee in the usual way would start a nested loop for it, on a new
+ * pair of C frames. Instead the caller's loop enters the callee and carries
+ * on with its ops, and comes back to the caller when the callee yields,
+ * ends or dies. The executions form a chain from the root, whose resume
+ * owns the loop and the JMPENV, down to the one now running.
+ *
+ * This is what a resume keeps in C locals, held in the callee instead. It
+ * is allocated the first time an execution is entered this way and kept. */
+struct perl_execution_chain {
+    EXECUTION_RESUMER   resumer;    /* what the callee displaced */
+    PERL_GENERATOR *    parent;     /* the caller, while the call lasts */
+    AV *                args;       /* the call's arguments, until entry */
+    OP *                return_op;  /* where the caller carries on */
+    U8                  gimme;      /* the context of the call */
+    bool                swapped;    /* the callee's bindings are installed */
+};
+
 static void
 S_generator_free_tmps(pTHX_ PERL_PROCESS_STATE *process)
 {
@@ -3791,6 +3818,10 @@ S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors)
     }
     S_generator_free_pads(aTHX_ generator);
     local_bindings_free(generator->local_bindings);
+    if (generator->chain) {
+        SvREFCNT_dec(MUTABLE_SV(generator->chain->args));
+        Safefree(generator->chain);
+    }
     SvREFCNT_dec(generator->value);
     SvREFCNT_dec((SV *)generator->values);
     SvREFCNT_dec(generator->defsv);
@@ -3900,12 +3931,21 @@ S_generator_new_stacks(pTHX)
     PL_tmps_max = 32;
 }
 
+/* One resume, and the loop it owns. root is the execution that was
+ * resumed. generator is the one whose ops the loop is running, which is
+ * the root unless the root has entered another through a chain. */
 typedef struct generator_run {
     PERL_GENERATOR *generator;
     JMPENV *env;
     PERL_SI *stackinfo;
     OP relay_invoke;
+    PERL_GENERATOR *root;
+    PERL_GENERATOR *entering;   /* a callee the loop is about to enter */
+    OP enter_redirect;          /* what the wrapper XSUB leaves in PL_op */
+    OP enter_op;                /* the op which enters it */
 } GENERATOR_RUN;
+
+static OP *S_chain_return(pTHX_ GENERATOR_RUN *run);
 
 AV *
 Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
@@ -4064,15 +4104,26 @@ S_async_runops(pTHX_ GENERATOR_RUN *run)
 
 /* A generator suspends from inside pp_yield, which calls the boundary
  * itself, so this loop has nothing to check between ops. The boundary
- * hears from it once, when the body has run off its end. */
+ * hears from it when a body has run off its end. If that body belongs to
+ * a generator the loop entered through a chain, the loop goes back to the
+ * one which called it. Otherwise it is the root's, and the run is over. */
 static void
 S_generator_runops(pTHX_ GENERATOR_RUN *run)
 {
     OP *op = PL_op;
 
     PERL_DTRACE_PROBE_OP(op);
-    while ((PL_op = op = op->op_ppaddr(aTHX)))
+    for (;;) {
+        while ((PL_op = op = op->op_ppaddr(aTHX)))
+            PERL_DTRACE_PROBE_OP(op);
+
+        if (run->generator == run->root)
+            break;
+
+        S_generator_boundary(aTHX_ NULL, run);
+        op = S_chain_return(aTHX_ run);
         PERL_DTRACE_PROBE_OP(op);
+    }
 
     S_generator_boundary(aTHX_ NULL, run);
 
@@ -4160,7 +4211,7 @@ Perl_generator_yield_values(pTHX_ SV **values, SSize_t count)
     generator->yield_pending = TRUE;
 }
 
-void
+OP *
 Perl_generator_yield_suspend(pTHX)
 {
     GENERATOR_RUN * const run =
@@ -4188,8 +4239,13 @@ Perl_generator_yield_suspend(pTHX)
     {
         OP * const nextop = PL_op->op_next;
         PL_op = nextop;
-        S_generator_boundary(aTHX_ nextop, run);
+        /* For a root this does not return: the boundary jumps to its
+         * resume. A chain callee is parked, and the loop carries on in the
+         * generator which called it. */
+        if (S_generator_boundary(aTHX_ nextop, run))
+            return S_chain_return(aTHX_ run);
     }
+    return PL_op;
 }
 
 bool
@@ -4581,6 +4637,10 @@ S_generator_boundary(pTHX_ OP *nextop, void *data)
                               : PERL_GENERATOR_EXHAUSTED;
     generator->yield_pending = FALSE;
     S_generator_detach_stackinfo(aTHX_ generator);
+    /* An execution entered through a chain hands back to its caller
+     * without leaving the loop. */
+    if (generator != run->root)
+        return 1;
     PerlProc_longjmp(run->env->je_buf, 3);
     NOT_REACHED;
 }
@@ -4930,6 +4990,220 @@ S_generator_release_for_exit(pTHX_ PERL_GENERATOR *generator)
     LEAVE_SCOPE(floor);
 }
 
+/* Mark an execution as running a call made in the given context. */
+static void
+S_generator_begin_run(pTHX_ PERL_GENERATOR *generator, U8 context)
+{
+    generator->invoke.op_flags = OPf_STACKED
+        | (context == G_LIST ? OPf_WANT_LIST
+           : context == G_VOID ? OPf_WANT_VOID : OPf_WANT_SCALAR);
+    generator->captured = FALSE;
+    generator->yield_pending = FALSE;
+    generator->explicit_return = FALSE;
+    generator->awaiting = FALSE;
+    generator->ceding = FALSE;
+    generator->state = PERL_GENERATOR_RUNNING;
+}
+
+/* The op which enters a generator from the loop of the one which called
+ * it. S_chain_call() arranged for the loop to run this straight after the
+ * call op. The steps are those of a resume, without a JMPENV or a loop of
+ * their own: the root's serve the whole chain. */
+static OP *
+S_chain_enter_op(pTHX)
+{
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    PERL_GENERATOR * const parent = run->generator;
+    PERL_GENERATOR * const child = run->entering;
+    struct perl_execution_chain * const chain = child->chain;
+    const bool new_generator = child->state == PERL_GENERATOR_NEW;
+    AV * const args = chain->args;
+    const U8 context = chain->gimme;
+
+    run->entering = NULL;
+    chain->args = NULL;
+
+    /* The wrapper XSUB returned nothing, so pp_entersub supplied an undef
+     * for a call in scalar context. The real value replaces it later. */
+    if (context == G_SCALAR)
+        rpp_popfree_1();
+
+    chain->resumer.hook = PL_runops_boundary_hook;
+    chain->resumer.data = PL_runops_boundary_data;
+    chain->resumer.restartjmpenv = PL_restartjmpenv;
+
+    /* This can throw. The caller is still the current execution, so the
+     * error is raised there, at the call. */
+    chain->resumer.matches = S_generator_accept_call(aTHX_ child, args);
+
+    S_execution_matches_park(aTHX_ chain->resumer.matches);
+    process_state_save(&chain->resumer.state);
+    S_generator_begin_run(aTHX_ child, context);
+    if (child->stack_pushed)
+        S_execution_install(aTHX_ child);
+
+    /* From here the callee is the current execution, and an exception
+     * belongs to it. */
+    chain->parent = parent;
+    chain->swapped = FALSE;
+    run->root->chain_leaf = child;
+    run->generator = child;
+    run->stackinfo = NULL;
+
+    if (!new_generator) {
+        S_execution_adopt_evals(aTHX_ run->env);
+        S_generator_owner_hold(aTHX_ child);
+    }
+    if (new_generator
+        && child->state == PERL_GENERATOR_RUNNING
+        && !child->captured)
+        S_generator_first_entry(aTHX_ child, &chain->swapped);
+    else
+        S_generator_reentry(aTHX_ child, run->env, context, &chain->swapped);
+
+    run->stackinfo = PL_curstackinfo;
+    return PL_op;
+}
+
+/* Called by a generator's wrapper XSUB with the arguments of a call. If
+ * the call comes straight from the loop of another generator, arrange for
+ * that loop to enter this one, and return true. The XSUB then returns no
+ * values. Otherwise return false, and the XSUB resumes it in a nested loop.
+ *
+ * pp_entersub returns PL_op->op_next once the XSUB is back, so leaving a
+ * fabricated op in PL_op chooses what the loop runs next. That only holds
+ * when pp_entersub itself is running in the owning loop. A call made by
+ * goto, by sort or through call_sv() comes back to other code, and takes
+ * the nested path. So does a call from a task, whose loop sends generator
+ * calls through its relay. */
+static bool
+S_chain_call(pTHX_ PERL_GENERATOR *generator, AV *args)
+{
+    GENERATOR_RUN * const run = (GENERATOR_RUN *)PL_runops_boundary_data;
+    struct perl_execution_chain *chain;
+
+    if (!run || !run->root
+        || run->generator->state != PERL_GENERATOR_RUNNING
+        || run->generator->await_allowed
+        || generator->await_allowed
+        || PL_op->op_type != OP_ENTERSUB
+        || PL_op->op_ppaddr != PL_ppaddr[OP_ENTERSUB]
+        || !S_execution_owns_loop(aTHX_ run))
+        return FALSE;
+
+    chain = generator->chain;
+    if (!chain) {
+        Newxz(chain, 1, struct perl_execution_chain);
+        generator->chain = chain;
+    }
+    assert(!chain->parent);
+    /* An earlier call can only have left its arguments here if it never
+     * reached the op which enters the callee. */
+    SvREFCNT_dec(MUTABLE_SV(chain->args));
+    chain->args = args;
+    chain->gimme = GIMME_V;
+    chain->return_op = PL_op->op_next;
+    run->entering = generator;
+
+    Zero(&run->enter_op, 1, OP);
+    run->enter_op.op_type = OP_NULL;
+    run->enter_op.op_ppaddr = S_chain_enter_op;
+    run->enter_op.op_next = chain->return_op;
+    Zero(&run->enter_redirect, 1, OP);
+    run->enter_redirect.op_type = OP_NULL;
+    run->enter_redirect.op_ppaddr = PL_ppaddr[OP_NULL];
+    run->enter_redirect.op_next = &run->enter_op;
+    PL_op = &run->enter_redirect;
+    return TRUE;
+}
+
+/* An execution entered through a chain has been parked, because it
+ * yielded or its body ended. Put its caller back and give it the values,
+ * as the wrapper XSUB does after a nested resume. Returns the op at which
+ * the caller carries on. */
+static OP *
+S_chain_return(pTHX_ GENERATOR_RUN *run)
+{
+    PERL_GENERATOR * const child = run->generator;
+    struct perl_execution_chain * const chain = child->chain;
+    PERL_GENERATOR * const parent = chain->parent;
+    const bool finished = child->state == PERL_GENERATOR_EXHAUSTED;
+    SSize_t count, i;
+    AV *values;
+
+    /* Code run while the stacks are given up belongs to the caller. */
+    chain->parent = NULL;
+    run->generator = parent;
+    run->root->chain_leaf = parent == run->root ? NULL : parent;
+
+    if (finished)
+        S_generator_retire(aTHX_ child, &chain->resumer);
+    S_execution_restore_resumer(aTHX_ child, &chain->resumer, chain->swapped);
+    PL_restartjmpenv = chain->resumer.restartjmpenv;
+    run->stackinfo = PL_curstackinfo;
+
+    values = finished ? child->result : child->values;
+    count = values ? AvFILLp(values) + 1 : 0;
+    if (chain->gimme == G_SCALAR) {
+        rpp_xpush_1(count ? sv_mortalcopy(*av_fetch(values, 0, 0))
+                          : &PL_sv_undef);
+    }
+    else if (chain->gimme == G_LIST) {
+        for (i = 0; i < count; i++)
+            rpp_xpush_1(sv_mortalcopy(*av_fetch(values, i, 0)));
+    }
+
+    PL_op = chain->return_op;
+    return chain->return_op;
+}
+
+/* An execution entered through a chain died. It fails as it would after a
+ * nested resume, and its error is raised again in the caller. This does
+ * not return: the error is either caught in the caller or fails it in
+ * turn, and both arrive back at the root's JMPENV. */
+static void
+S_chain_fail(pTHX_ GENERATOR_RUN *run)
+{
+    PERL_GENERATOR * const child = run->generator;
+    struct perl_execution_chain * const chain = child->chain;
+    PERL_GENERATOR * const parent = chain->parent;
+    SV *error;
+
+    S_generator_fail(aTHX_ child);
+    chain->parent = NULL;
+    run->generator = parent;
+    run->root->chain_leaf = parent == run->root ? NULL : parent;
+    S_execution_restore_resumer(aTHX_ child, &chain->resumer, chain->swapped);
+    run->stackinfo = PL_curstackinfo;
+    S_generator_free_pads(aTHX_ child);
+    PL_restartjmpenv = PL_top_env;
+
+    error = child->error;
+    child->error = NULL;
+    Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
+}
+
+/* The process is exiting from inside an execution entered through a
+ * chain. Unwind and release each one, from the one which was running up
+ * to the root, which the resume then deals with itself. */
+static void
+S_chain_unwind_for_exit(pTHX_ GENERATOR_RUN *run, JMPENV *env)
+{
+    while (run->generator != run->root) {
+        PERL_GENERATOR * const child = run->generator;
+        struct perl_execution_chain * const chain = child->chain;
+        PERL_GENERATOR * const parent = chain->parent;
+
+        S_generator_unwind_for_exit(aTHX_ child, env);
+        chain->parent = NULL;
+        run->generator = parent;
+        run->root->chain_leaf = parent == run->root ? NULL : parent;
+        S_execution_restore_resumer(aTHX_ child, &chain->resumer,
+                                    chain->swapped);
+        S_generator_release_for_exit(aTHX_ child);
+    }
+}
+
 static int
 S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 {
@@ -4938,10 +5212,13 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     volatile bool default_variables_swapped = FALSE;
     volatile bool exiting = FALSE;
     AV * volatile exit_errors = NULL;
-    GENERATOR_RUN run = { generator, NULL, NULL, {0} };
+    GENERATOR_RUN run;
     int ret;
 
     PERL_ARGS_ASSERT_GENERATOR_RESUME;
+    Zero(&run, 1, GENERATOR_RUN);
+    run.generator = generator;
+    run.root = generator;
     resumer.hook = PL_runops_boundary_hook;
     resumer.data = PL_runops_boundary_data;
     resumer.restartjmpenv = PL_restartjmpenv;
@@ -4963,15 +5240,7 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 
     S_execution_matches_park(aTHX_ resumer.matches);
     process_state_save(&resumer.state);
-    generator->invoke.op_flags = OPf_STACKED
-        | (context == G_LIST ? OPf_WANT_LIST
-           : context == G_VOID ? OPf_WANT_VOID : OPf_WANT_SCALAR);
-    generator->captured = FALSE;
-    generator->yield_pending = FALSE;
-    generator->explicit_return = FALSE;
-    generator->awaiting = FALSE;
-    generator->ceding = FALSE;
-    generator->state = PERL_GENERATOR_RUNNING;
+    S_generator_begin_run(aTHX_ generator, context);
     if (generator->stack_pushed)
         S_execution_install(aTHX_ generator);
     /* Native callbacks can run another loop on this same Perl stack. Their
@@ -4982,8 +5251,12 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
 
     dJMPENV;
     JMPENV_PUSH(ret);
-    /* Rebuild run before callbacks can read it after a longjmp. */
-    run.generator = generator;
+    /* Rebuild run before callbacks can read it after a longjmp. The
+     * execution which was running is kept in the root's record, where a
+     * longjmp cannot lose it. */
+    run.root = generator;
+    run.generator = generator->chain_leaf ? generator->chain_leaf : generator;
+    run.entering = NULL;
     run.env = &cur_env;
     run.stackinfo = ret ? PL_curstackinfo : NULL;
     switch (ret) {
@@ -5013,6 +5286,7 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
     case 2:
         exiting = TRUE;
     unwind_exit:
+        S_chain_unwind_for_exit(aTHX_ &run, &cur_env);
         S_generator_unwind_for_exit(aTHX_ generator, &cur_env);
         JMPENV_POP;
         S_execution_restore_resumer(aTHX_ generator, &resumer,
@@ -5053,6 +5327,10 @@ S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context)
             PL_curstackinfo->si_stack_nonrc_base = 0;
 #endif
             goto run_execution;
+        }
+        if (run.generator != generator) {
+            S_chain_fail(aTHX_ &run);
+            NOT_REACHED;
         }
         S_generator_fail(aTHX_ generator);
         JMPENV_POP;

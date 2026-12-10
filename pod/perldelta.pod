@@ -565,6 +565,15 @@ There may well be none in a stable release.
 
 =item *
 
+A generator which calls another generator from its own body no longer
+starts a nested run loop for it. The calling generator's loop enters the
+other one directly. Such a call is about a fifth faster, and generators
+can now call each other to any depth. Each level used to take space on
+the C stack, so a chain of some thousands of generators crashed the
+interpreter.
+
+=item *
+
 Perl code no longer runs more slowly inside a generator, and runs only
 slightly more slowly inside an async task. The run loops which own these
 executions called into the suspension code after every op. A generator's
