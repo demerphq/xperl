@@ -972,19 +972,8 @@ static XS(XS_builtin_iter)
 
     /* Called through a reference, iter has no consumer to pull lazily, so
      * it gives every value now, as the op does for an unflagged list. */
-    AV * const values = newAV_mortal();
-    SV *value;
-    SSize_t count;
-
-    while ((value = iter_next(adapter)))
-        av_push(values, SvREFCNT_inc_simple_NN(value));
-
-    count = av_count(values);
-    SP = PL_stack_base + ax - 1;
-    EXTEND(SP, count);
-    for (SSize_t i = 0; i < count; i++)
-        ST(i) = AvARRAY(values)[i];
-    XSRETURN(count);
+    rpp_popfree_to(PL_stack_base + ax - 1);
+    iter_push_list(adapter, FALSE, 0);
 }
 
 static OP *ck_builtin_iter(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
@@ -1319,6 +1308,7 @@ Perl_boot_core_builtin(pTHX)
             || builtin->xsub == &XS_builtin_func1_scalar
             || builtin->xsub == &XS_builtin_run
             || builtin->xsub == &XS_builtin_cede
+            || builtin->xsub == &XS_builtin_iter
             || builtin->xsub == &XS_builtin_collect)
         {
             /* These functions use reference-counted stack operations. */
