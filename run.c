@@ -1677,6 +1677,36 @@ static XS(S_async_close)
     XSRETURN_EMPTY;
 }
 
+/* An anonymous sub which closes over nothing is one sub, however often
+ * the expression which makes it is evaluated. Two iterators made from one
+ * have to be told apart, so each is given a copy of it. A closure,
+ * or a sub with state variables, is a new sub each time already.
+ *
+ * A sub with a lexical sub declared in it is left alone. The inner one
+ * would go on seeing the variables of the original. */
+static bool
+S_iterator_sub_is_shared(pTHX_ CV *sub)
+{
+    PADNAMELIST *names;
+    PADOFFSET i;
+
+    if (!CvANON(sub) || CvCLONED(sub) || CvCLONE(sub) || CvISXSUB(sub)
+        || CvUNIQUE(sub) || CvIsMETHOD(sub) || CvMULTISUB(sub)
+        || !CvPADLIST(sub))
+        return FALSE;
+
+    names = PadlistNAMES(CvPADLIST(sub));
+    for (i = 1; i <= (PADOFFSET)PadnamelistMAX(names); i++) {
+        PADNAME * const name = PadnamelistARRAY(names)[i];
+
+        if (name && PadnameLEN(name) && !PadnameIsOUR(name)
+            && (PadnameOUTER(name)
+                || (PadnamePV(name)[0] == '&' && PadnameLEN(name) > 1)))
+            return FALSE;
+    }
+    return TRUE;
+}
+
 static XS(XS_iterator_new)
 {
     dXSARGS;
@@ -1707,6 +1737,10 @@ static XS(XS_iterator_new)
         PERL_THROW_ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR();
 
     iterator_cv = MUTABLE_CV(SvRV(iterator_sv));
+    if (S_iterator_sub_is_shared(aTHX_ iterator_cv)) {
+        iterator_cv = cv_clone(iterator_cv);
+        iterator_sv = sv_2mortal(newRV_noinc(MUTABLE_SV(iterator_cv)));
+    }
     {
         PERL_ITERATOR *iterator;
         MAGIC *mg;

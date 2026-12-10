@@ -120651,7 +120651,7 @@ $CONF = {
         "headings" => [
           "iterator->new cannot take a code reference which is already an\niterator or a generator\n\n"
         ],
-        "text" => "(F) C<iterator-E<gt>new> does not wrap the code reference it is given. It\nmakes that sub an iterator. A generator, or a sub which is an iterator\nalready, has a lifecycle of its own, and cannot be given another.\n\nIf the argument was an anonymous sub written in place, the sub closes\nover no variables. Perl then makes one sub and returns it each time the\nexpression is evaluated, so the second C<iterator-E<gt>new> is handed the\niterator which the first one made. An iterator which is to be made more\nthan once has to close over a variable of its own.  See L<perliterator>.\n\n"
+        "text" => "(F) C<iterator-E<gt>new> does not wrap the code reference it is given. It\nmakes that sub an iterator. A generator, or a sub which is an iterator\nalready, has a lifecycle of its own, and cannot be given another.\n\nA named sub can be made into an iterator only once, since there is only\nthe one sub. Use an anonymous sub for an iterator which is to be made more\nthan once.  See L<perliterator>.\n\n"
       },
       {
         "code" => "PERLDIAG_0555",
