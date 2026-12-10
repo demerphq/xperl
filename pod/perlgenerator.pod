@@ -550,8 +550,8 @@ Task-owned C<for> loops over C<iter($generator)> relay pending waits and
 C<cede> while pulling values. Empty yields are skipped and yielded C<undef>
 is an ordinary item. C<last> leaves surplus values in the adapter for a later
 consumer, and cancelling a suspended loop releases its generator claim.
-C<map> and C<grep> producer pulls require immediately available values.
-See L<XPerl::Task>.
+C<map> and C<grep> over C<iter($generator)> can wait for their producer
+in the same way. See L<XPerl::Task>.
 Native callbacks
 such as a C<sort> comparator or a regular-expression code block cannot
 suspend the operation that called them. A C<yield>, an C<await> on an

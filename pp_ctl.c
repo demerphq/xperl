@@ -3586,7 +3586,10 @@ PP_wrapped(pp_formline, 0, 1)
  * or grepwhile can find it after the body returns, including nested calls. */
 static MGVTBL S_iter_map_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
-enum { ITER_MAP_SOURCE, ITER_MAP_CURRENT, ITER_MAP_OUTPUT, ITER_MAP_COUNT };
+enum {
+    ITER_MAP_SOURCE, ITER_MAP_CURRENT, ITER_MAP_OUTPUT, ITER_MAP_COUNT,
+    ITER_MAP_PULLING    /* true while the owning loop is calling the source */
+};
 
 bool
 Perl_is_iter_map_state(pTHX_ SV *sv)
@@ -3596,10 +3599,11 @@ Perl_is_iter_map_state(pTHX_ SV *sv)
         && mg_findext(SvRV(sv), PERL_MAGIC_ext, &S_iter_map_magic);
 }
 
+/* Give the block its next input, or finish. value is NULL at the end. */
 static OP *
-S_iter_map_advance(pTHX_ AV *state, bool is_map, OP *body, OP *finish)
+S_iter_map_deliver(pTHX_ AV *state, bool is_map, SV *value, OP *body,
+                   OP *finish)
 {
-    SV *value = iter_next(*av_fetch(state, ITER_MAP_SOURCE, FALSE));
     if (value) {
         SAVE_DEFSV;
         SvTEMP_off(value);
@@ -3635,6 +3639,31 @@ S_iter_map_advance(pTHX_ AV *state, bool is_map, OP *body, OP *finish)
     return finish;
 }
 
+/* Get the next input from the source. That is normally a call from here.
+ * Beneath a task it would put a native frame under a producer which waits,
+ * so the task's loop makes the call instead and comes back to the mapwhile
+ * or grepwhile op, which is PL_op or follows it. iter_mapwhile() sees from
+ * the state that it has a pull to finish and not a block result. */
+static OP *
+S_iter_map_advance(pTHX_ AV *state, bool is_map, OP *body, OP *finish)
+{
+    SV * const source = *av_fetch(state, ITER_MAP_SOURCE, FALSE);
+    SV * const pulling = *av_fetch(state, ITER_MAP_PULLING, FALSE);
+    OP * const while_op =
+        PL_op->op_type == OP_MAPSTART || PL_op->op_type == OP_GREPSTART
+            ? PL_op->op_next : PL_op;
+    OP *pull;
+
+    sv_setiv(pulling, 1);
+    pull = async_map_pull(source, while_op);
+    if (pull)
+        return pull;
+    sv_setiv(pulling, 0);
+
+    return S_iter_map_deliver(aTHX_ state, is_map, iter_next(source), body,
+                              finish);
+}
+
 OP *
 Perl_iter_mapwhile(pTHX_ bool is_map)
 {
@@ -3644,6 +3673,21 @@ Perl_iter_mapwhile(pTHX_ bool is_map)
     const U8 gimme = GIMME_V;
     SV *counter = *av_fetch(state, ITER_MAP_COUNT, FALSE);
     AV *output = MUTABLE_AV(*av_fetch(state, ITER_MAP_OUTPUT, FALSE));
+    SV * const pulling = *av_fetch(state, ITER_MAP_PULLING, FALSE);
+
+    /* The owning loop has called the source for S_iter_map_advance(). What
+     * it returned is where a block's results would be, and the last of
+     * the values is the item, as for iter_next(). */
+    if (SvTRUE(pulling)) {
+        SV *value = NULL;
+
+        sv_setiv(pulling, 0);
+        if (PL_stack_sp > PL_stack_base + base + 1)
+            value = sv_mortalcopy(*PL_stack_sp);
+        rpp_popfree_to(PL_stack_base + base + 1);
+        return S_iter_map_deliver(aTHX_ state, is_map, value,
+                                  cLOGOP->op_other, PL_op->op_next);
+    }
 
     if (is_map) {
         SSize_t ix;
@@ -3681,6 +3725,7 @@ S_iter_mapstart(pTHX_ SV *source)
     av_push(state, newSVsv(source));
     av_push(state, newSV(0));
     av_push(state, MUTABLE_SV(newAV()));
+    av_push(state, newSViv(0));
     av_push(state, newSViv(0));
     sv_magicext(MUTABLE_SV(state), NULL, PERL_MAGIC_ext,
                 &S_iter_map_magic, NULL, 0);

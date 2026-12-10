@@ -947,6 +947,8 @@ p	|CV *	|async_lexical_factory					\
 				|NN CV *target				\
 				|NN CV *body
 Chp	|void	|async_load
+p	|OP *	|async_map_pull |NN SV *adapter 			\
+				|NN OP *return_op
 p	|AV *	|async_multisub_callsite				\
 				|NULLOK const PERL_CONTEXT *cx
 Chp	|PERL_GENERATOR *|async_owner

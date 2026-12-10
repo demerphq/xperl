@@ -1212,6 +1212,7 @@
 #   define async_install_multi(a,b)             Perl_async_install_multi(aTHX_ a,b)
 #   define async_iter_pull(a)                   Perl_async_iter_pull(aTHX_ a)
 #   define async_lexical_factory(a,b)           Perl_async_lexical_factory(aTHX_ a,b)
+#   define async_map_pull(a,b)                  Perl_async_map_pull(aTHX_ a,b)
 #   define async_multisub_callsite(a)           Perl_async_multisub_callsite(aTHX_ a)
 #   define av_extend_guts(a,b,c,d,e)            Perl_av_extend_guts(aTHX_ a,b,c,d,e)
 #   define av_nonelem(a,b)                      Perl_av_nonelem(aTHX_ a,b)

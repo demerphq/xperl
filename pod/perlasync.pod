@@ -858,8 +858,8 @@ bound before pulling the next column. C<next> and C<redo> keep their ordinary
 meaning, and C<last> stops pulling. Retain the C<iter> adapter to consume its
 remaining queued values in a later loop.
 
-C<map> and C<grep> still require the producer to supply its items
-synchronously.
+C<map> and C<grep> over C<iter(...)> can wait for their producer in the
+same way, and the block can wait too.
 
 Outside a task, generator calls and iteration require an immediately
 available value. Native callbacks cannot suspend an enclosing native call.

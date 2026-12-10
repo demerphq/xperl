@@ -226,6 +226,74 @@ alarm 30;
     run($main->());
 }
 
+# map and grep take their input from a producer which waits, as for does.
+{
+    my $waits = sub {
+        return gen {
+            for my $item (1 .. 4) {
+                await XPerl::Task->delay(0);
+                yield $item;
+            }
+            return 'result';
+        };
+    };
+    my $main = async sub () {
+        my @doubled = map { $_ * 2 } iter($waits->());
+        ok(eq_array(\@doubled, [2, 4, 6, 8]), 'map over a generator which awaits');
+        is(scalar(map { ($_, $_) } iter($waits->())), 8, 'map in scalar context');
+
+        my @odd = grep { $_ % 2 } iter($waits->());
+        ok(eq_array(\@odd, [1, 3]), 'grep over a generator which awaits');
+        is(scalar(grep { $_ > 1 } iter($waits->())), 3, 'grep in scalar context');
+
+        my @nested = map { my $outer = $_; map { "$outer$_" } iter($waits->()) }
+                         iter(gen { yield 'a'; await XPerl::Task->delay(0); yield 'b'; return });
+        ok(eq_array(\@nested, [qw(a1 a2 a3 a4 b1 b2 b3 b4)]), 'nested maps which both wait');
+
+        my @around = ('before', (map { $_ } iter($waits->())), 'after');
+        ok(eq_array(\@around, ['before', 1 .. 4, 'after']),
+            'a map which waits inside a larger list');
+
+        my @waited = map { await XPerl::Task->resolved($_ * 100) } iter($waits->());
+        ok(eq_array(\@waited, [100, 200, 300, 400]), 'the block can wait too');
+
+        my @queue = (1, 2, 3, 'stop');
+        my @plain = map { $_ } iter(sub { await XPerl::Task->delay(0); shift @queue }, 'stop');
+        ok(eq_array(\@plain, [1, 2, 3]), 'a plain code reference which waits');
+
+        my $failing = gen { await XPerl::Task->delay(0); yield 1; die "producer failed\n" };
+        my @partial = ('start');
+        my $ok = eval { push @partial, map { $_ } iter($failing); 1 };
+        ok(!$ok && $@ eq "producer failed\n" && "@partial" eq 'start',
+            'a producer which dies ends the map with its exception');
+
+        my $resumable = $waits->();
+        my $died = !eval { my @unused = map { die "block failed\n" if $_ == 2; $_ } iter($resumable); 1 };
+        ok($died && scalar($resumable->()) == 3,
+            'a block which dies leaves the generator where it was');
+    };
+    run($main->());
+
+    my ($source, $resolver) = XPerl::Task->deferred;
+    my $shared = gen { yield await $source; yield 2; return };
+    my $takeover = async sub () {
+        my $first = (async sub () { my @unused = map { $_ } iter($shared) })->();
+        cede;
+        $first->cancel;
+        my $second = (async sub () { return join ',', map { $_ } iter($shared) })->();
+        cede;
+        $resolver->resolve(1);
+        return await $second;
+    };
+    is(run($takeover->()), '1,2', 'a map cancelled in the middle of a pull can be taken over');
+
+    my $failure;
+    try { my @unused = map { $_ } iter($waits->()) }
+    catch ($cause, $exception) { $failure = $exception }
+    ok($failure && $failure->has_diagnostic('ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED'),
+        'outside a task a producer still cannot wait');
+}
+
 # A loop inside a generator which a task is running pulls in the same way.
 {
     my $inner = gen {
