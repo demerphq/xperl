@@ -13835,7 +13835,7 @@ static const char perl_diag_template_text_2eedc41e[] = "Cannot apply a :writer a
 static const char perl_diag_template_text_4ac288a6[] = "Cannot apply magicfuncs shape %1$s to SV type %2$s";
 static const char perl_diag_template_text_91967da4[] = "Cannot assign :param(%1$s) to field %2$s because that name is already in use";
 static const char perl_diag_template_text_0d16b829[] = "Cannot call a generator which is suspended inside another caller's unfinished call";
-static const char perl_diag_template_text_30a4bf98[] = "Cannot cede to the scheduler outside its owning task execution loop";
+static const char perl_diag_template_text_f5230e9e[] = "Cannot cede outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block";
 static const char perl_diag_template_text_9fcf8ea4[] = "Cannot change an object blessing during TEARDOWN";
 static const char perl_diag_template_text_9c659456[] = "Cannot chr %1$s";
 static const char perl_diag_template_text_702e15cf[] = "Cannot complete in-place edit of %1$s: Current directory has changed";
@@ -20672,7 +20672,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_io_libuv_number,                                                      UINT64_C(         0), perl_diag_template_text_ce350dc6,  4,  29 },
     { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_51c91cbf,  1,   1 },
     { perl_diag_error_async_io_limit_number,                                                      UINT64_C(         0), perl_diag_template_text_5adcc508,  5,   1 },
-    { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_30a4bf98,  0,   0 },
+    { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_f5230e9e,  0,   0 },
     { perl_diag_error_async_channel_capacity_number,                                              UINT64_C(         0), perl_diag_template_text_e18223cb,  0,   0 },
     { perl_diag_error_async_task_timeout_number,                                                  UINT64_C(         0), perl_diag_template_text_0f9bf6dc,  0,   0 },
     { perl_diag_error_async_timeout_duration_number,                                              UINT64_C(         0), perl_diag_template_text_dbc0cb16,  0,   0 },
@@ -23222,7 +23222,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 1c76722c882426b7e273ed27015a85d84d723db24cf069dbc876ab302ec04cf7 diag_conf.pl
+ * 06ae33c7c233dd904593595a21ea1e31f056a0c77d316f255193edf0ca9f25d9 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */

@@ -20113,7 +20113,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot cede to the scheduler outside its owning task execution loop"
+              "en" => "Cannot cede outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block"
             },
             "args" => []
           },
