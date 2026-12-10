@@ -321,6 +321,13 @@ Perl_async_multisub_callsite(pTHX_ const PERL_CONTEXT *cx)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV PERL_GENERATOR *
+Perl_async_owner(pTHX)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_ASYNC_OWNER            \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV SV *
 Perl_async_wrap(pTHX_ CV *body)
         Perl_attribute_nonnull_aTHX
