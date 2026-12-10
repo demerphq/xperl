@@ -111,8 +111,7 @@ framework. Fix traps in the runtime rather than documenting them.
 - XGraph: frozen-store sharing between ithreads and the duplicate-edge
   warning
   ([remaining phases](xgraph.md)).
-- XStats: exact scalar variance and standard deviation, consistent with
-  the exact covariance; per-object numeric formats; the cost of wider-NV
+- XStats: per-object numeric formats; the cost of wider-NV
   limb storage; adversarial tests on other NV formats and 32-bit builds,
   sanitizer and leak runs, and XBench measurements of resampling, merge
   and order statistics.

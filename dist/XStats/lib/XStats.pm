@@ -471,11 +471,14 @@ Incremental objects retain a separate bounded exact square accumulator.
 The exact accumulator supports binary64, x87 extended and binary128 NV formats.
 Other NV formats raise C<XStats::UNSUPPORTED_NUMERIC_FORMAT>.
 
-Centred calculations retain a residual for the
-running mean, and squared deviations are scaled so standard deviation can
-remain representable even when variance underflows to zero. Results still
-round to the configured NV type. Centred results across differently partitioned
-incremental calculations are not guaranteed bit-identical.
+Variance and standard deviation are calculated from the exact sums of the
+observations and of their squares, and rounded once to nearest-even NV.  They
+do not depend on the order of the observations or on how incremental objects
+were divided and merged.  C<variance> equals the C<covariance> of the
+observations with themselves.  A representable standard deviation is returned
+even when its square would overflow or underflow.  Each result is remembered
+until the observations change.  For stored observations the first query takes
+time proportional to their number.
 
 =head1 ERRORS
 
@@ -649,7 +652,6 @@ of the rounded slope. Intermediate products can exceed NV range. Only an
 unrepresentable requested result raises a result-overflow exception.
 
 The temporary arithmetic uses Perl-owned scratch storage and does not enlarge
-the object. Scalar variance uses scaled compensated moments and can differ
-from exact C<covariance($self-E<gt>values)> in the last bits.
+the object.
 
 =cut

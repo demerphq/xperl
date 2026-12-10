@@ -1,4 +1,6 @@
 0.01
+    Calculate variance and standard deviation exactly and round once, instead
+    of keeping running moments.
     Report every error as a structured condition, at the caller's line.
     Keep Full and Sparse as the statistics object classes. Remove the
     original XStats and XStats::Incremental constructors.

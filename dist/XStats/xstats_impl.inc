@@ -14,16 +14,34 @@
 #define XS_SIZE_MAX ((STRLEN) ~(STRLEN)0)
 #define XS_VALID_HEADER ((U32)1)
 #define XS_VALID_SQUARES ((U32)2)
+#define XS_VALID_SPREAD(which) ((U32)4 << (which))
+#define XS_VALID_MASK ((XS_VALID_SPREAD(XS_SPREADS) - 1))
+
+/* The four measures of spread.  The population forms follow the sample ones,
+ * and each standard deviation follows its variance. */
+enum {
+    XS_SAMPLE_VARIANCE,
+    XS_SAMPLE_DEVIATION,
+    XS_POPULATION_VARIANCE,
+    XS_POPULATION_DEVIATION,
+    XS_SPREADS
+};
+#define XS_SPREAD(population, deviation)                                               \
+    ((U8)(((population) ? 2 : 0) + ((deviation) ? 1 : 0)))
+#define XS_SPREAD_IS_POPULATION(which) ((which) >= XS_POPULATION_VARIANCE)
+#define XS_SPREAD_IS_DEVIATION(which) ((which) & 1)
+
+static const char *const xs_spread_names[XS_SPREADS] = {
+    "variance", "standard_deviation", "population_variance",
+    "population_standard_deviation"};
 
 typedef struct {
-    /* Centred state is in units of 2**exponent; total is an exact dyadic sum. */
-    NV mean, mean_error;
-    NV m2, m2_error, m2_scale;
+    /* Results are cached as they are asked for.  Total is the exact sum. */
     NV min, max, sum_result, mean_result, squares_result;
-    XStatsSumStatus sum_status, squares_status;
+    NV spread_result[XS_SPREADS];
+    XStatsSumStatus sum_status, squares_status, spread_status[XS_SPREADS];
     XStatsExactSum total;
     U32 min_index, max_index;
-    I32 exponent;
 } XStatsSummary;
 typedef struct {
     U32 count;
@@ -160,45 +178,9 @@ xs_two_sum(NV a, NV b, NV *high, NV *low)
 }
 
 static void
-xs_accumulate(NV *sum, NV *error, NV x)
-{
-    NV high, low;
-    xs_two_sum(*sum, x, &high, &low);
-    xs_two_sum(high, *error + low, sum, error);
-}
-
-static void
 xs_difference(NV a, NV b, NV *high, NV *low)
 {
     xs_two_sum(a, -b, high, low);
-}
-
-static void
-xs_rescale(XStatsSummary *s, I32 exponent)
-{
-    I32 shift = s->exponent - exponent;
-    s->mean = Perl_ldexp(s->mean, shift);
-    s->mean_error = Perl_ldexp(s->mean_error, shift);
-    s->m2_scale = Perl_ldexp(s->m2_scale, shift);
-    s->exponent = exponent;
-}
-
-/* Keep squared deviations scaled so a representable SD survives underflow. */
-static void
-xs_moment(XStatsSummary *s, NV delta, NV weight)
-{
-    NV magnitude = Perl_fabs(delta), ratio;
-    if (!magnitude || !weight)
-        return;
-    if (magnitude > s->m2_scale) {
-        ratio = s->m2_scale / magnitude;
-        s->m2 *= ratio * ratio;
-        s->m2_error *= ratio * ratio;
-        s->m2_scale = magnitude;
-        ratio = 1;
-    } else
-        ratio = delta / s->m2_scale;
-    xs_accumulate(&s->m2, &s->m2_error, ratio * ratio * weight);
 }
 
 static void
@@ -230,60 +212,6 @@ xs_finish(pTHX_ XStatsSummary *s, U32 n)
     if (s->sum_status == XS_SUM_OVERFLOW)
         s->sum_result = 0;
     s->mean_result = n ? xs_total(aTHX_ s, n) : 0;
-}
-
-static XStatsSumStatus
-xs_scaled_value(NV coefficient, I32 exponent, NV *out)
-{
-    I32 adjustment;
-    if (!Perl_isfinite(coefficient) || coefficient < 0)
-        return XS_SUM_INVALID;
-    if (!coefficient) {
-        *out = 0;
-        return XS_SUM_OK;
-    }
-    (void)xs_nv_parts(coefficient, &adjustment);
-    if (adjustment + exponent > NV_MAX_EXP)
-        return XS_SUM_OVERFLOW;
-    *out = Perl_ldexp(coefficient, exponent);
-    return Perl_isfinite(*out) ? XS_SUM_OK : XS_SUM_OVERFLOW;
-}
-
-static XStatsSumStatus
-xs_spread_value(const XStatsSummary *s, U32 divisor, bool deviation, NV *out)
-{
-    NV normalized, scale, factor, coefficient;
-    I32 scale_exponent, factor_exponent, exponent;
-    if (!divisor || !Perl_isfinite(s->m2) || !Perl_isfinite(s->m2_error) ||
-        !Perl_isfinite(s->m2_scale) || s->m2_scale < 0)
-        return XS_SUM_INVALID;
-    normalized = (s->m2 + s->m2_error) / divisor;
-    if (!Perl_isfinite(normalized) || normalized < 0)
-        return XS_SUM_INVALID;
-    if (!s->m2_scale || !normalized) {
-        *out = 0;
-        return XS_SUM_OK;
-    }
-    scale = xs_nv_parts(s->m2_scale, &scale_exponent);
-    factor =
-        xs_nv_parts(deviation ? Perl_sqrt(normalized) : normalized, &factor_exponent);
-    coefficient = deviation ? scale * factor : scale * scale * factor;
-    exponent = deviation ? scale_exponent + factor_exponent + s->exponent
-                         : 2 * scale_exponent + factor_exponent + 2 * s->exponent;
-    return xs_scaled_value(coefficient, exponent, out);
-}
-
-static NV
-xs_spread(pTHX_ const XStatsSummary *s, U32 divisor, bool deviation,
-          const char *operation)
-{
-    NV value;
-    XStatsSumStatus status = xs_spread_value(s, divisor, deviation, &value);
-    if (status == XS_SUM_OVERFLOW)
-        xs_condition(aTHX_ "RESULT_OVERFLOW", operation, 0, 0);
-    if (status != XS_SUM_OK)
-        xs_condition(aTHX_ "NUMERICAL_INVARIANT", operation, 0, 0);
-    return value;
 }
 
 static XStatsSumStatus
@@ -324,26 +252,13 @@ xs_midpoint(pTHX_ NV a, NV b)
 static void
 xs_push(pTHX_ XStatsSummary *s, U32 n, NV x)
 {
-    NV high, low, scaled, divisor = n + (NV)1;
-    I32 exponent;
     XStatsSumStatus status;
-    if (!n)
+
+    if (!n) {
         Zero(s, 1, XStatsSummary);
-    if (x) {
-        (void)xs_nv_parts(x, &exponent);
-        if (!n || (s->min == 0 && s->max == 0) || exponent > s->exponent)
-            xs_rescale(s, exponent);
+        s->min = s->max = x;
     }
-    scaled = Perl_ldexp(x, -s->exponent);
-    if (!n)
-        s->min = s->max = x, s->mean = scaled;
-    else {
-        xs_difference(scaled, s->mean, &high, &low);
-        low -= s->mean_error;
-        xs_moment(s, high + low, (NV)n / divisor);
-        xs_accumulate(&s->mean, &s->mean_error, high / divisor);
-        xs_accumulate(&s->mean, &s->mean_error, low / divisor);
-    }
+
     status = xs_sum_add(&s->total, x);
     if (status != XS_SUM_OK)
         xs_sum_failure(aTHX_ status);
@@ -351,10 +266,6 @@ xs_push(pTHX_ XStatsSummary *s, U32 n, NV x)
         s->min = x, s->min_index = n;
     if (x > s->max)
         s->max = x, s->max_index = n;
-    if (!Perl_isfinite(s->mean) || !Perl_isfinite(s->mean_error) ||
-        !Perl_isfinite(s->m2) || !Perl_isfinite(s->m2_error) ||
-        !Perl_isfinite(s->m2_scale))
-        xs_condition(aTHX_ "RESULT_OVERFLOW", "moments", 0, 0);
 }
 
 static SV *
@@ -422,14 +333,12 @@ xs_data(pTHX_ SV *obj, SV **referent)
         SvUTF8(sv) || SvOOK(sv) || SvCUR(sv) < offsetof(XStatsData, values))
         xs_invalid_object(aTHX_ "storage");
     d = (XStatsData *)SvPVX(sv);
-    if (d->summary.exponent < NV_MIN_EXP - NV_MANT_DIG + 1 ||
-        d->summary.exponent > NV_MAX_EXP)
-        xs_invalid_object(aTHX_ "exponent");
     if (!xs_sum_valid(&d->summary.total))
         xs_invalid_object(aTHX_ "exact sum");
     if (sv_derived_from(obj, "XStats::Sparse")) {
-        if (d->valid != (XS_VALID_HEADER | XS_VALID_SQUARES) ||
-            SvCUR(sv) != sizeof(XStatsSparseData))
+        if ((d->valid & (XS_VALID_HEADER | XS_VALID_SQUARES)) !=
+                (XS_VALID_HEADER | XS_VALID_SQUARES) ||
+            (d->valid & ~XS_VALID_MASK) || SvCUR(sv) != sizeof(XStatsSparseData))
             xs_invalid_object(aTHX_ "incremental storage");
         if (!xs_squares_valid(&((XStatsSparseData *)d)->squares))
             xs_invalid_object(aTHX_ "incremental squares");
@@ -437,7 +346,7 @@ xs_data(pTHX_ SV *obj, SV **referent)
         return d;
     }
     if (!(d->valid & XS_VALID_HEADER) ||
-        (d->valid & ~(XS_VALID_HEADER | XS_VALID_SQUARES)) ||
+        (d->valid & ~XS_VALID_MASK) ||
         (STRLEN)d->count > (SvCUR(sv) - offsetof(XStatsData, values)) / sizeof(NV))
         xs_invalid_object(aTHX_ "header");
     bytes = offsetof(XStatsData, values) + (STRLEN)d->count * sizeof(NV);
@@ -775,22 +684,160 @@ xs_incremental_finish_squares(pTHX_ XStatsSparseData *data)
     data->valid = XS_VALID_HEADER | XS_VALID_SQUARES;
 }
 
-static XStatsSumStatus
-xs_stored_squares(pTHX_ const XStatsData *data, NV *result)
+/* The exact squares of an object's observations.  An incremental object keeps
+ * them.  For stored observations they are summed here, into a mortal. */
+static const XStatsSquares *
+xs_data_squares(pTHX_ const XStatsData *data, bool incremental)
 {
-    SV *storage = sv_2mortal(newSV(sizeof(XStatsSquares)));
+    SV *storage;
     XStatsSquares *squares;
     XStatsSumStatus status;
     U32 i;
+
+    if (incremental)
+        return &((const XStatsSparseData *)data)->squares;
+
+    storage = sv_2mortal(newSV(sizeof(XStatsSquares)));
     SvPOK_on(storage);
     SvCUR_set(storage, sizeof(XStatsSquares));
     Zero(SvPVX(storage), sizeof(XStatsSquares) + 1, char);
+
     squares = (XStatsSquares *)SvPVX(storage);
     for (i = 0; i < data->count; ++i) {
         status = xs_squares_add(squares, data->values[i]);
         if (status != XS_SUM_OK)
             xs_paired_status(aTHX_ status, "sum_of_squares");
     }
+    return squares;
+}
+
+enum {
+    XS_SPREAD_SUM,
+    XS_SPREAD_PRODUCT,
+    XS_SPREAD_NUMERATOR,
+    XS_SPREAD_DIVISOR,
+    XS_SPREAD_REMAINDER,
+    XS_SPREAD_DENOMINATOR,
+    XS_SPREAD_QUOTIENT,
+    XS_SPREAD_VARIANCE_BUFFERS,
+    XS_SPREAD_ROOT = XS_SPREAD_VARIANCE_BUFFERS,
+    XS_SPREAD_RESIDUAL,
+    XS_SPREAD_TRIAL,
+    XS_SPREAD_BUFFERS
+};
+
+static XStatsWide *xs_order_scratch(pTHX_ U32 count);
+
+/* Round (n*Q - S*S) / (n*d), or its root, once.  S and Q are the exact sums of
+ * the observations and of their squares, so this agrees with covariance. */
+static XStatsSumStatus
+xs_spread_value(pTHX_ const XStatsExactSum *total, const XStatsSquares *squares, U32 n,
+                U8 which, NV *out)
+{
+    const bool deviation = XS_SPREAD_IS_DEVIATION(which);
+    const U32 d = XS_SPREAD_IS_POPULATION(which) ? n : n - 1;
+    XStatsWide *w = xs_order_scratch(
+        aTHX_ deviation ? XS_SPREAD_BUFFERS : XS_SPREAD_VARIANCE_BUFFERS);
+    XStatsSumStatus status;
+
+    if (!d || !xs_squares_valid(squares))
+        return XS_SUM_INVALID;
+
+    /* The numerator is in units of 2**(2*XS_SUM_ORIGIN). */
+    status = xs_wide_add_words(&w[XS_SPREAD_SUM], squares->limb + squares->lo,
+                               squares->lo, squares->hi, 1);
+    if (status == XS_SUM_OK)
+        status = xs_wide_multiply_u32(&w[XS_SPREAD_NUMERATOR], &w[XS_SPREAD_SUM], n);
+    if (status != XS_SUM_OK)
+        return XS_SUM_INVALID;
+
+    xs_wide_scalar(&w[XS_SPREAD_SUM], total);
+    status = xs_wide_multiply(&w[XS_SPREAD_PRODUCT], &w[XS_SPREAD_SUM],
+                              &w[XS_SPREAD_SUM]);
+    if (status == XS_SUM_OK)
+        status = xs_wide_add(&w[XS_SPREAD_NUMERATOR], &w[XS_SPREAD_PRODUCT], TRUE);
+    if (status != XS_SUM_OK || w[XS_SPREAD_NUMERATOR].sign < 0)
+        return XS_SUM_INVALID;
+
+    xs_wide_u32(&w[XS_SPREAD_SUM], n);
+    status = xs_wide_multiply_u32(&w[XS_SPREAD_DIVISOR], &w[XS_SPREAD_SUM], d);
+    if (status != XS_SUM_OK)
+        return XS_SUM_INVALID;
+
+    if (!deviation)
+        return xs_wide_ratio(&w[XS_SPREAD_NUMERATOR], &w[XS_SPREAD_DIVISOR],
+                             2 * XS_SUM_ORIGIN, out, &w[XS_SPREAD_REMAINDER],
+                             &w[XS_SPREAD_DENOMINATOR], &w[XS_SPREAD_QUOTIENT]);
+
+    return xs_wide_sqrt_ratio_scaled(
+        &w[XS_SPREAD_NUMERATOR], &w[XS_SPREAD_DIVISOR], 2 * XS_SUM_ORIGIN, 1, out,
+        &w[XS_SPREAD_REMAINDER], &w[XS_SPREAD_DENOMINATOR], &w[XS_SPREAD_QUOTIENT],
+        &w[XS_SPREAD_ROOT], &w[XS_SPREAD_RESIDUAL], &w[XS_SPREAD_TRIAL]);
+}
+
+/* Above this count, reading stored observations costs more than rounding all
+ * four measures, so one reading supplies them all. */
+#define XS_SPREAD_FILL_COUNT 256
+
+/* Look up or calculate one measure of an object's spread.  Caching results
+ * may move the object's storage, so callers must not keep pointers into it. */
+static NV
+xs_spread(pTHX_ SV *obj, SV *sv, U8 which)
+{
+    XStatsData *data = (XStatsData *)SvPVX(sv);
+    const bool incremental = sv_derived_from(obj, "XStats::Sparse");
+    const XStatsSquares *squares;
+    XStatsSumStatus status;
+    NV value = 0;
+    U8 i, last;
+
+    if (!(data->valid & XS_VALID_SPREAD(which))) {
+        squares = xs_data_squares(aTHX_ data, incremental);
+
+        if (SvREADONLY(sv)) {
+            status = xs_spread_value(aTHX_ &data->summary.total, squares, data->count,
+                                     which, &value);
+            if (status != XS_SUM_OK)
+                xs_paired_result(aTHX_ status, xs_spread_names[which]);
+            return value;
+        }
+
+        /* Incremental squares are part of the storage which this may move. */
+        sv_force_normal(sv);
+        data = (XStatsData *)SvPVX(sv);
+        if (incremental)
+            squares = xs_data_squares(aTHX_ data, TRUE);
+
+        i = last = which;
+        if (!incremental && data->count >= XS_SPREAD_FILL_COUNT) {
+            i = 0;
+            last = XS_SPREADS - 1;
+        }
+        for (; i <= last; ++i) {
+            value = 0;
+            status = xs_spread_value(aTHX_ &data->summary.total, squares, data->count, i,
+                                     &value);
+            if (status != XS_SUM_OK && status != XS_SUM_OVERFLOW)
+                xs_paired_status(aTHX_ status, xs_spread_names[i]);
+
+            data->summary.spread_result[i] = value;
+            data->summary.spread_status[i] = status;
+            data->valid |= XS_VALID_SPREAD(i);
+        }
+    }
+
+    if (data->summary.spread_status[which] != XS_SUM_OK)
+        xs_paired_result(aTHX_ data->summary.spread_status[which],
+                         xs_spread_names[which]);
+    return data->summary.spread_result[which];
+}
+
+static XStatsSumStatus
+xs_stored_squares(pTHX_ const XStatsData *data, NV *result)
+{
+    const XStatsSquares *squares = xs_data_squares(aTHX_ data, FALSE);
+    XStatsSumStatus status;
+
     status = xs_squares_value(squares, result);
     if (status != XS_SUM_OK && status != XS_SUM_OVERFLOW)
         xs_paired_status(aTHX_ status, "sum_of_squares");
@@ -987,7 +1034,7 @@ xs_shape(pTHX_ const XStatsData *data, bool fourth, bool adjusted)
     const char *operation = fourth ? "excess_kurtosis" : "skewness";
     const U32 n = data->count;
     const U32 required = adjusted ? (fourth ? 4 : 3) : 2;
-    const I32 exponent = data->summary.exponent;
+    I32 exponent;
 
     XStatsExactSum total, residual, moments[2];
     XStatsSumStatus status;
@@ -1006,6 +1053,12 @@ xs_shape(pTHX_ const XStatsData *data, bool fourth, bool adjusted)
 
     if (n == 2)
         return fourth ? -(NV)2 : 0;
+
+    (void)xs_nv_parts(
+        Perl_fabs(data->summary.min) > Perl_fabs(data->summary.max)
+            ? data->summary.min
+            : data->summary.max,
+        &exponent);
 
     minimum = Perl_ldexp(data->summary.min, -exponent);
     span = Perl_ldexp(data->summary.max, -exponent) - minimum;
@@ -1365,21 +1418,18 @@ xs_summary(pTHX_ SV *obj)
     HV *unavailable = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
     const char *const basic[] = {"min",       "max",   "min_index",
                                  "max_index", "range", "mean"};
-    const char *const spread[] = {"variance", "standard_deviation",
-                                  "population_variance",
-                                  "population_standard_deviation"};
     const char *const quartile[] = {"q1", "median", "q3"};
     XStatsWide *work;
     NV value = 0, *values;
+    const XStatsSquares *squares;
     XStatsSumStatus status;
     U8 i;
+
     (void)hv_stores(result, "count", newSVuv(n));
     xs_summary_value(aTHX_ result, unavailable, "sum", s->sum_result, s->sum_status);
-    if (data->valid & XS_VALID_SQUARES) {
-        value = s->squares_result;
-        status = s->squares_status;
-    } else
-        status = xs_stored_squares(aTHX_ data, &value);
+
+    squares = xs_data_squares(aTHX_ data, incremental);
+    status = xs_squares_value(squares, &value);
     xs_summary_value(aTHX_ result, unavailable, "sum_of_squares", value, status);
     if (!n) {
         for (i = 0; i < C_ARRAY_LENGTH(basic); ++i)
@@ -1393,15 +1443,20 @@ xs_summary(pTHX_ SV *obj)
         status = xs_range_value(s, &value);
         xs_summary_value(aTHX_ result, unavailable, "range", value, status);
     }
-    for (i = 0; i < C_ARRAY_LENGTH(spread); ++i) {
-        if (!n || (i < 2 && n < 2)) {
-            xs_summary_unavailable(aTHX_ result, unavailable, spread[i],
+
+    for (i = 0; i < XS_SPREADS; ++i) {
+        const char *name = xs_spread_names[i];
+
+        if (!n || (n < 2 && !XS_SPREAD_IS_POPULATION(i))) {
+            xs_summary_unavailable(aTHX_ result, unavailable, name,
                                    n ? "insufficient_observations" : "empty");
             continue;
         }
-        status = xs_spread_value(s, n - (i < 2 ? 1 : 0), i & 1, &value);
-        xs_summary_value(aTHX_ result, unavailable, spread[i], value, status);
+
+        status = xs_spread_value(aTHX_ &s->total, squares, n, i, &value);
+        xs_summary_value(aTHX_ result, unavailable, name, value, status);
     }
+
     if (incremental || !n) {
         for (i = 0; i < C_ARRAY_LENGTH(quartile); ++i)
             xs_summary_unavailable(aTHX_ result, unavailable, quartile[i],

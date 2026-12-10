@@ -30,6 +30,7 @@ t/resampling.t
 t/shape.t
 t/smoothing.t
 t/sparse.t
+t/spread.t
 t/squares.t
 t/statistics.t
 t/summary.t
