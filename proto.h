@@ -5044,7 +5044,7 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-PERL_CALLCONV bool
+PERL_CALLCONV void
 Perl_iter_direct_collect(pTHX_ PERL_CONTEXT *cx)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)

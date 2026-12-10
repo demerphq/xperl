@@ -10,6 +10,20 @@ use xperl;
 use builtin qw(refaddr weaken);
 use XPerl::Exception ();
 
+sub async_leaving_source ($control, $waits) {
+    my $calls = 0;
+    return sub {
+        await XPerl::Task->delay(0) if $waits;
+        if (++$calls == 2) {
+            no warnings 'exiting';
+            next ROW if $control eq 'next';
+            redo ROW if $control eq 'redo';
+            last ROW;
+        }
+        return $calls > 4 ? undef : $calls;
+    };
+}
+
 $SIG{ALRM} = sub { die "async iteration test timed out\n" };
 alarm 30;
 
@@ -346,34 +360,28 @@ alarm 30;
     run($main->());
 }
 
-# A producer which is an ordinary sub can jump to the loop it is feeding.
-# The pull it was making never returns, and must not be taken to have
-# left values on the stack.
+# A source which the task's loop calls cannot leave for a loop outside the
+# call, just as one which is called from C cannot. It gets an ordinary
+# error, after which the surrounding expression carries on undisturbed.
 for my $control (qw(next redo last)) {
-    no warnings 'exiting';
-    my $main = async sub () {
-        my ($calls, @seen) = (0);
-        my @around = ('before',
-            do {
-                ROW: for my $item (iter(sub {
-                    ++$calls;
-                    if ($calls == 2) {
-                        next ROW if $control eq 'next';
-                        redo ROW if $control eq 'redo';
-                        last ROW;
-                    }
-                    return $calls > 4 ? undef : $calls;
-                }, undef)) {
-                    push @seen, $item;
-                }
-                ();
-            },
-            'after');
-        return join ',', @seen, @around;
-    };
-    my $expected = $control eq 'redo' ? '1,1,before,after' : '1,before,after';
-    is(run($main->()), $expected,
-        "a producer which leaves with $control ends the loop without disturbing the stack");
+    for my $waits (0, 1) {
+        my $leaving = sub { async_leaving_source($control, $waits) };
+        my $main = async sub () {
+            my @seen;
+            my @around = ('before',
+                do { eval { ROW: for my $item (iter($leaving->(), undef)) { push @seen, $item } }; () },
+                'after');
+            my $error = $@ =~ s/ at .*//sr;
+            my @rows = eval { ROW: for my $pass (1) { push @seen, map { $_ } iter($leaving->(), undef) } };
+            my $from_map = $@ =~ s/ at .*//sr;
+            my @all = eval { ROW: for my $pass (1) { my @got = iter($leaving->(), undef); push @seen, @got } };
+            my $from_list = $@ =~ s/ at .*//sr;
+            return join ' | ', "@seen @around", $error, $from_map, $from_list;
+        };
+        my $refused = qq{Label not found for "$control ROW"};
+        is(run($main->()), join(' | ', '1 before after', ($refused) x 3),
+            "a source cannot leave its consumer's loop with $control" . ($waits ? ' after waiting' : ''));
+    }
 }
 
 # A for loop calls a source which is not a generator through the task's own
@@ -463,22 +471,26 @@ for my $control (qw(next redo last)) {
     run($main->());
 }
 
-# A pull which never came back ends the loop, whichever variable it was for.
+# Nor can it leave without a label, whichever variable the pull was for.
 for my $at (1, 2, 3) {
     my $main = async sub () {
         my ($calls, @seen) = (0);
         no warnings 'exiting';
-        ROW: for my ($x, $y) (iter(sub {
-            next ROW if ++$calls == $at;
-            return $calls > 6 ? undef : $calls;
-        }, undef)) {
-            push @seen, "$x:" . ($y // 'undef');
-        }
-        return join ' ', @seen;
+        my $ok = eval {
+            for my ($x, $y) (iter(sub {
+                next if ++$calls == $at;
+                return $calls > 6 ? undef : $calls;
+            }, undef)) {
+                push @seen, "$x:" . ($y // 'undef');
+            }
+            1;
+        };
+        return join ' ', $ok ? 'no error' : $@ =~ s/ at .*//sr, @seen;
     };
-    my $expected = $at == 3 ? '1:2' : '';
+    my $expected = q{Can't "next" outside a loop block};
+    $expected .= ' 1:2' if $at == 3;
     is(run($main->()), $expected,
-        "a producer which leaves at call $at of a loop over two variables ends the loop");
+        "a source cannot leave at call $at of a loop over two variables");
 }
 
 # map and grep have the task's loop run a source which is not a generator,
@@ -531,10 +543,10 @@ for my $at (1, 2, 3) {
         no warnings 'exiting';
         OUTER: for my $pass (1, 2) {
             push @got, "pass $pass";
-            push @got, map { $_ } iter(sub { next OUTER if ++$n == 2; $n > 4 ? undef : $n }, undef);
+            push @got, eval { map { $_ } iter(sub { next OUTER if ++$n == 2; $n > 4 ? undef : $n }, undef) };
         }
         ok(eq_array(\@got, ['pass 1', 'pass 2', 3, 4]),
-            'a source in a task which leaves for a loop around the map abandons that map');
+            'a source in a task cannot leave for a loop around the map');
     };
     run($main->());
 }

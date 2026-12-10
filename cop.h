@@ -1067,6 +1067,12 @@ struct block_dispatch_on {
         OP *leave_op;
 };
 
+/* The CXt_NULL context around a call which iter() has the owning loop make
+ * of its source. See iter_direct_enter(). */
+struct block_iter_call {
+        OP *retop; /* the consumer's op, where the loop carries on */
+};
+
 /* defer/finally context */
 struct block_defer {
         OP *defer_root; /* first op of the deferred block's optree */
@@ -1102,6 +1108,7 @@ struct block {
         struct block_defer	blku_defer;
         struct block_dispatch	blku_dispatch;
         struct block_dispatch_on	blku_dispatch_on;
+        struct block_iter_call	blku_iter_call;
     } blk_u;
 };
 #define blk_oldsp	cx_u.cx_blk.blku_oldsp
@@ -1121,6 +1128,7 @@ struct block {
 #define blk_defer	cx_u.cx_blk.blk_u.blku_defer
 #define blk_dispatch	cx_u.cx_blk.blk_u.blku_dispatch
 #define blk_dispatch_on	cx_u.cx_blk.blk_u.blku_dispatch_on
+#define blk_iter_call	cx_u.cx_blk.blk_u.blku_iter_call
 
 #define CX_DEBUG(cx, action)						\
     DEBUG_l(								\

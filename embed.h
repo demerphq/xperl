@@ -30,6 +30,7 @@
 #   undef AMGf_no_GETMAGIC
 #   undef blk_dispatch
 #   undef blk_dispatch_on
+#   undef blk_iter_call
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
 #   undef compose_origins
