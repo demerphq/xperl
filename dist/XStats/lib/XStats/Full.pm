@@ -4,31 +4,45 @@ use warnings;
 use XStats ();
 our $VERSION = '0.01';
 
+XStats::_register_file(__FILE__);
+
 for my $name (
     qw(count sum sum_of_squares min max mean variance standard_deviation range min_index max_index)
   )
 {
     no strict 'refs';
-    *{$name} = sub { die "Unexpected arguments" if @_ != 1; $_[0]->_stat($name) };
+    *{$name} = sub {
+        _invalid_argument( 'INVALID_ARITY', $name ) unless @_ == 1;
+        $_[0]->_stat($name);
+    };
 }
-sub values        { die "Unexpected arguments" if @_ != 1; $_[0]->_values }
-sub sorted_values { die "Unexpected arguments" if @_ != 1; $_[0]->_values(1) }
+
+sub values {
+    _invalid_argument( 'INVALID_ARITY', 'values' ) unless @_ == 1;
+    $_[0]->_values;
+}
+
+sub sorted_values {
+    _invalid_argument( 'INVALID_ARITY', 'sorted_values' ) unless @_ == 1;
+    $_[0]->_values(1);
+}
 
 sub population_variance {
-    die "Unexpected arguments" if @_ != 1;
+    _invalid_argument( 'INVALID_ARITY', 'population_variance' ) unless @_ == 1;
     $_[0]->_stat( 'variance', 1 );
 }
 
 sub population_standard_deviation {
-    die "Unexpected arguments" if @_ != 1;
+    _invalid_argument( 'INVALID_ARITY', 'population_standard_deviation' ) unless @_ == 1;
     $_[0]->_stat( 'standard_deviation', 1 );
 }
 
 sub mean_stddev {
-    die "Options must be key/value pairs" unless @_ % 2;
+    _invalid_argument( 'INVALID_OPTION_LIST', 'mean_stddev' ) unless @_ % 2;
     my ( $self, %options ) = @_;
-    die "mean_stddev requires list context" unless wantarray;
-    die "Unknown option" if grep { $_ ne 'population' } keys %options;
+    _invalid_argument( 'LIST_CONTEXT_REQUIRED', 'mean_stddev' ) unless wantarray;
+    _invalid_argument( 'UNKNOWN_OPTION', 'mean_stddev' )
+      if grep { $_ ne 'population' } keys %options;
     return XStats::Full::_mean_stddev( $self, $options{population} // 0 );
 }
 

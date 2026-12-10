@@ -1,4 +1,5 @@
 0.01
+    Report every error as a structured condition, at the caller's line.
     Keep Full and Sparse as the statistics object classes. Remove the
     original XStats and XStats::Incremental constructors.
     Add configured-NV error functions and inverses, normal CDF/survival

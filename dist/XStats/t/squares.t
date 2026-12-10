@@ -18,7 +18,8 @@ for my $class (qw(XStats::Full XStats::Sparse)) {
     is( $data->sum_of_squares, 39, "$class cached sum of squares" );
     my $before = $$data;
     eval { $data->add( [ 4, undef ] ) };
-    like( $@, qr/not a plain number/, 'invalid batch rejected' );
+    ok( ref($@) && $@->has_diagnostic('XStats::INVALID_OBSERVATION'),
+        'invalid batch rejected' );
     is( $$data, $before, 'failed addition preserves square state' );
     my $copy = bless \( my $storage = $$data ), $class;
     $copy->add( [-4] );
@@ -40,9 +41,8 @@ is( $$readonly,                $before, 'read-only query preserves bytes' );
 my $truncated = XStats::Sparse->new->add( [3] );
 chop $$truncated;
 eval { $truncated->sum_of_squares };
-like(
-    $@,
-    qr/invalid incremental storage/,
+ok(
+    ref($@) && $@->has_diagnostic( 'XStats::INVALID_OBJECT', part => 'incremental storage' ),
     'truncated square tail rejected before access'
 );
 
@@ -106,7 +106,8 @@ is( $all->sum_of_squares, 9 * ( 2**32 - 1 ),
     'exact square carries across self-merges' );
 $before = $$all;
 eval { $all->add( [3] ) };
-like( $@, qr/too many observations/, 'count overflow rejected' );
+ok( ref($@) && $@->has_diagnostic('XStats::TOO_MANY_OBSERVATIONS'),
+    'count overflow rejected' );
 is( $$all, $before, 'count failure preserves square accumulator' );
 
 my $precision = $Config{nvmantbits} + 1;
