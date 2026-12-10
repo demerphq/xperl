@@ -128,6 +128,10 @@ The usual spelling for the current callable is C<__SUB__>.  Its fully
 qualified spelling, C<CORE::__SUB__>, is also available when the unqualified
 keyword is not enabled.
 
+The constructor refuses a code reference which is already an iterator or a
+generator.  Either has a lifecycle of its own, and a second one laid over it
+would not be kept up to date.
+
 The default iterator is not restartable.  Classes that can recreate their
 sequence may override C<restartable> and C<restart>; the base C<restart>
 method reports that restarting is unsupported.

@@ -39,6 +39,16 @@ in the normal way:
 The constructor marks the iterator C<RUNNING>.  The code reference itself is
 the iterator; it is not a separate wrapper object.
 
+Because the constructor works on the code reference it is given, it refuses
+one which is already an iterator or a generator. Either has a lifecycle
+already, and a second one laid over it would not be kept up to date. This
+also means that the code reference should be one of your own, made for the
+purpose. An anonymous sub which closes over no variables is a single sub,
+however many times the expression which names it is evaluated, so it can
+be made into an iterator only once. Its C<state> variables would be shared
+in any case. An iterator which is to be made more than once has to close
+over something that belongs to each one, as the examples here do.
+
 The central responsibility of an iterator is to report its lifecycle
 correctly.  Code that presents itself as an iterator must set
 C<COMPLETED> when it can produce no more results, or explicitly set C<FAILED>
