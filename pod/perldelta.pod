@@ -943,8 +943,8 @@ modules are not bundled.
 
 L<XGraph> is bundled as an XS-backed directed graph.  It provides stable
 vertex IDs, optional names, labeled edges, adjacency and path operations,
-and graph algorithms.  Its errors are structured
-exceptions with C<XGraph::> codes.
+and graph algorithms, and frozen graphs can be shared between threads.  Its
+errors are structured exceptions with C<XGraph::> codes.
 
 =item *
 

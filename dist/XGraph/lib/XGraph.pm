@@ -15,8 +15,6 @@ our $VERSION = '0.01';
 require XSLoader;
 XSLoader::load('XGraph', $VERSION);
 
-sub CLONE_SKIP { 1 }
-
 sub add_vertex { shift->_add_vertex(@_) }
 
 sub from_edges {
@@ -234,8 +232,6 @@ sub add_edge_by_name { shift->add_edge_by_names(@_) }
 
 package XGraph::Vertex;
 
-sub CLONE_SKIP { 1 }
-
 sub _new {
     my ($class, $graph, $id) = @_;
     return bless [$graph, $id], $class;
@@ -284,6 +280,7 @@ sub in_degree {
 
 package XGraph::Cursor;
 
+# A cursor holds a native pointer to a graph in its own interpreter.
 sub CLONE_SKIP { 1 }
 
 1;
@@ -322,7 +319,7 @@ independent edge IDs.  These restrictions keep the topology compact and make
 the boundary between Perl values and native storage clear.
 
 The module is bundled with XPerl.  It is not a drop-in replacement for
-C<Graph>.  Sharing frozen stores between ithreads is not implemented yet.
+C<Graph>.
 
 XS is the bridge that lets a Perl module call C code.  XGraph uses C for the
 topology and algorithms, then turns the results back into ordinary Perl
@@ -1215,7 +1212,8 @@ A cursor observed a structural mutation after it was created.
 
 =item C<XGraph::THREAD_CLONE_REQUIRES_FROZEN>
 
-The graph handle cannot be used in this thread.
+The graph was not frozen when this thread was created or returned it.  See
+L</THREADS AND CORE INTEGRATION>.
 
 =back
 
@@ -1230,7 +1228,7 @@ C<LABEL_LIMIT> gives the largest number of labels as C<limit>.
 
 =item C<XGraph::ALLOCATION_FAILED>
 
-The structure named by C<object> is too large.
+The structure named by C<object> could not be allocated.
 
 =item C<XGraph::FILE_WRITE_FAILED>
 
@@ -1249,9 +1247,23 @@ unknown vertex.  A malformed ID is not treated as ordinary absence.
 
 =head1 THREADS AND CORE INTEGRATION
 
-The graph, vertex-view, and cursor classes use C<CLONE_SKIP>.  They are not
-cloned into child interpreters, and frozen native stores are not shared
-between ithreads.  The Perl closure around C<XGraph::Cursor> is the current
+A frozen graph can be used in other threads.  A new thread gets its own copy
+of the graph object, with its own vertex names, labels and metadata, but the
+vertices and edges are shared rather than copied.  They are freed with the
+last graph which uses them.  A thread can also return a frozen graph.
+
+    my $g = XGraph->from_edges(edges => \@edges)->freeze;
+    my @workers = map { threads->create(\&search, $g, $_) } @starts;
+
+Freeze a graph before creating the threads that need it.  In a new thread,
+every method of a graph which was not frozen throws
+C<XGraph::THREAD_CLONE_REQUIRES_FROZEN>.  The graph in the original thread is
+not affected.  To change a frozen graph in a thread, use C<mutable_copy>.
+
+Vertex views follow their graph.  Iterators, including those from
+C<vertex_iterator>, only work in the thread which created them.
+
+The Perl closure around C<XGraph::Cursor> is the current
 lazy interface; no new Perl-core generator or iterator C API is required.
 
 =head1 SEE ALSO
