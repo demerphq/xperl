@@ -8827,6 +8827,7 @@ t/op/async_dns.t			Native resolver tasks and lifecycle tests
 t/op/async_event_slices.t		Budgeted async event delivery and queued results
 t/op/async_framed_reader.t		Buffered byte-stream framing operations
 t/op/async_generator_call.t		Automatic generator calls from tasks
+t/op/async_generator_chain.t		Generators suspended beneath a task
 t/op/async_group.t			Nested owned task groups
 t/op/async_io.t				Task I/O readiness and lifecycle tests
 t/op/async_io_bounds.t			Bounded raw I/O chunks and exact byte retention

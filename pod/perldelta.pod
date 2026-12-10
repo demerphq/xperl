@@ -574,6 +574,29 @@ interpreter.
 
 =item *
 
+A generator called from an async task is now entered by the task's own
+run loop, as one called from another generator is. Such a call used to go
+through a helper written in Perl, which drove the generator one step at a
+time and repeated each of its waits on the task's behalf. A call which
+yields a value is about six times faster. An C<await> or a C<cede> in the
+generator now suspends the task and every generator between them in one
+step, which is about four times faster, and the saving grows with each
+generator in between. Generators called from a task can also nest to any
+depth.
+
+Two things behave differently. If the task, or a generator on the way
+down to the one which waits, cannot be suspended at that point, the error
+is now raised at its call to the generator. It used to be raised inside
+the generator, at the C<await>. The generator stays suspended, and its
+next call from a task continues the wait. The usual cause is a C<local>
+which a suspended execution cannot carry, such as C<local %SIG>.
+
+A generator called from a task also sees the context of each call, as it
+always has outside a task. C<wantarray> and the final C<return> list used
+to keep the context of the first call for the generator's whole life.
+
+=item *
+
 Perl code no longer runs more slowly inside a generator, and runs only
 slightly more slowly inside an async task. The run loops which own these
 executions called into the suspension code after every op. A generator's

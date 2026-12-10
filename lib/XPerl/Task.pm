@@ -2039,6 +2039,12 @@ Each call holds an exclusive claim through suspension. Cancellation releases
 the claim, and a later call can continue the saved wait without inventing
 its result. A borrowed awaited task is not cancelled with its caller.
 
+A generator called from a task can call other generators, and an await in
+any of them suspends the task. If the task or one of those generators
+cannot be suspended at the point of its call, for example inside
+C<local %SIG>, the error is raised at that call. The generator which
+was waiting keeps its wait for a later caller.
+
 C<XPerl::Task::next_value($generator)> drives a generator until its next
 ordinary yield or completion. An await inside the generator suspends its
 outer task through this adapter. The child execution returns to the adapter
