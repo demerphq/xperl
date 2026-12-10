@@ -1067,10 +1067,11 @@ struct block_dispatch_on {
         OP *leave_op;
 };
 
-/* The CXt_NULL context around a call which iter() has the owning loop make
- * of its source. See iter_direct_enter(). */
+/* The CXt_NULL context around a call which iter() makes of its source.
+ * See S_iter_call_begin(). */
 struct block_iter_call {
-        OP *retop; /* the consumer's op, where the loop carries on */
+        OP *retop; /* the consumer's op, if the owning loop makes the call */
+        bool running; /* the source has not returned */
 };
 
 /* defer/finally context */

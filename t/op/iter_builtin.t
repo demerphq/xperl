@@ -912,6 +912,64 @@ for my $control (qw(next last)) {
     is_deeply([$head, @tail], [1, 2, 3], 'an array on the left drains');
 }
 
+# An iterator which dies while iter() runs it has failed, and gives nothing
+# more. Its exception is not changed.
+{
+    my $error;
+    my $make = sub {
+        my $calls = 0;
+        my $throws = shift // sub { die $error };
+        return iterator->new(sub { return $calls if ++$calls < 3; $throws->() });
+    };
+    my %consumer = (
+        'a loop'  => sub { my $it = shift; my @got; push @got, $_ for iter($it); return @got },
+        'a map'   => sub { my $it = shift; return map { $_ } iter($it) },
+        'a list'  => sub { my $it = shift; return iter($it) },
+        'a pair'  => sub { my $it = shift; my ($x, $y, $z) = iter($it); return $x },
+    );
+
+    for my $name (sort keys %consumer) {
+        $error = bless [], 'IterError';
+        my $it = $make->();
+        my @got = eval { $consumer{$name}->($it) };
+        is($@, $error, "$name gets the exception of an iterator which dies");
+        ok($it->failed, '... which has failed');
+        is_deeply([$consumer{$name}->($it)], $name eq 'a pair' ? [undef] : [], '... and gives nothing more');
+    }
+
+    # What goes wrong elsewhere is not the iterator's doing.
+    my $it = $make->();
+    eval { for my $x (iter($it)) { die "body\n" } };
+    ok($@ eq "body\n" && $it->running, 'an exception in the body of a loop does not fail the iterator');
+
+    $it = $make->();
+    eval { my @x = map { die "body\n" } iter($it) };
+    ok($@ eq "body\n" && $it->running, 'nor in the body of a map');
+
+    {
+        package IterBadStop;
+        use overload 'eq' => sub { die "comparison\n" };
+    }
+    $it = $make->();
+    eval { my @x = iter($it, bless [], 'IterBadStop') };
+    ok($@ eq "comparison\n" && $it->running, 'nor in the comparison with a stop value');
+
+    $it = iterator->new(sub { CORE::__SUB__->set_state(iterator::COMPLETED) if eval { die "caught\n" } || $@; return });
+    is_deeply([iter($it)], [], 'an iterator may catch its own exception');
+    ok($it->completed, '... and is not failed by it');
+
+    $it = $make->();
+    eval { $it->() for 1 .. 3 };
+    ok($it->running, 'nor is one which is called directly');
+
+    # A failure inside another iterator fails both.
+    $error = "inner\n";
+    my $inner = $make->();
+    my $outer = iterator->new(sub { my @all = iter($inner); return @all });
+    eval { my @x = iter($outer) };
+    ok($@ eq "inner\n" && $inner->failed && $outer->failed, 'an iterator which another draws on fails both');
+}
+
 # An iterator with nothing in it ends without giving an item, and one which
 # fails itself gives none either.
 for my $ending ('COMPLETED', 'FAILED') {
