@@ -1016,7 +1016,7 @@ sub _drive_pp ($task) {
         }
         eval {
             my $args = _delete_args($task) // [_delete_resume_value($task)];
-            $packet = _step(_get_fiber($task), $args, _delete_resume_error($task), undef);
+            $packet = _step(_get_fiber($task), $args, _delete_resume_error($task));
             die _sched_get_backend_error($SCHEDULER) if _sched_has_backend_error($SCHEDULER);
             if ($packet->[0] == 0) {
                 _finish($task, 2, $packet->[1]);
@@ -1643,26 +1643,6 @@ sub _run ($root) {
     return $root->result;
 }
 
-sub next_value ($generator) {
-    local $@;
-    local ${^ERROR_OBJ};
-    my ($args, $error) = ([], undef);
-    my $lease = _claim($generator);
-    $args = undef;
-    while (1) {
-        my $packet = _step($generator, $args, $error, $lease);
-        return $packet->[1] unless $packet->[0] == 2 || $packet->[0] == 3;
-        my $value;
-        my $ok = eval {
-            if ($packet->[0] == 3) { cede; }
-            else { $value = await $packet->[1]; }
-            1;
-        };
-        $error = $ok ? undef : (${^ERROR_OBJ} // $@);
-        $args = $packet->[0] == 3 ? [] : [$value];
-    }
-}
-
 1;
 
 =head1 NAME
@@ -1714,9 +1694,9 @@ helpers can import it explicitly with C<use builtin 'cede'>. Native callbacks
 and C<defer> blocks cannot suspend this way.
 
 Inside a generator body, C<yield> sends values to its caller. C<cede> gives
-the scheduler a turn without producing generator values. Direct calls from
-tasks and C<next_value> relay that handoff and continue waiting for an actual
-generator value. C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior.
+the scheduler a turn without producing generator values. A direct call from
+a task relays that handoff and continues waiting for an actual generator
+value. C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior.
 
 The call retains argument aliases. A signature binds its parameters when
 the task starts. Lexical variables, closure bindings and supported dynamic
@@ -2010,16 +1990,6 @@ any of them suspends the task. If the task or one of those generators
 cannot be suspended at the point of its call, for example inside
 C<local %SIG>, the error is raised at that call. The generator which
 was waiting keeps its wait for a later caller.
-
-C<XPerl::Task::next_value($generator)> drives a generator until its next
-ordinary yield or completion. An await inside the generator suspends its
-outer task through this adapter. The child execution returns to the adapter
-before the outer execution suspends, so no native resume frame is retained.
-
-The adapter owns an exclusive claim across each call, including any waits.
-Competing adapters and raw generator calls are rejected while that claim is
-active. Exceptions and cancellation release it. A replacement adapter can
-continue waiting for the saved dependency.
 
 Inside tasks, lazy C<for> loops over C<iter($generator)> relay pending waits
 and C<cede> too. The loop retains its pending pull through suspension and

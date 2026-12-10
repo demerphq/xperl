@@ -58,7 +58,6 @@ static void S_generator_free(pTHX_ PERL_GENERATOR *generator, AV *errors);
 static int S_generator_resume(pTHX_ PERL_GENERATOR *generator, AV *args, U8 context);
 static bool S_chain_call(pTHX_ PERL_GENERATOR *generator, AV *args);
 static bool S_chain_holds(pTHX_ const PERL_GENERATOR *generator);
-static XS(S_async_claim);
 static XS(S_task_timer_after);
 static XS(S_task_resolver_publish);
 static XS(S_task_resolver_destroy);
@@ -1093,7 +1092,7 @@ S_generator_xsub(pTHX_ CV *cv)
 
     if (!generator || generator->magic != PERL_GENERATOR_MAGIC)
         PERL_THROW_ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER();
-    if (generator->relay_token || S_chain_holds(aTHX_ generator))
+    if (S_chain_holds(aTHX_ generator))
         PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
     /* Argument cleanup can drop the caller's last wrapper reference. */
     SAVEFREESV(SvREFCNT_inc_simple_NN(cv));
@@ -1174,50 +1173,6 @@ Perl_generator_wrap(pTHX_ CV *body)
     reference = sv_2mortal(newRV_noinc(MUTABLE_SV(wrapper)));
     sv_bless(reference, gv_stashpvs("generator", GV_ADD));
     return reference;
-}
-
-static int
-S_async_relay_free(pTHX_ SV *token, MAGIC *magic)
-{
-    CV * const wrapper = MUTABLE_CV(magic->mg_obj);
-    PERL_GENERATOR * const owner = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
-    PERL_UNUSED_CONTEXT;
-    if (owner && owner->relay_token == token)
-        owner->relay_token = NULL;
-    return 0;
-}
-
-static MGVTBL S_async_relay_magic = {
-    0, 0, 0, 0, S_async_relay_free, 0, 0, 0
-};
-
-static XS(S_async_claim)
-{
-    dXSARGS;
-    CV *wrapper;
-    PERL_GENERATOR *owner;
-    SV *token, *reference;
-    if (items != 1)
-        croak_xs_usage(cv, "generator");
-    if (!S_iterator_is_generator(aTHX_ ST(0)))
-        PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
-    wrapper = MUTABLE_CV(SvRV(ST(0)));
-    owner = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
-    if (owner->relay_token || S_chain_holds(aTHX_ owner))
-        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
-    if (owner->state == PERL_GENERATOR_RUNNING || owner->pads_switching)
-        PERL_THROW_ERROR_ASYNC_FIBER_RUNNING();
-    reference = sv_2mortal(newRV_noinc(newSV(0)));
-    token = SvRV(reference);
-    /* The token owns the wrapper. The execution borrows the token, so there
-     * is no ownership cycle. Scope unwind releases the claim on cancellation
-     * and exceptions as well as on a normal generator yield. */
-    sv_magicext(token, MUTABLE_SV(wrapper), PERL_MAGIC_ext,
-                &S_async_relay_magic, NULL, 0);
-    owner->relay_token = token;
-    sv_bless(reference, gv_stashpvs("XPerl::_Relay", GV_ADD));
-    ST(0) = reference;
-    XSRETURN(1);
 }
 
 SV *
@@ -1456,6 +1411,10 @@ static XS(S_async_factory)
     XSRETURN(1);
 }
 
+/* Run a task's fiber until it next suspends or ends, and report how it
+ * stopped: 0 with its result, 1 with a yielded value, 2 with the task it
+ * awaits, or 3 for a cede. The arguments are what the suspended op is to
+ * receive, and the exception, if defined, is raised there instead. */
 static XS(S_async_step)
 {
     dXSARGS;
@@ -1463,24 +1422,11 @@ static XS(S_async_step)
     AV *args, *packet;
     SSize_t i;
     I32 floor;
-    U8 context = G_SCALAR;
-    bool first_call = FALSE;
-    if (items != 4 && items != 6)
-        croak_xs_usage(cv, "fiber, arguments, exception, relay [, context, first call]");
-    if (items == 6) {
-        if (SvMAGICAL(ST(4)) || !SvIOK(ST(4))
-            || (SvIV(ST(4)) != G_VOID && SvIV(ST(4)) != G_SCALAR
-                && SvIV(ST(4)) != G_LIST))
-            croak_xs_usage(cv, "fiber, arguments, exception, relay, context, first call");
-        context = (U8)SvIV(ST(4));
-        first_call = SvTRUE(ST(5));
-    }
+    if (items != 3)
+        croak_xs_usage(cv, "fiber, arguments, exception");
     if (!S_iterator_is_generator(aTHX_ ST(0)))
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     generator = (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(ST(0)))).any_ptr;
-    if (generator->relay_token
-        && (!SvROK(ST(3)) || SvRV(ST(3)) != generator->relay_token))
-        PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
     if (S_chain_holds(aTHX_ generator))
         PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
     if (generator->state == PERL_GENERATOR_RUNNING || generator->pads_switching)
@@ -1511,22 +1457,16 @@ static XS(S_async_step)
     }
     generator->resume_exception = SvOK(ST(2)) ? newSVsv(ST(2)) : NULL;
     generator->pads_switching = FALSE;
-    if (generator->state == PERL_GENERATOR_YIELDED
-        && (generator->awaiting || generator->ceding)
-        && (first_call || !SvOK(ST(1))) && !SvOK(ST(2))) {
-        /* Replay the saved suspension before supplying resume arguments.
-         * A replacement adapter must not invent an await result or skip a
-         * scheduling handoff left by its predecessor. */
-    }
-    else if (generator->state == PERL_GENERATOR_EXHAUSTED
-             || generator->state == PERL_GENERATOR_FAILED) {
-        S_generator_resume(aTHX_ generator, NULL, context);
+    if (generator->state == PERL_GENERATOR_EXHAUSTED
+        || generator->state == PERL_GENERATOR_FAILED) {
+        S_generator_resume(aTHX_ generator, NULL, G_SCALAR);
     }
     else {
         if (generator->state != PERL_GENERATOR_NEW && !generator->captured)
             PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION();
         S_generator_resume(aTHX_ generator,
-                           MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(args))), context);
+                           MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(args))),
+                           G_SCALAR);
     }
     generator->pads_switching = TRUE;
     packet = newAV();
@@ -1536,22 +1476,10 @@ static XS(S_async_step)
                            : generator->ceding ? 3 : 1));
     {
         SV **result = generator->result ? av_fetch(generator->result, 0, 0) : NULL;
-        SV **yielded = generator->values ? av_fetch(generator->values, 0, 0) : NULL;
         SV * const value = generator->state == PERL_GENERATOR_EXHAUSTED
             ? (result ? *result : &PL_sv_undef)
-            : items == 6 ? (yielded ? *yielded : &PL_sv_undef)
             : (generator->value ? generator->value : &PL_sv_undef);
         av_push(packet, newSVsv(value));
-    }
-    if (items == 6 && context == G_LIST) {
-        AV *values = newAV();
-        AV *source = generator->state == PERL_GENERATOR_EXHAUSTED
-            ? generator->result : generator->values;
-        av_push(packet, newRV_noinc(MUTABLE_SV(values)));
-        for (i = 0; source && i <= AvFILLp(source); ++i) {
-            SV **slot = av_fetch(source, i, 0);
-            av_push(values, newSVsv(slot ? *slot : &PL_sv_undef));
-        }
     }
     LEAVE_SCOPE(floor);
     ST(0) = sv_2mortal(newRV_inc(MUTABLE_SV(packet)));
@@ -1573,7 +1501,7 @@ static XS(S_async_close)
     generator = (PERL_GENERATOR *)CvXSUBANY(wrapper).any_ptr;
     if (generator->state == PERL_GENERATOR_RUNNING || generator->pads_switching)
         PERL_THROW_ERROR_ASYNC_FIBER_RUNNING();
-    if (generator->relay_token || S_chain_holds(aTHX_ generator))
+    if (S_chain_holds(aTHX_ generator))
         PERL_THROW_ERROR_ASYNC_RELAY_BUSY();
     magic = mg_findext(MUTABLE_SV(wrapper), PERL_MAGIC_ext, &S_generator_magic);
     magic->mg_ptr = NULL;
@@ -3475,8 +3403,7 @@ Perl_boot_core_generator(pTHX)
     PERL_ARGS_ASSERT_BOOT_CORE_GENERATOR;
     newXS_flags("XPerl::Task::_timer_after", S_task_timer_after, __FILE__, "$$$", 0);
     S_tc_boot(aTHX);
-    newXS_flags("XPerl::Task::_step", S_async_step, __FILE__, "$$$$;$$", 0);
-    newXS_flags("XPerl::Task::_claim", S_async_claim, __FILE__, "$", 0);
+    newXS_flags("XPerl::Task::_step", S_async_step, __FILE__, "$$$", 0);
     newXS_flags("XPerl::Task::_close", S_async_close, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_fiber_owner", S_task_fiber_owner, __FILE__, "$$", 0);
     sv_magicext(get_sv("XPerl::Task::SIGNAL_HOLD", GV_ADD | GV_ADDMULTI), NULL,
@@ -3521,7 +3448,6 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("XPerl::Task::_subscribe_collection", S_task_subscribe_collection,
                 __FILE__, "$$$$", 0);
     newXS_flags("XPerl::_Fiber::CLONE_SKIP", XS_generator_clone_skip, __FILE__, "$", 0);
-    newXS_flags("XPerl::_Relay::CLONE_SKIP", XS_generator_clone_skip, __FILE__, "$", 0);
     newXS_flags("iterator::new", &XS_iterator_new,
                 __FILE__, "$", 0);
     newXS_flags("iterator::state", &XS_iterator_state,

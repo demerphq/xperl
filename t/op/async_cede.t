@@ -162,9 +162,9 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
         return 43;
     };
     async sub consume ($generator) {
-        my $first = XPerl::Task::next_value($generator);
+        my $first = scalar $generator->();
         push @events, defined($first) ? 'wrong value' : 'generator undef';
-        return XPerl::Task::next_value($generator);
+        return scalar $generator->();
     }
     async sub adapted () {
         my $consumer = consume($generator);
@@ -186,7 +186,7 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
     is($empty->(), 9, 'bare generator yield suspends before returning');
 
     my $parked = gen { handoff('parked'); yield 'value'; return 'done' };
-    async sub get_one ($gen) { return XPerl::Task::next_value($gen) }
+    async sub get_one ($gen) { return scalar $gen->() }
     async sub cancel_adapter () {
         my $old = get_one($parked);
         cede;
@@ -196,8 +196,8 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
     is(run(cancel_adapter()), 'cancelled', 'cancelling an adapter releases its generator claim');
     my $raw = eval { $parked->(); 1 };
     my $park_error = ${^ERROR_OBJ} // $@;
-    ok(!$raw, 'a parked cede needs an adapter outside a task');
-    like("$park_error", qr/adapter/, 'raw resume outside a task explains the required adapter');
+    ok(!$raw, 'a parked cede cannot be resumed outside a task');
+    like("$park_error", qr/only be called from a task/, 'a call outside a task explains what is required');
     is(run(get_one($parked)), 'value', 'replacement adapter resumes a cede');
     is($parked->(), 'done', 'generator can resume directly after its value yield');
 
@@ -209,7 +209,7 @@ like("$error", qr/owning task execution loop/, 'cleanup reports suspension bound
     $ok = eval { $broken->(); 1 };
     $error = ${^ERROR_OBJ} // $@;
     ok(!$ok, 'raw resume of a failed generator reports failure');
-    unlike("$error", qr/adapter/, 'failed generator has no stale adapter requirement');
+    unlike("$error", qr/only be called from a task/, 'failed generator has no stale requirement for a task');
     $ok = eval { run(get_one($broken)); 1 };
     $error = ${^ERROR_OBJ} // $@;
     ok(!$ok, 'replacement adapter cannot resume a failed generator');

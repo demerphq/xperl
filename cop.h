@@ -1558,7 +1558,6 @@ typedef struct perl_generator {
     SV *                    match_state;
     AV *                    callsite;
     SV *                    resume_exception;
-    SV *                    relay_token; /* borrowed until token magic clears it */
     SV *                    owner;       /* weak reference to the owning object */
     AV *                    owner_refs;  /* references weakened while suspended */
     AV *                    owner_shared; /* references to it that others held then */

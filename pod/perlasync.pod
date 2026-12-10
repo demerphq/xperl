@@ -861,10 +861,9 @@ remaining queued values in a later loop.
 C<map> and C<grep> still require the producer to supply its items
 synchronously.
 
-C<XPerl::Task::next_value($generator)> remains available as an explicit
-scalar adapter. Outside a task, generator calls and iteration require an
-immediately available value. Native callbacks cannot suspend an enclosing
-native call. See L<XPerl::Task/GENERATORS> and L<perlgenerator>.
+Outside a task, generator calls and iteration require an immediately
+available value. Native callbacks cannot suspend an enclosing native call.
+See L<XPerl::Task/GENERATORS> and L<perlgenerator>.
 
 =head1 SUSPENSION RESTRICTIONS
 

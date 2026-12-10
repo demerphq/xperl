@@ -279,7 +279,7 @@ A suspended chain is linked in both directions. Each callee's C<chain>
 record still names its caller, and each caller names its callee in
 C<chain_callee>. That field is set only while the chain is suspended. An
 execution whose caller names it in this way is held: calling it, driving
-it with C<XPerl::Task::_step> or C<_claim>, and closing it all throw
+it with C<XPerl::Task::_step>, and closing it all throw
 C<ERROR_ASYNC_RELAY_BUSY>.
 
 Resuming the task re-enters the whole chain. C<S_generator_resume()> finds
@@ -333,10 +333,8 @@ C<iter_async_values> while the pull is in progress. When the adapter
 returns, C<pp_iter> runs again, finds the array, and fills it from the
 values above the first mark.
 
-C<XPerl::Task::next_value> still drives its generator with C<_step> from
-Perl. The generator is then the root of a chain of its own, inside the
-native frame of C<_step>, and the Perl code around it passes each wait on
-to the task with an C<await> or a C<cede> of its own.
+Nothing drives a generator on a task's behalf, so the only executions
+which are resumed with C<_step> are the tasks' own.
 
 =head2 Exceptions inside the execution
 
@@ -676,7 +674,7 @@ C<POSIX::_exit> remains the way to leave immediately.
 =head1 THREADS AND CLONING
 
 A suspended execution is not copied into a new interpreter. The
-C<generator>, C<XPerl::_Fiber> and C<XPerl::_Relay> classes define
+C<generator> and C<XPerl::_Fiber> classes define
 C<CLONE_SKIP>. The per-CV list of parked activations and the saved regexp
 results are not duplicated. A child interpreter starts with none.
 

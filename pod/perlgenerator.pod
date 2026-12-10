@@ -56,12 +56,6 @@ The generator remembers where it stopped.  This saved point is sometimes
 called a continuation; here it simply means “the rest of the generator that
 has not run yet”.
 
-Generators also inherit the C<next_val> convenience method from the
-C<iterator> package.  It is a method spelling of calling the generator and
-preserves the arguments and context of the call:
-
-    my $value = $counter->next_val;
-
 =head1 GENERATOR KEYWORDS
 
 =head2 gen BLOCK
@@ -478,9 +472,9 @@ generator values with C<yield>.
 C<cede>, imported by C<use async> or C<use xperl>, gives other ready tasks
 a scheduling opportunity. It sends no generator values and needs an active
 task driver. A generator can use it directly or call an ordinary helper
-that uses it. Direct generator calls from tasks and
-C<XPerl::Task::next_value> relay that handoff without returning a generator
-value. C<yield;> yields an empty value list to the generator's caller.
+that uses it. A direct generator call from a task relays that handoff
+without returning a generator value. C<yield;> yields an empty value list
+to the generator's caller.
 C<await XPerl::Task-E<gt>delay(0)> retains its timer behavior and produces no
 generator value.
 

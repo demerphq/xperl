@@ -42,7 +42,7 @@ async sub await_and_capture ($task, $records) {
 }
 
 async sub consume_generator ($generator) {
-    return XPerl::Task::next_value($generator);
+    return scalar $generator->();
 }
 
 sub check_string_rejection ($label, $task, $records) {

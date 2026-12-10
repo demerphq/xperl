@@ -128,9 +128,9 @@ PERL
         $failure = failure_of(sub { $inner->() });
         ok($failure && $failure->has_diagnostic('ERROR_ASYNC_RELAY_BUSY'),
             'nor can one suspended beneath that');
-        $failure = failure_of(sub { XPerl::Task::next_value($inner) });
+        $failure = failure_of(sub { for my $item (iter($inner)) { } });
         ok($failure && $failure->has_diagnostic('ERROR_ASYNC_RELAY_BUSY'),
-            'nor driven by next_value');
+            'nor pulled by a loop');
 
         $first->cancel;
         ok(!$source->failed && !$source->completed, 'cancelling the task leaves the awaited task alone');
@@ -265,7 +265,7 @@ PERL
         yield "resumed with $resumed";
     };
     my $driver = async sub () {
-        my $task = (async sub () { return XPerl::Task::next_value($driven) })->();
+        my $task = (async sub () { return scalar $driven->() })->();
         cede;
         tie @$localized, 'Tie::StdArray';
         $rejecter->reject("the wait failed\n");
@@ -288,7 +288,7 @@ PERL
     package ChainMeddler {
         sub new ($class) { return bless [], $class }
         sub DESTROY ($self) {
-            my $failure = main::failure_of(sub { XPerl::Task::next_value($leaf) });
+            my $failure = main::failure_of(sub { $leaf->() });
             push @seen, $failure && $failure->has_diagnostic('ERROR_ASYNC_RELAY_BUSY')
                 ? 'held' : 'not held';
         }
@@ -380,14 +380,6 @@ PERL
             'a generator called by a native callback beneath a chain cannot suspend it');
     };
     run($main->());
-}
-
-# next_value drives a chain of its own.
-{
-    my $inner = gen { yield await later(3) };
-    my $outer = gen { yield 2 * $inner->() };
-    my $main = async sub () { return XPerl::Task::next_value($outer) };
-    is(run($main->()), 6, 'next_value drives a generator which calls another');
 }
 
 # exit from a resumed chain unwinds every execution, innermost first.
