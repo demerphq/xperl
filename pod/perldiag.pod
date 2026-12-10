@@ -4063,6 +4063,24 @@ than once.  See L<perliterator>.
 (F) C<iterator-E<gt>new> was called with something other than a code
 reference.
 
+=item iterator has failed, so it cannot be stepped
+
+(F) C<step> was called on an iterator whose state is C<FAILED>. An
+exception escaped from it earlier, or something set that state.  See
+L<perliterator/STEPPING>.
+
+=item iterator has items left over, so its step cannot take arguments
+
+(F) An iterator returned several values, and a consumer such as C<iter>
+took only some of them. The next C<step> of that iterator gives the rest
+without calling it, so there is nothing to pass the arguments on to. Call
+C<step> without arguments first.  See L<perliterator/STEPPING>.
+
+=item iterator step requires an iterator or a generator
+
+(F) C<step> was called as a function or a method on something which is
+neither an iterator nor a generator.  See L<perliterator/STEPPING>.
+
 =item cannot set the state of a generator
 
 (F) You attempted to change the lifecycle state of a generator.  Generator

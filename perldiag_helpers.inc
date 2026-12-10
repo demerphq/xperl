@@ -8872,7 +8872,7 @@ Perl_throw_warner_9_2620(pTHX_ UV diag_index,
 
 
 /* Generated from:
- * 8316fe72b226122dcf9fc7b7a5bcf82b2a547b40727d9ef4bdb0cc935129d978 diag_conf.pl
+ * 41882635b5d47b2376b7b8528bf006d101149dcb1ab9dbf22056b958bfa2a403 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

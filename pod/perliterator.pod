@@ -201,8 +201,9 @@ C<COMPLETED> gives no item, and what it returns is the iterator's result.
 
 =item C<iterator::FAILED>
 
-An exception escaped from the iterator body while C<iter> was running it, or
-the iterator or its caller set this state. It has no more items.
+An exception escaped from the iterator body while C<iter> or C<step> was
+running it, or the iterator or its caller set this state. It has no more
+items.
 
 =back
 
@@ -215,8 +216,8 @@ The body does this when it has no more items.  Returning an empty list or
 C<undef> does not itself change the state.  This is important because both
 are ordinary values an iterator may legitimately return.
 
-If an exception escapes the body while C<iter> is running it, the iterator
-is C<FAILED>, and the exception goes on to the consumer unchanged.  An
+If an exception escapes the body while C<iter> or C<step> is running it,
+the iterator is C<FAILED>, and the exception goes on unchanged.  An
 exception from anywhere else in the consumer, such as the body of the loop,
 says nothing about the iterator and leaves its state alone.  So does one
 which the body catches.
@@ -249,6 +250,41 @@ stopping does not matter.
 These checks do not call the iterator or move it forward.  They only inspect
 its current state.  They return C<undef> when given a value that is not an
 iterator.
+
+=head1 STEPPING
+
+C<step> calls an iterator for its next items and says whether it is still
+going.  C<items> gives what that step produced:
+
+    while ($it->step) {
+        my @items = $it->items;
+        ...
+    }
+    my $summary = $it->result;
+
+This is for code which needs each call's items together, or which has
+something to pass in.  A loop over C<iter($it)> is simpler when all that is
+wanted is the items one by one.
+
+The answer comes from the iterator's state and never from what it returned.
+A step which produced nothing, or only C<undef>, is still a step.  The
+last call, which completes the iterator, is not one: C<step> returns false,
+C<items> is empty, and what the call returned is the L<result|/THE RESULT>.
+After that C<step> returns false without calling the iterator.
+
+Arguments to C<step> are passed to the iterator.  For a generator they are
+the value of the C<yield> it is waiting at.
+
+C<items> gives everything the step produced in list context, and the first
+item in scalar context, until the next step.
+
+If a consumer such as C<iter> took some of the items of one call and left
+the rest, the next step gives those without calling the iterator.  It has
+no use for arguments then, and throws an exception if it is given any.
+
+An exception which escapes the iterator leaves it C<FAILED> and goes on to
+the caller of C<step>.  Stepping an iterator which has failed throws an
+exception.  Inside a task, the iterator can C<await> while it is stepped.
 
 =head1 THE RESULT
 

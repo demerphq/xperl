@@ -56,6 +56,12 @@ is_deeply(threads->create(sub { [$finished->result] })->join, ['result', $n],
           'child has its own copy of a result');
 is_deeply([$finished->result], ['result', $n], 'and the parent keeps its own');
 
+my $stepped = iterator->new(sub { return 'item', ++$n });
+$stepped->step;
+is_deeply(threads->create(sub { my @had = $stepped->items; $stepped->step; [@had, $stepped->items] })->join,
+          ['item', $n, 'item', $n + 1], 'child has its own copy of the items of a step');
+is_deeply([$stepped->items], ['item', $n], 'and the parent keeps its own');
+
 {
     use feature 'generator';
     my $bare = gen { yield 7 };

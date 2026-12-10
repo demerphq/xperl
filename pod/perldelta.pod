@@ -43,6 +43,17 @@ source C<iter> accepts, and the block of a C<map> or C<grep> may wait as
 well. Calling C<iter> through a reference, as C<&$ref($generator)>, still
 cannot wait.
 
+=head2 Iterators and generators have C<step> and C<items> methods
+
+C<< $it->step >> calls an iterator or a generator once, and returns true
+until the call which ends it. C<< $it->items >> then gives all that the call
+produced:
+
+    while ($it->step) { process($it->items) }
+
+A direct call could not tell the end from an empty list without a look at
+the state after each one. See L<perliterator/STEPPING>.
+
 =head2 Iterators and generators have a C<result> method
 
 What a generator returns when it ends, and what a hand-written iterator
@@ -1419,6 +1430,27 @@ iterator->new cannot take a code reference which is already an iterator or a gen
 C<ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR> is raised when the argument
 of C<iterator-E<gt>new> already has a lifecycle. See
 L</C<iterator-E<gt>new> refuses an iterator or a generator>.
+
+=item *
+
+iterator has failed, so it cannot be stepped
+
+C<ERROR_ITERATOR_STEP_FAILED> is raised by C<step> when the iterator's
+state is C<FAILED>.
+
+=item *
+
+iterator has items left over, so its step cannot take arguments
+
+C<ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS> is raised when C<step> is given
+arguments but has only to give the rest of an earlier call's items.
+
+=item *
+
+iterator step requires an iterator or a generator
+
+C<ERROR_ITERATOR_STEP_ITERATOR_REQUIRED> is raised when C<step> is called on
+anything else.
 
 =item *
 

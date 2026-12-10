@@ -9091,6 +9091,7 @@ t/op/isa.t				See if isa works
 t/op/iter_builtin.t			Lazy iterator consumers
 t/op/iter_threads.t			Iterator cloning across interpreter threads
 t/op/iterator.t				See if callable iterators work
+t/op/iterator_step.t			Test stepping iterators and generators
 t/op/join.t				See if join works
 t/op/kill0.t				See if kill works
 t/op/kill0_child			Process tree script that is kill()ed

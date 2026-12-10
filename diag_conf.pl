@@ -37572,6 +37572,78 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Iterator"
         },
+        "ERROR_ITERATOR_STEP_FAILED" => {
+          "number" => 2944,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_STEP_FAILED",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_STEP_FAILED",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "iterator has failed, so it cannot be stepped"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
+        },
+        "ERROR_ITERATOR_STEP_ITERATOR_REQUIRED" => {
+          "number" => 2945,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_STEP_ITERATOR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_STEP_ITERATOR_REQUIRED",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "iterator step requires an iterator or a generator"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
+        },
+        "ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS" => {
+          "number" => 2946,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS",
+          "macro" => "PERL_THROW_ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS",
+          "source_files" => [
+            "run.c"
+          ],
+          "tags" => [
+            "subject:iteration"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "iterator has items left over, so its step cannot take arguments"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Iterator"
+        },
         "ERROR_JSON_BACKEND_OPTION" => {
           "number" => 2849,
           "severity" => "FATAL_ERROR",
@@ -120659,6 +120731,27 @@ $CONF = {
           "iterator->new expects a code reference\n\n"
         ],
         "text" => "(F) C<iterator-E<gt>new> was called with something other than a code\nreference.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1221",
+        "headings" => [
+          "iterator has failed, so it cannot be stepped\n\n"
+        ],
+        "text" => "(F) C<step> was called on an iterator whose state is C<FAILED>. An\nexception escaped from it earlier, or something set that state.  See\nL<perliterator/STEPPING>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1222",
+        "headings" => [
+          "iterator has items left over, so its step cannot take arguments\n\n"
+        ],
+        "text" => "(F) An iterator returned several values, and a consumer such as C<iter>\ntook only some of them. The next C<step> of that iterator gives the rest\nwithout calling it, so there is nothing to pass the arguments on to. Call\nC<step> without arguments first.  See L<perliterator/STEPPING>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1223",
+        "headings" => [
+          "iterator step requires an iterator or a generator\n\n"
+        ],
+        "text" => "(F) C<step> was called as a function or a method on something which is\nneither an iterator nor a generator.  See L<perliterator/STEPPING>.\n\n"
       },
       {
         "code" => "PERLDIAG_0556",

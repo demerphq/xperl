@@ -14,7 +14,7 @@ use generator;
 use builtin 'iter';
 no warnings 'experimental::builtin';
 
-plan(tests => 17);
+plan(tests => 24);
 
 SKIP: {
     my $caller_names = scope_name_stack_address();
@@ -65,6 +65,62 @@ is(growth(sub {
         for (iter($it)) { last }
     }
 }), 0, 'an iterator may release itself while it is called');
+
+# Stepping one, from here and from the loop of another generator.
+for my $kind ('iterator', 'generator') {
+    my $make = sub {
+        my $n = 0;
+        return $kind eq 'generator'
+            ? gen { my @sent = yield [$_], [$_] for 1 .. 5; return [], [] }
+            : iterator->new(sub {
+                  return ([$n], [$n]) if ++$n <= 5;
+                  CORE::__SUB__->set_state(iterator::COMPLETED);
+                  return [], [];
+              });
+    };
+
+    is(growth(sub {
+        for (1 .. 20) {
+            my $it = $make->();
+            my $items = 0;
+            while ($it->step([], [])) { $items += () = $it->items }
+            my @result = $it->result;
+        }
+    }), 0, "stepping a $kind releases its items and result");
+
+    is(growth(sub {
+        for (1 .. 20) {
+            my $it = $make->();
+            my $outer = gen {
+                my @list = ([], $it->step([]), $it->step);
+                yield $it->items while $it->step;
+                return $it->result;
+            };
+            while ($outer->step) { my @items = $outer->items }
+        }
+    }), 0, "... as does stepping it inside a generator");
+
+    is(growth(sub {
+        for (1 .. 20) {
+            my $it = $make->();
+            my ($one) = iter($it);
+            $it->step;
+            my @kept = $it->items;
+            $it->step;
+        }
+    }), 0, "... and stopping part-way");
+}
+
+is(growth(sub {
+    for (1 .. 20) {
+        my $it = iterator->new(sub { die ['error'] });
+        eval { $it->step };
+        eval { $it->step };
+        $it = iterator->new(sub { die ['error'] });
+        my $outer = gen { eval { $it->step }; eval { yield for iter($it) }; return };
+        $outer->();
+    }
+}), 0, 'an iterator which dies in a step is released');
 
 {
     package StopDies;

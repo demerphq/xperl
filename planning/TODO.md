@@ -78,28 +78,11 @@ framework. Fix traps in the runtime rather than documenting them.
   `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
   `delete local`, and owner-side glob or topic saves that overlap the error
   roots. Remove the discard fallback afterwards.
-- When an iterator dies inside `iter()`, mark it failed and rethrow the
-  exception unchanged, as generators already do. Errors from the loop body
-  or the stop-value comparison must not mark it, and a plain callable has no
-  state to mark. `perliterator`, `perlgenerator`, `iterator.pm` and
-  `perldelta` now say that dying leaves the state alone.
-- Add `step`, `items` and `result` to the iterator class, and an `ITER` that
-  returns the object itself. State must be out of band: nothing may infer the
-  end from the values. `$it->step(@args)` takes one step and gives only
-  whether there was one, `$it->items` (name proposed) gives everything that
-  step produced, and `$it->result` gives a generator's `return` value. Values
-  beyond what the caller takes are dropped. Still to settle: what `step` does
-  about items an `iter()` left waiting.
-
-- Fix what the 2026-12-10 review of the merged generator and iterator work
-  found: collecting from `iter()` cannot wait in a task; a plain callable in
-  a task can leave the loop it feeds; `iterator->new` works once per sub;
-  `yield_from($g) + 1` misparses; freeing a very deep generator chain
-  overflows the C stack; a cancelled task never destroys its locals. Then
-  bring the documentation up to date, starting `perliterator` with
+- Fix what is left of what the 2026-12-10 review of the merged generator
+  and iterator work found: `yield_from($g) + 1` misparses; freeing a very
+  deep generator chain overflows the C stack; a cancelled task never
+  destroys its locals. Then bring the documentation up to date, starting `perliterator` with
   definitions of iterable, iterator, generator and plain callable.
-- A hand-written iterator ends as a generator does: the call which sets
-  `COMPLETED` gives no item, and what it returns is the result.
 
 ## Calls
 
