@@ -108,6 +108,20 @@ the execution runs, so a nested run loop started by XS, C<sort>, a tie or
 any other native callback is an ordinary one. The callback's return is
 not mistaken for the end of the execution.
 
+The steps on either side of that loop are functions of their own, so
+that the function reads as their sequence. C<S_generator_accept_call()>
+validates the execution and takes the call's arguments. The resumer's
+interpreter state, regex match, boundary hook and restart environment go
+into an C<EXECUTION_RESUMER> record, and C<S_execution_install()> makes
+the execution current. Under the C<JMPENV>, C<S_generator_first_entry()>
+starts a new execution and C<S_generator_reentry()> continues a suspended
+one. On the way out, C<S_generator_retire()> deals with a body which
+ended, C<S_generator_fail()> with one which died and
+C<S_generator_unwind_for_exit()> with one which called C<exit>, and
+C<S_execution_restore_resumer()> puts the resumer back.
+C<S_generator_free()> uses the same record and the install and restore
+steps to unwind an abandoned execution.
+
 A generator's loop dispatches ops with nothing in between. C<pp_yield>
 calls the boundary itself, and the loop calls it once more when the body
 runs off its end. C<S_async_runops()> intercepts generator calls from
