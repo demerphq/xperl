@@ -6681,6 +6681,7 @@ dist/XStats/lib/XStats/Sparse.pm	Incremental statistics
 dist/XStats/Makefile.PL			XStats makefile writer
 dist/XStats/MANIFEST			XStats distribution manifest
 dist/XStats/t/data.t			XStats observation access and lifecycle tests
+dist/XStats/t/diagnostics.t		XStats structured diagnostic tests
 dist/XStats/t/exact-paired.t		XStats exact paired numerical tests
 dist/XStats/t/exact-sum.t		XStats exact sum and mean tests
 dist/XStats/t/exceptions.t		XStats structured exception tests

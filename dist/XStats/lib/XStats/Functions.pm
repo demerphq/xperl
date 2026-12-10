@@ -4,6 +4,9 @@ use warnings;
 use Exporter 'import';
 use XStats::Full ();
 our $VERSION = '0.01';
+
+XStats::_register_file(__FILE__);
+
 my @data_functions =
   qw(count sum sum_of_squares min max mean variance standard_deviation
   population_variance population_standard_deviation mean_stddev harmonic_mean geometric_mean skewness excess_kurtosis kurtosis median

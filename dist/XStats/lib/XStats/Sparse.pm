@@ -3,6 +3,9 @@ use strict;
 use warnings;
 use XStats::Full ();
 our $VERSION = '0.01';
+
+XStats::_register_file(__FILE__);
+
 sub new   { XStats::Full::_sparse_new( $_[0] ) }
 sub add   { XStats::Full::add(@_) }
 sub merge { XStats::Full::_merge(@_) }
