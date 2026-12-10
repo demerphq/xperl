@@ -527,6 +527,27 @@ for my $at (1, 2, 3) {
         @got = iter($it);
         ok(eq_array(\@got, [1, 2]), 'what one returns as it ends is not an item in a task either');
         is(scalar($it->result), 'result', 'but its result');
+
+        for my $at (1, 2) {
+            my $calls = 0;
+            $it = iterator->new(sub {
+                die "source died\n" if ++$calls == $at;
+                await XPerl::Task->delay(0);
+                die "source died\n" if $calls == 2;
+                return $calls;
+            });
+            my $ok = eval { @got = iter($it); 1 };
+            ok(!$ok && $@ eq "source died\n", "an iterator which dies on call $at ends the list with its exception");
+            ok($it->failed, '... and has failed');
+        }
+
+        # One which is abandoned as it waits has not.
+        $it = iterator->new(sub { await XPerl::Task->delay(5) });
+        my $task = (async sub () { my @items = iter($it) })->();
+        await XPerl::Task->delay(0);
+        $task->cancel;
+        eval { await $task };
+        ok($it->running, 'one whose task is cancelled as it waits has not failed');
         ok((grep { $_ eq 'peer' } @events[0 .. $#events - 1]) > 0,
             'and other tasks run while it waits');
         await $peer;

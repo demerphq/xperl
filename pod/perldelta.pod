@@ -614,6 +614,13 @@ last item instead:
         return;
     });
 
+=head2 A hand-written iterator which dies in C<iter> has failed
+
+When an exception escapes an iterator while a loop, a list or anything else
+over C<iter($it)> is running it, the iterator's state becomes C<FAILED>, as
+a generator's does, and it gives no more items. It used to stay C<RUNNING>,
+so a later loop would call it again. The exception itself is unchanged.
+
 =head2 The C<restart> and C<restartable> methods have been removed
 
 No iterator in the core implemented them, and the C<iterator> class only

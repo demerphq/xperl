@@ -51,9 +51,9 @@ return is not, by itself, evidence of that.
 An iterator is expected to maintain this state accurately.  In particular, it
 must mark itself C<COMPLETED> when it has no more items to produce.  This is
 what allows callers to distinguish an ordinary empty return from the end of a
-sequence.  Perl does not automatically mark an iterator C<FAILED> when its
-body dies; the iterator implementation or its caller decides whether that is
-the appropriate state.
+sequence.  When its body dies, C<iter> marks it C<FAILED>.  Perl does not see
+a direct call, after which the iterator or its caller decides whether that
+is the appropriate state.
 
 The C<generator> package is a specialized iterator.  Its continuation and
 state behavior are documented separately.

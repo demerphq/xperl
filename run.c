@@ -1022,6 +1022,53 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         CX_POP(barrier);                            \
     } STMT_END
 
+/* An exception is leaving the call of an iterator written by hand. The
+ * iterator has failed, as a generator would have. */
+static void
+S_iter_call_unwound(pTHX_ void *unused)
+{
+    PERL_CONTEXT * const cx = CX_CUR();
+
+    PERL_UNUSED_ARG(unused);
+    assert(CxTYPE(cx) == CXt_NULL);
+    if (cx->blk_iter_call.running) {
+        PERL_ITERATOR * const iterator =
+            S_iterator_from_sv(aTHX_ PL_stack_base[cx->blk_oldsp]);
+
+        if (iterator)
+            iterator->state = PERL_ITERATOR_FAILED;
+    }
+}
+
+/* Begin a call of a source, which S_iter_call_end() ends. The source is
+ * left on the argument stack beneath the barrier, where the call may be
+ * suspended and the thread copied without losing track of it. */
+static void
+S_iter_call_begin(pTHX_ SV *source, U8 gimme, OP *retop)
+{
+    rpp_xpush_1(source);
+    ITER_CALL_BARRIER_PUSH(gimme);
+    CX_CUR()->blk_iter_call.retop = retop;
+    CX_CUR()->blk_iter_call.running = TRUE;
+
+    if (S_iterator_from_sv(aTHX_ source)) {
+        SAVEDESTRUCTOR_X(S_iter_call_unwound, NULL);
+        PL_savestack[PL_savestack_ix - 1].any_uv |= SAVE_DESTRUCTOR_SUSPEND_SAFE;
+    }
+}
+
+/* The source has returned, and what it returned is all there is above it
+ * on the argument stack. Gives the offset of the source. */
+static SSize_t
+S_iter_call_end(pTHX)
+{
+    const SSize_t base = CX_CUR()->blk_oldsp;
+
+    CX_CUR()->blk_iter_call.running = FALSE;
+    ITER_CALL_BARRIER_POP;
+    return base;
+}
+
 bool
 Perl_is_iter_marker(pTHX_ SV *sv)
 {
@@ -4020,6 +4067,9 @@ S_generator_unwind(pTHX_ PERL_GENERATOR *generator, JMPENV *env)
             cxstack[i].blk_eval.cur_top_env = env;
             cxstack[i].blk_eval.retop = NULL;
         }
+        /* An iterator it was calling has been abandoned and did not fail. */
+        else if (CxTYPE(&cxstack[i]) == CXt_NULL)
+            cxstack[i].blk_iter_call.running = FALSE;
     }
     dounwind(-1);
     generator->eval_active = FALSE;
@@ -5902,7 +5952,7 @@ S_iter_call_source(pTHX_ AV *state, PERL_ITERATOR *lifecycle)
 
     ENTER;
     SAVETMPS;
-    ITER_CALL_BARRIER_PUSH(gimme);
+    S_iter_call_begin(aTHX_ source, gimme, NULL);
     PUSHMARK(PL_stack_sp);
     if (kind & ITER_SOURCE_METHOD) {
         rpp_xpush_1(source);
@@ -5910,9 +5960,9 @@ S_iter_call_source(pTHX_ AV *state, PERL_ITERATOR *lifecycle)
     }
     else
         call_sv(source, gimme);
-    ITER_CALL_BARRIER_POP;
-    S_iter_absorb(aTHX_ state, lifecycle, base + 1,
-                  (PL_stack_sp - PL_stack_base) - base);
+    S_iter_call_end(aTHX);
+    S_iter_absorb(aTHX_ state, lifecycle, base + 2,
+                  (PL_stack_sp - PL_stack_base) - (base + 1));
     rpp_popfree_to(PL_stack_base + base);
     FREETMPS;
     LEAVE;
@@ -6089,15 +6139,22 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
 }
 
 /* A source which the owning loop called for iter_direct_enter() has
- * returned. Remove the barrier from around the call, and go back to the
- * consumer. The loop can suspend between the call and its return, so this
- * op cannot be kept in the loop's own frame, as the op for the call is. */
+ * returned. Leave what it returned where the source was, and go back to
+ * the consumer. The loop can suspend between the call and its return, so
+ * this op cannot be kept in the loop's own frame, as the op for the call
+ * is. */
 static OP *
 S_iter_leave(pTHX)
 {
     OP * const retop = CX_CUR()->blk_iter_call.retop;
+    const SSize_t base = S_iter_call_end(aTHX);
+    SV ** const svp = PL_stack_base + base;
+    SV * const source = *svp;
 
-    ITER_CALL_BARRIER_POP;
+    Move(svp + 1, svp, PL_stack_sp - svp, SV *);
+    PL_stack_sp--;
+    if (rpp_stack_is_rc())
+        SvREFCNT_dec_NN(source);
     return retop;
 }
 
@@ -6139,8 +6196,7 @@ Perl_iter_direct_enter(pTHX_ SV *adapter, OP *return_op)
         argument = source;
     }
 
-    ITER_CALL_BARRIER_PUSH(ITER_SOURCE_GIMME(kind));
-    CX_CUR()->blk_iter_call.retop = return_op;
+    S_iter_call_begin(aTHX_ source, ITER_SOURCE_GIMME(kind), return_op);
     return S_async_call(aTHX_ callee, argument,
                         ITER_SOURCE_GIMME(kind),
                         &S_iter_leave_op);

@@ -83,8 +83,7 @@ an anonymous sub which closes over nothing but declares a lexical sub.
 
 The central responsibility of an iterator is to report its lifecycle
 correctly.  Code that presents itself as an iterator must set
-C<COMPLETED> when it can produce no more items, or explicitly set C<FAILED>
-when an escaping exception should terminate it.  Consumers can then use
+C<COMPLETED> when it can produce no more items.  Consumers can then use
 C<exhausted> reliably instead of
 trying to guess whether an ordinary return value, including an empty list,
 means that the sequence has ended.
@@ -202,8 +201,8 @@ C<COMPLETED> gives no item, and what it returns is the iterator's result.
 
 =item C<iterator::FAILED>
 
-An exception escaped from the iterator body.  The original exception is
-rethrown, and later calls cannot make the iterator run again.
+An exception escaped from the iterator body while C<iter> was running it, or
+the iterator or its caller set this state. It has no more items.
 
 =back
 
@@ -216,11 +215,15 @@ The body does this when it has no more items.  Returning an empty list or
 C<undef> does not itself change the state.  This is important because both
 are ordinary values an iterator may legitimately return.
 
-If an exception escapes the body, Perl rethrows that exception but does not
-automatically change the iterator's state.  The iterator implementation or
-its caller may set C<FAILED> if that is the desired policy.  An exception
-caught by an C<eval> inside the body likewise does not change the iterator's
-state.
+If an exception escapes the body while C<iter> is running it, the iterator
+is C<FAILED>, and the exception goes on to the consumer unchanged.  An
+exception from anywhere else in the consumer, such as the body of the loop,
+says nothing about the iterator and leaves its state alone.  So does one
+which the body catches.
+
+Perl does not see a direct call to an iterator written by hand, so an
+exception which escapes from one does not change its state.  The iterator or
+its caller may set C<FAILED> if that is the desired policy.
 
 =head1 INSPECTING STATE
 
