@@ -2410,6 +2410,12 @@ a higher capture unset. Capture-array lengths use the same logical search.
 C<split> now returns logical captures from branch-reset delimiters without
 extra fields for the individual alternatives. [GH #22912]
 
+=item *
+
+C<(*ACCEPT)> now ends exactly the capture groups it is inside. After
+backtracking it could also set a group that had not taken part in the match,
+and after a subpattern call it could leave a group it was inside unset.
+
 =back
 
 =head1 Known Problems
