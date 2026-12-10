@@ -34930,7 +34930,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "Cannot yield inside a sort block, regex code block or other native callback"
+              "en" => "Cannot yield inside a sort block, regex code block, defer block or other native callback"
             },
             "args" => []
           },

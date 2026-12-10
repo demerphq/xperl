@@ -4052,6 +4052,25 @@ S_generator_runops(pTHX_ GENERATOR_RUN *run)
     TAINT_NOT;
 }
 
+/* An execution suspends by leaving the run loop which owns it, so that can
+ * only happen while that loop is the innermost one. Any loop nested inside
+ * it has a native frame beneath it which cannot be left suspended.
+ *
+ * Every nested loop is entered in one of two ways. Either its caller pushes
+ * a JMPENV of its own, or it sets je_mustcatch on the current one. An eval
+ * inside a nested loop relies on that to know it must catch its own
+ * exceptions, so the core keeps it true everywhere, and a longjmp back to
+ * the owner's JMPENV clears the flag again. The two tests below therefore
+ * detect every nested loop, including one which runs on the execution's own
+ * stackinfo, as a defer block or a plain call_sv() does. */
+static bool
+S_execution_owns_loop(pTHX_ const GENERATOR_RUN *run)
+{
+    return PL_curstackinfo == run->stackinfo
+        && PL_top_env == run->env
+        && !CATCH_GET;
+}
+
 void
 Perl_generator_mark_return(pTHX)
 {
@@ -4105,14 +4124,14 @@ Perl_generator_yield_suspend(pTHX)
         || !generator->yield_pending)
         PERL_THROW_ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT();
 
-    /* A yield suspends by leaving the run loop that owns the generator. A
-     * sort block or a regex code block runs in a nested loop on another
-     * stack, with native frames in between that cannot be left suspended.
-     * Waiting for that operation to finish would deliver only the last of
-     * its yields, and would hand the resume value to whatever statement
-     * followed it. Refuse instead, before any state changes hands. The
+    /* A sort block, a regex code block and a defer block each run in a
+     * nested loop. Waiting for that operation to finish would deliver only
+     * the last of its yields, and would hand the resume value to whatever
+     * statement followed it. Suspending from inside it would abandon its
+     * native frame, and the body would then be taken to have ended when
+     * the block did. Refuse instead, before any state changes hands. The
      * generator can catch this and yield once the operation is over. */
-    if (PL_curstackinfo != run->stackinfo) {
+    if (!S_execution_owns_loop(aTHX_ run)) {
         AV * const values = generator->values;
         SV * const value = generator->value;
 

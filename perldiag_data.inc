@@ -13873,7 +13873,7 @@ static const char perl_diag_template_text_eae13e05[] = "Cannot use a redacted RN
 static const char perl_diag_template_text_d07baad1[] = "Cannot use declared reference iterator variables in foreach loop past the 24th variable";
 static const char perl_diag_template_text_5b5fdda2[] = "Cannot use more than 256 iterator variables on a foreach loop if any are declared refs";
 static const char perl_diag_template_text_0cc63462[] = "Cannot yet reorder sv_vcatpvfn() arguments from va_list";
-static const char perl_diag_template_text_6bc37ece[] = "Cannot yield inside a sort block, regex code block or other native callback";
+static const char perl_diag_template_text_6fc8ee55[] = "Cannot yield inside a sort block, regex code block, defer block or other native callback";
 static const char perl_diag_template_text_a17cae1e[] = "Cannot yield while a scope cleanup handler is pending";
 static const char perl_diag_template_text_92115d42[] = "Cannot yield with an unsupported localization still in scope";
 static const char perl_diag_template_text_6766566d[] = "catch block requires a (VAR)";
@@ -20764,7 +20764,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_fork_sub_body_failed_number,                                                UINT64_C(         0), perl_diag_template_text_41b17102,  1,   1 },
     { perl_diag_error_fork_wait_all_not_requested_number,                                         UINT64_C(         0), perl_diag_template_text_e35d1203,  1,   1 },
     { perl_diag_error_fork_sub_result_io_number,                                                  UINT64_C(         0), perl_diag_template_text_a9f8f239,  1,   1 },
-    { perl_diag_error_iterator_generator_native_callback_unsupported_number,                      UINT64_C(         0), perl_diag_template_text_6bc37ece,  0,   0 },
+    { perl_diag_error_iterator_generator_native_callback_unsupported_number,                      UINT64_C(         0), perl_diag_template_text_6fc8ee55,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -23201,7 +23201,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 2f4332a42ee2136fe7c4c520033541be7692de8643ec728d04e8f3efadf05077 diag_conf.pl
+ * cce9929e9b99f5756e53d995a577b16a2ae49c1cc38db21bf4b114c2c95fff87 diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */

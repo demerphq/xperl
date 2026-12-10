@@ -3709,9 +3709,10 @@ context the first argument is returned, and in void context they are
 discarded. This form of C<yield> is only valid lexically inside a
 C<gen> block. It cannot send generator values from an ordinary subroutine,
 even one called from that block. Inside the block it can be used in a
-C<map> or C<grep> block. In a C<sort> block or a regular-expression code
-block it throws an exception, because Perl cannot pause a sort or a match
-part-way. See L<perlgenerator/yield LIST>.
+C<map> or C<grep> block. In a C<sort> block, a regular-expression code
+block, or a C<defer> or C<finally> block it throws an exception, because
+Perl cannot pause a sort, a match or a scope exit part-way. See
+L<perlgenerator/yield LIST>.
 
 This keyword is experimental and requires C<use feature 'generator'>.
 

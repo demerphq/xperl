@@ -8,10 +8,10 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 113);
+plan(tests => 118);
 
 use generator;
-use experimental 'class';
+use experimental qw(class defer try);
 no warnings 'experimental::builtin';
 
 sub next_values {
@@ -337,9 +337,10 @@ is_deeply(next_values($nested_outer), [ 20 ],
     'nested generator preserves the inner continuation');
 is_deeply(next_values($nested_outer), [], 'nested generator exhausts');
 
-# A sort block and a regex code block run in a nested run loop, with native
-# frames between them and the generator's own loop. A yield there cannot
-# suspend. It is an error the generator can catch before carrying on.
+# A sort block, a regex code block and a defer block each run in a nested run
+# loop, with a native frame between them and the generator's own loop. A
+# yield there cannot suspend. It is an error the generator can catch before
+# carrying on.
 my $refused = 'ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED';
 
 my $nested_runops_comparisons = 0;
@@ -384,9 +385,49 @@ my $uncaught_refusal = gen {
     yield 'not reached';
 };
 ok(!eval { $uncaught_refusal->(); 1 }, 'an uncaught refusal reaches the caller');
-like($@, qr/\ACannot yield inside a sort block, regex code block or other native callback/,
+like($@, qr/\ACannot yield inside a sort block, regex code block, defer block or other native callback/,
     'the refusal names where a yield cannot be used');
 ok($uncaught_refusal->failed, 'an uncaught refusal fails the generator');
+
+# These two run on the generator's own stack, unlike a sort block. Before
+# they were refused, the generator ended when the block did and the rest of
+# its body never ran.
+my @defer_steps;
+my $defer_block = gen {
+    eval {
+        {
+            defer { yield 'inside' }
+            push @defer_steps, 'block';
+        }
+        push @defer_steps, 'not reached';
+    };
+    my $exception = ${^ERROR_OBJ};
+
+    yield $exception && $exception->has_diagnostic($refused)
+        ? 'refused' : 'not refused';
+    return 'finished';
+};
+is_deeply(next_values($defer_block), [ 'refused' ],
+    'yield inside a defer block is refused');
+is("@defer_steps", 'block',
+    'the refused yield leaves the defer block by exception');
+is_deeply(next_values($defer_block), [ 'finished' ],
+    'the generator runs to its end after a refused defer yield');
+
+my $finally_block = gen {
+    eval {
+        try { 1 } catch ($error) { } finally { yield 'inside' }
+    };
+    my $exception = ${^ERROR_OBJ};
+
+    yield $exception && $exception->has_diagnostic($refused)
+        ? 'refused' : 'not refused';
+    return 'finished';
+};
+is_deeply(next_values($finally_block), [ 'refused' ],
+    'yield inside a finally block is refused');
+is_deeply(next_values($finally_block), [ 'finished' ],
+    'the generator runs to its end after a refused finally yield');
 
 class GeneratorClassConstructionTest {}
 my $class_inside_generator = gen {

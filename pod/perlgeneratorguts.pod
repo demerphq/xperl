@@ -119,12 +119,13 @@ pending. Ordinary op dispatch outside an execution has no added checks.
 
 C<pp_yield> calls C<generator_yield_values()>, which copies the yielded
 values into the record and sets C<yield_pending>. It then calls
-C<generator_yield_suspend()>. If C<PL_curstackinfo> is the execution's own
-stackinfo, that calls the boundary hook at once. Otherwise the yield
-was reached on another stackinfo, such as the one C<sort> pushes for its
-comparator or the one a regexp code block runs on. It cannot suspend
-there, so C<generator_yield_suspend()> drops the pending values and throws
-C<ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED>. A C<cede> or
+C<generator_yield_suspend()>. If the owning loop is the innermost one,
+that calls the boundary hook at once. Otherwise the yield was reached in a
+nested loop, such as the one C<sort> runs for its comparator or the one
+which runs a C<defer> block. It cannot suspend there, so
+C<generator_yield_suspend()> drops the pending values and throws
+C<ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED>.
+L</NATIVE FRAMES> describes the test. A C<cede> or
 C<await> from a task records its request through C<async_cede()> and
 C<async_await()>, and the owning loop suspends at the op boundary that
 follows.
@@ -557,19 +558,38 @@ into Perl, such as an XSUB, a C<sort> comparator, a regexp code block, an
 overload or a tie method, has an activation on the C stack which cannot be
 parked and resumed later.
 
-For generators, a yield reached on another stackinfo throws, as described
-under L</Suspension>. An earlier design let the native operation finish
-and suspended afterwards. That delivered only the last of several yields,
-and pushed the resume value onto the stack of whichever statement came
-next, so it ended up in the sorted list or in place of the match result.
+An execution may therefore suspend only while its owning loop is the
+innermost run loop. C<S_execution_owns_loop()> decides that with three
+tests: C<PL_curstackinfo> is the execution's own, C<PL_top_env> is the
+C<JMPENV> its resume pushed, and that environment's C<je_mustcatch> is
+false.
 
-The test in C<generator_yield_suspend()> is of stack identity only. C code
-which calls back with a plain C<call_sv()> runs a nested loop on the
-generator's own stackinfo, and a yield there would jump out through that C
-frame unnoticed. What rules this out is the compiler: it accepts C<yield>
-only when it is written directly in a C<gen> body, and a block passed to
-such a function is a separate sub. Keep that in mind before relaxing the
-lexical rule.
+The last two are the core's own record of nested loops. Every caller of
+C<CALLRUNOPS> either pushes a C<JMPENV> first, as C<eval_sv()>, C<docatch()>
+and a C<defer> block do, or sets C<je_mustcatch> on the current one, as
+C<call_sv()>, C<sort>, an overload call and C<MULTICALL> do. C<pp_entertry>
+depends on this to know when an eval must catch its own exceptions, so a
+nested loop which did neither would already break C<eval>. C<JMPENV_PUSH>
+clears the flag again whenever a C<longjmp> lands on that environment, so
+an exception thrown through a callback and caught in the body leaves the
+test accurate.
+
+Stack identity alone is not enough. A C<defer> block and a plain
+C<call_sv()> run a nested loop on the execution's own stackinfo. A yield
+which suspended there jumped out through the native frame, and when the
+block or the callback later returned, the owning loop took that for the
+end of the body.
+
+For generators, a yield which fails the test throws, as described under
+L</Suspension>. An earlier design let the native operation finish and
+suspended afterwards. That delivered only the last of several yields, and
+pushed the resume value onto the stack of whichever statement came next,
+so it ended up in the sorted list or in place of the match result.
+
+The compiler accepts C<yield> only when it is written directly in a C<gen>
+body. That rule is not needed for safety. A yield in a sub called from the
+body passes the same test and suspends the whole call chain, and one
+reached through a native callback is refused like any other.
 
 For tasks, the line is the owning dispatcher. C<S_async_runops()> calls
 C<async_await()> and C<async_cede()> with the execution as the owner.
