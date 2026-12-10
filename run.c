@@ -842,7 +842,7 @@ S_iterator_items(pTHX_ CV *iterator)
 SV *
 Perl_iter_create(pTHX_ SV *source, SV *stop)
 {
-    dSP;
+    const SSize_t base = PL_stack_sp - PL_stack_base;
     SV *adapter;
     AV *state = NULL;
     SV *items;
@@ -861,14 +861,12 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         && sv_isobject(source)
         && gv_fetchmethod_autoload(SvSTASH(SvRV(source)), "ITER", FALSE))
     {
-        PUSHMARK(SP);
-        XPUSHs(source);
-        PUTBACK;
+        PUSHMARK(PL_stack_sp);
+        rpp_xpush_1(source);
         call_method("ITER", G_SCALAR);
-        SPAGAIN;
-        source = POPs;
-        PUTBACK;
-        SAVEFREESV(SvREFCNT_inc_simple_NN(source));
+        source = SvREFCNT_inc_simple_NN(*PL_stack_sp);
+        SAVEFREESV(source);
+        rpp_popfree_to(PL_stack_base + base);
     }
 
     /* Whether an object can be called is only known by calling it. */
@@ -888,23 +886,19 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
         : newRV_noinc(MUTABLE_SV(newAV()));
     SAVEFREESV(items);
 
-    SPAGAIN;
-    PUSHMARK(SP);
-    EXTEND(SP, 3);
-    PUSHs(source);
-    PUSHs(items);
+    PUSHMARK(PL_stack_sp);
+    rpp_xpush_2(source, items);
     if (stop)
-        PUSHs(stop);
-    PUTBACK;
+        rpp_xpush_1(stop);
     count = call_pv("iterator::_iter", G_LIST);
-    SPAGAIN;
+    adapter = count ? PL_stack_base[base + 1] : &PL_sv_undef;
 
-    /* The adapter comes with its flag for the source having
-     * ended, for a loop which draws on the source itself. What kind of
-     * source it is has to be decided as iterator::_iter decides it. See
+    /* The adapter comes with its flag for the source having ended,
+     * for a loop which draws on the source itself. What kind of source it
+     * is has to be decided as iterator::_iter decides it. See
      * iter_direct_next(). */
     if (count == 2) {
-        SV * const done = POPs;
+        SV * const done = PL_stack_base[base + 2];
 
         /* A source which is neither a reference nor a glob is left to the
          * adapter, which refuses to call a sub by name. */
@@ -939,17 +933,10 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
             SAVEFREESV(MUTABLE_SV(state));
         }
     }
-    else {
-        while (count > 1) {
-            (void)POPs;
-            count--;
-        }
-    }
-    adapter = count ? POPs : &PL_sv_undef;
     if (!SvROK(adapter))
         PERL_THROW_ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER();
     SAVEFREESV(SvREFCNT_inc_simple_NN(adapter));
-    PUTBACK;
+    rpp_popfree_to(PL_stack_base + base);
     FREETMPS;
     adapter = sv_mortalcopy(adapter);
     sv_magicext(SvRV(adapter), MUTABLE_SV(state), PERL_MAGIC_ext,
