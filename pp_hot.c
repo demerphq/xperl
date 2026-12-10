@@ -5167,6 +5167,27 @@ PP(pp_iter)
      * async pull or a partly bound row. Test that once, so classic loops
      * do not pay for the generator and async support. */
     const bool lazy_source = cx->blk_loop.iter_source != NULL;
+
+    /* The enclosing task's loop has just made a pull for this op. See
+     * async_iter_pull(). The adapter's values lie above the mark, and the
+     * last of them is the item, as it is for iter_next().
+     *
+     * The mark is only there if the adapter returned. A producer which is
+     * an ordinary sub can leave with next or redo aimed at this loop, and
+     * unwinding to the loop has then already put both stacks back. That
+     * pull has no values, which ends the loop. */
+    if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values
+        && PL_markstack_ptr - PL_markstack > cx->blk_oldmarksp)
+    {
+        SV ** const base = PL_stack_base + POPMARK;
+
+        if (PL_stack_sp > base)
+            av_push(cx->blk_loop.iter_async_values, newSVsv(*PL_stack_sp));
+        /* Releasing the values can run code and move the context stack. */
+        rpp_popfree_to_NN(base);
+        cx = CX_CUR();
+    }
+
     const PADOFFSET first_index =
         UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_index : 0;
     AV * const async_values =
@@ -5246,8 +5267,16 @@ PP(pp_iter)
                 SV **slot = av_fetch(async_values, 0, 0);
                 sv = slot ? sv_mortalcopy(*slot) : NULL;
             }
-            else
+            else {
+                /* A pull made by the task's loop comes back to this
+                 * op from the top, at the same variable: nothing has been
+                 * bound since iter_async_index was read. */
+                OP * const pull = async_iter_pull(cx);
+
+                if (pull)
+                    return pull;
                 sv = iter_next(cx->blk_loop.iter_source);
+            }
             /* Calling the producer can move the context stack. */
             cx = CX_CUR();
             itersvp = CxITERVAR(cx) + i;
