@@ -14748,25 +14748,97 @@ PP(pp_yield)
     return generator_yield_suspend();
 }
 
+/* What iter() is doing while the loop which owns the execution runs its
+ * source: the adapter, and how many items it has pushed so far. A
+ * reference to the array lies below those items on the argument stack. */
+static MGVTBL S_iter_list_magic = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+enum { ITER_LIST_ADAPTER, ITER_LIST_COUNT };
+
 /* builtin::iter. The compiler rejects it outside a list where it can tell,
- * but the context of a sub's last value is only known now. */
+ * but the context of a sub's last value is only known now.
+ *
+ * The source may have to be run by the loop which owns the execution, so
+ * that it can wait. The op is then left in the middle of its list, and
+ * starts again from the top once the source has returned. See
+ * iter_direct_pull(). */
 PP(pp_iterlist)
 {
     const SSize_t markoff = POPMARK;
-    SV ** const mark = PL_stack_base + markoff;
+    SV * const first = PL_stack_base[markoff + 1];
+    const UV limit = (PL_op->op_private & OPpITERLIST_SLOTS_MASK)
+                         >> OPpITERLIST_SLOTS_SHIFT;
+    UV pulled = 0;
+    AV *state = NULL;
     SV *adapter;
 
-    if (GIMME_V != G_LIST)
-        PERL_THROW_ERROR_ITERATOR_LIST_CONTEXT_NEEDED();
+    if (SvROK(first) && SvTYPE(SvRV(first)) == SVt_PVAV
+        && mg_findext(SvRV(first), PERL_MAGIC_ext, &S_iter_list_magic))
+    {
+        state = MUTABLE_AV(SvRV(first));
+        adapter = AvARRAY(state)[ITER_LIST_ADAPTER];
+        pulled = SvUV(AvARRAY(state)[ITER_LIST_COUNT]);
+        iter_direct_take(adapter, markoff + 1 + pulled);
+    }
+    else {
+        SV ** const mark = PL_stack_base + markoff;
 
-    adapter = iter_create(sv_mortalcopy(mark[1]),
-                          PL_stack_sp - mark > 1 ? mark[2] : NULL);
-    /* Creating the adapter runs Perl code, which can move the stack. */
-    rpp_popfree_to_NN(PL_stack_base + markoff);
+        if (GIMME_V != G_LIST)
+            PERL_THROW_ERROR_ITERATOR_LIST_CONTEXT_NEEDED();
 
-    iter_push_list(adapter, cBOOL(PL_op->op_private & OPpITERLIST_LAZY),
-                   (PL_op->op_private & OPpITERLIST_SLOTS_MASK)
-                       >> OPpITERLIST_SLOTS_SHIFT);
+        adapter = iter_create(sv_mortalcopy(mark[1]),
+                              PL_stack_sp - mark > 1 ? mark[2] : NULL);
+        /* Creating the adapter runs Perl code, which can move the stack. */
+        rpp_popfree_to_NN(PL_stack_base + markoff);
+
+        if (PL_op->op_private & OPpITERLIST_LAZY) {
+            iter_push_list(adapter, TRUE, 0);
+            return NORMAL;
+        }
+    }
+
+    for (; !limit || pulled < limit; pulled++) {
+        bool by_loop;
+        SV * const value = iter_direct_pull(adapter, &by_loop);
+
+        if (by_loop) {
+            if (state)
+                sv_setuv(AvARRAY(state)[ITER_LIST_COUNT], pulled);
+            else {
+                SV *keeper;
+
+                state = newAV();
+                keeper = newRV_noinc(MUTABLE_SV(state));
+                av_push(state, SvREFCNT_inc_simple_NN(adapter));
+                av_push(state, newSVuv(pulled));
+                sv_magicext(MUTABLE_SV(state), NULL, PERL_MAGIC_ext,
+                            &S_iter_list_magic, NULL, 0);
+                if (!rpp_stack_is_rc())
+                    sv_2mortal(keeper);
+
+                rpp_extend(1);
+                Move(PL_stack_base + markoff + 1,
+                     PL_stack_base + markoff + 2, pulled, SV *);
+                PL_stack_base[markoff + 1] = keeper;
+                PL_stack_sp++;
+            }
+            PUSHMARK(PL_stack_base + markoff);
+            return iter_direct_enter(adapter, PL_op);
+        }
+        if (!value)
+            break;
+        rpp_xpush_1(value);
+    }
+
+    if (state) {
+        SV * const keeper = PL_stack_base[markoff + 1];
+
+        Move(PL_stack_base + markoff + 2,
+             PL_stack_base + markoff + 1, pulled, SV *);
+        PL_stack_sp--;
+        if (rpp_stack_is_rc())
+            SvREFCNT_dec_NN(keeper);
+    }
     return NORMAL;
 }
 

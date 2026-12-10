@@ -32,13 +32,16 @@ This uses a new convention which any class can follow. If an object is
 not itself an iterator and its class has an C<ITER> method, C<iter($object)>
 calls that method and uses the iterator or generator it returns.
 
-=head2 C<map> and C<grep> over C<iter()> can wait inside a task
+=head2 C<iter()> can wait inside a task wherever it is written
 
 Inside an async task, a C<for> loop over C<iter($generator)> has been able
 to take its items from a generator which awaits or cedes. C<map> and
-C<grep> over the same adapter could not: they failed with "Cannot suspend
+C<grep> could not, and neither could anything which collects the items,
+such as C<my @all = iter($generator)>: they failed with "Cannot suspend
 await outside its owning Perl execution loop". They can now, for any
-source C<iter> accepts, and the block may wait as well.
+source C<iter> accepts, and the block of a C<map> or C<grep> may wait as
+well. Calling C<iter> through a reference, as C<&$ref($generator)>, still
+cannot wait.
 
 =head2 Generators can delegate with C<yield_from>
 
