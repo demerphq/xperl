@@ -516,6 +516,16 @@ for my $at (1, 2, 3) {
         });
         my @got = map { push @events, "item $_"; $_ * 2 } iter($it);
         ok(eq_array(\@got, [2, -2, 4, -4, 6, -6]), 'map over an iterator which awaits');
+
+        $m = 0;
+        $it = iterator->new(sub {
+            await XPerl::Task->delay(0);
+            return $m if ++$m <= 2;
+            $it->set_state(iterator::COMPLETED);
+            return 'result';
+        });
+        @got = iter($it);
+        ok(eq_array(\@got, [1, 2]), 'what one returns as it ends is not an item in a task either');
         ok((grep { $_ eq 'peer' } @events[0 .. $#events - 1]) > 0,
             'and other tasks run while it waits');
         await $peer;

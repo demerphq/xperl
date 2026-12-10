@@ -43,7 +43,6 @@ static XS(XS_generator_running);
 static XS(XS_generator_clone_skip);
 static XS(XS_iterator_new);
 static XS(XS_iterator_state);
-static XS(XS_iterator_is_generator);
 static XS(XS_iterator_set_state);
 static XS(XS_iterator_exhausted);
 static XS(XS_iterator_completed);
@@ -797,11 +796,11 @@ Perl_is_iter_adapter(pTHX_ SV *sv)
 }
 
 /* A for loop over iter() does not call the adapter which iter() returned.
- * It draws on the adapter's source itself and applies the adapter's rules
- * here, which is most of what such a loop used to cost. iter_create()
- * leaves what that needs on the adapter's magic: the source, references
- * to the buffer of values not yet handed out and to the flag for the
- * source having ended, both of which are shared with the adapter's sub, what kind of source it is, and the stop value. */
+ * It draws on the adapter's source itself, which is most of what such a
+ * loop used to cost. iter_create() leaves what that needs on the adapter's
+ * magic: the source, references to the buffer of values not yet handed out
+ * and to the flag for the source having ended, what kind of source it is,
+ * and the stop value. */
 #define ITER_STATE_SOURCE   0
 #define ITER_STATE_PENDING  1
 #define ITER_STATE_DONE     2
@@ -887,16 +886,14 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     SAVEFREESV(items);
 
     PUSHMARK(PL_stack_sp);
-    rpp_xpush_2(source, items);
-    if (stop)
-        rpp_xpush_1(stop);
+    rpp_xpush_1(source);
     count = call_pv("iterator::_iter", G_LIST);
     adapter = count ? PL_stack_base[base + 1] : &PL_sv_undef;
 
     /* The adapter comes with its flag for the source having ended,
-     * for a loop which draws on the source itself. What kind of source it
-     * is has to be decided as iterator::_iter decides it. See
-     * iter_direct_next(). */
+     * for a loop which draws on the source itself. What the source is
+     * called decides nothing here: a generator can be blessed into another
+     * class, and something else into that one. See iter_direct_next(). */
     if (count == 2) {
         SV * const done = PL_stack_base[base + 2];
 
@@ -1754,18 +1751,6 @@ static XS(XS_iterator_new)
     }
     sv_bless(iterator_sv, stash);
     ST(0) = iterator_sv;
-    XSRETURN(1);
-}
-
-/* For iterator::_iter. A generator is recognised by what it is and not by
- * its class, which a program can change. */
-static XS(XS_iterator_is_generator)
-{
-    dXSARGS;
-
-    if (items != 1)
-        croak_xs_usage(cv, "value");
-    ST(0) = boolSV(S_iterator_is_generator(aTHX_ ST(0)));
     XSRETURN(1);
 }
 
@@ -3675,8 +3660,6 @@ Perl_boot_core_generator(pTHX)
     newXS_flags("iterator::new", &XS_iterator_new,
                 __FILE__, "$", 0);
     newXS_flags("iterator::state", &XS_iterator_state,
-                __FILE__, "$", 0);
-    newXS_flags("iterator::_is_generator", &XS_iterator_is_generator,
                 __FILE__, "$", 0);
     newXS_flags("iterator::set_state", &XS_iterator_set_state,
                 __FILE__, "$$", 0);
@@ -5711,10 +5694,10 @@ S_iter_state(pTHX_ SV *adapter)
 /* The comparison which equ makes: undef matches only undef, and defined
  * values are compared as strings, through any overloading.
  *
- * The adapter makes it in its own sub, so pragmas in force where the loop
- * was written, such as "no overloading" or "use bytes", have no say in
- * it. They would here, where the current statement is the loop's. The
- * comparison is therefore made as of the adapter's first statement. An
+ * Pragmas in force where the loop was written, such as "no overloading" or
+ * "use bytes", should have no say in it. They would here, where the
+ * current statement is the loop's. The comparison is therefore made as of
+ * the first statement of the adapter, which is a sub of the core's. An
  * exception puts the current statement right as it unwinds. */
 static bool
 S_iter_is_stop(pTHX_ SV *adapter, SV *value, SV *stop)
@@ -5740,12 +5723,18 @@ S_iter_is_stop(pTHX_ SV *adapter, SV *value, SV *stop)
 }
 
 /* Take in what one call of the source returned. A source with a lifecycle
- * is called in list context, and every value is an item. It has ended if
- * it says so after the call. A plain callable is called in list context
- * too, until it returns an empty list, or in scalar context for one item
- * if there is a stop value. If the call completed the adapter itself, what it
- * returned is not wanted. The values are count entries of the argument
- * stack, starting at offset first. */
+ * is called in list context, and every value is an item, until it says
+ * after a call that it has ended. What that last call returned is its
+ * result and not items. A CALL method is the exception: it is a step of
+ * its own making, which can finish the iterator beneath it part-way, so
+ * all that it returns is items.
+ *
+ * A plain callable is called in list context too, until it returns an
+ * empty list, or in scalar context for one item if there is a stop value.
+ *
+ * If the call completed the adapter itself, what it returned is not
+ * wanted. The values are count entries of the argument stack, starting at
+ * offset first. */
 static void
 S_iter_absorb(pTHX_ AV *state, PERL_ITERATOR *lifecycle, SSize_t first,
               SSize_t count)
@@ -5757,15 +5746,20 @@ S_iter_absorb(pTHX_ AV *state, PERL_ITERATOR *lifecycle, SSize_t first,
     if (!lifecycle || lifecycle->state != PERL_ITERATOR_RUNNING)
         return;
 
+    if (kind & ITER_SOURCE_LIFECYCLE
+        ? S_iterator_state(aTHX_ AvARRAY(state)[ITER_STATE_SOURCE])
+            != PERL_ITERATOR_RUNNING
+        : !count && ITER_SOURCE_GIMME(kind) == G_LIST)
+    {
+        sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
+        if (!(kind & ITER_SOURCE_METHOD))
+            return;
+    }
+
     /* Copying a value can run code, and that code can move the stack. */
     if (ITER_SOURCE_GIMME(kind) == G_LIST) {
         for (i = 0; i < count; i++)
             av_push(pending, newSVsv(PL_stack_base[first + i]));
-        if (kind & ITER_SOURCE_LIFECYCLE
-            ? S_iterator_state(aTHX_ AvARRAY(state)[ITER_STATE_SOURCE])
-                != PERL_ITERATOR_RUNNING
-            : !count)
-            sv_setiv(SvRV(AvARRAY(state)[ITER_STATE_DONE]), 1);
     }
     else
         av_push(pending, count ? newSVsv(PL_stack_base[first]) : newSV(0));
@@ -5817,11 +5811,11 @@ S_iter_call_method(pTHX_ SV *source)
 /* for, map and grep over iter() call this for their next item. It returns
  * the item, or NULL at the end, unless it sets *by_loop.
  *
- * The rules are the adapter's. Every value a source with a lifecycle
- * returns from one call is an item, so a yield of several is spread over
- * as many passes and an empty one is skipped. What a generator returns
- * when it ends is its result and not an item. A stop value ends the
- * sequence when an item matches it, and is not itself handed out.
+ * Every value a source with a lifecycle returns from one call is an item,
+ * so a yield of several is spread over as many passes and an empty one is
+ * skipped. What it returns from the call which ends it is its result and
+ * not an item. A stop value ends the sequence when an item matches it, and
+ * is not itself handed out.
  *
  * When the buffer is empty the source has to be run. Where the loop which
  * owns the current execution can do that, it must, so that the source can
@@ -5846,8 +5840,8 @@ Perl_iter_direct_pull(pTHX_ SV *adapter, bool *by_loop)
     if (by_loop)
         *by_loop = FALSE;
 
-    /* An adapter has no state if its source is a sub's name. Calling the
-     * adapter gets that refused. */
+    /* An adapter has no state if its source is not a reference. Calling
+     * the adapter gets that refused. */
     if (!state)
         return S_iter_call_adapter(aTHX_ adapter);
 

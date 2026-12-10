@@ -50,11 +50,14 @@ Use C<iterator-E<gt>new> with a code reference:
     my @items = qw(red green blue);
     my $it = iterator->new(sub {
         state $i = 0;
-        return if $i > $#items;
-        __SUB__->set_state(iterator::COMPLETED)
-            if $i == $#items;
-        return $items[$i++];
+        return $items[$i++] if $i < @items;
+        __SUB__->set_state(iterator::COMPLETED);
+        return;
     });
+
+The call which finds that there is nothing left marks the iterator
+C<COMPLETED>, and gives no item.  Anything it returns is the iterator's
+result, kept apart from its items.  A generator ends in the same way.
 
 The returned value is a blessed code reference.  It can therefore be called
 in the normal way:
@@ -80,7 +83,7 @@ an anonymous sub which closes over nothing but declares a lexical sub.
 
 The central responsibility of an iterator is to report its lifecycle
 correctly.  Code that presents itself as an iterator must set
-C<COMPLETED> when it can produce no more results, or explicitly set C<FAILED>
+C<COMPLETED> when it can produce no more items, or explicitly set C<FAILED>
 when an escaping exception should terminate it.  Consumers can then use
 C<exhausted> reliably instead of
 trying to guess whether an ordinary return value, including an empty list,
@@ -154,8 +157,6 @@ The source is called from inside the consumer's own machinery, so it
 cannot leave a loop for you. A C<next>, C<last> or C<redo> in the source
 which is not for a loop of the source's own fails, with "Label not found"
 or "Can't "last" outside a loop block", as it would in a C<sort> block.
-Inside a task the source is called as an ordinary sub, and such an exit
-from a C<for> loop ends the loop.
 
 =head2 Making an object iterable
 
@@ -196,8 +197,8 @@ The iterator may still produce results.
 
 =item C<iterator::COMPLETED>
 
-The iterator has finished normally.  It may still return its final result on
-the call that changes its state to C<COMPLETED>.
+The iterator has finished normally.  The call that changes its state to
+C<COMPLETED> gives no item, and what it returns is the iterator's result.
 
 =item C<iterator::FAILED>
 
@@ -211,10 +212,9 @@ C<__SUB__> reference:
 
     __SUB__->set_state(iterator::COMPLETED);
 
-This is useful when the body knows that the value it is about to return is the
-last one.  Returning an empty list or C<undef> does not itself change the
-state.  This is important because both are ordinary values an iterator may
-legitimately return.
+The body does this when it has no more items.  Returning an empty list or
+C<undef> does not itself change the state.  This is important because both
+are ordinary values an iterator may legitimately return.
 
 If an exception escapes the body, Perl rethrows that exception but does not
 automatically change the iterator's state.  The iterator implementation or

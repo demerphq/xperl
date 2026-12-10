@@ -591,6 +591,21 @@ expression is evaluated, so a second C<iterator-E<gt>new> over one used to
 return the first iterator again, in whatever state it had reached. Each
 now gets a copy of the sub and is an iterator of its own.
 
+=head2 A hand-written iterator ends as a generator does
+
+The call which marks an iterator C<COMPLETED> no longer gives C<iter()> an
+item. What that call returns is the iterator's result, as what a generator
+returns when it ends is the generator's. An iterator used to mark itself
+complete as it returned its last item, so it had to know one item ahead,
+and an empty one had no way to say so. Set the state on the call after the
+last item instead:
+
+    my $it = iterator->new(sub {
+        return shift @queue if @queue;
+        __SUB__->set_state(iterator::COMPLETED);
+        return;
+    });
+
 =head2 The C<restart> and C<restartable> methods have been removed
 
 No iterator in the core implemented them, and the C<iterator> class only

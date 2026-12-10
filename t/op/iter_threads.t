@@ -25,8 +25,9 @@ sub is_deeply {
 
 my $n = 0;
 my $plain = iterator->new(sub {
-    CORE::__SUB__->set_state(iterator::COMPLETED) if $n == 2;
-    return ++$n;
+    return $n if ++$n <= 3;
+    CORE::__SUB__->set_state(iterator::COMPLETED);
+    return;
 });
 my ($first) = iter($plain);
 is($first, 1, 'parent consumes the first value');
@@ -36,8 +37,9 @@ is_deeply([map { $_ } iter($plain)], [2, 3], 'child does not change the parent i
 
 my @batches = ([10, 20], [30]);
 my $batched = iterator->new(sub {
-    CORE::__SUB__->set_state(iterator::COMPLETED) if @batches == 1;
-    return @{shift @batches};
+    return @{shift @batches} if @batches;
+    CORE::__SUB__->set_state(iterator::COMPLETED);
+    return;
 });
 ($first) = iter($batched);
 is($first, 10, 'parent leaves part of a batch unread');
