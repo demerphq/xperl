@@ -9,13 +9,14 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 48;
+plan tests => 50;
 
 my @items = qw(one two three);
 my $index = 0;
 my $iterator = iterator->new(sub {
-    CORE::__SUB__->set_state(iterator::COMPLETED) if $index == $#items;
-    return $items[$index++];
+    return $items[$index++] if $index < @items;
+    CORE::__SUB__->set_state(iterator::COMPLETED);
+    return 'result';
 });
 
 is(ref($iterator), 'iterator', 'iterator is a blessed coderef');
@@ -26,6 +27,8 @@ is($iterator->(), 'one', 'iterator returns its first value');
 ok($iterator->running, 'iterator remains running before final value');
 is($iterator->(), 'two', 'iterator returns its second value');
 is($iterator->(), 'three', 'iterator returns its final value');
+ok($iterator->running, 'and only its next call shows that it was the last');
+is($iterator->(), 'result', 'which returns the result');
 ok($iterator->completed, 'iterator can mark itself completed');
 ok($iterator->exhausted, 'completed iterator is exhausted');
 is(iterator::state($iterator), iterator::COMPLETED,

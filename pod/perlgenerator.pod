@@ -300,16 +300,18 @@ GENERATOR> compares the two.
 
     my $it = iterator->new(sub {
         state $i = 0;
-        __SUB__->set_state(iterator::COMPLETED)
-            if $i == $#items;
-        return $items[$i++];
+        return $items[$i++] if $i < @items;
+        __SUB__->set_state(iterator::COMPLETED);
+        return;
     });
 
 The code reference itself is the iterator.  C<__SUB__> therefore refers
 to the same callable that the caller invokes.  The constructor marks it
-C<RUNNING>; the body marks it C<COMPLETED> before returning its final value.
-An empty list or C<undef> is an ordinary return value and is not, by itself,
-evidence that the iterator is exhausted.
+C<RUNNING>; the body marks it C<COMPLETED> on the call which finds nothing
+left.  That call gives no item, and what it returns is the iterator's
+result, as what a generator returns is its own.  An empty list or C<undef>
+is an ordinary return value and is not, by itself, evidence that the
+iterator is exhausted.
 
 This lifecycle reporting is the point of the iterator protocol.  Anything
 that presents itself as an iterator is expected to mark itself completed when

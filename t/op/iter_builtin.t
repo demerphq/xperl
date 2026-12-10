@@ -27,8 +27,9 @@ CODE
 
 my $calls = 0;
 my $stream = iterator->new(sub {
-    CORE::__SUB__->set_state(iterator::COMPLETED) if $calls == 3;
-    return ++$calls;
+    return $calls if ++$calls <= 4;
+    CORE::__SUB__->set_state(iterator::COMPLETED);
+    return 'result';
 });
 {
     local $@ = 'earlier error';
@@ -47,7 +48,7 @@ is($calls, 2, 'last does not request another item');
 push @seen, $_ for iter($stream);
 is_deeply(\@seen, [3, 4], 'a later loop resumes the same iterator');
 is_deeply([map { $_ } iter($stream)], [], 'a completed iterator stays empty');
-is($calls, 4, 'and is not called again');
+is($calls, 5, 'and is not called again');
 
 $calls = 0;
 is_deeply([iter(sub { ++$calls }, 5)], [1 .. 4], 'a stop value is not returned');
@@ -95,7 +96,7 @@ is_deeply([map { $_ } iter($batched)], [4],
           'a plain callable does not keep the rest of a batch');
 
 # An iterator's state decides when it ends, and an empty list does not.
-@batches = ([1], [], [2]);
+@batches = ([1], [], [2], ['result']);
 my $stateful = iterator->new(sub {
     CORE::__SUB__->set_state(iterator::COMPLETED) if @batches == 1;
     return @{shift @batches};
@@ -104,7 +105,7 @@ is_deeply([map { $_ } iter($stateful)], [1, 2],
           'an empty batch does not end an iterator');
 
 # A stop value ends an iterator early.
-@batches = ([1], [], [2, 'stop'], [3]);
+@batches = ([1], [], [2, 'stop'], [3], ['result']);
 $stateful = iterator->new(sub {
     CORE::__SUB__->set_state(iterator::COMPLETED) if @batches == 1;
     return @{shift @batches};
@@ -195,7 +196,7 @@ $recursive = iterator->new(sub {
     CORE::__SUB__->set_state(iterator::COMPLETED);
     return 1;
 });
-is_deeply([iter($recursive)], ['1, 2'], 'an iterator can finish inside a recursive pull');
+is_deeply([iter($recursive)], [], 'an iterator can finish inside a recursive pull');
 is($recursive_calls, 2, 'and is not called again');
 
 $calls = 0;
@@ -412,17 +413,25 @@ PERL
     is_deeply([map { $_ } iter($delegates)], [1, 2, 3, 'got result more'],
               'and so does a yield_from');
 
-    # An iterator written by hand has no call after its last item. It marks
-    # itself complete as it hands that item over, and the item counts.
-    my @queue = (1, 2);
-    my $manual;
-    $manual = iterator->new(sub {
-        my $item = shift @queue;
-        $manual->set_state(iterator::COMPLETED) unless @queue;
-        return $item;
-    });
-    is_deeply([map { $_ } iter($manual)], [1, 2],
-              'the last item of a hand-written iterator is still an item');
+    # An iterator written by hand ends in the same way, on the call which
+    # marks it complete.
+    my $manual = sub {
+        my @queue = (1, 2, 3);
+        return iterator->new(sub {
+            return shift @queue if @queue;
+            CORE::__SUB__->set_state(iterator::COMPLETED);
+            return ('result', 'more');
+        });
+    };
+    @seen = ();
+    push @seen, $_ for iter($manual->());
+    is_deeply(\@seen, [1, 2, 3], 'for does not take the result of a hand-written iterator as items');
+    is_deeply([map { $_ } iter($manual->())], [1, 2, 3], 'nor does map');
+    is_deeply([iter($manual->())], [1, 2, 3], 'nor does a list');
+
+    $called = $manual->();
+    $called->() for 1 .. 3;
+    is_deeply([$called->()], ['result', 'more'], 'a direct call still receives it');
 }
 
 # Whether a source is a generator is a matter of what it is, not of the
@@ -441,14 +450,14 @@ PERL
     my @queue = (1, 2, 3);
     my $manual;
     $manual = iterator->new(sub {
-        my $item = shift @queue;
-        $manual->set_state(iterator::COMPLETED) unless @queue;
-        return $item;
+        return shift @queue if @queue;
+        $manual->set_state(iterator::COMPLETED);
+        return 'result';
     });
     bless $manual, 'generator';
     @seen = ();
     push @seen, $_ for iter($manual);
-    is_deeply(\@seen, [1, 2, 3], 'an iterator blessed into generator keeps its last item');
+    is_deeply(\@seen, [1, 2, 3], 'an iterator blessed into generator still keeps its result back');
 
     my $elsewhere = bless gen { yield 1; yield 2; return 9 }, 'IterElsewhere';
     @IterElsewhere::ISA = ('iterator');
@@ -547,7 +556,7 @@ PERL
             [2, 4, 6],
         'an iterator which returns values as it completes',
             sub { [$completing->(2, sub { $_[0] }, ['last', 'two'])] },
-            [1, 2, 'last', 'two'],
+            [1, 2],
         'an iterator with a stop value',
             sub { my $n = 0; [iterator->new(sub { $n += 2; ($n - 1, $n) }), 4] },
             [1, 2, 3],
@@ -624,7 +633,7 @@ PERL
     @got = ();
     my $counted;
     $counted = iterator->new(sub {
-        $counted->set_state(iterator::COMPLETED) if ++$n > 1;
+        $counted->set_state(iterator::COMPLETED) if ++$n > 2;
         return wantarray ? 'list' : 'scalar';
     });
     for my $x (iter($counted)) { push @got, $x }
@@ -752,8 +761,9 @@ for my $control (qw(next last)) {
     my $n = 0;
     my $it;
     $it = iterator->new(sub {
-        $it->set_state(iterator::COMPLETED) if ++$n >= 4;
-        return ($n, $n * 10);
+        return ($n, $n * 10) if ++$n <= 4;
+        $it->set_state(iterator::COMPLETED);
+        return 'result';
     });
     my @got;
     for my $x (iter($it)) { push @got, $x; last }
@@ -902,14 +912,29 @@ for my $control (qw(next last)) {
     is_deeply([$head, @tail], [1, 2, 3], 'an array on the left drains');
 }
 
+# An iterator with nothing in it ends without giving an item, and one which
+# fails itself gives none either.
+for my $ending ('COMPLETED', 'FAILED') {
+    my $calls = 0;
+    my $it = iterator->new(sub {
+        ++$calls;
+        CORE::__SUB__->set_state(iterator->can($ending)->());
+        return 'result';
+    });
+
+    is_deeply([iter($it)], [], "an iterator which sets $ending at once has no items");
+    is_deeply([map { $_ } iter($it)], [], '... then or later');
+    is($calls, 1, '... and is called once');
+}
+
 # An iterator has one stream of items. What one iter() leaves behind is
 # there for the next.
 {
     my @batches = ([1, 2], [], [undef, 3], [4, 5, 6]);
     my $it = iterator->new(sub {
-        my $batch = shift @batches;
-        CORE::__SUB__->set_state(iterator::COMPLETED) if !@batches;
-        return @$batch;
+        return @{ shift @batches } if @batches;
+        CORE::__SUB__->set_state(iterator::COMPLETED);
+        return;
     });
 
     my @seen = my ($first) = iter($it);
