@@ -366,5 +366,110 @@ for my $control (qw(next redo last)) {
         "a producer which leaves with $control ends the loop without disturbing the stack");
 }
 
+# A for loop calls a source which is not a generator through the task's own
+# loop, so that source can wait too.
+{
+    package AsyncIterCounter {
+        sub CALL ($self) {
+            await XPerl::Task->delay(0);
+            return ++$self->{n} > 3 ? undef : $self->{n};
+        }
+    }
+
+    my $main = async sub () {
+        my (@events, @got);
+        my $peer = (async sub () { for (1 .. 3) { push @events, 'peer'; cede } })->();
+
+        my $n = 0;
+        for my $x (iter(sub { await XPerl::Task->delay(0); ++$n > 3 ? undef : $n }, undef)) {
+            push @got, $x;
+            push @events, "item $x";
+        }
+        ok(eq_array(\@got, [1, 2, 3]), 'a closure which awaits is a source for a loop in a task');
+        ok((grep { $_ eq 'peer' } @events[0 .. $#events - 1]) > 0,
+            'and other tasks run while it waits');
+        await $peer;
+
+        my $m = 0;
+        my $it;
+        $it = iterator->new(sub {
+            await XPerl::Task->delay(0);
+            if (++$m > 3) { $it->set_state(iterator::COMPLETED); return }
+            return ($m, -$m);
+        });
+        @got = ();
+        for my $x (iter($it)) { push @got, $x }
+        ok(eq_array(\@got, [1, -1, 2, -2, 3, -3]), 'so is an iterator which awaits');
+
+        @got = ();
+        for my $x (iter(bless({ n => 0 }, 'AsyncIterCounter'), undef)) { push @got, $x }
+        ok(eq_array(\@got, [1, 2, 3]), 'and an object whose CALL method awaits');
+
+        $n = 0;
+        @got = ();
+        for my ($x, $y) (iter(sub { await XPerl::Task->delay(0); ++$n > 5 ? undef : $n }, undef)) {
+            push @got, "$x:" . ($y // 'undef');
+        }
+        ok(eq_array(\@got, ['1:2', '3:4', '5:undef']), 'a loop over several variables waits between them');
+
+        $n = 0;
+        @got = ();
+        my $died = !eval {
+            for my $x (iter(sub { await XPerl::Task->delay(0); die "source died\n" if ++$n > 2; $n }, undef)) {
+                push @got, $x;
+            }
+            1;
+        };
+        ok($died && $@ eq "source died\n" && eq_array(\@got, [1, 2]),
+            'a source which dies after waiting ends the loop with its exception');
+
+        # Inside a native callback the task's loop cannot make the call.
+        $n = 0;
+        @got = ();
+        my @sorted = sort {
+            for my $x (iter(sub { ++$n > 2 ? undef : $n }, undef)) { push @got, $x }
+            $a <=> $b
+        } 2, 1;
+        ok(eq_array(\@got, [1, 2]) && eq_array(\@sorted, [1, 2]),
+            'a loop inside a sort block in a task calls its source directly');
+    };
+    run($main->());
+}
+
+# A CALL method which replaces its invocant, beneath a task.
+{
+    package AsyncIterVanishing {
+        sub CALL { my $n = ++$_[0]{n}; $_[0] = undef if $n == 2; return $n }
+    }
+    my $main = async sub () {
+        my @got;
+        my $died = !eval {
+            for my $x (iter(bless({ n => 0 }, 'AsyncIterVanishing'), 5)) { push @got, $x }
+            1;
+        };
+        ok($died && $@ =~ /Can't call method "CALL" on an undefined value/ && eq_array(\@got, [1, 2]),
+            'a CALL method which undefines its invocant gets an ordinary error in a task');
+    };
+    run($main->());
+}
+
+# A pull which never came back ends the loop, whichever variable it was for.
+for my $at (1, 2, 3) {
+    my $main = async sub () {
+        my ($calls, @seen) = (0);
+        no warnings 'exiting';
+        ROW: for my ($x, $y) (iter(sub {
+            next ROW if ++$calls == $at;
+            return $calls > 6 ? undef : $calls;
+        }, undef)) {
+            push @seen, "$x:" . ($y // 'undef');
+        }
+        return join ' ', @seen;
+    };
+    my $expected = $at == 3 ? '1:2' : '';
+    is(run($main->()), $expected,
+        "a producer which leaves at call $at of a loop over two variables ends the loop");
+}
+
 alarm 0;
 done_testing();

@@ -644,12 +644,15 @@ interpreter.
 
 =item *
 
-A C<for> loop over C<iter($generator)> now resumes the generator itself.
-Each item used to go through the adapter which C<iter> returns, a closure
-written in Perl, and cost more than three times a direct call to the
-generator. It now costs the same as one. A generator whose body loops
-over another generator in this way no longer uses C stack for each level
-either, so such loops can nest to a depth which used to crash.
+A C<for> loop over C<iter(...)> now runs the source itself, whatever kind
+of source it is. Each item used to go through the adapter which C<iter>
+returns, a closure written in Perl. Over a generator that cost more than
+three times a direct call to the generator, and now costs the same as
+one. Over an iterator written by hand, or a code reference with a stop
+value, a loop is about four times faster than it was, and about ten times
+faster inside an async task. A generator whose body loops over another
+generator in this way no longer uses C stack for each level either, so
+such loops can nest to a depth which used to crash.
 
 =item *
 
@@ -1937,6 +1940,8 @@ for a loop outside itself could crash the interpreter, or fail with
 it outside an async task. The producer is called from C there, and the
 rest of the outer loop went on to run inside that call. Such an exit now
 fails with "Label not found", as it does in a C<sort> block.
+An exit with no label used to act on a loop inside the adapter which
+C<iter> returns, so that C<last> quietly ended the sequence. It fails too.
 
 =item *
 

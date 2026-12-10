@@ -5108,36 +5108,19 @@ PP(pp_iter)
      * do not pay for the generator and async support. */
     const bool lazy_source = cx->blk_loop.iter_source != NULL;
 
-    /* The enclosing task's loop has just made a pull for this op. See
-     * async_iter_pull(). The adapter's values lie above the mark, and the
-     * last of them is the item, as it is for iter_next().
-     *
-     * The mark is only there if the adapter returned. A producer which is
-     * an ordinary sub can leave with next or redo aimed at this loop, and
-     * unwinding to the loop has then already put both stacks back. That
-     * pull has no values, which ends the loop. */
-    if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values
-        && PL_markstack_ptr - PL_markstack > cx->blk_oldmarksp)
-    {
-        /* A pull straight from a generator puts everything it yielded
-         * into the adapter's buffer, and is then over. */
-        if (!iter_generator_collect(cx)) {
-            SV ** const base = PL_stack_base + POPMARK;
+    /* The loop which owns this execution has just run the source for this
+     * op, for a pull which iter_direct_next() began. If the pull never
+     * came back, this pass of the loop has no item. */
+    bool abandoned = FALSE;
 
-            if (PL_stack_sp > base)
-                av_push(cx->blk_loop.iter_async_values,
-                        newSVsv(*PL_stack_sp));
-            rpp_popfree_to_NN(base);
-        }
+    if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values) {
+        abandoned = !iter_direct_collect(cx);
         /* Releasing the values can run code and move the context stack. */
         cx = CX_CUR();
     }
 
     const PADOFFSET first_index =
         UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_index : 0;
-    AV * const async_values =
-        UNLIKELY(lazy_source) ? cx->blk_loop.iter_async_values : NULL;
-    const bool async_has_value = async_values && AvFILLp(async_values) >= 0;
     SV **itersvp = CxITERVAR(cx) + first_index;
     const U8 type = CxTYPE(cx);
     U8 pflags = PL_op->op_private;
@@ -5191,11 +5174,6 @@ PP(pp_iter)
 
     PADOFFSET i = first_index;
 
-    if (async_values) {
-        cx->blk_loop.iter_async_values = NULL;
-        sv_2mortal(MUTABLE_SV(async_values));
-    }
-
     assert(itersvp);
 
     for (; i <= how_many; ++i ) {
@@ -5208,38 +5186,26 @@ PP(pp_iter)
         bool refalias_this = (i < 24) && (refalias_mask & (1<<i));
 
         if (UNLIKELY(lazy_source)) {
-            if (async_values) {
-                SV **slot = av_fetch(async_values, 0, 0);
-                sv = slot ? sv_mortalcopy(*slot) : NULL;
-            }
+            if (abandoned)
+                sv = NULL;
             else {
-                const PADOFFSET resume_at = cx->blk_loop.iter_async_index;
                 OP *pull;
 
-                /* A pull of a generator which the owning loop has to make
-                 * comes back to this op from the top, and carries on at
-                 * this variable. Nothing else may find that recorded: a
-                 * producer which is called here can leave for the loop's
-                 * next pass without coming back at all. */
-                cx->blk_loop.iter_async_index = i;
-
-                if (iter_generator_next(cx, &sv, &pull)) {
-                    if (pull)
-                        return pull;
-                }
-                else {
-                    cx->blk_loop.iter_async_index = resume_at;
-                    pull = async_iter_pull(cx);
-                    if (pull)
-                        return pull;
-                    sv = iter_next(cx->blk_loop.iter_source);
-                }
+                /* Each variable is bound before the next item is asked
+                 * for, since a producer can see the bindings, or suspend,
+                 * between one and the next. */
+                sv = iter_direct_next(cx, i, &pull);
+                if (pull)
+                    return pull;
             }
-            /* Calling the producer can move the context stack. */
+            /* Running the producer can move the context stack. */
             cx = CX_CUR();
             itersvp = CxITERVAR(cx) + i;
             if (!sv) {
-                if (!i)
+                /* At the end of the items a row which has begun is filled
+                 * out with undef. A row whose pull never came back is not
+                 * a row at all. */
+                if (!i || abandoned)
                     goto retno;
                 sv = &PL_sv_undef;
             }
@@ -5512,14 +5478,6 @@ PP(pp_iter)
             PERL_PANIC_ERROR_INTERNAL_ITERATOR_INVALID_CONTEXT_TYPE(CxTYPE(cx));
         }
 
-        /* Only relevant for a many-at-a-time loop: */
-        if (async_has_value && i < how_many) {
-            /* Bind each variable before pulling the next value. A producer
-             * can observe the bindings or suspend between columns. */
-            cx = CX_CUR();
-            cx->blk_loop.iter_async_index = i + 1;
-            return PL_op;
-        }
         ++itersvp;
         if(UNLIKELY(itervar_pnp))
             ++itervar_pnp;

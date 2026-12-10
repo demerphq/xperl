@@ -596,9 +596,15 @@ Ordinary callables are called in scalar context. Native iterators are
 called in list context, and their lifecycle limits consumption even when
 a stop value is supplied.
 
+A C<for> loop runs the source itself, for every kind of source, and keeps
+to the rules above without calling the adapter. C<map> and C<grep> call
+the adapter for each item. The two share what has been read ahead, so a
+loop, a C<map> and a direct call can take turns at one adapter.
+
 Outside a task the source is called from within the consuming op. It
 cannot leave with C<next>, C<last> or C<redo> for a loop outside itself:
-that fails with "Label not found", as it does in a C<sort> block.
+that fails with "Label not found" or "Can't "last" outside a loop
+block", as it does in a C<sort> block.
 
 The adapter is itself an iterator and can be called directly to obtain
 one item. In a mixed input list it is an ordinary value. C<iter> does not

@@ -325,48 +325,59 @@ because nothing else could do the waiting.
 
 C<iter> returns an adapter, a Perl closure which calls its source, buffers
 what a call gives back and hands the values out one at a time. A C<for>
-loop over C<iter($generator)> does not call it. For a generator with no
-stop value, C<iterator::_iter> also returns references to the closure's
-buffer and to its flag for the source having ended, and C<iter_create()>
-keeps them, with the generator, on the adapter's magic. C<pp_iter> passes
-the loop to C<iter_generator_next()>, which hands out the buffered values
-and resumes the generator itself when the buffer is empty. The closure and
-the loop share the buffer, so a loop which stops early, a later loop and a
-direct call to the adapter all carry on from the same place.
+loop over C<iter(...)> does not call it. C<iterator::_iter> also returns
+references to the closure's buffer and to its flag for the source having
+ended, and C<iter_create()> keeps them on the adapter's magic, with the
+source, the stop value and a word which says what kind of source it is.
+C<pp_iter> passes the loop to C<iter_direct_next()>, which hands out the
+buffered values, applies the stop value, and runs the source itself when
+the buffer is empty. The closure and the loop share the buffer, so a loop
+which stops early, a later loop and a direct call to the adapter all carry
+on from the same place.
+
+The kind of source decides how it is run and what its values mean. A
+generator is resumed, and each value it yields is an item. An iterator
+written by hand is called in list context, each value it returns is an
+item, and it has ended when its own state says so. Anything else needs a
+stop value, is called in scalar context and gives one item. An object
+with a C<CALL> method is stepped through that method. These are the rules
+the closure follows, and the two have to be kept in step.
 
 Where the loop which owns the current execution is the one running the
-C<iter> op, the generator is entered through the chain, as a call from
-that execution would enter it, with the C<iter> op as the op to return to.
-It can then suspend a task, and a loop inside a generator which loops over
-another uses no C stack for the depth. The loop's context holds an array
-in C<iter_async_values> while such a pull is in progress, and a mark says
-where the values will start. Back at the op, C<iter_generator_collect()>
-moves what was yielded into the buffer. Outside any execution, and in a
-nested loop such as a C<sort> block's, the generator is resumed there and
-then, and its values are read from its record.
+C<iter> op, it runs the source as well, with the C<iter> op as the op to
+come back to. A generator is entered through the chain, as a call from
+that execution would enter it. It can then suspend a task, and a loop
+inside a generator which loops over another uses no C stack for the
+depth. Beneath a task, any other source is entered by a fabricated
+C<entersub>, as an ordinary sub, so that it can wait too. The loop's
+context holds an array in C<iter_async_values> while such a pull is in
+progress, and a mark says where the values will start. Back at the op,
+C<iter_direct_collect()> moves what was produced into the buffer. A
+source which left with C<next> or C<redo> for the loop never comes back
+to the mark, and that pass of the loop has no item.
+
+Everywhere else the source is run there and then: a generator is resumed
+and its values are read from its record, and any other source is called
+with C<call_sv()>. That is the case outside any execution, in a nested
+loop such as a C<sort> block's, and for a source which is not a generator
+anywhere but beneath a task. A source called this way runs in a run loop
+of its own, so a C<next> out of it would carry the rest of the outer loop
+into that nested loop. The call is made inside a C<CXt_NULL> context, the
+pseudo block which C<sort> uses for the same reason, and the exit fails
+for want of a loop to go to. C<iter_next()> does the same around the
+adapter.
 
 What the generator returns when it ends is not put in the buffer. It is
 the generator's result, for a call or a C<yield from>, and not an item.
 
-Any other adapter is called. That is one with a stop value, or one over
-an iterator written by hand, an object with a C<CALL> method or a plain
-code reference. C<pp_iter> normally does that from C with C<iter_next()>,
-which would put a native frame under a producer that waits. When a task's
-loop is running the op, C<pp_iter> calls C<async_iter_pull()> instead.
-That pushes two marks and the adapter, and has the loop run a fabricated
-C<entersub> whose successor is the same C<iter> op. The adapter is entered
-as an ordinary sub. When it returns, C<pp_iter> runs again, finds the
-array in C<iter_async_values>, and takes the last of the values above the
-first mark as the item.
-
 C<map> and C<grep> over C<iter()> keep their own state in an array on the
-stack and always call the adapter. Beneath a task they have the task's
-loop make that call too, with C<async_map_pull()>, so that the producer
-can wait. The call comes back to the C<mapwhile> or C<grepwhile> op. The
-state records that a pull is in progress, and C<iter_mapwhile()> then
-takes what is on the stack as the next input and not as the block's
-result. The adapter's values land where a block's results would, so no
-mark is needed.
+stack and always call the adapter, with C<iter_next()>. Beneath a task
+they have the task's loop make that call, with C<async_map_pull()>, so
+that the producer can wait. The call comes back to the C<mapwhile> or
+C<grepwhile> op. The state records that a pull is in progress, and
+C<iter_mapwhile()> then takes what is on the stack as the next input and
+not as the block's result. The adapter's values land where a block's
+results would, so no mark is needed.
 
 Nothing drives a generator on a task's behalf, so the only executions
 which are resumed with C<_step> are the tasks' own.

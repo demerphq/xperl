@@ -90,11 +90,16 @@ Use C<iter($callable, $stop)> for a callable without lifecycle state. The
 callable receives no arguments and is called until its result matches
 C<$stop>. See L<builtin/iter> for comparison and call rules.
 
-The source is called from inside the loop's own machinery, so it cannot
-leave the loop for you. A C<next>, C<last> or C<redo> in the source which
-names a loop outside it fails with "Label not found", as it would in a
-C<sort> block. Inside a task the source is called as an ordinary sub, and
-such an exit ends the loop.
+A C<for> loop does not pay for the adapter. It runs the source itself,
+whatever kind of source it is. C<map> and C<grep> call the adapter for
+each item, which costs several times as much.
+
+The source is called from inside the consumer's own machinery, so it
+cannot leave a loop for you. A C<next>, C<last> or C<redo> in the source
+which is not for a loop of the source's own fails, with "Label not found"
+or "Can't "last" outside a loop block", as it would in a C<sort> block.
+Inside a task the source is called as an ordinary sub, and such an exit
+from a C<for> loop ends the loop.
 
 =head2 Making an object iterable
 

@@ -382,6 +382,164 @@ PERL
     ok(!eval { iter(IterPlain->new); 1 }, 'an object with no ITER method still needs a stop value');
 }
 
+# A for loop draws on the source itself and does not call the adapter. It
+# has to give what calling the adapter gives, for every kind of source.
+{
+    package IterCounter {
+        sub new { return bless { n => 0 }, $_[0] }
+        sub CALL { my $self = shift; return ++$self->{n} > 4 ? undef : $self->{n} }
+    }
+    package IterStringy {
+        use overload 'eq' => sub { ${ $_[0] } eq (ref $_[1] ? ${ $_[1] } : $_[1]) },
+                     '""' => sub { ${ $_[0] } };
+    }
+
+    my $completing = sub {
+        my ($limit, $values, $last) = @_;
+        my $n = 0;
+        my $it;
+        $it = iterator->new(sub {
+            if (++$n > $limit) {
+                $it->set_state(iterator::COMPLETED);
+                return $last ? @$last : ();
+            }
+            return $values->($n);
+        });
+        return $it;
+    };
+
+    my @sources = (
+        'a closure with a stop value',
+            sub { my $n = 0; iter(sub { ++$n > 4 ? undef : $n }, undef) },
+            [1, 2, 3, 4],
+        'a closure with a string stop value',
+            sub { my @v = qw(a b END c); iter(sub { shift @v }, 'END') },
+            ['a', 'b'],
+        'a closure which returns a list',
+            sub { my $n = 0; iter(sub { ++$n > 3 ? undef : ($n, $n * 10) }, undef) },
+            [10, 20, 30],
+        'a closure which returns nothing',
+            sub { my $n = 0; iter(sub { ++$n > 2 ? 'x' : () }, 'x') },
+            [undef, undef],
+        'an undef stop value does not match an empty string',
+            sub { my @v = ('a', '', 'b', undef, 'c'); iter(sub { shift @v }, undef) },
+            ['a', '', 'b'],
+        'an empty stop value does not match undef',
+            sub { my @v = ('a', undef, 'b', '', 'c'); iter(sub { shift @v }, '') },
+            ['a', undef, 'b'],
+        'a stop value is compared as a string',
+            sub { my @v = (1, 2.0, '3.0', 3, 4); iter(sub { shift @v }, 3) },
+            [1, 2, '3.0'],
+        'a stop value is compared through overloading',
+            sub {
+                my @v = map { my $x = $_; bless \$x, 'IterStringy' } qw(a b z c);
+                iter(sub { shift @v }, 'z');
+            },
+            ['a', 'b'],
+        'an iterator',
+            sub { iter($completing->(4, sub { $_[0] })) },
+            [1, 2, 3, 4],
+        'an iterator which returns several values',
+            sub { iter($completing->(3, sub { ($_[0], $_[0] * 10) })) },
+            [1, 10, 2, 20, 3, 30],
+        'an iterator which returns nothing on some calls',
+            sub { iter($completing->(6, sub { $_[0] % 2 ? () : $_[0] })) },
+            [2, 4, 6],
+        'an iterator which returns values as it completes',
+            sub { iter($completing->(2, sub { $_[0] }, ['last', 'two'])) },
+            [1, 2, 'last', 'two'],
+        'an iterator with a stop value',
+            sub { my $n = 0; iter(iterator->new(sub { $n += 2; ($n - 1, $n) }), 4) },
+            [1, 2, 3],
+        'a generator',
+            sub { iter(gen { yield $_ for 1 .. 4; return 99 }) },
+            [1, 2, 3, 4],
+        'a generator with a stop value',
+            sub { iter(gen { yield 1, 2, 3; yield 4, 5, 6; return 99 }, 5) },
+            [1, 2, 3, 4],
+        'an object with a CALL method',
+            sub { iter(IterCounter->new, undef) },
+            [1, 2, 3, 4],
+    );
+
+    while (my ($name, $make, $expected) = splice @sources, 0, 3) {
+        my (@by_for, @by_call, @by_map);
+
+        push @by_for, $_ for $make->();
+
+        my $adapter = $make->();
+        while ($adapter->running) {
+            my @values = $adapter->();
+            last unless @values || $adapter->running;
+            push @by_call, @values;
+        }
+
+        @by_map = map { $_ } $make->();
+
+        no warnings 'uninitialized';
+        is_deeply(\@by_for, $expected, "for over $name");
+        is_deeply(\@by_call, \@by_for, "... as calls of the adapter give");
+        is_deeply(\@by_map, \@by_for, "... and as map gives");
+    }
+}
+
+# The loop and the adapter share one buffer, so they can take turns.
+{
+    my $n = 0;
+    my $it = iter(sub { ++$n > 6 ? undef : $n }, undef);
+    my @got;
+    for my $x ($it) { push @got, $x; last if $x == 2 }
+    push @got, 'call ' . $it->();
+    for my $x ($it) { push @got, $x }
+    is_deeply(\@got, [1, 2, 'call 3', 4, 5, 6], 'a loop, a call and a loop take turns at a closure');
+    ok($it->completed, 'and the loop completes the adapter');
+
+    $n = 0;
+    $it = iter(sub { ++$n > 5 ? undef : $n }, undef);
+    @got = ();
+    for my ($x, $y) ($it) { push @got, "$x:" . ($y // 'undef') }
+    is_deeply(\@got, ['1:2', '3:4', '5:undef'], 'a loop over several variables fills the last row with undef');
+}
+
+# What the source does around its values.
+{
+    my $n = 0;
+    my $it = iter(sub { die "source died\n" if ++$n == 2; $n > 4 ? undef : $n }, undef);
+    my @got;
+    ok(!eval { for my $x ($it) { push @got, $x } 1 }, 'a source which dies ends the loop');
+    is($@, "source died\n", 'with its exception');
+    for my $x ($it) { push @got, $x }
+    is_deeply(\@got, [1, 3, 4], 'and a later loop carries on, as the adapter would');
+
+    $n = 0;
+    my $self;
+    $self = iter(sub { $self->set_state(iterator::COMPLETED) if ++$n == 3; $n }, undef);
+    @got = ();
+    for my $x ($self) { push @got, $x }
+    is_deeply(\@got, [1, 2], 'a source which completes the adapter ends the loop there');
+
+    $n = 0;
+    @got = ();
+    'abc' =~ /(b)/;
+    for my $x (iter(sub { 'zzz' =~ /(z)/; ++$n > 2 ? undef : $n }, undef)) { push @got, "$x$1" }
+    is_deeply(\@got, ['1b', '2b'], 'a match in the source does not disturb the captures of the loop');
+
+    $n = 0;
+    @got = ();
+    for my $x (iter(sub { ++$n > 1 ? undef : wantarray ? 'list' : 'scalar' }, undef)) { push @got, $x }
+    is_deeply(\@got, ['scalar'], 'a source with a stop value is called in scalar context');
+
+    $n = 0;
+    @got = ();
+    my $counted;
+    $counted = iterator->new(sub {
+        $counted->set_state(iterator::COMPLETED) if ++$n > 1;
+        return wantarray ? 'list' : 'scalar';
+    });
+    for my $x (iter($counted)) { push @got, $x }
+    is_deeply(\@got, ['list', 'list'], 'an iterator is called in list context');
+}
+
 # A source which is called from C cannot leave for a loop outside the call.
 for my $control (qw(next last redo)) {
     my $leaving = sub {
@@ -407,6 +565,97 @@ for my $control (qw(next last redo)) {
     $ok = eval { OUTER: for my $pass (1) { @got = map { $_ } $leaving->() } 1 };
     ok(!$ok && $@ =~ /Label not found for "$control OUTER"/,
        "nor a loop around a map with $control");
+}
+
+# The same without a label: the producer has no loop of its own to leave,
+# and must not find one inside the machinery which calls it.
+for my $control (qw(next last)) {
+    my $leaving = sub {
+        my $n = 0;
+        return iter(sub {
+            if (++$n == 2) {
+                no warnings 'exiting';
+                next if $control eq 'next';
+                last;
+            }
+            return $n > 4 ? undef : $n;
+        }, undef);
+    };
+    my $refused = qr/Can't "$control" outside a loop block/;
+
+    ok(!eval { for my $x ($leaving->()) { } 1 } && $@ =~ $refused,
+       "a source cannot leave a for loop with a bare $control");
+    ok(!eval { my @got = map { $_ } $leaving->(); 1 } && $@ =~ $refused,
+       "... nor a map");
+    ok(!eval { my $n = grep { 1 } $leaving->(); 1 } && $@ =~ $refused,
+       "... nor a grep");
+}
+
+# Cases in which the loop once went its own way.
+{
+    # A sub is not called by name.
+    sub iter_named { return 'stop' }
+    my $by_name = qr/as a subroutine ref while "strict refs" in use/;
+    ok(!eval { for my $x (iter('main::iter_named', 'stop')) { } 1 } && $@ =~ $by_name,
+       'a for loop does not call a source by name');
+    ok(!eval { my @got = map { $_ } iter('main::iter_named', 'stop'); 1 } && $@ =~ $by_name,
+       '... as map does not');
+
+    # A source which calls its own adapter leaves values in the buffer.
+    my @reentered;
+    for my $consumer (qw(for map)) {
+        my ($adapter, $it);
+        my $n = 0;
+        $it = iterator->new(sub {
+            my $call = ++$n;
+            if ($call == 1) { my $inner = $adapter->(); return ('outer', "got $inner") }
+            if ($call >= 4) { $it->set_state(iterator::COMPLETED); return }
+            return ("a$call", "b$call");
+        });
+        $adapter = iter($it);
+
+        my @got;
+        if ($consumer eq 'for') { push @got, $_ for $adapter }
+        else                    { @got = map { $_ } $adapter }
+        push @reentered, "@got";
+    }
+    is($reentered[0], 'b2 outer got a2 a3 b3',
+       'values which a re-entrant source left in the buffer come first');
+    is($reentered[1], $reentered[0], '... through map as well');
+
+    # The stop value is compared as the adapter compares it, whatever
+    # pragmas are in force around the loop.
+    package IterEqOnly {
+        use overload 'eq' => sub { ${ $_[0] } eq (ref $_[1] ? ${ $_[1] } : $_[1]) },
+                     '""' => sub { 'object' };
+    }
+    my $objects = sub { my @v = map { my $x = $_; bless \$x, 'IterEqOnly' } qw(a b z c); return \@v };
+
+    my $values = $objects->();
+    my @got;
+    { no overloading; for my $x (iter(sub { shift @$values }, 'z')) { push @got, $$x } }
+    is_deeply(\@got, ['a', 'b'], 'no overloading around a for loop does not reach the stop comparison');
+
+    $values = $objects->();
+    { no overloading; @got = map { $$_ } iter(sub { shift @$values }, 'z') }
+    is_deeply(\@got, ['a', 'b'], '... nor around a map');
+
+    my $wide = "\xe9";
+    utf8::upgrade($wide);
+    my @bytes = ('a', $wide, 'b');
+    @got = ();
+    { use bytes; for my $x (iter(sub { shift @bytes }, "\xe9")) { push @got, $x } }
+    is_deeply(\@got, ['a'], 'nor does use bytes');
+
+    # A CALL method can put anything in the place of its invocant.
+    package IterVanishing {
+        sub CALL { my $n = ++$_[0]{n}; $_[0] = undef if $n == 2; return $n }
+    }
+    @got = ();
+    ok(!eval { for my $x (iter(bless({ n => 0 }, 'IterVanishing'), 5)) { push @got, $x } 1 }
+           && $@ =~ /Can't call method "CALL" on an undefined value/,
+       'a CALL method which undefines its invocant gets an ordinary error');
+    is_deeply(\@got, [1, 2], '... after the items it had produced');
 }
 
 done_testing;

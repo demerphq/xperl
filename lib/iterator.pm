@@ -37,23 +37,31 @@ sub _iter {
 
         # The producer and overloaded comparison can call this adapter
         # again. If that call completes it, the outer call must stop too.
-        while (!@pending && !$done) {
+        # If it leaves values in the buffer, those come first.
+        #
+        # This is not written as a loop. A producer which left with next
+        # or last would then be steering a loop in here, where it should
+        # be told that it has no loop to leave.
+      PULL:
+        if (!@pending && !$done) {
             if ($native) {
                 my $state = iterator::state($source);
                 if (!defined($state) || $state != RUNNING) {
                     $done = 1;
-                    last;
                 }
-                my @values = $call_method ? $source->CALL() : $source->();
-                return if iterator::state(__SUB__) != RUNNING;
-                $done = iterator::state($source) != RUNNING;
-                @pending = $done && $generator ? () : @values;
+                else {
+                    my @values = $call_method ? $source->CALL() : $source->();
+                    return if iterator::state(__SUB__) != RUNNING;
+                    $done = iterator::state($source) != RUNNING;
+                    push @pending, @values unless $done && $generator;
+                }
             }
             else {
                 my $value = $call_method ? $source->CALL() : $source->();
                 return if iterator::state(__SUB__) != RUNNING;
                 push @pending, $value;
             }
+            goto PULL if !@pending && !$done;
         }
 
         unless (@pending) {
@@ -72,13 +80,11 @@ sub _iter {
         return $value;
     });
 
-    # A for loop over a generator does not come through the sub above for
-    # each item. The core resumes the generator itself and keeps to the
-    # same rules. It is given the buffer and the flag so that the two stay
-    # in step, whichever of them a consumer uses next.
-    return ($adapter, \@pending, \$done)
-        if wantarray && $generator && !$has_stop;
-    return $adapter;
+    # A for loop does not come through the sub above for each item. The
+    # core runs the source itself and keeps to the same rules. It is given
+    # the buffer and the flag so that the two stay in step, whichever of
+    # them a consumer uses next.
+    return wantarray ? ($adapter, \@pending, \$done) : $adapter;
 }
 
 1;

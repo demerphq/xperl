@@ -942,7 +942,6 @@ Chp	|void	|async_install	|NN CV *target				\
 p	|void	|async_install_multi					\
 				|NN CV *body				\
 				|NN SV *name
-p	|OP *	|async_iter_pull|NN PERL_CONTEXT *cx
 p	|CV *	|async_lexical_factory					\
 				|NN CV *target				\
 				|NN CV *body
@@ -2556,11 +2555,11 @@ ARTdip	|bool	|is_utf8_valid_partial_char_flags			\
 				|const U32 flags
 p	|SV *	|iter_create	|NN SV *source				\
 				|NULLOK SV *stop
-p	|bool	|iter_generator_collect 				\
+p	|bool	|iter_direct_collect					\
 				|NN PERL_CONTEXT *cx
-p	|bool	|iter_generator_next					\
+p	|SV *	|iter_direct_next					\
 				|NN PERL_CONTEXT *cx			\
-				|NN SV **itemp				\
+				|PADOFFSET index			\
 				|NN OP **opp
 p	|OP *	|iter_mapwhile	|bool is_map
 p	|SV *	|iter_next	|NN SV *adapter
