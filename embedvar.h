@@ -140,6 +140,7 @@
 # define PL_formtarget                          (vTHX->Iformtarget)
 # define PL_GCB_invlist                         (vTHX->IGCB_invlist)
 # define PL_generation                          (vTHX->Igeneration)
+# define PL_generator_frees                     (vTHX->Igenerator_frees)
 # define PL_gensym                              (vTHX->Igensym)
 # define PL_globalstash                         (vTHX->Iglobalstash)
 # define PL_globhook                            (vTHX->Iglobhook)

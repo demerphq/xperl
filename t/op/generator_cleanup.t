@@ -152,4 +152,155 @@ abandon_with_arguments('caller argument');
     untie $fatal_tied[0];
 }
 
+# Freeing one end of a long chain of generators frees all of them, without
+# using more of the C stack for each. Every generator here holds the only
+# reference to the next. The first program builds the chains it tests, and
+# the rest of them share its subs.
+my $chain = <<'PERL';
+use feature qw(generator defer signatures);
+use builtin qw(iter);
+use warnings;
+no warnings qw(experimental recursion);
+$| = 1;
+our ($count, %gone, @order) = (0);
+package Guard { sub new { bless [@_[1 .. $#_]] } sub DESTROY { $_[0][0]->() } }
+
+# The callback is called with its number by each generator's cleanup.
+sub delegating ($depth, $cleanup = undef) {
+    my $g = gen { yield 'leaf'; return 0 };
+    for my $n (1 .. $depth) {
+        my $inner = $g;
+        $g = gen {
+            my $guard = $cleanup && Guard->new(sub { $cleanup->($n) });
+            my $below = yield_from $inner;
+            return $below + 1;
+        };
+    }
+    return $g;
+}
+PERL
+
+fresh_perl_is($chain . <<'PERL', "new\nleaf\nsuspended\n20000\nfinished\n", {}, 'a long chain of delegating generators is freed');
+my $new = delegating(20_000);
+undef $new;
+print "new\n";
+
+my $suspended = delegating(20_000);
+print $suspended->(), "\n";
+undef $suspended;
+print "suspended\n";
+
+my $finished = delegating(20_000);
+$finished->();
+print $finished->(), "\n";
+undef $finished;
+print "finished\n";
+PERL
+
+fresh_perl_is($chain . <<'PERL', "called\nlooped\n", {}, 'so are generators which call and loop over each other');
+my $called = gen { yield 1 };
+for (1 .. 20_000) {
+    my $inner = $called;
+    $called = gen { yield $inner->() };
+}
+$called->();
+undef $called;
+print "called\n";
+
+my $looped = gen { yield 1 };
+for (1 .. 20_000) {
+    my $inner = $looped;
+    $looped = gen { for my $x (iter($inner)) { yield $x } };
+}
+$looped->();
+undef $looped;
+print "looped\n";
+PERL
+
+fresh_perl_is($chain . <<'PERL', "leaf\nend\n", {}, 'a long chain may be left for global destruction');
+our $left = delegating(20_000);
+print $left->(), "\n";
+print "end\n";
+PERL
+
+# All the cleanup is over by the time the free is, outermost first.
+fresh_perl_is($chain . <<'PERL', "500 1\n", {}, 'the cleanup of each generator runs before the free returns');
+my $g = delegating(500, sub ($n) { push @order, $n });
+$g->();
+undef $g;
+print scalar(@order), ' ', 0 + ("@order" eq join ' ', reverse 1 .. 500), "\n";
+PERL
+
+# A destructor can count on what it drops itself being gone at once, however
+# deep the free it was called from.
+fresh_perl_is($chain . <<'PERL', "500 0\n", {}, 'a destructor drops a generator of its own at any depth');
+my $late = 0;
+my $g = delegating(500, sub ($n) {
+    my $mine = delegating(3, sub ($m) { ++$gone{$n} });
+    $mine->();
+    undef $mine;
+    ++$late unless ($gone{$n} // 0) == 3;
+});
+$g->();
+undef $g;
+print scalar(keys %gone), " $late\n";
+PERL
+
+# A generator waiting to be freed no longer holds the one it delegated to.
+fresh_perl_is($chain . <<'PERL', "leaf\nused 1\n", {}, 'cleanup can use a generator which a dropped one delegated to');
+my $kept = gen { yield 'leaf'; yield 'used' };
+my $g = gen {
+    # These are released in reverse, so the guard goes after the generator
+    # delegated to.
+    my @pending = (
+        Guard->new(sub { push @order, $kept->() }),
+        scalar(yield_from gen { yield_from $kept; return }),
+    );
+    return;
+};
+for (1 .. 200) {
+    my $inner = $g;
+    $g = gen { yield_from $inner; return };
+}
+print $g->(), "\n";
+undef $g;
+print "@order ", scalar(@order), "\n";
+PERL
+
+# Failing cleanup does not keep the others from running.
+fresh_perl_is($chain . <<'PERL', "500 cleanups, 500 warnings\n", {}, 'every generator is cleaned up when all of the cleanup dies');
+my $warnings = 0;
+$SIG{__WARN__} = sub { ++$warnings if $_[0] =~ /cleanup/ };
+{
+    my $g = delegating(500, sub ($n) { ++$count; die "oops\n" });
+    $g->();
+}
+print "$count cleanups, $warnings warnings\n";
+PERL
+
+fresh_perl_is($chain . <<'PERL', "cleanups 500\n", {}, 'nor does one which exits keep the others from it');
+END { print "cleanups $count\n" }
+my $g = delegating(500, sub ($n) { ++$count; exit 3 if $n == 100 });
+$g->();
+undef $g;
+print "not reached\n";
+PERL
+is($? >> 8, 3, 'and the exit status is kept');
+
+fresh_perl_is(<<'PERL', "exited after 250\n", {}, 'a defer block can exit from among many frees');
+use feature qw(generator defer);
+no warnings;
+my $count = 0;
+END { print "exited after $count\n" }
+my $g = gen { yield 1 };
+for my $n (1 .. 250) {
+    my $inner = $g;
+    $g = gen { defer { ++$count; exit 4 if $n == 50 } yield_from $inner; return };
+}
+$g->();
+undef $g;
+print "not reached\n";
+PERL
+is($? >> 8, 4, 'and its exit status is kept');
+
 done_testing;

@@ -8490,6 +8490,8 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                 struct perl_destroy_boundary boundary;
                 HV * const old_curstash = PL_curstash;
                 const I32 old_free_depth = PL_sv_free_depth;
+                const struct perl_generator_frees old_generator_frees
+                    = PL_generator_frees;
                 I32 old_scopestack_ix;
                 int ret;
 
@@ -8509,11 +8511,13 @@ S_curse(pTHX_ SV * const sv, const bool check_refcnt)
                 boundary.savestack_ix = PL_savestack_ix;
                 PL_destroy_boundary = &boundary;
                 PL_sv_free_depth = 0;
+                Zero(&PL_generator_frees, 1, struct perl_generator_frees);
 
                 ret = S_curse_call_destroy(aTHX_ tmpref, destructor);
 
                 PL_destroy_boundary = boundary.prev;
                 PL_sv_free_depth = old_free_depth;
+                PL_generator_frees = old_generator_frees;
                 if (ret == 2) {
                     /* call_sv() reset the package for the exit. */
                     PL_curstash = old_curstash;
@@ -17772,6 +17776,7 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_in_clean_objs	= proto_perl->Iin_clean_objs;
     /* A new thread has no frees or destructor calls in progress. */
     PL_sv_free_depth	= 0;
+    Zero(&PL_generator_frees, 1, struct perl_generator_frees);
     PL_destroy_boundary	= NULL;
     PL_destroy_exit_pending = FALSE;
     PL_in_clean_all	= proto_perl->Iin_clean_all;
