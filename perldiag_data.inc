@@ -13472,7 +13472,7 @@ static const char perl_diag_template_text_7d893ee4[] = "a constant array element
 static const char perl_diag_template_text_8122bfbe[] = "a constant lexical array element";
 static const char perl_diag_template_text_1a61255b[] = "a fallback locale (\"%1$s\")\n";
 static const char perl_diag_template_text_a2deb5f9[] = "a flip-flop range";
-static const char perl_diag_template_text_f50a91f1[] = "A generator which is waiting on a task or has ceded can only be called from a task";
+static const char perl_diag_template_text_e6ba9b4f[] = "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback";
 static const char perl_diag_template_text_bb65edb2[] = "a glob value";
 static const char perl_diag_template_text_971dc1cd[] = "a hash element";
 static const char perl_diag_template_text_a0c0ebf4[] = "a hash slice";
@@ -20639,7 +20639,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_exception_requires_suspension_number,                                 UINT64_C(         0), perl_diag_template_text_c9034678,  0,   0 },
     { perl_diag_error_async_fiber_required_number,                                                UINT64_C(         0), perl_diag_template_text_b2f20361,  0,   0 },
     { perl_diag_error_async_fiber_running_number,                                                 UINT64_C(         0), perl_diag_template_text_e917ede2,  0,   0 },
-    { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_f50a91f1,  0,   0 },
+    { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_e6ba9b4f,  0,   0 },
     { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_1fb0a590,  0,   0 },
     { perl_diag_error_async_task_required_number,                                                 UINT64_C(         0), perl_diag_template_text_037354ec,  0,   0 },
     { perl_diag_error_async_relay_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_0d16b829,  0,   0 },
@@ -23201,7 +23201,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 5d3f351a07661467ff295cb67ecbcbb34299637d8364e2c17d63380b0bf374fa diag_conf.pl
+ * d5cf2e5ecf70a66ca5cdfe29362a1cb7d06a3eaa36165fcc489eb6d2eaeb220c diag_conf.pl
  * 6ca3c493b9692d6b456bac34083ff43ca72c93714e5c78f572260a54772f81a5 diag_op_conf.pl
  * 477c24467ed20281746ed9b089261240257709e331d0486c66da2e75d3dca1e7 regen/opcodes
  * ex: set ro ft=c: */

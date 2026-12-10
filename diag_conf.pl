@@ -20411,7 +20411,7 @@ $CONF = {
           ],
           "message" => {
             "templates" => {
-              "en" => "A generator which is waiting on a task or has ceded can only be called from a task"
+              "en" => "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback"
             },
             "args" => []
           },

@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: b7d123f47422ce5f19eec1a0377d9ea3a40b5a8086391bc282b56c160997de4b */
+/* Language-scoped rendered data SHA-256: add8a1060c586fd64879a84ae64f5a737035aaa8823242c6be6caa0a6b69a5a5 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1100,7 +1100,7 @@ static const char perl_diag_template_text_7d893ee4[] = "a constant array element
 static const char perl_diag_template_text_8122bfbe[] = "a constant lexical array element";
 static const char perl_diag_template_text_1a61255b[] = "a fallback locale (\"%1$s\")\n";
 static const char perl_diag_template_text_a2deb5f9[] = "a flip-flop range";
-static const char perl_diag_template_text_f50a91f1[] = "A generator which is waiting on a task or has ceded can only be called from a task";
+static const char perl_diag_template_text_e6ba9b4f[] = "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback";
 static const char perl_diag_template_text_bb65edb2[] = "a glob value";
 static const char perl_diag_template_text_971dc1cd[] = "a hash element";
 static const char perl_diag_template_text_a0c0ebf4[] = "a hash slice";
@@ -7509,7 +7509,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_exception_requires_suspension_number,                                 UINT64_C(         0), perl_diag_template_text_c9034678,  0,   0 },
     { perl_diag_error_async_fiber_required_number,                                                UINT64_C(         0), perl_diag_template_text_b2f20361,  0,   0 },
     { perl_diag_error_async_fiber_running_number,                                                 UINT64_C(         0), perl_diag_template_text_e917ede2,  0,   0 },
-    { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_f50a91f1,  0,   0 },
+    { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_e6ba9b4f,  0,   0 },
     { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_1fb0a590,  0,   0 },
     { perl_diag_error_async_task_required_number,                                                 UINT64_C(         0), perl_diag_template_text_037354ec,  0,   0 },
     { perl_diag_error_async_relay_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_0d16b829,  0,   0 },

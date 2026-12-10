@@ -5110,8 +5110,15 @@ PP(pp_iter)
 
     /* The enclosing task's loop has just made a pull for this op. See
      * async_iter_pull(). The adapter's values lie above the mark, and the
-     * last of them is the item, as it is for iter_next(). */
-    if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values) {
+     * last of them is the item, as it is for iter_next().
+     *
+     * The mark is only there if the adapter returned. A producer which is
+     * an ordinary sub can leave with next or redo aimed at this loop, and
+     * unwinding to the loop has then already put both stacks back. That
+     * pull has no values, which ends the loop. */
+    if (UNLIKELY(lazy_source) && cx->blk_loop.iter_async_values
+        && PL_markstack_ptr - PL_markstack > cx->blk_oldmarksp)
+    {
         SV ** const base = PL_stack_base + POPMARK;
 
         if (PL_stack_sp > base)

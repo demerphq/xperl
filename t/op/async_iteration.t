@@ -268,5 +268,35 @@ alarm 30;
     run($main->());
 }
 
+# A producer which is an ordinary sub can jump to the loop it is feeding.
+# The pull it was making never returns, and must not be taken to have
+# left values on the stack.
+for my $control (qw(next redo last)) {
+    no warnings 'exiting';
+    my $main = async sub () {
+        my ($calls, @seen) = (0);
+        my @around = ('before',
+            do {
+                ROW: for my $item (iter(sub {
+                    ++$calls;
+                    if ($calls == 2) {
+                        next ROW if $control eq 'next';
+                        redo ROW if $control eq 'redo';
+                        last ROW;
+                    }
+                    return $calls > 4 ? undef : $calls;
+                }, undef)) {
+                    push @seen, $item;
+                }
+                ();
+            },
+            'after');
+        return join ',', @seen, @around;
+    };
+    my $expected = $control eq 'redo' ? '1,1,before,after' : '1,before,after';
+    is(run($main->()), $expected,
+        "a producer which leaves with $control ends the loop without disturbing the stack");
+}
+
 alarm 0;
 done_testing();
