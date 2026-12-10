@@ -86,6 +86,33 @@ names a loop outside it fails with "Label not found", as it would in a
 C<sort> block. Inside a task the source is called as an ordinary sub, and
 such an exit ends the loop.
 
+=head2 Making an object iterable
+
+A class whose objects stand for a collection or a stream, and are not
+iterators themselves, can provide an C<ITER> method. C<iter($object)>
+calls it, with no arguments, and consumes the iterator or generator it
+returns:
+
+    package Playlist {
+        use feature 'generator';
+
+        sub new ($class, @tracks) {
+            return bless { tracks => [@tracks] }, $class;
+        }
+
+        sub ITER ($self) {
+            my @tracks = $self->{tracks}->@*;
+            return gen { yield $_ for @tracks; return };
+        }
+    }
+
+    for my $track (iter($playlist)) { ... }
+
+The method is called once for each C<iter>, so every loop starts from a
+fresh iterator, and the object decides what one loop shares with the next.
+What C<ITER> returns must itself be an iterator or a generator, unless a
+stop value is given. L<XPerl::Task::Channel> is iterable in this way.
+
 =head1 LIFECYCLE STATES
 
 The C<iterator> package provides these constants:

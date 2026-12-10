@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: fb87cf4d6c6851bc7f643cbd90f0afd8f2bff989767bf35fcfe9a16ba7fc4659 */
+/* Language-scoped rendered data SHA-256: ee5ed158716cc62b4bd02ce4926087f12e032cabc1187c1aa6e5b1bfcd77ee16 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 451); /* compiled operation-map bound */
 
@@ -1451,7 +1451,7 @@ static const char perl_diag_template_text_2eedc41e[] = "Cannot apply a :writer a
 static const char perl_diag_template_text_4ac288a6[] = "Cannot apply magicfuncs shape %1$s to SV type %2$s";
 static const char perl_diag_template_text_91967da4[] = "Cannot assign :param(%1$s) to field %2$s because that name is already in use";
 static const char perl_diag_template_text_0d16b829[] = "Cannot call a generator which is suspended inside another caller's unfinished call";
-static const char perl_diag_template_text_30a4bf98[] = "Cannot cede to the scheduler outside its owning task execution loop";
+static const char perl_diag_template_text_f5230e9e[] = "Cannot cede outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block";
 static const char perl_diag_template_text_9fcf8ea4[] = "Cannot change an object blessing during TEARDOWN";
 static const char perl_diag_template_text_9c659456[] = "Cannot chr %1$s";
 static const char perl_diag_template_text_702e15cf[] = "Cannot complete in-place edit of %1$s: Current directory has changed";
@@ -1493,7 +1493,7 @@ static const char perl_diag_template_text_e917ede2[] = "Cannot resume or close a
 static const char perl_diag_template_text_23761a58[] = "cannot set the state of a generator";
 static const char perl_diag_template_text_c8a00d32[] = "Cannot set tied @DB::args";
 static const char perl_diag_template_text_7c500210[] = "Cannot supply parameters to an already constructed object";
-static const char perl_diag_template_text_1fb0a590[] = "Cannot suspend await outside its owning Perl execution loop";
+static const char perl_diag_template_text_3a57d2fd[] = "Cannot suspend await outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block";
 static const char perl_diag_template_text_a0cae168[] = "Cannot suspend with an unsupported regex match still in scope";
 static const char perl_diag_template_text_fec97a50[] = "Cannot tie unreifiable array";
 static const char perl_diag_template_text_b0891f1f[] = "Cannot use __CLASS__ outside of a method or field initializer expression";
@@ -7512,7 +7512,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_fiber_required_number,                                                UINT64_C(         0), perl_diag_template_text_b2f20361,  0,   0 },
     { perl_diag_error_async_fiber_running_number,                                                 UINT64_C(         0), perl_diag_template_text_e917ede2,  0,   0 },
     { perl_diag_error_async_generator_adapter_required_number,                                    UINT64_C(         0), perl_diag_template_text_e6ba9b4f,  0,   0 },
-    { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_1fb0a590,  0,   0 },
+    { perl_diag_error_async_native_suspension_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_3a57d2fd,  0,   0 },
     { perl_diag_error_async_task_required_number,                                                 UINT64_C(         0), perl_diag_template_text_037354ec,  0,   0 },
     { perl_diag_error_async_relay_busy_number,                                                    UINT64_C(         0), perl_diag_template_text_0d16b829,  0,   0 },
     { perl_diag_error_iterator_generator_match_unsupported_number,                                UINT64_C(         0), perl_diag_template_text_a0cae168,  0,   0 },
@@ -7528,7 +7528,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_async_io_libuv_number,                                                      UINT64_C(         0), perl_diag_template_text_ce350dc6,  4,  29 },
     { perl_diag_error_async_io_libuv_protocol_number,                                             UINT64_C(         0), perl_diag_template_text_51c91cbf,  1,   1 },
     { perl_diag_error_async_io_limit_number,                                                      UINT64_C(         0), perl_diag_template_text_5adcc508,  5,   1 },
-    { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_30a4bf98,  0,   0 },
+    { perl_diag_error_async_cede_outside_task_number,                                             UINT64_C(         0), perl_diag_template_text_f5230e9e,  0,   0 },
     { perl_diag_error_async_channel_capacity_number,                                              UINT64_C(         0), perl_diag_template_text_e18223cb,  0,   0 },
     { perl_diag_error_async_task_timeout_number,                                                  UINT64_C(         0), perl_diag_template_text_0f9bf6dc,  0,   0 },
     { perl_diag_error_async_timeout_duration_number,                                              UINT64_C(         0), perl_diag_template_text_dbc0cb16,  0,   0 },

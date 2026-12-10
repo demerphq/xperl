@@ -21,6 +21,17 @@ XXX Any important notices here
 
 =head1 Core Enhancements
 
+=head2 Channels, and other objects, can be iterated over
+
+C<iter($channel)> on an L<XPerl::Task::Channel> gives its items to a
+C<for> loop, a C<map> or a C<grep> inside a task, until the channel has
+been closed and emptied. Consuming a channel used to need a loop written
+by hand around C<receive>.
+
+This uses a new convention which any class can follow. If an object is
+not itself an iterator and its class has an C<ITER> method, C<iter($object)>
+calls that method and uses the iterator or generator it returns.
+
 =head2 C<map> and C<grep> over C<iter()> can wait inside a task
 
 Inside an async task, a C<for> loop over C<iter($generator)> has been able

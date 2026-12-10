@@ -580,6 +580,12 @@ before pulling the next item and pad incomplete rows with C<undef>. Outside
 a task, items must be immediately available. Native callbacks cannot
 suspend an enclosing native call. See L<perlasync/GENERATORS>.
 
+An object which is not itself an iterator can say what iterating over it
+means by having an C<ITER> method. C<iter($object)> calls it with no
+arguments, each time, and uses the iterator or generator it returns as the
+source. L<XPerl::Task::Channel> does this, so C<iter($channel)> supplies
+the items sent to a channel until it is closed.
+
 With a second argument, any callable can be used. The adapter calls it
 without arguments until its result matches the stop value, which is not
 returned. Comparison uses C<equ>: defined values use string equality,

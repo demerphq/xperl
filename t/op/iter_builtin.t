@@ -356,6 +356,32 @@ PERL
     is_deeply(\@seen, [1, 2], 'a generator blessed into another class still keeps its result back');
 }
 
+# An object which is not an iterator can supply one from an ITER method.
+{
+    package IterCountdown {
+        sub new { return bless { from => $_[1], calls => 0 }, $_[0] }
+        sub ITER {
+            my $self = shift;
+            ++$self->{calls};
+            my $remaining = $self->{from};
+            return gen { yield $remaining-- while $remaining > 0; return 'ignored' };
+        }
+    }
+    my $countdown = IterCountdown->new(3);
+    @seen = ();
+    push @seen, $_ for iter($countdown);
+    is_deeply(\@seen, [3, 2, 1], 'iter() of an object uses what its ITER method returns');
+    is_deeply([map { $_ } iter($countdown)], [3, 2, 1], 'and asks again for each iter()');
+    is($countdown->{calls}, 2, 'once each time');
+    is_deeply([map { $_ } iter($countdown, 2)], [3], 'a stop value applies to what ITER returned');
+
+    package IterNotOne { sub new { return bless [], $_[0] } sub ITER { return 42 } }
+    ok(!eval { iter(IterNotOne->new); 1 }, 'ITER has to return an iterator or a generator');
+
+    package IterPlain { sub new { return bless [], $_[0] } }
+    ok(!eval { iter(IterPlain->new); 1 }, 'an object with no ITER method still needs a stop value');
+}
+
 # A source which is called from C cannot leave for a loop outside the call.
 for my $control (qw(next last redo)) {
     my $leaving = sub {
