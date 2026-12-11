@@ -326,6 +326,89 @@ PERL
     run($main->());
 }
 
+# A call which continues the wait a cancelled call left behind runs the
+# body in its own context as well. That holds when the awaited task fails
+# and the body catches the failure, as it does when the task resolves.
+{
+    my $seen;
+    my $make = sub ($source) {
+        return gen {
+            eval { await $source };
+            $seen = wantarray ? 'list' : defined wantarray ? 'scalar' : 'void';
+            return ('first', 'middle', 'last');
+        };
+    };
+
+    # The call which is cancelled while the generator waits.
+    my %abandoned = (
+        list   => async sub ($generator) { my @got = $generator->(); return },
+        scalar => async sub ($generator) { my $got = $generator->(); return },
+        void   => async sub ($generator) { $generator->(); return },
+    );
+
+    # Each way of entering the generator again, with the context its body
+    # should then see and what that gives the caller.
+    my @continued = (
+        [ 'a call in list context', 'list', 'first middle last',
+          async sub ($generator) { my @got = $generator->(); return "@got" } ],
+
+        [ 'a call in scalar context', 'scalar', 'last',
+          async sub ($generator) { my $got = $generator->(); return $got } ],
+
+        [ 'a call in void context', 'void', 'nothing',
+          async sub ($generator) { $generator->(); return 'nothing' } ],
+
+        [ 'a loop over iter()', 'list', 'first middle last',
+          async sub ($generator) {
+              for my $item (iter($generator)) { }
+              return join ' ', $generator->result;
+          } ],
+
+        [ 'yield_from in list context', 'list', 'first middle last',
+          async sub ($generator) {
+              my $outer = gen { my @got = yield_from $generator; return "@got" };
+              return scalar $outer->();
+          } ],
+
+        [ 'yield_from in scalar context', 'scalar', 'last',
+          async sub ($generator) {
+              my $outer = gen { my $got = yield_from $generator; return $got };
+              return scalar $outer->();
+          } ],
+
+        [ 'a call from another generator', 'list', 'first middle last',
+          async sub ($generator) {
+              my $outer = gen { my @got = $generator->(); return "@got" };
+              return scalar $outer->();
+          } ],
+    );
+
+    my $main = async sub () {
+        for my $outcome (qw(resolves fails)) {
+            for my $case (@continued) {
+                my ($how, $context, $values, $continue) = @$case;
+
+                for my $first (grep { $_ ne $context } sort keys %abandoned) {
+                    my ($source, $resolver) = XPerl::Task->deferred;
+                    my $generator = $make->($source);
+                    my $cancelled = $abandoned{$first}->($generator);
+                    cede;
+                    $cancelled->cancel;
+
+                    my $second = $continue->($generator);
+                    cede;
+                    $outcome eq 'resolves' ? $resolver->resolve(1)
+                                           : $resolver->reject("failed\n");
+                    my $got = await $second;
+                    is("$seen: $got", "$context: $values",
+                        "$how after a cancelled $first call, when the awaited task $outcome");
+                }
+            }
+        }
+    };
+    run($main->());
+}
+
 # Each execution keeps its own dynamic scope across the suspension.
 {
     our $scope = 'global';

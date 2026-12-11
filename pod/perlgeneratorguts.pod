@@ -202,9 +202,12 @@ restores the saved state and regular expression results, and pushes a new
 C<JMPENV>. It points C<blk_eval.cur_top_env> of every eval frame on the
 private context stack at the new jump environment, because the one they
 were created under no longer exists. It then installs the default bindings
-and reinstalls the local bindings. A pending C<resume_exception>, used by
-the task driver to deliver an awaited failure, is thrown at that point. A
-normal resume pushes the resume values for the suspended C<yield>
+and reinstalls the local bindings, and gives the sub frame of a
+generator's body the context of this call. A pending C<resume_exception>,
+used by the task driver to deliver an awaited failure, is thrown only
+after all of that. The throw does not come back, and a body which catches
+the exception carries on in this call as one which was given values does.
+A normal resume pushes the resume values for the suspended C<yield>
 expression and continues at the saved op.
 
 =head2 A generator called from a generator

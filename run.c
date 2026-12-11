@@ -5297,11 +5297,7 @@ S_generator_reentry(pTHX_ PERL_GENERATOR *generator, JMPENV *env,
     S_generator_swap_environment(aTHX_ generator, TRUE);
     *swapped = TRUE;
     local_bindings_resume(generator->local_bindings, PL_savestack);
-    if (deliver && generator->resume_exception) {
-        SV * const error = generator->resume_exception;
-        generator->resume_exception = NULL;
-        Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
-    }
+
     /* The body's sub frame was entered by the first call, with that
      * call's context. Each call runs the body in its own context, so
      * wantarray and the final return list must follow this call.
@@ -5315,6 +5311,15 @@ S_generator_reentry(pTHX_ PERL_GENERATOR *generator, JMPENV *env,
                 break;
             }
         }
+    }
+
+    /* This does not return. A body which catches the exception carries on
+     * in this call, like one which was given a value, so whatever the call
+     * sets up has to be in place before the throw. */
+    if (deliver && generator->resume_exception) {
+        SV * const error = generator->resume_exception;
+        generator->resume_exception = NULL;
+        Perl_diag_propagate_exception(aTHX_ sv_2mortal(error));
     }
     if (deliver)
         S_generator_push_resume_result(aTHX_ generator);
