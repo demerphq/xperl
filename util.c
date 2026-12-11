@@ -7737,8 +7737,6 @@ splitmix64(U64 *state)
 /* This test is an escape hatch, this symbol isn't set by Configure. */
 #ifndef PERL_NO_DEV_RANDOM
 #ifndef PERL_RANDOM_DEVICE
-   /* The configured source is always opened nonblocking by
-    * Perl_get_entropy_portable(). */
 #  ifdef __amigaos4__
    /* https://wiki.amigaos.net/wiki/AmigaOS_Manual%3A_AmigaDOS_Additional_Amiga_Directories#Random-Handler_(RANDOM:) */
 #    define PERL_RANDOM_DEVICE "RANDOM:"
