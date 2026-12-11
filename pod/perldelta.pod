@@ -2429,6 +2429,12 @@ A variable length lookbehind used as a condition, as in
 C<< (?(?<=bc|a)x|y) >>, now tries every length it can match. It only tried
 the longest.
 
+=item *
+
+Calling a capture group that has a C<{0}> quantifier, as in
+C<< "ab" =~ /(?<n>ab){0}(?&n)/ >>, could fail to match if the group always
+matches the same number of characters.
+
 =back
 
 =head1 Known Problems
