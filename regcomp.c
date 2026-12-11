@@ -3788,6 +3788,13 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             switch ( *start_verb ) {
             case 'A':  /* (*ACCEPT) */
                 if ( memEQs(start_verb, verb_len,"ACCEPT") ) {
+                    /* it would skip the check at the end of the script run */
+                    if (RExC_in_script_run) {
+                        PERL_THROW_ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN(
+                            UTF, PERL_REPORT_LOCATION_BEFORE_LENGTH(RExC_parse), sI,
+                            UTF, PERL_REPORT_LOCATION_AFTER_LENGTH(RExC_parse),
+                            PERL_REPORT_LOCATION_AFTER_START(RExC_parse));
+                    }
                     op = ACCEPT;
                     internal_argval = RExC_nestroot;
                     RExC_accept_count++;

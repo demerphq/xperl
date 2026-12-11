@@ -13585,6 +13585,72 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Regexp::Quantifier"
         },
+        "ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN" => {
+          "number" => 2961,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_COMPILE",
+          "code" => "ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN",
+          "macro" => "PERL_THROW_ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN",
+          "source_files" => [
+            "regcomp.c"
+          ],
+          "tags" => [
+            "condition:mutation_access_restriction",
+            "subject:regexp"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "(*ACCEPT) not permitted in a script run in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+            },
+            "args" => [
+              {
+                "name" => "before",
+                "type" => "text",
+                "format_str" => "UTF8f",
+                "pass" => "UTF8fARG",
+                "inputs" => [
+                  {
+                    "name" => "before_utf8",
+                    "type" => "iv"
+                  },
+                  {
+                    "name" => "before_length",
+                    "type" => "uv"
+                  },
+                  {
+                    "name" => "before_text",
+                    "type" => "text"
+                  }
+                ]
+              },
+              {
+                "name" => "after",
+                "type" => "text",
+                "format_str" => "UTF8f",
+                "pass" => "UTF8fARG",
+                "inputs" => [
+                  {
+                    "name" => "after_utf8",
+                    "type" => "iv"
+                  },
+                  {
+                    "name" => "after_length",
+                    "type" => "uv"
+                  },
+                  {
+                    "name" => "after_text",
+                    "type" => "text"
+                  }
+                ]
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Regexp::Verb"
+        },
         "ERROR_REGEXP_VERB_ARGUMENT_MISSING" => {
           "number" => 2561,
           "severity" => "FATAL_ERROR",
@@ -117297,6 +117363,13 @@ $CONF = {
           "__CLASS__ is experimental\n\n"
         ],
         "text" => "(S experimental::class) This warning is emitted if you use the C<__CLASS__>\nkeyword of C<use feature 'class'>.  This keyword is currently\nexperimental and its behaviour may change in future releases of Perl.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1234",
+        "headings" => [
+          "(*ACCEPT) not permitted in a script run in regex; marked by <-- HERE in m/%s/\n\n"
+        ],
+        "text" => "(F) You used C<(*ACCEPT)> inside a script run, such as C<(*sr:...)>. It\nwould end the match without checking that the characters matched by the\nscript run are all from the same script. See L<perlre/Script Runs>.\n\n"
       },
       {
         "code" => "PERLDIAG_0002",

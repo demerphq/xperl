@@ -955,6 +955,7 @@ enum perl_diag_index {
     perl_diag_error_regexp_recursion_group_reentered_without_progress_idx,
     perl_diag_error_regexp_recursion_subroutine_progress_limit_exceeded_idx,
     perl_diag_error_regexp_substitution_context_clone_unsupported_idx,
+    perl_diag_error_regexp_verb_accept_in_script_run_idx,
     perl_diag_error_regexp_verb_argument_missing_idx,
     perl_diag_error_regexp_verb_colon_missing_idx,
     perl_diag_error_regexp_verb_construct_unterminated_idx,
@@ -2708,6 +2709,7 @@ enum perl_diag_number {
     perl_diag_error_regexp_recursion_group_reentered_without_progress_number                   = 1072,
     perl_diag_error_regexp_recursion_subroutine_progress_limit_exceeded_number                 = 1651,
     perl_diag_error_regexp_substitution_context_clone_unsupported_number                       = 1058,
+    perl_diag_error_regexp_verb_accept_in_script_run_number                                    = 2961,
     perl_diag_error_regexp_verb_argument_missing_number                                        = 2561,
     perl_diag_error_regexp_verb_colon_missing_number                                           = 2559,
     perl_diag_error_regexp_verb_construct_unterminated_number                                  = 2526,
@@ -5406,7 +5408,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1749
+#define PERL_DIAG_METADATA_COUNT 1750
 
 #endif
 
@@ -22096,6 +22098,19 @@ enum perl_diag_selector_domain_id {
         yyquit(); \
     } STMT_END
 
+#define PERL_THROW_ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN(ma_before_utf8, ma_before_length, ma_before_text, ma_after_utf8, ma_after_length, ma_after_text) \
+    Perl_throw_croak_2_2523( \
+        aTHX_ perl_diag_error_regexp_verb_accept_in_script_run_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_before_utf8, \
+        ma_before_length, \
+        (const char *)(ma_before_text), \
+        ma_after_utf8, \
+        ma_after_length, \
+        (const char *)(ma_after_text) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23775,6 +23790,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_REGEXP_RECURSION_GROUP_REENTERED_WITHOUT_PROGRESS => ERROR_REGEXP_RECURSION_GROUP_REENTERED_WITHOUT_PROGRESS */
 /* PERL_THROW_ERROR_REGEXP_RECURSION_SUBROUTINE_PROGRESS_LIMIT_EXCEEDED => ERROR_REGEXP_RECURSION_SUBROUTINE_PROGRESS_LIMIT_EXCEEDED */
 /* PERL_THROW_ERROR_REGEXP_SUBSTITUTION_CONTEXT_CLONE_UNSUPPORTED => ERROR_REGEXP_SUBSTITUTION_CONTEXT_CLONE_UNSUPPORTED */
+/* PERL_THROW_ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN => ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN */
 /* PERL_THROW_ERROR_REGEXP_VERB_ARGUMENT_MISSING => ERROR_REGEXP_VERB_ARGUMENT_MISSING */
 /* PERL_THROW_ERROR_REGEXP_VERB_COLON_MISSING => ERROR_REGEXP_VERB_COLON_MISSING */
 /* PERL_THROW_ERROR_REGEXP_VERB_CONSTRUCT_UNTERMINATED => ERROR_REGEXP_VERB_CONSTRUCT_UNTERMINATED */
@@ -24540,7 +24556,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 7bbc8ee2da4410e1c7713b198018b5b8b21b38af0647c7534553bdcfbd744e7b diag_conf.pl
+ * 512ee43ec7a0b5602dbc65129101c0c99f2250f0a3f96fd8bc15751eb953dc23 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
