@@ -21,7 +21,7 @@ use 5.010;
 use utf8;
 use Config;
 
-plan tests => 2533;  # Update this when adding/deleting tests.
+plan tests => 2534;  # Update this when adding/deleting tests.
 
 run_tests() unless caller;
 
@@ -29,6 +29,12 @@ run_tests() unless caller;
 # Tests start here.
 #
 sub run_tests {
+    {
+        no warnings 'experimental::uniprop_wildcards';
+        my $rx = eval q{qr/\p{gc=:L(?:\RA)*:}/};
+        ok(defined($rx), 'GH #25085: preserve wildcard parsing for a group starting with \\R')
+            or diag($@);
+    }
 
     {
         local $::gh25084_value = 'outer';
