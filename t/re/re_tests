@@ -2894,6 +2894,29 @@ a(?:x(1)|b)*	ax1b	y	${\(defined($1) ? $1 : q(undef))}	undef	-	starred group afte
 ^(?:b|bc|x(1))+$	x1bc	y	$1	1	-	a plain word that is tried first and fails keeps later captures
 ^(?:b|x(1)|bc)+$	x1bc	y	${\(defined($1) ? $1 : q(undef))}	undef	-	an alternative between two words that are tried is cleared
 
+# Relative backreferences count shared capture numbers rather than storage slots.
+^(?|(a)|(b))\g{-1}$	aa	Tyb	$&	aa
+^(?|(a)|(b))\g{-1}$	bb	y	$&	bb
+^(?|(a)|(b))\g{-1}$	ab	n	-	-
+^(?|(a)|(b))(?-1)$	ab	y	$&	ab	-	relative recursion calls the last declared subpattern
+^(?|(a)|(b))(?-1)$	aa	n	-	-
+^(?|(a)|(b))\g{-2}$	-	Tc	-	Reference to nonexistent or unclosed group
+^(?|(a)\g{-1}|(b)\g{-1})$	bb	y	$&	bb
+^(?|(a)\g-1|(b)\g-1)$	aa	y	$&	aa
+^(?|(a)(b)|(c)(d))\g{-2}\g{-1}$	cdcd	y	$&	cdcd
+^(?|(a)|(?|(b)|(c)))\g{-1}$	cc	y	$&	cc
+/^(?|(a)|(b))\g{-1}$/i	bB	y	$&	bB
+
+
+# $+ uses the highest defined logical capture after an iteration skips a group.
+^(?:(a)(b)?)+$	aba	Ty	${\(defined($+) ? $+ : q(undef))}	a
+^(?|(a)(b)?|(c))+$	aba	Ty	${\(defined($+) ? $+ : q(undef))}	a
+^(?|(a)(b)?|(c))+$	abc	y	${\(defined($+) ? $+ : q(undef))}	c
+^(?|(a)(b)|(c))+$	cab	Ty	$+	b	-	a later iteration sets the highest logical capture
+^(?:(a)(b)?)+$	abab	y	$+	b
+^(a)()$	a	y	<$+>	<>
+^a$	a	y	${\(defined($+) ? $+ : q(undef))}	undef
+
 
 # Keep these lines at the end of the file
 # pat	string	y/n/etc	expr	expected-expr	skip-reason	comment
