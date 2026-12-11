@@ -535,6 +535,5 @@ CURLYN
 CURLYM
 %MATCHED%
 ---
-# Folded literals in a repeat around (?1) still block CURLYM.
-TODO: GH #25127: CURLYM
+CURLYM
 %MATCHED%
