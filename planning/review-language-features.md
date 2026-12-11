@@ -3609,6 +3609,66 @@ Both candidate fixes and their tests are kept in `planning/patches/`
 until it is decided where they go: `rcstack-defer-eval-*` for defect 21
 and `closure-captures-*` for defect 22.
 
+### The large campaign
+
+2026-12-11, widened fuzzer at `3403c279`, 89 minutes at four jobs.
+
+| What | Builds | Programs | Failing |
+|---|---|---|---|
+| All plugins, defaults | normal | 30,000 | 0 |
+| All plugins, defaults | four | 5,000 | 16 |
+| Plugin options (`wild`, `light`, `undef`) | normal | 12,000 | 0 |
+| Sizes 1, 2, 5 and 8 | normal | 9,500 | 2 |
+| Suspend with `known=1` | normal | 4,000 | 3 |
+| Exhaustive, a prefix of the tiny programs | normal | 12,012 | 0 |
+| Exhaustive, a prefix | ASan | 3,012 | 0 |
+
+75,524 programs and 433,391 runs. No timeout, memory stop or flaky
+result; every failing program fails the same way on replay.
+
+The 16 on four builds are 15 of defect 21 and one new assertion. The 3
+with `known=1` are defect 22. That leaves three new things, each a
+single program. Their reproducers are in `planning/found/`.
+
+- **Defect 23, inherited from Perl by the look of it.** A `return`
+  through a `defer` or `finally` block inside a `foreach` over a list
+  trips an assertion in `cx_pushblock` on debugging builds:
+
+  ```perl
+  sub f { for my $v (1, 2, 3) { defer { 1 } return 2; } }
+  my $x = f();
+  ```
+
+  It needs a call which is not in void context and fewer values
+  returned than the loop holds on the stack. Builds without assertions
+  print the right answer. Whether there is harm behind the assertion is
+  being looked into. Not yet run on a debugging build of plain Perl.
+- **Defect 24, in the fork.** A task calls a generator, the generator
+  awaits, and the task is cancelled. A later call in another context
+  continues the saved wait. If the awaited task fails and the body
+  catches that, the body goes on in the cancelled call's context:
+  `wantarray` is wrong and `return LIST` is evaluated for the wrong
+  context. If the awaited task succeeds the context is right. Found at
+  size 8 only, once in 1,500 programs. Being fixed.
+- **A false positive which shows a wart.** When a loop is left early by
+  `die`, `return` or abandonment, `for (iter($s))` keeps `$s` alive
+  until after the `defer` blocks of the enclosing body, and the
+  `step`/`items` form does not. No document promises an order, so the
+  fuzzer should not have compared it. Whether the difference should
+  stay is a separate question, being looked into.
+
+What the campaign says about the fuzzer:
+
+- Both real findings were single hits, and neither came from the
+  30,000 default programs on the normal build. Other sizes and other
+  builds earn their time.
+- A normal build cannot see a fault which only an assertion shows.
+  Defect 23 did not appear in 67,512 normal-only programs.
+- The count of signatures is not a count of causes. One cause became
+  15 signatures on four builds.
+- The exhaustive mode covers a prefix only. `iter` and `suspend` each
+  have more than 200,000 tiny programs.
+
 ## Running list of defects and doc errors found
 
 | # | Where | What |
@@ -3635,6 +3695,8 @@ and `closure-captures-*` for defect 22.
 | 20 | A producer sub which jumps to its consumer's loop | `L: for (iter(sub { ...; next L }, $stop))` outside a task, where the producer is called from C, goes on to a segmentation fault or "Bizarre copy of CODE". Present in the original. Needs `no warnings 'exiting'` code. **Fixed on this branch** (`faa0c62`, `bcfa7e9`): the exit fails with "Label not found" or "Can't \"next\" outside a loop block". |
 | 21 | `eval { die }` in a `defer` or `finally` block run while a `die` unwinds, `PERL_RC_STACK` builds only | The program ends with exit status 0 after the block, or trips an assertion in `pp_leave`. Inherited from Perl and present at the tip of `blead`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 | 22 | A closure which frees another clone of its own prototype after a match | `$1` and the other captures read as undef afterwards, because freeing a clone clears `PL_curpm` when it points into the shared op tree. Inherited from Perl, and reached by more programs since upstream `8f117f4d`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
+| 23 | `return` through a `defer` or `finally` block inside a `foreach` over a list | Assertion in `cx_pushblock` on debugging builds, when the call is not in void context and returns fewer values than the loop holds. Right answer without assertions. Uses no fork feature. Found by the fuzz tester; under triage. |
+| 24 | A generator call which continues a wait left by a cancelled call | If the awaited task fails and the body catches the failure, the body keeps the cancelled call's context. Fork code. Found by the fuzz tester; being fixed. |
 
 ## Parked for later
 
