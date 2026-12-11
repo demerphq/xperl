@@ -448,6 +448,62 @@ Expand C macros using the C preprocessor.
 This script finds reentrant variants of functions used in an executable and
 shared objects.
 
+=head2 F<fuzz/Fuzz/Build.pm>
+
+Statement nodes, scopes and rendering for the grammars of fuzz tester plugins.
+
+=head2 F<fuzz/Fuzz/Oracle.pm>
+
+Runs the programs of the fuzz tester under limits, judges each run and
+compares traces.
+
+=head2 F<fuzz/fuzz.pl>
+
+A fuzz tester for the interpreter. It generates programs with the plugins
+in F<fuzz/Fuzz/Plugin>, runs them under one or more builds and reports,
+saves and reduces the failures. See F<fuzz/README.md>.
+
+=head2 F<fuzz/Fuzz/Plugin/Iter.pm>
+
+The fuzz tester plugin for C<iter()>, its consumers and its sources.
+
+=head2 F<fuzz/Fuzz/Plugin/Pipeline.pm>
+
+A small fuzz tester plugin for closures in sort, map and grep pipelines,
+which is the worked example of the plugin interface.
+
+=head2 F<fuzz/Fuzz/Plugin/README.md>
+
+What each fuzz tester plugin generates, which variants it compares and
+which differences it accepts.
+
+=head2 F<fuzz/Fuzz/Plugin/Suspend.pm>
+
+The fuzz tester plugin for generators and async tasks.
+
+=head2 F<fuzz/Fuzz.pm>
+
+The framework of the fuzz tester. Its POD defines the interface which a
+plugin implements.
+
+=head2 F<fuzz/Fuzz/Rand.pm>
+
+The seeded choices behind a fuzz tester program, and the enumerator for
+its exhaustive mode.
+
+=head2 F<fuzz/Fuzz/Reduce.pm>
+
+Shrinks a failing fuzz tester program.
+
+=head2 F<fuzz/Fuzz/Skeleton.pm>
+
+The part every fuzz tester program shares: the trace, the invariant
+checks and the end marker.
+
+=head2 F<fuzz/README.md>
+
+How to run the fuzz tester, read its failures and write a plugin.
+
 =head2 F<git-deltatool>
 
 This script, a rough draft, aids in generating a perldelta file
