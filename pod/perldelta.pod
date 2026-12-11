@@ -2291,7 +2291,10 @@ C<"a" =~ /\A(?:|(?:)a)\z/> failed, although an empty group should not
 change which strings match.
 
 The optimizer now looks past empty groups when identifying the contents
-of an alternative, preserving the literals that follow them.  [GH #25083]
+of an alternative, preserving the literals that follow them. Collapsing
+an all-empty group also preserves its enclosing alternatives. For example,
+C<a(?:|(?:)(?:))|\N> now matches C<b> and finds the leftmost match in
+C<xa>. [GH #25083]
 
 =item *
 
@@ -2302,14 +2305,6 @@ XXX
 Perl skips queued C<UNITCHECK> and C<CHECK> blocks when the main program
 fails to compile. An explicit C<exit> during compilation retains the existing
 behavior of running those blocks.
-
-=item *
-
-An alternation containing an all-empty group could lose later enclosing
-alternatives during compilation.  For example,
-C<a(?:|(?:)(?:))|\N> missed C<b> or skipped the leftmost match in C<xa>.
-Collapsing the empty group now preserves the enclosing alternatives.
-
 
 =back
 
