@@ -10,7 +10,7 @@ BEGIN {
 
 use strict;
 
-plan(tests => 29);
+plan(tests => 30);
 
 # Generate a load of random numbers.
 # int() avoids possible floating point error.
@@ -36,6 +36,20 @@ srand(1138);
 
 ok( !eq_array(\@first_run, \@second_run),
                                  'srand(), different arg, different rands' );
+
+{
+    package RandLimit;
+    sub TIESCALAR { bless {}, shift }
+    sub FETCH { srand(1138); 4 }
+}
+
+{
+    tie my $limit, 'RandLimit';
+    srand(31337);
+    my $actual = rand($limit);
+    srand(1138);
+    is($actual, rand(4), 'rand converts its bound before drawing a value');
+}
 
 
 # Check that srand() isn't affected by $_

@@ -4205,7 +4205,6 @@ Perl_call_srand(pTHX_ Rand_seed_t seed_value)
 
 PP(pp_rand)
 {
-    const NV random_value = S_call_rand(aTHX);
     dTARGET;
     SV * const arg = MAXARG >= 1 ? *PL_stack_sp : NULL;
     NV value;
@@ -4222,7 +4221,7 @@ PP(pp_rand)
 #endif
         value = 1.0;
 
-    value *= random_value;
+    value *= S_call_rand(aTHX);
     sv_setnv_mg(TARG, value);
     if (arg)
         rpp_replace_1_1_NN(TARG);
