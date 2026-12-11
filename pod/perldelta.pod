@@ -402,6 +402,13 @@ body.
 
 =item *
 
+A case-insensitive repeat of a character with a variable-width fold,
+such as sharp s matching C<ss>, could fail to match or return a
+truncated capture. The repeat optimizer now accounts for the run-time
+width. [GH #25127]
+
+=item *
+
 A C<(*COMMIT)> in the body of an assertion, atomic group or possessive
 group that has matched no longer stops the match from being tried at
 later start positions, as in PCRE2.
