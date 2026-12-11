@@ -11095,7 +11095,7 @@ NULL
                 RXp_OFFSp(rex)[0].start = ST.keep_start;
             }
 
-            if (!matched && ! ST.logical && ST.count > 1) {
+            if (!matched && ST.count > 1) {
 
                 /* It isn't a real failure until we've tried all starting
                  * positions.  Move to the next starting position and retry */
