@@ -3366,6 +3366,118 @@ The working branch was restarted from `xperl/main` afterwards. Its old
 history, the 77 commits these notes cite by id, is no longer on the
 remote.
 
+## The fuzz tester
+
+2026-12-11. `Porting/fuzz/` holds a fuzz tester for the interpreter. It
+is general purpose: the framework names no language feature, and each
+area under test is a plugin with a documented interface (`Fuzz.pm`).
+Three plugins exist, `suspend` (generators, tasks, `yield_from`,
+`await`, `cede`), `iter` (the consumers of `iter()` and the iterator
+class) and `pipeline` (`map`, `grep` and friends over lazy sources).
+
+The picture, in layers:
+
+1. A plugin draws a **model** from a seeded random source. The model is
+   plain data, so a failure can be replayed from its seed and shrunk.
+2. The plugin renders the model as several **variants**, programs which
+   must behave alike. The same body runs as a task and synchronously, a
+   loop is written as `for`, as `while` over `step`, as `map`.
+3. The framework runs each variant in a child under time and memory
+   limits and applies its **oracles**. A crash, assertion or sanitizer
+   report fails. An invariant printed by the program fails (a stack
+   sentinel moved, a `DESTROY` count is off, `local` state was not
+   restored). Two variants whose traces differ fail. With several
+   `--perl` builds, a program which differs between builds fails.
+4. A failing program is classified by signature and **reduced**.
+
+There is no table of expected values. Everything the fuzzer knows about
+correct behaviour is agreement, between variants or between builds.
+
+### What it found
+
+| Run | Programs | Result |
+|---|---|---|
+| Normal build, several campaigns | about 12,800 (73,000 runs) | nothing |
+| Four builds (normal, ASan, threads, RC stack) | 800 | 3 programs, one fault, RC stack only |
+| Four builds, after the split into plugins | 600 | nothing |
+
+No crash, assertion, leak or suspension difference in the code the
+stack touched, on any build.
+
+The one fault is inherited from Perl, defect 21 below. An `eval { die }`
+inside a `defer` or `finally` block which runs while a `die` unwinds
+ends the program on a build with `PERL_RC_STACK`:
+
+```perl
+use feature 'defer'; no warnings;
+sub f { defer { eval { die "inner\n" }; print "defer saw $@" } die "outer\n" }
+eval { f() }; print "caught $@"; print "end\n";
+```
+
+A normal build prints `defer saw inner`, `caught outer`, `end`. The
+RC-stack build prints the first line and exits with status 0. It fails
+the same way on the merge base, the tip of `blead` on that day
+(5.45.3), built with the same options.
+
+The cause is in `runops_wrap`. `die` runs with the stack split, and the
+`defer` block runs before the split is cleared, so the block gets a
+nested run loop with its own `JMPENV`. That `JMPENV` copies
+`je_mustcatch` from the one below, which is false, so the inner `eval`
+does not call `docatch()` and records the nested `JMPENV` as the place
+to restart. `runops_wrap` pops it and rethrows, and
+`PL_restartjmpenv` dangles. The frame running the `defer` block
+compares it with `PL_top_env`, sees no match and passes the exception
+out, where an outer frame restarts the op in the wrong run loop.
+
+A candidate fix, tested on the RC-stack build against `op`, `class`,
+XS-APItest and List-Util (567 files) and on plain Perl, but not against
+the complete suite and not applied to this tree:
+
+```c
+/* in Perl_runops_wrap, before JMPENV_JUMP(ret) */
+if (ret == 3 && PL_restartjmpenv == &cur_env)
+    PL_restartjmpenv = PL_top_env;
+```
+
+Upstream may prefer a different shape, such as clearing the split
+before unwinding.
+
+### How much a clean run is worth
+
+A mutation study answered that. 21 single faults were put into the
+build one at a time, 18 written for the purpose and 3 reverting fixes
+made earlier in this review. Each got 1,500 fuzz programs and the
+relevant part of the test suite.
+
+| | Caught |
+|---|---|
+| Test suite | 20 of 21 |
+| Fuzzer | 13 of 21 |
+| Fuzzer only | 0 |
+| Neither | 1 |
+
+The fuzzer is dependable for crashes, reference counts, a `$@` which
+leaks across a suspension, and disagreement between loop forms or
+between a task and synchronous code. What it missed falls in two
+groups.
+
+- **Every variant wrong alike.** A resumed body which keeps the first
+  call's context behaves the same in each variant, so nothing
+  disagrees. This is the cost of having no expected values.
+- **Outside the grammar.** No program matches a pattern, so captures
+  not restored across a suspension go unseen. Channel items are never
+  `undef`. `yield(LIST)` in parentheses is never written, which is why
+  the historical fault in it was missed. The states of a hand-written
+  iterator and the order of `all()` are hardly ever recorded.
+
+One fault, a refused `yield` in a `sort` block which keeps its packet
+when the error is caught inside the block, was missed by the test suite
+as well.
+
+So a clean run says little about values and nothing about forms the
+grammars do not write. The fuzzer is being widened on both counts; the
+large four-build campaign waits for that.
+
 ## Running list of defects and doc errors found
 
 | # | Where | What |
@@ -3390,6 +3502,7 @@ remote.
 | 18 | `pod/perlfunc.pod` (`yield`) | Says that with the `async` feature a bare `yield;` outside a generator gives other tasks a turn. It is a compile-time error, "yield outside a gen", on this build and the original. `cede` is the working spelling. **Fixed on this branch** (`a70b421`). |
 | 19 | `iterator->new($generator)` | Wrapping a generator in a second lifecycle record leaves the adapter unable to see it end: `map` and `grep` over `iter()` of it never finish. Present in the original, where `for` hung too; `for` now ends because it reads the generator's own state. **Fixed on this branch** (`6a37d3e`): the constructor refuses a generator. |
 | 20 | A producer sub which jumps to its consumer's loop | `L: for (iter(sub { ...; next L }, $stop))` outside a task, where the producer is called from C, goes on to a segmentation fault or "Bizarre copy of CODE". Present in the original. Needs `no warnings 'exiting'` code. **Fixed on this branch** (`faa0c62`, `bcfa7e9`): the exit fails with "Label not found" or "Can't \"next\" outside a loop block". |
+| 21 | `eval { die }` in a `defer` or `finally` block run while a `die` unwinds, `PERL_RC_STACK` builds only | The program ends with exit status 0 after the block, or trips an assertion in `pp_leave`. Inherited from Perl and present at the tip of `blead`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 
 ## Parked for later
 
