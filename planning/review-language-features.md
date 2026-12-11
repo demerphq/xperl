@@ -3650,13 +3650,32 @@ single program. Their reproducers are in `planning/found/`.
   catches that, the body goes on in the cancelled call's context:
   `wantarray` is wrong and `return LIST` is evaluated for the wrong
   context. If the awaited task succeeds the context is right. Found at
-  size 8 only, once in 1,500 programs. Being fixed.
+  size 8 only, once in 1,500 programs. **Fixed** (`2d907e63`):
+  `S_generator_reentry` threw the awaited failure before it gave the
+  body's frame the context of the call, and now throws last. That is
+  the only place a resume delivers an exception, and every way of
+  calling a generator reaches it.
 - **A false positive which shows a wart.** When a loop is left early by
   `die`, `return` or abandonment, `for (iter($s))` keeps `$s` alive
   until after the `defer` blocks of the enclosing body, and the
   `step`/`items` form does not. No document promises an order, so the
-  fuzzer should not have compared it. Whether the difference should
-  stay is a separate question, being looked into.
+  fuzzer should not have compared it, and no longer does (`f2c81818`).
+  Whether the difference should stay is a separate question; see "Why
+  `iter()` keeps its source past a `defer`" below.
+- **Defect 25, in the fork, found while fixing 24.** A block or `eval`
+  entered during an earlier call keeps the context it inherited then:
+
+  ```perl
+  my $g = gen { return do { my $x = yield 1; (10, 20, 30) } };
+  my $first = $g->();
+  my @rest  = $g->();     # (30), where (10, 20, 30) is right
+  ```
+
+  No task or exception is involved. Only the sub frame of the body is
+  given the new call's context on a resume, and the block frames above
+  it are not. Fixing it needs a decision about which frames follow the
+  call. Not fixed. The fuzzer did not find this one, since its bodies
+  do not yield inside a `do` block whose value is returned.
 
 #### Why `iter()` keeps its source past a `defer`
 
@@ -3802,7 +3821,8 @@ What the campaign says about the fuzzer:
 | 21 | `eval { die }` in a `defer` or `finally` block run while a `die` unwinds, `PERL_RC_STACK` builds only | The program ends with exit status 0 after the block, or trips an assertion in `pp_leave`. Inherited from Perl and present at the tip of `blead`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 | 22 | A closure which frees another clone of its own prototype after a match | `$1` and the other captures read as undef afterwards, because freeing a clone clears `PL_curpm` when it points into the shared op tree. Inherited from Perl, and reached by more programs since upstream `8f117f4d`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 | 23 | `return` through a `defer` or `finally` block inside a `foreach` over a list | Assertion in `cx_pushblock` on debugging builds, when the call is not in void context and returns fewer values than the loop holds. Inherited from Perl. Behind it is real harm in ordinary builds: when the return is abandoned because something dies during the unwinding and a `try` in the same sub catches it, the code carries on over a clobbered stack, on stock 5.38.2 too. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
-| 24 | A generator call which continues a wait left by a cancelled call | If the awaited task fails and the body catches the failure, the body keeps the cancelled call's context. Fork code. Found by the fuzz tester; being fixed. |
+| 24 | A generator call which continues a wait left by a cancelled call | If the awaited task fails and the body catches the failure, the body keeps the cancelled call's context. Fork code. Found by the fuzz tester. **Fixed on this branch** (`2d907e63`). |
+| 25 | A block or `eval` in a generator body which is suspended in one call and finishes in another | It keeps the context of the call it was entered in, so `return do { yield 1; (10, 20, 30) }` called in scalar and then list context returns `(30)`. Fork code. Not fixed; needs a decision on which frames follow the call. |
 
 ## Parked for later
 
