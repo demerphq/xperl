@@ -152,6 +152,51 @@ alarm 30;
     run($main->());
 }
 
+# A yield is refused where it cannot suspend, beneath a task as anywhere
+# else. When the generator catches the refusal inside the block, the
+# operation around it carries on, and the values of the refused yield must
+# not be kept for the task to take as the result of the call.
+{
+    my %refusing = (
+        'a sort block' => gen {
+            my @sorted = sort { eval { yield 'refused' }; $a <=> $b } 3, 1, 2;
+            yield "sorted @sorted";
+            return 'finished';
+        },
+        'a regex code block' => gen {
+            my $matched = 'abc' =~ /b(?{ eval { yield 'refused' } })c/ ? 'matched' : 'no match';
+            yield $matched;
+            return 'finished';
+        },
+        'a defer block' => gen {
+            { defer { eval { yield 'refused' } } }
+            yield 'left the block';
+            return 'finished';
+        },
+        'a finally block' => gen {
+            try { 1 } catch ($error) { } finally { eval { yield 'refused' } }
+            yield 'left the block';
+            return 'finished';
+        },
+    );
+    my %carried_on = (
+        'a sort block'       => 'sorted 1 2 3',
+        'a regex code block' => 'matched',
+        'a defer block'      => 'left the block',
+        'a finally block'    => 'left the block',
+    );
+    my $main = async sub () {
+        for my $where (sort keys %refusing) {
+            my $generator = $refusing{$where};
+            my @first = $generator->();
+            ok(eq_array(\@first, [ $carried_on{$where} ]),
+                "a yield refused and caught in $where leaves nothing for a direct call in a task");
+            is($generator->(), 'finished', "... and the generator carries on to its end after $where");
+        }
+    };
+    run($main->());
+}
+
 {
     my $inner = gen { await XPerl::Task->delay(0); yield 40, 2 };
     my $outer = gen { my @values = $inner->(); yield @values };
