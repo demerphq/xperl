@@ -463,6 +463,15 @@ C<(*ACCEPT)> now ends exactly the capture groups it is inside. After
 backtracking it could also set a group that had not taken part in the match,
 and after a subpattern call it could leave a group it was inside unset.
 
+=item *
+
+Under C<use re 'strict'>, an unescaped literal C<]> or C<}> now always
+gives an "Unescaped literal" warning.  Previously the warning was missed
+when the bracket came first in a run of literal characters, for example
+at the start of the pattern, after a C<|>, or after a group or bracketed
+character class, as in C</]/> or C</[a]]/>.
+[GH #23336]
+
 =back
 
 =head1 Known Problems
