@@ -1,5 +1,7 @@
 use re Debug=>qw(DUMP EXECUTE TRIEC TEST);
 require '../../t/charset_tools.pl';
+my $sharp_s = sprintf '\\x{%X}', utf8::unicode_to_native(0xDF);
+my $e_acute = sprintf '\\x{%X}', utf8::unicode_to_native(0xE9);
 
 # Long enough that the compiler restarts using BRANCHJ and LONGJMP.
 our $big = 'x' x 300000;
@@ -42,6 +44,11 @@ my @tests=(
   # when the node after the group cannot join it.
   '5' => 'ab|(?:)\\d|cd',
   'CD' => 'ab|(?:)(?i:cd)|ef',
+  '\x{100}\x{100}' => '\A(\x{100}){2}\z',
+  '\x{212B}\x{212B}' => '/\A(\x{212B}){2}\z/i',
+  "${sharp_s}xx" => "/${sharp_s}(x)+/id",
+  "${sharp_s}xyxy" => "/${sharp_s}(xy)+/id",
+  "${e_acute}${e_acute}x${e_acute}x" => "/($e_acute)((?1)x){2}/id",
 );
 while (@tests) {
     my ($str,$pat)=splice @tests,0,2;
