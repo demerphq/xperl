@@ -13,13 +13,18 @@ use dispatch::Predicates;
 # expected result must not pass. These regressions were originally failing;
 # keep their expectations independent of the implementation being tested.
 sub check_case {
-    my ($name, $code, $expected) = @_;
+    my ($name, $code, $expected, $todo) = @_;
     my $result = fresh_perl(
         "use strict; use warnings; use feature qw(dispatch_on say signatures); no warnings 'experimental::signatures'; use dispatch::Predicates;\n" . $code,
         {},
     );
     my $status = $?;
-    is($result, $expected, $name);
+    {
+        # A known failure can give the wrong output and still exit cleanly,
+        # so a TODO reason covers only the output.
+        local $::TODO = $todo if defined $todo;
+        is($result, $expected, $name);
+    }
     is($status, 0, "$name: clean exit");
 }
 
@@ -1186,5 +1191,86 @@ check_case('lexical predicate inside a generator body', q{
     };
     say $values->() for 1 .. 2;
 }, "int 6\nother");
+
+# A capture in front of a class shape.  The capture is an assignment, so its
+# right side gets scalar context, which must not reach into the shape and
+# discard the class name.  An object of another class and a plain hash with
+# the same keys must still fall through.
+my $class_capture_todo
+    = 'scalar context discards the class name of a captured class shape';
+
+check_case('capture of a top-level class shape', q{
+    use xperl;
+    class Point { field $x :param; }
+    class Other { field $x :param; }
+    my $point = Point->new(x => 1);
+
+    for my $subject ($point, Other->new(x => 1), { '$x' => 1 }) {
+        dispatch ($subject) {
+            on ($object = Point { '$x' => 1 }) {
+                say $object == $point ? 'same object' : 'wrong object';
+            }
+            on (_) { say 'fallback' }
+        }
+    }
+}, "same object\nfallback\nfallback", $class_capture_todo);
+
+check_case('capture of a class shape in an array element', q{
+    use xperl;
+    class Point { field $x :param; }
+    my $point = Point->new(x => 1);
+
+    for my $subject ([$point], [{ '$x' => 1 }]) {
+        dispatch ($subject) {
+            on ([$object = Point { '$x' => 1 }]) {
+                say $object == $point ? 'same object' : 'wrong object';
+            }
+            on (_) { say 'fallback' }
+        }
+    }
+}, "same object\nfallback", $class_capture_todo);
+
+check_case('capture of a class shape in a hash value', q{
+    use xperl;
+    class Point { field $x :param; }
+    my $point = Point->new(x => 1);
+
+    for my $subject ({ at => $point }, { at => Point->new(x => 2) }) {
+        dispatch ($subject) {
+            on ({ at => $object = Point { '$x' => 1 } }) {
+                say $object == $point ? 'same object' : 'wrong object';
+            }
+            on (_) { say 'fallback' }
+        }
+    }
+}, "same object\nfallback", $class_capture_todo);
+
+check_case('capture of a class shape in a multisub parameter', q{
+    use xperl;
+    class Point { field $x :param; }
+    class Other { field $x :param; }
+    my $point = Point->new(x => 1);
+
+    multi sub where($object = Point { '$x' => 1 }) {
+        $object == $point ? 'same object' : 'wrong object';
+    }
+    multi sub where($other) { 'fallback' }
+
+    say where($point);
+    say where(Other->new(x => 1));
+}, "same object\nfallback", $class_capture_todo);
+
+# A capture in front of a concatenation.  Building the assignment must not
+# fold the capture into the concatenation as its target.
+check_case('capture of a concatenated string shape', q{
+    for my $subject ('ab', 'xb') {
+        dispatch ($subject) {
+            on ($whole = 'a' . $rest) { say "$whole $rest" }
+            on (_)                    { say 'fallback' }
+        }
+    }
+}, "ab b\nfallback",
+    'a captured concatenation loses the whole-string capture');
+
 
 done_testing();
