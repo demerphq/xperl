@@ -3185,6 +3185,17 @@ whether there is actually more to match in the string. When inside of a
 nested pattern, such as recursion, or in a subpattern dynamically generated
 via C<(??{})>, only the innermost pattern is ended immediately.
 
+When inside of a lookaround assertion or an atomic group, including one
+made by a possessive quantifier, only that assertion or group is ended, and
+matching continues after it. A lookbehind must still end at the current
+position. Other groups and quantifiers do not limit what is ended:
+
+  'abc' =~ /(?=a(*ACCEPT)x)abc/;   # matches "abc"
+  'abc' =~ /(?<=a(*ACCEPT)x)c/;    # fails, "a" is not next to "c"
+  'abc' =~ /(?>a(*ACCEPT)x)bc/;    # matches "abc"
+  'abc' =~ /(?:a(*ACCEPT)x)++bc/;  # matches "abc"
+  'abc' =~ /(?:a(*ACCEPT)x)+bc/;   # matches "a"
+
 Inside a L<script run|/Script Runs>, the text the script run has matched so
 far is checked when C<(*ACCEPT)> ends the match, as it would be at the end of
 the script run, and the match backtracks if the check fails.  This does not
