@@ -2100,6 +2100,13 @@ Perl_scalar(pTHX_ OP *o)
             }
             break;
 
+        case OP_DISPATCHCOERCE:
+            /* A dispatch pattern marker is read by the matcher and never
+             * evaluated.  A class shape keeps its class name and shape in
+             * a list, which must not be treated as a comma expression
+             * when a capture puts the marker in scalar context. */
+            break;
+
         default:
             if (o->op_flags & OPf_KIDS)
                 next_kid = cUNOPo->op_first; /* do all kids */

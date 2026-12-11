@@ -1196,8 +1196,6 @@ check_case('lexical predicate inside a generator body', q{
 # right side gets scalar context, which must not reach into the shape and
 # discard the class name.  An object of another class and a plain hash with
 # the same keys must still fall through.
-my $class_capture_todo
-    = 'scalar context discards the class name of a captured class shape';
 
 check_case('capture of a top-level class shape', q{
     use xperl;
@@ -1213,7 +1211,7 @@ check_case('capture of a top-level class shape', q{
             on (_) { say 'fallback' }
         }
     }
-}, "same object\nfallback\nfallback", $class_capture_todo);
+}, "same object\nfallback\nfallback");
 
 check_case('capture of a class shape in an array element', q{
     use xperl;
@@ -1228,7 +1226,7 @@ check_case('capture of a class shape in an array element', q{
             on (_) { say 'fallback' }
         }
     }
-}, "same object\nfallback", $class_capture_todo);
+}, "same object\nfallback");
 
 check_case('capture of a class shape in a hash value', q{
     use xperl;
@@ -1243,7 +1241,7 @@ check_case('capture of a class shape in a hash value', q{
             on (_) { say 'fallback' }
         }
     }
-}, "same object\nfallback", $class_capture_todo);
+}, "same object\nfallback");
 
 check_case('capture of a class shape in a multisub parameter', q{
     use xperl;
@@ -1258,7 +1256,7 @@ check_case('capture of a class shape in a multisub parameter', q{
 
     say where($point);
     say where(Other->new(x => 1));
-}, "same object\nfallback", $class_capture_todo);
+}, "same object\nfallback");
 
 # A capture in front of a concatenation.  Building the assignment must not
 # fold the capture into the concatenation as its target.
