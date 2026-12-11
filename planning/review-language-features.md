@@ -3657,6 +3657,56 @@ single program. Their reproducers are in `planning/found/`.
   fuzzer should not have compared it. Whether the difference should
   stay is a separate question, being looked into.
 
+#### Why `iter()` keeps its source past a `defer`
+
+Traced, not changed. It is a wart and not a defect: on every path the
+source is freed exactly once, never while in use, and nothing leaks.
+
+`iter($s)` leaves three mortal temporaries on the tmps stack below the
+loop's floor: a copy of the source (`pp_iterlist`), the adapter
+(`iter_create`) and a marker copy of the adapter (`iter_push_list`).
+The loop context's own reference is dropped promptly by `cx_poploop`,
+so it is not the late holder. Unwinding by `return`, `die` or the drop
+of a suspended generator runs each scope's `defer` blocks first and
+frees temporaries afterwards, so the source outlives the `defer`.
+
+This is Perl's rule for statement temporaries. Perl 5.38.2 gives the
+same order for `for my $x (Obj->new) { return }`. The difference is
+that with `iter($s)` the user wrote a named lexical and cannot see the
+temporary, or release it: `undef $s` in the `defer` does not help.
+
+| Exit | `for (iter($s))` | `step`/`items` | Perl, `for (Obj->new)` |
+|---|---|---|---|
+| natural end or `last`, a statement follows | before the `defer` | before | before |
+| natural end, the loop is the last statement | after | after in void context | not tested |
+| `return` from the body | after | before | after |
+| `die` caught outside the sub | after | before | after |
+| suspended generator dropped | after | before | does not apply |
+
+`map` and `grep` over `iter()` behave like `for`. The
+`while (my ($v) = iter($s))` form is late on `return` only when the sub
+is called in void context. A loop directly in an `eval` or `try` block
+releases the source before a `defer` of that block.
+
+It can hurt. A source generator which holds an exclusive `flock` until
+dropped, and a consumer whose `defer` needs that lock, deadlock on a
+plain `return` from a `for (iter($rows))` loop. The same program with
+`step`/`items` is fine, and so is wrapping the loop in its own `eval`.
+
+Two ways forward, neither taken:
+
+- Document it in `pod/perliterator.pod`: the source is held through
+  temporaries of the statement, as an object in the list of a `foreach`
+  is, so it can outlive the `defer` blocks of the enclosing body when
+  the loop is left early.
+- Make the loop context the only owner, in fork code alone. Copy the
+  source inside `iter_create`'s own temporaries scope, put the marker
+  magic on the adapter instead of a second copy, and empty the marker
+  in `pp_iter` once `iter_source` is set. A debugger simulation of the
+  last step gave source-first order for `return`, `die` and drop. It
+  was not built. The cases where the loop is the last statement would
+  stay as they are, since those are inherited behaviour.
+
 What the campaign says about the fuzzer:
 
 - Both real findings were single hits, and neither came from the
