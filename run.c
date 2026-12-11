@@ -958,7 +958,7 @@ Perl_iter_create(pTHX_ SV *source, SV *stop)
     STMT_START {                                    \
         PERL_CONTEXT *barrier = CX_CUR();          \
         assert(CxTYPE(barrier) == CXt_NULL);        \
-        CX_LEAVE_SCOPE(barrier);                    \
+        CX_LEAVE_SCOPE_AND_REFRESH(barrier);        \
         cx_popblock(barrier);                       \
         CX_POP(barrier);                            \
     } STMT_END
