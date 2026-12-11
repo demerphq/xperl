@@ -1377,8 +1377,15 @@ S_generator_magic_free(pTHX_ SV *sv, MAGIC *mg)
         }
     }
     frees->depth = depth;
-    if (exiting)
-        my_exit_jump();
+    if (exiting) {
+        /* The wrapper is part-way through being freed, and so is whatever
+         * held it, so leave the exit to the outermost free. A destructor
+         * which exits is treated the same way. See S_curse() in sv.c. */
+        if (PL_sv_free_depth)
+            PL_destroy_exit_pending = TRUE;
+        else
+            my_exit_jump();
+    }
     return 0;
 }
 
