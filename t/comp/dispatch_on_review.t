@@ -1267,8 +1267,7 @@ check_case('capture of a concatenated string shape', q{
             on (_)                    { say 'fallback' }
         }
     }
-}, "ab b\nfallback",
-    'a captured concatenation loses the whole-string capture');
+}, "ab b\nfallback");
 
 
 done_testing();

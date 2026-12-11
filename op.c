@@ -7111,6 +7111,9 @@ Perl_newBINOP(pTHX_ I32 type, I32 flags, OP *first, OP *last)
             /* Most of the often very common OP_TYPES fail this check, which
              * is why it's here and not in S_maybe_targlex(). */
             && (PL_opargs[first->op_type] & OA_TARGLEX)
+            /* In a dispatch pattern the assignment is a capture, which the
+             * matcher finds by its OP_SASSIGN. */
+            && !(PL_parser && PL_parser->in_dispatch_pattern)
         ) {
             /* Try to implement the TARGMY optimization now, instead of unpicking
              * an OP_SASSIGN OP later. */
