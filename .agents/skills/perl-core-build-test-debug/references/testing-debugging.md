@@ -132,6 +132,12 @@ When reproducing or debugging a failure, prefer a single worker so output order 
 
 Use `make test_harness TEST_ARGS='...'` when you need harness options, and `make test_harness TEST_FILES='...'` when you need a file subset.
 
+To wait for a run started in the background, prefer waiting on its
+process ID or its exit status. A loop that polls `pgrep -f PATTERN`
+matches its own command line, which contains the pattern, and never ends.
+If you must match by name, write the pattern so that it cannot match
+itself, as in `pgrep -f '[a]sync_lexical.t'`.
+
 ### Tests for a bug fix
 
 Reviewers want to see a new test fail before the fix. Put the new tests in
