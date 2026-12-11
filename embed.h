@@ -1604,7 +1604,6 @@
        defined(PERL_IN_PP_C)
 #     define call_rand_bytes(a)                 Perl_call_rand_bytes(aTHX_ a)
 #     define rng_refresh(a)                     Perl_rng_refresh(aTHX_ a)
-#     define translate_substr_offsets           Perl_translate_substr_offsets
 #   endif
 #   if defined(PERL_IN_BUILTIN_C) || defined(PERL_IN_OP_C)
 #     define XS_builtin_indexed(a)              Perl_XS_builtin_indexed(aTHX_ a)
