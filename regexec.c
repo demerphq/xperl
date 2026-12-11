@@ -11069,6 +11069,8 @@ NULL
 
         case IFMATCH_A: /* body of (?...A) succeeded */
             matched = true;
+            /* An (*ACCEPT) in the body ended only the body. */
+            is_accepted = false;
           ifmatch_done:
             if (!ST.wanted || !matched) {
                 REGCP_UNWIND(ST.lastcp);
