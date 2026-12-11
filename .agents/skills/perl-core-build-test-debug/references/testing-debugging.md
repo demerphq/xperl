@@ -132,6 +132,25 @@ When reproducing or debugging a failure, prefer a single worker so output order 
 
 Use `make test_harness TEST_ARGS='...'` when you need harness options, and `make test_harness TEST_FILES='...'` when you need a file subset.
 
+### Tests for a bug fix
+
+Reviewers want to see a new test fail before the fix. Put the new tests in
+a commit before the fix and mark the ones that fail there as TODO, using
+`local $::TODO = '...'` from `t/test.pl` in a `.t` file, or the `T` flag in
+`t/re/re_tests`. Then each fix commit removes the TODO from the tests it
+fixes. Tests that already pass go in as plain tests. Every commit must pass
+on its own.
+
+- Build the TODO commit and run each affected test file to confirm that
+  the TODO tests fail and nothing else does. Do the same at each fix.
+- Changing what an existing test expects because the fix changes behaviour
+  belongs in the fix commit, not in the TODO commit.
+- Sometimes an early commit in a series breaks a test that a later commit
+  repairs. Fold the repair into the commit it repairs, or mark the test
+  TODO there and say why in the message. Do not leave `fixup!` or
+  `squash!` commits in a pull request. The perl5 check named "Block merge
+  and autosquash commits" rejects them.
+
 ## Regeneration Targets
 
 Prefer make targets over invoking generator scripts directly, because the targets encode ordering and prerequisites.
