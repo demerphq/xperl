@@ -80,7 +80,9 @@ alarm (_)
 all (&@)
 and undef
 any (&@)
+async undef
 atan2 ($$)
+await ($)
 bind (*$)
 binmode (*;$)
 bless ($;$)
@@ -109,7 +111,9 @@ defer undef
 defined undef
 delete undef
 die (@)
+dispatch ()
 do undef
+does ($)
 dump ()
 each (\[%@])
 else undef
@@ -141,6 +145,7 @@ fork ()
 format undef
 formline ($@)
 ge undef
+gen undef
 getc (;*)
 getgrent ()
 getgrgid ($)
@@ -203,6 +208,7 @@ msgctl ($$$)
 msgget ($$)
 msgrcv ($$$$$)
 msgsnd ($$$)
+multi undef
 my undef
 ne undef
 neu undef
@@ -210,6 +216,7 @@ next undef
 no undef
 not ($;)
 oct (_)
+on undef
 open (*;$@)
 opendir (*$)
 or undef
@@ -247,6 +254,7 @@ reverse (@)
 rewinddir (*)
 rindex ($$;$)
 rmdir (_)
+role undef
 s undef
 say undef
 scalar ($)
@@ -327,3 +335,5 @@ write (;*)
 x undef
 xor undef
 y undef
+yield (@)
+yield_from undef
