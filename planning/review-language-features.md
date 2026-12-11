@@ -3334,6 +3334,38 @@ knew of them and was waiting to see them before going on with #6.
 Whichever lands first, the other has to be rebased, and the iteration
 part of this stack redone on top of his rather than merged with it.
 
+### How it landed
+
+2026-12-11. The stack was not merged through the pull requests, which
+show as closed. demerphq landed it on `xperl/main` by hand, as 23
+commits under the user's name, from "generator - fix values lost around
+a parenthesized yield" to "pod - explain which iterator and which
+suspension to use", followed by these notes. `xperl/main` was rebased
+onto a newer `blead` in the same pass, so no commit id from the working
+branch or from the pull requests survives.
+
+It did not land unchanged. Going by the commit subjects on `xperl/main`
+after it, and not by a reading of each diff:
+
+- `yield from` became `yield_from`, one word, and is now parsed as a
+  named unary operator, so `yield_from($g) + 1` works and the lexer rule
+  for a separate `from` is gone.
+- His `iter()` redesign went in on top: `iter()` is a lazy list wherever
+  a list is consumed, with later commits for running it on the
+  reference-counted stack, letting it wait in a task wherever it is
+  written, and stopping a source in a task leaving for an outer loop.
+- The iterator class gained `step`, `items` and a `result` method, ends
+  on the call which sets `COMPLETED`, and `new` was made independent on
+  a sub with no captures, which answers the shared-sub wrinkle of the
+  constructor check in a different way from the one taken here.
+- Defect 15 is fixed: a long chain of generators is freed without
+  exhausting the C stack.
+- The task registry moved to an integer hash table.
+
+The working branch was restarted from `xperl/main` afterwards. Its old
+history, the 77 commits these notes cite by id, is no longer on the
+remote.
+
 ## Running list of defects and doc errors found
 
 | # | Where | What |
