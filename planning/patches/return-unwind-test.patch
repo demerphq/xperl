@@ -1,0 +1,215 @@
+diff --git a/t/op/defer.t b/t/op/defer.t
+index 055309568b..9cdb1e850b 100644
+--- a/t/op/defer.t
++++ b/t/op/defer.t
+@@ -6,7 +6,7 @@ BEGIN {
+     set_up_inc('../lib');
+ }
+ 
+-plan 57;
++plan 71;
+ 
+ use feature 'defer';
+ no warnings 'experimental::defer';
+@@ -52,6 +52,120 @@ for my $depth (0, 200) {
+     }
+ }
+ 
++# A return protects its values before it pops the contexts above the sub,
++# but those contexts are still live while their defer blocks run. The
++# values used to be moved down over the items such a context held on the
++# stack, which left the defer block's context below the boundary of the
++# context it was pushed on top of.
++for my $case (
++    ['defer in a list loop in scalar context',
++     'sub f { for my $v (1, 2, 3) { defer { $d .= "d" } return 2 } }'
++     . ' my $x = f(); print "$x $d"', '2 d'],
++    ['defer in a list loop in list context',
++     'sub f { for my $v (1, 2, 3) { defer { $d .= "d" } return 7, 8 } }'
++     . ' my @x = f(); print "@x $d"', '7 8 d'],
++    ['defer in a list loop with no values',
++     'sub f { for my $v (1, 2, 3) { defer { $d .= "d" } return } }'
++     . ' my @x = (4, f(), 5); print "@x $d"', '4 5 d'],
++    ['defer in a list loop with more values than it holds',
++     'sub f { for my $v (1, 2) { defer { $d .= "d" } return 5 .. 9 } }'
++     . ' my @x = f(); print "@x $d"', '5 6 7 8 9 d'],
++    ['defer in a list loop returning its variable',
++     'sub f { for my $v (map { "i$_" } 1 .. 3) { defer { $d .= $v }'
++     . ' return $v, "r", $v } }'
++     . ' my @x = f(); print "@x $d"', 'i1 r i1 i1'],
++    ['defer in nested list loops',
++     'sub f { for my $o (1, 2) { defer { $d .= "o" }'
++     . ' for my $v (3, 4, 5) { defer { $d .= "i" } return 6 } } }'
++     . ' my @x = f(); print "@x $d"', '6 io'],
++    ['defer in a do block in a list',
++     'sub f { my @l = (1, 2, 3, do { defer { $d .= "d" } return 4 }) }'
++     . ' my @x = f(); print "@x $d"', '4 d'],
++    ['defer in an eval block',
++     'my @x = eval { for my $v (1, 2, 3) { defer { $d .= "d" } return 2 } };'
++     . ' print "@x $d"', '2 d'],
++    ['finally in a list loop',
++     'sub f { for my $v (1, 2, 3) { try { return 2 } catch ($e) { }'
++     . ' finally { $d .= "d" } } }'
++     . ' my @x = f(); print "@x $d"', '2 d'],
++    ['defer when the block uses the stack',
++     'sub f { for my $v (1 .. 3, 4) { defer { my @t = map { $_ * 2 } 1 .. 500;'
++     . ' $d = join "", sort { $a <=> $b } @t[0, 1] } return "a", "b" } }'
++     . ' my @x = f(); print "@x $d"', 'a b 24'],
++    ['defer when the block reallocates the stack',
++     'sub f { for my $v (1, 2, 3) { defer { my @t = (1) x 300_000;'
++     . ' $d = @t } return "a", "b" } }'
++     . ' my @x = (0, f(), 9); print "@x $d"', '0 a b 9 300000'],
++) {
++    my ($where, $source, $expected) = @$case;
++    fresh_perl_is(qq{
++        use feature qw(defer try);
++        no warnings qw(experimental);
++        my \$d = '';
++        $source
++    }, $expected, {}, "return through $where");
++}
++
++# An exception from a defer block replaces the return which was running
++# it. When a try block inside the sub catches the exception, the code
++# around that try block carries on, so it must find its stack items as it
++# left them.
++fresh_perl_is(<<'PERL', 'i1 i2 i3 end', {}, 'a list loop carries on after a defer block abandons a return');
++use feature qw(defer try);
++no warnings qw(experimental);
++sub f {
++    my @seen;
++    for my $v (map { "i$_" } 1 .. 3) {
++        push @seen, $v;
++        try {
++            defer { die "from defer\n" }
++            return "abandoned";
++        }
++        catch ($e) { }
++    }
++    return @seen, "end";
++}
++print join " ", f();
++PERL
++
++fresh_perl_is(<<'PERL', 'i1 i2 i3 end', {}, 'a list loop carries on after a longer return is abandoned');
++use feature qw(defer try);
++no warnings qw(experimental);
++sub f {
++    my @seen;
++    for my $v (map { "i$_" } 1 .. 3) {
++        push @seen, $v;
++        try {
++            defer { die "from defer\n" }
++            return map { "abandoned$_" } 1 .. 5;
++        }
++        catch ($e) { }
++    }
++    return @seen, "end";
++}
++print join " ", f();
++PERL
++
++fresh_perl_is(<<'PERL', 'i1 i2 i3 tail', {}, 'a list keeps its items after a defer block abandons a return');
++use feature qw(defer try);
++no warnings qw(experimental);
++sub f {
++    my @list = (
++        (map { "i$_" } 1 .. 3),
++        do {
++            try {
++                defer { die "from defer\n" }
++                return "abandoned";
++            }
++            catch ($e) { }
++            "tail";
++        },
++    );
++    return @list;
++}
++print join " ", f();
++PERL
++
+ {
+     my $x = "";
+     {
+diff --git a/t/op/try.t b/t/op/try.t
+index 1682201707..e0c7583dfd 100644
+--- a/t/op/try.t
++++ b/t/op/try.t
+@@ -330,6 +330,76 @@ no warnings 'experimental::try';
+     ok($finally_invoked, 'finally block still invoked for side-effects');
+ }
+ 
++# The contexts a return is leaving are still live while their finally
++# blocks run, so the return values must stay above the items those
++# contexts hold on the stack until they are gone.
++for my $case (
++    ['scalar context', 'my $x = f(); print "$x $f"',           '2 f'],
++    ['list context',   'my @x = (4, f(), 5); print "@x $f"',   '4 2 5 f'],
++) {
++    my ($context, $call, $expected) = @$case;
++    fresh_perl_is(qq{
++        use feature 'try';
++        no warnings 'experimental::try';
++        my \$f = '';
++        sub f {
++            for my \$v (1, 2, 3) {
++                try { return 2 }
++                catch (\$e) { }
++                finally { \$f .= "f" }
++            }
++        }
++        $call
++    }, $expected, {}, "return through finally in a list loop in $context");
++}
++
++# An exception thrown while a return unwinds replaces the return. When a
++# try block inside the sub catches it, the code around that try block
++# carries on with the stack items it had.
++fresh_perl_is(<<'PERL', 'i1 i2 i3 end', {}, 'a list loop carries on after a finally block abandons a return');
++use feature 'try';
++no warnings 'experimental::try';
++sub f {
++    my @seen;
++    for my $v (map { "i$_" } 1 .. 3) {
++        push @seen, $v;
++        try {
++            try { return "abandoned" }
++            catch ($e) { }
++            finally { die "from finally\n" }
++        }
++        catch ($e) { }
++    }
++    return @seen, "end";
++}
++print join " ", f();
++PERL
++
++fresh_perl_is(<<'PERL', 'i1 i2 i3 end', {}, 'a list loop carries on after scope cleanup abandons a return');
++use feature 'try';
++package Fussy {
++    sub TIEHASH { bless {}, shift }
++    sub FETCH   { 'old' }
++    sub EXISTS  { 1 }
++    sub STORE   { die "from STORE\n" if $_[2] eq 'old' }
++}
++tie my %h, 'Fussy';
++sub f {
++    my @seen;
++    for my $v (map { "i$_" } 1 .. 3) {
++        push @seen, $v;
++        try {
++            # putting the old value back fails while the return unwinds
++            local $h{k} = 'new';
++            return map { "abandoned$_" } 1 .. 3;
++        }
++        catch ($e) { }
++    }
++    return @seen, "end";
++}
++print join " ", f();
++PERL
++
+ # Variant of GH#23604
+ {
+     my $ok;

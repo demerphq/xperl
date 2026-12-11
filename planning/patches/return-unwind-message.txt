@@ -1,0 +1,39 @@
+pp_return: unwind the inner contexts before moving the return values
+
+When a return has to leave contexts inside the sub, such as a loop or a
+bare block, it first protects its values, because popping those contexts
+can free them. It used to move the values down to the base of the sub's
+stack frame in the same step. The contexts it was about to pop were still
+live at that point, and some of them keep items on the stack below the
+return values, such as the list a foreach is iterating over or a list an
+expression has only half built. Those items were overwritten, and the
+stack pointer ended up below the boundary those contexts had recorded.
+
+Two things can run while the contexts are popped. A defer or finally
+block pushes a context of its own, and on a debugging build that failed
+the assertion in cx_pushblock() that boundaries never decrease:
+
+    use feature 'defer';
+    sub f { for my $v (1, 2, 3) { defer { 1 } return 2 } }
+    my $x = f();
+
+The assertion dates from the reference-counted stack work and first
+shipped in 5.40. Without it the program above runs correctly, since
+nothing looks at the loop's items again.
+
+The second is worse and does not need a debugging build. An exception
+thrown during the unwinding replaces the return, and a try block inside
+the sub can catch it, after which the code around that try block carries
+on. A loop then iterates over whatever the return left in its slots, and
+a list under construction keeps them as elements. Depending on the build
+these are the abandoned return values, values a defer block pushed, or
+SVs which have already been freed. The exception can come from a defer
+or finally block, but also from the restore of a localised tied element,
+so this has been reachable since try/catch arrived in 5.34.
+
+The return values are now protected where they are, above everything the
+inner contexts own, and moved down once dounwind() has finished. The
+code which removed junk below the values when there were no contexts to
+pop already did exactly that move, so both paths share it now. dounwind()
+can run code which reallocates the argument stack, so the mark is kept as
+an offset across it.

@@ -3641,8 +3641,9 @@ single program. Their reproducers are in `planning/found/`.
 
   It needs a call which is not in void context and fewer values
   returned than the loop holds on the stack. Builds without assertions
-  print the right answer. Whether there is harm behind the assertion is
-  being looked into. Not yet run on a debugging build of plain Perl.
+  print the right answer for this program. Traced since; see "A return
+  which is abandoned" below. It is inherited, and there is real harm
+  behind it.
 - **Defect 24, in the fork.** A task calls a generator, the generator
   awaits, and the task is cancelled. A later call in another context
   continues the saved wait. If the awaited task fails and the body
@@ -3707,6 +3708,61 @@ Two ways forward, neither taken:
   was not built. The cases where the loop is the last statement would
   stay as they are, since those are inherited behaviour.
 
+#### A return which is abandoned
+
+Defect 23, traced. It is in plain Perl at the fork point `cedb2a32`,
+with and without the RC stack, and that commit is one documentation
+commit behind upstream `blead`.
+
+`pp_return` moves the return values down to the base of the sub's
+frame first and calls `dounwind()` second. While the inner contexts
+are being unwound, their items on the stack have already been
+overwritten. Two things follow from that one order.
+
+- **The assertion.** A `defer` block run by the unwinding pushes its
+  context with a stack pointer below the loop's. Since Perl 5.40 an
+  assertion checks that. Nothing else goes wrong in that program: a
+  matrix of 5,400 cases gave right values and balanced destruction on
+  ASan builds without assertions.
+- **Wrong results in ordinary builds.** If something dies during the
+  unwinding and a `try` inside the same sub catches it, the return is
+  abandoned and the code carries on over the clobbered stack. Stock
+  Perl 5.38.2 shows it:
+
+  ```perl
+  use feature qw(defer try); no warnings;
+  sub f {
+      for my $v (map { "item$_" } 1 .. 3) {
+          print "iter $v\n";
+          try { defer { die "oops\n" } return "r" }
+          catch ($e) { print "caught $e" }
+      }
+      return "end";
+  }
+  my @r = f();
+  ```
+
+  The second line of output is `iter oops`, where `iter item2` is
+  right: the loop variable is the exception text. A variant inside a
+  list being built crashes in `sv_clear` on an ASan build. No `defer`
+  is needed either; a `local` on a tied element whose restore dies
+  does the same, and that goes back to `try` in 5.34.
+
+Only `return` has the shape. `last`, `next`, `redo`, `goto` and `die`
+unwind before they touch the stack.
+
+A candidate fix protects the values in place, unwinds, and moves them
+down afterwards, at the cost of one extra move of the return values
+when contexts are popped. Tested on plain Perl at `cedb2a32` (complete
+suite on a debugging build; `op`, `class`, `re` with the RC stack; the
+matrix on ASan builds) and on XPerl with `op`, `class`, `re`, `role`.
+Not run on a threaded build, and XPerl's `generator_mark_return()`
+call in `pp_return` was not reviewed against it. It comes with tests
+for `t/op/defer.t` and `t/op/try.t`, some of which fail on ordinary
+builds without the fix. It is in `planning/patches/` as
+`return-unwind-*`; the programs are in `planning/found/` as `h1` to
+`h5`.
+
 What the campaign says about the fuzzer:
 
 - Both real findings were single hits, and neither came from the
@@ -3745,7 +3801,7 @@ What the campaign says about the fuzzer:
 | 20 | A producer sub which jumps to its consumer's loop | `L: for (iter(sub { ...; next L }, $stop))` outside a task, where the producer is called from C, goes on to a segmentation fault or "Bizarre copy of CODE". Present in the original. Needs `no warnings 'exiting'` code. **Fixed on this branch** (`faa0c62`, `bcfa7e9`): the exit fails with "Label not found" or "Can't \"next\" outside a loop block". |
 | 21 | `eval { die }` in a `defer` or `finally` block run while a `die` unwinds, `PERL_RC_STACK` builds only | The program ends with exit status 0 after the block, or trips an assertion in `pp_leave`. Inherited from Perl and present at the tip of `blead`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 | 22 | A closure which frees another clone of its own prototype after a match | `$1` and the other captures read as undef afterwards, because freeing a clone clears `PL_curpm` when it points into the shared op tree. Inherited from Perl, and reached by more programs since upstream `8f117f4d`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
-| 23 | `return` through a `defer` or `finally` block inside a `foreach` over a list | Assertion in `cx_pushblock` on debugging builds, when the call is not in void context and returns fewer values than the loop holds. Right answer without assertions. Uses no fork feature. Found by the fuzz tester; under triage. |
+| 23 | `return` through a `defer` or `finally` block inside a `foreach` over a list | Assertion in `cx_pushblock` on debugging builds, when the call is not in void context and returns fewer values than the loop holds. Inherited from Perl. Behind it is real harm in ordinary builds: when the return is abandoned because something dies during the unwinding and a `try` in the same sub catches it, the code carries on over a clobbered stack, on stock 5.38.2 too. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 | 24 | A generator call which continues a wait left by a cancelled call | If the awaited task fails and the body catches the failure, the body keeps the cancelled call's context. Fork code. Found by the fuzz tester; being fixed. |
 
 ## Parked for later

@@ -1,0 +1,78 @@
+diff --git a/pp_ctl.c b/pp_ctl.c
+index 478d843550..78fdf59e88 100644
+--- a/pp_ctl.c
++++ b/pp_ctl.c
+@@ -3155,31 +3155,49 @@ PP(pp_return)
+          * return value(s), so preserve them first: e.g. popping the plain
+          * loop here would free $x:
+          *     sub f {  { my $x = 1; return $x } }
+-         * We may also need to shift the args down; for example,
+-         *    for (1,2) { return 3,4 }
+-         * leaves 1,2,3,4 on the stack. Both these actions will be done by
+-         * leave_adjust_stacks(), along with freeing any temps. Note that
+-         * whoever we tail-call (e.g. pp_leaveeval) will also call
+-         * leave_adjust_stacks(); however, the second call is likely to
+-         * just see a bunch of SvTEMPs with a ref count of 1, and so just
+-         * pass them through, rather than copying them again. So this
++         * leave_adjust_stacks() does that, along with freeing any temps
++         * of the innermost context.
++         *
++         * The args are processed where they are, above MARK, rather than
++         * being shifted down to the base of the frame at the same time.
++         * The contexts about to be popped are still live while dounwind()
++         * runs: a defer or finally block pushes a new context on top of
++         * them, and an exception thrown during the unwinding can be
++         * caught by a try block among them, which then carries on. So
++         * PL_stack_sp must stay above the stack boundary of each of
++         * those contexts, and the items they hold below MARK, such as
++         * the list of a foreach, must be left alone. The junk is removed
++         * further down, once the contexts are gone.
++         *
++         * Note that whoever we tail-call (e.g. pp_leaveeval) will also
++         * call leave_adjust_stacks(); however, the second call is likely
++         * to just see a bunch of SvTEMPs with a ref count of 1, and so
++         * just pass them through, rather than copying them again. So this
+          * isn't as inefficient as it sounds.
+          */
++        SSize_t mark_ix = MARK - PL_stack_base;
++
+         cx = &cxstack[cxix];
+         if (cx->blk_gimme != G_VOID)
+-            leave_adjust_stacks(MARK, PL_stack_base + cx->blk_oldsp,
++            leave_adjust_stacks(MARK, MARK,
+                     cx->blk_gimme,
+                     CxTYPE(cx) == CXt_SUB && CvLVALUE(cx->blk_sub.cv)
+                         ? 3 : 0);
+         dounwind(cxix);
+-        cx = &cxstack[cxix]; /* CX stack may have been realloced */
++
++        /* code run by dounwind() may have realloced either stack */
++        cx   = &cxstack[cxix];
++        MARK = PL_stack_base + mark_ix;
+     }
+-    else {
+-        /* Like in the branch above, we need to handle any extra junk on
+-         * the stack. But because we're not also popping extra contexts, we
+-         * don't have to worry about prematurely freeing args. So we just
+-         * need to do the bare minimum to handle junk, and leave the main
+-         * arg processing in the function we tail call, e.g. pp_leavesub.
++    else
++        cx = &cxstack[cxix];
++
++    {
++        /* Handle any junk on the stack between the base of the frame
++         * and the return args, for example the 1,2 in
++         *    for (1,2) { return 3,4 }
++         * We just need to do the bare minimum here, and leave the main
++         * arg processing to the function we tail call, e.g. pp_leavesub.
+          * In list context we have to splice out the junk; in scalar
+          * context we can leave as-is (pp_leavesub will later return the
+          * top stack element). But for an  empty arg list, e.g.
+@@ -3188,7 +3206,6 @@ PP(pp_return)
+          * push &PL_sv_undef onto the stack.
+          */
+         SV **oldsp;
+-        cx = &cxstack[cxix];
+         oldsp = PL_stack_base + cx->blk_oldsp;
+         if (oldsp != MARK) {
+             SSize_t nargs = PL_stack_sp - MARK;
