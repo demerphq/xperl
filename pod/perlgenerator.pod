@@ -28,11 +28,12 @@ pragma:
 
     use generator; # enables both generator and signatures.
 
-If you only need the two keywords, use C<use feature 'generator'>.  That
+If you only need the keywords, use C<use feature 'generator'>.  That
 does not enable signatures; add C<use feature 'signatures'> separately
 if you want to use signature syntax.  The predicate methods are available
 on generator objects, and the same methods can be called as functions in
-the C<generator::> package.
+the C<generator::> package.  C<use xperl> enables all of this too, and
+imports L<C<iter>|builtin/iter>, which loops over a generator.
 
 The C<gen> keyword makes a generator from a block.  Creating the
 generator does not run the block:
@@ -51,6 +52,13 @@ Calling the generator runs it until the next yield:
 The first call stops at the first yield.  The second call starts immediately
 after that yield and stops at the next one.  The third call finishes the
 block, so it returns an empty list.
+
+To take each value until the generator ends, loop over L<builtin/iter>:
+
+    use builtin 'iter';
+    no warnings 'experimental::builtin';
+
+    for my $value (iter($counter)) { print "$value\n" }
 
 The generator remembers where it stopped.  This saved point is sometimes
 called a continuation; here it simply means “the rest of the generator that
@@ -251,8 +259,7 @@ to another generator instead:
         };
     }
 
-    my $values = walk($tree);
-    say $values->() until $values->exhausted;
+    for my $value (iter(walk($tree))) { say $value }
 
 C<yield_from> is a L<named unary operator|perlop/Named Unary Operators>,
 unlike C<yield>, which takes a list. If its operand is in parentheses, what
@@ -323,6 +330,9 @@ GENERATOR> compares the two.
         return;
     });
 
+This needs C<use iterator>, and C<use v5.16> or later for C<state> and
+C<__SUB__>.
+
 The code reference itself is the iterator.  C<__SUB__> therefore refers
 to the same callable that the caller invokes.  The constructor marks it
 C<RUNNING>; the body marks it C<COMPLETED> on the call which finds nothing
@@ -346,12 +356,11 @@ failed:
     $it->failed;
     $it->exhausted;
 
-If an exception escapes an ordinary iterator body, the runtime rethrows the
-original exception but does not automatically mark the iterator failed.  The
-iterator implementation or its caller can use C<iterator::set_state> to make
-that decision.  An exception caught by an C<eval> inside the body does not
-change the iterator's state.  Generator continuation state is managed by the
-generator runtime and cannot be changed through this setter.
+If an exception escapes an ordinary iterator while C<iter> or C<step> is
+running it, the iterator is marked failed and the exception goes on
+unchanged.  Perl does not see a direct call to one, so its state is then
+left for the iterator or the caller to set, with C<iterator::set_state>.
+The state of a generator is managed by Perl and cannot be set that way.
 
 Generators inherit this lifecycle protocol, but their C<NEW>, C<YIELDED>, and
 continuation state remain internal to the generator implementation.
@@ -568,9 +577,9 @@ generator value.
 Task-owned C<for> loops over C<iter($generator)> relay pending waits and
 C<cede> while pulling values. Empty yields are skipped and yielded C<undef>
 is an ordinary item. C<last> leaves surplus values in the generator for a later
-consumer, and cancelling a suspended loop releases its generator claim.
-C<map> and C<grep> over C<iter($generator)> can wait for their producer
-in the same way. See L<XPerl::Task>.
+consumer. C<map> and C<grep> over C<iter($generator)>, and anything which
+collects its items, can wait for their producer in the same way. See
+L<XPerl::Task>.
 Native callbacks
 such as a C<sort> comparator or a regular-expression code block cannot
 suspend the operation that called them. A C<yield>, an C<await> on an
@@ -594,8 +603,13 @@ threads and native operating-system C<fork> do not use that cloning mode.
 
 =head1 SEE ALSO
 
-L<perlfunc/gen BLOCK> gives the short function-reference entries
-for the two generator keywords.
+L<perliterator> describes iterators in general, and L<builtin/iter> loops
+over them.  L<perlasync/GENERATORS> covers generators in async tasks, and
+L<perlgeneratorguts> how generators work inside.
+
+L<perlfunc/gen BLOCK>, L<perlfunc/yield LIST> and
+L<perlfunc/yield_from EXPR> give the short function-reference entries for
+the generator keywords.
 L<perlexperiment> lists the experimental
 feature.  L<perlembed> and L<perlinterp> describe other forms of embedding
 and interpreter execution; they do not provide generator scheduling.

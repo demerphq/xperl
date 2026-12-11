@@ -22,30 +22,36 @@ generator - enable generator syntax and generator object methods
 
     my $g = gen {
         yield 1;
+        return 'done';
     };
 
-    $g->exhausted();
-    generator::exhausted($g);
+    while ($g->step) { print $g->items, "\n" }
+    print $g->result, "\n";
 
 =head1 DESCRIPTION
 
 This pragma enables the experimental C<generator> and C<signatures> features.
-It also loads the C<generator> package, whose predicate methods can be called
-on a generator or as package functions.  It is equivalent to:
+It also loads the C<generator> package and its parent, C<iterator>.  The
+syntax alone can be had with
 
     use feature qw(generator signatures);
 
 The declarations apply from the point of the C<use generator> statement to
 the end of the current lexical scope.  The pragma is the normal entry point
 for code that uses generators, especially parameterized generators.  Code
-that only needs the two generator keywords can use C<use feature 'generator'>
+that only needs the generator keywords can use C<use feature 'generator'>
 instead.
 
-The C<gen> and C<yield> constructs are feature syntax.  Generators are blessed
-into package C<generator> and remain callable as CODE references.  The
-predicate methods are C<exhausted>, C<completed>, C<failed>, and C<running>;
-the same names can be called as C<generator::> package functions.
+The C<gen>, C<yield> and C<yield_from> constructs are feature syntax.
+Generators are blessed into package C<generator> and remain callable as CODE
+references.  The predicate methods are C<exhausted>, C<completed>, C<failed>,
+and C<running>; the same names can be called as C<generator::> package
+functions.  Generators also have the C<step>, C<items> and C<result> methods
+of L<iterator>.
 
-See L<perlgenerator> for the complete guide.
+=head1 SEE ALSO
+
+L<perlgenerator> is the complete guide.  L<perliterator> describes iterators
+in general, and L<builtin/iter> loops over them.
 
 =cut

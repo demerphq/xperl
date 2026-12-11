@@ -134,7 +134,7 @@ has no added checks.
 C<pp_yield> calls C<generator_yield_values()>, which copies the yielded
 values into the record and sets C<yield_pending>. It then calls
 C<generator_yield_suspend()>. If the owning loop is the innermost one,
-that calls the boundary hook at once. Otherwise the yield was reached in a
+that calls C<S_generator_boundary()> at once. Otherwise the yield was reached in a
 nested loop, such as the one C<sort> runs for its comparator or the one
 which runs a C<defer> block. It cannot suspend there, so
 C<generator_yield_suspend()> drops the pending values and throws
@@ -323,26 +323,30 @@ because nothing else could do the waiting.
 
 =head2 Consuming iter()
 
-C<iter> returns an adapter, a Perl closure which calls its source, buffers
-what a call gives back and hands the values out one at a time. C<for>,
-C<map> and C<grep> over C<iter(...)> do not call it. C<iterator::_iter>
-also returns references to the closure's buffer and to its flag for the
-source having ended, and C<iter_create()> keeps them on the adapter's
-magic, with the source, the stop value and a word which says what kind of
-source it is. The three consumers ask C<iter_direct_pull()> for each
-item. It hands out the buffered values, applies the stop value, and runs
-the source itself when the buffer is empty. The closure is what runs when
-a program calls the adapter directly. It and the consumers share the
-buffer, so a loop which stops early, a later C<map> and a direct call to
-the adapter all carry on from the same place.
+C<iter> is a list, and what stands for it inside is an adapter, which a
+program never sees. C<iter_create()> makes one, after calling the source's
+C<ITER> method if it has one and is not an iterator. The adapter is a small
+iterator of its own, and its magic holds the source, the buffer of values
+not yet handed out, a flag for the source having ended, the stop value and
+a word which says what kind of source it is. Where the source is an
+iterator, the buffer belongs to the source, so a loop which stops early and
+a later C<map> over the same iterator carry on from the same place.
+
+Every consumer asks C<iter_direct_pull()> for each item. It hands out the
+buffered values, applies the stop value, and runs the source when the
+buffer is empty. C<pp_iterlist> does this for a list which collects the
+items. C<for>, C<map> and C<grep> pull as they go: what C<pp_iterlist>
+gives them is the adapter itself, marked with magic of its own, and they
+recognise it with C<is_iter_marker()>.
 
 The kind of source decides how it is run and what its values mean. A
 generator is resumed, and each value it yields is an item. An iterator
 written by hand is called in list context, each value it returns is an
-item, and it has ended when its own state says so. Anything else needs a
-stop value, is called in scalar context and gives one item. An object
-with a C<CALL> method is stepped through that method. These are the rules
-the closure follows, and the two have to be kept in step.
+item, and it has ended when its own state says so. What it returns from
+that last call is its result, which C<S_iterator_keep_result()> keeps. Any
+other source is called in list context until it returns an empty list, or
+in scalar context for one item if there is a stop value. An object with a
+C<CALL> method is stepped through that method.
 
 Where the loop which owns the current execution is the one running the
 consumer's op, it runs the source as well, and comes back to that op. A
@@ -378,8 +382,8 @@ pseudo block which C<sort> uses for the same reason, and the exit fails
 for want of a loop to go to.
 
 An adapter whose source is neither a reference nor a glob has none of
-this state. The consumers call it, with C<iter_next()>, and it refuses to
-call a sub by name.
+this state. C<iter_direct_pull()> calls it, and it refuses to call a sub
+by name.
 
 What the generator returns when it ends is not put in the buffer. It is
 the generator's result, for a call or a C<yield_from>, and not an item.

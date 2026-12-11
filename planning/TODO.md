@@ -77,9 +77,6 @@ framework. Fix traps in the runtime rather than documenting them.
   `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
   `delete local`, and owner-side glob or topic saves that overlap the error
   roots. Remove the discard fallback afterwards.
-- Bring the generator and iterator documentation up to date, starting
-  `perliterator` with definitions of iterable, iterator, generator and plain
-  callable.
 
 ## Calls
 
