@@ -15,7 +15,7 @@ use RNG::HMAC_DRBG ();
 use RNG::Seed ();
 use RNG::SeedBase ();
 
-plan(tests => 49);
+plan(tests => 53);
 
 sub mk_rand { map int rand 10000, 1..100; }
 
@@ -286,6 +286,19 @@ package main;
              qr/builtin::rand_bytes\(\) count must be a non-negative integer/,
              'builtin::rand_bytes rejects an invalid count');
     }
+
+    my $tie_obj = tie my $count, 'RNG::TiedScalar', 4;
+    is(eval { length rand_bytes($count) }, 4,
+       'builtin::rand_bytes accepts a tied count on its first fetch');
+    is($tie_obj->{fetches}, 1, 'builtin::rand_bytes fetches a fresh count once');
+
+    my $prefetched = tie my $warm_count, 'RNG::TiedScalar', 5;
+    my $expected = $warm_count;
+    $prefetched->{fetches} = 0;
+    is(eval { length rand_bytes($warm_count) }, $expected,
+       'builtin::rand_bytes accepts a previously fetched tied count');
+    is($prefetched->{fetches}, 1,
+       'builtin::rand_bytes fetches a previously fetched count once');
 
     local ${^RNG} = bless {}, 'RNG::EmptyReturn';
     eval { rand_bytes(1) };
