@@ -1,0 +1,651 @@
+# Conceptual-integrity review: plan of attack
+
+This plan answers `planning/conceptual-integrity.md`, which was written
+against `xperl/main` at `fece418090`. I reran every claim with the
+interpreter built at that revision (`./perl -Ilib`, threaded DEBUGGING)
+and read the code behind each one. Nothing here has been changed, built or
+tested beyond those probes. Line numbers refer to `fece418090`.
+
+## What to fix first
+
+Every observation in the review reproduces. Three of them are worse than
+the review says, and one probe turned up a crash it did not find.
+
+1. **A named `sub` or `method` is not installed when a lexical sub of the
+   same name is in scope.** The review shows this for `method run` under
+   `use xperl`. It also happens for a plain `package Q { sub run {...} }`,
+   and the declaration replaces the imported builtin for the rest of the
+   scope, so a later `run($task)` calls the user's sub. `use xperl` puts
+   about fifty lexical names in scope, including `run`, `iter`, `cede`,
+   `collect`, `trim`, `true` and `false`. This is the one to fix first. It
+   breaks ordinary code silently and it gets worse with every builtin we
+   add. The parser behaviour is inherited from Perl, and blead has the same
+   bug with `use v5.40; package Foo { sub trim {...} }`.
+2. **A predicate call in a dispatch pattern inside an anonymous sub
+   segfaults at compile time.** `my $c = sub { dispatch (3) { on (Int())
+   {...} } }` is enough. This is new, and it is a one-line class of bug.
+3. **A capture in front of a class shape never matches.** The cause is a
+   context pass that destroys the class name. The fix is small.
+
+These three are plain bugs with no design question that blocks them. After
+them come two small corrections (the generator `@ISA`, the `my multi sub`
+message) and the role requirement rule, which is an inconsistency with an
+obvious repair. Unobserved task failures, `SUPER::` in roles and role
+shapes need a decision from you first. A public shape for classes and the
+binding-versus-matching question are design work and should not be started
+as fixes.
+
+## 1. A lexical sub of the same name swallows a declaration
+
+### Status: reproduced, and broader than reported
+
+```perl
+use xperl;
+class Job { method run { 'ready' } }
+say Job->can('run') ? 'installed' : 'missing';     # missing
+
+package Q { sub run { 'pkgsub' } }
+say Q->can('run') ? 'installed' : 'missing';       # missing
+async sub t { 5 }
+say run(t());                                      # pkgsub
+```
+
+The warnings are `Prototype mismatch: sub run ($) vs none` and `Subroutine
+run redefined`. `$job->run` then dies with `Can't locate object method
+"run" via package "Job"`. `class L { method cede {...} method iter {...}
+method true {...} }` loses all three methods. A user's own `my sub foo
+{...}` followed by `method foo` or `sub foo` behaves the same way.
+
+On blead (`cedb2a32e2`):
+
+```perl
+use v5.40;
+package Foo { sub trim { "x" } }
+say Foo->can("trim") ? "installed" : "missing";    # missing
+say "[", trim("  a "), "]";                        # [x]
+```
+
+### Root cause
+
+The name after `sub` or `method` goes through the ordinary word lexer.
+`yyl_keylookup` checks every word for a lexical sub when an operator is not
+expected (`toke.c:9857-9889`), finds the imported `&run` in the pad and
+returns the name as `PRIVATEREF`. The grammar then takes the lexical branch
+and calls `newMYSUB` instead of `newATTRSUB` (`perly.y:984-986` for
+signature subs and methods, `perly.y:1016-1018` for traditional subs).
+`newMYSUB` stores the new body in the existing pad slot (`op.c:12363`).
+Nothing is put in the stash.
+
+Perl does this on purpose for one case, which perlsub documents: `my sub
+baz; sub baz {...}` defines the predeclared lexical. The lexer does not
+check that the lexical it found is such a predeclaration. It takes any
+visible lexical sub, including one with a body, an XS builtin, or one from
+an enclosing scope.
+
+`use xperl` makes the collision likely. `lib/xperl.pm:28` runs
+`builtin->import(':all')`, and lines 32-37 add the predicates from
+`dispatch::Predicates` with `export_lexically`. `S_import_sym`
+(`builtin.c:1178-1198`) creates the pad entries.
+
+### Proposed fix
+
+A named `sub`, `method`, `async sub` or `multi` declaration binds to a
+lexical sub only when that lexical is a predeclaration without a body.
+Otherwise it declares a package sub or a method, as if the lexical were not
+there. The lexical keeps its meaning for calls in the scope.
+
+The check belongs where the declaration name is resolved. `yyl_sub` already
+looks the name up in the pad (`toke.c:6234-6237`). It can decide there
+whether the lexical is a bodiless predeclaration (the pad's proto-CV has
+neither `CvROOT` nor `CvXSUB`) and make the lexer return the name as a
+`BAREWORD` when it is not. The alternative is to decide in the two grammar
+actions, converting the `PRIVATEREF` op to a constant before calling
+`newATTRSUB`. The lexer is the better place because `PL_subname` is set
+there too and must agree.
+
+For `method` I would go one step further and never bind a statement-level
+`method NAME` to a lexical, since `my method NAME` exists for the lexical
+form and a predeclared lexical method has no use I can find. That needs a
+check that nothing in `t/class` relies on it.
+
+After the fix a package sub `run` and the builtin `run` coexist, but a bare
+call `run(...)` in that scope still reaches the builtin. That is correct
+and can still surprise. See the decision below about a warning.
+
+### Tests (TODO first)
+
+- `t/op/lexsub.t`: `my sub foo {...}; sub foo {...}` installs `main::foo`
+  and leaves the lexical alone. The predeclaration form still defines the
+  lexical. A lexical from an enclosing scope is not redefined by an inner
+  `sub foo {...}`.
+- `lib/builtin.t`: `use builtin 'trim'; package Foo { sub trim {...} }`
+  installs `Foo::trim`, and `trim()` is still the builtin. No warnings.
+- `t/class/method.t`: `use builtin 'reftype'; class C { method reftype
+  {...} }`. The method is callable and so is the builtin.
+- `lib/xperl.t`: a loop over every name `use xperl` imports, declaring
+  each as a method and as a package sub, checking `can` and that the
+  lexical is unchanged. This catches the next builtin we add.
+- `t/op/async*.t` and `t/op/multisub.t`: `async sub run`, `multi sub iter`.
+
+The first three are portable and go in a commit of their own.
+
+### Risk, compatibility, size
+
+Code that today "overrides" an imported builtin by declaring a package sub
+of the same name would change: the bare call goes back to the builtin. That
+code already gets two warnings and I doubt anyone relies on it. `my sub foo
+{...}; sub foo {...}` in the same scope currently redefines the lexical
+with a warning and would now create a package sub.
+
+The inherited part is a candidate for blead. It changes documented-adjacent
+behaviour, so it is `Blead-port: proposal`, in separate commits from the
+`xperl.t` coverage.
+
+Size: small. One lexer change, perhaps a grammar touch, a perlsub
+paragraph, tests. `perly.y` changes need `make regen_perly`.
+
+### Decisions
+
+- D1. Bind only to bodiless predeclarations (recommended), or only exempt
+  imported builtins and keep redefinition of user lexicals with bodies?
+- D2. Warn when a package `sub NAME` is declared while a lexical `&NAME`
+  is visible? I recommend a default-on warning for `sub` only, in the
+  `shadow` category, and none for `method`, because methods are not called
+  as bare functions. The cost is noise for OO-style modules whose `sub
+  run` is only ever called as a method. The alternative is no warning and
+  a paragraph in the `xperl` documentation.
+- D3. The older review parked "whether the pragma should import every
+  builtin". This fix removes the damage, so I would leave the import list
+  alone.
+
+## 2. A capture in front of a class shape never matches
+
+### Status: reproduced
+
+```perl
+use xperl;
+class Point { field $x :param; }
+my $point = Point->new(x => 1);
+dispatch ($point) {
+    on ($object = Point { '$x' => 1 }) { say 'captured' }
+    on (_)                             { say 'fallback' }   # taken
+}
+```
+
+It warns `Useless use of a constant ("Point") in void context`. The same
+happens nested (`on ([$o = Point {...}])`) and in a multisub clause
+(`multi sub g($o = Point { '$x' => 1 })`). A nonmatching subject also
+reaches the fallback, so the pattern never matches anything. Without the
+capture all three positions match.
+
+### Root cause
+
+The grammar builds a class shape as `OP_DISPATCHCOERCE` over a list of two
+ops, the class-name constant and the shape (`perly.y:490-503`). A capture
+is parsed as an ordinary scalar assignment, and `newASSIGNOP` puts its
+right side in scalar context (`op.c:10258`). `Perl_scalar` (`op.c:2049`)
+does not know `OP_DISPATCHCOERCE`. It walks into the list, treats it as a
+comma expression, and applies void context to every element but the last.
+`scalarvoid` warns about the class-name constant and nulls it
+(`op.c:2457`). At run time the matcher requires that op to be an `OP_CONST`
+(`pp_ctl.c:12986-12990`) and returns false.
+
+Array and hash shapes do not go through `scalar()` on the way in, which is
+why the uncaptured forms work.
+
+### Proposed fix
+
+Give the class-shape argument list an explicit list context when it is
+built, in both `dispatch_pattern_object` productions. `Perl_scalar` leaves
+alone an op that already has a context (`op.c:2060-2064`). If that proves
+too subtle, add `OP_DISPATCHCOERCE` cases to `Perl_scalar` and
+`Perl_scalarvoid` so neither descends into a pattern marker.
+
+Then audit the other ways a pattern can reach a context pass: the right
+side of a capture for every marker kind (pin, numeric, object), patterns
+inside a concatenation, and predicate arguments. I checked captures over
+predicates (`$n = Int()`), and they work at file scope.
+
+### Tests (TODO first)
+
+`t/comp/dispatch_on.t` or `dispatch_on_review.t`: for a top-level pattern,
+an array element, a hash value and a multisub parameter, the same subject
+with and without the capture. The capture holds the original object. A
+subject of another class and a plain hash reach the fallback. No warning
+is emitted. `t/op/multisub.t` gets the multisub case.
+
+### Risk, compatibility, size
+
+No compatibility risk, since the construct never worked. Small: a few
+lines in `perly.y` or `op.c`, plus regen.
+
+### Related crash: predicate call inside an anonymous sub
+
+Found while probing this, not in the review.
+
+```perl
+use xperl;
+my $c = sub { dispatch (3) { on (Int()) { say "int" } on (_) { } } };
+```
+
+This segfaults during compilation, with or without a capture:
+
+```
+S_dispatch_pattern_is_predicate_cv (cv=...) at pp_ctl.c:11341
+S_dispatch_pattern_validate at pp_ctl.c:11521
+Perl_dispatch_pattern_prepare at pp_ctl.c:10888
+```
+
+`S_dispatch_pattern_call_cv` reads a lexical sub with
+`PAD_SV(target->op_targ)` (`pp_ctl.c:11297` and `11323`). Inside a closure
+prototype the pad slot of an outer lexical sub does not hold the CV, so the
+function returns something that is not a CV and `CvSIGNATURE` dereferences
+it. The lexer uses `find_lexical_cv` for the same lookup (`toke.c:9883`),
+and so should this code. Named subs and file scope work, which is why the
+tests have not hit it. Every `dispatch::Predicates` name is a lexical
+under `use xperl`, so any callback that dispatches on `Int()` crashes.
+
+Tests: predicates, with and without captures, inside an anonymous sub, a
+nested anonymous sub, a `my sub`, a generator body and an async sub.
+Check the run-time predicate call path for the same `PAD_SV` assumption
+while there. Size: tiny.
+
+### Smaller items from the same section
+
+- **`my multi sub`**: reproduced. The message is `No such class multi`,
+  followed by a syntax error. After `my`, the lexer accepts `async`, `sub`
+  and `method` and treats any other word as a class name
+  (`toke.c:7930-7959`). Add a `multi` case that throws a catalogued
+  diagnostic saying lexical multisubs are not supported. Tiny.
+- **Subject predicates are detected by parameter name**: reproduced. A
+  call is a predicate when the sub's first signature variable is named
+  `$subject` (`pp_ctl.c:11331-11356`). Rename it and a zero-argument call
+  silently becomes a computed scalar pattern. With one required parameter
+  it dies at run time with `Too few arguments`. This is a design choice,
+  documented in perldispatchon. See decision D6.
+- **Clause order**: reproduced. `multi sub choose($x)` before `multi sub
+  choose(42)` returns the first. Ordered dispatch is right. A compile-time
+  warning when a clause is added after an unguarded catch-all with the
+  same arity is cheap and catches the mistake.
+- **`$x = 42` means two things**: reproduced. In a signature it is a
+  default. In a multisub clause it requires the argument to be 42, and
+  calling with no argument is `No matching clause`. This is the open
+  "signatures versus patterns" question from the earlier review. It needs
+  a design note before any type syntax lands and is not a fix.
+
+### Decisions
+
+- D4. Nothing blocks the capture fix or the crash fix.
+- D5. Do you want the unreachable-clause warning?
+- D6. Keep the `$subject` naming convention, or make predicates opt in
+  with an attribute such as `sub Between :predicate ($value, $low, $high)`?
+  I recommend the attribute, with the name convention kept for one release
+  and a warning. A parameter name should not change what a call site
+  means.
+
+## 3. Sequences and tasks
+
+### Status
+
+All observations reproduce.
+
+| Claim | Result |
+|---|---|
+| A generator keeps `return (7, 8, 9)` as its result | yes, `7,8,9` |
+| `await` gives only the last value, even in list context | yes, `9` |
+| `result` on an unfinished task throws, on an iterator is empty | yes |
+| A bare generator is not `isa('iterator')` until `generator.pm` loads | yes |
+| `__SUB__` in an async sub is the raw body | yes, and documented |
+| A failed child that nobody awaits is silent | yes |
+
+### Single-result tasks: no action
+
+perlasync and `XPerl::Task` both say the body runs in scalar context and
+the task has one result. I agree with the review that this should stay.
+What is missing is help for the mistake: `return (7, 8, 9)` in an async
+body quietly yields 9. A compile-time warning for a parenthesised list of
+two or more elements returned directly from an async body would catch
+most of it. This is optional and small.
+
+### Unobserved failures: a real gap, needs a decision
+
+```perl
+use xperl;
+async sub child { die "child failed\n" }
+async sub root  { child(); cede for 1 .. 3; return 'root succeeded' }
+say run(root());        # root succeeded, nothing on STDERR
+```
+
+The same happens when the root keeps the task and reads only `state`, and
+for an `async multi sub` call that matches no clause.
+
+`_finish_pp` stores the error and wakes waiters (`lib/XPerl/Task.pm:637`).
+`_run` propagates only the root's error and cleanup failures
+(`Task.pm:1580-1643`). Its closing loop skips registered tasks that have
+already finished (`Task.pm:1590-1594`). Nothing records whether anyone
+received a failure. `XPerl::Task::Group` already reports a member's
+failure through `join`, so the gap is tasks started directly under the
+driver.
+
+Proposed fix, following the review: mark a failure as delivered when it is
+handed to an observer. The observers are `await` (`pp_await`,
+`pp_ctl.c:14850`), `result` (`Task.pm:396`), collections
+(`Task.pm:283-300`), group publication and `run` for the root. A task that
+fails with no waiter is added to a list on the scheduler. A later
+observer removes it. When `_run` closes, whatever is left is reported.
+Tasks cancelled by the driver at close are not failures in this sense and
+are left out. An unstarted task created outside a run is never reported.
+
+How to report is the decision. The options:
+
+1. One warning per undelivered failure, in a new `async` warning category,
+   carrying the original exception as a structured diagnostic. `run`
+   still returns the root's value. This is my recommendation. It matches
+   "an uncaught error is reported to STDERR" in the `XPerl::Task`
+   documentation, and code that really wants fire-and-forget can say so.
+2. `run` throws an aggregate exception when the root succeeded and
+   failures are left. This is stricter, like a Trio nursery. It makes
+   every existing fire-and-forget call a hard failure and couples
+   unrelated work to the root's result.
+3. Warn by default and add an explicit opt-out per task, such as
+   `$task->detach`, for work whose failure the program accepts. This is
+   option 1 plus a small API, and I would include it.
+
+Tests (TODO first), in a new `t/op/async_unobserved.t`: a failure nobody
+awaits warns once at the end of `run`, with the child's diagnostic and
+origin. Awaiting it later, calling `result`, collecting it or owning it in
+a group produces no warning. A cancelled straggler does not warn. An
+unstarted task does not warn. A no-match async multisub warns. Reading
+`state` or `failed` does not count as delivery.
+
+Risk: existing tests that leave failed tasks behind will start to warn,
+and test output must stay clean, so expect a sweep through `t/op/async*.t`.
+The bookkeeping sits on the completion path, so measure it on an
+unthreaded `-O3` build. Size: medium. New diagnostics go in `diag_conf.pl`
+with a regen.
+
+### `generator` does not inherit from `iterator` until the module loads
+
+`Perl_boot_core_generator` registers the `iterator::` and `generator::`
+XSUBs (`run.c:3894-3931`) but `@generator::ISA` is only set by
+`lib/generator.pm:5`. A generator made with `use feature 'generator'`
+alone answers false to `isa('iterator')` and has no `set_state` or `new`
+through inheritance. Set `@generator::ISA` in the boot function. Test in
+`t/op/generator.t`: `isa` is true without loading the module. Tiny. Check
+`CLONE` and miniperl, since the boot code runs there too.
+
+### A shared terminal-state query
+
+Tasks have `completed`, `failed`, `running`, `state` and `result`.
+Iterators have those plus `exhausted`. Neither has `finished`. Adding
+`finished` (completed or failed) to both, and keeping `exhausted` for
+iterators, is a small additive change. The differences in the review's
+table (`state` is a number for one and a name for the other, `running`
+means different things, `result` before completion) are real, and I would
+not unify them without a use case. `result` on an unfinished task throwing
+while an iterator returns nothing is defensible, because a task has
+exactly one result and an iterator's absence of one is out of band
+already. This fits the out-of-band state requirement, since it adds a
+state query and infers nothing from values.
+
+### `__SUB__` in an async sub
+
+Documented as a prototype limit in `XPerl::Task` ("EXECUTION"). The fix is
+to make `__SUB__` in an async body return the task factory. Low priority.
+It needs a look at how the factory wraps the body (`class.c:100-113` and
+the async code in `op.c`) and belongs with other async cleanup.
+
+### Decisions
+
+- D7. Unobserved failures: warn (1), throw (2), or warn with an explicit
+  `detach` (3, recommended)?
+- D8. Add `finished` to tasks and iterators?
+- D9. Warn on a literal list returned from an async body?
+
+## 4. Objects, shapes and roles
+
+### Status
+
+| Claim | Result |
+|---|---|
+| A role-named shape does not match an object that does the role | yes |
+| A class shape reads a `:private` field | yes |
+| A plain `sub` in the consuming class does not satisfy a requirement | yes |
+| The same `sub` inherited from a parent class does | yes |
+| `SUPER::` in a composed role method fails | yes |
+
+Three more results from the probes:
+
+- A plain `sub` inherited from a conventional package (`:isa(Conv)`) does
+  not satisfy a requirement either. So there are three outcomes for the
+  same sub, depending on where it lives.
+- `next::method` in a role method fails too (`Can't locate object method
+  "method" via package "next"`), so a role method has no way at all to
+  reach the method it overrides.
+- Adding any field to a class breaks every closed class shape written
+  against it. `W { '$a' => 1 }` matches until the class gains `field
+  $cache :private`, then falls through, because hash shapes are exact
+  unless they end in `...` and the field view contains every field. A
+  composed role's field has the same effect. This is the strongest
+  argument for a declared public shape.
+
+### Role requirements: one rule
+
+`S_proto_role_finalize` collects the consumer's own methods and skips any
+CV without `CvIsMETHOD` (`class.c:2460`), so a plain `sub` is invisible.
+`S_class_inherits_method` accepts any CV with a body, but only looks in
+each ancestor's own stash and stops at the first conventional package
+(`class.c:2748-2774`). `S_proto_role_resolve` combines the two
+(`class.c:2789-2801`).
+
+Fix: a requirement is satisfied when, with the class's own subs and its
+`@ISA` in place, ordinary method resolution finds a CV with a body for
+that name. That is the question `can` answers, and it is what the role's
+other methods will rely on when they call `$self->name`. It covers own
+methods, own plain subs, and anything inherited through modern or
+conventional ancestors. The check must run without `AUTOLOAD` fallback,
+and a forward declaration without a body must not count.
+
+perlclass already says the consumer "must provide `as_string`, either
+directly or by inheritance", so this is a bug fix against the
+documentation. Tests in `t/role/role_requires.t`: own plain sub, sub from
+a conventional parent, sub from a grandparent behind a conventional
+package, a bodiless forward declaration (still an error), and a sub
+defined after the class block (still an error). Small.
+
+### `SUPER::` from a role method
+
+`pp_method_super` resolves against `CopSTASH(PL_curcop)`
+(`pp_hot.c:7500-7513`). A composed role method is a clone that shares the
+role's optree (`class.c:115-131`), so the package is the role, and a role
+has no parents. A role cannot declare `:isa`, so `SUPER::` in a role
+method can never succeed today.
+
+Options:
+
+1. Make `SUPER::` in a composed role method resolve from the parent of the
+   class it was composed into. The clone already carries its owner, in
+   pad slot `PADIX_FIELD_OWNER` and in magic on the CV (`class.c:124-131`),
+   and the owner is the consuming class (`class.c:3049`, `3189`), so
+   `pp_method_super` can find the right stash. Roles are flattened into
+   the class, and this gives `SUPER::` the meaning it would have if the
+   method had been written there. It breaks nothing because the construct
+   never works now. This is my recommendation.
+2. Keep `SUPER::` package-relative, as the review suggests, and add a new
+   operation for "the next implementation after this composed method".
+   This is a second way to do one thing, and people will still write
+   `SUPER::` first and get today's confusing error.
+3. Reject `SUPER::` in a role body at compile time with a clear message,
+   and defer the feature.
+
+Whatever is chosen, it must use the composing class and not the object's
+class. Otherwise a subclass of the consumer recurses forever. The super
+method cache is per stash and the optree is shared between consumers, so
+option 1 must key its cache on the owner. Tests in a new
+`t/role/role_super.t`: one role in two classes with different parents, a
+subclass of a consumer, a role consumed by a role, `SUPER::new`, an async
+role method. Medium, because of the cache.
+
+### Role-named shapes
+
+The class check in a shape is `sv_isa_sv` (`pp_ctl.c:10323-10327`), and
+roles are not in `@ISA`. `planning/dispatch_on_todo.md` lists this as an
+open decision. I would accept a role name with an empty or open shape
+(`Shape {}`, `Shape { ... }`) as a membership test that uses `does`, and
+give a role-qualified shape the role's own fields as its view, the way a
+parent-class shape sees the parent's declaration. The view code is
+`S_dispatch_class_field_view` (`pp_ctl.c:12732-12765`). It needs to select
+the role's fields out of the consumer's storage. Small to medium, after
+the capture fix because it touches the same matcher code.
+
+### `:private` and a public shape
+
+`S_dispatch_class_field_view` copies every field of the class from
+`class_object_to_hash`, whatever its attributes. `:private` only stops
+`:inherited` in a subclass. This is by design today and documented as
+"the shape inspects the object's structure directly".
+
+I agree with the review that a class should be able to declare its shape,
+and that tying it to `:reader` is the wrong coupling. The closed-shape
+breakage above makes it more pressing than the review suggests. A minimal
+step that does not need new syntax is to leave `:private` fields out of
+the pattern view for code outside the class. That stops a private field
+from breaking closed shapes and from being read. A full design (a field
+attribute such as `:shape`, or a class-level declaration, and whether
+serialization uses the same list) needs a note and your decision first.
+
+### Decisions
+
+- D10. Role requirements: accept anything method resolution finds
+  (recommended), or require a `method` everywhere and reject inherited
+  plain subs too?
+- D11. `SUPER::` in roles: option 1, 2 or 3?
+- D12. Role-named shapes: accept as described, or keep class shapes to
+  `isa` only and add a `Does('Role')` predicate instead?
+- D13. `:private` and shapes: hide private fields from outside patterns
+  now, wait for a public-shape design, or leave as is?
+
+## 5. Errors
+
+### Status: reproduced, nothing is broken
+
+`1 / $zero` under `try`/`catch` gives an `XPerl::Exception`, and
+`has_diagnostic('ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO')` is true. The
+same query works from a user predicate in `dispatch`, at file scope. Inside
+an anonymous sub it would hit the crash in section 2.
+
+### Proposed work
+
+Add one standard predicate to `dispatch::Predicates`, so `use xperl` has a
+single spelling for the question in a `catch` body and in `dispatch`:
+
+```perl
+dispatch ($error) {
+    on (Diagnostic('ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO')) { ... }
+}
+```
+
+It calls `has_diagnostic` when the subject is an `XPerl::Exception` and is
+false otherwise. Matching on a diagnostic class as well as a code is worth
+deciding at the same time. I agree with the review that pattern syntax in
+`catch` should wait. Small, pure Perl, tests in `t/comp/dispatch_on.t` and
+`lib/xperl.t`. It adds a lexical name to the prelude, so it should land
+after the fix in section 1.
+
+### Decision
+
+- D14. The predicate's name, and whether it also accepts a diagnostic
+  class.
+
+## Plan of attack
+
+Each item is one branch. Every branch starts with a commit that adds its
+tests as TODO, and the fix commit removes the TODO markers. Branches that
+touch inherited Perl behaviour keep the portable part in separate commits.
+
+### Phase 1: bugs, no decisions needed
+
+These can start now. A, B and D are independent of each other and can run
+in parallel. C and E are tiny and share files with B and A, so each should
+go to whoever does the larger branch, or land first.
+
+| | Branch | Work | Files | Size |
+|---|---|---|---|---|
+| A | `xperl/sub-decl-lexical-shadow` | Section 1. D1 and D2 have defaults, so start on the recommended rule and adjust. | `toke.c`, `perly.y`, perlsub | small |
+| B | `xperl/dispatch-capture-class-shape` | Section 2 capture fix and the context audit | `perly.y` or `op.c` | small |
+| C | `xperl/dispatch-predicate-closure` | The compile-time segfault | `pp_ctl.c` | tiny |
+| D | `xperl/generator-isa-core` | `@generator::ISA` at boot | `run.c` | tiny |
+| E | `xperl/my-multi-diagnostic` | The `my multi sub` message | `toke.c`, `diag_conf.pl` | tiny |
+
+A and B both change `perly.y` if B takes the grammar route. Land one, then
+rebase the other and regenerate the parser. C should land before anything
+else that tests predicates in callbacks.
+
+### Phase 2: after the decisions
+
+| | Branch | Needs | Depends on | Size |
+|---|---|---|---|---|
+| F | `xperl/role-requirement-lookup` | D10 | none | small |
+| G | `xperl/task-unobserved-failures` | D7 | none | medium |
+| H | `xperl/role-super` | D11 | none, same file as F | medium |
+| I | `xperl/dispatch-role-shape` | D12 | B, C | small to medium |
+| J | `xperl/diagnostic-predicate` | D14 | A, C | small |
+| K | `xperl/lifecycle-finished` | D8 | D | small |
+
+F and H both edit `class.c` but in different functions. Do F first since
+it is the smaller one. G is independent of everything else and can run
+alongside the whole of phase 1 once D7 is settled. It is the one phase 2
+item that needs a performance check, on an unthreaded `-O3` build.
+
+### Phase 3: optional warnings
+
+| | Branch | Needs | Size |
+|---|---|---|---|
+| L | `xperl/multi-unreachable-clause` | D5 | small |
+| M | `xperl/async-list-return-warning` | D9 | small |
+
+### Phase 4: design notes before any code
+
+- A declared public shape for classes, and what `:private` means for
+  patterns and serialization (D13). The interim step of hiding private
+  fields could be a branch, `xperl/shape-hide-private`, if you choose it.
+- Predicate opt-in (D6), `xperl/predicate-attribute` once agreed.
+- How binding and matching compose, starting from `$x = 42`. This comes
+  before more type syntax.
+- `__SUB__` inside async bodies.
+
+### Validation
+
+Each branch runs its focused tests first. Before landing phase 1 as a
+group, and again after G, run the full core suite on the threaded
+DEBUGGING build. A, B and E change the parser, so run the porting tests
+for regenerated files. Nothing in this plan has been built. The fixes
+proposed for A, B and C follow from reading the code and from the
+backtrace, and each needs its TODO test to confirm the diagnosis before
+the fix goes in.
+
+## Decisions needed before work starts
+
+Phase 1 can begin without any of these. The first two only tune branch A.
+
+1. D1: `sub NAME` binds to a lexical only when it is a bodiless
+   predeclaration. Recommended: yes.
+2. D2: warn when a package sub is declared under a visible lexical of the
+   same name. Recommended: yes for `sub`, no for `method`.
+3. D7: unobserved task failures. Recommended: warn at the end of `run`,
+   with an explicit `detach` to opt out.
+4. D10: a role requirement is satisfied by whatever method resolution
+   finds. Recommended: yes.
+5. D11: `SUPER::` in a role method. Recommended: resolve from the
+   consuming class's parent.
+6. D12: role names as shapes. Recommended: accept, as a `does` test with
+   the role's own fields as the view.
+7. D13: `:private` fields and class shapes. Recommended: hide them from
+   outside patterns now and write the public-shape design note.
+8. D6: predicates opt in by attribute, not by a parameter named
+   `$subject`. Recommended: yes, with a transition.
+9. D14: name and scope of the diagnostic predicate.
+10. D8, D5, D9: `finished` on tasks and iterators, the unreachable-clause
+    warning, the async list-return warning. All recommended, all optional.
+11. D3: leave the `use xperl` import list as it is once A lands.
+    Recommended: yes.
