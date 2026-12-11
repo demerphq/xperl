@@ -15,7 +15,7 @@ use RNG::HMAC_DRBG ();
 use RNG::Seed ();
 use RNG::SeedBase ();
 
-plan(tests => 53);
+plan(tests => 55);
 
 sub mk_rand { map int rand 10000, 1..100; }
 
@@ -166,6 +166,18 @@ package main;
 }
 
 {
+    package RNG::ObjectReturn;
+    our @ISA = 'RNG::TestObject';
+    sub rand_bytes {
+        my ($self) = @_;
+        my $result = [];
+        $self->{result} = $result;
+        Scalar::Util::weaken($self->{result});
+        return $result;
+    }
+}
+
+{
     package RNG::StackGrowth;
     our @ISA = 'RNG::Provider';
     sub rand_bytes {
@@ -309,6 +321,14 @@ package main;
     local ${^RNG} = bless {}, 'RNG::ListReturn';
     is(rand_bytes(1), "\0",
        'a list return contributes its final scalar value');
+
+    my $bad_provider = RNG::ObjectReturn->new;
+    local ${^RNG} = $bad_provider;
+    like(eval { rand_bytes(1); '' } || $@,
+         qr/did not return a byte string/,
+         'builtin::rand_bytes rejects a reference returned by a provider');
+    is($bad_provider->{result}, undef,
+       'builtin::rand_bytes releases a rejected provider result');
 
     local ${^RNG} = undef;
     SKIP: {
