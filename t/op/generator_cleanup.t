@@ -303,4 +303,16 @@ print "not reached\n";
 PERL
 is($? >> 8, 4, 'and its exit status is kept');
 
+# The exit waits until what is being freed is free, or it would leak.
+fresh_perl_is(<<'PERL', "done\n", {}, 'nor is anything leaked by an exit from a single free');
+use feature qw(generator defer);
+no warnings;
+BEGIN { $ENV{PERL_DESTRUCT_LEVEL} = 2 }
+END { print "done\n" }
+my $g = gen { defer { exit 4 } yield 1 };
+$g->();
+undef $g;
+print "not reached\n";
+PERL
+
 done_testing;
