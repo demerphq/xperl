@@ -96,6 +96,7 @@ XS(XS_builtin_rand_bytes);
 XS(XS_builtin_rand_bytes)
 {
     dXSARGS;
+    SV *count_sv;
     NV count_nv;
     NV integer;
     UV count;
@@ -103,16 +104,18 @@ XS(XS_builtin_rand_bytes)
     if (items != 1)
         croak_xs_usage(cv, "count");
 
-    if (!SvOK(ST(0)) || !looks_like_number(ST(0)))
+    count_sv = ST(0);
+    SvGETMAGIC(count_sv);
+    if (!SvOK(count_sv) || !looks_like_number(count_sv))
         PERL_THROW_ERROR_RNG_BYTES_COUNT_INVALID();
 
-    count_nv = SvNV(ST(0));
+    count_nv = SvNV_nomg(count_sv);
     integer = Perl_floor(count_nv);
     if (Perl_isnan(count_nv) || Perl_isinf(count_nv)
         || count_nv < 0.0 || count_nv != integer || count_nv > (NV)UV_MAX)
         PERL_THROW_ERROR_RNG_BYTES_COUNT_INVALID();
 
-    count = SvUV(ST(0));
+    count = SvUV_nomg(count_sv);
     if ((NV)count != integer || (STRLEN)count != count)
         PERL_THROW_ERROR_RNG_BYTES_COUNT_TOO_LARGE();
 
