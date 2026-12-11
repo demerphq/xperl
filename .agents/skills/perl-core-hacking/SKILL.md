@@ -34,6 +34,11 @@ silence the compiler. Inline definitions that depend on `proto.h` or
 call only when the wrapper does not fit the operation, and explain the
 concrete reason.
 
+Write a character as a C literal such as `'A'` or `'\n'`, never as a
+number, and do not test a byte against an ASCII bit pattern such as
+`< 0x80`. Both are wrong on EBCDIC. `perl-core-portability` lists the
+idioms that break and the macro to use for each.
+
 ## Boundaries
 
 - When modifying a C source file, preserve the position of its opening poem or

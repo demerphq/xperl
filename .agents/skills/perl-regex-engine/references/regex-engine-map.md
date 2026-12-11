@@ -87,24 +87,111 @@ optimization decision, separate from correcting an invalid conversion.
 
 ### Character-set portability
 
-Never hardcode `0xDF` or another character value below `0x100` unless it is
-explicitly permitted by `pod/perlhacktips.pod`, "Assuming the character set
-is ASCIIish", or converted with a helper from `t/charset_tools.pl`.
-These numeric values denote native characters, which can differ between
-ASCII and EBCDIC. Check patterns, subjects, and expected debug output.
+Read
+[What differs on EBCDIC](../../perl-core-portability/references/core-portability.md#what-differs-on-ebcdic)
+in the portability reference first. It lists the three things that change,
+gives example values, shows the C idioms that break, and explains how to
+look values up when no EBCDIC machine is at hand. Its
+[Test Fixtures](../../perl-core-portability/references/core-portability.md#test-fixtures)
+section says how to name characters in a test. This section covers what is
+specific to the regex engine.
 
-For example, after loading `t/charset_tools.pl`, use
-`uni_to_native("\x{DF}")` for a sharp-s subject. For a non-ASCII character
-that does not participate in folding, `\x{B6}` is PILCROW SIGN on both
-ASCII and supported EBCDIC platforms. Explain this choice next to the
-test. `\x{F7}` is unsuitable for that purpose because it is digit 7 on
-EBCDIC. When comparing debug output, account for native code point
-numbers and ordering rather than assuming ASCII output is universal.
+The rules here follow Karl Williamson's review of
+[Perl/perl5 PR #25156](https://github.com/Perl/perl5/pull/25156), which
+added tests of the start class chosen for single-node patterns. That
+review supplied the `/i` example, the `[01]`, `[0-3]`, `[Aa]` and
+`[\x40\x41]` cases, the `ce 41` bytes, and the advice to skip such tests on
+EBCDIC. The `[xy]` case, the rule about hand-written EBCDIC expectations
+and the C notes were added from the source.
+
+#### Hex escapes in patterns
+
+A class of hex escapes under `/i` is a sign that the author had particular
+letters in mind. On an ASCII platform `qr/[\xe0\xe1]/i` is a-grave and
+a-acute with their capitals, and it compiles to an `ANYOFD`. On EBCDIC the
+same source names a backslash and a division sign. Neither has a case fold,
+and the class compiles to an `ANYOFR`. Writing the class with
+`chr utf8::unicode_to_native(0xE0)` restores the letters, and the node is
+an `ANYOFD` again, but its dump shows the native codes 0x44, 0x45, 0x64 and
+0x65.
 
 Convert fixture characters before mixing them with ordinary native text. For
 example, use `my $sharp_s = uni_to_native("\x{DF}")`, then interpolate
 `$sharp_s` into the pattern or subject. Converting a whole mixed string can
 convert its already-native ordinary letters incorrectly on EBCDIC.
+
+#### Regnode choice is not portable
+
+No test may rely on a pattern compiling to a particular `ANYOF`-family
+node on every platform. The optimizer decides from bit patterns, and those
+belong to the platform.
+
+`ANYOFM` is the clearest case. `optimize_invariant_class()` in `regcomp.c`
+uses it when every member of the class is UTF-8 invariant and the members
+are exactly the bytes that agree outside a few bit positions. Both tests
+depend on the code page:
+
+- `[01]`, `[0-3]` and `[Aa]` are `ANYOFM` on both kinds of platform. Digits
+  and ASCII letters are invariant everywhere, and these sets happen to
+  differ in one or two bits in both encodings.
+- `[\x40\x41]` is `ANYOFM` on ASCII, where it is `[@A]`. On EBCDIC 0x41 is
+  NO-BREAK SPACE. That character is variant, so it has two representations,
+  and the class cannot be an `ANYOFM`.
+- `[xy]` is `ANYOFM` on ASCII, where the codes are 0x78 and 0x79. On EBCDIC
+  they are 0xA7 and 0xA8, which differ in four bits.
+
+The same holds for the other nodes. `ANYOFR` and `ANYOFRb` depend on native
+ordering and on a shared first byte. `ANYOFH`, `ANYOFHb`, `ANYOFHr`,
+`ANYOFHs` and `ANYOFHbbm` are chosen from the encoded leading bytes of the
+class members. Trie start maps and prefilter masks are built from encoded
+bytes as well.
+
+The dump differs even when the node type agrees. Code points below 256
+print with native numbers. Class members print in native order, so `\r`
+comes before `\n` and `k` before `K` on EBCDIC. The trailing note changes
+too: `[\x{3000}\x{3002}]` shows `Leading UTF-8 bytes = e3 80` on ASCII and
+`ce 41` on EBCDIC 1047.
+
+Translating characters with `t/charset_tools.pl` does not help with any of
+this. The characters were never the problem. The expected text describes a
+representation that the other platform does not use.
+
+Do not try to predict the EBCDIC node by reasoning. In that review the
+`[\x40\x41]` case was explained only after adding debugging statements to
+a real EBCDIC build.
+
+#### What to test, and where
+
+Matching behaviour is portable, and tests of it should run everywhere:
+whether the pattern matches, where, and what it captures.
+
+A test of representation should run on ASCII platforms only. That covers
+the regnode type, a mask, a start class, and any `use re 'debug'` or
+`re::optimization()` text that mentions code points or bytes. Skip it when
+`$::IS_EBCDIC` is true. `t/test.pl` and `t/charset_tools.pl` both set that
+variable. `t/re/anyof.t` is the model. Its header explains why the
+node-level tests are skipped on EBCDIC, and its loop skips them with the
+reason "test not ported to EBCDIC". In a table-driven file such as
+`t/re/opt.t`, give the row a flag that skips it.
+
+Do not add an EBCDIC-only row with an expected value that was worked out
+by hand. It cannot be run where it was written, and nobody reading it can
+tell whether it is right. If an EBCDIC expectation is worth having, ask
+someone who can run it on z/OS to supply the output.
+
+#### C code in the engine
+
+The engine's own code follows the idiom table in the portability
+reference. Two cases are easy to miss in `regcomp*.c` and `regexec.c`:
+
+- An optimization that works on raw bytes for both UTF-8 and non-UTF-8
+  targets is valid only for invariants. Guard it with
+  `UVCHR_IS_INVARIANT()`, as `optimize_invariant_class()` does, and take
+  the upper bound from a macro. That function allows 0x7F on ASCII and
+  0xFF on EBCDIC.
+- A start byte is compared through `NATIVE_UTF8_TO_I8()`, as the `ANYOFH`
+  cases of `find_byclass()` and `regmatch()` do. A numeric range of native
+  start bytes also covers invariant characters such as letters.
 
 ### Test locations
 
@@ -134,6 +221,15 @@ rg -n "Column 1|expected result|re_tests|If you want to add" t/re/regexp.t t/re/
 ## High-Risk Areas
 
 Unicode/UTF-8 versus bytes, `/d /u /a /aa /l`, locale and UTF-8 locale behavior, EBCDIC, multi-character folds, `EXACTF*`, `ANYOF*`, inversion lists, tries, synthetic start classes, `check_substr`, `check_utf8`, `GPOS`, captures, branch reset, `(?{})`, `(??{})`, recursion, lookbehind, regex sets, and threaded cloning.
+
+A start-class hit is a candidate, not a checked match. Several
+`find_byclass()` cases look only at the first byte of a UTF-8 character,
+among them `NANYOFM`, `NEXACTb` and `NPOSIXA`. They accept a start byte
+whose character runs past the end of a malformed string. `regmatch()`
+rejects that position later, because it refuses to step beyond the end.
+Code that uses a start-class position without calling `regtry()` must
+bound the character itself with `UTF8_SAFE_SKIP(s, strend)`, not
+`UTF8SKIP(s)`.
 
 Risk search:
 
