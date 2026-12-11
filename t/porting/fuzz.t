@@ -26,6 +26,7 @@ require Fuzz;
 require Fuzz::Rand;
 require Fuzz::Oracle;
 require Fuzz::Reduce;
+require Fuzz::Build;
 
 my $dir = File::Temp::tempdir(CLEANUP => 1);
 my $perl = {
@@ -66,9 +67,15 @@ my @limits = (timeout => 60);
             $text .= "T('actor', 'extra');\n" if $FAULT eq 'differs';
             $text .= "warn qq(a note\\n);\n" if $FAULT eq 'warns';
             $text .= "bad('an invariant');\n" if $FAULT eq 'invariant';
+            $text .= "eval { T(grep { 0 } 1) };\n" if $FAULT eq 'unnamed';
+            $text .= "T('actor', [1], 2);\n" if $FAULT eq 'shifted';
+            $text .= "ck_same('a list', [1, undef], [1, 2]);\n" if $FAULT eq 'unexpected';
+            $text .= "T('actor', 'ghost', 7);\n" if $FAULT eq 'poison';
             $text .= "kill 'SEGV', \$\$; sleep 5;\n" if $FAULT eq 'signal';
             $text .= "exit 0;\n" if $FAULT eq 'stops';
         }
+        $text .= "ck_same('a list', [1, [2]], [1, [2]]);\n";
+        $text .= "bad('a value nothing should be given was recorded') if recorded(qr/\\|ghost /);\n";
         return $text;
     }
 
@@ -93,15 +100,21 @@ my $model = $stub->generate(Fuzz::Rand->new(1), 1, {});
 
 is(kinds($stub, $model), '', 'a program which does nothing wrong passes');
 
+# A fault which records an event of its own makes the variants differ as
+# well, so some of these are failures of two kinds.
 for my $fault (
-    [ differs   => 'differs-two',  'a variant which records another event' ],
-    [ warns     => 'stderr',       'a warning' ],
-    [ invariant => 'invariant',    'a broken invariant' ],
-    [ signal    => 'crash-signal', 'death by a signal' ],
-    [ stops     => 'truncated',    'a program which stops before its end marker' ],
+    [ differs    => 'differs-two',           'a variant which records another event' ],
+    [ warns      => 'stderr',                'a warning' ],
+    [ invariant  => 'invariant',             'a broken invariant' ],
+    [ unnamed    => 'differs-two invariant', 'an event recorded with no actor, in an eval' ],
+    [ shifted    => 'differs-two invariant', 'an event recorded with a value where its name belongs' ],
+    [ unexpected => 'invariant',             'a value which is not the one the program expected' ],
+    [ poison     => 'differs-two invariant', 'a recorded value which the program looks for at its end' ],
+    [ signal     => 'crash-signal',          'death by a signal' ],
+    [ stops      => 'truncated',             'a program which stops before its end marker' ],
 ) {
     local $Fuzz::Plugin::Stub::FAULT = $fault->[0];
-    is(kinds($stub, $model), $fault->[1], "$fault->[2] is a failure of kind $fault->[1]");
+    is(kinds($stub, $model), $fault->[1], "$fault->[2] is reported as: $fault->[1]");
 }
 
 {
@@ -119,6 +132,24 @@ for my $fault (
     is(join(' ', map { $_->{n} } @{ $reduced->{statements} }), '4',
        'the reducer keeps the one statement the failure needs');
     is(scalar @{ $model->{statements} }, 6, '... and leaves the model it was given alone');
+}
+
+# A held block is shortened like any other, and its statements are never
+# moved out of it.
+{
+    my $held = Fuzz::Build::held('if (1)', [ map { Fuzz::Build::raw("step($_);") } 1 .. 3 ], ' # end');
+    my $nodes = [ Fuzz::Build::raw('before();'), $held ];
+
+    is(join('|', Fuzz::Build::lines($nodes, 0)),
+       'before();|if (1) {|    step(1);|    step(2);|    step(3);|} # end',
+       'a held block is written as a block');
+    is(scalar(Fuzz::Build::flatten($nodes)), 5, '... and its statements are found inside it');
+
+    # Fails for as long as the second step is there, wherever it is.
+    my $has_two = sub { scalar grep { ($_->{t} // '') eq 'step(2);' } Fuzz::Build::flatten($_[0]{body}) };
+    my $reduced = Fuzz::Reduce::reduce({ body => $nodes }, $has_two);
+    is(join('|', Fuzz::Build::lines($reduced->{body}, 0)), 'if (1) {|    step(2);|} # end',
+       '... which the reducer shortens without unwrapping the block');
 }
 
 # ---- the plugins ----

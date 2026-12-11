@@ -11,7 +11,7 @@ use xperl;
 use Exporter 'import';
 
 our @EXPORT_OK = qw(
-    raw blk
+    raw blk held
     context inner visible declare fresh end_block block
     lines any_node flatten
 );
@@ -25,6 +25,12 @@ sub raw ($text) { return { k => 'raw', t => $text } }
 # "b2" for a second braced list, as in if and else, and "last" for a line
 # which always ends the first list.
 sub blk ($head, $body, $tail = '', %more) { return { k => 'blk', h => $head, b => $body, t => $tail, %more } }
+
+# A block whose statements must stay inside it, because what they do is
+# only right in its scope. The list is kept one level down, where the
+# reducer still shortens it but does not see it as something to put in
+# the place of the node.
+sub held ($head, $body, $tail = '') { return { k => 'held', h => $head, hold => { b => $body }, t => $tail } }
 
 # ---- contexts ----
 
@@ -107,6 +113,11 @@ sub lines ($nodes, $depth, $render = {}) {
             push @lines, "$pad    $node->{last}" if defined $node->{last};
             push @lines, "$pad}" . $text->($node->{t});
         }
+        elsif ($kind eq 'held') {
+            push @lines, $pad . (length $node->{h} ? $text->($node->{h}) . ' {' : '{');
+            push @lines, lines($node->{hold}{b}, $depth + 1, $render);
+            push @lines, "$pad}" . $text->($node->{t});
+        }
         else {
             my $writer = $render->{kinds}{$kind} // die "no way to render a '$kind' node\n";
             push @lines, $writer->($node, $depth, $render);
@@ -117,11 +128,15 @@ sub lines ($nodes, $depth, $render = {}) {
 
 # ---- walking ----
 
-# The lists of statements directly inside a node, whatever its kind. A
+# The lists of statements inside a node, whatever its kind: the ones it
+# has directly, and the ones it holds one level down, as held() does. A
 # list of statements is an array of hashes which each have a kind.
 sub child_lists ($node) {
-    return grep { ref $_ eq 'ARRAY' && @$_ && !grep { ref $_ ne 'HASH' || !defined $_->{k} } @$_ }
-           map { $node->{$_} } sort keys %$node;
+    my @inside = map { $node->{$_} } sort keys %$node;
+    push @inside, map { my $holder = $_; map { $holder->{$_} } sort keys %$holder }
+                  grep { ref $_ eq 'HASH' && !defined $_->{k} } @inside;
+
+    return grep { ref $_ eq 'ARRAY' && @$_ && !grep { ref $_ ne 'HASH' || !defined $_->{k} } @$_ } @inside;
 }
 
 # Every node of a list and of the lists inside it.

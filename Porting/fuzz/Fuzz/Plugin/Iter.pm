@@ -18,7 +18,8 @@ use xperl;
 use File::Basename ();
 use lib File::Basename::dirname(__FILE__) . '/../..';
 use Fuzz::Build qw(raw blk inner visible declare fresh block lines any_node flatten);
-use Fuzz::Plugin::Suspend qw(val vals plain_val condition args guarded factory_call deeper_factory s_note);
+use Fuzz::Plugin::Suspend qw(val vals plain_val condition args guarded factory_call deeper_factory s_note
+                             list_call checked);
 
 # The loop forms which give one consumer the same items in the same order,
 # with the source called at the same moments. consumer() knows how to
@@ -113,15 +114,25 @@ sub normalise ($class, $model, $variant, $reference, $trace) {
 
 # ---- the grammar ----
 
+# The items a source gives at each call, as a list of lists of values.
 sub batches ($cx, $widest) {
     my $r = $cx->{r};
     my @batches;
     for (1 .. $r->range(1, 4)) {
         my $width = $r->int($widest + 1);
-        push @batches, '[' . join(', ', map { $r->chance(75) ? plain_val($cx) : val($cx) } 1 .. $width) . ']';
+        push @batches, [ map { item_val($cx) } 1 .. $width ];
     }
     return @batches;
 }
+
+# One item of a source. An undefined item is still an item, and is what
+# an end of the sequence is most easily mistaken for, so it is commoner
+# here than among values in general.
+sub item_val ($cx) {
+    return $cx->{r}->weighted([ 14, sub { plain_val($cx) } ], [ 2, sub { 'undef' } ], [ 4, sub { val($cx) } ])->();
+}
+
+sub batch_text (@batches) { return join ', ', map { '[' . join(', ', @$_) . ']' } @batches }
 
 # What a source sub does before it returns its values.
 sub source_body ($cx, $label, $n) {
@@ -162,6 +173,17 @@ sub make_source ($cx, %want) {
         ? sub ($left) { raw("die \"source $n died\\n\" if $left == " . $r->range(1, 2) . ';') }
         : undef;
 
+    # The items of a source which is not a generator are known here, in
+    # order, and a loop which has the source to itself is held to them.
+    # "whole" says that such a loop is given every one of them, and that
+    # the source has no more to give once it has ended.
+    my $known = sub (@items) {
+        $src{items} = \@items;
+        $src{whole} = $dies ? 0 : 1;
+        return;
+    };
+    $src{dies} = $dies ? 1 : 0;
+
     if ($kind eq 'gen') {
         $src{class} = 'stateful';
         push @nodes, raw("my $var = " . factory_call($cx, $index, $r->int(2)) . ';');
@@ -170,11 +192,19 @@ sub make_source ($cx, %want) {
         $src{class} = 'stateful';
         my $single = $r->chance(40);
         $src{single} = $single;
+        my @batches = batches($cx, $single ? 1 : 3);
         my @body = source_body($cx, $label, $n);
         push @body, $dies->("\@b$n") if $dies;
-        push @body, raw("return \@{ shift \@b$n } if \@b$n;\n__SUB__->set_state(iterator::COMPLETED);\nreturn 'result$n';");
-        push @nodes, raw("my \@b$n = (" . join(', ', batches($cx, $single ? 1 : 3)) . ');'),
+
+        # The state is the iterator's own to set, and has to read back as
+        # what it was set to.
+        push @body, raw("return \@{ shift \@b$n } if \@b$n;\n__SUB__->set_state(iterator::COMPLETED);\n"
+                      . "ck_state($label, __SUB__, 'completed');\nreturn 'result$n';");
+        push @nodes, raw("my \@b$n = (" . batch_text(@batches) . ');'),
                      blk("my $var = iterator->new(sub", \@body, ');');
+        push @nodes, raw("ck_state($label, $var, 'running');") if checked($cx, 50);
+        $known->(map { @$_ } @batches);
+        $src{result} = "'result$n'";
     }
     elsif ($kind eq 'plain') {
         my @body = source_body($cx, $label, $n);
@@ -183,8 +213,9 @@ sub make_source ($cx, %want) {
 
         # An empty batch would end the sequence early, which is allowed
         # but leaves the later batches untested.
-        my @full = grep { $_ ne '[]' } batches($cx, 3);
-        push @nodes, raw("my \@b$n = (" . join(', ', @full) . ');'), blk("my $var = sub", \@body, ';');
+        my @full = grep { @$_ } batches($cx, 3);
+        push @nodes, raw("my \@b$n = (" . batch_text(@full) . ');'), blk("my $var = sub", \@body, ';');
+        $known->(map { @$_ } @full);
     }
     elsif ($kind eq 'plainstop') {
         $src{stop} = $r->chance(50) ? 'undef' : "'stop$n'";
@@ -193,15 +224,18 @@ sub make_source ($cx, %want) {
         push @body, $dies->("\@q$n") if $dies;
         push @body, raw("return \@q$n ? shift \@q$n : $src{stop};");
         push @nodes, raw("my \@q$n = (" . join(', ', @items) . ');'), blk("my $var = sub", \@body, ';');
+        $known->(@items);
     }
     elsif ($kind eq 'call') {
-        my @full = grep { $_ ne '[]' } batches($cx, 3);
-        push @nodes, raw("my $var = SrcCall->new($label, " . join(', ', @full) . ');');
+        my @full = grep { @$_ } batches($cx, 3);
+        push @nodes, raw("my $var = SrcCall->new($label, " . batch_text(@full) . ');');
+        $known->(map { @$_ } @full);
     }
     elsif ($kind eq 'callstop') {
         $src{stop} = $r->chance(50) ? 'undef' : "'stop$n'";
         my @items = map { plain_val($cx) } 1 .. $r->range(0, 4);
         push @nodes, raw("my $var = SrcCallStop->new($label, $src{stop}, " . join(', ', @items) . ');');
+        $known->(@items);
     }
     elsif ($kind eq 'iterobj') {
         # The closure is called once for each iter(), so each loop starts
@@ -210,16 +244,21 @@ sub make_source ($cx, %want) {
     }
     elsif ($kind eq 'chan') {
         # The producer records nothing. How far it gets before a consumer
-        # stops depends on the order the tasks run in.
-        my @items = map { plain_val($cx) } 1 .. $r->range(0, 5);
+        # stops depends on the order the tasks run in. An item can be
+        # anything, undef included: only closing the channel ends it.
+        my @items = map { item_val($cx) } 1 .. $r->range(0, 5);
         push @nodes, raw("my $var = XPerl::Task::Channel->new(" . $r->range(1, 3) . ");\n"
                        . "produce($var, " . join(', ', @items) . ');');
+        $known->(@items);
     }
 
-    # A stop value can cut a stateful source short as well.
+    # A stop value can cut a stateful source short as well. The sources
+    # which always have one never give it as an item, but this one may
+    # be any of the items.
     if ($src{class} eq 'stateful' && !$want{total} && $r->chance(15)) {
         $src{stop} = plain_val($cx);
         $src{class} = 'stopped';
+        $src{whole} = 0;
     }
 
     return (\%src, @nodes);
@@ -246,6 +285,7 @@ sub s_consume ($cx) {
     my ($src, @make) = $private ? make_source($cx, total => $simple) : ($r->pick(@visible));
 
     my %node = (k => 'consume', id => $n, src => $src, var => "\$v$n");
+    my %uses;
 
     # Several loop variables at once.
     if (!$simple && !$m->{tiny} && $r->chance(15)) {
@@ -268,7 +308,6 @@ sub s_consume ($cx) {
         # Loop control is rare when left to chance alone.
         push @{ $node{body} }, s_ctl($in) if !$simple && !$m->{tiny} && $r->chance(20);
 
-        my %uses;
         any_node($node{body}, sub ($inner) { $uses{ $inner->{op} } = 1 if $inner->{k} eq 'ctl' && $inner->{c} == $n; 0 });
 
         my $shared = !$private && any_node($node{body}, sub ($inner) {
@@ -284,8 +323,13 @@ sub s_consume ($cx) {
 
         # Stepping hands over a call's items together. That only matches a
         # loop if nothing else can see the ones the loop had not reached.
+        # It does not match for an iterator which had failed before the
+        # loop began: a loop over one is given nothing, and a step throws.
+        # Only a source which other statements can reach, and which can
+        # throw, may be in that state.
         push @forms, 'step'
-            if $src->{class} eq 'stateful' && !$shared && !$uses{last} && ($private || $src->{single});
+            if $src->{class} eq 'stateful' && !$shared && !$uses{last}
+                && ($private || $src->{single} && !$src->{dies});
 
         # Calling a plain source by hand matches as long as the body does
         # not draw on the same source.
@@ -299,6 +343,18 @@ sub s_consume ($cx) {
         $node{form} = $r->pick(@forms);
         $node{alts} = [ grep { $_ ne $node{form} } @forms ];
         $node{once} = [ map { $_->{guard} } grep { $_->{k} eq 'ctl' && $_->{op} eq 'redo' } flatten($node{body}) ];
+    }
+
+    # A loop which has its source to itself knows what it must be given:
+    # the items written out above, or for a generator what its body says
+    # it yields. A redo sees one item twice, so such a loop is left alone.
+    if ($private && !@{ $node{once} // [] } && ($src->{items} || $src->{kind} eq 'gen')) {
+        $node{queue} = $src->{kind} eq 'gen' ? 'watching' : 'expecting';
+
+        # Whether the loop is certain to be given everything, if it ends
+        # at all: it never leaves early, and its source neither throws
+        # nor stops at a value.
+        $node{whole} = !$uses{last} && ($src->{kind} eq 'gen' ? !defined $src->{stop} : $src->{whole}) ? 1 : 0;
     }
 
     my $loop = $private ? blk('', [ @make, \%node ]) : \%node;
@@ -323,44 +379,97 @@ sub s_ctl ($cx) {
 # The places other than a loop where iter() gives a list.
 sub s_iter_statement ($cx) {
     my $r = $cx->{r};
-    my @srcs = visible($cx, 'srcs') or return s_source($cx);
-    my $src = $r->pick(@srcs);
-    my $iter = iter_of($src);
+    my @srcs = visible($cx, 'srcs');
     my $n = fresh($cx);
 
-    # The items a chan source has left are never the end of the story
-    # for a later statement, as another loop may be waiting on it. The
-    # statements below are all safe for it except taking a fixed number.
-    my $text = $r->weighted(
-        [ 4, "my \@l$n = $iter;\nT(\$A, 'list', \@l$n);" ],
-        [ 4, "my (\$a$n, \$b$n) = $iter;\nT(\$A, 'two', \$a$n, \$b$n);" ],
-        [ 2, "my (\$h$n, \@t$n) = $iter;\nT(\$A, 'head', \$h$n, \@t$n);" ],
-        [ 2, "my \$n$n = () = $iter;\nT(\$A, 'count', \$n$n);" ],
-        [ 2, "T(\$A, 'args', $iter);" ],
-        [ 2, "T(\$A, 'aref', [$iter]);" ],
-        [ 1, "T(\$A, 'reverse', reverse $iter);" ],
-        [ 1, "T(\$A, 'slice', ($iter)[1]);" ],
-        [ 1, "T(\$A, 'sort', sort { fmt(\$a) cmp fmt(\$b) } $iter);" ],
-        [ 2, "T(\$A, 'mapped', map { [\$_] } $iter);" ],
-        [ 2, "T(\$A, 'kept', grep { num(\$_) % 2 } $iter);" ],
-        [ 1, "T(\$A, 'nmap', scalar(map { (\$_, \$_) } $iter));" ],
-        [ 2, "for my \$m$n ('lead', $iter, 'trail') { T(\$A, 'mixed', \$m$n); }" ],
-    );
-    return guarded($cx, $text =~ s/\n/ /gr, 60);
+    # Where iter() or what is made of it is part of a longer list, the
+    # list has sentinels at each end, half the time: an operator which
+    # takes too much or too little of the stack disturbs them.
+    my $among = sub ($list) { $r->chance(50) ? "chk('c<N>', 'before', $list, 'after')" : $list };
+
+    # Each use is a statement to run first, or none, and the list which
+    # is its outcome. <SRC> is where the source goes and <N> a number for
+    # the names. The items a chan source has left are never the end of
+    # the story for a later statement, as another loop may be waiting on
+    # it, and all of these are safe for it.
+    my ($name, $first, $outcome) = @{ $r->weighted(
+        [ 4, [ 'list',    'my @l<N> = <SRC>;',             '@l<N>' ] ],
+        [ 4, [ 'two',     'my ($a<N>, $b<N>) = <SRC>;',    '$a<N>, $b<N>' ] ],
+        [ 2, [ 'head',    'my ($h<N>, @t<N>) = <SRC>;',    '$h<N>, @t<N>' ] ],
+        [ 2, [ 'count',   'my $n<N> = () = <SRC>;',        '$n<N>' ] ],
+        [ 2, [ 'args',    '',                              $among->('<SRC>') ] ],
+        [ 2, [ 'aref',    '',                              '[' . $among->('<SRC>') . ']' ] ],
+        [ 1, [ 'reverse', '',                              $among->('(reverse <SRC>)') ] ],
+        [ 1, [ 'slice',   '',                              '(<SRC>)[1]' ] ],
+        [ 1, [ 'sort',    '',                              $among->('(sort { fmt($a) cmp fmt($b) } <SRC>)') ] ],
+        [ 2, [ 'mapped',  '',                              $among->('(map { [$_] } <SRC>)') ] ],
+        [ 2, [ 'kept',    '',                              $among->('(grep { num($_) % 2 } <SRC>)') ] ],
+        [ 1, [ 'nmap',    '',                              'scalar(map { ($_, $_) } <SRC>)' ] ],
+        [ 2, [ 'mixed',   q{my @m<N>; for my $m<N> ('lead', <SRC>, 'trail') { push @m<N>, $m<N>; }}, '@m<N>' ] ],
+    ) };
+
+    # The statement and the outcome with a source and a number put in.
+    my $written = sub ($text, $source, $number) { $text =~ s/<SRC>/$source/gr =~ s/<N>/$number/gr };
+
+    # Some of the time the source is one made for this statement, which
+    # cannot throw and whose items are written out. The same statement is
+    # then written over those items as a plain list, which takes no part
+    # in iteration at all, and the two outcomes must be the same.
+    if (!$cx->{m}{tiny} && (!@srcs || $r->chance(35))) {
+        my ($src, @make) = make_source($cx, total => 1);
+        my $plain = "\@x$n";
+
+        my @lines = (
+            "my $plain = (" . join(', ', @{ $src->{items} }) . ');',
+            (length $first ? $written->($first, iter_of($src), $n) : ()),
+            "my \@got$n = (" . $written->($outcome, iter_of($src), $n) . ');',
+            "T(\$A, '$name', \@got$n);",
+            (length $first ? $written->($first, $plain, "${n}x") : ()),
+            "ck_same(\"\$A: $name of iter()\", \\\@got$n, [" . $written->($outcome, $plain, "${n}x") . ']);',
+        );
+        return blk('', [ @make, raw(join "\n", @lines) ]);
+    }
+
+    return s_source($cx) unless @srcs;
+    my $iter = iter_of($r->pick(@srcs));
+    my $text = join "\n", (length $first ? $written->($first, $iter, $n) : ()),
+                          "T(\$A, '$name', " . $written->($outcome, $iter, $n) . ');';
+    return guarded($cx, $text, 60);
 }
 
 sub s_iter_method ($cx) {
     my $r = $cx->{r};
     my @srcs = grep { $_->{class} =~ /^(?:stateful|stopped)$/ } visible($cx, 'srcs') or return s_source($cx);
-    my $s = $r->pick(@srcs)->{var};
+    my $src = $r->pick(@srcs);
+    my $s = $src->{var};
+    my $n = fresh($cx);
+
+    # A generator says what it hands over, so a step or a call of one
+    # can be checked against that, as the grammar this builds on checks
+    # its own calls. A hand-written iterator says nothing.
+    my $gen = $src->{kind} eq 'gen';
+
+    my $step = sub ($args) {
+        my $report = "T(\$A, 'step', %s ? ('more', $s->items) : ('done', $s->result));";
+        return sprintf $report, "$s->step($args)" unless $gen && checked($cx, 50);
+
+        return join "\n",
+            "my \$k$n = calling($s, 'list'" . (length $args ? ", $args" : '') . ');',
+            "my \$more$n = do { local \$CALL = \$k$n; $s->step($args) };",
+            "stepped(\$k$n, $s, \$more$n);",
+            sprintf $report, "\$more$n";
+    };
 
     return guarded($cx, $r->weighted(
-        [ 4, "T(\$A, 'step', $s->step ? ('more', $s->items) : ('done', $s->result));" ],
-        [ 2, "T(\$A, 'step', $s->step(" . vals($cx, 1, 2) . ") ? ('more', $s->items) : ('done', $s->result));" ],
-        [ 2, "T(\$A, 'state', state_of($s), $s->result);" ],
-        [ 2, "T(\$A, 'direct', chk('c" . fresh($cx) . "', 'before', $s->(" . args($cx) . "), 'after'));" ],
-        [ 1, "T(\$A, 'items', scalar($s->items), $s->items);" ],
-    ), 50);
+        [ 4, sub { $step->('') } ],
+        [ 2, sub { $step->(vals($cx, 1, 2)) } ],
+        [ 2, sub { "T(\$A, 'state', state_of($s), $s->result);" } ],
+        [ 2, sub {
+            my $args = args($cx);
+            $gen ? list_call($cx, $s, $args, 'direct') : "T(\$A, 'direct', chk('c$n', 'before', $s->($args), 'after'));";
+        } ],
+        [ 1, sub { "T(\$A, 'items', scalar($s->items), $s->items);" } ],
+    )->(), 50);
 }
 
 
@@ -400,10 +509,41 @@ sub consumer ($node, $depth, $render) {
     local $state->{labels}{$id} = { inner => $inner, outer => $outer };
 
     my @body = lines($node->{body}, $depth + 1, $render);
+    my $in = "$pad    ";
+
+    # The queue of a loop which has its source to itself, the check of
+    # each item against it, and the check once the loop has ended.
+    my (@before, @after);
+    if (my $queue = $node->{queue}) {
+        my $q = "\$q$id";
+        my $made = $queue eq 'watching' ? "watching($s)" : 'expecting(' . join(', ', @{ $src->{items} }) . ')';
+        push @before, "${pad}my $q = $made;";
+
+        # The later variables of a row are left undefined where the items
+        # end, which a stop value can make happen anywhere.
+        my ($first, @rest) = @{ $node->{vars} // [$v] };
+        my $padded = defined $src->{stop} ? "'stop'" : 1;
+        unshift @body, "${in}item($q, $first);", map { "${in}item($q, $_, $padded);" } @rest;
+
+        # A source which keeps a state must have completed, and one
+        # written by hand must have kept what its last call returned.
+        my @source = $src->{kind} =~ /^(?:gen|iter)$/ ? ($s, $src->{result} // ()) : ();
+        push @after, "${pad}ended(" . join(', ', $q, @source) . ');' if $node->{whole};
+    }
+
+    return (@before, loop_lines($node, $form, $pad, $iter, $inner, $outer, @body), @after);
+}
+
+# The lines of the loop itself, in one of its forms, around the lines of
+# its body.
+sub loop_lines ($node, $form, $pad, $iter, $inner, $outer, @body) {
+    my ($id, $src, $v) = @$node{qw(id src var)};
+    my $s = $src->{var};
+    my $in = "$pad    ";
+
     my @deep = map { "    $_" } @body;
     my @once = map { "${pad}my $_ = 0;" } @{ $node->{once} // [] };
     my $call = $src->{class} =~ /^call/ ? "$s->CALL" : "$s->()";
-    my $in = "$pad    ";
 
     return (@once, "$pad$inner: for my $v ($iter) {", @body, "$pad}") if $form eq 'for';
 
@@ -455,6 +595,14 @@ sub parts () {
         [ qr/\bsame\(/ => <<'PART' ],
 
 sub same (@list) { return @list }
+PART
+        [ qr/\bck_state\(/ => <<'PART' ],
+
+sub ck_state ($actor, $it, $want) {
+    my $state = state_of($it);
+    bad("$actor: an iterator which should be $want is $state") unless $state eq $want;
+    return;
+}
 PART
         [ qr/\bstopped\(/ => <<'PART' ],
 

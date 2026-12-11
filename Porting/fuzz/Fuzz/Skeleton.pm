@@ -34,8 +34,20 @@ sub finish ($marker) {
     return;
 }
 
-sub T ($actor, $event, @values) {
-    push @TRACE, join ' ', "$actor|$event", map { fmt($_) } @values;
+# No signature: a call which arrives with too few arguments is the fault
+# being looked for, and must not become an exception which the program
+# under test goes on to catch.
+sub T {
+    my ($actor, $event, @values) = @_;
+
+    # Every call is written with a name for its actor and a word for its
+    # event. If either is missing or is one of the values, the list the
+    # call was given is not the list which was written.
+    bad('a recording call was given (' . join(', ', map { fmt($_) } @_) . '), which does not start with an actor and an event')
+        unless defined $actor && defined $event && !ref $actor && !ref $event
+            && length $actor && $event =~ /\A[A-Za-z][\w-]*(?: [0-9]+)?\z/;
+
+    push @TRACE, join ' ', fmt($actor) . '|' . fmt($event), map { fmt($_) } @values;
 
     # A program which runs away says so and stops, from wherever it is.
     if (--$FUEL < 0) {
@@ -77,6 +89,23 @@ PART
     [ qr/\bnum\(/ => <<'PART' ],
 
 sub num ($value) { return defined $value && !ref $value && $value =~ /\A[0-9]+\z/ ? $value : 0 }
+PART
+    [ qr/\bck_same\(/ => <<'PART' ],
+
+# A value the program can work out for itself, against the one it was
+# given. Lists are compared as they would be written in the trace.
+sub ck_same ($what, $got, $want) {
+    my ($had, $expected) = (fmt($got), fmt($want));
+    bad("$what: got $had where $expected was expected") unless $had eq $expected;
+    return;
+}
+PART
+    [ qr/\brecorded\(/ => <<'PART' ],
+
+# How many of the events recorded so far match a pattern. A program can
+# write a value where nothing should ever receive it, and ask at its end
+# whether anything did.
+sub recorded ($pattern) { return scalar grep { $_ =~ $pattern } @TRACE }
 PART
     [ qr/\bck_local\(/ => <<'PART' ],
 

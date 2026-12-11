@@ -272,6 +272,15 @@ no longer compiles is not a problem: it fails in a different way from the
 original, and the reducer discards it. A model with no statement lists is
 still valid, and is simply never reduced.
 
+The second edit moves statements out of the block they were generated
+for. That is wrong for a block whose scope its statements depend on, if
+the program checks something the scope decides: moved out, the check
+fails for a reason which is not the one being reduced, and may be
+reported in the same words. A node can keep such a list one level down,
+in a hash of its own, as the C<held> nodes of L</Fuzz::Build> do. The
+reducer still removes statements from a list kept there, and does not put
+them in the place of the node.
+
 Nothing else in a model is ever changed.
 
 =head2 What a program must do
@@ -305,6 +314,49 @@ a normal outcome, and is recorded in the trace with C<XO>.
 
 =back
 
+=head2 What a program can check for itself
+
+Variants are compared with each other, and all of them run the same
+interpreter. A fault which makes every variant wrong in the same way
+passes that comparison, so agreement between variants says little about
+a value which none of them computes in a second way. Wherever the grammar
+knows what a program should see, the program should check it, as a
+broken invariant, and not only record it:
+
+=over 4
+
+=item *
+
+a value written into the program in one place and read in another can be
+compared where it is read, with C<ck_same>. The items of a list a loop
+runs over, the arguments of a call and the values a sub returns are all
+known to the text which wrote them;
+
+=item *
+
+a part of the program which hands something to another part can say so
+first, in a variable of the program's own, and the receiver can compare
+what arrived with what was said;
+
+=item *
+
+a value which nothing should ever be given can be written where a
+faulty interpreter would deliver it, and looked for at the end with
+C<recorded>;
+
+=item *
+
+a state the program has just brought about can be asked for and
+compared.
+
+=back
+
+Such a check must hold in every variant and under every build, like any
+other invariant. It has to be right about the language, too: where it
+encodes a rule, the rule belongs in a comment beside it, with where the
+documentation states it. F<Fuzz/Plugin/README.md> describes the checks
+the plugins here make.
+
 =head2 Building on another plugin
 
 A plugin is an ordinary Perl class, and can load another plugin's module
@@ -325,10 +377,15 @@ only the ones the text mentions are included:
 =item T($actor, $event, @values)
 
 Records an event. The actor is whatever name the plugin gives to the part
-of the program the event happened in, and must not contain C<|>. Values
-are written so that they are the same in every run: C<undef> as C<undef>,
-arrays and hashes by their contents, an C<Obj> by its tag, and any other
-reference by its class alone.
+of the program the event happened in, and must not contain C<|>. The
+event is a word which starts with a letter, and may be followed by a
+space and a number. Values are written so that they are the same in every
+run: C<undef> as C<undef>, arrays and hashes by their contents, an C<Obj>
+by its tag, and any other reference by its class alone.
+
+C<T> never throws. A call which arrives without an actor and an event of
+that form was given a list other than the one written, which is a fault
+in whatever built the list, and is recorded as a broken invariant.
 
 =item XO() or XO($exception)
 
@@ -358,6 +415,16 @@ Records a broken invariant unless C<$got> is C<$want>. The skeleton
 declares the package variables C<$L1>, C<$L2> and C<$L3> for programs to
 localise, sets them to C<init>, and checks at the end that all three are
 back to that.
+
+=item ck_same($what, $got, $want)
+
+Records a broken invariant unless the two values are written alike in a
+trace. They are usually references to arrays, one of what the program was
+given and one of what it knows it should have been given.
+
+=item recorded($pattern)
+
+Returns how many of the events recorded so far match a pattern.
 
 =item ck_topic($actor)
 
@@ -405,7 +472,9 @@ and C<sub_seed> the number it would be seeded with.
 =head2 Fuzz::Build
 
 Helpers for a grammar, all optional. C<raw($text)> and C<blk($head,
-\@body, $tail)> make statement nodes. C<context>, C<inner>, C<declare>,
+\@body, $tail)> make statement nodes, and C<held($head, \@body, $tail)>
+makes a block which the reducer shortens but never unwraps, as
+L</The model and the reducer> describes. C<context>, C<inner>, C<declare>,
 C<visible> and C<fresh> keep track of scopes, of what has been declared
 in them, and of unique numbers. C<block($cx, $count)> generates a list of
 statements within a budget, and C<lines(\@nodes, $depth, \%render)> writes

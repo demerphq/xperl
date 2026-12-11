@@ -64,7 +64,9 @@ Every program records what it sees as *events*, with `T($actor, $event,
 then any broken invariants, then `== END`. The events are the *trace*. An
 actor is the plugin's name for the part of the program an event happened
 in. Exceptions are recorded by diagnostic code, or by their text when the
-program threw them.
+program threw them. `T` never throws: a call which reaches it without an
+actor and an event was given a list other than the one written, and that
+is a broken invariant.
 
 A plugin writes one program out as several *variants*, which should all
 print the same trace, or traces which differ only in ways the plugin says
@@ -93,6 +95,15 @@ use, and a broken check is a `BAD` line and a failure of kind
 * `ck_local` checks a localised variable, and `$L1`, `$L2` and `$L3` must
   be back to their first value at the end.
 * `ck_topic` checks `$_`, and `ck_err` checks `$@`.
+* `ck_same('what', $got, $want)` compares a value with the one the
+  program knows it should have, and `recorded(qr/.../)` says whether
+  anything in the trace matches a pattern.
+
+The comparisons below only say that two runs agree. Two runs of a faulty
+interpreter can agree, so a plugin should have its programs check what
+they can work out for themselves. "What a program can check for itself"
+in the POD says how, and `Fuzz/Plugin/README.md` what the plugins here
+check.
 
 **Variants must agree** (`differs-VARIANT`). Each variant's trace is
 compared with the reference's, after the plugin has reduced both to what
@@ -171,7 +182,9 @@ treats any array of such hashes as a list of statements, so it can drop a
 whole pipeline or a single stage and render what is left. A plugin whose
 programs are statements and blocks can use `raw` and `blk` from
 `Fuzz::Build` for its nodes, and `block` and the scope helpers to
-generate them.
+generate them. A block whose statements check something its scope
+decides is made with `held`, which the reducer shortens and never
+unwraps.
 
 **3. Variants.** `variants` names the texts to run. The pipeline plugin
 has three:

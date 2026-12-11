@@ -16,11 +16,13 @@ in generators which call each other beneath tasks.
 
 A program has generator factories (`mk_g1` ...), sometimes task functions
 (`t1` ...), and a `root` sub which starts everything. Bodies are made of
-yields of nought to three values, loops, conditions, calls of other
-generators in list, scalar and void context, `yield_from`, `return`,
-`die`, `eval` and `try`, `defer`, `local`, objects, and recursion to a
-bounded depth. Tasks start other tasks, hand them generators, await them
-and collect them with `XPerl::Task->all`.
+yields of nought to three values, written with and without parentheses,
+loops, conditions, calls of other generators in list, scalar and void
+context, `yield_from`, `return`, `die`, `eval` and `try`, `defer`,
+`local`, pattern matches, objects, recursion to a bounded depth, and
+yields in the places where a yield is refused. Tasks start other tasks,
+hand them generators, await them and collect them with
+`XPerl::Task->all`.
 
 An actor is a label such as `T0.2>g3.17`: task `T0.2` and a generator made
 there. A task hands a generator to each task it starts. That generator
@@ -75,11 +77,87 @@ wait, the objects which must be destroyed once, `local` values which
 must survive whatever ran in between, the `$_` a body set for itself,
 and the caller's `$@` across a generator call which returns.
 
+### What a program checks for itself
+
+The variants all run the same interpreter. A fault which changes what
+every one of them does, in the same way, makes no difference between
+them. So wherever a program knows what it should see, it checks, and a
+check which fails is a broken invariant in that variant alone. The
+helpers are in `parts()` in `Suspend.pm`, with the rule each one holds
+the interpreter to. The rules are the ones `pod/perlgenerator.pod` and
+`pod/perliterator.pod` state:
+
+* **What a generator hands over.** Every yield and return is preceded
+  by `giving($K, ...)`, which says what is about to go. Half the direct
+  calls make a record of themselves with `calling()` and leave it in
+  `$CALL` while the call lasts. The body finds it there and leaves what
+  it said in it, and `given()` compares that with what the call
+  returned: the whole list in list context, the first value of a yield
+  and the last of a return in scalar context, and nothing at all if the
+  body said nothing, because it ran off its end. It also asks for the
+  state, which is running after a yield and completed otherwise, and for
+  the result, which is what a return gave a call for a list. The other
+  half of the calls are written plainly, so that the plain form is still
+  tested.
+* **What a call passes in.** The record holds the arguments. `taking()`
+  compares them with what a yield evaluated to, or with `@_` at the
+  start of the body: all of them in list context and the first in
+  scalar.
+* **The context of the call.** `ck_want()` compares `wantarray` in the
+  body with the context the record names. It is not written in an `eval`
+  block, where `wantarray` gives the context of the block, nor in a
+  `try` block, which the grammar does not tell apart from one.
+* **The state.** `state_of()` asks all four questions about a generator
+  or an iterator, and their answers have to describe one state.
+* **Delegation.** A generator which is about to `yield_from` calls
+  `loose()`: from then on a call may be given what another body
+  yielded, so a call which was told nothing concludes nothing. Half the
+  delegations have a record of their own, made by `delegating()`, which
+  gives the other body the context of the `yield_from` to check, and
+  collects what it returns for `returned()` to compare with the value of
+  the `yield_from`.
+* **Refused yields.** A yield in a sort block, a code block in a
+  pattern, a `defer` block or a `finally` block throws. It is written
+  with a value `ghostN`, caught inside the block or outside it, and the
+  program ends by looking for that value among everything it recorded.
+* **Pattern matches.** A body matches in a block of its own and checks
+  `$1` there after whatever the block went on to do. A generator or a
+  task which has matched nothing checks that `$1` is undefined. The
+  block is a `held` node, so the reducer does not move a check out of
+  the scope its match belongs to.
+* **Tasks.** A task returns a value which carries its label, and
+  `from()` checks that waiting for a task, or for the first of several,
+  gave the value of one which was asked. The result of
+  `XPerl::Task->all` is compared with waiting for each of its inputs in
+  turn, and its inputs are usually different tasks, the later ones
+  first.
+
+A body only acts on a record which names its own generator, by the key
+the factory gives it in `$K`. That is what keeps these checks from
+raising false alarms: a call which made no record, a loop, another task
+and a generator handed from one task to another all leave a body with
+nothing to compare, and it compares nothing.
+
+### What is left out because it fails
+
+`--option known=1` writes what the grammar otherwise leaves out because
+it fails for a reason which is already known:
+
+* A closure which makes another closure from its own factory loses the
+  captures of a match it has in scope. Perl does that when the new
+  closure is not kept, and XPerl also when it is kept in a lexical until
+  the end of a block. A generator is such a closure, so without the
+  option a body does not make a generator from its own factory inside a
+  block which matched, nor match inside a block which made one.
+
 To add a statement, write an `s_*` sub in `Suspend.pm` which takes the
 context and returns nodes, and give it a weight in the table in
 `statement()`. Write a wait as `%%W(N){LITERAL}%%`, or `%%F(N){TEXT}%%`
 for one which fails. If what the statement prints depends on which task
-runs first, allow it only when `$m->{wild}` is set.
+runs first, allow it only when `$m->{wild}` is set. A statement which
+yields or returns has to say so first with `giving()`, as the ones here
+do, or a call which made a record will be given something its generator
+never said.
 
 ## iter
 
@@ -92,7 +170,11 @@ the sources and consumers need.
 It adds sources of every kind `iter()` accepts (generators, hand-written
 iterators which return nought to three values a call, plain subs with and
 without a stop value, objects with `CALL`, objects with `ITER`, and
-channels fed by another task) and consumers: `for` with one and several
+channels fed by another task). An item is undefined more often than a
+value elsewhere is, because an undefined item is what the end of a
+sequence is most easily mistaken for.
+
+It adds consumers: `for` with one and several
 variables, `map`, `grep`, list assignments, `iter()` among other items
 and as arguments, `reverse`, `sort`, slices, the `step`, `items` and
 `result` methods, `next`, `last` and `redo`, loops inside loops, and
@@ -119,7 +201,10 @@ reasons behind it:
   with `ITER`, which would start again each time.
 * `while ($s->step) { for ($s->items) ... }` matches for an iterator or
   generator if no other consumer can see the items of a batch which the
-  loop had not reached, and the body has no `last`.
+  loop had not reached, and the body has no `last`. It does not match
+  for an iterator which had already failed: a loop over one is given
+  nothing, and stepping one throws. So the source must be the loop's
+  own, or one which cannot throw.
 * Calling a plain source or a `CALL` method by hand matches if the body
   does not draw on the same source. Receiving from a channel by hand
   always matches, because a channel hands over one item at a time.
@@ -136,6 +221,38 @@ only makes that swap for a source which cannot throw and has no other
 consumer, and a body which only records the item, because otherwise the
 two really do differ: an exception arrives before any item has been
 seen, and a `last` leaves different items behind.
+
+### What a program checks for itself
+
+The loop forms agree with each other when all of them are wrong in the
+same way, so this plugin has expectations too:
+
+* **A loop which has its source to itself knows its items.** For a
+  source which is not a generator they are written out beside it, with
+  `expecting()`. For a generator, `watching()` has `giving()` put each
+  yielded value in a queue. `item()` takes every item the loop is given
+  from the front of that queue, in every form of the loop. If the loop
+  cannot leave early, and its source neither throws nor stops at a
+  value, `ended()` checks afterwards that nothing was left, that a
+  source which keeps a state has completed, and that an iterator written
+  by hand has what its last call returned as its result. A loop with
+  `redo` is left alone, because it sees an item twice.
+* **A list made from `iter()` is the list made from the items.** A third
+  of the statements which use `iter()` outside a loop get a source of
+  their own whose items are written out. The statement is then written
+  a second time over those items as a plain array, which takes no part
+  in iteration, and `ck_same` compares the two outcomes.
+* **A state reads back as it was set.** A hand-written iterator checks
+  that it is completed straight after saying so, and half of them that
+  they are running when they have just been made.
+* **Steps and direct calls of a generator** are checked against what
+  its body said, as the calls of the `suspend` grammar are, half the
+  time. A step compares only when the body said something, because a
+  step can hand over items a loop left behind without running the body.
+* Half the lists which `iter()` is part of have sentinels at each end.
+
+A generator which a loop pulls from sees list context, which
+`ck_want()` checks for a generator with a queue.
 
 And it avoids, in addition:
 
