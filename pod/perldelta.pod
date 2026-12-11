@@ -667,6 +667,13 @@ C<\K> is now allowed inside C<(*atomic:...)>, as it always has been inside
 C<< (?>...) >>, which means the same thing.  It was rejected with "\K not
 permitted in lookahead/lookbehind".
 
+=item *
+
+C<(*ACCEPT)> now works inside a lookaround, an atomic group or a simple
+repeat that is part of a recursive subpattern or a C<(??{ })> pattern,
+where it could make the match fail. After a lookaround it could also end
+the match too early.
+
 =back
 
 =head1 Known Problems
