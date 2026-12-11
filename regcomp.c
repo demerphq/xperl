@@ -7548,7 +7548,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     goto normal_default;
                 case '}':
                 case ']':
-                    if (p > RExC_parse && RExC_strict) {
+                    if (RExC_strict) {
                         PERL_WARN_WARNING_REGEXP_ESCAPE_LITERAL_CLOSE_DELIMITER_UNESCAPED(*p, p + 1);
                     }
                     /*FALLTHROUGH*/

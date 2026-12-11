@@ -2448,6 +2448,15 @@ The script run check in C<(*sr:...)> and C<(*asr:...)> is no longer lost
 when the pattern has to be parsed again, for instance because it has a code
 point above 0xFF in the script run.
 
+=item *
+
+Under C<use re 'strict'>, an unescaped literal C<]> or C<}> now always
+gives an "Unescaped literal" warning.  Previously the warning was missed
+when the bracket came first in a run of literal characters, for example
+at the start of the pattern, after a C<|>, or after a group or bracketed
+character class, as in C</]/> or C</[a]]/>.
+[GH #23336]
+
 =back
 
 =head1 Known Problems
