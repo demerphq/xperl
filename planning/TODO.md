@@ -77,11 +77,9 @@ framework. Fix traps in the runtime rather than documenting them.
   `local %SIG`, `*SIG` and `%ENV`, tied, `@ISA` and stash aggregates,
   `delete local`, and owner-side glob or topic saves that overlap the error
   roots. Remove the discard fallback afterwards.
-- Fix what is left of what the 2026-12-10 review of the merged generator
-  and iterator work found: `yield_from($g) + 1` misparses; freeing a very
-  deep generator chain overflows the C stack; a cancelled task never
-  destroys its locals. Then bring the documentation up to date, starting `perliterator` with
-  definitions of iterable, iterator, generator and plain callable.
+- Bring the generator and iterator documentation up to date, starting
+  `perliterator` with definitions of iterable, iterator, generator and plain
+  callable.
 
 ## Calls
 
