@@ -1,0 +1,23 @@
+diff --git a/run.c b/run.c
+index 79f835ed..9349653d 100644
+--- a/run.c
++++ b/run.c
+@@ -6900,6 +6900,18 @@ Perl_runops_wrap(pTHX)
+     JMPENV_POP;
+ 
+     if (ret) {
++        /* Our JMPENV copied je_mustcatch from the one below it. When
++         * that is false, an eval entered within our loop did not call
++         * docatch(), and recorded our JMPENV as the one whose owner
++         * will restart it. We leave the restart to the frame which
++         * made that promise, so name its JMPENV instead. Otherwise
++         * PL_restartjmpenv would point at our popped JMPENV, and a
++         * frame which compares it with PL_top_env before restarting,
++         * as docatch() and the code which runs a defer block do, would
++         * pass the exception further out. */
++        if (ret == 3 && PL_restartjmpenv == &cur_env)
++            PL_restartjmpenv = PL_top_env;
++
+         JMPENV_JUMP(ret); /* re-throw the exception */
+         NOT_REACHED; /* NOTREACHED */
+     }

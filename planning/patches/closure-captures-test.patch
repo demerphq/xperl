@@ -1,0 +1,56 @@
+diff --git a/t/op/closure.t b/t/op/closure.t
+index cce22f7d..25720d26 100644
+--- a/t/op/closure.t
++++ b/t/op/closure.t
+@@ -853,5 +853,51 @@ my $wref;
+ EOC
+ }
+ 
++{
++    # Every clone of a closure shares one op tree. Freeing a clone used
++    # to reset PL_curpm when the current match was in that tree, so a
++    # sibling which was still running lost its captures.
++
++    # The new clone is a temporary, freed by the next statement.
++    sub captures_after_dropped_clone {
++        my ($again) = @_;
++        return sub {
++            'ab' =~ /(a)(b)/;
++            captures_after_dropped_clone(0) if $again;
++            return "$1$2";
++        };
++    }
++    is captures_after_dropped_clone(1)->(), 'ab',
++        'captures survive freeing a clone of the running closure';
++
++    # The new clone is held by a lexical of a block which has only that
++    # statement. It is freed after the block has been left.
++    sub captures_after_block_clone {
++        my ($again) = @_;
++        return sub {
++            'ab' =~ /(a)(b)/;
++            if ($again) { my $other = captures_after_block_clone(0) }
++            return "$1$2";
++        };
++    }
++    is captures_after_block_clone(1)->(), 'ab',
++        'captures survive a clone kept in a lexical of an inner block';
++
++    # One handler removes another made by the same factory.
++    my %handler;
++    my $kept = 0;
++    for my $name (qw(first second)) {
++        $handler{$name} = sub {
++            my ($command) = @_;
++            $command =~ /^(\w+) (\w+)$/ or return "$name: bad command";
++            if ($1 eq 'keep') { $kept++ }
++            else              { delete $handler{$2} }
++            return "$name: $1 $2";
++        };
++    }
++    is $handler{first}->('drop second'), 'first: drop second',
++        'captures survive deleting a sibling closure in an else block';
++    ok !exists $handler{second}, 'the sibling closure was removed';
++}
+ 
+ done_testing();

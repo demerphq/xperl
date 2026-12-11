@@ -3416,8 +3416,15 @@ eval { f() }; print "caught $@"; print "end\n";
 
 A normal build prints `defer saw inner`, `caught outer`, `end`. The
 RC-stack build prints the first line and exits with status 0. It fails
-the same way on the merge base, the tip of `blead` on that day
-(5.45.3), built with the same options.
+the same way on plain Perl at `19fcf8a0` (5.45.3), built with the same
+options.
+
+That commit is what `origin/blead` names in this checkout, and it was
+taken for the fork point. It is not: the ref is stale, from 2026-08-25,
+and `xperl/main` sits on `cedb2a32` of 2026-12-10, 685 commits later.
+Plain Perl at the real fork point was not built with the RC stack. The
+fault is still called inherited because `runops_wrap` is identical
+there and in XPerl, and XPerl fails.
 
 The cause is in `runops_wrap`. `die` runs with the stack split, and the
 `defer` block runs before the split is cleared, so the block gets a
@@ -3522,7 +3529,7 @@ Still unchecked except by agreement between variants: shared sources,
 delegated yields, anything which depends on scheduling, and which
 exception a failure raises.
 
-### A second finding, not yet understood
+### A second finding: captures lost when a sibling closure is freed
 
 The new `$1` checks found that a closure which makes another closure
 from its own factory can lose the captures of a match it has in scope.
@@ -3537,13 +3544,70 @@ sub dropped { my ($again) = @_;
 
 | | `kept(1)->()` | `dropped(1)->()` |
 |---|---|---|
-| Perl 5.38.2, and `blead` at the merge base | `a` | undef |
-| XPerl, all four builds | undef | undef |
+| Perl 5.38.2, and `blead` at `19fcf8a0` | `a` | undef |
+| `blead` at the fork point `cedb2a32`, and XPerl | undef | undef |
 
-So Perl itself loses the capture when the new closure is not kept, and
-XPerl loses it in one more case. Whether the difference comes from the
-fork is being looked into. The construct sits behind the suspend
-plugin's `known` option until then, so campaigns stay clean.
+Both columns are Perl's own behaviour. The fork does not touch the code
+involved. This is defect 22.
+
+The clones of one closure share an op tree, which is reference counted.
+Freeing a clone drops one count. The tree stays, but `op_free` still
+walks it to take its match ops off the stash's `reset()` list, and
+`S_forget_pmop` ends that with
+
+```c
+if (PL_curpm == o)
+    PL_curpm = NULL;
+```
+
+`$1` reads through `PL_curpm`, so if the running sibling's last match
+is one of those ops, its captures read as undef from then on. The
+regexp itself is untouched. The clearing is right only when the op is
+really being freed.
+
+The `kept` column changed with upstream commit `8f117f4d`, "Apply
+HINT_BLOCK_SCOPE to lexical variable declarations". The one-statement
+block now has a real scope, so the clone dies at the next statement
+instead of at sub exit, where the loss did no harm. The same commit
+stopped forcing a scope on `else` blocks, whose exit used to restore
+`PL_curpm` by accident. That makes a realistic regression in Perl
+itself:
+
+```perl
+if ($cmd =~ /^(\w+) (\w+)$/) {
+    if ($1 eq 'keep') { $kept++ } else { delete $listener{$2} }
+    print "$1 $2\n";    # undef when the deleted listener is a sibling
+}
+```
+
+Severity is moderate to low. The result is silently wrong, with an
+"uninitialized" warning if warnings are on. Memory is not at risk. It
+needs closures of one prototype freeing each other between a match and
+the use of its captures.
+
+A candidate fix moves the clearing from `S_forget_pmop` into
+`op_clear`, the one place a match op is really freed. It is `op.c`
+only, with four tests for `t/op/closure.t`. Tested on an unthreaded
+build (complete suite, nothing new failing) and a threaded debugging
+build (`op`, `re`, `class` and the thread modules). Not applied to this
+tree. Open points:
+
+- Thread safety is tested and not proven. `perl_clone` copies
+  `PL_curpm` without taking a reference, so a pointer the old code
+  cleared could in principle now outlive its op in another thread. No
+  failing case was built.
+- A second symptom of the same walk is not fixed: freeing one clone
+  takes `m?..?` ops off the `reset()` list for the clones which
+  survive.
+- Not run with the fix: ASan, an RC-stack build, a complete suite on a
+  threaded build.
+
+The construct sits behind the suspend plugin's `known` option, so
+campaigns stay clean until a fix lands.
+
+Both candidate fixes and their tests are kept in `planning/patches/`
+until it is decided where they go: `rcstack-defer-eval-*` for defect 21
+and `closure-captures-*` for defect 22.
 
 ## Running list of defects and doc errors found
 
@@ -3570,6 +3634,7 @@ plugin's `known` option until then, so campaigns stay clean.
 | 19 | `iterator->new($generator)` | Wrapping a generator in a second lifecycle record leaves the adapter unable to see it end: `map` and `grep` over `iter()` of it never finish. Present in the original, where `for` hung too; `for` now ends because it reads the generator's own state. **Fixed on this branch** (`6a37d3e`): the constructor refuses a generator. |
 | 20 | A producer sub which jumps to its consumer's loop | `L: for (iter(sub { ...; next L }, $stop))` outside a task, where the producer is called from C, goes on to a segmentation fault or "Bizarre copy of CODE". Present in the original. Needs `no warnings 'exiting'` code. **Fixed on this branch** (`faa0c62`, `bcfa7e9`): the exit fails with "Label not found" or "Can't \"next\" outside a loop block". |
 | 21 | `eval { die }` in a `defer` or `finally` block run while a `die` unwinds, `PERL_RC_STACK` builds only | The program ends with exit status 0 after the block, or trips an assertion in `pp_leave`. Inherited from Perl and present at the tip of `blead`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
+| 22 | A closure which frees another clone of its own prototype after a match | `$1` and the other captures read as undef afterwards, because freeing a clone clears `PL_curpm` when it points into the shared op tree. Inherited from Perl, and reached by more programs since upstream `8f117f4d`. Found by the fuzz tester. A candidate fix is in "The fuzz tester"; not applied. |
 
 ## Parked for later
 

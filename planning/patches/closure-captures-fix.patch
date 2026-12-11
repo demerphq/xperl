@@ -1,0 +1,40 @@
+diff --git a/op.c b/op.c
+index 581efbac..6cf4a2d5 100644
+--- a/op.c
++++ b/op.c
+@@ -1251,6 +1251,11 @@ Perl_op_clear(pTHX_ OP *o)
+             op_free(cPMOPo->op_code_list);
+         cPMOPo->op_code_list = NULL;
+         forget_pmop(cPMOPo);
++
++        /* The op is going away, so it cannot stay the current match. */
++        if (PL_curpm == cPMOPo)
++            PL_curpm = NULL;
++
+         cPMOPo->op_pmreplrootu.op_pmreplroot = NULL;
+         /* we use the same protection as the "SAFE" version of the PM_ macros
+          * here since sv_clean_all might release some PMOPs
+@@ -1478,6 +1483,14 @@ S_cop_free(pTHX_ COP* cop)
+        PL_curcop = NULL;
+ }
+ 
++/* Removes a PMOP from the list its stash keeps for reset().
++ *
++ * This is also called for every PMOP of an op tree which has lost one of
++ * its owners but is still alive, such as when one clone of a closure is
++ * freed. So it must leave PL_curpm alone. The match may belong to a
++ * sibling clone which is still running, and its captures are still
++ * valid. op_clear() resets PL_curpm when the op is really freed. */
++
+ static void
+ S_forget_pmop(pTHX_ PMOP *const o)
+ {
+@@ -1509,8 +1522,6 @@ S_forget_pmop(pTHX_ PMOP *const o)
+             }
+         }
+     }
+-    if (PL_curpm == o)
+-        PL_curpm = NULL;
+ }
+ 
+ 
