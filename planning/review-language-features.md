@@ -3782,6 +3782,16 @@ builds without the fix. It is in `planning/patches/` as
 `return-unwind-*`; the programs are in `planning/found/` as `h1` to
 `h5`.
 
+#### Validation after the fix for defect 24
+
+2026-12-11, `f2c81818`, unthreaded `-des -Dusedevel` build. The
+complete core suite, 4,168 files, fails two. `porting/diag_churn.t`
+fails because the container runs as root, as before.
+`ext/Pod-Functions/t/Functions.t` failed on `xperl/main` already, since `gen`, `yield` and `yield_from`
+were listed in `perlfunc` without the expected output of that test
+being brought along. That is corrected in the next commit. The ASan,
+threaded and RC-stack builds were not rebuilt for this fix.
+
 What the campaign says about the fuzzer:
 
 - Both real findings were single hits, and neither came from the
