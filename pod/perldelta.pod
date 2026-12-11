@@ -2096,6 +2096,13 @@ localization.
 
 =item *
 
+A case-insensitive repeat of a character with a variable-width fold,
+such as sharp s matching C<ss>, could fail to match or return a
+truncated capture. The repeat optimizer now accounts for the run-time
+width. [GH #25127]
+
+=item *
+
 An C<exit> from a C<DESTROY> method now waits until Perl has finished
 freeing whatever it was freeing when it called the method. Previously the
 exit abandoned that work part-way through, leaking memory, and left the
