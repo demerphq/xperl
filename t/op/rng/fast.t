@@ -4,6 +4,8 @@ BEGIN {
     chdir 't' if -d 't';
     @INC = '../lib';
     require './test.pl';
+    skip_all_without_dynamic_extension('RNG');
+    skip_all_without_dynamic_extension('XS::APItest');
 }
 
 use strict;
