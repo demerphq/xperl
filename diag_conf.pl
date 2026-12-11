@@ -116994,6 +116994,13 @@ $CONF = {
         "text" => "(S experimental::class) This warning is emitted if you use the C<ADJUST>\nkeyword of C<use feature 'class'>.  This keyword is currently\nexperimental and its behaviour may change in future releases of Perl.\n\n"
       },
       {
+        "code" => "PERLDIAG_1224",
+        "headings" => [
+          "A generator which is waiting on a task or has ceded can only be called\nfrom a task, outside any native callback\n\n"
+        ],
+        "text" => "(F) A generator which a task had called was left waiting, by an C<await> or\na C<cede>, and has since been called from somewhere which cannot wait for\nit. Call it from a task.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0004",
         "headings" => [
           "Aliasing via reference is experimental\n\n"
@@ -117648,6 +117655,13 @@ $CONF = {
         "text" => "(F) An attempt was made to apply a parameter name to a field, when the name\nis already being used by another field in the same class, or one of its\nparent classes. This would cause a name clash so is not allowed.\n\n"
       },
       {
+        "code" => "PERLDIAG_1225",
+        "headings" => [
+          "Cannot call a generator which is suspended inside another caller's\nunfinished call\n\n"
+        ],
+        "text" => "(F) A generator called another generator, or handed over to it with\nC<yield_from>, and was suspended before that one returned. The inner\ngenerator is in use until then, so nothing else can call it.  See\nL<perlgenerator/yield_from EXPR>.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0096",
         "headings" => [
           "Cannot chr %f\n\n"
@@ -117872,6 +117886,13 @@ $CONF = {
         "text" => "(F) C<caller> tried to set C<\@DB::args>, but found it tied.  Tying C<\@DB::args>\nis not supported.  (Before this error was added, it used to crash.)\n\n"
       },
       {
+        "code" => "PERLDIAG_1226",
+        "headings" => [
+          "Cannot suspend with an unsupported regex match still in scope\n\n"
+        ],
+        "text" => "(F) A C<yield>, an C<await> or a C<cede> was reached while the result of a\nregular expression match which Perl cannot set aside was still in scope,\nsuch as one made by another regex engine. Leave that scope first.  See\nL<perlgenerator/FINISHING AND ERRORS>.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0126",
         "headings" => [
           "Cannot tie unreifiable array\n\n"
@@ -117912,6 +117933,27 @@ $CONF = {
           "Cannot yet reorder sv_vcatpvfn() arguments from va_list\n\n"
         ],
         "text" => "(F) Some XS code tried to use C<sv_vcatpvfn()> or a related function with a\nformat string that specifies explicit indexes for some of the elements, and\nusing a C-style variable-argument list (a C<va_list>).  This is not currently\nsupported.  XS authors wanting to do this must instead construct a C array\nof C<SV*> scalars containing the arguments.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1227",
+        "headings" => [
+          "Cannot yield inside a sort block, regex code block, defer block or\nother native callback\n\n"
+        ],
+        "text" => "(F) A C<yield>, in a C<gen> block, was reached inside an operation which\nPerl cannot pause part-way. Collect the values first and yield them once\nit has finished.  See L<perlgenerator/yield LIST>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1228",
+        "headings" => [
+          "Cannot yield while a scope cleanup handler is pending\n\n"
+        ],
+        "text" => "(F) A C<yield>, an C<await> or a C<cede> was reached in a scope where C\ncode, probably in an XS module, has left a handler to run when the scope\nends. Perl cannot set such a handler aside. Leave that scope first.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1229",
+        "headings" => [
+          "Cannot yield with an unsupported localization still in scope\n\n"
+        ],
+        "text" => "(F) A C<yield>, an C<await> or a C<cede> was reached in the scope of a\nC<local> which Perl cannot set aside, such as one of a hash element or a\nglob. End that scope first.  See L<perlgenerator/FINISHING AND ERRORS>.\n\n"
       },
       {
         "code" => "PERLDIAG_0132",
@@ -120919,6 +120961,20 @@ $CONF = {
           "iterator step requires an iterator or a generator\n\n"
         ],
         "text" => "(F) C<step> was called as a function or a method on something which is\nneither an iterator nor a generator.  See L<perliterator/STEPPING>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1230",
+        "headings" => [
+          "iter() can only be used in list context\n\n"
+        ],
+        "text" => "(F) C<iter> stands for a list of items, so it cannot be used as a scalar, as\nin C<my \$x = iter(\$source)>, or for nothing at all. This also happens when\na sub which returns C<iter(\$source)> is not called in list context.  See\nL<builtin/iter>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1231",
+        "headings" => [
+          "iter() requires a callable source\n\n"
+        ],
+        "text" => "(F) The argument of C<iter> was not an iterator, nor anything else which can\nbe called, nor an object with an C<ITER> method. To loop over an array, use\nthe array itself.  See L<builtin/iter>.\n\n"
       },
       {
         "code" => "PERLDIAG_0556",
@@ -125468,6 +125524,13 @@ $CONF = {
           "'x' outside of string in unpack\n\n"
         ],
         "text" => "(F) You had an unpack template that specified a relative position after\nthe end of the string being unpacked.  See L<perlfunc/pack>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1232",
+        "headings" => [
+          "yield_from requires a single generator\n\n"
+        ],
+        "text" => "(F) The operand of C<yield_from> was not a generator. It is evaluated in\nscalar context, and must give exactly one.  See\nL<perlgenerator/yield_from EXPR>.\n\n"
       },
       {
         "code" => "PERLDIAG_1202",

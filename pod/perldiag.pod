@@ -63,6 +63,13 @@ L<perlfunc/accept>.
 keyword of C<use feature 'class'>.  This keyword is currently
 experimental and its behaviour may change in future releases of Perl.
 
+=item A generator which is waiting on a task or has ceded can only be called
+from a task, outside any native callback
+
+(F) A generator which a task had called was left waiting, by an C<await> or
+a C<cede>, and has since been called from somewhere which cannot wait for
+it. Call it from a task.
+
 =item Aliasing via reference is experimental
 
 (S experimental::refaliasing) This warning is emitted if you use
@@ -772,6 +779,14 @@ value of its C<shape> field is not compatible with the type of the SV.
 is already being used by another field in the same class, or one of its
 parent classes. This would cause a name clash so is not allowed.
 
+=item Cannot call a generator which is suspended inside another caller's
+unfinished call
+
+(F) A generator called another generator, or handed over to it with
+C<yield_from>, and was suspended before that one returned. The inner
+generator is in use until then, so nothing else can call it.  See
+L<perlgenerator/yield_from EXPR>.
+
 =item Cannot chr %f
 
 (F) You passed an invalid number (like an infinity or not-a-number) to C<chr>.
@@ -954,6 +969,13 @@ generator cannot be resumed.
 (F) C<caller> tried to set C<@DB::args>, but found it tied.  Tying C<@DB::args>
 is not supported.  (Before this error was added, it used to crash.)
 
+=item Cannot suspend with an unsupported regex match still in scope
+
+(F) A C<yield>, an C<await> or a C<cede> was reached while the result of a
+regular expression match which Perl cannot set aside was still in scope,
+such as one made by another regex engine. Leave that scope first.  See
+L<perlgenerator/FINISHING AND ERRORS>.
+
 =item Cannot tie unreifiable array
 
 (P) You somehow managed to call C<tie> on an array that does not
@@ -995,6 +1017,25 @@ format string that specifies explicit indexes for some of the elements, and
 using a C-style variable-argument list (a C<va_list>).  This is not currently
 supported.  XS authors wanting to do this must instead construct a C array
 of C<SV*> scalars containing the arguments.
+
+=item Cannot yield inside a sort block, regex code block, defer block or
+other native callback
+
+(F) A C<yield>, in a C<gen> block, was reached inside an operation which
+Perl cannot pause part-way. Collect the values first and yield them once
+it has finished.  See L<perlgenerator/yield LIST>.
+
+=item Cannot yield while a scope cleanup handler is pending
+
+(F) A C<yield>, an C<await> or a C<cede> was reached in a scope where C
+code, probably in an XS module, has left a handler to run when the scope
+ends. Perl cannot set such a handler aside. Leave that scope first.
+
+=item Cannot yield with an unsupported localization still in scope
+
+(F) A C<yield>, an C<await> or a C<cede> was reached in the scope of a
+C<local> which Perl cannot set aside, such as one of a hash element or a
+glob. End that scope first.  See L<perlgenerator/FINISHING AND ERRORS>.
 
 =item Can only compress unsigned integers in pack
 
@@ -4080,6 +4121,19 @@ C<step> without arguments first.  See L<perliterator/STEPPING>.
 
 (F) C<step> was called as a function or a method on something which is
 neither an iterator nor a generator.  See L<perliterator/STEPPING>.
+
+=item iter() can only be used in list context
+
+(F) C<iter> stands for a list of items, so it cannot be used as a scalar, as
+in C<my $x = iter($source)>, or for nothing at all. This also happens when
+a sub which returns C<iter($source)> is not called in list context.  See
+L<builtin/iter>.
+
+=item iter() requires a callable source
+
+(F) The argument of C<iter> was not an iterator, nor anything else which can
+be called, nor an object with an C<ITER> method. To loop over an array, use
+the array itself.  See L<builtin/iter>.
 
 =item cannot set the state of a generator
 
@@ -9264,6 +9318,12 @@ the beginning of the string being (un)packed.  See L<perlfunc/pack>.
 
 (F) You had an unpack template that specified a relative position after
 the end of the string being unpacked.  See L<perlfunc/pack>.
+
+=item yield_from requires a single generator
+
+(F) The operand of C<yield_from> was not a generator. It is evaluated in
+scalar context, and must give exactly one.  See
+L<perlgenerator/yield_from EXPR>.
 
 =item YOU HAVEN'T DISABLED SET-ID SCRIPTS IN THE KERNEL YET!
 
