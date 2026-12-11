@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 119);
+plan(tests => 121);
 
 use generator;
 use experimental qw(class defer try);
@@ -487,6 +487,21 @@ like(runperl(stderr => 1,
              prog => 'my $not_a_generator = gen { 1 }'),
     qr/Can't locate object method "gen"/,
     'generator syntax remains feature gated');
+
+# A generator is an iterator from boot, without generator.pm.  The module
+# only enables the syntax, so loading it must not change the inheritance.
+{
+    local $::TODO = 'generator only inherits from iterator once generator.pm loads';
+
+    is(runperl(switches => ['-Mfeature=generator'],
+               prog => 'my $g = gen { yield 1 };'
+                    . ' print exists $INC{q[generator.pm]} ? q[loaded] : q[core], q[,],'
+                    . ' $g->isa(q[iterator]) ? q[isa] : q[not],'
+                    . ' q[,], $g->can(q[set_state]) ? q[can] : q[cannot]'),
+       'core,isa,can', 'a generator is an iterator without generator.pm');
+}
+is(runperl(prog => 'require generator; print qq[@generator::ISA]'),
+   'iterator', 'loading generator.pm keeps a single parent');
 
 # A yield whose values are in parentheses is still one list operator with
 # one mark. It used to leave a second mark behind, which cut off whatever
