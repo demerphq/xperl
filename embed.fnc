@@ -5425,14 +5425,6 @@ S	|MAGIC *|get_aux_mg	|NN AV *av
     defined(PERL_IN_PP_C)
 ep	|SV *	|call_rand_bytes|STRLEN length
 ep	|void	|rng_refresh	|NN SV *provider
-Tp	|bool	|translate_substr_offsets				\
-				|STRLEN curlen				\
-				|IV pos1_iv				\
-				|bool pos1_is_uv			\
-				|IV len_iv				\
-				|bool len_is_uv 			\
-				|NN STRLEN *posp			\
-				|NN STRLEN *lenp
 #endif
 #if defined(PERL_IN_BUILTIN_C) || defined(PERL_IN_OP_C)
 p	|void	|import_builtin_bundle					\

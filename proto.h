@@ -13944,14 +13944,6 @@ Perl_rng_refresh(pTHX_ SV *provider)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-PERL_CALLCONV bool
-Perl_translate_substr_offsets(STRLEN curlen, IV pos1_iv, bool pos1_is_uv, IV len_iv, bool len_is_uv, STRLEN *posp, STRLEN *lenp)
-        Perl_attribute_nonnull(6)
-        Perl_attribute_nonnull(7)
-        __attribute__visibility__("hidden");
-# define PERL_ARGS_ASSERT_TRANSLATE_SUBSTR_OFFSETS \
-     STMT_START { assert(posp); assert(lenp); } STMT_END
-
 #endif /* defined(PERL_IN_BUILTIN_C) || defined(PERL_IN_MG_C) ||
           defined(PERL_IN_PP_C) */
 #if defined(PERL_IN_BUILTIN_C) || defined(PERL_IN_OP_C)
