@@ -79563,6 +79563,32 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture"
         },
+        "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH" => {
+          "number" => 2942,
+          "severity" => "INTERNAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH",
+          "macro" => "PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH",
+          "source_files" => [
+            "mg.c"
+          ],
+          "tags" => [
+            "condition:corruption_invariant",
+            "subject:regexp"
+          ],
+          "is_panic" => 1,
+          "message" => {
+            "templates" => {
+              "en" => "panic: regex UTF-8 offset cache"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture"
+        },
         "ERROR_INTERNAL_REGEXP_EXECUTION_CHAR_CLASS_LOCALE_CLASS_UNKNOWN" => {
           "number" => 1526,
           "severity" => "INTERNAL_ERROR",
@@ -100743,6 +100769,34 @@ $CONF = {
               "WARN_REDUNDANT"
             ]
           }
+        },
+        "WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE" => {
+          "number" => 2943,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE",
+          "macro" => "PERL_WARN_WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE",
+          "source_files" => [
+            "mg.c"
+          ],
+          "tags" => [
+            "condition:unavailable_unsupported",
+            "subject:regexp"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot read a capture after its subject changed or became unavailable"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER",
+            "warning_categories" => [
+              "WARN_REGEXP"
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Warning::Regexp"
         },
         "WARNING_REGEXP_CASE_FOLD_INVERSE_MAPPING_MISSING" => {
           "number" => 2397,
