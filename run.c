@@ -3930,6 +3930,13 @@ Perl_boot_core_generator(pTHX)
                 __FILE__, "@", 0);
     newXS_flags("generator::CLONE_SKIP", &XS_generator_clone_skip,
                 __FILE__, "$", 0);
+    {
+        /* A generator is an iterator whether or not generator.pm, which
+         * only enables the syntax, is ever loaded. */
+        AV *isa = get_av("generator::ISA", GV_ADD | GV_ADDMULTI);
+        if (!av_count(isa))
+            av_push(isa, newSVpvs("iterator"));
+    }
 }
 
 static void S_generator_pop_stackinfo(pTHX_ PERL_GENERATOR *generator);
