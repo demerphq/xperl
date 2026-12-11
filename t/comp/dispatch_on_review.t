@@ -1106,4 +1106,89 @@ check_case('scalar and array captures with the same basename are distinct', q{
     }
 }, '1:2 3');
 
+# A named async sub captures its outer lexicals when it is compiled, so it
+# already finds the predicate.
+check_case('lexical predicate inside an async sub', q{
+    use xperl;
+    async sub classify ($value) {
+        dispatch ($value) {
+            on ($n = Int()) { return "int $n" }
+            on (_)          { return 'other' }
+        }
+    }
+    say run(classify(7));
+    say run(classify('x'));
+}, "int 7\nother");
+
+# A lexical predicate called from a closure or a lexical sub.  These are
+# compiled as prototypes that capture outer lexicals only when cloned, so
+# the pad slot the compile-time check reads is still empty.
+{
+    local $::TODO = 'lexical predicates in closures crash at compile time';
+
+    check_case('lexical predicate inside an anonymous sub', q{
+        use xperl;
+        my $classify = sub ($value) {
+            dispatch ($value) {
+                on (Int()) { say 'int' }
+                on (_)     { say 'other' }
+            }
+        };
+        $classify->(3);
+        $classify->('x');
+    }, "int\nother");
+
+    check_case('captured lexical predicate inside nested anonymous subs', q{
+        use xperl;
+        my $outer = sub ($value) {
+            my $inner = sub ($v) {
+                dispatch ($v) {
+                    on ($n = Int()) { say "int $n" }
+                    on (_)          { say 'other' }
+                }
+            };
+            $inner->($value);
+        };
+        $outer->(4);
+        $outer->('x');
+    }, "int 4\nother");
+
+    check_case('user lexical predicate inside an anonymous sub', q{
+        my sub Small ($subject) { $subject < 10 }
+        my $classify = sub ($value) {
+            dispatch ($value) {
+                on ($n = Small()) { say "small $n" }
+                on (_)            { say 'large' }
+            }
+        };
+        $classify->(3);
+        $classify->(30);
+    }, "small 3\nlarge");
+
+    check_case('lexical predicate inside a lexical sub', q{
+        use xperl;
+        my sub classify ($value) {
+            dispatch ($value) {
+                on (Int()) { say 'int' }
+                on (_)     { say 'other' }
+            }
+        }
+        classify(5);
+        classify('x');
+    }, "int\nother");
+
+    check_case('lexical predicate inside a generator body', q{
+        use xperl;
+        my $values = gen {
+            for my $value (6, 'x') {
+                dispatch ($value) {
+                    on ($n = Int()) { yield "int $n" }
+                    on (_)          { yield 'other' }
+                }
+            }
+        };
+        say $values->() for 1 .. 2;
+    }, "int 6\nother");
+}
+
 done_testing();

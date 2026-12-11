@@ -43,7 +43,7 @@ my %exceptions = (
         ^\s*(?:
             require\s+'\./test\.pl'
             | use\s+(?:
-                generator | bytes | utf8 | feature\s+'class' | dispatch::Predicates | overload[^;]*
+                generator | bytes | utf8 | xperl | feature\s+'class' | dispatch::Predicates | overload[^;]*
                 | Scalar::Util[^;]*
                 | builtin\s+qw\((?:weaken|true\s+false)\)
             )
