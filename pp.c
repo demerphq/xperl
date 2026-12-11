@@ -4019,11 +4019,14 @@ S_rng_is_seed_object(pTHX_ SV *seed)
 static SV *
 S_rng_bytes(pTHX_ SV *provider, STRLEN length)
 {
-    SV * const result = S_rng_call(aTHX_ provider, "rand_bytes",
-                                   sv_2mortal(newSVuv(length)), TRUE);
+    SV *result;
     const U8 *bytes;
     STRLEN len;
 
+    ENTER;
+    SAVETMPS;
+    result = sv_2mortal(S_rng_call(aTHX_ provider, "rand_bytes",
+                                  sv_2mortal(newSVuv(length)), TRUE));
     SvGETMAGIC(result);
     if (!SvPOK(result))
         PERL_THROW_ERROR_RNG_PROVIDER_BYTE_STRING_REQUIRED();
@@ -4031,6 +4034,9 @@ S_rng_bytes(pTHX_ SV *provider, STRLEN length)
     if (len != length)
         PERL_THROW_ERROR_RNG_PROVIDER_BYTE_COUNT_MISMATCH();
     PERL_UNUSED_VAR(bytes);
+    SvREFCNT_inc_simple_void_NN(result);
+    FREETMPS;
+    LEAVE;
     return result;
 }
 
