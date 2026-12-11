@@ -118,6 +118,10 @@ framework. Fix traps in the runtime rather than documenting them.
   32-bit and LSan matrix; decide whether bundled providers reseed after
   fork or thread creation.
 - dispatch/on: the [open and deferred items](dispatch_on_todo.md).
+- Convert `perlbug` to create issues in XPerl's own GitHub repository
+  (`demerphq/xperl`). It still mails Perl5's mailing list by default and
+  points people at Perl5's tracker. Issues must be turned on in the
+  repository first, as they are off at present.
 
 ## Waiting on Yves
 
