@@ -213,7 +213,7 @@ reasons behind it:
   one, an assignment which meets the stop value in the middle of a row
   ends, and the next assignment carries on past it.
 
-One more difference is accepted. A loop which collects its items first
+Two more differences are accepted. A loop which collects its items first
 (`my @all = iter(...)`, or `iter()` as arguments) calls its source earlier
 than a `for` loop does. When a variant swaps one for the other, only the
 order of events within each body and each source is compared. The grammar
@@ -221,6 +221,39 @@ only makes that swap for a source which cannot throw and has no other
 consumer, and a body which only records the item, because otherwise the
 two really do differ: an exception arrives before any item has been
 seen, and a `last` leaves different items behind.
+
+The other is when a loop lets go of its source. The forms pull the same
+items at the same moments, and no document promises more of them than
+that. A loop which is left before its end, by an exception, by a
+`return`, or because the generator it is in was dropped while suspended
+there, holds its source for a time which depends on its form. A `for`
+loop and `while (my ($v) = iter($s))` keep it until after the `defer`
+blocks of the enclosing body have run, and sometimes until after the
+call which that body was in has returned. `map` and `grep` can keep it
+past an `eval` which caught the exception. Stepping the source by hand
+keeps nothing, so the source goes when its variable does. A `defer` or
+`finally` block in the source therefore runs before the consumer's own
+in one form and after them in another.
+
+So when a variant writes such a loop in another form than the reference
+does, the `defer` and `finally` events of its source, and of generators
+made inside that source, are taken out of both traces and compared on
+their own: the same events must be there, the same number of times, and
+where they came is not compared. The rest is compared as before, which
+includes the items, the moments at which the source is called, and the
+cleanup of everything else. A variant which keeps the reference's forms
+is still held to the exact order, so the order of cleanup within one
+form is still tested.
+
+That is done only where it is needed. Only a generator records anything
+as it is let go, so the source must be one, or an object whose `ITER`
+makes one. And the loop must be one which can be left early: a loop in a
+task or in the root sub, whose body only records its items, ends when its
+source ends or dies, and is compared exactly in every form. The
+generator a task was handed has a label which is made up as the program
+runs, so when a loop over one is affected, the cleanup of every handed
+generator is compared this way. The rule is in `floating_sources()` in
+`Iter.pm`.
 
 ### What a program checks for itself
 

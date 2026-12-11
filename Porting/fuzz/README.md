@@ -133,6 +133,34 @@ same way share a signature, and the summary counts them together. For a
 difference, run the two variants named and compare what they print. For
 anything else, run the one file.
 
+`builds` names every build which showed the signature. The variants and
+the detail are those of the first one which did, and the reducer works
+from that one.
+
+The number of signatures is an upper bound on the number of faults, and
+can be well above it. The signature of a difference names the event on
+each side of the first line which differs. When a fault makes an event
+come late, or not at all, the other side has whatever came next, and that
+changes from one program to the next. The same fault can also be a
+difference between variants in one program and between builds in
+another, and each plugin's failures are counted apart. A single fault of
+one build has been fifteen signatures in one campaign.
+
+Nothing coarser is worked out from the events. The first event which
+differs says where two traces part and not why, so two unrelated faults
+which both first show at a `yield` would be counted as one. What the
+summary adds, when there are several builds, is a line which counts the
+signatures by the build they point at:
+
+    signatures by build: 15 rcstack, 1 asan
+
+A difference between builds points at the build which disagreed with
+the first one. Any other failure points at the builds which showed it,
+joined with `+`, or at `every build`. Signatures which point at one build
+are the first to look at for a common cause, and the line claims no more
+than that. If the first build is the one at fault, every other build is
+pointed at alike.
+
 To shrink a saved case:
 
     ./perl -Ilib Porting/fuzz/fuzz.pl --reduce DIR/failures/PLUGIN-seed-N

@@ -193,6 +193,15 @@ sub event_of ($line) {
     return $event // $line;
 }
 
+# The builds a failure points at, as one word for a summary to count
+# signatures under: the build which disagreed with the first one, if the
+# failure is such a disagreement, and otherwise the builds which showed
+# it. ALL is how many builds were run.
+sub pointed_at ($kind, $builds, $all) {
+    return $1 if $kind =~ /\Abuild-(.+)\z/;
+    return @$builds == $all ? 'every build' : join '+', sort @$builds;
+}
+
 # ---- judging a whole case ----
 
 # Writes the variants of a model into DIR, runs each under every perl and
@@ -290,9 +299,18 @@ sub judge_case ($plugin, $model, $perls, $dir, %opt) {
         }
     }
 
-    # One failure is enough to report for each signature.
-    my %seen;
+    # One failure is enough to report for each signature: the first, whose
+    # variants and builds are the ones to reproduce it with. Its "builds"
+    # are every build which showed that signature.
+    my (%shown, %seen);
+    for my $failure (@failures) {
+        $shown{ $failure->{sig} }{$_} = 1 for @{ $failure->{perls} };
+    }
     @failures = grep { !$seen{ $_->{sig} }++ } @failures;
+
+    for my $failure (@failures) {
+        $failure->{builds} = [ grep { $shown{ $failure->{sig} }{$_} } map { $_->{name} } @$perls ];
+    }
 
     my $fuel = grep { $_->{fuel} } map { values %$_ } values %verdict;
     return { failures => \@failures, variants => [ map { $_->{name} } @variants ], fuel => $fuel, verdict => \%verdict };

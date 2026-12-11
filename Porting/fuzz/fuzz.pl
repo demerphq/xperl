@@ -230,7 +230,8 @@ sub campaign () {
                 push @{ $entry->{ids} }, $case->{id} if @{ $entry->{ids} } < 8;
                 push @{ $entry->{saved} }, $failure->{saved} if $failure->{saved};
                 $entry->{detail} //= $failure->{detail};
-                $entry->{perls}{$_} = 1 for @{ $failure->{perls} };
+                $entry->{kind} //= $failure->{kind};
+                $entry->{perls}{$_} = 1 for @{ $failure->{builds} };
             }
         }
     }
@@ -239,6 +240,17 @@ sub campaign () {
         $total{programs} // 0, join(', ', map { "$programs{$_} $_" } sort keys %programs),
         map({ $_ // 0 } @total{qw(runs fuel failing)}), scalar keys %by_signature;
     push @report, "$lost jobs did not finish: their remaining programs were not run" if $lost;
+
+    # One fault can show as many signatures. With several builds, the
+    # build each signature points at is the first thing to sort them by.
+    if (@$perls > 1 && %by_signature) {
+        my %pointing;
+        $pointing{ Fuzz::Oracle::pointed_at($_->{kind}, [ keys %{ $_->{perls} } ], scalar @$perls) }++
+            for values %by_signature;
+
+        push @report, 'signatures by build: '
+            . join ', ', map { "$pointing{$_} $_" } sort { $pointing{$b} <=> $pointing{$a} || $a cmp $b } keys %pointing;
+    }
 
     for my $signature (sort { $by_signature{$b}{count} <=> $by_signature{$a}{count} || $a cmp $b } keys %by_signature) {
         my $entry = $by_signature{$signature};
@@ -316,7 +328,7 @@ sub write_report ($dir, $plugin, $id, $failures) {
     for my $failure (@$failures) {
         print $report "$failure->{sig}\n",
             "    variants: @{ $failure->{variants} }\n",
-            "    builds:   @{ $failure->{perls} }\n",
+            "    builds:   @{ $failure->{builds} }\n",
             "    detail:   $failure->{detail}\n\n";
     }
     close $report;

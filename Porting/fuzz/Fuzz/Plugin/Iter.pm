@@ -108,8 +108,91 @@ sub render ($class, $model, $variant) { return Fuzz::Plugin::Suspend::source_tex
 # which pulls them. consumer() notes when a variant has such a loop where
 # the reference has not, and the comparison is then of each body and each
 # source apart, which the grammar this builds on already knows how to do.
+#
+# A loop which is left before its end lets go of its source at a moment
+# which depends on the form it is written in, and nothing documents. The
+# cleanup events of such a source are compared apart from the rest, and
+# without their order, when the two texts write the loop differently.
 sub normalise ($class, $model, $variant, $reference, $trace) {
-    return Fuzz::Plugin::Suspend::projection($model, $variant, $reference, $trace);
+    my @floating = floating_sources($model, $variant, $reference);
+
+    # With each body and each source apart, no order between a source and
+    # anything else is compared in the first place.
+    @floating = () if grep { ($_->{level} // '') eq 'fine' } $variant, $reference;
+
+    return Fuzz::Plugin::Suspend::projection($model, $variant, $reference, $trace) unless @floating;
+
+    # An event is the source's own, or that of a generator made inside
+    # it, whose label starts with the source's.
+    my $sources = join '|', @floating;
+    my $cleanup = qr/\A($sources)(?:>[^|]*)?\|(?:defer|finally) [0-9]+(?: |\z)/;
+
+    my (@ordered, %apart);
+    for my $line (@$trace) {
+        if ($line =~ $cleanup) { push @{ $apart{"cleanup of $1"} }, $line }
+        else                   { push @ordered, $line }
+    }
+
+    my $groups = Fuzz::Plugin::Suspend::projection($model, $variant, $reference, \@ordered) // return;
+
+    # Two generators made by one statement have the same label, and one
+    # which is let go late can be passed by the next. So what is compared
+    # is which events there were, and how many of each.
+    $groups->{$_} = [ sort @{ $apart{$_} } ] for keys %apart;
+
+    return $groups;
+}
+
+# The form a variant writes a loop in: the one the grammar chose, or one
+# of the others for a variant which rewrites the loops.
+sub form_in ($node, $variant) {
+    my @alts = @{ $node->{alts} };
+    return $variant->{alt} && @alts ? $alts[ ($variant->{alt} - 1 + $node->{id}) % @alts ] : $node->{form};
+}
+
+# The generators whose cleanup cannot be placed when these two variants
+# are compared, each as a pattern for the start of an actor, up to the
+# end of the generator's own label. Each is the source of a loop which
+# the two write in different forms, and which can be left before its end:
+# by an exception or a return from its body, or by the generator it is in
+# being dropped while it is suspended there. A source which is not a
+# generator records nothing as it is let go.
+sub floating_sources ($model, $variant, $reference) {
+    my @bodies = (
+        map({ [ gen  => $_->{body} ] } @{ $model->{factories} }),
+        map({ [ task => $_->{body} ] } @{ $model->{tasks} }, $model->{root}),
+    );
+    my @all = Fuzz::Plugin::Suspend::all_nodes($model);
+
+    my @patterns;
+    for my $body (@bodies) {
+        my ($kind, $nodes) = @$body;
+
+        for my $node (grep { $_->{k} eq 'consume' } flatten($nodes)) {
+            my $src = $node->{src};
+            next unless $src->{kind} eq 'gen' || $src->{kind} eq 'iterobj';
+            next if form_in($node, $variant) eq form_in($node, $reference);
+
+            # A loop in a task or the root sub whose body only records its
+            # items ends when its source does, in every form.
+            my $only_records = !grep { ($_->{t} // '') !~ /\AT\(\$A, '(?:item|pair)', [^;]*\);\z/ } @{ $node->{body} };
+            next if $kind ne 'gen' && $only_records;
+
+            # The generator a task was handed has a label which is only
+            # made up as the program runs, so every one of them floats.
+            if ($src->{var} eq '$p[1]') {
+                push @patterns, 'M+T[0-9.]+';
+                next;
+            }
+
+            # Any other label ends with what the statement which makes
+            # the source gives it. For an object with ITER, that is the
+            # label of the generator each loop is given.
+            my ($label) = map { ($_->{t} // '') =~ /^my \Q$src->{var}\E = [^\n]*?"\$A>(g[0-9]+\.[0-9]+)"/m ? $1 : () } @all;
+            push @patterns, '(?:[^|>]+>)*?' . quotemeta $label if defined $label;
+        }
+    }
+    return @patterns;
 }
 
 # ---- the grammar ----
@@ -495,8 +578,7 @@ sub consumer ($node, $depth, $render) {
     my $v = $node->{var};
     my $iter = "iter($s" . (defined $src->{stop} ? ", $src->{stop}" : '') . ')';
 
-    my @alts = @{ $node->{alts} };
-    my $form = $state->{alt} && @alts ? $alts[ ($state->{alt} - 1 + $id) % @alts ] : $node->{form};
+    my $form = form_in($node, $state);
 
     # These two collect every item before the body sees one, so the
     # source's events come earlier than they do in a loop.
