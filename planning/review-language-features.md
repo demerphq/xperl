@@ -3474,9 +3474,76 @@ One fault, a refused `yield` in a `sort` block which keeps its packet
 when the error is caught inside the block, was missed by the test suite
 as well.
 
-So a clean run says little about values and nothing about forms the
-grammars do not write. The fuzzer is being widened on both counts; the
-large four-build campaign waits for that.
+So a clean run of that version said little about values and nothing
+about forms the grammars did not write.
+
+### Widening it
+
+The fuzzer was changed on both counts (`3403c279`).
+
+- **Programs check themselves.** A generated program carries what its
+  generator already knows. A yield or return says what it hands over
+  and the caller compares. A loop with a private source is held to its
+  items. Context, state and results are checked where the model fixes
+  them. These are in-program invariants, so the plugin interface did
+  not change.
+- **The missing forms were added.** Pattern matches with `$1` checks,
+  `yield(LIST)`, `undef` and arbitrary channel items, `all()` against
+  awaiting each input, and a yield refused in a sort, regex-code,
+  `defer` or `finally` block, caught inside or outside the block.
+
+A whole-program reference variant written without the feature was
+considered and rejected. Bodies are text with yields inside control
+flow, so rendering one without generators needs an interpreter for the
+model.
+
+| Faults | Fuzzer before | Fuzzer after |
+|---|---|---|
+| The 21 of the study | 13 | 21 |
+| 11 new ones, chosen after the fuzzer was frozen | not run | 8 |
+
+The 21 are now a training set, so the 8 of 11 is the number to quote,
+and it is not a blind sample either: the same agent chose the faults
+and designed the checks. Of the three misses, one looks like an
+equivalent change (the test suite passes with it too) and two depend
+on scheduling, a channel's capacity and a task's state, which no
+program observes. One of the eight was caught by a single program.
+
+Cost: throughput fell from about 25.4 to about 24 programs a second.
+No false positive in 14,000 programs on the normal build or in 500 on
+four builds. Two were found and fixed on the way, each about one
+program in several thousand. Expectations encode the documentation, so
+a rare combination can still raise a false alarm.
+
+The fault the test suite had missed is now tested in
+`t/op/async_generator_call.t` (`17554a35`).
+
+Still unchecked except by agreement between variants: shared sources,
+delegated yields, anything which depends on scheduling, and which
+exception a failure raises.
+
+### A second finding, not yet understood
+
+The new `$1` checks found that a closure which makes another closure
+from its own factory can lose the captures of a match it has in scope.
+No generator is involved.
+
+```perl
+sub kept    { my ($again) = @_;
+              sub { 'ab' =~ /(a)/; if ($again) { my $o = kept(0) } $1 } }
+sub dropped { my ($again) = @_;
+              sub { 'ab' =~ /(a)/; dropped(0) if $again; $1 } }
+```
+
+| | `kept(1)->()` | `dropped(1)->()` |
+|---|---|---|
+| Perl 5.38.2, and `blead` at the merge base | `a` | undef |
+| XPerl, all four builds | undef | undef |
+
+So Perl itself loses the capture when the new closure is not kept, and
+XPerl loses it in one more case. Whether the difference comes from the
+fork is being looked into. The construct sits behind the suspend
+plugin's `known` option until then, so campaigns stay clean.
 
 ## Running list of defects and doc errors found
 
