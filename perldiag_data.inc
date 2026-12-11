@@ -3346,6 +3346,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_REGEXP_RECURSION_GROUP_REENTERED_WITHOUT_PROGRESS",                   1072,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp::Recursion",                               "XPerl::Diagnostic::Error::Regexp::Recursion",                               "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_REGEXP_RECURSION_SUBROUTINE_PROGRESS_LIMIT_EXCEEDED",                 1651,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp::Recursion",                               "XPerl::Diagnostic::Error::Regexp::Recursion",                               "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_REGEXP_SUBSTITUTION_CONTEXT_CLONE_UNSUPPORTED",                       1058,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp",                                          "XPerl::Diagnostic::Error::Regexp",                                          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN",                                    2961,  "CORE_COMPILE", "FATAL_ERROR",    TRUE,  130,   2,  130,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp::Verb",                                    "XPerl::Diagnostic::Error::Regexp::Verb",                                    "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_REGEXP_VERB_ARGUMENT_MISSING",                                        2561,  "CORE_COMPILE", "FATAL_ERROR",    TRUE,  326,   3,  549,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp::Verb",                                    "XPerl::Diagnostic::Error::Regexp::Verb",                                    "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_REGEXP_VERB_COLON_MISSING",                                           2559,  "CORE_COMPILE", "FATAL_ERROR",    TRUE,  326,   3,  330,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp::Verb",                                    "XPerl::Diagnostic::Error::Regexp::Verb",                                    "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_REGEXP_VERB_CONSTRUCT_UNTERMINATED",                                  2526,  "CORE_COMPILE", "FATAL_ERROR",    TRUE,  317,   4,  321,  FALSE, FALSE, "XPerl::Diagnostic::Error::Regexp::Verb",                                    "XPerl::Diagnostic::Error::Regexp::Verb",                                    "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13425,6 +13426,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2960 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2961 = {
+    2961, "ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN",
+    perl_diagpack_param_schema_ids + 130, 2
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -13596,6 +13602,7 @@ static const char perl_diag_template_text_13b61e10[] = "'X' outside of string in
 static const char perl_diag_template_text_a21c76e1[] = "'x' outside of string in unpack";
 static const char perl_diag_template_text_f640fe58[] = "'|' and '>' may not both be specified on command line";
 static const char perl_diag_template_text_cea2ef14[] = "()-group starts with a count in %1$s";
+static const char perl_diag_template_text_17224316[] = "(*ACCEPT) not permitted in a script run in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_7aad946a[] = "(?(DEFINE)....) does not allow branches in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_2b1ec0c0[] = "(called from %1$s): bool_setlocale_2008_i: switching into new locale failed";
 static const char perl_diag_template_text_e3332806[] = ", <%1$s> chunk %2$s";
@@ -18907,6 +18914,7 @@ enum {
     perl_diag_template_start_en_2958,
     perl_diag_template_start_en_2959,
     perl_diag_template_start_en_2960,
+    perl_diag_template_start_en_2961,
     perl_diag_template_end_en,
 };
 
@@ -20983,6 +20991,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_object_definition_blessed_type_conflict_number,                             UINT64_C(         0), perl_diag_template_text_072f649f,  0,   0 },
     { perl_diag_error_object_definition_blessed_type_unknown_number,                              UINT64_C(         0), perl_diag_template_text_9461f873,  1,   1 },
     { perl_diag_error_object_field_self_reserved_number,                                          UINT64_C(         0), perl_diag_template_text_dcf4971d,  0,   0 },
+    { perl_diag_error_regexp_verb_accept_in_script_run_number,                                    UINT64_C(         0), perl_diag_template_text_17224316,  2,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22734,6 +22743,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2958, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2959, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2960, NULL                        },
+    { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2961, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23319,7 +23329,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2950, &perl_diagpack_schema_2951, &perl_diagpack_schema_2952,
     &perl_diagpack_schema_2953, &perl_diagpack_schema_2954, &perl_diagpack_schema_2955,
     &perl_diagpack_schema_2956, &perl_diagpack_schema_2957, &perl_diagpack_schema_2958,
-    &perl_diagpack_schema_2959, &perl_diagpack_schema_2960,
+    &perl_diagpack_schema_2959, &perl_diagpack_schema_2960, &perl_diagpack_schema_2961,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23450,7 +23460,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 7bbc8ee2da4410e1c7713b198018b5b8b21b38af0647c7534553bdcfbd744e7b diag_conf.pl
+ * 512ee43ec7a0b5602dbc65129101c0c99f2250f0a3f96fd8bc15751eb953dc23 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
