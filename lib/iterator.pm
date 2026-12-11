@@ -27,21 +27,32 @@ sub _iter {
 
 iterator - lifecycle protocol for callable iterators
 
-=head1 DESCRIPTION
+=head1 SYNOPSIS
 
-The C<iterator> package provides the lifecycle protocol used by callable
-iterators.  An iterator is a blessed code reference, so it remains callable
-with the normal Perl syntax.
+    use v5.40;
+    use iterator;
+    use builtin 'iter';
+    no warnings 'experimental::builtin';
 
-The constructor marks the code reference as C<RUNNING>.  The iterator body
-uses C<__SUB__> to say when it has ended:
-
+    my @items = qw(red green blue);
     my $it = iterator->new(sub {
         state $i = 0;
         return $items[$i++] if $i < @items;
         __SUB__->set_state(iterator::COMPLETED);
         return;
     });
+
+    for my $item (iter($it)) { say $item }
+
+=head1 DESCRIPTION
+
+The C<iterator> package provides the lifecycle protocol used by callable
+iterators.  An iterator is a blessed code reference, so it remains callable
+with the normal Perl syntax.  L<perliterator> is the guide to writing and
+using them.
+
+The constructor marks the code reference as C<RUNNING>.  The iterator body
+uses C<__SUB__> to say when it has ended, as in the example above.
 
 The call which marks the iterator C<COMPLETED> gives no item. Anything that
 call returns is the iterator's result, as what a generator returns is its
@@ -55,11 +66,8 @@ sequence.  When its body dies inside C<iter> or C<step>, it is marked
 C<FAILED>.  Perl does not see a direct call, after which the iterator or its
 caller decides whether that is the appropriate state.
 
-C<step>, C<items> and C<result> take an iterator forward one call at a time.
-See L<perliterator/STEPPING>.
-
-The C<generator> package is a specialized iterator.  Its continuation and
-state behavior are documented separately.
+The C<generator> class is a subclass.  Perl manages the state of a
+generator.  See L<perlgenerator>.
 
 The usual spelling for the current callable is C<__SUB__>.  Its fully
 qualified spelling, C<CORE::__SUB__>, is also available when the unqualified
@@ -68,5 +76,63 @@ keyword is not enabled.
 The constructor refuses a code reference which is already an iterator or a
 generator.  Either has a lifecycle of its own, and a second one laid over it
 would not be kept up to date.
+
+This class is experimental and may change in a future release.
+
+=head1 CONSTANTS
+
+C<iterator::RUNNING>, C<iterator::COMPLETED> and C<iterator::FAILED> are the
+states an iterator can be in.  They are defined once the module is loaded.
+
+=head1 METHODS
+
+=over 4
+
+=item iterator->new($code)
+
+Makes an iterator of a code reference and returns it.
+
+=item $it->step(@args)
+
+Calls the iterator with C<@args> for its next items.  Returns true, or false
+if that call ended it.  Dies if it has failed.  See
+L<perliterator/STEPPING>.
+
+=item $it->items
+
+What the last C<step> produced.  Gives the first item in scalar context.
+
+=item $it->result
+
+What the call which completed the iterator returned, or nothing if it has
+not completed.  See L<perliterator/THE RESULT>.
+
+=item $it->set_state($state)
+
+Sets the state.  It is an error to set that of a generator.
+
+=item $it->running
+
+=item $it->completed
+
+=item $it->failed
+
+=item $it->exhausted
+
+These ask about the state.  An iterator is exhausted when it has completed
+or failed.  They can also be called as functions, such as
+C<iterator::running($it)>, which return C<undef> for something that is not
+an iterator.
+
+=item $it->ITER
+
+Returns the iterator itself.  L<C<iter>|builtin/iter> calls the method of
+this name on other objects.
+
+=back
+
+=head1 SEE ALSO
+
+L<perliterator>, L<perlgenerator>, L<generator>, L<builtin/iter>
 
 =cut

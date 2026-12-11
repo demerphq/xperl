@@ -551,6 +551,7 @@ cancellation and suspension rules.
 =head2 iter
 
     use builtin 'iter';
+    no warnings 'experimental::builtin';
 
     for (iter($generator)) {
         say $_;

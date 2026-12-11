@@ -6,17 +6,60 @@ perliterator - callable iterators and their lifecycle in Perl
 
 =head1 DESCRIPTION
 
-An iterator is a callable piece of code that produces a sequence of results.
-The caller invokes it repeatedly.  Each invocation produces the next result,
-until the iterator has finished.
+An iterator produces a sequence of items, a few at a time, as they are asked
+for. This document says what Perl counts as an iterator, how to write one
+and how to loop over one:
 
-This document describes the general iterator protocol.  It is deliberately
-simple: an iterator is still an ordinary Perl code reference, with a small
-amount of lifecycle information attached to it.  Generators use this same
-protocol, but add their own mechanism for pausing and resuming code.  See
-L<perlgenerator> for generators.
+    use xperl;
+
+    my $countdown = gen { yield $_ for reverse 1 .. 3; return };
+    for my $n (iter($countdown)) { say $n }
+
+The examples assume C<use xperl>, which enables the syntax they use, loads
+L<iterator> and imports C<iter>. Without it, they need
+
+    use v5.40;
+    use generator;
+    use iterator;
+    use builtin 'iter';
+    no warnings 'experimental::builtin';
 
 The iterator protocol is experimental and may change in a future release.
+
+=head1 TERMS
+
+=over 4
+
+=item iterable
+
+Anything which L<C<iter>|builtin/iter> can loop over. Most often that is an
+object whose class has an C<ITER> method, such as a channel. The other
+three kinds below are iterable too.
+
+=item iterator
+
+A callable with a state, which says whether it is running, has completed or
+has failed. The state is kept apart from the values the iterator returns, so
+every value can be an item, including C<undef> and an empty list.
+
+=item generator
+
+An iterator whose state Perl manages. It is made with a C<gen> block, and
+its class, C<generator>, is a subclass of C<iterator>. See
+L<perlgenerator>.
+
+=item plain callable
+
+A code reference, or an object which can be called, that is not an iterator.
+It has no state, so there is nothing to ask whether it has ended. C<iter>
+calls it until it returns an empty list, or a stop value if one was given.
+
+=back
+
+An iterator gives I<items>, and may also have a I<result>. What each call
+returns is items, until the call which completes the iterator. That one
+gives no item, and what it returns is the result. So nobody knows that the
+last item was the last until the iterator is asked once more.
 
 =head1 ITERATOR OR GENERATOR
 
@@ -31,7 +74,8 @@ dies. It can hand over to another generator with C<yield_from>.
 
 An iterator written by hand, described here, is a code reference which is
 called afresh for each value. It has to keep its own place, in variables
-it closes over, and it has to report its own lifecycle. That is more to
+it closes over or declares with C<state>, and it has to report its own
+lifecycle. That is more to
 get right. What it buys is the cost of a call: calling one directly is an
 ordinary sub call, a quarter or so of the cost of resuming a generator.
 Write one where the consumer calls it directly and that difference
@@ -45,7 +89,9 @@ can otherwise.
 
 =head1 CREATING AN ITERATOR
 
-Use C<iterator-E<gt>new> with a code reference:
+Use C<iterator-E<gt>new> with a code reference. The body needs
+C<use iterator> for the C<iterator::COMPLETED> constant, and the C<state>
+and C<__SUB__> keywords, which C<use v5.16> or later enables:
 
     my @items = qw(red green blue);
     my $it = iterator->new(sub {
@@ -99,7 +145,9 @@ An iterator is called as the code reference it is:
 
     my $value = $it->();
 
-A call does not change the iterator's lifecycle state by itself.
+A call does not change the iterator's lifecycle state by itself.  Nor does
+the state prevent one: calling an iterator which has completed runs its code
+again.
 
 C<__SUB__> is the usual spelling when the feature providing that keyword is
 enabled.  The fully qualified C<CORE::__SUB__> spelling refers to the same
@@ -111,8 +159,6 @@ enabled.
 C<iter($it)> stands for the items of an iterator.  Replacing it with those
 items never changes the result.  Like C<@$aref>, it is a list written as an
 expression, except that its items are computed as they are needed:
-
-    use builtin 'iter';
 
     for my $item (iter($it)) { ... }      # pulls one at a time
     my @found = grep { f($_) } iter($it); # pulls one at a time
@@ -148,9 +194,8 @@ that value ends it.  An iterator ends at the stop value or when its state
 says so, whichever comes first.  See L<builtin/iter> for comparison and
 call rules.
 
-C<for>, C<map> and C<grep> do not pay for the adapter. They run the
-source themselves, whatever kind of source it is, so the cost is close
-to that of calling the source yourself.
+Looping over C<iter($it)> costs about the same as calling the iterator
+yourself.
 
 The source is called from inside the consumer's own machinery, so it
 cannot leave a loop for you. A C<next>, C<last> or C<redo> in the source
@@ -161,12 +206,10 @@ or "Can't "last" outside a loop block", as it would in a C<sort> block.
 
 A class whose objects stand for a collection or a stream, and are not
 iterators themselves, can provide an C<ITER> method. C<iter($object)>
-calls it, with no arguments, and consumes the iterator or generator it
-returns:
+calls it, with no arguments, and consumes what it returns, which is usually
+an iterator or a generator:
 
     package Playlist {
-        use feature 'generator';
-
         sub new ($class, @tracks) {
             return bless { tracks => [@tracks] }, $class;
         }
@@ -177,12 +220,17 @@ returns:
         }
     }
 
-    for my $track (iter($playlist)) { ... }
+    my $playlist = Playlist->new('Intro', 'Outro');
+    for my $track (iter($playlist)) { say $track }
 
 The method is called once for each C<iter>, so every loop starts from a
 fresh iterator, and the object decides what one loop shares with the next.
-What C<ITER> returns must itself be an iterator or a generator, unless a
-stop value is given. L<XPerl::Task::Channel> is iterable in this way.
+What C<ITER> returns can also be a plain callable, but not another object
+which relies on its own C<ITER> method. L<XPerl::Task::Channel> is iterable
+in this way.
+
+Iterators and generators have an C<ITER> method too, which returns the
+iterator itself. Looping over one again carries on from where it was.
 
 =head1 LIFECYCLE STATES
 
@@ -258,7 +306,7 @@ going.  C<items> gives what that step produced:
 
     while ($it->step) {
         my @items = $it->items;
-        ...
+        say "got @items";
     }
     my $summary = $it->result;
 
@@ -301,7 +349,8 @@ C<undef>.
 
 A direct call which completes an iterator written by hand returns the
 result to its caller, and C<result> does not have it.  A generator keeps
-its result whatever consumed it.
+its result however it was called, but a C<return> is evaluated in the
+context of the call, so one called in void context has nothing to keep.
 
 =head1 STARTING AGAIN
 
@@ -317,6 +366,8 @@ See L<perlgenerator> for its interface and behavior.
 
 =head1 SEE ALSO
 
-L<perlgenerator>, L<perlsub>, L<perlfunc>
+L<iterator> and L<builtin/iter> are the reference for the class and the
+function.  L<perlgenerator> describes generators, and
+L<perlasync/GENERATORS> how iterators behave in async tasks.
 
 =cut

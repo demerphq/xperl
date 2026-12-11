@@ -159,8 +159,8 @@ when it is first driven.
 
 =head1 ITERATION
 
-Inside a task, a channel can be consumed with C<for>, C<map> or C<grep>
-over C<iter($channel)>:
+Inside a task, C<iter($channel)> gives the items of a channel to a C<for>
+loop or any other list:
 
     for my $item (iter($channel)) {
         ...
@@ -238,10 +238,8 @@ alive until the producer closes the channel and the consumer drains it:
 
     async sub consume ($channel) {
         my @values;
-        while (1) {
-            my $item = await $channel->receive;
-            last unless $item->[0];
-            push @values, $item->[1];
+        for my $item (iter($channel)) {
+            push @values, $item;
         }
         return \@values;
     }
@@ -263,6 +261,6 @@ buffered values.
 
 =head1 SEE ALSO
 
-L<perlasync>, L<XPerl::Task>
+L<perlasync>, L<XPerl::Task>, L<perliterator>, L<builtin/iter>
 
 =cut

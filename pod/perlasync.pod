@@ -640,7 +640,8 @@ A successful send means the channel accepted the item. On receive, the
 flag distinguishes a value, including C<undef>, from the end of input.
 Closing the channel lets receivers drain buffered items and releases
 blocked senders with a false result. Cancelling one send or receive
-leaves the channel open. See L<XPerl::Task::Channel> for a producer and
+leaves the channel open. To take every item until the channel is closed,
+loop over C<iter($channel)>. See L<XPerl::Task::Channel> for a producer and
 consumer running concurrently and for limits on buffered and pending data.
 
 =head1 PRODUCING TASK RESULTS
@@ -862,7 +863,7 @@ Inside a generator, C<yield;> produces an empty value list for its caller.
 C<cede;> suspends and reschedules the task. C<< await XPerl::Task->delay(0) >>
 awaits a timer whose interval is zero. Neither produces a generator value.
 
-In a lazy C<for> loop, obtaining the next value can suspend the task:
+In a C<for> loop over C<iter(...)>, obtaining the next value can suspend the task:
 
     use xperl;
 
@@ -885,8 +886,9 @@ to the loop. An empty generator yield makes the loop pull again.
 C<undef> remains an ordinary item. Multi-variable loops can suspend between
 columns and pad an incomplete final row with C<undef>. Each variable is
 bound before pulling the next column. C<next> and C<redo> keep their ordinary
-meaning, and C<last> stops pulling. Retain the C<iter> adapter to consume its
-remaining queued values in a later loop.
+meaning, and C<last> stops pulling. If a yield gave several values and the
+loop did not take them all, the rest stay with the generator, and a later
+loop over it starts with those.
 
 C<map> and C<grep> over C<iter(...)> can wait for their producer in the
 same way, and the block can wait too. So can anything which collects the
@@ -1055,6 +1057,6 @@ L<XPerl::Task::CancellationToken>, L<XPerl::Task::CleanupScope>,
 L<XPerl::Task::Channel>, L<XPerl::Task::Resolver>, L<XPerl::Async::IO>, L<XPerl::Async::IO::UDP>,
 L<XPerl::Async::IO::BufferedReader>, L<XPerl::Async::IO::QueuedWriter>,
 L<XPerl::Async::IO::Disk>, L<XPerl::Async::IO::DNS>, L<XPerl::Async::IO::Process>, L<XPerl::Async::IO::TLS>,
-L<perlgenerator>, L<perlexcept>.
+L<perlgenerator>, L<perliterator>, L<perlexcept>.
 
 =cut
