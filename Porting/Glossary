@@ -2087,9 +2087,8 @@ d_PRIo64 (quadfio.U):
 	indicates that stdio has a symbol to print 64-bit octal numbers.
 
 d_PRIu64 (quadfio.U):
-	This variable conditionally defines the PERL_PRIu64 symbol, which
-	indicates that stdio has a symbol to print 64-bit unsigned decimal
-	numbers.
+	This variable conditionally defines the PERL_PRIu64 and U64uf
+	symbols for printing 64-bit unsigned decimal numbers.
 
 d_PRIx64 (quadfio.U):
 	This variable conditionally defines the PERL_PRIx64 symbol, which

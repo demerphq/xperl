@@ -4289,10 +4289,6 @@ sed <<!GROK!THIS! >$CONFIG_H -e 's!^#undef\(.*/\)\*!/\*#define\1 \*!' -e 's!^#un
  *	This symbol defines the format string used for printing a Perl UV
  *	as an unsigned decimal integer.
  */
-/* U64uf:
- *	This symbol defines the format string used for printing a U64
- *	as an unsigned decimal integer.
- */
 /* UVof:
  *	This symbol defines the format string used for printing a Perl UV
  *	as an unsigned octal integer.
@@ -4319,13 +4315,18 @@ sed <<!GROK!THIS! >$CONFIG_H -e 's!^#undef\(.*/\)\*!/\*#define\1 \*!' -e 's!^#un
  */
 #define IVdf		$ivdformat		/**/
 #define UVuf		$uvuformat		/**/
-#$d_PRIu64 U64uf	$sPRIu64		/**/
 #define UVof		$uvoformat		/**/
 #define UVxf		$uvxformat		/**/
 #define UVXf		$uvXUformat		/**/
 #define NVef		$nveformat		/**/
 #define NVff		$nvfformat		/**/
 #define NVgf		$nvgformat		/**/
+
+/* U64uf:
+ *	This symbol defines the format string used for printing a U64
+ *	as an unsigned decimal integer.
+ */
+#$d_PRIu64 U64uf	$sPRIu64	/**/
 
 /* SELECT_MIN_BITS:
  *	This symbol holds the minimum number of bits operated by select.
