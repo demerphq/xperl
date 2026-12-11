@@ -11291,11 +11291,24 @@ S_dispatch_pattern_scan_call(pTHX_ const OP *op, const OP **target,
     }
 }
 
+/* Find the lexical sub a pattern call names.  At run time it is in the
+ * running pad.  Pattern validation runs while the enclosing sub is still
+ * being compiled, and when that sub is a closure or a lexical sub its pad
+ * slot for an outer lexical sub stays empty until the sub is cloned, so
+ * look the name up the way the lexer does. */
 static CV *
-S_dispatch_pattern_call_cv(pTHX_ const OP *target)
+S_dispatch_pattern_padcv(pTHX_ PADOFFSET targ, bool compiling)
+{
+    SV *sv = compiling ? MUTABLE_SV(find_lexical_cv(targ)) : PAD_SV(targ);
+
+    return sv && SvTYPE(sv) == SVt_PVCV ? MUTABLE_CV(sv) : NULL;
+}
+
+static CV *
+S_dispatch_pattern_call_cv(pTHX_ const OP *target, bool compiling)
 {
     if (target->op_type == OP_PADCV)
-        return MUTABLE_CV(PAD_SV(target->op_targ));
+        return S_dispatch_pattern_padcv(aTHX_ target->op_targ, compiling);
     if (target->op_type == OP_RV2CV)
         return rv2cv_op_cv((OP *)target, RV2CVOPCV_RETURN_STUB);
     if (target->op_type == OP_NULL && target->op_targ == OP_RV2CV) {
@@ -11321,7 +11334,7 @@ S_dispatch_pattern_call_cv(pTHX_ const OP *target)
             }
         }
         if (rvop->op_type == OP_PADCV)
-            return MUTABLE_CV(PAD_SV(rvop->op_targ));
+            return S_dispatch_pattern_padcv(aTHX_ rvop->op_targ, compiling);
         if (rvop->op_type == OP_CONST && SvROK(cSVOPx_sv(rvop)))
             return MUTABLE_CV(SvRV(cSVOPx_sv(rvop)));
     }
@@ -11435,7 +11448,7 @@ S_dispatch_pattern_collect_call_args(pTHX_ const OP *op,
 }
 
 static bool
-S_dispatch_pattern_is_predicate(pTHX_ const OP *op)
+S_dispatch_pattern_is_predicate(pTHX_ const OP *op, bool compiling)
 {
     const OP *target = NULL;
     const OP *invocant = NULL;
@@ -11445,7 +11458,7 @@ S_dispatch_pattern_is_predicate(pTHX_ const OP *op)
     S_dispatch_pattern_scan_call(aTHX_ cUNOPx(op)->op_first,
                                  &target, &invocant, &nargs);
     PERL_UNUSED_VAR(invocant);
-    cv = target ? S_dispatch_pattern_call_cv(aTHX_ target) : NULL;
+    cv = target ? S_dispatch_pattern_call_cv(aTHX_ target, compiling) : NULL;
     return S_dispatch_pattern_is_predicate_cv(cv);
 }
 
@@ -11517,7 +11530,8 @@ S_dispatch_pattern_validate(pTHX_ const OP *op, U32 depth)
 
         S_dispatch_pattern_scan_call(aTHX_ cUNOPx(op)->op_first,
                                  &call_target, &call_invocant, &nargs);
-        cv = call_target ? S_dispatch_pattern_call_cv(aTHX_ call_target) : NULL;
+        cv = call_target
+            ? S_dispatch_pattern_call_cv(aTHX_ call_target, TRUE) : NULL;
         if (S_dispatch_pattern_is_predicate_cv(cv)) {
             if (!S_dispatch_pattern_predicate_arity_ok(cv, nargs))
                 PERL_THROW_ERROR_SYNTAX_DISPATCH_CALL_PREDICATE_ARITY_MISMATCH();
@@ -11679,7 +11693,7 @@ S_dispatch_pattern_validate(pTHX_ const OP *op, U32 depth)
                 if (PL_parser && PL_parser->in_dispatch_pattern
                     && kid->op_type != OP_CONST
                     && (kid->op_type != OP_ENTERSUB
-                        || S_dispatch_pattern_is_predicate(aTHX_ kid))
+                        || S_dispatch_pattern_is_predicate(aTHX_ kid, TRUE))
                     && !(kid->op_type == OP_DISPATCHCOERCE
                          && (kid->op_private & DISPATCH_PATTERN_CRITERION_MASK)
                              == DISPATCH_PATTERN_CRITERION_PIN))
@@ -11746,7 +11760,7 @@ S_dispatch_pattern_call(pTHX_ const OP *op)
 
     if (target->op_type == OP_RV2CV
         || (target->op_type == OP_NULL && target->op_targ == OP_RV2CV)) {
-        CV *cv = S_dispatch_pattern_call_cv(aTHX_ target);
+        CV *cv = S_dispatch_pattern_call_cv(aTHX_ target, FALSE);
         if (!cv)
             PERL_THROW_ERROR_DISPATCH_CALL_TARGET_MISSING();
         {
@@ -11801,7 +11815,7 @@ S_dispatch_pattern_predicate_call(pTHX_ const OP *op, SV *subject)
     S_dispatch_pattern_scan_call(aTHX_ cUNOPx(op)->op_first,
                                  &target, &invocant, &scanned_nargs);
     PERL_UNUSED_VAR(invocant);
-    cv = target ? S_dispatch_pattern_call_cv(aTHX_ target) : NULL;
+    cv = target ? S_dispatch_pattern_call_cv(aTHX_ target, FALSE) : NULL;
     if (!S_dispatch_pattern_is_predicate_cv(cv))
         PERL_THROW_ERROR_DISPATCH_CALL_PREDICATE_REQUIRED();
     ENTER;
@@ -13031,7 +13045,7 @@ S_dispatch_pattern_match(pTHX_ const struct dispatch_pattern_node *node, SV *val
     }
 
     if (pattern->op_type == OP_ENTERSUB) {
-        if (S_dispatch_pattern_is_predicate(aTHX_ pattern))
+        if (S_dispatch_pattern_is_predicate(aTHX_ pattern, FALSE))
             return S_dispatch_pattern_predicate_call(aTHX_ pattern, value);
         SV *called = sv_2mortal(S_dispatch_pattern_call(aTHX_ pattern));
         bool matched;
