@@ -1893,7 +1893,7 @@ Perl_magic_regdatum_get(pTHX_ SV *sv, MAGIC *mg)
                                             (const U8 *)b - RX_SUBOFFSET(rx)
                                                 + offset);
                                     if (i != actual)
-                                        croak("panic: regex UTF-8 offset cache");
+                                        PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH();
                                 }
                             }
                             else
@@ -4175,8 +4175,7 @@ Perl_reg_capture_valid(pTHX_ REGEXP *const re, SSize_t start, SSize_t end,
     rx->subbeg = NULL;
     rx->offs_utf8_valid = FALSE;
     if (warn_on_invalid)
-        ck_warner(packWARN(WARN_REGEXP),
-                  "Cannot read a capture after its subject changed or became unavailable");
+        PERL_WARN_WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE();
     return false;
 }
 

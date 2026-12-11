@@ -2810,6 +2810,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_MATCH_OFFSETS_OUT_OF_BOUNDS",       2039,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,  96,   6,   96,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_ENTRY_COUNT_NEGATIVE",         1525,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 155,   3,  155,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_OFFSET_OVERFLOW",              1728,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 416,   3,  420,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH",        2942,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_REGEXP_EXECUTION_CHAR_CLASS_LOCALE_CLASS_UNKNOWN",           1526,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,  97,   1,   97,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution::CharClass",          "XPerl::Diagnostic::Error::Internal::Regexp::Execution::CharClass",          "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_REGEXP_EXECUTION_CHECK_END_SHIFT_NEGATIVE",                  1732,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE, 633,   2,  663,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution",                     "XPerl::Diagnostic::Error::Internal::Regexp::Execution",                     "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_INTERNAL_REGEXP_EXECUTION_MATCH_TARGET_POINTER_MISSING",              2038,  "CORE_RUNTIME", "INTERNAL_ERROR", FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Internal::Regexp::Execution",                     "XPerl::Diagnostic::Error::Internal::Regexp::Execution",                     "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -3940,6 +3941,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "WARNING_REDEFINE_REPORT_FORMAT_REDEFINED",                                  2141,  "CORE_RUNTIME", "WARNING",        FALSE,  38,   1,   38,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Redefine",                                      "XPerl::Diagnostic::Warning::Redefine",                                      "fixed: WARN_REDEFINE",                                 "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_REDEFINE_SUBROUTINE_REDEFINED",                                     2362,  "CORE_RUNTIME", "WARNING",        FALSE,  38,   1,   38,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Redefine",                                      "XPerl::Diagnostic::Warning::Redefine",                                      "fixed: WARN_REDEFINE",                                 "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_REDUNDANT_PRINTF_ARGUMENT_UNUSED",                                  2249,  "CORE_RUNTIME", "WARNING",        FALSE, 281,   2,  281,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Redundant",                                     "XPerl::Diagnostic::Warning::Redundant",                                     "fixed: WARN_REDUNDANT",                                "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
+    { "WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE",                                2943,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Regexp",                                        "XPerl::Diagnostic::Warning::Regexp",                                        "fixed: WARN_REGEXP",                                   "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "WARNING_REGEXP_CASE_FOLD_INVERSE_MAPPING_MISSING",                          2397,  "CORE_RUNTIME", "WARNING",        FALSE, 290,   1,  290,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Regexp::CaseFold",                              "XPerl::Diagnostic::Warning::Regexp::CaseFold",                              "fixed: WARN_REGEXP",                                   "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "WARNING_REGEXP_CHAR_CLASS_EMPTY_NAMED_ESCAPE_IGNORED",                      2399,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Regexp::CharClass",                             "XPerl::Diagnostic::Warning::Regexp::CharClass",                             "fixed: WARN_REGEXP",                                   "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "WARNING_REGEXP_CHAR_CLASS_ESCAPE_NONPORTABLE_NOTATION",                     2410,  "CORE_RUNTIME", "WARNING",        FALSE, 253,   2,  713,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Regexp::CharClass::Escape",                     "XPerl::Diagnostic::Warning::Regexp::CharClass::Escape",                     "fixed: WARN_REGEXP",                                   "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13300,6 +13302,16 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2941 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2942 = {
+    2942, "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2943 = {
+    2943, "WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -13878,6 +13890,7 @@ static const char perl_diag_template_text_a9f8f239[] = "Cannot pass the fork_sub
 static const char perl_diag_template_text_ecd71cb8[] = "Cannot poll I/O during deadline preparation";
 static const char perl_diag_template_text_08a69e38[] = "Cannot poll I/O while the run is closing";
 static const char perl_diag_template_text_085ded33[] = "Cannot printf %1$s with '%2$s'";
+static const char perl_diag_template_text_93c82ff3[] = "Cannot read a capture after its subject changed or became unavailable";
 static const char perl_diag_template_text_10855bce[] = "Cannot register I/O during deadline preparation";
 static const char perl_diag_template_text_22b400e6[] = "Cannot reopen existing class %1$s";
 static const char perl_diag_template_text_af0f2d67[] = "Cannot reopen existing role %1$s";
@@ -14845,6 +14858,7 @@ static const char perl_diag_template_text_f7eb5647[] = "panic: regatom returned 
 static const char perl_diag_template_text_2307432e[] = "panic: regbranch returned failure, flags: %1$s in regex m/%2$s%3$s/";
 static const char perl_diag_template_text_e76ff1fb[] = "panic: regclass returned failure to handle_sets, flags: %1$s in regex m/%2$s%3$s/";
 static const char perl_diag_template_text_1e8f6572[] = "panic: regclass returned failure to regatom, flags: %1$s in regex m/%2$s%3$s/";
+static const char perl_diag_template_text_b4fcd4ce[] = "panic: regex UTF-8 offset cache";
 static const char perl_diag_template_text_118c4b89[] = "panic: regfree data code '%1$s'";
 static const char perl_diag_template_text_ec58aa6e[] = "panic: regpiece returned failure, flags: %1$s in regex m/%2$s%3$s/";
 static const char perl_diag_template_text_776f501e[] = "panic: regrepeat() called with unrecognized node type %1$s='%2$s'";
@@ -18744,6 +18758,8 @@ enum {
     perl_diag_template_start_en_2931,
     perl_diag_template_start_en_2940,
     perl_diag_template_start_en_2941,
+    perl_diag_template_start_en_2942,
+    perl_diag_template_start_en_2943,
     perl_diag_template_end_en,
 };
 
@@ -20801,6 +20817,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_iterator_constructor_already_iterator_number,                               UINT64_C(         0), perl_diag_template_text_87b1f4e2,  0,   0 },
     { perl_diag_error_iterator_list_context_needed_number,                                        UINT64_C(         0), perl_diag_template_text_535b2080,  0,   0 },
     { perl_diag_error_iterator_list_context_required_number,                                      UINT64_C(         0), perl_diag_template_text_535b2080,  0,   0 },
+    { perl_diag_error_internal_regexp_execution_capture_utf8_offset_cache_mismatch_number,        UINT64_C(         0), perl_diag_template_text_b4fcd4ce,  0,   0 },
+    { perl_diag_warning_regexp_capture_subject_unavailable_number,                                UINT64_C(         0), perl_diag_template_text_93c82ff3,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22533,6 +22551,8 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2931, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2940, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2941, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2942, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2943, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23112,7 +23132,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2924, &perl_diagpack_schema_2925, &perl_diagpack_schema_2926,
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
     &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
-    &perl_diagpack_schema_2941,
+    &perl_diagpack_schema_2941, &perl_diagpack_schema_2942, &perl_diagpack_schema_2943,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23243,7 +23263,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 1c09194d58d4972457e26327a5f9c7dec30032f9b2542118bbf30ce53064bbcb diag_conf.pl
+ * 4ad954e9c069433172ffb40beef8ced8a01dd569c7402f953e8bd1060d9ded0b diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

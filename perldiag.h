@@ -429,6 +429,7 @@ enum perl_diag_index {
     perl_diag_error_internal_regexp_execution_capture_match_offsets_out_of_bounds_idx,
     perl_diag_error_internal_regexp_execution_capture_save_entry_count_negative_idx,
     perl_diag_error_internal_regexp_execution_capture_save_offset_overflow_idx,
+    perl_diag_error_internal_regexp_execution_capture_utf8_offset_cache_mismatch_idx,
     perl_diag_error_internal_regexp_execution_char_class_locale_class_unknown_idx,
     perl_diag_error_internal_regexp_execution_check_end_shift_negative_idx,
     perl_diag_error_internal_regexp_execution_match_target_pointer_missing_idx,
@@ -1559,6 +1560,7 @@ enum perl_diag_index {
     perl_diag_warning_redefine_report_format_redefined_idx,
     perl_diag_warning_redefine_subroutine_redefined_idx,
     perl_diag_warning_redundant_printf_argument_unused_idx,
+    perl_diag_warning_regexp_capture_subject_unavailable_idx,
     perl_diag_warning_regexp_case_fold_inverse_mapping_missing_idx,
     perl_diag_warning_regexp_char_class_empty_named_escape_ignored_idx,
     perl_diag_warning_regexp_char_class_escape_nonportable_notation_idx,
@@ -2163,6 +2165,7 @@ enum perl_diag_number {
     perl_diag_error_internal_regexp_execution_capture_match_offsets_out_of_bounds_number       = 2039,
     perl_diag_error_internal_regexp_execution_capture_save_entry_count_negative_number         = 1525,
     perl_diag_error_internal_regexp_execution_capture_save_offset_overflow_number              = 1728,
+    perl_diag_error_internal_regexp_execution_capture_utf8_offset_cache_mismatch_number        = 2942,
     perl_diag_error_internal_regexp_execution_char_class_locale_class_unknown_number           = 1526,
     perl_diag_error_internal_regexp_execution_check_end_shift_negative_number                  = 1732,
     perl_diag_error_internal_regexp_execution_match_target_pointer_missing_number              = 2038,
@@ -3293,6 +3296,7 @@ enum perl_diag_number {
     perl_diag_warning_redefine_report_format_redefined_number                                  = 2141,
     perl_diag_warning_redefine_subroutine_redefined_number                                     = 2362,
     perl_diag_warning_redundant_printf_argument_unused_number                                  = 2249,
+    perl_diag_warning_regexp_capture_subject_unavailable_number                                = 2943,
     perl_diag_warning_regexp_case_fold_inverse_mapping_missing_number                          = 2397,
     perl_diag_warning_regexp_char_class_empty_named_escape_ignored_number                      = 2399,
     perl_diag_warning_regexp_char_class_escape_nonportable_notation_number                     = 2410,
@@ -5368,7 +5372,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1730
+#define PERL_DIAG_METADATA_COUNT 1732
 
 #endif
 
@@ -21893,6 +21897,21 @@ enum perl_diag_selector_domain_id {
         Perl_yyerror_diag_pvn_params(aTHX_ perl_diag_error_iterator_list_context_required_idx, NULL, 0, 0, Perl_diag_source_params(NULL, __FILE__, __LINE__)); \
     } STMT_END
 
+#define PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_internal_regexp_execution_capture_utf8_offset_cache_mismatch_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_WARN_WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE() \
+    Perl_throw_ck_warner_0_2075( \
+        aTHX_ perl_diag_warning_regexp_capture_subject_unavailable_idx, \
+        __FILE__, \
+        __LINE__, \
+        packWARN(WARN_REGEXP) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22844,6 +22863,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_MATCH_OFFSETS_OUT_OF_BOUNDS => ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_MATCH_OFFSETS_OUT_OF_BOUNDS */
 /* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_ENTRY_COUNT_NEGATIVE => ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_ENTRY_COUNT_NEGATIVE */
 /* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_OFFSET_OVERFLOW => ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_OFFSET_OVERFLOW */
+/* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH => ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH */
 /* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CHAR_CLASS_LOCALE_CLASS_UNKNOWN => ERROR_INTERNAL_REGEXP_EXECUTION_CHAR_CLASS_LOCALE_CLASS_UNKNOWN */
 /* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_CHECK_END_SHIFT_NEGATIVE => ERROR_INTERNAL_REGEXP_EXECUTION_CHECK_END_SHIFT_NEGATIVE */
 /* PERL_PANIC_ERROR_INTERNAL_REGEXP_EXECUTION_MATCH_TARGET_POINTER_MISSING => ERROR_INTERNAL_REGEXP_EXECUTION_MATCH_TARGET_POINTER_MISSING */
@@ -24109,6 +24129,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_REDEFINE_REPORT_FORMAT_REDEFINED => WARNING_REDEFINE_REPORT_FORMAT_REDEFINED */
 /* PERL_WARN_WARNING_REDEFINE_SUBROUTINE_REDEFINED => WARNING_REDEFINE_SUBROUTINE_REDEFINED */
 /* PERL_WARN_WARNING_REDUNDANT_PRINTF_ARGUMENT_UNUSED => WARNING_REDUNDANT_PRINTF_ARGUMENT_UNUSED */
+/* PERL_WARN_WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE => WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE */
 /* PERL_WARN_WARNING_REGEXP_CASE_FOLD_INVERSE_MAPPING_MISSING => WARNING_REGEXP_CASE_FOLD_INVERSE_MAPPING_MISSING */
 /* PERL_WARN_WARNING_REGEXP_CHAR_CLASS_EMPTY_NAMED_ESCAPE_IGNORED => WARNING_REGEXP_CHAR_CLASS_EMPTY_NAMED_ESCAPE_IGNORED */
 /* PERL_WARN_WARNING_REGEXP_CHAR_CLASS_ESCAPE_NONPORTABLE_NOTATION => WARNING_REGEXP_CHAR_CLASS_ESCAPE_NONPORTABLE_NOTATION */
@@ -24309,7 +24330,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 1c09194d58d4972457e26327a5f9c7dec30032f9b2542118bbf30ce53064bbcb diag_conf.pl
+ * 4ad954e9c069433172ffb40beef8ced8a01dd569c7402f953e8bd1060d9ded0b diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
