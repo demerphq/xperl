@@ -218,6 +218,37 @@ Find `re_tests` format:
 rg -n "Column 1|expected result|re_tests|If you want to add" t/re/regexp.t t/re/re_tests
 ```
 
+`re_tests` is run by more than `regexp.t`. `regexp_noamp.t`,
+`regexp_notrie.t`, `regexp_qr.t`, `regexp_qr_embed.t`, `regexp_trielist.t`,
+`regexp_normal.t`, `regexp_nonull.t`, `alpha_assertions.t` and
+`regexp_qr_embed_thr.t` each `do` `regexp.t` with a flag that changes how the
+rows run. `alpha_assertions.t`, for example, rewrites `(?>...)` as
+`(*atomic:...)`. A row can pass in `regexp.t` and fail in one variant. Each
+variant takes the same arguments, so probe a new row in all of them from the
+top of the tree:
+
+```sh
+for v in regexp regexp_notrie regexp_noamp regexp_qr regexp_qr_embed \
+         regexp_trielist regexp_normal regexp_nonull alpha_assertions; do
+    ./perl -Ilib t/re/$v.t 1 t/re/re_tests
+done
+```
+
+`PERL_REGEXP_TEST_START` and `PERL_REGEXP_TEST_END` limit a run to a range
+of rows. The test number is the row's line number.
+
+When a row must be marked as a known failure, as in a commit that adds tests
+before their fix:
+
+- `T` marks a TODO row. `regexp_noamp.t` ignores `T` on a row whose
+  expected value uses `` $` ``, `$&` or `$'`, so such a row also needs `b`.
+- A row that hits an assertion or crashes on a `DEBUGGING` build takes the
+  whole test file down, and no flag that still runs it can help. Mark it
+  `B`, which skips it as a known bug, together with `T`.
+- Mark only rows that fail somewhere. A `T` row that passes in every
+  variant is reported as an unexpected TODO pass.
+- `t/re/reg_mesg.t` contains a NUL byte, so search it with `rg -a`.
+
 ## High-Risk Areas
 
 Unicode/UTF-8 versus bytes, `/d /u /a /aa /l`, locale and UTF-8 locale behavior, EBCDIC, multi-character folds, `EXACTF*`, `ANYOF*`, inversion lists, tries, synthetic start classes, `check_substr`, `check_utf8`, `GPOS`, captures, branch reset, `(?{})`, `(??{})`, recursion, lookbehind, regex sets, and threaded cloning.
@@ -230,6 +261,17 @@ rejects that position later, because it refuses to step beyond the end.
 Code that uses a start-class position without calling `regtry()` must
 bound the character itself with `UTF8_SAFE_SKIP(s, strend)`, not
 `UTF8SKIP(s)`.
+
+A pattern can be matched without running its program. When the check
+substring is the whole pattern, `regcomp.c` sets `RXf_CHECK_ALL` and
+`PREGf_NOSCAN`, `re_intuit_start()` finds the substring, and the match
+succeeds without `regmatch()`. Any node that has to run to decide the
+match, such as a script run's `SRCLOSE`, is then skipped. The condition
+that sets `RXf_CHECK_ALL` already excludes verbs (`REG_VERBARG_SEEN`) and
+`\G` (`REG_GPOS_SEEN`). A new construct that does work at match time needs
+the same exclusion. A test that anchors the pattern with `$` forces
+`regmatch()` to run and hides this, so also test the unanchored form. The
+`re 'Debug'` output says `isall` and `noscan` when this happens.
 
 Risk search:
 
