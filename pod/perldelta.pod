@@ -515,11 +515,9 @@ the package interface available.
 The experimental C<iterator> package can bless an ordinary code reference as
 a callable iterator.  Its lifecycle can be inspected with the C<running>,
 C<completed>, C<failed>, and C<exhausted> predicates and changed with
-C<set_state>.  An iterator remains callable as the same code reference, and
-an uncaught exception escaping its body is rethrown without automatically
-changing its state; the implementation or caller may explicitly mark it
-failed.  Generators inherit this protocol while continuing to manage their
-continuation state internally.  See L<perlgenerator/CALLABLE ITERATORS>.
+C<set_state>.  An iterator remains callable as the same code reference.
+Generators inherit this protocol, and Perl manages their state.  See
+L<perliterator>.
 
 A generator is the form to write by default. An iterator written by hand
 keeps its own place and reports its own lifecycle, and is worth that when
@@ -595,9 +593,6 @@ value of a C<yield_from> which delegated to it, and what the direct call
 which finishes it gets back. A generator which returned its last items
 has to yield them.
 
-An iterator written by hand with the C<iterator> class is not affected.
-It marks itself complete as it hands over its last item, and that item is
-still delivered.
 
 =head2 C<iterator-E<gt>new> refuses an iterator or a generator
 
@@ -640,6 +635,28 @@ No iterator in the core implemented them, and the C<iterator> class only
 supplied a C<restartable> which returned false and a C<restart> which
 died. An object which can be iterated over again provides an C<ITER>
 method, and each C<iter($object)> gets a fresh iterator from it.
+
+=head2 C<XPerl::Task::next_value> and the C<next_val> method have been removed
+
+C<next_value> was the way to use a generator which waits from inside a
+task, and a direct call does that now. Write C<scalar $generator-E<gt>()>
+in its place. That returns the first value of a C<yield> of several, where
+C<next_value> returned the last. The C<next_val> method of the C<iterator>
+class, which generators inherited, only called the iterator, and
+C<< $iterator->(...) >> does the same.
+
+=head2 Generators called from an async task behave like any other
+
+If a task, or a generator on the way down to the one which waits, cannot be
+suspended at that point, the error is now raised at its call to the
+generator. It used to be raised inside the generator, at the C<await>. The
+generator stays suspended, and its next call from a task continues the
+wait. The usual cause is a C<local> which a suspended execution cannot
+carry, such as C<local %SIG>.
+
+A generator called from a task also sees the context of each call, as it
+always has outside a task. C<wantarray> and the final C<return> list used
+to keep the context of the first call for the generator's whole life.
 
 =head2 C<wait> and C<waitpid> return a process object
 
@@ -706,7 +723,7 @@ interpreter.
 
 C<for>, C<map> and C<grep> over C<iter(...)> now run the source
 themselves, whatever kind of source it is. Each item used to go through
-the adapter which C<iter> returns, a closure written in Perl. Over a
+a closure written in Perl. Over a
 generator that cost more than three times a direct call to the generator,
 and now costs about the same as one. Over an iterator written by hand, or
 a code reference with a stop value, all three are four to six times
@@ -727,24 +744,8 @@ step, which is about four times faster, and the saving grows with each
 generator in between. Generators called from a task can also nest to any
 depth.
 
-Two things behave differently. If the task, or a generator on the way
-down to the one which waits, cannot be suspended at that point, the error
-is now raised at its call to the generator. It used to be raised inside
-the generator, at the C<await>. The generator stays suspended, and its
-next call from a task continues the wait. The usual cause is a C<local>
-which a suspended execution cannot carry, such as C<local %SIG>.
-
-A generator called from a task also sees the context of each call, as it
-always has outside a task. C<wantarray> and the final C<return> list used
-to keep the context of the first call for the generator's whole life.
-
-C<XPerl::Task::next_value> has been removed. It was the way to use a
-generator which waits from inside a task, and a direct call does that
-now. Write C<scalar $generator-E<gt>()> in its place. That returns the
-first value of a C<yield> of several, where C<next_value> returned the
-last. The C<next_val> method of the C<iterator> class, which generators
-inherited, has been removed too. It only called the iterator, and
-C<< $iterator->(...) >> does the same.
+Some programs may notice the difference. See
+L</Generators called from an async task behave like any other>.
 
 =item *
 
@@ -2102,8 +2103,8 @@ for a loop outside itself could crash the interpreter, or fail with
 it outside an async task. The producer is called from C there, and the
 rest of the outer loop went on to run inside that call. Such an exit now
 fails with "Label not found", as it does in a C<sort> block.
-An exit with no label used to act on a loop inside the adapter which
-C<iter> returns, so that C<last> quietly ended the sequence. It fails too.
+An exit with no label used to act on a loop inside C<iter> itself, so that
+C<last> quietly ended the sequence. It fails too.
 
 =item *
 
