@@ -3901,22 +3901,29 @@ Perl_rng_clear(pTHX)
 static void
 S_rng_refresh(pTHX_ SV *provider)
 {
-    SV *held_provider = NULL;
+    SV *held_provider;
+    SV *old_provider;
 
-    Perl_rng_clear(aTHX);
-
-    if (!SvOK(provider))
+    if (!SvOK(provider)) {
+        Perl_rng_clear(aTHX);
         return;
+    }
 
     ENTER;
     SAVETMPS;
     held_provider = sv_2mortal(newSVsv(provider));
     if (!sv_isobject(held_provider)
-        || !sv_derived_from(held_provider, "RNG::Provider"))
+        || !sv_derived_from(held_provider, "RNG::Provider")) {
+        /* Set magic runs after the assignment has stored its value. */
+        sv_setsv_nomg(provider,
+                      PL_rng_provider ? PL_rng_provider : &PL_sv_undef);
         PERL_THROW_ERROR_RNG_PROVIDER_OBJECT_REQUIRED();
+    }
+    old_provider = PL_rng_provider;
     PL_rng_provider = SvREFCNT_inc_simple_NN(held_provider);
     S_rng_cache_fast_path(aTHX_
         Perl_rng_fast_find(aTHX_ SvRV(held_provider)));
+    SvREFCNT_dec(old_provider);
     FREETMPS;
     LEAVE;
 }

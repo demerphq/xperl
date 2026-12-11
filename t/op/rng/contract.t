@@ -16,7 +16,7 @@ use RNG::HMAC_DRBG ();
 use RNG::Seed ();
 use RNG::SeedBase ();
 
-plan(tests => 55);
+plan(tests => 57);
 
 sub mk_rand { map int rand 10000, 1..100; }
 
@@ -330,6 +330,15 @@ package main;
          'builtin::rand_bytes rejects a reference returned by a provider');
     is($bad_provider->{result}, undef,
        'builtin::rand_bytes releases a rejected provider result');
+
+    {
+        my $selected = RNG::TestObject->new;
+        local ${^RNG} = $selected;
+        eval { ${^RNG} = 42 };
+        is(${^RNG}, $selected, 'a rejected assignment preserves the RNG variable');
+        rand_bytes(1);
+        is($selected->{calls}, 1, 'a rejected assignment preserves RNG dispatch');
+    }
 
     local ${^RNG} = undef;
     SKIP: {
