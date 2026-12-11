@@ -3688,7 +3688,6 @@ PROG
     }
 
     {
-        local $::TODO = '(*ACCEPT) affects a later attempt to match';
         my @got = "ababc" =~ /(?:(*ACCEPT)|(?:ab){1,3}c)/g;
         is("@got", " ababc ", "(*ACCEPT) that matches too little does not end a later CURLYM");
     }
