@@ -235,7 +235,6 @@ CODE
 
 # a method named like the program's own lexical sub
 {
-    local $::TODO = 'method NAME {} redefines a lexical sub with a body';
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
 
@@ -255,6 +254,5 @@ CODE
     is(eval { $obj->call_helper }, 'lexical', 'the lexical sub keeps its body');
     is("@warnings", '', 'no warnings from a method named like a lexical sub');
 }
-
 
 done_testing;

@@ -1457,6 +1457,15 @@ warn that the import masks the package subroutine:
     trim($s);               # calls builtin::trim
     Foo->trim;              # calls Foo::trim
 
+A lexical subroutine the program declared cannot be given a second body
+this way.  Once it has one, a C<sub foo>, C<async sub foo> or
+C<multi sub foo> declaration in its scope, including one compiled by a
+string C<eval>, is an error, because it could as well mean a package
+subroutine.  Rename one of them, or write C<our sub foo {...}> when the
+package subroutine is meant; that also makes a plain C<foo()> call reach
+it.  A C<method foo> declaration declares the method and leaves the
+lexical subroutine alone.
+
 =head3 C<state sub> vs C<my sub>
 
 What is the difference between "state" subs and "my" subs?  Each time that

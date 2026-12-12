@@ -1895,8 +1895,7 @@ Lexical subroutine &reftype masks package subroutine main::reftype at - line 7.
 # toke.c
 # A sub NAME declaration under the program's own lexical sub with a body
 # is an error, not a masking warning.
-# TODO sub NAME redefines a lexical sub with a body
 my sub own { 1 }
 sub own { 2 }
 EXPECT
-Cannot declare package subroutine own beside lexical subroutine &own; rename one, or use "our sub own" at - line 6.
+Cannot declare package subroutine own beside lexical subroutine &own; rename one, or use "our sub own" at - line 5.

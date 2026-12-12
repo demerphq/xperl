@@ -54862,6 +54862,33 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine::Constant"
         },
+        "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT" => {
+          "number" => 2953,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT",
+          "macro" => "PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT",
+          "source_files" => [
+            "toke.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot declare package subroutine %{name} beside lexical subroutine &%{name}; rename one, or use \"our sub %{name}\""
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          }
+        },
         "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING" => {
           "number" => 1543,
           "severity" => "FATAL_ERROR",
@@ -117866,6 +117893,13 @@ $CONF = {
           "Cannot invoke method on a non-instance\n\n"
         ],
         "text" => "(F) You tried to directly call a C<method> subroutine of a class by passing\nin a value that is not an instance of that class.  This is not permitted, as\nthe method would not then have access to its instance fields.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_SUB_DECL_LEXICAL_CONFLICT",
+        "headings" => [
+          "Cannot declare package subroutine %s beside lexical subroutine &%s; rename one, or use \"our sub %s\"\n\n"
+        ],
+        "text" => "(F) You wrote C<sub NAME>, C<async sub NAME> or C<multi sub NAME> in the\nscope of a C<my sub NAME> or C<state sub NAME> that already has a body.\nThe declaration could mean a new body for the lexical subroutine or a\nsubroutine in the package, so XPerl does not guess.  Rename one of\nthem.  If you meant the package subroutine, declare it with C<our sub\nNAME>, which also makes a plain C<NAME()> call call it.  A predeclared\nlexical subroutine without a body, C<my sub NAME;>, is still defined by\na later C<sub NAME {...}>.  See L<perlsub/Lexical Subroutines>.\n\n"
       },
       {
         "code" => "PERLDIAG_MULTISUB_MIXED",

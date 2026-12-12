@@ -596,6 +596,17 @@ subroutine or method and leaves the import alone, and the C<sub> forms
 warn that the import masks the package subroutine.  See
 L<perlsub/Lexical Subroutines>.
 
+=head2 C<sub NAME> may not redefine a lexical subroutine with a body
+
+In the scope of a C<my sub NAME> or C<state sub NAME> that has a body, a
+C<sub NAME>, C<async sub NAME> or C<multi sub NAME> declaration, at compile
+time or in a string C<eval>, used to replace the lexical subroutine's body
+with a redefinition warning.  It is now an error, since the declaration
+could as well mean a package subroutine.  Rename one of them, or use
+C<our sub NAME> for the package subroutine.  A predeclaration without a
+body, C<my sub NAME;>, is still defined by a later C<sub NAME {...}>, and
+C<method NAME> declares the method.  See L<perlsub/Lexical Subroutines>.
+
 =head2 A generator's return value is no longer an item in a loop
 
 C<for>, C<map> and C<grep> over C<iter($generator)> used to deliver the
@@ -1438,6 +1449,16 @@ L<Lexical multi declarations are not supported|perldiag/"Lexical multi declarati
 C<ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED> is raised for C<my multi sub>,
 C<state async multi method> and the like.  These used to report a class
 named C<multi> or C<async>, followed by a syntax error.
+
+=item *
+
+Cannot declare package subroutine %s beside lexical subroutine &%s; rename one, or use "our sub %s"
+
+C<ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT> is raised when
+C<sub NAME>, C<async sub NAME> or C<multi sub NAME> is declared in the
+scope of a lexical subroutine of the same name that the program declared
+with a body.  See
+L</C<sub NAME> may not redefine a lexical subroutine with a body>.
 
 =item *
 
