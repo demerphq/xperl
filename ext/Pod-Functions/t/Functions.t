@@ -115,8 +115,9 @@ Functions for filehandles, files, or directories:
 
 Keywords related to the control flow of your Perl program:
      __FILE__, __LINE__, __PACKAGE__, __SUB__, break, caller,
-     continue, die, do, dump, eval, evalbytes, exit, goto,
-     last, method, multi, next, redo, return, sub, wantarray
+     continue, die, do, dump, eval, evalbytes, exit, gen, goto,
+     last, method, multi, next, redo, return, sub, wantarray,
+     yield, yield_from
 
 Keywords related to scoping:
      caller, class, field, import, local, my, our, package,
