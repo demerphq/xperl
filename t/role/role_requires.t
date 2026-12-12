@@ -215,8 +215,6 @@ no warnings 'experimental::class';
 # AUTOLOAD is not consulted, and a declaration without a body does not
 # count.
 
-my $todo_mro = 'role requirements do not use method resolution yet';
-
 {
     role NeedsSound {
         method sound;
@@ -243,8 +241,6 @@ my $todo_mro = 'role requirements do not use method resolution yet';
 }
 
 {
-    local $::TODO = $todo_mro;
-
     my $ok = eval q{
         use v5.42;
         use feature 'class';
@@ -271,8 +267,6 @@ my $todo_mro = 'role requirements do not use method resolution yet';
         sub new { bless {}, shift }
         sub sound { "oink" }
     }
-
-    local $::TODO = $todo_mro;
 
     my $ok = eval q{
         use v5.42;
@@ -301,8 +295,6 @@ my $todo_mro = 'role requirements do not use method resolution yet';
     package ConvMiddle {
         BEGIN { our @ISA = ('ModernRoot') }
     }
-
-    local $::TODO = $todo_mro;
 
     my $ok = eval q{
         use v5.42;
@@ -345,8 +337,6 @@ my $todo_mro = 'role requirements do not use method resolution yet';
 }
 
 {
-    local $::TODO = $todo_mro;
-
     ok(!eval q{
         use v5.42;
         use feature 'class';

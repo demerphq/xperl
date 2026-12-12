@@ -2745,36 +2745,25 @@ S_consumer_has_explicit(pTHX_ proto_role_t *consumer, SV *name)
 #define consumer_has_explicit(consumer, name) \
     S_consumer_has_explicit(aTHX_ consumer, name)
 
-/* Check if the class inherits a method from its superclass chain */
+/* A requirement no role provides is met by anything ordinary method
+ * resolution finds on the class: its own subs and methods, and whatever it
+ * inherits through modern or conventional ancestors.  This is the answer
+ * can() would give, and what the role's methods rely on when they call
+ * $self->name.  AUTOLOAD is not consulted.  A bodiless declaration does
+ * not count, even when it hides an inherited sub, because a method call
+ * stops there too. */
 static bool
-S_class_inherits_method(pTHX_ HV *stash, SV *name)
+S_class_resolves_method(pTHX_ HV *stash, SV *name)
 {
-    struct xpvhv_aux *aux = HvAUX(stash);
-    HV *super = aux->xhv_class_superclass;
-    if (!super)
-        return FALSE;
+    /* A negative level does not create a cache glob in the stash, which
+     * is still being sealed. */
+    GV *gv = gv_fetchmeth_sv(stash, name, -1, 0);
+    CV *cv = gv ? GvCV(gv) : NULL;
 
-    /* Walk superclass chain */
-    while (super) {
-        HE *he = hv_fetch_ent(super, name, 0, 0);
-        if (he) {
-            SV *entry = HeVAL(he);
-            CV *cv = NULL;
-            if (SvTYPE(entry) == SVt_PVGV && isGV_with_GP(entry))
-                cv = GvCV((GV *)entry);
-            else if (SvROK(entry) && SvTYPE(SvRV(entry)) == SVt_PVCV)
-                cv = (CV *)SvRV(entry);
-            if (cv && (CvISXSUB(cv) || CvROOT(cv)))
-                return TRUE;
-        }
-        if (!HvSTASH_IS_CLASS(super))
-            break;
-        super = HvAUX(super)->xhv_class_superclass;
-    }
-    return FALSE;
+    return cv && (CvISXSUB(cv) || CvROOT(cv));
 }
-#define class_inherits_method(stash, name) \
-    S_class_inherits_method(aTHX_ stash, name)
+#define class_resolves_method(stash, name) \
+    S_class_resolves_method(aTHX_ stash, name)
 
 /* Resolution: check composed result against consumer's explicit methods. */
 static void
@@ -2787,10 +2776,11 @@ S_proto_role_resolve(pTHX_ proto_role_t *composed,
         origin_set_t origins = slot->origins;
 
         if (origin_is_required(origins)) {
-            /* Required — check consumer explicit methods and inheritance */
+            /* Required — check consumer explicit methods, then method
+             * resolution on a class */
             if (consumer_has_explicit(consumer, slot->name))
                 continue;
-            if (!is_role && class_inherits_method(stash, slot->name))
+            if (!is_role && class_resolves_method(stash, slot->name))
                 continue;
 
             /* For roles, unresolved Required slots propagate (not errors) */
