@@ -8,7 +8,7 @@ BEGIN {
     *bar::like = *like;
 }
 
-plan 173;
+plan 186;
 
 # -------------------- our -------------------- #
 
@@ -354,13 +354,18 @@ sub make_anon_with_state_sub{
     'lexical CORE does not interfere with CORE::...';
 }
 {
+  # XPerl does not let sub NAME redefine a lexical sub with a body.
   state sub redef {}
   use warnings; no warnings "experimental::lexical_subs";
   state $w;
   local $SIG{__WARN__} = sub { $w .= shift };
   eval "#line 56 pygpyf\nsub redef {}";
-  is $w, "Subroutine redef redefined at pygpyf line 56.\n",
-         "sub redefinition warnings from state subs";
+  {
+    local $::TODO = 'sub NAME redefines a lexical sub with a body';
+    like $@, qr/^Cannot declare package subroutine redef beside lexical subroutine &redef; rename one, or use "our sub redef" at pygpyf line 56\./,
+         "sub NAME under a state sub with a body is an error";
+    is $w, undef, "... and gives no redefinition warning";
+  }
 }
 {
   state sub p (\@) {
@@ -376,15 +381,20 @@ sub make_anon_with_state_sub{
   eval 'sub x {3}';
   is x, 3, 'state sub defined inside eval';
 
+  # XPerl rejects a run-time sub NAME for a state sub with a body, so no
+  # recursion level sees a new body.
   sub r {
     state sub foo { 3 };
     if (@_) { # outer call
       r();
-      is foo(), 42,
-         'state sub run-time redefinition applies to all recursion levels';
+      local $::TODO = 'sub NAME redefines a lexical sub with a body';
+      is foo(), 3,
+         'state sub run-time redefinition is rejected at all recursion levels';
     }
     else { # inner call
-      eval 'sub foo { 42 }';
+      local $::TODO = 'sub NAME redefines a lexical sub with a body';
+      ok !eval 'sub foo { 42 }; 1',
+         'state sub run-time redefinition is an error';
     }
   }
   r(1);
@@ -691,13 +701,18 @@ sub make_anon_with_my_sub{
     'my sub END {shift} implies @_, not @ARGV';
 }
 {
+  # XPerl does not let sub NAME redefine a lexical sub with a body.
   my sub redef {}
   use warnings; no warnings "experimental::lexical_subs";
   my $w;
   local $SIG{__WARN__} = sub { $w .= shift };
   eval "#line 56 pygpyf\nsub redef {}";
-  is $w, "Subroutine redef redefined at pygpyf line 56.\n",
-         "sub redefinition warnings from my subs";
+  {
+    local $::TODO = 'sub NAME redefines a lexical sub with a body';
+    like $@, qr/^Cannot declare package subroutine redef beside lexical subroutine &redef; rename one, or use "our sub redef" at pygpyf line 56\./,
+         "sub NAME under a my sub with a body is an error";
+    is $w, undef, "... and gives no redefinition warning";
+  }
 
   undef $w;
   sub {
@@ -1172,4 +1187,53 @@ CODE
     ::is eval { ImportedPerl::imported_stub() }, 'package',
       'sub NAME {} under an imported stub declares the package sub';
   }
+}
+
+# -------------------- sub NAME beside a lexical sub with a body ---------- #
+
+# A lexical sub the program declared with a body cannot be redefined by a
+# named sub declaration, and the declaration does not quietly name a
+# package sub either.  Both readings are plausible, so it is an error that
+# asks for a rename or an explicit "our sub".
+{
+  my $todo = 'sub NAME redefines a lexical sub with a body';
+  local $::TODO = $todo;
+  my $conflict = qr/^Cannot declare package subroutine (\w+) beside lexical subroutine &\1; rename one, or use "our sub \1" at /;
+
+  my sub conflict_my { 'lexical' }
+  my $ok = eval 'sub conflict_my { "package" }; 1';
+  {
+    local $::TODO = $todo;
+    ok !$ok, 'sub NAME {} under a my sub with a body is an error';
+    like $@, $conflict, '... which asks for a rename or our sub';
+  }
+  is conflict_my(), 'lexical', '... and leaves the my sub alone';
+  ok !defined &main::conflict_my, '... and declares no package sub';
+
+  state sub conflict_state { 'lexical' }
+  $ok = eval 'sub conflict_state { "package" }; 1';
+  {
+    local $::TODO = $todo;
+    ok !$ok, 'sub NAME {} under a state sub with a body is an error';
+  }
+  is conflict_state(), 'lexical', '... and leaves the state sub alone';
+
+  {
+    $ok = eval 'sub conflict_my; 1';
+    local $::TODO = $todo;
+    ok !$ok, 'sub NAME; in an inner scope under a my sub is an error';
+  }
+
+  my sub conflict_twice;
+  sub conflict_twice { 'first' }
+  $ok = eval 'sub conflict_twice { "second" }; 1';
+  {
+    local $::TODO = $todo;
+    ok !$ok, 'a second sub NAME {} for a defined predeclaration is an error';
+  }
+  is conflict_twice(), 'first', '... and keeps the first definition';
+
+  our sub conflict_our;
+  sub conflict_our { 'package' }
+  is main::conflict_our(), 'package', 'our sub NAME still names the package sub';
 }

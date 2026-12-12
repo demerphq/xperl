@@ -690,4 +690,48 @@ PERL
 }
 
 
+# A multisub named like an import is a package multisub, and only its
+# first clause warns that the import masks the name.
+fresh_perl_is(<<'PERL', 'installed,first:1,second:2', {},
+use xperl;
+no warnings 'shadow';
+package Steps {
+    multi sub iter(1) { 'first:1' }
+    multi sub iter($n) { "second:$n" }
+}
+print Steps->can('iter') ? 'installed' : 'missing', ',',
+    Steps::iter(1), ',', Steps::iter(2);
+PERL
+              'multi sub NAME is installed beside an import');
+
+fresh_perl_is(<<'PERL', 'Lexical subroutine &iter masks package subroutine Steps::iter at - line 3.', {},
+use xperl;
+package Steps {
+    multi sub iter(1) { 1 }
+    multi sub iter($n) { $n }
+}
+PERL
+              'only the first multi sub clause warns that an import masks it');
+
+# Under the program's own lexical sub a multi declaration is an error.  With
+# a body the two cannot both have the name.  A predeclaration would make
+# the multisub lexical, and lexical multisubs do not exist.
+{
+    local $::TODO = 'multi sub NAME binds to a lexical sub';
+    fresh_perl_like(<<'PERL', qr/^Cannot declare package subroutine step beside lexical subroutine &step; rename one, or use "our sub step" at - line 3\./, {},
+use xperl;
+my sub step { 1 }
+multi sub step($n) { 2 }
+PERL
+                    'multi sub NAME under a my sub with a body is an error');
+
+    fresh_perl_like(<<'PERL', qr/^Lexical multi declarations are not supported at - line 3\./, {},
+use xperl;
+my sub step;
+multi sub step($n) { 2 }
+PERL
+                    'multi sub NAME cannot define a predeclared lexical');
+}
+
+
 done_testing();

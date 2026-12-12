@@ -192,4 +192,63 @@ PROG
 fresh_perl_is($program, "ordinary functions\nas,Short\n", {},
               'namespace and as are ordinary names and import arguments');
 
+# Every function use xperl imports is a lexical sub.  Declaring a method or
+# a package sub of the same name must install it and leave the import alone.
+# The declarations are built from the import list, so a function added later
+# is covered too.  The program reports installation on its first line and
+# warnings on its second.
+$program = <<'PROG';
+use xperl;
+my @names;
+BEGIN {
+    no strict 'refs';
+    @names = grep {
+        defined &{"builtin::$_"} && eval "\\&$_ == \\&builtin::$_"
+    } sort keys %builtin::;
+    push @names, @dispatch::Predicates::EXPORT;
+}
+
+my (@wrong, @unexpected);
+for my $name (@names) {
+    my $import = eval "\\&$name" or die "no lexical $name";
+
+    for my $kind (qw(sub method)) {
+        my $class = "Shadow_${kind}_$name";
+        my $source = $kind eq 'sub'
+            ? "package $class { sub $name { 'declared' } }"
+            : "class $class { method $name { 'declared' } }";
+
+        # A package sub warns once, naming the import.  A method is not
+        # called as a plain function, so it does not warn.
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+        eval "$source; 1" or do { push @wrong, "$kind $name: $@"; next };
+        my $expected = $kind eq 'sub'
+            ? qr/^Lexical subroutine &\Q$name\E masks package subroutine ${class}::\Q$name\E /
+            : undef;
+        push @unexpected, "$kind $name: " . (join("", @warnings) || "no warning\n")
+            unless $expected ? @warnings == 1 && $warnings[0] =~ $expected
+                             : !@warnings;
+
+        my $object = $kind eq 'sub' ? $class : $class->new;
+        my $got = eval { $object->$name } // '';
+        push @wrong, "$kind $name not installed" unless $got eq 'declared';
+    }
+
+    push @wrong, "$name import changed" unless eval "\\&$name" == $import;
+}
+push @wrong, 'too few imports found' if @names < 40;
+
+say @wrong ? join '; ', @wrong : 'installed';
+say @unexpected ? join '', @unexpected : 'warned';
+PROG
+{
+    my ($installed, $warned) = split /\n/, fresh_perl($program, {}), 2;
+
+    is($installed, 'installed',
+       'a method or package sub can share its name with any import');
+    is($warned, 'warned', 'only a package sub masked by an import warns');
+}
+
+
 done_testing();

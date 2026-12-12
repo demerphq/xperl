@@ -1092,22 +1092,22 @@ EXPECT
 Constant subroutine x redefined at - line 4.
 ########
 # op.c
+# TODO sub NAME redefines a lexical sub with a body
+# XPerl does not let sub NAME redefine a my or state sub with a body, so
+# the prototype and redefinition warnings for a lexical sub cannot arise.
 use feature "lexical_subs", "state";
 my sub fred () { 1 }
 sub fred { 2 };
-my sub george { 1 }
-sub george () { 2 } # should *not* produce redef warnings by default
-state sub phred () { 1 }
-sub phred { 2 };
-state sub jorge { 1 }
-sub jorge () { 2 } # should *not* produce redef warnings by default
 EXPECT
-Prototype mismatch: sub fred () vs none at - line 4.
-Constant subroutine fred redefined at - line 4.
-Prototype mismatch: sub george: none vs () at - line 6.
-Prototype mismatch: sub phred () vs none at - line 8.
-Constant subroutine phred redefined at - line 8.
-Prototype mismatch: sub jorge: none vs () at - line 10.
+Cannot declare package subroutine fred beside lexical subroutine &fred; rename one, or use "our sub fred" at - line 7.
+########
+# op.c
+# TODO sub NAME redefines a lexical sub with a body
+use feature "lexical_subs", "state";
+state sub jorge { 1 }
+sub jorge () { 2 }
+EXPECT
+Cannot declare package subroutine jorge beside lexical subroutine &jorge; rename one, or use "our sub jorge" at - line 5.
 ########
 # op.c
 no warnings 'redefine' ;
