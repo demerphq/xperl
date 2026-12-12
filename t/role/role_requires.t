@@ -210,4 +210,224 @@ no warnings 'experimental::class';
     is($d->top,  'top:mid:deep(7)',       'top-level traverses full chain');
 }
 
+# A requirement is satisfied by whatever ordinary method resolution finds
+# on the consuming class, with the class's own subs and @ISA in place.
+# AUTOLOAD is not consulted, and a declaration without a body does not
+# count.
+
+my $todo_mro = 'role requirements do not use method resolution yet';
+
+{
+    role NeedsSound {
+        method sound;
+        method speak { "says " . $self->sound }
+    }
+
+    class ModernAnimal {
+        method sound { "moo" }
+    }
+
+    class ModernCow :isa(ModernAnimal) :does(NeedsSound) { }
+
+    is(ModernCow->new->speak, 'says moo',
+        'requirement satisfied by a method inherited from a modern parent');
+
+    class PlainSubAnimal {
+        sub sound { "baa" }
+    }
+
+    class Sheep :isa(PlainSubAnimal) :does(NeedsSound) { }
+
+    is(Sheep->new->speak, 'says baa',
+        'requirement satisfied by a plain sub inherited from a modern parent');
+}
+
+{
+    local $::TODO = $todo_mro;
+
+    my $ok = eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsOwnSound {
+            method sound;
+            method speak { "says " . $self->sound }
+        }
+
+        class Duck :does(NeedsOwnSound) {
+            sub sound { "quack" }
+        }
+
+        Duck->new->speak;
+    };
+    is($ok, 'says quack',
+        'requirement satisfied by a plain sub in the class itself')
+        or diag($@);
+}
+
+{
+    package ConvAnimal {
+        sub new { bless {}, shift }
+        sub sound { "oink" }
+    }
+
+    local $::TODO = $todo_mro;
+
+    my $ok = eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsConvSound {
+            method sound;
+            method speak { "says " . $self->sound }
+        }
+
+        class Pig :isa(ConvAnimal) :does(NeedsConvSound) { }
+
+        Pig->new->speak;
+    };
+    is($ok, 'says oink',
+        'requirement satisfied by a sub from a conventional parent')
+        or diag($@);
+}
+
+{
+    class ModernRoot {
+        method sound { "neigh" }
+    }
+
+    package ConvMiddle {
+        BEGIN { our @ISA = ('ModernRoot') }
+    }
+
+    local $::TODO = $todo_mro;
+
+    my $ok = eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsDeepSound {
+            method sound;
+            method speak { "says " . $self->sound }
+        }
+
+        class Horse :isa(ConvMiddle) :does(NeedsDeepSound) { }
+
+        Horse->new->speak;
+    };
+    is($ok, 'says neigh',
+        'requirement satisfied through a conventional intermediate package')
+        or diag($@);
+}
+
+# Things that must not satisfy a requirement
+
+{
+    ok(!eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsStubbed {
+            method stubbed;
+        }
+
+        class Stubbed :does(NeedsStubbed) {
+            sub stubbed;
+        }
+        1;
+    }, 'a forward declaration without a body does not satisfy a requirement');
+    like($@, qr/Method 'stubbed' is required but not provided by 'Stubbed'/,
+        'forward declaration reports the missing method');
+}
+
+{
+    local $::TODO = $todo_mro;
+
+    ok(!eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsShadowed {
+            method shadowed;
+        }
+
+        class ShadowParent {
+            sub shadowed { "parent" }
+        }
+
+        class ShadowChild :isa(ShadowParent) :does(NeedsShadowed) {
+            sub shadowed;
+        }
+        1;
+    }, 'a bodiless declaration hides an inherited sub, as in method calls');
+    like($@, qr/Method 'shadowed' is required but not provided by 'ShadowChild'/,
+        'bodiless declaration in front of an inherited sub reports it missing');
+}
+
+{
+    ok(!eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsAutoloaded {
+            method autoloaded;
+        }
+
+        class Autoloader :does(NeedsAutoloaded) {
+            sub AUTOLOAD { "autoloaded" }
+        }
+        1;
+    }, 'AUTOLOAD does not satisfy a requirement');
+    like($@, qr/Method 'autoloaded' is required but not provided by 'Autoloader'/,
+        'AUTOLOAD-only class reports the missing method');
+}
+
+{
+    ok(!eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsLate {
+            method late;
+        }
+
+        class LateSub :does(NeedsLate) { }
+
+        sub LateSub::late { "too late" }
+        1;
+    }, 'a sub defined after the class block does not satisfy a requirement');
+    like($@, qr/Method 'late' is required but not provided by 'LateSub'/,
+        'sub defined after the class block reports the missing method');
+}
+
+{
+    ok(!eval q{
+        use v5.42;
+        use feature 'class';
+        no warnings 'experimental::class';
+
+        role NeedsNothing {
+            method absent;
+        }
+
+        class EmptyParent { }
+
+        class Unprovided :isa(EmptyParent) :does(NeedsNothing) { }
+        1;
+    }, 'a requirement that nothing provides croaks');
+
+    my $e = ${^ERROR_OBJ};
+    ok($e && $e->has_diagnostic(
+            'ERROR_OBJECT_COMPOSITION_METHOD_IMPLEMENTATION_REQUIRED',
+            method => 'absent', class => 'Unprovided'),
+        'missing requirement is reported with a structured diagnostic');
+}
+
 done_testing;
