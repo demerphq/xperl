@@ -8956,6 +8956,7 @@ t/op/async_tls_native.t			Run TLS regressions through native completion transpor
 t/op/async_tls_readiness.t		Run TLS regressions through readiness transports
 t/op/async_tls_selection.t		TLS native transport selection and capacity fallback
 t/op/async_udp.t			Async datagram ownership and deadlines
+t/op/async_unobserved.t			Reports of async task failures nobody observes
 t/op/async_uv.t				Native libuv event backend
 t/op/async_uv_contract.t		Native completion stream admission diagnostics
 t/op/async_uv_errors.t			Native service and registration failure diagnostics
