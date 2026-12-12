@@ -6204,22 +6204,46 @@ yyl_dollar(pTHX_ char *s)
  * predeclared lexical.  An imported lexical, such as a builtin function,
  * is not the program's own to redefine, so the declaration names the
  * package sub instead and the import keeps its meaning in its scope.
+ *
+ * A lexical the program declared and gave a body is different.  A sub
+ * declaration of the same name could mean a new body or a package sub, so
+ * it is an error.  A method is never called as a plain function, so
+ * "method NAME" declares the method and leaves the lexical alone.  A multi
+ * declaration would make a predeclared lexical a multisub, which cannot be
+ * lexical.
+ *
  * PL_tokenbuf holds "&NAME".  Return true when the declaration must ignore
  * a visible lexical of the same name. */
 static bool
-S_sub_decl_skips_lexical(pTHX_ STRLEN namelen)
+S_sub_decl_skips_lexical(pTHX_ STRLEN namelen, bool is_method, bool is_multi)
 {
     const PADOFFSET off = pad_findmy_pvn(PL_tokenbuf, namelen + 1, 0);
+    const CV *cv;
 
-    return off != NOT_IN_PAD && PadnameIsIMPORTED(PAD_COMPNAME(off));
+    if (off == NOT_IN_PAD || PAD_COMPNAME_FLAGS_isOUR(off))
+        return FALSE;
+    if (PadnameIsIMPORTED(PAD_COMPNAME(off)))
+        return TRUE;
+
+    cv = find_lexical_cv(off);
+    if (!cv || SvTYPE(cv) != SVt_PVCV || !(CvROOT(cv) || CvXSUB(cv))) {
+        if (is_multi)
+            PERL_THROW_ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED();
+        return FALSE;
+    }
+    if (is_method)
+        return TRUE;
+    PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT(
+        sv_2mortal(newSVpvn_flags(PL_tokenbuf + 1, namelen,
+                                  UTF ? SVf_UTF8 : 0)));
 }
 
 /* A package sub declared under an import of the same name is reached only
  * by its full name or as a method, because a plain call in that scope still
  * finds the import.  Say so on the first declaration of the package sub,
  * which PL_subname names, and not again for a later definition of a forward
- * declaration.  A method is not called as a plain function, so its caller
- * does not come here. */
+ * declaration or another multi clause.  A method is not called as a plain
+ * function, so its caller does not come here. */
 static void
 S_warn_sub_decl_masked(pTHX_ const char *name, STRLEN len)
 {
@@ -6270,7 +6294,8 @@ yyl_sub(pTHX_ char *s, const int key, const bool is_multi)
         *PL_tokenbuf = '&';
         if (!PL_in_my && (key == KEY_sub || key == KEY_method)
          && !memchr(tmpbuf, ':', len))
-            skips_lexical = S_sub_decl_skips_lexical(aTHX_ len);
+            skips_lexical = S_sub_decl_skips_lexical(aTHX_ len,
+                                key == KEY_method, is_multi);
         if (memchr(tmpbuf, ':', len) || key != KEY_sub
          || (!skips_lexical
              && pad_findmy_pvn(PL_tokenbuf, len + 1, 0) != NOT_IN_PAD))

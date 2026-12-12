@@ -360,12 +360,9 @@ sub make_anon_with_state_sub{
   state $w;
   local $SIG{__WARN__} = sub { $w .= shift };
   eval "#line 56 pygpyf\nsub redef {}";
-  {
-    local $::TODO = 'sub NAME redefines a lexical sub with a body';
-    like $@, qr/^Cannot declare package subroutine redef beside lexical subroutine &redef; rename one, or use "our sub redef" at pygpyf line 56\./,
+  like $@, qr/^Cannot declare package subroutine redef beside lexical subroutine &redef; rename one, or use "our sub redef" at pygpyf line 56\./,
          "sub NAME under a state sub with a body is an error";
-    is $w, undef, "... and gives no redefinition warning";
-  }
+  is $w, undef, "... and gives no redefinition warning";
 }
 {
   state sub p (\@) {
@@ -387,12 +384,10 @@ sub make_anon_with_state_sub{
     state sub foo { 3 };
     if (@_) { # outer call
       r();
-      local $::TODO = 'sub NAME redefines a lexical sub with a body';
       is foo(), 3,
          'state sub run-time redefinition is rejected at all recursion levels';
     }
     else { # inner call
-      local $::TODO = 'sub NAME redefines a lexical sub with a body';
       ok !eval 'sub foo { 42 }; 1',
          'state sub run-time redefinition is an error';
     }
@@ -707,12 +702,9 @@ sub make_anon_with_my_sub{
   my $w;
   local $SIG{__WARN__} = sub { $w .= shift };
   eval "#line 56 pygpyf\nsub redef {}";
-  {
-    local $::TODO = 'sub NAME redefines a lexical sub with a body';
-    like $@, qr/^Cannot declare package subroutine redef beside lexical subroutine &redef; rename one, or use "our sub redef" at pygpyf line 56\./,
+  like $@, qr/^Cannot declare package subroutine redef beside lexical subroutine &redef; rename one, or use "our sub redef" at pygpyf line 56\./,
          "sub NAME under a my sub with a body is an error";
-    is $w, undef, "... and gives no redefinition warning";
-  }
+  is $w, undef, "... and gives no redefinition warning";
 
   undef $w;
   sub {
@@ -1196,41 +1188,29 @@ CODE
 # package sub either.  Both readings are plausible, so it is an error that
 # asks for a rename or an explicit "our sub".
 {
-  my $todo = 'sub NAME redefines a lexical sub with a body';
-  local $::TODO = $todo;
   my $conflict = qr/^Cannot declare package subroutine (\w+) beside lexical subroutine &\1; rename one, or use "our sub \1" at /;
 
   my sub conflict_my { 'lexical' }
   my $ok = eval 'sub conflict_my { "package" }; 1';
-  {
-    local $::TODO = $todo;
-    ok !$ok, 'sub NAME {} under a my sub with a body is an error';
-    like $@, $conflict, '... which asks for a rename or our sub';
-  }
+  ok !$ok, 'sub NAME {} under a my sub with a body is an error';
+  like $@, $conflict, '... which asks for a rename or our sub';
   is conflict_my(), 'lexical', '... and leaves the my sub alone';
   ok !defined &main::conflict_my, '... and declares no package sub';
 
   state sub conflict_state { 'lexical' }
   $ok = eval 'sub conflict_state { "package" }; 1';
-  {
-    local $::TODO = $todo;
-    ok !$ok, 'sub NAME {} under a state sub with a body is an error';
-  }
+  ok !$ok, 'sub NAME {} under a state sub with a body is an error';
   is conflict_state(), 'lexical', '... and leaves the state sub alone';
 
   {
     $ok = eval 'sub conflict_my; 1';
-    local $::TODO = $todo;
     ok !$ok, 'sub NAME; in an inner scope under a my sub is an error';
   }
 
   my sub conflict_twice;
   sub conflict_twice { 'first' }
   $ok = eval 'sub conflict_twice { "second" }; 1';
-  {
-    local $::TODO = $todo;
-    ok !$ok, 'a second sub NAME {} for a defined predeclaration is an error';
-  }
+  ok !$ok, 'a second sub NAME {} for a defined predeclaration is an error';
   is conflict_twice(), 'first', '... and keeps the first definition';
 
   our sub conflict_our;

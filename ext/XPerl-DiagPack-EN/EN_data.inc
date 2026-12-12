@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 3384d02cfcd33bbd10234d9d2a62a9a9ccb20303ecfaa902f335a244aa0c31e7 */
+/* Language-scoped rendered data SHA-256: c4cca43351a0e4725f6b0f4f5da5d2911652ff0ac9e36b67958ba3ed5ceaa7b2 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1470,6 +1470,7 @@ static const char perl_diag_template_text_0b2ef70c[] = "Cannot create class %1$s
 static const char perl_diag_template_text_c05272c4[] = "Cannot create class: '%1$s'!";
 static const char perl_diag_template_text_c369e253[] = "Cannot create POSIX 2008 C locale object";
 static const char perl_diag_template_text_f5476699[] = "Cannot create role %1$s as it already has a non-empty @ISA";
+static const char perl_diag_template_text_be154fff[] = "Cannot declare package subroutine %1$s beside lexical subroutine &%1$s; rename one, or use \"our sub %1$s\"";
 static const char perl_diag_template_text_add25050[] = "Cannot define role %1$s as it is already a class";
 static const char perl_diag_template_text_e77143ef[] = "Cannot fork while fork %1$s hooks are running";
 static const char perl_diag_template_text_daa318c3[] = "Cannot invoke a method of %1$s on an instance of %2$s";
@@ -5614,6 +5615,7 @@ enum {
     perl_diag_template_start_en_2950,
     perl_diag_template_start_en_2951,
     perl_diag_template_start_en_2952,
+    perl_diag_template_start_en_2953,
     perl_diag_template_end_en,
 };
 
@@ -7682,6 +7684,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_syntax_multisub_lexical_unsupported_number,                                 UINT64_C(         0), perl_diag_template_text_9c1f9e16,  0,   0 },
     { perl_diag_error_syntax_declaration_keyword_order_number,                                    UINT64_C(         0), perl_diag_template_text_15578edb,  0,   0 },
     { perl_diag_warning_shadow_lexical_subroutine_masks_package_subroutine_number,                UINT64_C(         0), perl_diag_template_text_3a890d49,  2,   1 },
+    { perl_diag_error_syntax_declaration_subroutine_lexical_conflict_number,                      UINT64_C(         0), perl_diag_template_text_be154fff,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9425,6 +9428,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2950, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2951, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2952, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2953, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18557,6 +18561,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2952 = {
     perl_diagpack_param_schema_ids + 740, 2
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2953 = {
+    2953, "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19138,6 +19147,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2944, &perl_diagpack_schema_2945, &perl_diagpack_schema_2946,
     &perl_diagpack_schema_2947, &perl_diagpack_schema_2948, &perl_diagpack_schema_2949,
     &perl_diagpack_schema_2950, &perl_diagpack_schema_2951, &perl_diagpack_schema_2952,
+    &perl_diagpack_schema_2953,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

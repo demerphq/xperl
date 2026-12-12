@@ -892,6 +892,17 @@ as the method would not have access to the correct instance fields.
 in a value that is not an instance of that class.  This is not permitted, as
 the method would not then have access to its instance fields.
 
+=item Cannot declare package subroutine %s beside lexical subroutine &%s; rename one, or use "our sub %s"
+
+(F) You wrote C<sub NAME>, C<async sub NAME> or C<multi sub NAME> in the
+scope of a C<my sub NAME> or C<state sub NAME> that already has a body.
+The declaration could mean a new body for the lexical subroutine or a
+subroutine in the package, so XPerl does not guess.  Rename one of
+them.  If you meant the package subroutine, declare it with C<our sub
+NAME>, which also makes a plain C<NAME()> call call it.  A predeclared
+lexical subroutine without a body, C<my sub NAME;>, is still defined by
+a later C<sub NAME {...}>.  See L<perlsub/Lexical Subroutines>.
+
 =item Cannot mix declaration kinds for %s
 
 (F) Ordinary C<sub> or C<method> declarations cannot share a name with

@@ -1025,6 +1025,7 @@ enum perl_diag_index {
     perl_diag_error_syntax_declaration_subroutine_constant_capture_modifiable_idx,
     perl_diag_error_syntax_declaration_subroutine_constant_magical_list_unsupported_idx,
     perl_diag_error_syntax_declaration_subroutine_constant_named_definition_forbidden_idx,
+    perl_diag_error_syntax_declaration_subroutine_lexical_conflict_idx,
     perl_diag_error_syntax_declaration_subroutine_lexical_name_missing_idx,
     perl_diag_error_syntax_declaration_subroutine_named_suffix_invalid_idx,
     perl_diag_error_syntax_declaration_target_not_declarable_idx,
@@ -2770,6 +2771,7 @@ enum perl_diag_number {
     perl_diag_error_syntax_declaration_subroutine_constant_capture_modifiable_number           = 1648,
     perl_diag_error_syntax_declaration_subroutine_constant_magical_list_unsupported_number     = 1289,
     perl_diag_error_syntax_declaration_subroutine_constant_named_definition_forbidden_number   = 1147,
+    perl_diag_error_syntax_declaration_subroutine_lexical_conflict_number                      = 2953,
     perl_diag_error_syntax_declaration_subroutine_lexical_name_missing_number                  = 1543,
     perl_diag_error_syntax_declaration_subroutine_named_suffix_invalid_number                  = 1599,
     perl_diag_error_syntax_declaration_target_not_declarable_number                            = 1420,
@@ -5390,7 +5392,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1741
+#define PERL_DIAG_METADATA_COUNT 1742
 
 #endif
 
@@ -22001,6 +22003,14 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_SHADOW) \
     )
 
+#define PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT(ma_name) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_syntax_declaration_subroutine_lexical_conflict_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_name) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23734,6 +23744,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER => ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_CAPTURE_MODIFIABLE => ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_CAPTURE_MODIFIABLE */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_MAGICAL_LIST_UNSUPPORTED => ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_MAGICAL_LIST_UNSUPPORTED */
+/* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT => ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING => ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_NAMED_SUFFIX_INVALID => ERROR_SYNTAX_DECLARATION_SUBROUTINE_NAMED_SUFFIX_INVALID */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_USE_MODULE_NAME_NOT_CONSTANT => ERROR_SYNTAX_DECLARATION_USE_MODULE_NAME_NOT_CONSTANT */
@@ -24436,7 +24447,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * f12f0f5ef84db545c23a1137d8a9bfd9c1d846a88c7d132d4067452d86342a24 diag_conf.pl
+ * 4e0fa7b84fc374c4b0cbab2d28187bfd352efe46b26cd313a06ddf713b1c0da4 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

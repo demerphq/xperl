@@ -716,22 +716,18 @@ PERL
 # Under the program's own lexical sub a multi declaration is an error.  With
 # a body the two cannot both have the name.  A predeclaration would make
 # the multisub lexical, and lexical multisubs do not exist.
-{
-    local $::TODO = 'multi sub NAME binds to a lexical sub';
-    fresh_perl_like(<<'PERL', qr/^Cannot declare package subroutine step beside lexical subroutine &step; rename one, or use "our sub step" at - line 3\./, {},
+fresh_perl_like(<<'PERL', qr/^Cannot declare package subroutine step beside lexical subroutine &step; rename one, or use "our sub step" at - line 3\./, {},
 use xperl;
 my sub step { 1 }
 multi sub step($n) { 2 }
 PERL
-                    'multi sub NAME under a my sub with a body is an error');
+                'multi sub NAME under a my sub with a body is an error');
 
-    fresh_perl_like(<<'PERL', qr/^Lexical multi declarations are not supported at - line 3\./, {},
+fresh_perl_like(<<'PERL', qr/^Lexical multi declarations are not supported at - line 3\./, {},
 use xperl;
 my sub step;
 multi sub step($n) { 2 }
 PERL
-                    'multi sub NAME cannot define a predeclared lexical');
-}
-
+                'multi sub NAME cannot define a predeclared lexical');
 
 done_testing();

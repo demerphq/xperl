@@ -250,5 +250,4 @@ PROG
     is($warned, 'warned', 'only a package sub masked by an import warns');
 }
 
-
 done_testing();
