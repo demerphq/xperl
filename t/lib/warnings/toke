@@ -1867,3 +1867,28 @@ The 'equ' operator is experimental at - line 2.
 The 'neu' operator is experimental at - line 3.
 The '===' operator is experimental at - line 4.
 The '!==' operator is experimental at - line 5.
+########
+# toke.c
+# TODO sub NAME binds to an imported lexical sub
+# A package sub named like an imported lexical sub warns once, by default.
+# A method, an our sub, a qualified name and a lexical the program
+# declared itself do not.
+use builtin qw(trim reftype);
+package Masked { sub trim { 1 } }
+sub reftype;
+sub reftype { 2 }
+our sub ours;
+sub ours { 1 }
+sub Other::trim { 1 }
+my sub pre;
+sub pre { 1 }
+{
+    no warnings 'shadow';
+    sub trim { 1 }
+}
+use feature 'class';
+no warnings 'experimental::class';
+class Shape { method trim { 1 } }
+EXPECT
+Lexical subroutine &trim masks package subroutine Masked::trim at - line 7.
+Lexical subroutine &reftype masks package subroutine main::reftype at - line 8.
