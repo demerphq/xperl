@@ -226,6 +226,9 @@ one supplied by another role, or one inherited from a modern class or a
 conventional package.  C<AUTOLOAD> is not consulted.  A declaration without a
 body does not count, nor does a sub defined after the class block.
 
+Because method resolution ends in C<UNIVERSAL>, a requirement for one of its
+methods, such as C<can>, C<isa>, C<DOES> or C<VERSION>, is met by every class.
+
 Just like regular subroutines, methods I<can> be anonymous:
 
     class AnonMethodFactory {
