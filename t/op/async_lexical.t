@@ -278,4 +278,15 @@ like($deparsed, qr/my async sub add/, 'deparser preserves a my async declaration
 like($deparsed, qr/state async sub constant/, 'deparser preserves a state async declaration');
 fresh_perl_is($deparsed, '42,42', {}, 'deparsed lexical async functions compile and run');
 
+# async goes after my, state or our, not in front of them.
+for my $declarator (qw(my state our)) {
+    local $::TODO = 'async before a declarator is accepted';
+    fresh_perl_like(<<"PERL", qr/^Declaration keywords out of order; expected \[my\|state\|our\] \[async\] \[multi\] sub\|method NAME at - line 2\./, {},
+use xperl;
+async $declarator sub f { 1 }
+PERL
+                    "async $declarator sub is out of order");
+}
+
+
 done_testing();
