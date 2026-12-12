@@ -1114,12 +1114,10 @@ CODE
 # which lib/warnings/toke checks.
 {
   no warnings 'shadow';
-  my $todo = 'sub NAME binds to an imported lexical sub';
 
   package ImportedTrim {
     use builtin 'trim';
     sub trim { 'package' }
-    local $::TODO = $todo;
     ::is trim('  a  '), 'a', 'sub NAME {} leaves an imported builtin alone';
     ::is eval { ImportedTrim::trim() }, 'package',
       'sub NAME {} under an imported builtin declares the package sub';
@@ -1130,7 +1128,6 @@ CODE
     {
       sub trim { 'package' }
     }
-    local $::TODO = $todo;
     ::is trim('  a  '), 'a', 'an inner sub NAME {} leaves an outer import alone';
     ::is eval { ImportedOuter::trim() }, 'package',
       'an inner sub NAME {} declares the package sub';
@@ -1139,7 +1136,6 @@ CODE
   package ImportedEval {
     use builtin 'trim';
     my $ok = eval 'sub trim { "package" }; 1';
-    local $::TODO = $todo;
     ::ok $ok, 'eval "sub NAME {}" under an imported builtin compiles'
       or ::diag $@;
     ::is trim('  a  '), 'a', 'eval "sub NAME {}" leaves an imported builtin alone';
@@ -1150,7 +1146,6 @@ CODE
   package ImportedForward {
     use builtin 'trim';
     sub trim;
-    local $::TODO = $todo;
     ::ok exists &ImportedForward::trim,
       'sub NAME; under an imported builtin declares a package stub';
   }
@@ -1168,7 +1163,6 @@ CODE
     }
     sub imported_perl { 'package' }
     sub imported_stub { 'package' }
-    local $::TODO = $todo;
     ::is imported_perl(), 'imported',
       'sub NAME {} leaves an imported Perl sub alone';
     ::is eval { ImportedPerl::imported_perl() }, 'package',

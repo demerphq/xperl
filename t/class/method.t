@@ -211,8 +211,6 @@ CODE
 
 # a method named like an imported lexical sub
 {
-    my $todo = 'method NAME {} replaces an imported lexical sub';
-    local $::TODO = $todo;
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
 

@@ -3141,6 +3141,10 @@ Perl_newPADNAMEouter(pTHX_ PADNAME *outer)
         PadnameFIELDINFO(pn)->refcount++;
         PadnameFLAGS(pn) |= PADNAMEf_FIELD;
     }
+    /* A closure or eval must still tell an import from a name the program
+     * declared. */
+    if (PadnameIsIMPORTED(outer))
+        PadnameFLAGS(pn) |= PADNAMEf_IMPORTED;
     PadnameLEN_set(pn, PadnameLEN(outer));
     return pn;
 }
@@ -3413,7 +3417,8 @@ Perl_prepare_export_lexical(pTHX)
 }
 
 /*
-=for apidoc export_lexical
+=for apidoc      export_lexical
+=for apidoc_flag PADNAMEf_IMPORTED
 
 Adds an entry into the lexical scope of the code which called this. In order
 to have any effect this must be while the surrounding code is still being
@@ -3431,6 +3436,10 @@ placed one or more calls to C<export_lexical> itself.
     ...
     finish_export_lexical();
 
+The new name has the C<PADNAMEf_IMPORTED> flag set.  A
+C<sub NAME> declaration in its scope then declares the package subroutine
+instead of redefining the imported one.
+
 =cut
 */
 PADOFFSET
@@ -3439,6 +3448,7 @@ Perl_export_lexical(pTHX_ SV *name, SV *sv)
     PERL_ARGS_ASSERT_EXPORT_LEXICAL;
 
     PADOFFSET off = pad_add_name_sv(name, padadd_STATE, 0, 0);
+    PAD_COMPNAME_FLAGS(off) |= PADNAMEf_IMPORTED;
     SvREFCNT_dec(PL_curpad[off]);
     PL_curpad[off] = SvREFCNT_inc(sv);
 

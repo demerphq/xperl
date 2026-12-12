@@ -106251,6 +106251,46 @@ $CONF = {
             ]
           }
         },
+        "WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE" => {
+          "number" => 2952,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE",
+          "macro" => "PERL_WARN_WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE",
+          "source_files" => [
+            "toke.c"
+          ],
+          "tags" => [
+            "condition:conflict_duplicate",
+            "subject:parser_declarations"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Lexical subroutine &%{lexical_name} masks package subroutine %{package_name}"
+            },
+            "args" => [
+              {
+                "name" => "lexical_name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "package_name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
+            "warning_categories" => [
+              "WARN_SHADOW"
+            ]
+          }
+        },
         "WARNING_SHADOW_OUR_REDECLARATION_LOCAL_SUGGESTION" => {
           "number" => 2161,
           "severity" => "WARNING",
@@ -121134,6 +121174,13 @@ $CONF = {
           "Lexical multi declarations are not supported\n\n"
         ],
         "text" => "(F) You wrote C<my>, C<state> or C<our> in front of C<multi sub> or\nC<multi method>, with or without C<async>.  A multi declaration always\ndeclares a package subroutine or a method, and its clauses are\ncollected in the package.  Remove the declarator.  See\nL<perlsub/Multisubs>.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_LEXICAL_SUB_MASKS_PACKAGE_SUB",
+        "headings" => [
+          "Lexical subroutine &%s masks package subroutine %s\n\n"
+        ],
+        "text" => "(S shadow) You declared a package subroutine with C<sub NAME> while an\nimported lexical subroutine of the same name was in scope, such as a\nfunction from L<builtin>.  The package subroutine is declared, but a\nplain C<NAME()> call in that scope still calls the imported one.  Call\nthe package subroutine by its full name or as a method, or choose\nanother name.  A C<method> declaration does not warn, because methods\nare not called as plain functions.\n\n"
       },
       {
         "code" => "PERLDIAG_0571",

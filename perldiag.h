@@ -1641,6 +1641,7 @@ enum perl_diag_index {
     perl_diag_warning_severe_malloc_invalid_free_ignored_idx,
     perl_diag_warning_severe_malloc_invalid_realloc_ignored_idx,
     perl_diag_warning_shadow_declaration_masks_earlier_binding_idx,
+    perl_diag_warning_shadow_lexical_subroutine_masks_package_subroutine_idx,
     perl_diag_warning_shadow_our_redeclaration_local_suggestion_idx,
     perl_diag_warning_shadow_our_variable_redeclared_idx,
     perl_diag_warning_signal_anonymous_handler_undefined_idx,
@@ -3385,6 +3386,7 @@ enum perl_diag_number {
     perl_diag_warning_severe_malloc_invalid_free_ignored_number                                = 2106,
     perl_diag_warning_severe_malloc_invalid_realloc_ignored_number                             = 2108,
     perl_diag_warning_shadow_declaration_masks_earlier_binding_number                          = 2159,
+    perl_diag_warning_shadow_lexical_subroutine_masks_package_subroutine_number                = 2952,
     perl_diag_warning_shadow_our_redeclaration_local_suggestion_number                         = 2161,
     perl_diag_warning_shadow_our_variable_redeclared_number                                    = 2160,
     perl_diag_warning_signal_anonymous_handler_undefined_number                                = 2114,
@@ -5388,7 +5390,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1740
+#define PERL_DIAG_METADATA_COUNT 1741
 
 #endif
 
@@ -21989,6 +21991,16 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_WARN_WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE(ma_lexical_name, ma_package_name) \
+    Perl_throw_ck_warner_d_2_2912( \
+        aTHX_ perl_diag_warning_shadow_lexical_subroutine_masks_package_subroutine_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_lexical_name), \
+        (SV *)(ma_package_name), \
+        packWARN(WARN_SHADOW) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24295,6 +24307,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_SEVERE_MALLOC_INVALID_FREE_IGNORED => WARNING_SEVERE_MALLOC_INVALID_FREE_IGNORED */
 /* PERL_WARN_WARNING_SEVERE_MALLOC_INVALID_REALLOC_IGNORED => WARNING_SEVERE_MALLOC_INVALID_REALLOC_IGNORED */
 /* PERL_WARN_WARNING_SHADOW_DECLARATION_MASKS_EARLIER_BINDING => WARNING_SHADOW_DECLARATION_MASKS_EARLIER_BINDING */
+/* PERL_WARN_WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE => WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE */
 /* PERL_WARN_WARNING_SHADOW_OUR_REDECLARATION_LOCAL_SUGGESTION => WARNING_SHADOW_OUR_REDECLARATION_LOCAL_SUGGESTION */
 /* PERL_WARN_WARNING_SHADOW_OUR_VARIABLE_REDECLARED => WARNING_SHADOW_OUR_VARIABLE_REDECLARED */
 /* PERL_WARN_WARNING_SIGNAL_ANONYMOUS_HANDLER_UNDEFINED => WARNING_SIGNAL_ANONYMOUS_HANDLER_UNDEFINED */
@@ -24423,7 +24436,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * baecf4c50a0e842ef59fe3e154fd7cbe71cd3ef6ed0e0958901d7d9502f349f9 diag_conf.pl
+ * f12f0f5ef84db545c23a1137d8a9bfd9c1d846a88c7d132d4067452d86342a24 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

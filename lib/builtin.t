@@ -792,7 +792,6 @@ EOS
 # A package sub named like an imported builtin is declared, and the
 # builtin keeps its name in the importing scope.
 {
-    my $todo = 'sub NAME {} replaces an imported builtin of the same name';
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
 
@@ -801,13 +800,11 @@ EOS
         package BuiltinShadow {
             sub trim { 'package' }
         }
-        local $::TODO = $todo;
         is(trim('  a  '), 'a', 'the builtin is still called by its name');
         1;
     };
     ok($ok, 'a package sub named like a lexical builtin compiles') or diag $@;
 
-    local $::TODO = $todo;
     is(BuiltinShadow->can('trim') && BuiltinShadow->trim, 'package',
         'a package sub named like a lexical builtin is installed');
     is(scalar @warnings, 1, 'a package sub named like a builtin warns once');
