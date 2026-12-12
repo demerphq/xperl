@@ -231,6 +231,64 @@ async sub races_failure () {
     is(scalar @warnings, 0, 'a failure that wins a race does not warn');
 }
 
+# A race that has been decided has taken responsibility for its losers.
+
+async sub loses_race () {
+    my $winner = await XPerl::Task->race(succeeds('won'),
+        fails_after_delay("lost race\n"));
+    await XPerl::Task->delay(0.05);
+    return $winner;
+}
+
+async sub fails_after_delay ($message) {
+    await XPerl::Task->delay(0.01);
+    die $message;
+}
+
+{
+    my $result;
+    my @warnings = warnings_from { $result = run(loses_race()) };
+    is($result, 'won', 'the first input to finish wins the race');
+
+    local $::TODO = 'a race does not observe its losers';
+    is(scalar unobserved(@warnings), 0,
+        'a loser that fails after the race is decided does not warn');
+}
+
+async sub times_out_source ($seconds) {
+    my $outcome;
+    try { await fails_after_delay("source failed\n")->with_timeout($seconds) }
+    catch ($cause, $exception) {
+        $outcome = $exception->has_diagnostic('ERROR_ASYNC_TASK_TIMEOUT')
+            ? 'timed out' : "other: $cause";
+    }
+    await XPerl::Task->delay(0.05);
+    return $outcome;
+}
+
+# A zero timeout expires before the race starts; a short one, in it.
+for my $seconds (0, 0.001) {
+    my $result;
+    my @warnings = warnings_from { $result = run(times_out_source($seconds)) };
+    is($result, 'timed out', "the timeout wins over a slow source ($seconds s)");
+
+    local $::TODO = 'with_timeout does not observe its source';
+    is(scalar unobserved(@warnings), 0,
+        "a source that fails after its timeout does not warn ($seconds s)");
+}
+
+async sub ignores_race () {
+    XPerl::Task->race(fails_later("ignored race\n"));
+    cede for 1 .. 5;
+    return 'root succeeded';
+}
+
+{
+    my @warnings = warnings_from { run(ignores_race()) };
+    is(scalar unobserved(@warnings), 1,
+        'an ignored race still reports the failure it settled with');
+}
+
 async sub ignores_collection () {
     collect(fails("collection ignored\n"));
     cede for 1 .. 5;
