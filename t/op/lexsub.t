@@ -8,7 +8,7 @@ BEGIN {
     *bar::like = *like;
 }
 
-plan 161;
+plan 173;
 
 # -------------------- our -------------------- #
 
@@ -1102,4 +1102,80 @@ sub run_nested {
 run_nested();
 print "ok\n";
 CODE
+}
+
+# -------------------- sub NAME under an imported lexical sub ------------- #
+
+# A named sub declaration binds to a lexical sub of the same name that the
+# program declared, which is how "my sub foo; sub foo {...}" works.  An
+# imported lexical, such as a builtin function, is not the program's own.
+# A declaration of the same name leaves it alone and declares the package
+# sub.  These declarations warn that the import masks the package sub,
+# which lib/warnings/toke checks.
+{
+  no warnings 'shadow';
+  my $todo = 'sub NAME binds to an imported lexical sub';
+
+  package ImportedTrim {
+    use builtin 'trim';
+    sub trim { 'package' }
+    local $::TODO = $todo;
+    ::is trim('  a  '), 'a', 'sub NAME {} leaves an imported builtin alone';
+    ::is eval { ImportedTrim::trim() }, 'package',
+      'sub NAME {} under an imported builtin declares the package sub';
+  }
+
+  package ImportedOuter {
+    use builtin 'trim';
+    {
+      sub trim { 'package' }
+    }
+    local $::TODO = $todo;
+    ::is trim('  a  '), 'a', 'an inner sub NAME {} leaves an outer import alone';
+    ::is eval { ImportedOuter::trim() }, 'package',
+      'an inner sub NAME {} declares the package sub';
+  }
+
+  package ImportedEval {
+    use builtin 'trim';
+    my $ok = eval 'sub trim { "package" }; 1';
+    local $::TODO = $todo;
+    ::ok $ok, 'eval "sub NAME {}" under an imported builtin compiles'
+      or ::diag $@;
+    ::is trim('  a  '), 'a', 'eval "sub NAME {}" leaves an imported builtin alone';
+    ::is eval { ImportedEval::trim() }, 'package',
+      'eval "sub NAME {}" under an imported builtin declares the package sub';
+  }
+
+  package ImportedForward {
+    use builtin 'trim';
+    sub trim;
+    local $::TODO = $todo;
+    ::ok exists &ImportedForward::trim,
+      'sub NAME; under an imported builtin declares a package stub';
+  }
+
+  # export_lexically can import a Perl sub, even one without a body yet.
+  # Neither may be taken over by a declaration of the same name.
+  package ImportedPerl {
+    sub ImportSource::stub;
+    BEGIN {
+      no warnings 'experimental::builtin';
+      builtin::export_lexically(
+        imported_perl => sub { 'imported' },
+        imported_stub => \&ImportSource::stub,
+      );
+    }
+    sub imported_perl { 'package' }
+    sub imported_stub { 'package' }
+    local $::TODO = $todo;
+    ::is imported_perl(), 'imported',
+      'sub NAME {} leaves an imported Perl sub alone';
+    ::is eval { ImportedPerl::imported_perl() }, 'package',
+      'sub NAME {} under an imported Perl sub declares the package sub';
+    ::ok !defined &ImportSource::stub,
+      'sub NAME {} does not define an imported stub';
+    ::is eval { ImportedPerl::imported_stub() }, 'package',
+      'sub NAME {} under an imported stub declares the package sub';
+  }
 }

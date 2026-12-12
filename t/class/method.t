@@ -209,4 +209,30 @@ print "OK\n";
 CODE
 }
 
+# a method named like an imported lexical sub
+{
+    my $todo = 'method NAME {} replaces an imported lexical sub';
+    local $::TODO = $todo;
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+
+    my $ok = eval q{
+        use builtin 'reftype';
+
+        class Testcase_LexicalName {
+            method reftype { return 'method' }
+        }
+
+        is(eval { reftype([]) }, 'ARRAY', 'the lexical sub keeps its meaning');
+        1;
+    };
+    ok($ok, 'method named like a lexical sub compiles') or diag $@;
+
+    my $obj = Testcase_LexicalName->new;
+    is(eval { $obj->reftype }, 'method',
+        'method named like a lexical sub is installed');
+    is("@warnings", '', 'no warnings from a method named like a lexical sub');
+}
+
+
 done_testing;
