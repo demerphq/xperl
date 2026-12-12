@@ -54752,6 +54752,26 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Syntax::Declaration::Attribute"
         },
+        "ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER" => {
+          "number" => 2951,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER",
+          "macro" => "PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER",
+          "source_files" => [
+            "toke.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Declaration keywords out of order; expected [my|state|our] [async] [multi] sub|method NAME"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          }
+        },
         "ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_CAPTURE_MODIFIABLE" => {
           "number" => 1648,
           "severity" => "FATAL_ERROR",
@@ -57278,6 +57298,26 @@ $CONF = {
             "api" => "CROAK"
           },
           "class" => "XPerl::Diagnostic::Error::Syntax::Identifier"
+        },
+        "ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED" => {
+          "number" => 2950,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED",
+          "source_files" => [
+            "toke.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Lexical multi declarations are not supported"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          }
         },
         "ERROR_SYNTAX_MULTISUB_MIXED_DECLARATION" => {
           "number" => 2787,
@@ -119466,6 +119506,13 @@ $CONF = {
         "text" => "(S experimental::declared_refs) This warning is emitted if you use\na reference constructor on the right-hand side of C<my>, C<state>, C<our>, or\nC<local>.  Simply suppress the warning if you want to use the feature, but\nknow that in doing so you are taking the risk of using an experimental\nfeature which may change or be removed in a future Perl version:\n\n    no warnings \"experimental::declared_refs\";\n    use feature \"declared_refs\";\n    \$fooref = my \\\$foo;\n\n=for comment\nThe following are used in lib/diagnostics.t for testing two =items that\nshare the same description.  Changes here need to be propagated to there\n\n"
       },
       {
+        "code" => "PERLDIAG_DECLARATION_KEYWORD_ORDER",
+        "headings" => [
+          "Declaration keywords out of order; expected [my|state|our] [async] [multi] sub|method NAME\n\n"
+        ],
+        "text" => "(F) A subroutine or method declaration had its keywords in another\norder.  A declarator comes first, then C<async>, then C<multi>, then\nC<sub> or C<method>, and each is optional except the last.  Write\nC<my async sub>, not C<async my sub>, and C<async multi sub>, not\nC<multi async sub>.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0345",
         "headings" => [
           "Deep recursion on anonymous subroutine\n\n",
@@ -121080,6 +121127,13 @@ $CONF = {
           "length() used on %s (did you mean \"scalar(%s)\"?)\n\n"
         ],
         "text" => "(W syntax) You used length() on either an array or a hash when you\nprobably wanted a count of the items.\n\nArray size can be obtained by doing:\n\n    scalar(\@array);\n\nThe number of items in a hash can be obtained by doing:\n\n    scalar(keys %hash);\n\n"
+      },
+      {
+        "code" => "PERLDIAG_MULTISUB_LEXICAL",
+        "headings" => [
+          "Lexical multi declarations are not supported\n\n"
+        ],
+        "text" => "(F) You wrote C<my>, C<state> or C<our> in front of C<multi sub> or\nC<multi method>, with or without C<async>.  A multi declaration always\ndeclares a package subroutine or a method, and its clauses are\ncollected in the package.  Remove the declarator.  See\nL<perlsub/Multisubs>.\n\n"
       },
       {
         "code" => "PERLDIAG_0571",

@@ -2591,6 +2591,14 @@ feature which may change or be removed in a future Perl version:
 The following are used in lib/diagnostics.t for testing two =items that
 share the same description.  Changes here need to be propagated to there
 
+=item Declaration keywords out of order; expected [my|state|our] [async] [multi] sub|method NAME
+
+(F) A subroutine or method declaration had its keywords in another
+order.  A declarator comes first, then C<async>, then C<multi>, then
+C<sub> or C<method>, and each is optional except the last.  Write
+C<my async sub>, not C<async my sub>, and C<async multi sub>, not
+C<multi async sub>.
+
 =item Deep recursion on anonymous subroutine
 
 =item Deep recursion on subroutine "%s"
@@ -4223,6 +4231,14 @@ Array size can be obtained by doing:
 The number of items in a hash can be obtained by doing:
 
     scalar(keys %hash);
+
+=item Lexical multi declarations are not supported
+
+(F) You wrote C<my>, C<state> or C<our> in front of C<multi sub> or
+C<multi method>, with or without C<async>.  A multi declaration always
+declares a package subroutine or a method, and its clauses are
+collected in the package.  Remove the declarator.  See
+L<perlsub/Multisubs>.
 
 =item Lexing code attempted to stuff non-Latin-1 character into Latin-1 input
 

@@ -1411,6 +1411,24 @@ and L</New Warnings>
 
 =item *
 
+Declaration keywords out of order; expected [my|state|our] [async] [multi] sub|method NAME
+
+C<ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER> is raised when the keywords of a
+declaration are in any order but declarator, C<async>, C<multi>, then
+C<sub> or C<method>.  C<async my sub> used to be accepted, and
+C<multi async sub> reported that a multi declaration needs C<sub> or
+C<method>.
+
+=item *
+
+L<Lexical multi declarations are not supported|perldiag/"Lexical multi declarations are not supported">
+
+C<ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED> is raised for C<my multi sub>,
+C<state async multi method> and the like.  These used to report a class
+named C<multi> or C<async>, followed by a syntax error.
+
+=item *
+
 XPerl::JSON: %s needs the %s backend
 
 C<ERROR_JSON_BACKEND_OPTION> is raised when code enables an option only

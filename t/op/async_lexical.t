@@ -280,7 +280,6 @@ fresh_perl_is($deparsed, '42,42', {}, 'deparsed lexical async functions compile 
 
 # async goes after my, state or our, not in front of them.
 for my $declarator (qw(my state our)) {
-    local $::TODO = 'async before a declarator is accepted';
     fresh_perl_like(<<"PERL", qr/^Declaration keywords out of order; expected \[my\|state\|our\] \[async\] \[multi\] sub\|method NAME at - line 2\./, {},
 use xperl;
 async $declarator sub f { 1 }

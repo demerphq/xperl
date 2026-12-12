@@ -902,6 +902,12 @@ the original call location. C<async multi method> provides the same
 dispatch for methods, matching arguments after the implicit C<$self>.
 See L<XPerl::Task>.
 
+The keywords of a declaration go in one order: a declarator, then
+C<async>, then C<multi>, then C<sub> or C<method>.  C<multi async sub>
+and C<async my sub> are errors.  A multisub is always a package
+subroutine or a method, so C<my>, C<state> or C<our> in front of
+C<multi> is an error too.
+
 These lists contain patterns, not signature parameters. For example,
 C<multi sub answer($value = 42) { ... }> requires an argument matching C<42>
 and binds it to C<$value>. It does not supply a default for a missing

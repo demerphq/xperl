@@ -651,7 +651,6 @@ for my $declaration ('multi async sub f($x) { 1 }',
                      'multi my sub f($x) { 1 }',
                      'async multi my sub f($x) { 1 }',
                      'class C { multi async method m($x) { 1 } }') {
-    local $::TODO = 'declaration words out of order give an unrelated error';
     fresh_perl_like(<<"PERL", $order_error, {}, "$declaration is out of order");
 use xperl;
 $declaration
@@ -671,7 +670,6 @@ PERL
 for my $declarator (qw(my state our)) {
     for my $kind (qw(sub method)) {
         for my $async ('', 'async ') {
-            local $::TODO = 'a lexical multi declaration reports a class name';
             fresh_perl_like(<<"PERL", qr/^Lexical multi declarations are not supported at - line 2\./, {},
 use xperl;
 $declarator ${async}multi $kind lexical(1) { 1 }
