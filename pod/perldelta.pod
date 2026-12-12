@@ -584,6 +584,18 @@ Scalar C</g> matches can borrow the subject when copy-on-write is
 unavailable.  Changing or destroying the subject makes borrowed captures
 undefined.  Use C</p> to preserve them.
 
+=head2 C<sub NAME> no longer redefines an imported lexical subroutine
+
+A C<sub NAME> or C<method NAME> declaration used to replace the body of
+any visible lexical subroutine of the same name, including one imported
+by L<builtin> or another module that exports lexically, and declared no
+package subroutine.  Under C<use builtin 'trim'>, C<package Foo { sub
+trim {...} }> installed no C<Foo::trim> and changed what C<trim()>
+called for the rest of the scope.  It now declares the package
+subroutine or method and leaves the import alone, and the C<sub> forms
+warn that the import masks the package subroutine.  See
+L<perlsub/Lexical Subroutines>.
+
 =head2 A generator's return value is no longer an item in a loop
 
 C<for>, C<map> and C<grep> over C<iter($generator)> used to deliver the
@@ -1507,7 +1519,13 @@ XXX L<message|perldiag/"message">
 
 =item *
 
-XXX L<message|perldiag/"message">
+L<Lexical subroutine &%s masks package subroutine %s|perldiag/"Lexical subroutine &%s masks package subroutine %s">
+
+C<WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE> is a
+default warning in the C<shadow> category.  It is given when C<sub NAME>
+declares a package subroutine while an imported lexical subroutine of the
+same name is in scope, because a plain C<NAME()> call there still reaches
+the import.  A C<method> declaration does not warn.
 
 =back
 

@@ -282,6 +282,11 @@ Whether this is a "state" variable.
 Whether this is a "field" variable.  PADNAMEs where this is true will
 have additional information available via C<PadnameFIELDINFO>.
 
+=for apidoc m|bool|PadnameIsIMPORTED|PADNAME * pn
+Whether this name was added by C<export_lexical>, as an import
+such as a L<builtin> function is, rather than declared by the code being
+compiled.
+
 =for apidoc m|HV *|PadnameTYPE|PADNAME * pn
 The stash associated with a typed lexical.  This returns the C<%Foo::> hash
 for C<my Foo $bar>.
@@ -374,6 +379,7 @@ Restore the old pad saved into the local variable C<opad> by C<PAD_SAVE_LOCAL()>
 #define PadnameIsSTATE(pn)	(PadnameFLAGS(pn) & PADNAMEf_STATE)
 #define PadnameLVALUE(pn)	(PadnameFLAGS(pn) & PADNAMEf_LVALUE)
 #define PadnameIsFIELD(pn)	(PadnameFLAGS(pn) & PADNAMEf_FIELD)
+#define PadnameIsIMPORTED(pn)	(PadnameFLAGS(pn) & PADNAMEf_IMPORTED)
 #define PadnameIsFULLSV(pn)     (PadnameFLAGS(pn) & PADNAMEf_FULLSV)
 
 #define PadnameLVALUE_on(pn)    (PadnameFLAGS(pn) |= PADNAMEf_LVALUE)
@@ -385,6 +391,7 @@ Restore the old pad saved into the local variable C<opad> by C<PAD_SAVE_LOCAL()>
 #define PADNAMEf_TYPED      0x08    /* for B; unused by core */
 #define PADNAMEf_OUR        0x10    /* for B; unused by core */
 #define PADNAMEf_FIELD      0x20    /* field var */
+#define PADNAMEf_IMPORTED   0x40    /* added by export_lexical */
 #define PADNAMEf_FULLSV     0x80    /* padname stored in SVt_PV in xpadn_sv */
 
 #ifdef PERL_CORE

@@ -4240,6 +4240,16 @@ declares a package subroutine or a method, and its clauses are
 collected in the package.  Remove the declarator.  See
 L<perlsub/Multisubs>.
 
+=item Lexical subroutine &%s masks package subroutine %s
+
+(S shadow) You declared a package subroutine with C<sub NAME> while an
+imported lexical subroutine of the same name was in scope, such as a
+function from L<builtin>.  The package subroutine is declared, but a
+plain C<NAME()> call in that scope still calls the imported one.  Call
+the package subroutine by its full name or as a method, or choose
+another name.  A C<method> declaration does not warn, because methods
+are not called as plain functions.
+
 =item Lexing code attempted to stuff non-Latin-1 character into Latin-1 input
 
 (F) An extension is attempting to insert text into the current parse

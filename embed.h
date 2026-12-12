@@ -108,6 +108,7 @@
 #   undef origin_map_init
 #   undef ORIGIN_SET_EMPTY
 #   undef ORIGIN_SET_MAX_BITS
+#   undef PadnameIsIMPORTED
 #   undef proto_role_add_field
 #   undef proto_role_add_method
 #   undef proto_role_dup

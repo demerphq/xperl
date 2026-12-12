@@ -1443,6 +1443,20 @@ Just like C<< my $f; $f = sub { $f->() } >>, this example leaks memory.  The
 name C<baz> is a reference to the subroutine, and the subroutine uses the name
 C<baz>; they keep each other alive (see L<perlref/Circular References>).
 
+Only a lexical subroutine the program declared is defined this way.  An
+imported one, such as a function from L<builtin>, is left alone: a
+C<sub foo {...}> or C<sub foo;> declaration in its scope declares the
+package subroutine instead, and so does C<method foo {...}>.  A plain
+C<foo()> call in that scope still calls the import, so the C<sub> forms
+warn that the import masks the package subroutine:
+
+    use builtin 'trim';
+    package Foo {
+        sub trim { ... }    # declares Foo::trim, and warns
+    }
+    trim($s);               # calls builtin::trim
+    Foo->trim;              # calls Foo::trim
+
 =head3 C<state sub> vs C<my sub>
 
 What is the difference between "state" subs and "my" subs?  Each time that

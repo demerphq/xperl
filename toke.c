@@ -6199,11 +6199,48 @@ yyl_dollar(pTHX_ char *s)
     TOKEN(PERLY_DOLLAR);
 }
 
+/* A named sub or method declaration binds to a visible lexical sub of the
+ * same name.  That is how "my sub NAME; sub NAME {...}" defines a
+ * predeclared lexical.  An imported lexical, such as a builtin function,
+ * is not the program's own to redefine, so the declaration names the
+ * package sub instead and the import keeps its meaning in its scope.
+ * PL_tokenbuf holds "&NAME".  Return true when the declaration must ignore
+ * a visible lexical of the same name. */
+static bool
+S_sub_decl_skips_lexical(pTHX_ STRLEN namelen)
+{
+    const PADOFFSET off = pad_findmy_pvn(PL_tokenbuf, namelen + 1, 0);
+
+    return off != NOT_IN_PAD && PadnameIsIMPORTED(PAD_COMPNAME(off));
+}
+
+/* A package sub declared under an import of the same name is reached only
+ * by its full name or as a method, because a plain call in that scope still
+ * finds the import.  Say so on the first declaration of the package sub,
+ * which PL_subname names, and not again for a later definition of a forward
+ * declaration.  A method is not called as a plain function, so its caller
+ * does not come here. */
+static void
+S_warn_sub_decl_masked(pTHX_ const char *name, STRLEN len)
+{
+    GV *gv;
+
+    if (!ckWARN_d(WARN_SHADOW))
+        return;
+    gv = gv_fetchsv(PL_subname, GV_NOADD_NOINIT, SVt_PVCV);
+    if (gv && (!isGV_with_GP(gv) || GvCVu(gv)))
+        return;
+    PERL_WARN_WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE(
+        sv_2mortal(newSVpvn_flags(name, len, UTF ? SVf_UTF8 : 0)),
+        PL_subname);
+}
+
 static int
 yyl_sub(pTHX_ char *s, const int key, const bool is_multi)
 {
     char * const tmpbuf = PL_tokenbuf + 1;
     bool have_name, have_proto;
+    bool skips_lexical = FALSE;
     STRLEN len;
     SV *format_name = NULL;
     bool is_method = (key == KEY_method);
@@ -6231,10 +6268,12 @@ yyl_sub(pTHX_ char *s, const int key, const bool is_multi)
         if (key == KEY_format)
             format_name = S_newSV_maybe_utf8(aTHX_ s, d - s);
         *PL_tokenbuf = '&';
+        if (!PL_in_my && (key == KEY_sub || key == KEY_method)
+         && !memchr(tmpbuf, ':', len))
+            skips_lexical = S_sub_decl_skips_lexical(aTHX_ len);
         if (memchr(tmpbuf, ':', len) || key != KEY_sub
-         || pad_findmy_pvn(
-                PL_tokenbuf, len + 1, 0
-            ) != NOT_IN_PAD)
+         || (!skips_lexical
+             && pad_findmy_pvn(PL_tokenbuf, len + 1, 0) != NOT_IN_PAD))
             sv_setpvn(PL_subname, tmpbuf, len);
         else {
             sv_setsv(PL_subname,PL_curstname);
@@ -6243,6 +6282,8 @@ yyl_sub(pTHX_ char *s, const int key, const bool is_multi)
         }
         if (SvUTF8(PL_linestr))
             SvUTF8_on(PL_subname);
+        if (skips_lexical && key == KEY_sub)
+            S_warn_sub_decl_masked(aTHX_ tmpbuf, len);
         have_name = TRUE;
 
         s = skipspace(d);
@@ -6320,7 +6361,16 @@ yyl_sub(pTHX_ char *s, const int key, const bool is_multi)
         else
             TOKEN(KW_SUB_anon);
     }
-    force_ident_maybe_lex('&');
+    if (skips_lexical) {
+        /* Name the package sub, as S_pending_ident would if the lexical
+         * were not there. */
+        NEXTVAL_NEXTTOKE.opval = newSVOP(OP_CONST, 0,
+            newSVpvn_flags(tmpbuf, len, UTF ? SVf_UTF8 : 0));
+        NEXTVAL_NEXTTOKE.opval->op_private = OPpCONST_ENTERED;
+        force_next(BAREWORD);
+    }
+    else
+        force_ident_maybe_lex('&');
     if (is_multi)
         TOKEN(is_method ? KW_MULTI_METHOD : KW_MULTI_SUB);
     if (is_method)

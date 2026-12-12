@@ -1869,7 +1869,6 @@ The '===' operator is experimental at - line 4.
 The '!==' operator is experimental at - line 5.
 ########
 # toke.c
-# TODO sub NAME binds to an imported lexical sub
 # A package sub named like an imported lexical sub warns once, by default.
 # A method, an our sub, a qualified name and a lexical the program
 # declared itself do not.
@@ -1890,5 +1889,5 @@ use feature 'class';
 no warnings 'experimental::class';
 class Shape { method trim { 1 } }
 EXPECT
-Lexical subroutine &trim masks package subroutine Masked::trim at - line 7.
-Lexical subroutine &reftype masks package subroutine main::reftype at - line 8.
+Lexical subroutine &trim masks package subroutine Masked::trim at - line 6.
+Lexical subroutine &reftype masks package subroutine main::reftype at - line 7.
