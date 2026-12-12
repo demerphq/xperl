@@ -396,6 +396,7 @@ XPerl::Diagnostic::Note::Hint	XPerl::Diagnostic::Note	1	catalog class	-
 XPerl::Diagnostic::Note::Omission	XPerl::Diagnostic::Note	1	catalog class	-
 XPerl::Diagnostic::Warning	XPerl::Diagnostic	0	WARNING_TREE category	all
 XPerl::Diagnostic::Warning::Array	XPerl::Diagnostic::Warning	0	catalog class	-
+XPerl::Diagnostic::Warning::Async	XPerl::Diagnostic::Warning	0	WARNING_TREE category	async
 XPerl::Diagnostic::Warning::Cleanup	XPerl::Diagnostic::Warning	0	catalog class	-
 XPerl::Diagnostic::Warning::Closure	XPerl::Diagnostic::Warning	0	WARNING_TREE category	closure
 XPerl::Diagnostic::Warning::Compilation	XPerl::Diagnostic::Warning	0	catalog class	-

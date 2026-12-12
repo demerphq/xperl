@@ -240,6 +240,27 @@ S_tc_int(tc_data *data, I32 index)
     return index == TCI_state ? &data->state : &data->stale_waiters;
 }
 
+static void
+S_tc_report_unobserved(pTHX_ void *saved)
+{
+    const I32 index = PTR2IV(saved);
+    PERL_WARN_WARNING_ASYNC_UNOBSERVED_TASK_FAILURE(PL_savestack[index].any_sv);
+}
+
+/* Nothing can observe a task's failure once the task is gone, so a
+ * failure nobody took is reported now. A warning hook can throw, which
+ * must not interrupt this free, so the report waits for the enclosing
+ * scope to end. The save entry owns the exception until then. During
+ * global destruction the exception may already have been cursed and
+ * there is no scope left to report from. */
+static void
+S_tc_defer_unobserved(pTHX_ SV *error)
+{
+    const I32 index = PL_savestack_ix;
+    SAVEFREESV(error);
+    SAVEDESTRUCTOR_X(S_tc_report_unobserved, INT2PTR(void *, (IV)index));
+}
+
 static int
 S_tc_data_free(pTHX_ SV *holder, MAGIC *magic)
 {
@@ -249,6 +270,13 @@ S_tc_data_free(pTHX_ SV *holder, MAGIC *magic)
     magic->mg_ptr = NULL;
     if (!data)
         return 0;
+    if (UNLIKELY(data->state == 3)
+        && !(data->flags & (TCF_failure_observed | TCF_detached))
+        && data->slot[TCS_error] && SvOK(data->slot[TCS_error])
+        && PL_phase != PERL_PHASE_DESTRUCT) {
+        S_tc_defer_unobserved(aTHX_ data->slot[TCS_error]);
+        data->slot[TCS_error] = NULL;
+    }
     for (index = 0; index < TCS_COUNT; ++index)
         SvREFCNT_dec(data->slot[index]);
     Safefree(data);
@@ -883,6 +911,7 @@ S_tc_resume_waiter(pTHX_ HV *scheduler, SV *source_ref, HV *source, SV *waiter_r
     data = TD(source);
     if (data->state == 3) {
         SV * const error = TD_GET(data, error);
+        TD_FLAG_SET(data, failure_observed, 1);
         (void)TD_SET(waiting, resume_error, error ? newSVsv(error) : newSV(0));
     }
     else {

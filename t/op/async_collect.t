@@ -416,7 +416,7 @@ for my $delayed (0, 1) {
         };
         try {
             run((async sub () {
-                $group = XPerl::Task->all($source, XPerl::Task->delay(1000));
+                $group = XPerl::Task->all($source, XPerl::Task->delay(1000))->detach;
                 $data_id = refaddr(XPerl::Task::_get_collection($group));
                 if ($delayed) { cede; $producer->reject($failure) }
                 try { await $group } catch ($cause, $exception) { }

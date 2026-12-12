@@ -1691,6 +1691,7 @@ S_async_callsite(pTHX)
 }
 
 static SV *S_tc_new(pTHX_ SV *fiber, SV *args);
+static void S_tc_detach(pTHX_ SV *task_ref);
 
 static XS(S_async_factory)
 {
@@ -1727,6 +1728,9 @@ static XS(S_async_factory)
         av_push(args, SvREFCNT_inc(i == 0 && invocant ? invocant : ST(i)));
     }
     task = S_tc_new(aTHX_ fiber, sv_2mortal(newRV_inc(MUTABLE_SV(args))));
+    /* The call site decides whether this task's failures are reported. */
+    if (!ckWARN_d(WARN_ASYNC))
+        S_tc_detach(aTHX_ task);
     SvREFCNT_inc_simple_void_NN(task);
     FREETMPS;
     LEAVE;
@@ -2134,6 +2138,12 @@ static XS(XS_generator_running)
 
 #include "xperl_task_core.h"
 #include "xperl_task_publish.h"
+
+static void
+S_tc_detach(pTHX_ SV *task_ref)
+{
+    TD_FLAG_SET(TD(MUTABLE_HV(SvRV(task_ref))), detached, 1);
+}
 
 /* For the core extensions that run or publish tasks in C: the structure
  * xperl_task_data.h describes, or NULL when hv is not a task. A caller
@@ -3019,6 +3029,14 @@ static XS(S_task_channel_cancel)
         croak_xs_usage(cv, "task, exception");
     if (!S_task_channel_init_commit(aTHX_ ST(0), TASK_CHANNEL_CANCEL, &commit))
         croak_xs_usage(cv, "task, exception");
+    {
+        /* Retiring a channel operation is a cancellation, not a failure
+         * to report if nothing observes it. */
+        HV * const fields = S_tc_task(aTHX_ ST(0));
+        tc_data * const data = fields ? S_tc_data_find(fields) : NULL;
+        if (data)
+            TD_FLAG_SET(data, failure_observed, 1);
+    }
     if (commit.enrolled)
         S_task_channel_prepare_arm(aTHX_ &commit, TRUE);
     published = S_task_channel_publication(aTHX_ cv, ST(0), 3, ST(1), &commit);
@@ -3193,6 +3211,9 @@ S_task_group_publish_commit(pTHX_ void *opaque, bool success)
             S_task_group_set_uv(commit->body_done, 1);
             S_task_group_set_uv(commit->open, 0);
         }
+        /* The group reports its members' failures through its own result. */
+        if (!success)
+            TD_FLAG_SET(commit->task_data, failure_observed, 1);
         if (!success && !SvTRUE(commit->failed)) {
             SV **slot = hv_fetchs(commit->data, "failure", 0);
             SV *old = *slot;
@@ -3582,8 +3603,16 @@ static XS(S_task_resolver_destroy)
         || !SvROK(ST(0)) || SvTYPE(SvRV(ST(0))) != SVt_PVHV)
         XSRETURN_EMPTY;
     abandonment = hv_fetchs(MUTABLE_HV(SvRV(ST(0))), "abandonment", 0);
-    if (abandonment)
+    if (abandonment) {
+        /* Abandonment tells waiters that no result is coming. Like a
+         * cancellation, it is not a failure to report when none listen. */
+        SV ** const task = hv_fetchs(MUTABLE_HV(SvRV(ST(0))), "task", 0);
+        HV * const fields = task ? S_tc_task(aTHX_ *task) : NULL;
+        tc_data * const data = fields ? S_tc_data_find(fields) : NULL;
+        if (data && data->state < 2)
+            TD_FLAG_SET(data, failure_observed, 1);
         (void)S_task_publish_deferred(aTHX_ cv, ST(0), 3, *abandonment);
+    }
     RESTORE_ERRNO;
     XSRETURN_EMPTY;
 }
@@ -5121,6 +5150,7 @@ Perl_async_await(pTHX_ PERL_GENERATOR *owner)
         value = TD_GET(data, error);
         if (!value)
             PERL_THROW_ERROR_ASYNC_TASK_REQUIRED();
+        TD_FLAG_SET(data, failure_observed, 1);
         Perl_diag_propagate_exception(aTHX_ sv_mortalcopy(value));
     }
     /* pp_await finds the owner with async_owner(), which gives none in a

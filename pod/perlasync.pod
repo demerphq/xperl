@@ -413,6 +413,48 @@ it is updating tasks or waiting for events is held until that work is
 complete. A handler that runs while the driver is waiting, rather than
 inside a body, ends the run with its exception, which C<run> throws.
 
+=head2 Unobserved failures
+
+A task's failure is I<observed> when something takes it: an C<await>,
+a call to C<result>, a collection or race that receives it, a task group
+that owns the task, or C<run> delivering its root's outcome. Reading
+C<state> or C<failed> does not observe a failure. When a failed task is
+freed and nothing observed its failure, Perl reports it once as a warning
+in the C<async> category, carrying the original exception:
+
+    async sub child () { die "child failed" }
+    async sub root () {
+        child();
+        cede for 1 .. 3;
+        return 'root succeeded';
+    }
+    say run(root());
+    # Async task failure was never observed: child failed at ...
+
+The report is made when the last reference to the task goes, so a task
+the caller keeps can still be observed later, even after its run has
+ended. A task nobody holds is freed as soon as it finishes, which for a
+forgotten child is during the run. A failure propagated through C<await>
+belongs to the awaiting task, and only that task's failure is reported
+if nothing observes it in turn.
+
+Cancellation is not reported, whether by C<cancel>, by a group, or by
+the driver at the end of a run. Nor is a deferred task failed because its
+resolver was dropped. A task that never started cannot fail. Failures of
+tasks still alive during global destruction are not reported.
+
+When a program accepts that some work may fail, it says so with
+C<< $task->detach >>, which returns the task:
+
+    log_event($record)->detach;
+
+Detaching only turns off the report. The task runs, can be awaited and
+is cancelled at the end of its run as before. It may be called before or
+after the task fails. An async call made where C<no warnings 'async'> is
+in effect creates a detached task. The warning is delivered through the
+usual exception hooks, so C<__EXCEPT__> and C<__WARN__> handlers see it
+as the C<WARNING_ASYNC_UNOBSERVED_TASK_FAILURE> diagnostic.
+
 =head1 OWNED TASK GROUPS
 
 A run may serve many requests. Each request may need its own tasks to

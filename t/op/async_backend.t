@@ -222,7 +222,7 @@ no warnings qw(experimental::builtin redefine);
         return [];
     };
     my $root = async sub () {
-        my $request = XPerl::Task::_io_submit(['done', 'unused'], 101, $timeout);
+        my $request = XPerl::Task::_io_submit(['done', 'unused'], 101, $timeout)->detach;
         my $observer = async sub () {
             return $request->failed && XPerl::Task::_get_error($request) == $timeout;
         };
@@ -314,7 +314,7 @@ no warnings qw(experimental::builtin redefine);
     my $root = async sub () {
         my $ordinary = XPerl::Task->delay(1);
         @CancelDueSibling::tasks = map {
-            XPerl::Task::_io_submit(bless(['done', 'expired'], 'CancelDueSibling'), 101, $timeout);
+            XPerl::Task::_io_submit(bless(['done', 'expired'], 'CancelDueSibling'), 101, $timeout)->detach;
         } 1..2;
         my $future = XPerl::Task::_io_submit(['done', 'future'], 102, $timeout);
         await $ordinary;
@@ -543,7 +543,7 @@ no warnings qw(experimental::builtin redefine);
     my $wait = \&CompletionBackend::wait;
     local *CompletionBackend::wait = sub (@args) { $now = 101; $wait->(@args) };
     my $root = async sub () {
-        @tasks = map { XPerl::Task::_io_submit(['done', 'stale'], 101, $old) } 1..3;
+        @tasks = map { XPerl::Task::_io_submit(['done', 'stale'], 101, $old)->detach } 1..3;
         my $ok = eval { await $tasks[0]; 1 };
         return !$ok && $@ == $replacement;
     };
@@ -672,10 +672,10 @@ SKIP: {
     my $timeout = bless {}, 'BackendTimeout';
     my $root = async sub () {
         my @future = map { XPerl::Task->delay(1000 + $_) } 1..80;
-        my $first = XPerl::Task::_io_submit(['done'], 108, $timeout);
-        my $second = XPerl::Task::_io_submit(['done'], 105, $timeout);
+        my $first = XPerl::Task::_io_submit(['done'], 108, $timeout)->detach;
+        my $second = XPerl::Task::_io_submit(['done'], 105, $timeout)->detach;
         await XPerl::Task->delay(0);
-        my $third = XPerl::Task::_io_submit(['done'], 101, $timeout);
+        my $third = XPerl::Task::_io_submit(['done'], 101, $timeout)->detach;
         my $order = join ',', map { XPerl::Task::_get_token($_) } ($first, $second, $third);
         $now = 110;
         XPerl::Task::_poll_timers();
@@ -693,7 +693,7 @@ SKIP: {
 
         my $created;
         my $operation = bless [sub { $created = XPerl::Task->delay(0) }], 'TimerOnRelease';
-        my $request = XPerl::Task::_io_submit($operation, 111, $timeout);
+        my $request = XPerl::Task::_io_submit($operation, 111, $timeout)->detach;
         undef $operation;
         $now = 111;
         XPerl::Task::_poll_timers();

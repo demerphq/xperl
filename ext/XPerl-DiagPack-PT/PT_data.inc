@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 39bbc3d27ab71b718015ee2aff152020127a47ccf2a6e957e6ed9866a2da8ff3 */
+/* Language-scoped rendered data SHA-256: ea6bdf598116c59cff5a158575f05450dd883520a94a79d8a45cd4be72674ab8 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -1885,6 +1885,7 @@ static const char perl_diag_template_text_6c89530f[] = "Nenhuma diretoria especi
 static const char perl_diag_template_text_47de80a8[] = "Nenhuma tarefa execut\303\241vel pode concluir esta execu\303\247\303\243o";
 static const char perl_diag_template_text_0f4fae28[] = "next::method/next::can/maybe::next::method n\303\243o consegue encontrar o m\303\251todo envolvente";
 static const char perl_diag_template_text_87a53ff8[] = "next::method/next::can/maybe::next::method tem de ser utilizado no contexto de um m\303\251todo";
+static const char perl_diag_template_text_5a51f161[] = "Ningu\303\251m observou a falha de uma tarefa async: %1$s";
 static const char perl_diag_template_text_046de846[] = "nl_langinfo devolveu um valor vazio para %1$s na configura\303\247\303\243o regional supostamente \n'%2$s'; que na realidade \303\251\n'%3$s'\n conjunto de caracteres='%4$s'; separador decimal='%5$s'; janeiro='%6$s'; strtod(1,5)=%7$s, strtod(1.5)=%8$s\n";
 static const char perl_diag_template_text_0b1a8b27[] = "Nome de car\303\241cter desconhecido '%1$s'";
 static const char perl_diag_template_text_e07258fc[] = "nome de classe";
@@ -5907,6 +5908,7 @@ enum {
     perl_diag_template_start_pt_2947,
     perl_diag_template_start_pt_2948,
     perl_diag_template_start_pt_2949,
+    perl_diag_template_start_pt_2954,
     perl_diag_template_end_pt,
 };
 
@@ -7971,6 +7973,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_pt[] = {
     { perl_diag_error_internal_hash_integer_index_corrupt_number,                                 UINT64_C(         0), perl_diag_template_text_30365514,  0,   0 },
     { perl_diag_error_internal_iterator_integer_hash_modified_number,                             UINT64_C(         0), perl_diag_template_text_698b5a56,  0,   0 },
     { perl_diag_error_internal_memory_size_integer_hash_growth_limit_number,                      UINT64_C(         0), perl_diag_template_text_51ccb295,  0,   0 },
+    { perl_diag_warning_async_unobserved_task_failure_number,                                     UINT64_C(         0), perl_diag_template_text_5a51f161,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9706,6 +9709,7 @@ static const perl_diag_template_t perl_diag_templates_pt[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2947, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2948, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_pt_2949, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_pt_2954, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -10097,6 +10101,7 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
     { "second",                   "text" },
     { "lost_by",                  "text" },
     { "body",                     "text" },
+    { "failure",                  "text" },
 };
 
 static const U16 perl_diagpack_param_schema_ids[] = {
@@ -10150,7 +10155,7 @@ static const U16 perl_diagpack_param_schema_ids[] = {
      386,  120,   34,    2,    3,    5,    7,    9,   21,   22,   29,   33,   35,   43,   44,   46,
       67,   81,   98,   99,  105,  106,  107,  108,  109,  110,  111,  112,  113,  114,  122,  126,
      141,  157,  187,  267,  269,  270,  274,  280,  281,  304,  324,  346,  348,  352,  353,  362,
-     365,  367,  378,  387,
+     365,  367,  378,  387,  388,
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1001 = {
@@ -18798,6 +18803,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2949 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2954 = {
+    2954, "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE",
+    perl_diagpack_param_schema_ids + 789, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19376,7 +19386,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_pt[] = {
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
     &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
     &perl_diagpack_schema_2941, &perl_diagpack_schema_2947, &perl_diagpack_schema_2948,
-    &perl_diagpack_schema_2949,
+    &perl_diagpack_schema_2949, &perl_diagpack_schema_2954,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

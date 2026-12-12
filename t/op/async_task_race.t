@@ -123,9 +123,9 @@ for my $kind ('all', 'race', 'blocked-race', 'recorded-race', 'failure-first', '
             : $kind eq 'terminal-prefix' ? XPerl::Task->race(
                 $root, $failed, XPerl::Task->resolved('too late'))
             : $kind eq 'waiting-all' ? XPerl::Task->race(
-                XPerl::Task->all($root, XPerl::Task->resolved('ok')), $failed)
+                XPerl::Task->all($root, XPerl::Task->resolved('ok'))->detach, $failed)
             : $kind eq 'only-failure' ? XPerl::Task->race(
-                XPerl::Task->all($root, $pending), $failed)
+                XPerl::Task->all($root, $pending)->detach, $failed)
             : XPerl::Task->race($failed,
                 map { XPerl::Task->resolved($_) } 1 .. ($kind eq 'recorded-race' ? 70
                     : $kind eq 'failure-first' ? 1 : 0));
@@ -141,7 +141,7 @@ for my $kind ('all', 'race', 'blocked-race', 'recorded-race', 'failure-first', '
     my $root;
     $root = (async sub () {
         return await XPerl::Task->all($root, XPerl::Task->race(
-            XPerl::Task->resolved('success'), XPerl::Task->rejected('failure')));
+            XPerl::Task->resolved('success'), XPerl::Task->rejected('failure')->detach));
     })->();
     my $caught;
     try { run($root) } catch ($cause, $exception) { $caught = $exception }

@@ -75,8 +75,6 @@ async sub ignores_child () {
     my $result;
     my @warnings = warnings_from { $result = run(ignores_child()) };
     is($result, 'root succeeded', 'an ignored child failure does not fail the root');
-
-    local $::TODO = 'unobserved task failures are silent';
     my @reported = unobserved(@warnings);
     is(scalar @warnings, 1, 'an ignored child failure warns');
     is(scalar @reported, 1, 'the warning carries its catalog diagnostic');
@@ -96,8 +94,6 @@ async sub keeps_and_inspects_state () {
     my $result;
     my @warnings = warnings_from { $result = run(keeps_and_inspects_state()) };
     is($result, '1 failed', 'the root saw the child fail through its state');
-
-    local $::TODO = 'unobserved task failures are silent';
     is(scalar unobserved(@warnings), 1,
         'reading state or failed does not observe the failure');
 }
@@ -191,8 +187,6 @@ async sub ignores_middle () {
 
 {
     my @warnings = warnings_from { run(ignores_middle()) };
-
-    local $::TODO = 'unobserved task failures are silent';
     is(scalar unobserved(@warnings), 1,
         'a propagated failure is reported once, by the task nobody awaited');
     like($warnings[0]{text} // '', qr/inner failure/,
@@ -245,8 +239,6 @@ async sub ignores_collection () {
 
 {
     my @warnings = warnings_from { run(ignores_collection()) };
-
-    local $::TODO = 'unobserved task failures are silent';
     is(scalar unobserved(@warnings), 1,
         'an ignored collection reports its failure once');
 }
@@ -279,8 +271,6 @@ async sub detaches_child () {
     my $result;
     my @warnings = warnings_from { $result = eval { run(detaches_child()) } };
     is(scalar @warnings, 0, 'a detached failure does not warn');
-
-    local $::TODO = 'tasks have no detach method';
     is($result, 'root succeeded', 'detach returns the task for chaining');
 }
 
@@ -296,8 +286,6 @@ async sub detaches_failed_child () {
     my $result;
     my @warnings = warnings_from { $result = eval { run(detaches_failed_child()) } };
     is(scalar @warnings, 0, 'detaching an already failed task does not warn');
-
-    local $::TODO = 'tasks have no detach method';
     ok($result, 'the task had failed before it was detached');
 }
 
@@ -308,8 +296,6 @@ async sub detaches_failed_child () {
     };
 
     is(scalar @warnings, 0, 'detaching a successful task does not warn');
-
-    local $::TODO = 'tasks have no detach method';
     ok($result && $result->completed, 'a detached task still runs');
     is($result && $result->result, 'kept', 'and keeps its result');
 }
@@ -354,8 +340,6 @@ async sub cancels_awaited () {
     my $result;
     my @warnings = warnings_from { $result = run(cancels_awaited()) };
     is($result, 'failed', 'the waiter failed with the cancellation');
-
-    local $::TODO = 'unobserved task failures are silent';
     is(scalar unobserved(@warnings), 1,
         'a waiter failing from a cancellation it did not handle still warns');
 }
@@ -383,8 +367,6 @@ async sub cancels_awaited () {
         my $task = XPerl::Task->rejected("rejected\n");
         undef $task;
     };
-
-    local $::TODO = 'unobserved task failures are silent';
     is(scalar unobserved(@warnings), 1, 'a rejected task nobody observes warns');
 }
 
@@ -400,8 +382,6 @@ async sub ignores_no_match () {
 
 {
     my @warnings = warnings_from { run(ignores_no_match()) };
-
-    local $::TODO = 'unobserved task failures are silent';
     is(scalar unobserved(@warnings), 1, 'an ignored no-match failure warns');
 }
 
@@ -424,8 +404,6 @@ async sub ignores_no_match () {
     };
     is(scalar unobserved(@warnings), 0,
         'no warnings "async" where the task is created silences the warning');
-
-    local $::TODO = 'there is no async warnings category';
     ok($compiled, 'the async warnings category exists') or diag($@);
     is($result, 'root succeeded', 'the quiet run succeeded');
 }
@@ -441,16 +419,12 @@ async sub ignores_no_match () {
         $result = run(ignores_child());
     };
     is($result, 'root succeeded', 'the run succeeds under an exception hook');
-
-    local $::TODO = 'unobserved task failures are silent';
     is($handled, 1, 'the exception hook receives the warning');
 }
 
 # The report on standard error.
 
-{
-    local $::TODO = 'unobserved task failures are silent';
-    fresh_perl_like(<<'EOF',
+fresh_perl_like(<<'EOF',
 use v5.40;
 use async;
 no warnings 'experimental::builtin';
@@ -458,8 +432,7 @@ async sub child () { die "child failed" }
 async sub root () { child(); cede for 1 .. 3; return "ok\n" }
 print run(root());
 EOF
-        qr/\Aok\n.*never observed.*child failed at - line 4\.\n/s, {},
-        'an unobserved failure is reported on standard error');
-}
+    qr/\AAsync task failure was never observed: child failed at - line 4\.\nok\z/,
+    {}, 'an unobserved failure is reported on standard error during the run');
 
 done_testing();

@@ -492,6 +492,7 @@ static const struct {
     { "XPerl::Diagnostic::Note::Omission",                                         "XPerl::Diagnostic::Note",                                       TRUE,  0                                                 },
     { "XPerl::Diagnostic::Warning",                                                "XPerl::Diagnostic",                                             FALSE, WARN_ALL + 1                                      },
     { "XPerl::Diagnostic::Warning::Array",                                         "XPerl::Diagnostic::Warning",                                    FALSE, 0                                                 },
+    { "XPerl::Diagnostic::Warning::Async",                                         "XPerl::Diagnostic::Warning",                                    FALSE, WARN_ASYNC + 1                                    },
     { "XPerl::Diagnostic::Warning::Cleanup",                                       "XPerl::Diagnostic::Warning",                                    FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::Closure",                                       "XPerl::Diagnostic::Warning",                                    FALSE, WARN_CLOSURE + 1                                  },
     { "XPerl::Diagnostic::Warning::Compilation",                                   "XPerl::Diagnostic::Warning",                                    FALSE, 0                                                 },
@@ -1030,6 +1031,7 @@ static const perl_diag_param_metadata_t perl_diag_param_metadata[] = {
     { "second",                   "text" },
     { "lost_by",                  "text" },
     { "body",                     "text" },
+    { "failure",                  "text" },
 };
 
 static const U16 perl_diag_param_ids[] = {
@@ -1084,7 +1086,7 @@ static const U16 perl_diag_param_ids[] = {
       11,   15,  383,  146,  382,  387,  121,   34,  213,  233,    2,    3,    5,    9,   21,   22,
       29,   33,   35,   43,   44,   46,   68,   82,   99,  100,  106,  107,  108,  109,  110,  111,
      112,  113,  114,  115,  123,  127,  129,  143,  159,  188,  268,  270,  271,  275,  281,  282,
-     305,  325,  347,  349,  353,  354,  363,  366,  368,  379,  388,
+     305,  325,  347,  349,  353,  354,  363,  366,  368,  379,  388,  389,
 };
 
 static const perl_diag_input_metadata_t perl_diag_input_metadata[] = {
@@ -1565,6 +1567,7 @@ static const perl_diag_input_metadata_t perl_diag_input_metadata[] = {
     { "lost_by",                  "text" },
     { "body",                     "text" },
     { "lexical_name",             "text" },
+    { "failure",                  "text" },
 };
 
 static const perl_diag_param_input_range_t perl_diag_param_input_ranges[] = {
@@ -2410,6 +2413,7 @@ static const perl_diag_param_input_range_t perl_diag_param_input_ranges[] = {
     { 454,  1 },
     { 465,  1 },
     { 474,  1 },
+    { 476,  1 },
 };
 
 static const perl_diag_metadata_t perl_diag_metadata[] = {
@@ -3761,6 +3765,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "NOTE_HINT_OPERATOR_EXPECTED_PREDECLARE",                                    2513,  "CORE_COMPILE", "NOTE",           FALSE,   1,   1,  827,  FALSE, TRUE,  "XPerl::Diagnostic::Note::Hint",                                             "XPerl::Diagnostic::Note::Hint",                                             "parent controls warning policy",                       "supplementary hint", "supplementary Note nested under WARNING_SYNTAX_OPERATOR_EXPECTED", "explicit catalog class",                TRUE,  FALSE },
     { "NOTE_HINT_STACK_UNWIND_DEFERRED",                                           2522,  "CORE_RUNTIME", "WARNING",        FALSE,   0,   0,    0,  FALSE, TRUE,  "XPerl::Diagnostic::Note::Hint",                                             "XPerl::Diagnostic::Note::Hint",                                             "uncategorized; verify producer policy",                "supplementary hint", "temporary delivery Note",                                          "producer-reviewed delivery annotation", TRUE,  FALSE },
     { "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS",                                 2479,  "CORE_RUNTIME", "FATAL_ERROR",    FALSE, 781,   1,  824,  FALSE, FALSE, "XPerl::Diagnostic::Note::Omission",                                         "XPerl::Diagnostic::Note::Omission",                                         "not applicable",                                       "diagnostic",         "omitted-count child under named-parameter root",                   "explicit catalog class",                TRUE,  FALSE },
+    { "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE",                                     2954,  "CORE_RUNTIME", "WARNING",        FALSE, 796,   1,  841,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Async",                                         "XPerl::Diagnostic::Warning::Async",                                         "fixed: WARN_ASYNC",                                    "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_CLEANUP_MAGIC_DESTRUCTOR_DURING_GLOBAL_DESTRUCTION",                1532,  "CORE_RUNTIME", "WARNING",        FALSE, 217,   1,  217,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Cleanup",                                       "XPerl::Diagnostic::Warning::Cleanup",                                       "no fixed catalog category; producer review required",  "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, FALSE },
     { "WARNING_CLOSURE_LEXICAL_CAPTURE_UNAVAILABLE",                               2162,  "CORE_RUNTIME", "WARNING",        FALSE, 665,   2,  697,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Closure",                                       "XPerl::Diagnostic::Warning::Closure",                                       "fixed: WARN_CLOSURE",                                  "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_CLOSURE_LEXICAL_CAPTURE_WILL_NOT_STAY_SHARED",                      2163,  "CORE_RUNTIME", "WARNING",        FALSE, 667,   2,  699,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Closure",                                       "XPerl::Diagnostic::Warning::Closure",                                       "fixed: WARN_CLOSURE",                                  "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
@@ -4609,6 +4614,7 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
     { "second",                   "text" },
     { "lost_by",                  "text" },
     { "body",                     "text" },
+    { "failure",                  "text" },
 };
 
 static const U16 perl_diagpack_param_schema_ids[] = {
@@ -4662,7 +4668,7 @@ static const U16 perl_diagpack_param_schema_ids[] = {
       11,   15,  383,  146,  382,  387,  121,   34,  213,  233,    2,    3,    5,    9,   21,   22,
       29,   33,   35,   43,   44,   46,   68,   82,   99,  100,  106,  107,  108,  109,  110,  111,
      112,  113,  114,  115,  123,  127,  129,  143,  159,  188,  268,  270,  271,  275,  281,  282,
-     305,  325,  347,  349,  353,  354,  363,  366,  368,  379,  388,
+     305,  325,  347,  349,  353,  354,  363,  366,  368,  379,  388,  389,
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1001 = {
@@ -13375,6 +13381,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2953 = {
     perl_diagpack_param_schema_ids + 1, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2954 = {
+    2954, "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE",
+    perl_diagpack_param_schema_ids + 796, 1
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -13676,6 +13687,7 @@ static const char perl_diag_template_text_04b79355[] = "Assuming NOT a POSIX cla
 static const char perl_diag_template_text_197a71ca[] = "Assuming NOT a POSIX class since there is no terminating ':'";
 static const char perl_diag_template_text_a37ff8d3[] = "Assuming NOT a POSIX class since there is no terminating ']'";
 static const char perl_diag_template_text_a363e74e[] = "Assuming NOT a POSIX class since there must be a starting ':'";
+static const char perl_diag_template_text_d45c94e4[] = "Async task failure was never observed: %1$s";
 static const char perl_diag_template_text_cc9ed672[] = "Attempt to access disallowed key '%1$s' in a restricted hash";
 static const char perl_diag_template_text_d2596d69[] = "Attempt to bless into a class";
 static const char perl_diag_template_text_be8c9145[] = "Attempt to bless into a freed package";
@@ -18843,6 +18855,7 @@ enum {
     perl_diag_template_start_en_2951,
     perl_diag_template_start_en_2952,
     perl_diag_template_start_en_2953,
+    perl_diag_template_start_en_2954,
     perl_diag_template_end_en,
 };
 
@@ -20912,6 +20925,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_syntax_declaration_keyword_order_number,                                    UINT64_C(         0), perl_diag_template_text_15578edb,  0,   0 },
     { perl_diag_warning_shadow_lexical_subroutine_masks_package_subroutine_number,                UINT64_C(         0), perl_diag_template_text_3a890d49,  2,   1 },
     { perl_diag_error_syntax_declaration_subroutine_lexical_conflict_number,                      UINT64_C(         0), perl_diag_template_text_be154fff,  1,   1 },
+    { perl_diag_warning_async_unobserved_task_failure_number,                                     UINT64_C(         0), perl_diag_template_text_d45c94e4,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22656,6 +22670,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2951, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2952, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2953, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2954, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23239,7 +23254,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2944, &perl_diagpack_schema_2945, &perl_diagpack_schema_2946,
     &perl_diagpack_schema_2947, &perl_diagpack_schema_2948, &perl_diagpack_schema_2949,
     &perl_diagpack_schema_2950, &perl_diagpack_schema_2951, &perl_diagpack_schema_2952,
-    &perl_diagpack_schema_2953,
+    &perl_diagpack_schema_2953, &perl_diagpack_schema_2954,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23370,7 +23385,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 4e0fa7b84fc374c4b0cbab2d28187bfd352efe46b26cd313a06ddf713b1c0da4 diag_conf.pl
+ * 23fe8ed056a728d12bcd090f86a4b4bc573db99ed03e63803734fe38c06ee02c diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
