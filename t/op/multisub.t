@@ -642,4 +642,54 @@ like($@, qr/Use of "goto" to jump into a construct is no longer permitted/,
     'goto cannot enter a different clause without matching');
 is($other_clause_ran, 0, 'a rejected goto does not execute the other clause');
 
+# A declaration's words go in one order: my, state or our first, then
+# async, then multi, then sub or method.  Every other order is an error
+# that names this one.
+my $order_error = qr/^Declaration keywords out of order; expected \[my\|state\|our\] \[async\] \[multi\] sub\|method NAME at - line 2\./;
+for my $declaration ('multi async sub f($x) { 1 }',
+                     'my multi async sub f($x) { 1 }',
+                     'multi my sub f($x) { 1 }',
+                     'async multi my sub f($x) { 1 }',
+                     'class C { multi async method m($x) { 1 } }') {
+    local $::TODO = 'declaration words out of order give an unrelated error';
+    fresh_perl_like(<<"PERL", $order_error, {}, "$declaration is out of order");
+use xperl;
+$declaration
+PERL
+}
+
+fresh_perl_is(<<'PERL', '1,2', {}, 'async multi sub is the accepted order');
+use xperl;
+async multi sub f(1) { 1 }
+async multi sub f($x) { 2 }
+print run(f(1)), ',', run(f(5));
+PERL
+
+# Lexical multisubs do not exist.  A my, state or our declarator in front
+# of multi sub or multi method, with or without async, gets an error that
+# says so, instead of a complaint about a class named multi or async.
+for my $declarator (qw(my state our)) {
+    for my $kind (qw(sub method)) {
+        for my $async ('', 'async ') {
+            local $::TODO = 'a lexical multi declaration reports a class name';
+            fresh_perl_like(<<"PERL", qr/^Lexical multi declarations are not supported at - line 2\./, {},
+use xperl;
+$declarator ${async}multi $kind lexical(1) { 1 }
+PERL
+                            "$declarator ${async}multi $kind is rejected");
+        }
+    }
+}
+
+# A class named multi or async can still type a lexical variable.
+for my $class (qw(multi async)) {
+    fresh_perl_is(<<"PERL", 'typed', {}, "my $class \$x still declares a typed lexical");
+use xperl;
+package $class { }
+my $class \$object = bless {}, q($class);
+print 'typed';
+PERL
+}
+
+
 done_testing();
