@@ -123,9 +123,9 @@ for my $kind ('all', 'race', 'blocked-race', 'recorded-race', 'failure-first', '
             : $kind eq 'terminal-prefix' ? XPerl::Task->race(
                 $root, $failed, XPerl::Task->resolved('too late'))
             : $kind eq 'waiting-all' ? XPerl::Task->race(
-                XPerl::Task->all($root, XPerl::Task->resolved('ok'))->detach, $failed)
+                XPerl::Task->all($root, XPerl::Task->resolved('ok')), $failed)
             : $kind eq 'only-failure' ? XPerl::Task->race(
-                XPerl::Task->all($root, $pending)->detach, $failed)
+                XPerl::Task->all($root, $pending), $failed)
             : XPerl::Task->race($failed,
                 map { XPerl::Task->resolved($_) } 1 .. ($kind eq 'recorded-race' ? 70
                     : $kind eq 'failure-first' ? 1 : 0));
