@@ -43,6 +43,16 @@ source C<iter> accepts, and the block of a C<map> or C<grep> may wait as
 well. Calling C<iter> through a reference, as C<&$ref($generator)>, still
 cannot wait.
 
+=head2 Unobserved async task failures are reported
+
+A task that failed while nothing awaited it, called its C<result> or
+collected it used to fail silently, even though the run that started it
+succeeded. When such a task is freed, its failure is now reported as a
+warning in the new C<async> category, with the original exception. Call
+C<< $task->detach >> on work whose failure the program accepts, or start
+it where C<no warnings 'async'> is in effect. Cancelled tasks are not
+reported. See L<perlasync/Unobserved failures>.
+
 =head2 Iterators and generators have C<step> and C<items> methods
 
 C<< $it->step >> calls an iterator or a generator once, and returns true
@@ -1547,6 +1557,14 @@ default warning in the C<shadow> category.  It is given when C<sub NAME>
 declares a package subroutine while an imported lexical subroutine of the
 same name is in scope, because a plain C<NAME()> call there still reaches
 the import.  A C<method> declaration does not warn.
+
+=item *
+
+L<Async task failure was never observed: %s|perldiag/"Async task failure was never observed: %s">
+
+C<WARNING_ASYNC_UNOBSERVED_TASK_FAILURE> reports a task failure that
+nothing observed before the task was freed. It is in the new default-on
+C<async> warnings category.
 
 =back
 

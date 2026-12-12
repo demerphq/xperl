@@ -52,7 +52,7 @@ for my $action (qw(cancel timeout)) {
     my ($target, $token);
     my $root = async sub () {
         my @requests = map {
-            XPerl::Task::_io_submit(['done', $_], 101, $failure)
+            XPerl::Task::_io_submit(['done', $_], 101, $failure)->detach
         } 1..129;
         $target = $requests[64];
         $token = XPerl::Task::_get_token($target);

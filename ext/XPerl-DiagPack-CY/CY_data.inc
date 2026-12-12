@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 8ccf2399b4b737b89da1edd600f4f106f74f9350514d7f812541dfff2fde45d0 */
+/* Language-scoped rendered data SHA-256: df1b8d2f23dd99b3ed38975c990a13436735af83581ed6951c2e45b51e6ad1a3 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -2508,6 +2508,7 @@ static const char perl_diag_template_text_bd25daee[] = "Ni fydd yr isreolwaith \
 static const char perl_diag_template_text_173a9e53[] = "Ni nodwyd cod ar gyfer -%1$s";
 static const char perl_diag_template_text_daf35999[] = "Ni nodwyd cyfeiriadur ar gyfer -I";
 static const char perl_diag_template_text_b70625a9[] = "Ni roddwyd cyfeirnod i mod2fname";
+static const char perl_diag_template_text_d86cc425[] = "Ni sylwodd neb ar fethiant tasg async: %1$s";
 static const char perl_diag_template_text_9f5fb408[] = "Ni wyddys sut i drin hud o fath \\%1$s";
 static const char perl_diag_template_text_7459c484[] = "Nid cofnod tasg mohono";
 static const char perl_diag_template_text_7cbc5113[] = "Nid cofnod trefnydd mohono";
@@ -5982,6 +5983,7 @@ enum {
     perl_diag_template_start_cy_2947,
     perl_diag_template_start_cy_2948,
     perl_diag_template_start_cy_2949,
+    perl_diag_template_start_cy_2954,
     perl_diag_template_end_cy,
 };
 
@@ -8002,6 +8004,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_cy[] = {
     { perl_diag_error_internal_hash_integer_index_corrupt_number,                                 UINT64_C(         0), perl_diag_template_text_c27780e0,  0,   0 },
     { perl_diag_error_internal_iterator_integer_hash_modified_number,                             UINT64_C(         0), perl_diag_template_text_abd2910e,  0,   0 },
     { perl_diag_error_internal_memory_size_integer_hash_growth_limit_number,                      UINT64_C(         0), perl_diag_template_text_2e7cbbe0,  0,   0 },
+    { perl_diag_warning_async_unobserved_task_failure_number,                                     UINT64_C(         0), perl_diag_template_text_d86cc425,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9737,6 +9740,7 @@ static const perl_diag_template_t perl_diag_templates_cy[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_cy_2947, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_cy_2948, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_cy_2949, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_cy_2954, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -10128,6 +10132,7 @@ static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
     { "second",                   "text" },
     { "lost_by",                  "text" },
     { "body",                     "text" },
+    { "failure",                  "text" },
 };
 
 static const U16 perl_diagpack_param_schema_ids[] = {
@@ -10181,7 +10186,7 @@ static const U16 perl_diagpack_param_schema_ids[] = {
      386,  120,   34,    2,    3,    5,    7,    9,   21,   22,   29,   33,   35,   43,   44,   46,
       67,   81,   98,   99,  105,  106,  107,  108,  109,  110,  111,  112,  113,  114,  122,  126,
      141,  157,  187,  267,  269,  270,  274,  280,  281,  304,  324,  346,  348,  352,  353,  362,
-     365,  367,  378,  387,
+     365,  367,  378,  387,  388,
 };
 
 static const perl_diagpack_schema_t perl_diagpack_schema_1001 = {
@@ -18829,6 +18834,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2949 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2954 = {
+    2954, "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE",
+    perl_diagpack_param_schema_ids + 789, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_cy[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19407,7 +19417,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_cy[] = {
     &perl_diagpack_schema_2927, &perl_diagpack_schema_2928, &perl_diagpack_schema_2929,
     &perl_diagpack_schema_2930, &perl_diagpack_schema_2931, &perl_diagpack_schema_2940,
     &perl_diagpack_schema_2941, &perl_diagpack_schema_2947, &perl_diagpack_schema_2948,
-    &perl_diagpack_schema_2949,
+    &perl_diagpack_schema_2949, &perl_diagpack_schema_2954,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

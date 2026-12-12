@@ -132,6 +132,7 @@ sub tree {
                 'shadow'         => [ 5.027, DEFAULT_OFF ],
                 'scalar'         => [ 5.035, DEFAULT_OFF ],
                 'missing_import' => [ 5.043, DEFAULT_ON ],
+                'async'          => [ 5.045, DEFAULT_ON ],
 
                 #'default'     => [ 5.008, DEFAULT_ON ],
             }

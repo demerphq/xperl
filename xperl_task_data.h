@@ -34,11 +34,16 @@
 typedef enum { TC_SLOT_LIST(TC_SLOT_ENUM) TCS_COUNT } tc_slot_index;
 #undef TC_SLOT_ENUM
 
+/* failure_observed: a failure was handed to an observer, or the task was
+ * cancelled. detached: the creator does not want its failure reported.
+ * A failed task freed with neither set is reported; see S_tc_data_free. */
 #define TC_FLAG_LIST(X) \
     X(queued, 0x01) \
     X(owner_gone, 0x02) \
     X(external, 0x04) \
-    X(running, 0x08)
+    X(running, 0x08) \
+    X(failure_observed, 0x10) \
+    X(detached, 0x20)
 
 #define TC_FLAG_ENUM(name, bit) TCF_##name = bit,
 typedef enum { TC_FLAG_LIST(TC_FLAG_ENUM) TCF_NONE = 0 } tc_flag;

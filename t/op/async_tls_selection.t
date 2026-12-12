@@ -33,7 +33,10 @@ async sub connect_pair ($a, $b) {
     my $client = XPerl::Async::IO::TLS->client($a, 'server.local', {SSL_ca_file => "$certs/test-ca.pem"}, 5);
     my $server = XPerl::Async::IO::TLS->server($b,
         {SSL_cert_file => "$certs/server-cert.pem", SSL_key_file => "$certs/server-key.pem"}, 5);
-    return [await $client, await $server];
+    # Settle both, so a failure on one side is not left unobserved when
+    # the other side fails first.
+    my $settled = await XPerl::Task->all_settled($client, $server);
+    return [map { $_->result } @$settled];
 }
 
 sub pipe_owner () {

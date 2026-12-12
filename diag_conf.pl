@@ -88542,6 +88542,59 @@ $CONF = {
           },
           "is_hint" => 1
         },
+        "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE" => {
+          "number" => 2954,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE",
+          "macro" => "PERL_WARN_WARNING_ASYNC_UNOBSERVED_TASK_FAILURE",
+          "source_files" => [
+            "xperl_task_core.h"
+          ],
+          "tags" => [
+            "condition:operation_failed"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "لم يلاحظ أحد فشل مهمة غير متزامنة: %{failure}",
+              "cy" => "Ni sylwodd neb ar fethiant tasg async: %{failure}",
+              "de" => "Niemand hat das Scheitern einer async-Task beobachtet: %{failure}",
+              "en" => "Async task failure was never observed: %{failure}",
+              "es" => "Nadie observó el fallo de una tarea async: %{failure}",
+              "fa" => "هیچ\N{ZERO WIDTH NON-JOINER}کس شکست یک task ناهمگام را مشاهده نکرد: %{failure}",
+              "fi" => "Kukaan ei havainnut async-tehtävän epäonnistumista: %{failure}",
+              "fr" => "Personne n'a observé l'échec d'une tâche async : %{failure}",
+              "he" => "אף אחד לא צפה בכישלון של משימה אסינכרונית: %{failure}",
+              "hu" => "Senki sem figyelte meg egy async task hibáját: %{failure}",
+              "is" => "Enginn tók eftir að async-verkefni mistókst: %{failure}",
+              "it" => "Nessuno ha osservato il fallimento di un task async: %{failure}",
+              "nl" => "Niemand heeft het mislukken van een async-taak waargenomen: %{failure}",
+              "pl" => "Nikt nie zaobserwował niepowodzenia zadania async: %{failure}",
+              "pt" => "Ninguém observou a falha de uma tarefa async: %{failure}",
+              "ru" => "Никто не обработал сбой async-задачи: %{failure}",
+              "sr" => "Niko nije primetio neuspeh async zadatka: %{failure}",
+              "tlh" => "async task Qapbe'ghach leghpu'be' vay': %{failure}",
+              "tr" => "Bir async görevin başarısızlığını kimse gözlemlemedi: %{failure}",
+              "uk" => "Ніхто не обробив збій async-задачі: %{failure}",
+              "zh" => "没有任何代码观察到异步任务的失败：%{failure}"
+            },
+            "args" => [
+              {
+                "name" => "failure",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "WARNER",
+            "warning_categories" => [
+              "WARN_ASYNC"
+            ]
+          }
+        },
         "WARNING_CLEANUP_MAGIC_DESTRUCTOR_DURING_GLOBAL_DESTRUCTION" => {
           "number" => 1532,
           "severity" => "WARNING",
@@ -117331,6 +117384,13 @@ $CONF = {
           "Assuming NOT a POSIX class since %s in regex; marked by S<<-- HERE> in m/%s/\n\n"
         ],
         "text" => "(W regexp) You had something like these:\n\n [[:alnum]]\n [[:digit:xyz]\n\nThey look like they might have been meant to be the POSIX classes\nC<[:alnum:]> or C<[:digit:]>.  If so, they should be written:\n\n [[:alnum:]]\n [[:digit:]xyz]\n\nSince these aren't legal POSIX class specifications, but are legal\nbracketed character classes, Perl treats them as the latter.  In the\nfirst example, it matches the characters C<\":\">, C<\"[\">, C<\"a\">, C<\"l\">,\nC<\"m\">, C<\"n\">, and C<\"u\">.\n\nIf these weren't meant to be POSIX classes, this warning message is\nspurious, and can be suppressed by reordering things, such as\n\n [[al:num]]\n\nor\n\n [[:munla]]\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1233",
+        "headings" => [
+          "Async task failure was never observed: %s\n\n"
+        ],
+        "text" => "(S async) A task failed, and the last reference to it went away before\nanything observed the failure. A failure is observed when a task awaits\nit, when C<result> is called, when a collection or task group takes the\nresult, or when C<run> delivers its root's outcome. Reading C<state> or\nC<failed> does not count. Cancellation and an abandoned resolver are not\nreported. The message includes the original exception.\n\nAwait the task or call C<result> to handle the failure. If the program\naccepts that the task may fail, call C<< ->detach >>, or create the\ntask where C<no warnings 'async'> is in effect. See\nL<perlasync/Unobserved failures>.\n\n"
       },
       {
         "code" => "PERLDIAG_0035",

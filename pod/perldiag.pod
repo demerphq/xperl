@@ -351,6 +351,20 @@ or
 
  [[:munla]]
 
+=item Async task failure was never observed: %s
+
+(S async) A task failed, and the last reference to it went away before
+anything observed the failure. A failure is observed when a task awaits
+it, when C<result> is called, when a collection or task group takes the
+result, or when C<run> delivers its root's outcome. Reading C<state> or
+C<failed> does not count. Cancellation and an abandoned resolver are not
+reported. The message includes the original exception.
+
+Await the task or call C<result> to handle the failure. If the program
+accepts that the task may fail, call C<< ->detach >>, or create the
+task where C<no warnings 'async'> is in effect. See
+L<perlasync/Unobserved failures>.
+
 =item <> at require-statement should be quotes
 
 (F) You wrote C<< require <file> >> when you should have written

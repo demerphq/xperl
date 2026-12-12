@@ -293,12 +293,16 @@ sub _observe_collection ($source, $node) {
                 # fetching its payload, so reentrant observers cannot win too.
                 my $state = _get_state($source);
                 my $value = $state == 3 ? _get_error($source) : _get_value($source);
+                _set_failure_observed($source, 1) if $state == 3;
                 return if _get_state($task) >= 2;
                 $data->{winner} = [$state, $value];
             }
         } elsif ($data->{mode} eq 'values' && _get_state($source) == 3) {
             $data->{failure} = _get_error($source) unless exists $data->{failure};
+            _set_failure_observed($source, 1);
         } elsif (!exists $data->{failure}) {
+            # all_settled hands each finished task to its caller to inspect.
+            _set_failure_observed($source, 1) if $data->{mode} eq 'tasks';
             my $value = $data->{mode} eq 'tasks' ? $source : _get_value($source);
             return if _get_state($task) >= 2;
             $data->{values}[$node->{index}] = $value;
@@ -394,9 +398,19 @@ sub running ($self) { return !!_get_running($self) }
 sub completed ($self) { return _get_state($self) == 2 }
 sub failed ($self) { return _get_state($self) == 3 }
 sub result ($self) {
-    _propagate(_get_error($self)) if _get_state($self) == 3;
+    if (_get_state($self) == 3) {
+        _set_failure_observed($self, 1);
+        _propagate(_get_error($self));
+    }
     die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_INCOMPLETE') unless _get_state($self) == 2;
     return _get_value($self);
+}
+
+# Declares that nothing will observe this task's outcome, so a failure
+# is not reported when the task is freed. It changes nothing else.
+sub detach ($self) {
+    _set_detached($self, 1);
+    return $self;
 }
 
 sub CLONE_SKIP { return 1 }
@@ -756,6 +770,8 @@ sub cancel ($self, $error = undef) {
         return;
     }
     return if $self->{closing};
+    # A cancellation is not a failure for unobserved failure reports.
+    _set_failure_observed($self, 1);
     local $self->{closing} = 1;
     local $@;
     local ${^ERROR_OBJ};
@@ -1511,7 +1527,10 @@ sub _io_probe ($handle, $interest) {
     my $result = _poll_io(0, 1);
     my $errno = 0 + $! if $result < 0;
     my $ready = $task->completed;
-    die _get_error($task) if $task->failed && defined _get_error($task);
+    if ($task->failed && defined _get_error($task)) {
+        _set_failure_observed($task, 1);
+        die _get_error($task);
+    }
     if ($result < 0) { $! = $errno; return -1 }
     return $ready ? 1 : 0;
 }
@@ -1521,6 +1540,8 @@ sub _run ($root) {
     die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_TASK_REQUIRED') unless blessed($root) && $root->isa(__PACKAGE__);
     die XPerl::Exception->_from_code('ERROR_ASYNC_RUN_NESTED') if $SCHEDULER;
     return $root->result if _get_state($root) >= 2;
+    # run delivers the root's outcome, whether by returning or throwing.
+    _set_failure_observed($root, 1);
     # Hold signals for the whole run. Task bodies run in their own contexts
     # and receive them normally; the driver delivers its own at the top of
     # each turn.
@@ -1592,6 +1613,9 @@ sub _run ($root) {
             delete $task->{notifying_waiters};
             next;
         }
+        # Work the driver retires at close is cancelled, not failed, even
+        # when cancel is interrupted and a fallback below retires it.
+        _set_failure_observed($task, 1);
         my $cleaned = eval { $task->cancel; 1 };
         unless ($cleaned) {
             my $failure = ${^ERROR_OBJ};
@@ -1684,6 +1708,11 @@ delivered. An uncaught error is reported to STDERR even if it passed
 through other tasks on its way out. When a producer rejects a task with
 a string or user reference, each observer receives ordinary exception
 delivery for that value. See L<perlexcept>.
+
+A failure that nothing awaits, collects or reads with C<result> is
+reported as an C<async> warning when the task is freed. C<detach> marks
+a task whose failure the caller accepts, and returns the task. It has no
+other effect. See L<perlasync/Unobserved failures>.
 
 C<cede;> gives other ready tasks a scheduling opportunity. It puts the
 current task at the back of the ready queue without creating a timer or

@@ -135,8 +135,10 @@ sub _cleanup ($self, $entry, $outcome) {
     push @{$self->{owned_reports}}, $group->{report};
     my $observer = XPerl::Task::_with_registration_owner($owned, sub {
         my $join = $group->join;
-        return defined $self->{cleanup_timeout}
-            ? $join->with_timeout($self->{cleanup_timeout}) : $join;
+        return $join unless defined $self->{cleanup_timeout};
+        # After a timeout this join can still fail with the group. The
+        # second join below reports that outcome, so this one is detached.
+        return $join->detach->with_timeout($self->{cleanup_timeout});
     });
     my $failure;
     try { await $observer }

@@ -1377,6 +1377,7 @@ enum perl_diag_index {
     perl_diag_note_hint_operator_expected_predeclare_idx,
     perl_diag_note_hint_stack_unwind_deferred_idx,
     perl_diag_note_omission_named_parameter_diagnostics_idx,
+    perl_diag_warning_async_unobserved_task_failure_idx,
     perl_diag_warning_cleanup_magic_destructor_during_global_destruction_idx,
     perl_diag_warning_closure_lexical_capture_unavailable_idx,
     perl_diag_warning_closure_lexical_capture_will_not_stay_shared_idx,
@@ -3123,6 +3124,7 @@ enum perl_diag_number {
     perl_diag_note_hint_operator_expected_predeclare_number                                    = 2513,
     perl_diag_note_hint_stack_unwind_deferred_number                                           = 2522,
     perl_diag_note_omission_named_parameter_diagnostics_number                                 = 2479,
+    perl_diag_warning_async_unobserved_task_failure_number                                     = 2954,
     perl_diag_warning_cleanup_magic_destructor_during_global_destruction_number                = 1532,
     perl_diag_warning_closure_lexical_capture_unavailable_number                               = 2162,
     perl_diag_warning_closure_lexical_capture_will_not_stay_shared_number                      = 2163,
@@ -5392,7 +5394,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1742
+#define PERL_DIAG_METADATA_COUNT 1743
 
 #endif
 
@@ -22011,6 +22013,15 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_name) \
     )
 
+#define PERL_WARN_WARNING_ASYNC_UNOBSERVED_TASK_FAILURE(ma_failure) \
+    Perl_throw_warner_1_2138( \
+        aTHX_ perl_diag_warning_async_unobserved_task_failure_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_failure), \
+        packWARN(WARN_ASYNC) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24066,6 +24077,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_WARNING_ONCE_PACKAGE_NAME_USED_ONCE => WARNING_ONCE_PACKAGE_NAME_USED_ONCE */
 /* PERL_THROW_ZOS_FILESPEC_COPYTAGS_FD_USAGE => ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH */
 /* PERL_WARN_SV => ERROR_USER_OPAQUE_SV_DELIVERY */
+/* PERL_WARN_WARNING_ASYNC_UNOBSERVED_TASK_FAILURE => WARNING_ASYNC_UNOBSERVED_TASK_FAILURE */
 /* PERL_WARN_WARNING_CLEANUP_MAGIC_DESTRUCTOR_DURING_GLOBAL_DESTRUCTION => WARNING_CLEANUP_MAGIC_DESTRUCTOR_DURING_GLOBAL_DESTRUCTION */
 /* PERL_WARN_WARNING_CLOSURE_LEXICAL_CAPTURE_UNAVAILABLE => WARNING_CLOSURE_LEXICAL_CAPTURE_UNAVAILABLE */
 /* PERL_WARN_WARNING_CLOSURE_LEXICAL_CAPTURE_WILL_NOT_STAY_SHARED => WARNING_CLOSURE_LEXICAL_CAPTURE_WILL_NOT_STAY_SHARED */
@@ -24447,7 +24459,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 4e0fa7b84fc374c4b0cbab2d28187bfd352efe46b26cd313a06ddf713b1c0da4 diag_conf.pl
+ * 23fe8ed056a728d12bcd090f86a4b4bc573db99ed03e63803734fe38c06ee02c diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
