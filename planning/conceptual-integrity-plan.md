@@ -146,17 +146,35 @@ paragraph, tests. `perly.y` changes need `make regen_perly`.
 
 ### Decisions
 
-- D1. Bind only to bodiless predeclarations (recommended), or only exempt
-  imported builtins and keep redefinition of user lexicals with bodies?
-- D2. Warn when a package `sub NAME` is declared while a lexical `&NAME`
-  is visible? I recommend a default-on warning for `sub` only, in the
-  `shadow` category, and none for `method`, because methods are not called
-  as bare functions. The cost is noise for OO-style modules whose `sub
-  run` is only ever called as a method. The alternative is no warning and
-  a paragraph in the `xperl` documentation.
-- D3. The older review parked "whether the pragma should import every
-  builtin". This fix removes the damage, so I would leave the import list
-  alone.
+Decided by Yves on 2026-12-12. D1 and D2 are settled as follows, and they
+replace the earlier "bind only to bodiless predeclarations" rule.
+
+- D1. What a statement-level `sub NAME {...}` does depends on the visible
+  lexical `&NAME`:
+  1. A bodiless predeclaration (`my sub f;`, `state sub f;`) is defined by
+     it, as perlsub documents. Unchanged.
+  2. An imported lexical, one added by `export_lexical` (`use builtin`,
+     `use v5.40`, `use xperl`, `builtin::export_lexically`), is left
+     alone, and the declaration installs the package sub. `method NAME`
+     does the same. This part is portable to blead.
+  3. A `my` or `state` lexical the program wrote with a body makes `sub
+     f`, `async sub f` and `multi sub f` a compile-time error, at compile
+     time and in a string eval. The message asks for a rename, or `our sub
+     f` if the package sub was meant. XPerl only. Blead's redefinition
+     tests in `t/op/lexsub.t` became error tests.
+  4. `our sub f {...}` keeps its meaning.
+
+  Imports are told apart by a pad-name flag, `PADNAMEf_IMPORTED`, which
+  `export_lexical` sets and closures and evals inherit, not by name or by
+  the kind of CV. Two cases the decision did not name were settled the
+  same way: `method NAME` under the program's own lexical with a body
+  declares the method, since methods are not called as plain functions,
+  and a `multi` declaration under a bodiless predeclaration is the
+  lexical-multi error, since the predeclaration would make it lexical.
+- D2. Warn for `sub` (in all its forms) declared under an import of the same
+  name, default on, in the `shadow` category, once per package sub. No
+  warning for `method`.
+- D3. The `use xperl` import list stays as it is.
 
 ## 2. A capture in front of a class shape never matches
 
@@ -257,6 +275,11 @@ while there. Size: tiny.
   and `method` and treats any other word as a class name
   (`toke.c:7930-7959`). Add a `multi` case that throws a catalogued
   diagnostic saying lexical multisubs are not supported. Tiny.
+  Decided 2026-12-12, word order: exactly one order is legal,
+  `[my|state|our] async multi (sub|method) NAME`. Every other order is a
+  catalogued compile-time error naming that order. `async multi sub`
+  stays legal, lexical multis stay unsupported in any order, and a class
+  named `multi` or `async` can still type a lexical (`my multi $x`).
 - **Subject predicates are detected by parameter name**: reproduced. A
   call is a predicate when the sub's first signature variable is named
   `$subject` (`pp_ctl.c:11331-11356`). Rename it and a zero-argument call
@@ -581,6 +604,69 @@ A and B both change `perly.y` if B takes the grammar route. Land one, then
 rebase the other and regenerate the parser. C should land before anything
 else that tests predicates in callbacks.
 
+#### Phase 1 status (2026-12-11, A and E reworked 2026-12-12)
+
+All five items are done as one series on `xperl/wrap-up`, in the order C,
+B, E, A, D, each a TODO test commit followed by its fix. Neither fix
+touched `perly.y`. A and E were reworked on 2026-12-12 after the decisions
+recorded under section 1. E moved ahead of A because A uses its error.
+The previous series is kept as `backup/wrap-up-536dd4ad8d`.
+
+- C, done: `e7dc4465ef` tests, `d626b0f4f6` fix. As diagnosed. Pattern
+  validation now finds a lexical predicate with `find_lexical_cv` while
+  compiling; run time still reads the running pad. Named lexical subs
+  (`my sub`) crashed too, not only anonymous subs and generator bodies.
+  A named async sub already worked.
+- B, done: `8d02aa9301` tests, `058ede812d` class-shape fix, `f189520df9`
+  concatenation fix. The class-shape fix took the plan's fallback:
+  `Perl_scalar` stops at `OP_DISPATCHCOERCE`, which covers every marker
+  without a grammar change. The context audit found one more bug, of a
+  different kind: `$whole = 'a' . $rest` matched but left `$whole` undef,
+  because `newBINOP`'s TARGMY optimisation folded the capture into the
+  concatenation's target. It is now skipped inside a dispatch pattern.
+  Pin, numeric, predicate, array and hash captures were already right.
+- A, done: `5ec199b5a0` portable tests, `8f5d1e4d91` portable fix (D1
+  case 2 and the D2 warning), `d51425dd47` test preparation, `6a73adb933`
+  XPerl tests, `fe0a3848cd` XPerl fix (D1 case 3). The lexer decides in
+  `yyl_sub`, where the declared name is resolved, and hands the grammar a
+  bareword when the declaration must name the package sub. Imports carry
+  a new pad-name flag, `PADNAMEf_IMPORTED`, set by `export_lexical` and
+  copied into outer-name entries by `newPADNAMEouter`, so closures and
+  string evals see it. That covers builtins, `use xperl`'s predicates and
+  anything else imported through `export_lexically`, including stubs. The
+  new error is "Cannot declare package subroutine %s beside lexical
+  subroutine &%s; rename one, or use "our sub %s"". The D2 warning, "Lexical
+  subroutine &%s masks package subroutine %s", is given only for imports
+  now. Blead's `t/op/lexsub.t` redefinition tests, including the state
+  sub recursion test, and the lexical prototype/redefinition warnings in
+  `t/lib/warnings/op` expect the error in XPerl; the portable commits leave
+  them as in blead. The two portable commits carry `Blead-port:
+  proposal`; a port would emit the warning with `ck_warner_d`.
+- D, done: `64f28b457f` tests, `d233f6135e` fix. As proposed. Checked
+  under threads and in miniperl.
+- E, done: `0e16fb5ef6` tests, `28a06f616d` fix. The only legal order is
+  `[my|state|our] async multi (sub|method) NAME`. Any other order, such as
+  `multi async sub`, `async my sub` or `my multi async sub`, throws
+  "Declaration keywords out of order; expected [my|state|our] [async]
+  [multi] sub|method NAME". A declarator in front of `multi`, with or
+  without `async`, throws "Lexical multi declarations are not supported";
+  `my async multi sub` used to report a class named `async`. A class named
+  `multi` or `async` can still type a lexical.
+
+Validation: the full core suite (`make test_harness`, threaded DEBUGGING
+build, existing configuration) ran on 2026-12-12 at `93c90b1b88`, the
+reworked series before one comment in `toke.c` was rewrapped. That commit
+is not kept; the final tree differs from it only in that comment and this
+file. The only failure was `ext/Pod-Functions/t/Functions.t` test 9: the
+expected list lacks `gen`, `yield` and `yield_from`, and the series does
+not touch perlfunc or Pod-Functions. The thread stress tests passed. The
+run on the previous series, on 2026-12-11, had the same Pod-Functions
+failure, and `dist/threads-shared/t/stress.t` and
+`dist/threads/t/stress_cv.t` failed under load but passed alone. No
+baseline run of `xperl/main` was made to confirm that the Pod-Functions
+failure is pre-existing.
+
+
 ### Phase 2: after the decisions
 
 | | Branch | Needs | Depends on | Size |
@@ -628,10 +714,10 @@ the fix goes in.
 
 Phase 1 can begin without any of these. The first two only tune branch A.
 
-1. D1: `sub NAME` binds to a lexical only when it is a bodiless
-   predeclaration. Recommended: yes.
-2. D2: warn when a package sub is declared under a visible lexical of the
-   same name. Recommended: yes for `sub`, no for `method`.
+1. D1: decided 2026-12-12, see section 1. A predeclaration binds, an
+   import yields to the package sub, a lexical with a body is an error.
+2. D2: decided 2026-12-12. Warn for `sub` under an import, not for
+   `method`.
 3. D7: unobserved task failures. Recommended: warn at the end of `run`,
    with an explicit `detach` to opt out.
 4. D10: a role requirement is satisfied by whatever method resolution
@@ -647,5 +733,4 @@ Phase 1 can begin without any of these. The first two only tune branch A.
 9. D14: name and scope of the diagnostic predicate.
 10. D8, D5, D9: `finished` on tasks and iterators, the unreachable-clause
     warning, the async list-return warning. All recommended, all optional.
-11. D3: leave the `use xperl` import list as it is once A lands.
-    Recommended: yes.
+11. D3: decided 2026-12-12: the `use xperl` import list stays.
