@@ -50,7 +50,8 @@ collected it used to fail silently, even though the run that started it
 succeeded. When such a task is freed, its failure is now reported as a
 warning in the new C<async> category, with the original exception. Call
 C<< $task->detach >> on work whose failure the program accepts, or start
-it where C<no warnings 'async'> is in effect. Cancelled tasks are not
+it where C<no warnings 'async'> is in effect. Cancelled tasks, and
+inputs that lost a race or outlived a C<with_timeout> deadline, are not
 reported. See L<perlasync/Unobserved failures>.
 
 =head2 Iterators and generators have C<step> and C<items> methods

@@ -357,8 +357,10 @@ or
 anything observed the failure. A failure is observed when a task awaits
 it, when C<result> is called, when a collection or task group takes the
 result, or when C<run> delivers its root's outcome. Reading C<state> or
-C<failed> does not count. Cancellation and an abandoned resolver are not
-reported. The message includes the original exception.
+C<failed> does not count. A decided race observes its losing inputs, and
+an expired C<with_timeout> observer its source. Cancellation and an
+abandoned resolver are not reported. The message includes the original
+exception.
 
 Await the task or call C<result> to handle the failure. If the program
 accepts that the task may fail, call C<< ->detach >>, or create the

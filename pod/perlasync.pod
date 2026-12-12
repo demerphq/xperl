@@ -416,11 +416,15 @@ inside a body, ends the run with its exception, which C<run> throws.
 =head2 Unobserved failures
 
 A task's failure is I<observed> when something takes it: an C<await>,
-a call to C<result>, a collection or race that receives it, a task group
-that owns the task, or C<run> delivering its root's outcome. Reading
-C<state> or C<failed> does not observe a failure. When a failed task is
-freed and nothing observed its failure, Perl reports it once as a warning
-in the C<async> category, carrying the original exception:
+a call to C<result>, a collection that receives it, a task group that
+owns the task, or C<run> delivering its root's outcome. A race that has
+an outcome observes all of its inputs, so a loser that fails later is
+not reported. Likewise, an expired C<with_timeout> observer observes its
+source. Reading C<state> or C<failed> does not observe a failure.
+
+When a failed task is freed and nothing observed its failure, Perl
+reports it once as a warning in the C<async> category, carrying the
+original exception:
 
     async sub child () { die "child failed" }
     async sub root () {

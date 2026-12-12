@@ -186,7 +186,12 @@ sub _timeout_duration ($seconds) {
 
 async sub _timeout_observer ($source, $deadline, $error) {
     return await $source if _get_state($source) >= 2;
-    die $error if $deadline <= _now();
+    if ($deadline <= _now()) {
+        # The timeout has won, as in the race below, which then takes
+        # responsibility for a source failing later.
+        _set_failure_observed($source, 1);
+        die $error;
+    }
     my $owned = [];
     # This finalizer runs after the primary cleanup handlers. Keep ownership
     # until then so an interruption before a primary handler is entered does
@@ -257,6 +262,10 @@ sub _settle_collection ($task, $data) {
     return if _get_state($task) >= 2 || !$data->{enrolled};
     if ($data->{mode} eq 'first') {
         my $winner = $data->{winner} or return;
+        # A decided race takes responsibility for the inputs that lost, so
+        # a loser that fails later, such as a timed-out source, is not
+        # reported as unobserved.
+        _set_failure_observed($_, 1) for @{$data->{inputs}};
         _publish_collection($task, $winner->[0], $winner->[1]);
         try { _detach_collection($data) }
         catch ($cause, $exception) { _propagate(_poison_driver($exception)) }
@@ -1923,6 +1932,9 @@ Like the other collections, a race enrolls its input snapshot before
 publishing its outcome. Losing inputs are borrowed: they remain usable
 after the race ends or is cancelled. Finishing a root race ends the default
 driver's run, which separately cancels unfinished participating tasks.
+Once a race has an outcome it counts as observing every input, so a
+losing input that fails afterwards is not reported as an unobserved
+failure.
 Use a longer-lived root when losing operations need to continue.
 
 A race can complete through one independent alternative even if another
@@ -1953,6 +1965,10 @@ the driver next observes expiry. This method supplies an observed outcome;
 it does not interrupt a running Perl body or impose a hard elapsed-time
 limit. Timers use the driver's monotonic clock when available, with its
 wall-clock fallback otherwise.
+
+An expired observer counts as observing its source, so a source that
+fails after the deadline is not reported as an unobserved failure. Code
+that must learn of that failure can still await the source.
 
 The observer owns its private deadline and waiting relationship. Completion,
 failure and cancellation retire both. They do not cancel the borrowed

@@ -13,8 +13,8 @@ no warnings qw(experimental::builtin experimental::try experimental::multisub);
 
 # A task failure that nothing observes is reported once, as a warning in
 # the async category, when the task is freed. Awaiting the task, calling
-# result, collecting it, owning it in a group or detaching it all count as
-# observing it. Cancellation is not a failure for this purpose.
+# result, collecting it, owning it in a group, losing a decided race or
+# detaching it all count as observing it. Cancellation is not a failure for this purpose.
 
 my $CODE = 'WARNING_ASYNC_UNOBSERVED_TASK_FAILURE';
 
@@ -249,8 +249,6 @@ async sub fails_after_delay ($message) {
     my $result;
     my @warnings = warnings_from { $result = run(loses_race()) };
     is($result, 'won', 'the first input to finish wins the race');
-
-    local $::TODO = 'a race does not observe its losers';
     is(scalar unobserved(@warnings), 0,
         'a loser that fails after the race is decided does not warn');
 }
@@ -271,8 +269,6 @@ for my $seconds (0, 0.001) {
     my $result;
     my @warnings = warnings_from { $result = run(times_out_source($seconds)) };
     is($result, 'timed out', "the timeout wins over a slow source ($seconds s)");
-
-    local $::TODO = 'with_timeout does not observe its source';
     is(scalar unobserved(@warnings), 0,
         "a source that fails after its timeout does not warn ($seconds s)");
 }

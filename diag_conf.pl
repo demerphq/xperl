@@ -117390,7 +117390,7 @@ $CONF = {
         "headings" => [
           "Async task failure was never observed: %s\n\n"
         ],
-        "text" => "(S async) A task failed, and the last reference to it went away before\nanything observed the failure. A failure is observed when a task awaits\nit, when C<result> is called, when a collection or task group takes the\nresult, or when C<run> delivers its root's outcome. Reading C<state> or\nC<failed> does not count. Cancellation and an abandoned resolver are not\nreported. The message includes the original exception.\n\nAwait the task or call C<result> to handle the failure. If the program\naccepts that the task may fail, call C<< ->detach >>, or create the\ntask where C<no warnings 'async'> is in effect. See\nL<perlasync/Unobserved failures>.\n\n"
+        "text" => "(S async) A task failed, and the last reference to it went away before\nanything observed the failure. A failure is observed when a task awaits\nit, when C<result> is called, when a collection or task group takes the\nresult, or when C<run> delivers its root's outcome. Reading C<state> or\nC<failed> does not count. A decided race observes its losing inputs, and\nan expired C<with_timeout> observer its source. Cancellation and an\nabandoned resolver are not reported. The message includes the original\nexception.\n\nAwait the task or call C<result> to handle the failure. If the program\naccepts that the task may fail, call C<< ->detach >>, or create the\ntask where C<no warnings 'async'> is in effect. See\nL<perlasync/Unobserved failures>.\n\n"
       },
       {
         "code" => "PERLDIAG_0035",
