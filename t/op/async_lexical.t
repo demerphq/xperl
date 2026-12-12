@@ -288,4 +288,30 @@ PERL
 }
 
 
+# An async package sub named like the run builtin is installed, and run()
+# still reaches the builtin.
+fresh_perl_is(<<'PERL', 'installed,5', {}, 'async sub NAME is installed beside an import');
+use xperl;
+no warnings 'shadow';
+package Job { async sub run { 5 } }
+print Job->can('run') ? 'installed' : 'missing', ',', run(Job::run());
+PERL
+
+fresh_perl_like(<<'PERL', qr/^Lexical subroutine &run masks package subroutine Job::run at - line 2\.\z/, {},
+use xperl;
+package Job { async sub run { 5 } }
+PERL
+                'async sub NAME warns that an import masks it');
+
+{
+    local $::TODO = 'async sub NAME redefines a lexical sub with a body';
+    fresh_perl_like(<<'PERL', qr/^Cannot declare package subroutine job beside lexical subroutine &job; rename one, or use "our sub job" at - line 3\./, {},
+use xperl;
+my sub job { 1 }
+async sub job { 2 }
+PERL
+                    'async sub NAME under a my sub with a body is an error');
+}
+
+
 done_testing();
