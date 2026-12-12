@@ -7908,6 +7908,42 @@ declarator_name(I32 k)
     }
 }
 
+/* The declaration keywords go in one order: a declarator, async, multi,
+ * then sub or method.  Checking that needs a look past the current word.
+ * skipspace() may read another line and move PL_linestr, so the lookahead
+ * works with offsets into the buffer rather than pointers. */
+
+/* Return the offset of the first non-space text at or after offset. */
+static SSize_t
+S_peek_word(pTHX_ SSize_t offset)
+{
+    return skipspace(SvPVX(PL_linestr) + offset) - SvPVX(PL_linestr);
+}
+
+/* Return true when the whole word at offset is word. */
+static bool
+S_word_at(pTHX_ SSize_t offset, const char *word, STRLEN len)
+{
+    const char *p = SvPVX(PL_linestr) + offset;
+
+    return PL_bufend - p >= (SSize_t)len && memEQ(p, word, len)
+        && !isWORDCHAR_lazy_if_safe(p + len, PL_bufend, UTF);
+}
+#define WORD_AT(offset, word) S_word_at(aTHX_ offset, STR_WITH_LEN(word))
+
+static bool
+S_sub_or_method_at(pTHX_ SSize_t offset)
+{
+    return WORD_AT(offset, "sub") || WORD_AT(offset, "method");
+}
+
+static bool
+S_declarator_at(pTHX_ SSize_t offset)
+{
+    return WORD_AT(offset, "my") || WORD_AT(offset, "state")
+        || WORD_AT(offset, "our");
+}
+
 static int
 yyl_my(pTHX_ char *s, I32 my)
 {
@@ -7929,20 +7965,40 @@ yyl_my(pTHX_ char *s, I32 my)
         s = scan_word(s, PL_tokenbuf, C_ARRAY_LENGTH(PL_tokenbuf), TRUE, &len);
         if (memEQs(PL_tokenbuf, len, "async") && FEATURE_ASYNC_IS_ENABLED) {
             const SSize_t offset = s - SvPVX(PL_linestr);
-            char *after = skipspace(s);
+            const SSize_t after = S_peek_word(aTHX_ offset);
             s = SvPVX(PL_linestr) + offset;
-            if (PL_bufend - after >= 3 && memEQ(after, "sub", 3)
-                && !isWORDCHAR_lazy_if_safe(after + 3, PL_bufend, UTF)) {
-                const int token = yyl_sub(aTHX_ after + 3, my, FALSE);
+            if (WORD_AT(after, "sub")) {
+                const int token = yyl_sub(aTHX_ SvPVX(PL_linestr) + after + 3,
+                                          my, FALSE);
                 force_next(token);
                 return REPORT(KW_ASYNC);
             }
-            if (PL_bufend - after >= 6 && memEQ(after, "method", 6)
-                && !isWORDCHAR_lazy_if_safe(after + 6, PL_bufend, UTF)) {
-                const int token = yyl_sub(aTHX_ after + 6, KEY_method, FALSE);
+            if (WORD_AT(after, "method")) {
+                const int token = yyl_sub(aTHX_ SvPVX(PL_linestr) + after + 6,
+                                          KEY_method, FALSE);
                 force_next(token);
                 return REPORT(KW_ASYNC);
             }
+            /* "my async multi sub" is in the right order, but there are no
+             * lexical multisubs.  Otherwise async would be read as the
+             * class of a typed lexical. */
+            if (WORD_AT(after, "multi") && FEATURE_MULTISUB_IS_ENABLED
+             && S_sub_or_method_at(aTHX_ S_peek_word(aTHX_ after + 5)))
+                PERL_THROW_ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED();
+        }
+        if (memEQs(PL_tokenbuf, len, "multi") && FEATURE_MULTISUB_IS_ENABLED) {
+            /* "my multi sub" and "my multi method" would otherwise read
+             * multi as the class of a typed lexical.  A class named multi
+             * can still type a variable, as that has no sub or method
+             * after the class name. */
+            const SSize_t offset = s - SvPVX(PL_linestr);
+            const SSize_t after = S_peek_word(aTHX_ offset);
+            s = SvPVX(PL_linestr) + offset;
+            if (S_sub_or_method_at(aTHX_ after))
+                PERL_THROW_ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED();
+            if (WORD_AT(after, "async")
+             && S_sub_or_method_at(aTHX_ S_peek_word(aTHX_ after + 5)))
+                PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER();
         }
         if (memEQs(PL_tokenbuf, len, "sub"))
             /* my sub ... */
@@ -8836,6 +8892,14 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
         PREBLOCK(KW_GEN);
 
     case KEY_async:
+        {
+            /* async goes after my, state or our, as in "my async sub". */
+            const SSize_t offset = s - SvPVX(PL_linestr);
+            const SSize_t after = S_peek_word(aTHX_ offset);
+            s = SvPVX(PL_linestr) + offset;
+            if (S_declarator_at(aTHX_ after))
+                PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER();
+        }
         TOKEN(KW_ASYNC);
 
     case KEY_await:
@@ -9528,6 +9592,12 @@ yyl_word_or_keyword(pTHX_ char *s, STRLEN len, I32 key, I32 orig_keyword, struct
             PERL_WARN_WARNING_EXPERIMENTAL_CLASS_METHOD_DECLARATION_USED();
             return yyl_sub(aTHX_ after_kind, KEY_method, TRUE);
         }
+        /* async and the declarators come before multi. */
+        if (memEQs(PL_tokenbuf, kind_len, "async")
+         || memEQs(PL_tokenbuf, kind_len, "my")
+         || memEQs(PL_tokenbuf, kind_len, "state")
+         || memEQs(PL_tokenbuf, kind_len, "our"))
+            PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER();
         PERL_THROW_ERROR_SYNTAX_MULTISUB_NAMED_DEFINITION_REQUIRED();
     }
 

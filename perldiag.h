@@ -1016,6 +1016,7 @@ enum perl_diag_index {
     perl_diag_error_syntax_declaration_catch_declarator_repeated_idx,
     perl_diag_error_syntax_declaration_catch_variable_missing_idx,
     perl_diag_error_syntax_declaration_declarator_repeated_idx,
+    perl_diag_error_syntax_declaration_keyword_order_idx,
     perl_diag_error_syntax_declaration_lexical_name_qualified_idx,
     perl_diag_error_syntax_declaration_our_name_qualified_idx,
     perl_diag_error_syntax_declaration_special_control_name_forbidden_idx,
@@ -1107,6 +1108,7 @@ enum perl_diag_index {
     perl_diag_error_syntax_identifier_qualified_component_missing_idx,
     perl_diag_error_syntax_identifier_scalar_name_incomplete_idx,
     perl_diag_error_syntax_invalid_idx,
+    perl_diag_error_syntax_multisub_lexical_unsupported_idx,
     perl_diag_error_syntax_multisub_mixed_declaration_idx,
     perl_diag_error_syntax_multisub_named_definition_required_idx,
     perl_diag_error_syntax_multisub_name_replaced_idx,
@@ -2758,6 +2760,7 @@ enum perl_diag_number {
     perl_diag_error_syntax_declaration_catch_declarator_repeated_number                        = 1415,
     perl_diag_error_syntax_declaration_catch_variable_missing_number                           = 1160,
     perl_diag_error_syntax_declaration_declarator_repeated_number                              = 1416,
+    perl_diag_error_syntax_declaration_keyword_order_number                                    = 2951,
     perl_diag_error_syntax_declaration_lexical_name_qualified_number                           = 2500,
     perl_diag_error_syntax_declaration_our_name_qualified_number                               = 1414,
     perl_diag_error_syntax_declaration_special_control_name_forbidden_number                   = 1426,
@@ -2849,6 +2852,7 @@ enum perl_diag_number {
     perl_diag_error_syntax_identifier_qualified_component_missing_number                       = 1779,
     perl_diag_error_syntax_identifier_scalar_name_incomplete_number                            = 1151,
     perl_diag_error_syntax_invalid_number                                                      = 1164,
+    perl_diag_error_syntax_multisub_lexical_unsupported_number                                 = 2950,
     perl_diag_error_syntax_multisub_mixed_declaration_number                                   = 2787,
     perl_diag_error_syntax_multisub_named_definition_required_number                           = 2792,
     perl_diag_error_syntax_multisub_name_replaced_number                                       = 2794,
@@ -5384,7 +5388,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1738
+#define PERL_DIAG_METADATA_COUNT 1740
 
 #endif
 
@@ -21971,6 +21975,20 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_syntax_multisub_lexical_unsupported_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_syntax_declaration_keyword_order_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23701,6 +23719,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_SYNTAX_CONTAINER_EXISTS_SUBROUTINE_NAME_REQUIRED => ERROR_SYNTAX_CONTAINER_EXISTS_SUBROUTINE_NAME_REQUIRED */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_ATTRIBUTE_EMPTY_LIST_ASSIGNMENT_FORBIDDEN => ERROR_SYNTAX_DECLARATION_ATTRIBUTE_EMPTY_LIST_ASSIGNMENT_FORBIDDEN */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_ATTRIBUTE_PARAMETER_UNTERMINATED => ERROR_SYNTAX_DECLARATION_ATTRIBUTE_PARAMETER_UNTERMINATED */
+/* PERL_THROW_ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER => ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_CAPTURE_MODIFIABLE => ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_CAPTURE_MODIFIABLE */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_MAGICAL_LIST_UNSUPPORTED => ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_MAGICAL_LIST_UNSUPPORTED */
 /* PERL_THROW_ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING => ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING */
@@ -23758,6 +23777,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_SYNTAX_IDENTIFIER_LENGTH_EXCEEDED => ERROR_SYNTAX_IDENTIFIER_LENGTH_EXCEEDED */
 /* PERL_THROW_ERROR_SYNTAX_IDENTIFIER_NUMERIC_NAME_LEADING_ZERO => ERROR_SYNTAX_IDENTIFIER_NUMERIC_NAME_LEADING_ZERO */
 /* PERL_THROW_ERROR_SYNTAX_IDENTIFIER_QUALIFIED_COMPONENT_MISSING => ERROR_SYNTAX_IDENTIFIER_QUALIFIED_COMPONENT_MISSING */
+/* PERL_THROW_ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED => ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED */
 /* PERL_THROW_ERROR_SYNTAX_MULTISUB_MIXED_DECLARATION => ERROR_SYNTAX_MULTISUB_MIXED_DECLARATION */
 /* PERL_THROW_ERROR_SYNTAX_MULTISUB_NAMED_DEFINITION_REQUIRED => ERROR_SYNTAX_MULTISUB_NAMED_DEFINITION_REQUIRED */
 /* PERL_THROW_ERROR_SYNTAX_MULTISUB_NAME_REPLACED => ERROR_SYNTAX_MULTISUB_NAME_REPLACED */
@@ -24403,7 +24423,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 1bcea4a09ba72f51b17021facf57c4183da67394417243a75abc6328d4e8d88c diag_conf.pl
+ * baecf4c50a0e842ef59fe3e154fd7cbe71cd3ef6ed0e0958901d7d9502f349f9 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
