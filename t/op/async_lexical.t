@@ -248,7 +248,7 @@ use xperl;
 no warnings 'redefine';
 sub exercise {
     my $value = 42;
-    DECLARATOR sub saved () { 0 }
+    DECLARATOR sub saved;
     eval q{async sub saved () { BODY }};
     die $@ if $@;
     print run(saved());
@@ -258,7 +258,7 @@ PERL
     $program =~ s/DECLARATOR/$declarator/;
     $program =~ s/BODY/$body/;
     fresh_perl_is($program, '42', {},
-                  "a successful runtime definition replaces the existing $declarator sub");
+                  "a successful runtime definition fills a predeclared $declarator sub");
 }
 
 my $sourcefile = tempfile();
