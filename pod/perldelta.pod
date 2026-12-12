@@ -2154,6 +2154,16 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+A role's method requirement is now met by anything an ordinary method call
+on the consuming class would find. A plain C<sub> in the class itself, a sub
+from a conventional parent, and a method reached through a conventional
+intermediate package were rejected before. A bodiless declaration in the
+class no longer lets an inherited sub behind it satisfy the requirement,
+since a method call stops at the declaration. C<AUTOLOAD> is still not
+consulted.
+
+=item *
+
 A producer given to C<iter()> which left with C<next>, C<last> or C<redo>
 for a loop outside itself could crash the interpreter, or fail with
 "Bizarre copy", when a C<for> loop, a C<map> or a C<grep> was consuming
