@@ -315,6 +315,22 @@ no warnings 'experimental::class';
         or diag($@);
 }
 
+# UNIVERSAL is part of method resolution, so its methods satisfy a
+# requirement in every class.
+{
+    role NeedsCan {
+        method can;
+        method has_sound { $self->can('sound') ? 1 : 0 }
+    }
+
+    class NoOwnCan :does(NeedsCan) {
+        method sound { "hiss" }
+    }
+
+    is(NoOwnCan->new->has_sound, 1,
+        'requirement for can is satisfied through UNIVERSAL');
+}
+
 # Things that must not satisfy a requirement
 
 {
