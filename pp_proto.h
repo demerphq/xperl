@@ -25,6 +25,7 @@ PERL_CALLCONV PP(pp_argcheck) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_argdefelem) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_argelem) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_aslice) __attribute__visibility__("hidden");
+PERL_CALLCONV PP(pp_async_run) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_atan2) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_av2arylen) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_avhvswitch) __attribute__visibility__("hidden");

@@ -21,6 +21,13 @@ XXX Any important notices here
 
 =head1 Core Enhancements
 
+=head2 Async subroutines preserve their calling context
+
+An async subroutine can use C<wantarray> and return a list. A direct
+C<await f()> or C<run(f())> passes its context to C<f>. A saved task
+keeps its original result for subsequent readers. See
+L<perlasync/Creation, arguments and return values>.
+
 =head2 Channels, and other objects, can be iterated over
 
 C<iter($channel)> on an L<XPerl::Task::Channel> gives its items to a

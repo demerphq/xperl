@@ -1602,6 +1602,7 @@ typedef struct perl_generator {
     bool                    eval_active;
     bool                    explicit_return;
     U8                      yield_context;
+    U8                      async_context;
 } PERL_GENERATOR;
 
 #define PERL_GENERATOR_MAGIC 0x47594C44U

@@ -42347,6 +42347,7 @@ grammatical selector fields; it is not a template parameter.
   "literal_operations" => [
     "allstart",
     "anystart",
+    "async_run",
     "cede",
     "dispatchfail",
     "dofile",
