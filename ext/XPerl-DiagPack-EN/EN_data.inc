@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 7195e6bf52dee510ade0cdc91dd0348c17a8525a29c6ee7a1af3478f57fa51a0 */
+/* Language-scoped rendered data SHA-256: 91060f46c5623bf0ac8039bf31870026e135d7bd26b08fb6175254d767073b27 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 452); /* compiled operation-map bound */
 
@@ -2668,6 +2668,7 @@ static const char perl_diag_template_text_ff596311[] = "scalar assignment";
 static const char perl_diag_template_text_40fdaa7e[] = "scalar chomp";
 static const char perl_diag_template_text_fe4e38a7[] = "scalar chop";
 static const char perl_diag_template_text_3f81b777[] = "scalar dereference";
+static const char perl_diag_template_text_dcf4971d[] = "Scalar field $self is reserved for the invocant";
 static const char perl_diag_template_text_20a48c22[] = "Scalar found where operator expected";
 static const char perl_diag_template_text_d0d3e0cf[] = "Scalar value @%1$s%2$s%3$s%4$s better written as $%5$s%6$s%7$s%8$s";
 static const char perl_diag_template_text_c03777fa[] = "scalar variable";
@@ -5628,6 +5629,7 @@ enum {
     perl_diag_template_start_en_2957,
     perl_diag_template_start_en_2958,
     perl_diag_template_start_en_2959,
+    perl_diag_template_start_en_2960,
     perl_diag_template_end_en,
 };
 
@@ -7703,6 +7705,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_object_definition_accept_blessed_invalid_number,                            UINT64_C(         0), perl_diag_template_text_022680a7,  0,   0 },
     { perl_diag_error_object_definition_blessed_type_conflict_number,                             UINT64_C(         0), perl_diag_template_text_072f649f,  0,   0 },
     { perl_diag_error_object_definition_blessed_type_unknown_number,                              UINT64_C(         0), perl_diag_template_text_9461f873,  1,   1 },
+    { perl_diag_error_object_field_self_reserved_number,                                          UINT64_C(         0), perl_diag_template_text_dcf4971d,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9453,6 +9456,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2957, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2958, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2959, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2960, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18621,6 +18625,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2959 = {
     perl_diagpack_param_schema_ids + 419, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2960 = {
+    2960, "ERROR_OBJECT_FIELD_SELF_RESERVED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19204,7 +19213,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2950, &perl_diagpack_schema_2951, &perl_diagpack_schema_2952,
     &perl_diagpack_schema_2953, &perl_diagpack_schema_2954, &perl_diagpack_schema_2955,
     &perl_diagpack_schema_2956, &perl_diagpack_schema_2957, &perl_diagpack_schema_2958,
-    &perl_diagpack_schema_2959,
+    &perl_diagpack_schema_2959, &perl_diagpack_schema_2960,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

@@ -5840,6 +5840,28 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing"
         },
+        "ERROR_OBJECT_FIELD_SELF_RESERVED" => {
+          "number" => 2960,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_COMPILE",
+          "code" => "ERROR_OBJECT_FIELD_SELF_RESERVED",
+          "macro" => "PERL_ADD_COMPILE_ERR_ERROR_OBJECT_FIELD_SELF_RESERVED",
+          "source_files" => [
+            "pad.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Scalar field \$self is reserved for the invocant"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "YYERROR",
+            "parser_action" => "abort"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Field"
+        },
         "ERROR_OVERLOAD_CONSTANT_CONVERSION_FAILED" => {
           "number" => 1435,
           "severity" => "FATAL_ERROR",
@@ -123739,6 +123761,13 @@ $CONF = {
           "Scalars leaked: %d\n\n"
         ],
         "text" => "(S internal) Something went wrong in Perl's internal bookkeeping\nof scalars: not all scalar variables were deallocated by the time\nPerl exited.  What this usually indicates is a memory leak, which\nis of course bad, especially if the Perl program is intended to be\nlong-running.\n\n"
+      },
+      {
+        "code" => "ERROR_OBJECT_FIELD_SELF_RESERVED",
+        "headings" => [
+          "Scalar field \$self is reserved for the invocant\n\n"
+        ],
+        "text" => "(F) A class or role declared C<field \$self>. Use a different name\nfor the scalar field. Methods have an implicit C<\$self> for the\ninvocant, and modern class hash shapes use C<'\$self'> to select the\npublic reference.\n\n"
       },
       {
         "code" => "PERLDIAG_0900",

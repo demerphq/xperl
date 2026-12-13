@@ -1188,6 +1188,15 @@ Adp	|SV *	|class_object_to_hash					\
 				|NN SV *object
 Cp	|void	|class_release	|NN SV *referent			\
 				|bool destroying
+Cp	|SV *	|class_shape_field					\
+				|NULLOK SV *instance			\
+				|NN HV *stash				\
+				|NN SV *key
+Cp	|bool	|class_shape_remaining					\
+				|NULLOK SV *instance			\
+				|NN HV *stash				\
+				|NN HV *covered 			\
+				|NULLOK SV *rest
 Cp	|SV *	|class_storage	|NN SV *self
 Cp	|SV *	|class_take_storage					\
 				|NN SV *referent

@@ -330,6 +330,8 @@
 # define class_object_restore(a,b,c)            Perl_class_object_restore(aTHX_ a,b,c)
 # define class_object_to_hash(a)                Perl_class_object_to_hash(aTHX_ a)
 # define class_release(a,b)                     Perl_class_release(aTHX_ a,b)
+# define class_shape_field(a,b,c)               Perl_class_shape_field(aTHX_ a,b,c)
+# define class_shape_remaining(a,b,c,d)         Perl_class_shape_remaining(aTHX_ a,b,c,d)
 # define class_storage(a)                       Perl_class_storage(aTHX_ a)
 # define class_take_storage(a)                  Perl_class_take_storage(aTHX_ a)
 # define clear_defarray(a,b)                    Perl_clear_defarray(aTHX_ a,b)

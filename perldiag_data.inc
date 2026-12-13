@@ -3184,6 +3184,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_OBJECT_FIELD_INHERITANCE_PRIVATE",                                    2768,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  500,   1,  510,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::Field",                                   "XPerl::Diagnostic::Error::Object::Field",                                   "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_OBJECT_FIELD_INITIALIZATION_STORAGE_RELEASED",                        2772,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::Field",                                   "XPerl::Diagnostic::Error::Object::Field",                                   "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_OBJECT_FIELD_LEGACY_NAME_NOT_DECLARED",                               1690,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,  407,   3,  411,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::Field",                                   "XPerl::Diagnostic::Error::Object::Field",                                   "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_OBJECT_FIELD_SELF_RESERVED",                                          2960,  "CORE_COMPILE", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::Field",                                   "XPerl::Diagnostic::Error::Object::Field",                                   "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_OBJECT_LEGACY_ALREADY_ATTACHED",                                      2750,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::Legacy",                                  "XPerl::Diagnostic::Error::Object::Legacy",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_OBJECT_LEGACY_REFERENCE_INVALID",                                     2749,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::Legacy",                                  "XPerl::Diagnostic::Error::Object::Legacy",                                  "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_OBJECT_METHOD_CALL_ANONYMOUS_NATIVE_INSTANCE_REQUIRED",               1741,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Object::MethodCall",                              "XPerl::Diagnostic::Error::Object::MethodCall",                              "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13419,6 +13420,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2959 = {
     perl_diagpack_param_schema_ids + 419, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2960 = {
+    2960, "ERROR_OBJECT_FIELD_SELF_RESERVED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -15181,6 +15187,7 @@ static const char perl_diag_template_text_ff596311[] = "scalar assignment";
 static const char perl_diag_template_text_40fdaa7e[] = "scalar chomp";
 static const char perl_diag_template_text_fe4e38a7[] = "scalar chop";
 static const char perl_diag_template_text_3f81b777[] = "scalar dereference";
+static const char perl_diag_template_text_dcf4971d[] = "Scalar field $self is reserved for the invocant";
 static const char perl_diag_template_text_20a48c22[] = "Scalar found where operator expected";
 static const char perl_diag_template_text_d0d3e0cf[] = "Scalar value @%1$s%2$s%3$s%4$s better written as $%5$s%6$s%7$s%8$s";
 static const char perl_diag_template_text_c03777fa[] = "scalar variable";
@@ -18899,6 +18906,7 @@ enum {
     perl_diag_template_start_en_2957,
     perl_diag_template_start_en_2958,
     perl_diag_template_start_en_2959,
+    perl_diag_template_start_en_2960,
     perl_diag_template_end_en,
 };
 
@@ -20974,6 +20982,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_object_definition_accept_blessed_invalid_number,                            UINT64_C(         0), perl_diag_template_text_022680a7,  0,   0 },
     { perl_diag_error_object_definition_blessed_type_conflict_number,                             UINT64_C(         0), perl_diag_template_text_072f649f,  0,   0 },
     { perl_diag_error_object_definition_blessed_type_unknown_number,                              UINT64_C(         0), perl_diag_template_text_9461f873,  1,   1 },
+    { perl_diag_error_object_field_self_reserved_number,                                          UINT64_C(         0), perl_diag_template_text_dcf4971d,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22724,6 +22733,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2957, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2958, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2959, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2960, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23309,7 +23319,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2950, &perl_diagpack_schema_2951, &perl_diagpack_schema_2952,
     &perl_diagpack_schema_2953, &perl_diagpack_schema_2954, &perl_diagpack_schema_2955,
     &perl_diagpack_schema_2956, &perl_diagpack_schema_2957, &perl_diagpack_schema_2958,
-    &perl_diagpack_schema_2959,
+    &perl_diagpack_schema_2959, &perl_diagpack_schema_2960,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23440,7 +23450,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 795635ce8c60715b06dce2bb16fa2288242822c28bcec80df52924a8c7856edb diag_conf.pl
+ * f35eafbf91d79dce48aa4b44051c8957318c38f6d64415d7bb6d3a48cbc81271 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

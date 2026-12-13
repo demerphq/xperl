@@ -192,6 +192,12 @@ and C<class_object_from_hash> accepts an optional ordinary payload reference.
 C<Storable> requires explicit hooks for modern fields rather than silently
 dropping their storage.
 
+Hash shapes qualified by a modern class read that class's native fields.
+Use C<'$self'> to match the public reference, even before C<CONSTRUCT>
+attaches field storage. See L<perldispatchon/Class-qualified shapes>.
+C<field $self> is now a compile-time error in classes and roles because
+C<$self> is reserved for the invocant.
+
 =head2 Experimental diagnostic catalog lookup
 
 The experimental C<builtin::get_diagnostic_data> function returns a fresh

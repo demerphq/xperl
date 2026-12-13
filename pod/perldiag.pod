@@ -6802,6 +6802,13 @@ Perl exited.  What this usually indicates is a memory leak, which
 is of course bad, especially if the Perl program is intended to be
 long-running.
 
+=item Scalar field $self is reserved for the invocant
+
+(F) A class or role declared C<field $self>. Use a different name
+for the scalar field. Methods have an implicit C<$self> for the
+invocant, and modern class hash shapes use C<'$self'> to select the
+public reference.
+
 =item Scalar value @%s[%s] better written as $%s[%s]
 
 (W syntax) You've used an array slice (indicated by @) to select a
