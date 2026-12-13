@@ -1020,6 +1020,116 @@ check_case('empty native-class shapes use the field view', q{
     }
 }, "empty\nfull");
 
+check_case('modern class shapes select fields or the public reference', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    use Scalar::Util qw(refaddr);
+    class ShapePoint :accept_blessed(HASH) {
+        field $x :param = 3;
+    }
+
+    sub field_x ($point) {
+        dispatch ($point) {
+            on (ShapePoint { '$x' => $x, ... }) { return $x }
+            on (_) { return 'miss' }
+        }
+    }
+    sub payload_x ($point) {
+        dispatch ($point) {
+            on (ShapePoint { '$self' => { '$x' => $x } , ... }) { return $x }
+            on (_) { return 'miss' }
+        }
+    }
+
+    my $point = bless { '$x' => 7 }, 'ShapePoint';
+    say join '/', field_x($point), payload_x($point);
+    dispatch ($point) {
+        on (ShapePoint { '$self' => $self }) { say refaddr($self) == refaddr($point) }
+        on (_) { say 'no self' }
+    }
+    dispatch ($point) {
+        on (ShapePoint {}) { say 'empty' }
+        on (_) { say 'not empty' }
+    }
+    $point->CONSTRUCT(x => 9);
+    my $snapshot = builtin::class_object_to_hash($point);
+    say join '/', field_x($point), payload_x($point),
+        $snapshot->{ShapePoint}{'$x'}, $snapshot->{'$self'}{'$x'};
+    dispatch ($point) {
+        on (ShapePoint { '$self' => _ }) { say 'wrong exact self' }
+        on (ShapePoint { '$x' => 9 }) { say 'exact field' }
+    }
+    dispatch ($point) {
+        on (ShapePoint { '$self' => $self, '$x' => 9 }) {
+            say refaddr($self) == refaddr($snapshot->{'$self'});
+        }
+        on (_) { say 'no self and field' }
+    }
+    dispatch ($point) {
+        on (ShapePoint { %rest }) { say join ',', sort keys %rest }
+    }
+    dispatch ($point) {
+        on (ShapePoint { '$self' => _, '$x' => _, @rest }) { say scalar @rest }
+        on (_) { say 'no self and rest' }
+    }
+}, "miss/7\n1\nempty\n9/7/9/7\nexact field\n1\n\$x\n0",
+    'Modern shapes need direct field and public reference selection');
+
+check_case('class shapes enumerate the named class fields and aliases', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    role ShapeRoleFields { field @list = (2, 3) }
+    role ShapeRole :does(ShapeRoleFields) { field %map = (key => 5) }
+    class ShapeBase { field $x = 7; field $hidden :private = 11 }
+    class ShapeAlias :isa(ShapeBase) :does(ShapeRole) { field $x :inherited }
+    class ShapeShadow :isa(ShapeBase) { field $x = 13 }
+    class ShapeRoleAlias :isa(ShapeAlias) { field @list :inherited }
+
+    my $object = ShapeRoleAlias->new;
+    dispatch ($object) {
+        on (ShapeAlias { '$x' => $x, '@list' => [$a, $b], '%map' => {key => $c} }) {
+            say "$x,$a,$b,$c";
+        }
+    }
+    dispatch ($object) {
+        on (ShapeAlias { '$x' => _, %rest }) {
+            say join ',', sort keys %rest;
+        }
+    }
+    dispatch ($object) {
+        on (ShapeRoleAlias { '@list' => [2, 3] }) { say 'role alias' }
+    }
+    dispatch (ShapeShadow->new) {
+        on ($object = ShapeShadow { '$x' => 13, '$self' => ShapeBase { '$x' => 7, ... } }) {
+            say 'shadow and original';
+        }
+        on (_) { say 'missing shadow or original' }
+    }
+    dispatch (ShapeShadow->new) {
+        on (ShapeBase { '$x' => 7 }) { say 'wrong exact base' }
+        on (ShapeBase { '$x' => 7, '$hidden' => 11 }) { say 'exact base' }
+    }
+    dispatch (ShapeShadow->new) {
+        on (ShapeBase { '$x' => _, @rest }) { say join ',', @rest }
+    }
+}, "7,2,3,5\n%map,\@list\nrole alias\nshadow and original\nexact base\n\$hidden,11",
+    'Parent-qualified shapes need the public reference selector for nesting');
+
+check_case('modern hash shapes depend on the qualifier, not the blessing', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    class ShapeStorage :accept_blessed(HASH) { field $x :param }
+    package ShapePayload { our @ISA; BEGIN { @ISA = ('ShapeStorage') } }
+    my $object = bless { '$x' => 7 }, 'ShapePayload';
+    $object->CONSTRUCT(x => 9);
+    dispatch ($object) {
+        on (ShapePayload { '$x' => $x }) { say $x }
+    }
+    dispatch ($object) {
+        on (ShapeStorage { '$x' => $x }) { say $x }
+    }
+}, "7\n9");
+
 check_case('empty tied shapes inspect size or keys but never fetch values', q{
     {
         package Array;
