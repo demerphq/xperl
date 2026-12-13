@@ -1506,7 +1506,10 @@ XXX Changes (i.e. rewording) of diagnostic messages go here
 
 =item *
 
-XXX Describe change here
+During direct compilation, the numeric lexer now reports a misplaced
+underscore after earlier queued errors. For example, with C<use strict;>, an
+undeclared variable followed by C<0x_> produces the variable error
+first, then both diagnostics about the numeric literal.
 
 =back
 

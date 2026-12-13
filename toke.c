@@ -13362,12 +13362,17 @@ Perl_scan_num(pTHX_ const char *start, YYSTYPE* lvalp)
     bool warned_about_underscore = 0;
     uint_fast8_t base = 10; /* Number base 2, 8, 10, 16 */
 
-#define WARN_ABOUT_UNDERSCORE()                         \
-        STMT_START {                                    \
-            if (!warned_about_underscore) {             \
-                warned_about_underscore = 1;            \
-                PERL_WARN_WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED();     \
-            }                                           \
+#define WARN_ABOUT_UNDERSCORE() \
+        STMT_START { \
+            if (!warned_about_underscore) { \
+                warned_about_underscore = 1; \
+                if (PL_pending_exception && !ckDEAD(packWARN(WARN_SYNTAX)) \
+                    && PL_warnhook != PERL_WARNHOOK_FATAL) \
+                    PERL_APPEND_WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED( \
+                        &PL_pending_exception); \
+                else \
+                    PERL_WARN_WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED(); \
+            } \
         } STMT_END
 
 /* Call this when we're not expecting an underscore, but are willing to
