@@ -912,6 +912,7 @@ S_runtime_pattern_unchanged(pTHX_ SV ** const patternp, int pat_count,
     if (   !old_re
         || pat_count < 1
         || RX_ENGINE(old_re) != eng
+        || !eng->op_comp        /* It has to be asked every time. */
         || (pm_flags & PMf_USE_RE_EVAL)
         || IN_PERL_COMPILETIME
         || IN_BYTES
@@ -951,7 +952,8 @@ S_runtime_pattern_unchanged(pTHX_ SV ** const patternp, int pat_count,
             len  = RX_WRAPLEN(rx);
             utf8 = cBOOL(SvUTF8(rx));
         }
-        else if (SvPOK(sv)) {
+        /* A dereferenced qr// is a string too, but may have code blocks */
+        else if (SvPOK(sv) && !isREGEXP(sv)) {
             pv   = SvPVX_const(sv);
             len  = SvCUR(sv);
             utf8 = cBOOL(SvUTF8(sv));

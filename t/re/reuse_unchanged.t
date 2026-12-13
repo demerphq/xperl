@@ -165,4 +165,83 @@ use warnings;
     is("@got", "1 0 1 0", "qr// objects from one op compiled twice");
 }
 
+# The target's get-magic is called for every match, and only once
+{
+    package TargetCounter {
+        sub TIESCALAR { my $count = 0; bless \$count }
+        sub FETCH { my $self = shift; "v" . ++$$self }
+    }
+
+    my $qr = qr/(\w+)/;
+    my @got;
+
+    tie my $lexical, "TargetCounter";
+    for (1 .. 3) {
+        push @got, $1 if $lexical =~ $qr;
+    }
+    is("@got", "v1 v2 v3", "a tied lexical matched against a bare qr//");
+
+    @got = ();
+    my %hash;
+    tie $hash{key}, "TargetCounter";
+    for (1 .. 3) {
+        push @got, $1 if $hash{key} =~ $qr;
+    }
+    is("@got", "v1 v2 v3", "... and a tied hash element");
+
+    @got = ();
+    tie our $global, "TargetCounter";
+    for (1 .. 3) {
+        for ($global) {
+            push @got, $1 if /$qr/;
+        }
+    }
+    is("@got", "v1 v2 v3", "... and \$_ aliased to a tied variable");
+
+    @got = ();
+    for my $string (qw(x1 y2 z3)) {
+        $string =~ /(\w\d)/;
+        push @got, $1 =~ $qr ? $1 : "none";
+    }
+    is("@got", "x1 y2 z3", "... and a capture variable");
+
+    @got = ();
+    for my $string ("a-1", "b-2", "c-3") {
+        $string =~ /-/;
+        push @got, $' =~ $qr ? $1 : "none";
+    }
+    is("@got", "1 2 3", "... and the text after a match");
+
+    # A plain target between magical ones can still reuse the copy
+    @got = ();
+    for my $target ("plain", $lexical, "again") {
+        push @got, $target =~ $qr ? $1 : "none";
+    }
+    is("@got", "plain v4 again", "... and a mixture of targets");
+}
+
+# Parts with the same text may be different closures
+{
+    my @closure = map { my $n = $_; qr/a(?{ $n })/ } 1 .. 3;
+
+    my @got;
+    for my $qr (@closure) {
+        push @got, $^R if "xa" =~ /x$qr/;
+    }
+    is("@got", "1 2 3", "an embedded qr// with a code block");
+
+    @got = ();
+    for my $qr (@closure) {
+        push @got, $^R if "xa" =~ /x$$qr/;
+    }
+    is("@got", "1 2 3", "... and a dereferenced one");
+
+    @got = ();
+    for my $qr (@closure) {
+        my $copy = $$qr;
+        push @got, $^R if "xa" =~ /x$copy/;
+    }
+    is("@got", "1 2 3", "... and a copy of a dereferenced one");
+}
+
 done_testing();
