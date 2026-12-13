@@ -111,6 +111,18 @@ the numeric comparison belongs to the guard. Use a predicate pattern when
 the shape itself should require a numeric value; see
 L<perldispatchon/Shared predicates>.
 
+A guard can also relate two arguments. Here the caller supplies two
+numbers. Only the first checks their order:
+
+    multi sub interval($lo, $hi if $lo <= $hi) { return [$lo, $hi] }
+    multi sub interval($lo, $hi)               { return [$hi, $lo] }
+
+    print join(",", @{interval(9, 3)}), "\n";  # 3,9
+
+Putting the comparison in the first clause's body would select that
+clause for both argument orders. Put it in the guard when a false result
+should try the next declaration.
+
 The matcher binds captures before running the guard. A false guard tries
 the next clause. A successful guard and its body share those captures.
 Changing a capture in the guard changes what the body sees, but side effects

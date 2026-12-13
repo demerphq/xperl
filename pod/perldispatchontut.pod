@@ -54,6 +54,22 @@ The left side of C<on> is a I<data shape>.  It resembles ordinary Perl
 syntax, but it is not an ordinary expression.  It describes what the subject
 must look like.
 
+If you can already write the test in Perl, put it after C<if> inside the
+clause parentheses. The pattern can be as small as a name for the subject:
+
+    my $limit = 10;
+    for my $count (8, 12) {
+        dispatch ($count) {
+            on ($n if $n > $limit) { say "over limit: $n" }
+            on ($n)                { say "accepted: $n" }
+        }
+    }
+
+This prints C<accepted: 8> and C<over limit: 12>. For 8 the false guard
+leaves the second clause eligible. If you wrote C<on ($n)> and moved
+the C<if> into its block, that first clause would already have accepted
+8 and the second clause would never run.
+
 The rest of this document often shows individual C<on> clauses.  Assume
 that they occur inside a C<dispatch>.
 
@@ -373,6 +389,30 @@ A backslash describes a scalar-reference shape:
 
 This is different from C<$reference = RefVal()>.  C<RefVal> binds the reference
 itself; C<\$value> follows a scalar reference and binds its referent.
+
+When the condition concerns an object's public behaviour, call its method
+in the guard. For example, suppose a queue contains XPerl objects and a
+C<Job> role requires a C<ready> method:
+
+    use xperl;
+
+    role Job { method ready; }
+    class Upload :does(Job) {
+        field $pending :param;
+        method ready () { return $pending == 0 }
+    }
+
+    for my $item (Upload->new(pending => 2), Upload->new(pending => 0)) {
+        dispatch ($item) {
+            on ($j if $j->does('Job') && $j->ready) { say "run" }
+            on (_)                                 { say "skip" }
+        }
+    }
+
+This prints C<skip> and C<run>. The guard asks the object about role
+membership and readiness. The queue can keep using this code if C<Upload>
+changes how it decides it is ready. A class-qualified shape is useful
+when the clause needs to extract values from the representation itself.
 
 A blessed reference can be matched by placing a class name before an array,
 hash, or scalar-reference shape:
