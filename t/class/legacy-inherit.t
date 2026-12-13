@@ -60,7 +60,7 @@ our (@dispatch, @constructors);
     }
 }
 
-class LegacyRGBPoint :isa(LegacyPoint) {
+class LegacyRGBPoint :accept_blessed(HASH) :isa(LegacyPoint) {
     field $red :param;
     field $green :param;
     field $blue :param;
@@ -105,7 +105,7 @@ is($alias->kind, 'rgb(200, 100, 50)', 'ordinary alias retains fields and blessin
 undef $alias;
 ok(!defined($weak), 'storage does not keep the public object alive');
 
-class SharedRGBPoint :isa(SharedLegacyPoint) {
+class SharedRGBPoint :accept_blessed(HASH) :isa(SharedLegacyPoint) {
     field $tag :param :reader;
     sub new ($class, %args) {
         my $tag = delete $args{tag};
@@ -146,13 +146,13 @@ is($grand->extra, 6, 'modern descendant has its own fields');
     sub new { bless sub { 42 }, shift }
     sub value { $_[0]->() }
 }
-class ArrayChild :isa(ArrayPoint) {
+class ArrayChild :accept_blessed(ARRAY) :isa(ArrayPoint) {
     sub new ($class) { $class->SUPER::new->CONSTRUCT }
 }
-class ScalarChild :isa(ScalarPoint) {
+class ScalarChild :accept_blessed(SCALAR) :isa(ScalarPoint) {
     sub new ($class) { $class->SUPER::new->CONSTRUCT }
 }
-class CodeChild :isa(CodePoint) {
+class CodeChild :accept_blessed(CODE) :isa(CodePoint) {
     sub new ($class) { $class->SUPER::new->CONSTRUCT }
 }
 for my $class (qw(ArrayChild ScalarChild CodeChild)) {
@@ -164,7 +164,7 @@ for my $class (qw(ArrayChild ScalarChild CodeChild)) {
     our @ISA = ('LegacyPoint');
     use overload '""' => sub { $_[0]->describe }, fallback => 1;
 }
-class ModernOverloaded :isa(OverloadedPoint) {
+class ModernOverloaded :accept_blessed(HASH) :isa(OverloadedPoint) {
     sub new ($class, %args) { $class->SUPER::new(%args)->CONSTRUCT }
     method kind { 'overloaded' }
 }
@@ -183,7 +183,7 @@ is("$overloaded", 'Point(3, 4): overloaded', 'inherited overload calls modern ov
     sub AUTOLOAD { $_[0]{x} . ':autoload' }
     sub DESTROY { }
 }
-class ModernStrict :isa(StrictPoint) {
+class ModernStrict :accept_blessed(HASH) :isa(StrictPoint) {
     field $colour :param :reader;
     sub new ($class, %args) {
         my $colour = delete $args{colour};
@@ -197,7 +197,7 @@ is($strict->missing, '5:autoload', 'legacy AUTOLOAD receives ordinary referent')
 role LegacyLabelRole {
     field $tag :param :reader;
 }
-class RoleLegacyPoint :isa(LegacyPoint) :does(LegacyLabelRole) {
+class RoleLegacyPoint :accept_blessed(HASH) :isa(LegacyPoint) :does(LegacyLabelRole) {
     field $name :param;
     sub new ($class, %args) {
         my %modern;
@@ -243,7 +243,7 @@ SKIP: {
     sub new { my $class = shift; tie my $value, 'TiedLegacyValue'; bless \$value, $class }
     sub value { ${$_[0]} }
 }
-class MagicalScalarChild :isa(MagicalScalarParent) {
+class MagicalScalarChild :accept_blessed :isa(MagicalScalarParent) {
     field $extra = 11;
     sub new ($class) { $class->SUPER::new->CONSTRUCT }
     method sum { $self->value + $extra }

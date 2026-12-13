@@ -10,6 +10,7 @@ use v5.36;
 use feature 'class';
 no warnings 'experimental::class';
 use Scalar::Util qw(refaddr);
+no warnings 'experimental::builtin';
 
 our @construction;
 class DefaultConstructor {
@@ -155,7 +156,7 @@ is($argument, 15, 'unsigned constructor retains normal argument aliases');
     sub new { my ($class, %args) = @_; return bless \%args, $class }
     sub legacy_value { $_[0]{value} }
 }
-class LegacySignatureConstructor :isa(LegacyConstructorParent) {
+class LegacySignatureConstructor :accept_blessed(HASH) :isa(LegacyConstructorParent) {
     field $extra :param :reader;
     sub new ($class, $value, $extra) {
         my $parent = $class->SUPER::new(value => $value);
@@ -166,9 +167,50 @@ my $legacy = LegacySignatureConstructor->new(16, 17);
 is($legacy->legacy_value, 16, 'custom signature feeds the legacy parent construction path');
 is($legacy->extra, 17, 'custom signature feeds native parameters in a legacy subclass');
 
-is(ref($default->CONSTRUCT), 'DefaultConstructor',
-    'generated CONSTRUCT can be invoked on an existing instance');
+ok(!eval { $default->CONSTRUCT; 1 }, 'default constructor only accepts the class name');
+like($@, qr/requires :accept_blessed/, 'missing opt-in is diagnosed');
 is($default->x, 10, 'instance invocation does not change the original object');
+
+class AnyPayload :accept_blessed() {}
+class SpacedPayload :accept_blessed(  ) {}
+my $spaced = bless [], 'SpacedPayload';
+is(refaddr($spaced->CONSTRUCT), refaddr($spaced), 'whitespace-only parentheses accept any referent');
+for my $ref ({}, [], \my $scalar) {
+    bless $ref, 'AnyPayload';
+    is(refaddr($ref->CONSTRUCT), refaddr($ref), 'empty parentheses accept any referent');
+}
+class HashPayload :accept_blessed(HASH) {
+    field $value :reader = 42;
+}
+class HashChild :isa(HashPayload) {}
+class Refined :accept_blessed(HASH) :isa(AnyPayload) {}
+class StillHash :isa(HashPayload) :accept_blessed {}
+{
+    package LegacyHashChild;
+    our @ISA = ('HashChild');
+}
+for my $class (qw(HashPayload HashChild Refined StillHash LegacyHashChild)) {
+    my $hash = bless {}, $class;
+    is(refaddr($hash->CONSTRUCT), refaddr($hash), "$class accepts a supplied hash");
+    my $array = bless [], $class;
+    ok(!eval { $array->CONSTRUCT; 1 }, "$class rejects a supplied array");
+    like($@, qr/expects a HASH referent, got ARRAY/, 'mismatch names both types');
+    ok(!builtin::is_class_object($array), 'rejection leaves the referent uninitialized');
+}
+is(Scalar::Util::reftype(HashPayload->new), 'SCALAR',
+    'a type on supplied references does not choose the allocation type');
+my $plain = bless {}, 'DefaultConstructor';
+ok(!eval { $plain->CONSTRUCT(x => 3); 1 }, 'a bare blessing does not opt a class in');
+ok(!builtin::is_class_object($plain), 'missing opt-in leaves the payload alone');
+for my $case (
+    ['class Clash :accept_blessed(ARRAY) :isa(HashChild) {}', qr/Incompatible/],
+    ['class Wrong :accept_blessed(HSAH) {}', qr/Unknown .*HSAH/],
+    ['class Twice :accept_blessed :accept_blessed {}', qr/only once on a class/],
+    ['role NoConstructor :accept_blessed {}', qr/only once on a class/],
+) {
+    ok(!eval "$case->[0]; 1", "reject $case->[0]");
+    like($@, $case->[1], 'diagnoses invalid declaration');
+}
 
 my $broken = eval q{ class BrokenConstructor { field $x :unknown_attribute; } 1; };
 ok(!$broken, 'invalid class definition fails');

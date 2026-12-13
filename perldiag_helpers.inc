@@ -5216,6 +5216,33 @@ Perl_throw_croak_3_2605(pTHX_ UV diag_index,
 }
 
  __attribute__noreturn__ PERL_DIAG_HELPER_NO_RET void
+Perl_throw_croak_3_2956(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    HV *ma_arg1,
+    const char *ma_fmt2,
+    const char *ma_arg2,
+    const char *ma_fmt3,
+    const char *ma_arg3)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg1, "%" HvNAMEf_QUOTEDPREFIX, HvNAMEfARG(ma_arg1));
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg2, ma_fmt2, ma_arg2);
+
+    SV * const tmpl_arg3 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 2,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg3, ma_fmt3, ma_arg3);
+    Perl_diag_croak_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), NULL);
+    NOT_REACHED;
+}
+
+ __attribute__noreturn__ PERL_DIAG_HELPER_NO_RET void
 Perl_throw_croak_4_1463(pTHX_ UV diag_index,
     const char *source_file,
     UV source_line,
@@ -8872,7 +8899,7 @@ Perl_throw_warner_9_2620(pTHX_ UV diag_index,
 
 
 /* Generated from:
- * 7fd8ff6f32bcabb5956df098eeb6297f10cd7b821d9378770c2068689e962c8d diag_conf.pl
+ * 795635ce8c60715b06dce2bb16fa2288242822c28bcec80df52924a8c7856edb diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

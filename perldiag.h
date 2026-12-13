@@ -742,6 +742,8 @@ enum perl_diag_index {
     perl_diag_error_object_composition_method_provider_conflict_idx,
     perl_diag_error_object_composition_native_role_required_idx,
     perl_diag_error_object_constructor_already_initialized_idx,
+    perl_diag_error_object_constructor_blessed_disabled_idx,
+    perl_diag_error_object_constructor_blessed_type_mismatch_idx,
     perl_diag_error_object_constructor_blessing_changed_idx,
     perl_diag_error_object_constructor_class_incomplete_idx,
     perl_diag_error_object_constructor_invocant_invalid_idx,
@@ -758,9 +760,12 @@ enum perl_diag_index {
     perl_diag_error_object_conversion_owner_bucket_required_idx,
     perl_diag_error_object_conversion_payload_reference_required_idx,
     perl_diag_error_object_conversion_snapshot_self_required_idx,
+    perl_diag_error_object_definition_accept_blessed_invalid_idx,
     perl_diag_error_object_definition_attribute_unknown_idx,
     perl_diag_error_object_definition_attribute_value_required_idx,
     perl_diag_error_object_definition_attribute_value_unterminated_idx,
+    perl_diag_error_object_definition_blessed_type_conflict_idx,
+    perl_diag_error_object_definition_blessed_type_unknown_idx,
     perl_diag_error_object_definition_class_existing_isa_forbidden_idx,
     perl_diag_error_object_definition_class_name_context_required_idx,
     perl_diag_error_object_definition_class_or_role_context_required_idx,
@@ -2489,6 +2494,8 @@ enum perl_diag_number {
     perl_diag_error_object_composition_method_provider_conflict_number                         = 1687,
     perl_diag_error_object_composition_native_role_required_number                             = 1600,
     perl_diag_error_object_constructor_already_initialized_number                              = 2759,
+    perl_diag_error_object_constructor_blessed_disabled_number                                 = 2955,
+    perl_diag_error_object_constructor_blessed_type_mismatch_number                            = 2956,
     perl_diag_error_object_constructor_blessing_changed_number                                 = 2761,
     perl_diag_error_object_constructor_class_incomplete_number                                 = 1575,
     perl_diag_error_object_constructor_invocant_invalid_number                                 = 2757,
@@ -2505,9 +2512,12 @@ enum perl_diag_number {
     perl_diag_error_object_conversion_owner_bucket_required_number                             = 2770,
     perl_diag_error_object_conversion_payload_reference_required_number                        = 2762,
     perl_diag_error_object_conversion_snapshot_self_required_number                            = 2771,
+    perl_diag_error_object_definition_accept_blessed_invalid_number                            = 2957,
     perl_diag_error_object_definition_attribute_unknown_number                                 = 1581,
     perl_diag_error_object_definition_attribute_value_required_number                          = 1580,
     perl_diag_error_object_definition_attribute_value_unterminated_number                      = 1291,
+    perl_diag_error_object_definition_blessed_type_conflict_number                             = 2958,
+    perl_diag_error_object_definition_blessed_type_unknown_number                              = 2959,
     perl_diag_error_object_definition_class_existing_isa_forbidden_number                      = 1578,
     perl_diag_error_object_definition_class_name_context_required_number                       = 1055,
     perl_diag_error_object_definition_class_or_role_context_required_number                    = 1199,
@@ -5394,7 +5404,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1743
+#define PERL_DIAG_METADATA_COUNT 1748
 
 #endif
 
@@ -22022,6 +22032,48 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_ASYNC) \
     )
 
+#define PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED(ma_stash) \
+    Perl_throw_croak_1_1575( \
+        aTHX_ perl_diag_error_object_constructor_blessed_disabled_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_stash \
+    )
+
+#define PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH(ma_stash, ma_expected, ma_actual) \
+    Perl_throw_croak_3_2956( \
+        aTHX_ perl_diag_error_object_constructor_blessed_type_mismatch_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_stash, \
+        "%s", \
+        (const char *)(ma_expected), \
+        "%s", \
+        (const char *)(ma_actual) \
+    )
+
+#define PERL_THROW_ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_object_definition_accept_blessed_invalid_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_object_definition_blessed_type_conflict_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN(ma_type) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_object_definition_blessed_type_unknown_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_type) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -23498,6 +23550,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_OBJECT_COMPOSITION_LAYOUTS_INCOMPATIBLE => ERROR_OBJECT_COMPOSITION_LAYOUTS_INCOMPATIBLE */
 /* PERL_THROW_ERROR_OBJECT_COMPOSITION_NATIVE_ROLE_REQUIRED => ERROR_OBJECT_COMPOSITION_NATIVE_ROLE_REQUIRED */
 /* PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_ALREADY_INITIALIZED => ERROR_OBJECT_CONSTRUCTOR_ALREADY_INITIALIZED */
+/* PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED => ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED */
+/* PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH => ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH */
 /* PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSING_CHANGED => ERROR_OBJECT_CONSTRUCTOR_BLESSING_CHANGED */
 /* PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_CLASS_INCOMPLETE => ERROR_OBJECT_CONSTRUCTOR_CLASS_INCOMPLETE */
 /* PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_INVOCANT_INVALID => ERROR_OBJECT_CONSTRUCTOR_INVOCANT_INVALID */
@@ -23514,9 +23568,12 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_OBJECT_CONVERSION_OWNER_BUCKET_REQUIRED => ERROR_OBJECT_CONVERSION_OWNER_BUCKET_REQUIRED */
 /* PERL_THROW_ERROR_OBJECT_CONVERSION_PAYLOAD_REFERENCE_REQUIRED => ERROR_OBJECT_CONVERSION_PAYLOAD_REFERENCE_REQUIRED */
 /* PERL_THROW_ERROR_OBJECT_CONVERSION_SNAPSHOT_SELF_REQUIRED => ERROR_OBJECT_CONVERSION_SNAPSHOT_SELF_REQUIRED */
+/* PERL_THROW_ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID => ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID */
 /* PERL_THROW_ERROR_OBJECT_DEFINITION_ATTRIBUTE_UNKNOWN => ERROR_OBJECT_DEFINITION_ATTRIBUTE_UNKNOWN */
 /* PERL_THROW_ERROR_OBJECT_DEFINITION_ATTRIBUTE_VALUE_REQUIRED => ERROR_OBJECT_DEFINITION_ATTRIBUTE_VALUE_REQUIRED */
 /* PERL_THROW_ERROR_OBJECT_DEFINITION_ATTRIBUTE_VALUE_UNTERMINATED => ERROR_OBJECT_DEFINITION_ATTRIBUTE_VALUE_UNTERMINATED */
+/* PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT => ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT */
+/* PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN => ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN */
 /* PERL_THROW_ERROR_OBJECT_DEFINITION_CLASS_EXISTING_ISA_FORBIDDEN => ERROR_OBJECT_DEFINITION_CLASS_EXISTING_ISA_FORBIDDEN */
 /* PERL_THROW_ERROR_OBJECT_DEFINITION_CLASS_NAME_CONTEXT_REQUIRED => ERROR_OBJECT_DEFINITION_CLASS_NAME_CONTEXT_REQUIRED */
 /* PERL_THROW_ERROR_OBJECT_DEFINITION_CLASS_OR_ROLE_CONTEXT_REQUIRED => ERROR_OBJECT_DEFINITION_CLASS_OR_ROLE_CONTEXT_REQUIRED */
@@ -24459,7 +24516,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 7fd8ff6f32bcabb5956df098eeb6297f10cd7b821d9378770c2068689e962c8d diag_conf.pl
+ * 795635ce8c60715b06dce2bb16fa2288242822c28bcec80df52924a8c7856edb diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */

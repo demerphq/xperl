@@ -133,6 +133,7 @@ struct xpvhv_aux {
     U32         xhv_aux_flags;      /* assorted extra flags */
 
     /* These fields are valid for class and role stashes. */
+    U8          xhv_class_accept_blessed;      /* local referent policy */
     HV          *xhv_class_legacy_parent;
     HV          *xhv_class_superclass;         /* STASH of the :isa() base class */
     CV          *xhv_class_initfields_cv;      /* CV for running initfields */

@@ -162,7 +162,8 @@ L<perlclass/Construction>.
 
 Modern class objects are ordinary blessed references. Class-name
 C<CONSTRUCT> creates an undef scalar referent. Object-invoked C<CONSTRUCT>
-attaches lexical fields to the existing blessed reference, retaining its
+requires C<:accept_blessed> in the effective hierarchy and attaches
+lexical fields to the existing blessed reference, retaining its
 payload and identity. Conventional and modern methods receive the same
 C<$self>. The former C<:blessed_self> field attribute is removed.
 
@@ -582,6 +583,14 @@ XXX For a release on a stable branch, this section aspires to be:
     report. See L</Reporting Bugs> below.
 
 [ List each incompatible change as a =head2 entry ]
+
+=head2 Constructing fields on an existing blessed reference requires an opt-in
+
+Classes whose constructors call C<< $self->CONSTRUCT >> on an existing
+object must declare or inherit C<:accept_blessed>. Add C<:accept_blessed(HASH)>
+when the constructor expects a hash, or use the bare attribute for a parent
+that returns several referent types. Class-name construction continues to
+allocate a scalar referent. See L<perlclass/:accept_blessed>.
 
 =head2 C<sub NAME> no longer redefines an imported lexical subroutine
 

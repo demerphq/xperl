@@ -767,8 +767,40 @@ S_class_validate_fields(pTHX_ AV *classes, bool check_owners)
     }
 }
 
+/* Zero leaves construction on a supplied referent disabled. A typed
+ * declaration stores the same ID as builtin::reftype's lookup table. */
+#define CLASS_ACCEPT_ANY U8_MAX
+
+static U8
+S_class_blessed_policy(pTHX_ AV *classes)
+{
+    U8 policy = 0;
+    for (SSize_t i = 0; i <= AvFILLp(classes); i++) {
+        HV *decl = MUTABLE_HV(AvARRAY(classes)[i]);
+        U8 type = HvAUX(decl)->xhv_class_accept_blessed;
+        if (!type)
+            continue;
+        if (!policy || policy == CLASS_ACCEPT_ANY)
+            policy = type;
+        else if (type != CLASS_ACCEPT_ANY && type != policy)
+            PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT();
+    }
+    return policy;
+}
+
+static void
+S_class_check_blessed(pTHX_ AV *classes, HV *stash, SV *referent)
+{
+    const U8 policy = S_class_blessed_policy(aTHX_ classes);
+    if (!policy)
+        PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED(stash);
+    if (policy != CLASS_ACCEPT_ANY && policy != sv_reftype_id(referent))
+        PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH(stash,
+            PL_sv_reftype_lookup[policy].str, sv_reftype(referent, FALSE));
+}
+
 static SV *
-S_class_new_storage(pTHX_ HV *stash)
+S_class_new_storage(pTHX_ HV *stash, SV *supplied)
 {
     AV *layout = newAV();
     SAVEFREESV((SV *)layout);
@@ -797,6 +829,8 @@ S_class_new_storage(pTHX_ HV *stash)
     }
     if(AvFILL(classes) < 0)
         PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_MODERN_ANCESTOR_REQUIRED();
+    if (supplied)
+        S_class_check_blessed(aTHX_ classes, stash, supplied);
     S_class_validate_fields(aTHX_ classes, TRUE);
     SV *instance = newSVobject(fields);
     sv_magicext(instance, (SV *)layout, PERL_MAGIC_class_storage, NULL, NULL, 0);
@@ -881,6 +915,9 @@ XS(injected_constructor)
     if(old) {
         if(old->mg_private != CLASS_READY)
             PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_STORAGE_BUSY();
+        AV *layout = S_class_layout(aTHX_ old->mg_obj);
+        S_class_check_blessed(aTHX_ MUTABLE_AV(AvARRAY(layout)[CLASS_LAYOUT_CLASSES]),
+                              stash, referent);
         if(items != 1)
             PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_ALREADY_INITIALIZED();
         ST(0) = self;
@@ -894,7 +931,7 @@ XS(injected_constructor)
         (void)hv_store_ent(params, ST(i),
             SvREFCNT_inc(i+1 < items ? ST(i+1) : &PL_sv_undef), 0);
 
-    SV *storages = S_class_new_storage(aTHX_ stash);
+    SV *storages = S_class_new_storage(aTHX_ stash, SvROK(ST(0)) ? referent : NULL);
     if(!SvROK(ST(0)))
         sv_bless(self, stash);
     sv_magicext(referent, storages, PERL_MAGIC_class_storage, NULL, NULL, 0);
@@ -1207,7 +1244,7 @@ Perl_class_object_restore(pTHX_ SV *hashref, SV *classname, SV *payload)
             PERL_MAGIC_class_storage, NULL, NULL, 0);
     }
     else
-        instance = S_class_new_storage(aTHX_ stash);
+        instance = S_class_new_storage(aTHX_ stash, NULL);
     SAVEFREESV(instance);
     AV *layout = S_class_layout(aTHX_ instance);
     AV *classes = (AV *)AvARRAY(layout)[CLASS_LAYOUT_CLASSES];
@@ -1701,6 +1738,7 @@ Perl_class_setup_stash(pTHX_ HV *stash)
     }
 
     struct xpvhv_aux *aux = HvAUX(stash);
+    aux->xhv_class_accept_blessed     = 0;
     aux->xhv_class_legacy_parent      = NULL;
     aux->xhv_class_superclass         = NULL;
     aux->xhv_class_initfields_cv      = NULL;
@@ -1820,18 +1858,18 @@ static void S_split_attr_nameval(pTHX_ SV *sv, SV **namp, SV **valp)
         *namp = newSVpvn_flags(SvPVX(sv), namelen, SVs_TEMP|do_utf8);
 
         const char *value_at = paren_at + 1;
-        const char *value_max = SvPVX(sv) + svlen - 2;
+        const char *value_end = SvPVX(sv) + svlen - 1;
 
         /* TODO: We're only obeying ASCII whitespace here */
 
         /* Trim whitespace at the start */
-        while(value_at < value_max && isSPACE(*value_at))
+        while(value_at < value_end && isSPACE(*value_at))
             value_at += 1;
-        while(value_max > value_at && isSPACE(*value_max))
-            value_max -= 1;
+        while(value_end > value_at && isSPACE(value_end[-1]))
+            value_end -= 1;
 
-        if(value_max >= value_at)
-            *valp = newSVpvn_flags(value_at, value_max - value_at + 1, SVs_TEMP|do_utf8);
+        if(value_end > value_at)
+            *valp = newSVpvn_flags(value_at, value_end - value_at, SVs_TEMP|do_utf8);
         else
             *valp = NULL;
     }
@@ -1988,11 +2026,32 @@ apply_class_attribute_does(pTHX_ HV *stash, SV *value)
     }
 }
 
+static void
+apply_class_attribute_accept_blessed(pTHX_ HV *stash, SV *value)
+{
+    U8 *policy = &HvAUX(stash)->xhv_class_accept_blessed;
+    if (HvSTASH_IS_ROLE(stash) || *policy)
+        PERL_THROW_ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID();
+    if (!value) {
+        *policy = CLASS_ACCEPT_ANY;
+        return;
+    }
+    for (U8 i = 1; i < PL_sv_reftype_lookup_MAX; i++) {
+        const sv_reftype_entry *type = &PL_sv_reftype_lookup[i];
+        if (SvCUR(value) == type->len && memEQ(SvPVX(value), type->str, type->len)) {
+            *policy = i;
+            return;
+        }
+    }
+    PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN(value);
+}
+
 static struct {
     const char *name;
     bool requires_value;
     void (*apply)(pTHX_ HV *stash, SV *value);
 } const class_attributes[] = {
+    { .name = "accept_blessed", .apply = &apply_class_attribute_accept_blessed },
     { .name           = "isa",
       .requires_value = true,
       .apply          = &apply_class_attribute_isa,
@@ -3374,6 +3433,7 @@ Perl_class_seal_stash(pTHX_ HV *stash)
      * chaining. Conflict resolution checks consumer's explicit methods. */
     AV *role_initfields_cvs = proto_role_compose_and_install(stash);
 
+    (void)S_class_blessed_policy(aTHX_ ancestor_classes);
     S_class_resolve_inherited(aTHX_ stash, ancestor_classes);
     S_class_validate_fields(aTHX_ ancestor_classes, FALSE);
 
@@ -3679,6 +3739,7 @@ Perl_role_setup_stash(pTHX_ HV *stash)
     }
 
     struct xpvhv_aux *aux = HvAUX(stash);
+    aux->xhv_class_accept_blessed     = 0;
     aux->xhv_class_legacy_parent      = NULL;
     aux->xhv_class_superclass         = NULL;
     aux->xhv_class_initfields_cv      = NULL;

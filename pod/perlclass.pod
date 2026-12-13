@@ -380,7 +380,7 @@ that reference through its conventional parent, then attach modern fields:
         }
     }
 
-    class RGBPoint :isa(BlessedPoint) {
+    class RGBPoint :isa(BlessedPoint) :accept_blessed(HASH) {
         field $red :param;
         field $green :param;
         field $blue :param;
@@ -397,7 +397,8 @@ that reference through its conventional parent, then attach modern fields:
     my $point = RGBPoint->new(10, 20, 200, 100, 50);
     say $point->describe;  # (10, 20): rgb(200, 100, 50)
 
-C<CONSTRUCT> on a blessed reference returns that same object and preserves
+With C<:accept_blessed>, C<CONSTRUCT> on a blessed reference returns that
+same object and preserves
 its referent, contents, blessing, and identity. It never calls a conventional
 parent constructor. Scalar, array, hash, and code references are supported,
 including referents with existing magic or overload behavior. All methods,
@@ -441,6 +442,36 @@ child object therefore selects the parent's original fields. Conventional
 package patterns inspect the ordinary payload, even when modern storage is
 attached. This field view is separate from the owner-keyed serialization
 format.
+
+=head3 :accept_blessed
+
+By default, the generated constructor takes a class name. To let it
+initialize an existing blessed reference, declare C<:accept_blessed>:
+
+    class Flexible :accept_blessed {}
+    class HashBacked :accept_blessed(HASH) {}
+    class Child :isa(HashBacked) {}
+
+    my $array = bless [], 'Flexible';
+    $array->CONSTRUCT;   # same blessed array
+    my $hash = bless {}, 'Child';
+    $hash->CONSTRUCT;    # inherits the HASH constraint
+
+C<:accept_blessed> and C<:accept_blessed()> accept any supported referent.
+To constrain the actual referent, supply a C<builtin::reftype> name such
+as C<HASH>, C<ARRAY>, C<SCALAR>, or C<CODE>. A mismatched reference is
+rejected before field initializers or C<ADJUST> run. The object's
+blessing determines its class when the constructor is called.
+
+Subclasses inherit the permission and any type constraint. A typed
+declaration can narrow unrestricted permission. An inherited type still
+applies if the subclass repeats the bare attribute. Conflicting types
+in a hierarchy are an error. Roles cannot declare constructor policy.
+
+The attribute applies to a supplied reference. Class-name construction,
+including C<< HashBacked->new >>, still creates a reference to an undef
+scalar. See L</Conventional superclasses> for a parent constructor that
+supplies a hash instead.
 
 =head3 :does
 
@@ -700,8 +731,8 @@ C<CONSTRUCT> creates a reference to an undef scalar, equivalent to
 C<bless \my $value, $class>. The referent can be used and changed normally.
 Lexical fields have separate internal storage.
 
-Calling C<CONSTRUCT> again without parameters returns the same initialized
-object. Supplying parameters again is an error. Reentrant C<CONSTRUCT>
+When the class accepts the supplied referent, calling C<CONSTRUCT> again
+without parameters returns the same initialized object. Supplying parameters again is an error. Reentrant C<CONSTRUCT>
 during initialization or teardown is an error. If initialization on an
 existing object fails, its payload survives and another C<CONSTRUCT> can
 retry with fresh fields. A failed class-name construction retains partial
