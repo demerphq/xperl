@@ -171,7 +171,10 @@ sub with_timeout ($self, $seconds) {
     my $deadline = _now() + $duration;
     my $error = XPerl::Exception->_from_code('ERROR_ASYNC_TASK_TIMEOUT',
         seconds => "$duration");
-    return _timeout_observer($self, $deadline, $error);
+    # The observer forwards every saved value, even when its caller stores
+    # the handle in a scalar and a later waiter requests the list.
+    my ($observer) = _timeout_observer($self, $deadline, $error);
+    return $observer;
 }
 
 sub _timeout_duration ($seconds) {
@@ -1890,7 +1893,9 @@ and the input tasks' results as values. C<collect> accepts explicit array
 and hash references too. Its inputs are captured when it is called.
 
 C<XPerl::Task-E<gt>all(@tasks)> returns a task whose result is an array
-reference of input values in argument order. Duplicate inputs retain their
+reference of scalar results in argument order. A task that saved a list
+contributes its last element, or C<undef> for an empty list.
+Duplicate inputs retain their
 positions but execute only once. An undefined value is a successful result.
 The collection fails with the first input failure it observes, without
 waiting for the remaining results. When several inputs have already failed,
@@ -1949,8 +1954,10 @@ Dependencies hidden inside external producers are not visible to this check.
 =head2 Observer timeouts
 
 C<$task-E<gt>with_timeout($seconds)> returns a distinct task which observes
-the source result with a private deadline. A successful source supplies its
-value; a source failure propagates as it would under C<await>. Expiry fails the
+the source result with a private deadline. The observer preserves every
+value the source returned, including an empty list. A list reader gets
+all those values, and a scalar reader gets the last value or C<undef>.
+A source failure propagates as it would under C<await>. Expiry fails the
 observer with C<ERROR_ASYNC_TASK_TIMEOUT>, an
 C<XPerl::Diagnostic::Error::Async::Timeout> diagnostic. Its C<seconds>
 parameter records the requested duration.

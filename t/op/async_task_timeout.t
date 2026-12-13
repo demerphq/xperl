@@ -11,6 +11,16 @@ use xperl;
 use XPerl::Task ();
 
 {
+    async sub values_after_cede (@values) { cede; return @values }
+    for my $values ([], [undef], [qw(a b c)]) {
+        my ($source) = values_after_cede(@$values);
+        my $observer = $source->with_timeout(60);
+        ok(eq_array([run($observer)], $values), 'observer forwards a pending source result');
+        ok(eq_array([run($source->with_timeout(0))], $values),
+            'observer forwards a completed source result');
+    }
+}
+{
     my $source = XPerl::Task->resolved('ready');
     is(run($source->with_timeout(0)), 'ready', 'an already terminal source supplies its result');
 }

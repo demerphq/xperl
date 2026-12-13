@@ -532,7 +532,10 @@ with the same keys and each task replaced by its scalar result. Keys and
 task inputs are captured when C<collect> is called. An empty hash produces
 an empty hash reference.
 
-The C<;+@> prototype passes a leading array or hash by reference.
+A direct call passes a leading array or hash variable by reference.
+Other argument expressions receive list context in every position.
+For an input task that saved a list, its scalar result is the last
+element, or C<undef> for an empty list.
 Explicit array and hash references work too. Calls through a coderef do
 not apply prototypes, so pass references explicitly in that form.
 
@@ -543,8 +546,10 @@ it. See L<XPerl::Task/Collecting results> for the collection's full contract.
 
     my $value = run($task);
 
-Drives an experimental C<XPerl::Task> and returns its eventual scalar value,
-or raises its exception. The default driver handles task dependencies and
+Drives an experimental C<XPerl::Task> and returns its saved values in
+the caller's context, or raises its exception. With a direct async call,
+C<my @items = run(f())> gives the body list context and C<my $n = run(f())>
+gives it scalar context. The default driver handles task dependencies and
 timers. It rejects nested invocations. See L<XPerl::Task> for ownership,
 cancellation and suspension rules.
 
