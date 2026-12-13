@@ -16430,6 +16430,7 @@ S_sv_dup_hvaux(pTHX_ const SV *const ssv, SV *dsv, CLONE_PARAMS *const param)
 
     if (HvSTASH_IS_CLASS(ssv) || HvSTASH_IS_ROLE(ssv)) {
         daux->xhv_class_legacy_parent = hv_dup_inc(saux->xhv_class_legacy_parent, param);
+        daux->xhv_class_accept_blessed = saux->xhv_class_accept_blessed;
         daux->xhv_class_superclass    = hv_dup_inc(saux->xhv_class_superclass,    param);
         daux->xhv_class_initfields_cv = cv_dup_inc(saux->xhv_class_initfields_cv, param);
         daux->xhv_class_adjust_blocks = av_dup_inc(saux->xhv_class_adjust_blocks, param);

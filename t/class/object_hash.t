@@ -13,7 +13,7 @@ use Scalar::Util qw(refaddr);
 use Config;
 no warnings 'experimental::class';
 
-class ObjectHashTest {
+class ObjectHashTest :accept_blessed {
     field $scalar :param :reader;
     field @array;
     field %hash;
@@ -175,7 +175,7 @@ SKIP: {
         'Storable rejects implicit serialization that would discard modern fields');
     my $legacy = Storable::dclone(bless({ payload => 12 }, 'PlainObjectHash'));
     is($legacy->{payload}, 12, 'ordinary legacy Storable serialization is unaffected');
-    class ObjectHashStorable {
+    class ObjectHashStorable :accept_blessed {
         field $value :param :reader;
         method STORABLE_freeze($cloning) { "$value" }
         sub STORABLE_thaw ($self, $cloning, $serialized) {
@@ -205,7 +205,7 @@ for my $invalid (
     like($@, qr/has the wrong reference type/, 'role aggregate restoration validates referent type before inherited aliases bind');
 }
 
-class BucketParent {
+class BucketParent :accept_blessed(HASH) {
     field $value :param(parent_value) :reader(parent_value);
     field @items = ('parent');
     field %items = (key => 'parent');
@@ -304,7 +304,7 @@ role BucketRole {
     method factory_role { sub { method { $role } } }
 }
 class BucketPrefix { field $prefix = 7 }
-class BucketRoleLeft :isa(BucketPrefix) :does(BucketRole) { }
+class BucketRoleLeft :accept_blessed(HASH) :isa(BucketPrefix) :does(BucketRole) { }
 class BucketRoleRight :does(BucketRole) { }
 {
     package BucketLegacy;

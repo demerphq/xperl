@@ -64,7 +64,7 @@ next_test(); # account for is() inside thread
     sub new { my ($class, %args) = @_; bless \%args, $class }
     sub describe { my ($self) = @_; "$self->{x}:" . $self->colour }
 }
-class NativeThreadPoint :isa(LegacyThreadPoint) {
+class NativeThreadPoint :accept_blessed(HASH) :isa(LegacyThreadPoint) {
     sub new ($class, %args) {
         my $colour = delete $args{colour};
         my $parent = $class->SUPER::new(%args);

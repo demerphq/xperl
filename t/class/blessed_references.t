@@ -12,7 +12,7 @@ no warnings 'experimental::class';
 use Scalar::Util qw(refaddr reftype weaken);
 
 our @events;
-class OrdinaryReference {
+class OrdinaryReference :accept_blessed {
     field $value :param :reader;
     field @array;
     field %hash;
@@ -79,7 +79,7 @@ is(join(',', @events), 'empty', 'zero-field class participates in TEARDOWN');
     sub new { my ($class, %args) = @_; bless \%args, $class }
     sub describe { $_[0]{legacy} }
 }
-class OrdinaryDerived :isa(OrdinaryLegacy) {
+class OrdinaryDerived :accept_blessed(HASH) :isa(OrdinaryLegacy) {
     field $modern :param :reader;
     sub new ($class, %args) {
         my $modern = delete $args{modern};
@@ -123,7 +123,7 @@ is(join(',', @events), 'resurrect-destroy,resurrect-destroy,resurrect-teardown:7
     'final destruction runs TEARDOWN once');
 
 our $fail = 1;
-class OrdinaryRetry {
+class OrdinaryRetry :accept_blessed(HASH) {
     field $value :param :reader;
     ADJUST { die "initialization failed\n" if $main::fail }
 }
@@ -286,7 +286,7 @@ SKIP: {
 }
 
 our $initializing_self;
-class ReblessInDefault {
+class ReblessInDefault :accept_blessed(HASH) {
     field $first = do {
         bless $main::initializing_self, 'AfterInitializer';
         1;
@@ -353,7 +353,7 @@ class ConstructInTeardown {
     bless $object, 'AfterConstructInTeardown';
 }
 
-class OrderedRelease {
+class OrderedRelease :accept_blessed(HASH) {
     field $name :param;
     field $first :param = undef;
     field $second :param = undef;
@@ -392,7 +392,7 @@ class DeepReleaseChain {
     pass('deep acyclic class chain is released');
 }
 
-class OrdinaryGlobAlias {
+class OrdinaryGlobAlias :accept_blessed(ARRAY) {
     field $stored = 3;
     method stored { $stored }
 }

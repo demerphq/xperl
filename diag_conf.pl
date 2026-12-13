@@ -44134,6 +44134,72 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Object::Constructor"
         },
+        "ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED" => {
+          "number" => 2955,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED",
+          "macro" => "PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED",
+          "source_files" => [
+            "class.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "CONSTRUCT on a blessed reference requires :accept_blessed in %{stash}"
+            },
+            "args" => [
+              {
+                "name" => "stash",
+                "type" => "text",
+                "format_str" => "HvNAMEf_QUOTEDPREFIX",
+                "pass" => "HvNAMEfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Constructor"
+        },
+        "ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH" => {
+          "number" => 2956,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH",
+          "macro" => "PERL_THROW_ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH",
+          "source_files" => [
+            "class.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "CONSTRUCT for %{stash} expects a %{expected} referent, got %{actual}"
+            },
+            "args" => [
+              {
+                "name" => "stash",
+                "type" => "text",
+                "format_str" => "HvNAMEf_QUOTEDPREFIX",
+                "pass" => "HvNAMEfARG"
+              },
+              {
+                "name" => "expected",
+                "type" => "text",
+                "format_str" => "s"
+              },
+              {
+                "name" => "actual",
+                "type" => "text",
+                "format_str" => "s"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Constructor"
+        },
         "ERROR_OBJECT_CONSTRUCTOR_BLESSING_CHANGED" => {
           "number" => 2761,
           "severity" => "FATAL_ERROR",
@@ -44925,6 +44991,27 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Object::Conversion"
         },
+        "ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID" => {
+          "number" => 2957,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID",
+          "macro" => "PERL_THROW_ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID",
+          "source_files" => [
+            "class.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => " =>accept_blessed may be declared only once on a class"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Definition"
+        },
         "ERROR_OBJECT_DEFINITION_ATTRIBUTE_UNKNOWN" => {
           "number" => 1581,
           "severity" => "FATAL_ERROR",
@@ -45067,6 +45154,55 @@ $CONF = {
               "zh" => "属性字符串格式错误"
             },
             "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Definition"
+        },
+        "ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT" => {
+          "number" => 2958,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT",
+          "macro" => "PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT",
+          "source_files" => [
+            "class.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Incompatible :accept_blessed referent types in class hierarchy"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Object::Definition"
+        },
+        "ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN" => {
+          "number" => 2959,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN",
+          "macro" => "PERL_THROW_ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN",
+          "source_files" => [
+            "class.c"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Unknown :accept_blessed referent type %{type}"
+            },
+            "args" => [
+              {
+                "name" => "type",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
           },
           "counts_as_error" => 1,
           "emit" => {

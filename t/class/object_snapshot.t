@@ -13,7 +13,7 @@ use Data::Dumper;
 use Scalar::Util qw(refaddr);
 
 our @toasted;
-class SnapshotNode {
+class SnapshotNode :accept_blessed(HASH) {
     field $value :param;
     field @list;
     field %map;
