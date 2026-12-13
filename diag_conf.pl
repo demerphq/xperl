@@ -109834,7 +109834,8 @@ $CONF = {
             "api" => "CK_WARNER",
             "warning_categories" => [
               "WARN_SYNTAX"
-            ]
+            ],
+            "accumulate_macro" => "PERL_APPEND_WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED"
           }
         },
         "WARNING_SYNTAX_PARENTHESIS_DECLARATION_LIST_PARENTHESES_MISSING" => {

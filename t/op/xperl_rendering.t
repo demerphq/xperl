@@ -740,4 +740,22 @@ for my $case (
         'disabling syntax warnings suppresses the parent and its hint' );
 }
 
+{
+    local $ENV{PERL_DIAG_RENDER} = 'en:legacy';
+    my $program = 'use strict; use warnings;
+$one;
+my $x = 0x_;';
+    my $output = runperl( prog => $program, stderr => 1 );
+    like( $output,
+        qr/^Global symbol "\$one"[^\n]*line 2\.\nMisplaced _ in number at -e line 3\.\nNo digits found for hexadecimal literal at -e line 3,/,
+        'the numeric warning follows the queued error and precedes its related error' );
+    local $SIG{__WARN__} = sub {};
+    eval $program;
+    is( join(' ', map { $_->code } @{ $@->diagnostics }),
+        join(' ', qw(ERROR_STRICT_VARS_GLOBAL_SYMBOL_REQUIRES_EXPLICIT_PACKAGE_NAME
+                     WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED
+                     ERROR_SYNTAX_NUMERIC_LITERAL_BASE_DIGITS_MISSING)),
+        'string eval retains all three diagnostics in source order' );
+}
+
 done_testing();
