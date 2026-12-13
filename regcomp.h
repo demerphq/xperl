@@ -568,6 +568,12 @@ struct regnode_ssc {
     assert(OP(p) == INSUBP);                                                  \
     ARG1u_SET((p), (val));                                                    \
 } STMT_END
+#define INSUBP_IS_NAMED(p)                                                    \
+    (assert(OP(p) == INSUBP), PREVENT_LVALUE((FLAGS(p) & INSUBP_NAMED) != 0))
+#define INSUBP_IS_NAMED_SET(p, val) STMT_START {                              \
+    assert(OP(p) == INSUBP);                                                  \
+    FLAGS(p) = (FLAGS(p) & ~INSUBP_NAMED) | ((val) ? INSUBP_NAMED : 0);       \
+} STMT_END
 
 #define GOSUB_CAPTURE(p)                                                      \
     (assert(OP(p) == GOSUB), PREVENT_LVALUE(ARG1u(p)))
