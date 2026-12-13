@@ -43,6 +43,72 @@ my $hydrated = builtin::class_object_from_hash({
 is(refaddr($hydrated), refaddr($ordinary), 'hydration attaches to the supplied blessed referent');
 is($hydrated->value, 23, 'hydration attaches original owner fields');
 
+role SnapshotGraphRole {
+    field $role_value;
+    method set_role_value ($value) { $role_value = $value }
+}
+class SnapshotGraphBase {
+    field $value;
+    method base_slot { \$value }
+}
+class SnapshotGraphAlias :isa(SnapshotGraphBase) {
+    field $value :inherited;
+    method alias_slot { \$value }
+}
+class SnapshotGraphChild :isa(SnapshotGraphAlias) :does(SnapshotGraphRole) {
+    field $value;
+    method child_slot { \$value }
+}
+{
+    my $payload = bless { '$value' => 7 }, 'SnapshotGraphChild';
+    my $shared = [$payload];
+    $payload->{shared} = $shared;
+    my $base = { '$value' => 9 };
+    my $child = { '$value' => $shared, '$role_value' => $shared };
+    my $restored = builtin::class_object_from_hash({
+        '$self' => $payload, SnapshotGraphBase => $base, SnapshotGraphChild => $child,
+    });
+    my $snapshot = builtin::class_object_to_hash($restored);
+
+    is(refaddr($snapshot->{'$self'}), refaddr($payload), 'snapshot retains the hydrated referent');
+    is($snapshot->{'$self'}{'$value'}, 7, 'payload retains the conflicting key');
+    is($snapshot->{SnapshotGraphBase}{'$value'}, 9, 'parent bucket retains the original field');
+    ok(!exists $snapshot->{SnapshotGraphAlias}, 'inherited alias needs no bucket');
+    is(refaddr($restored->base_slot), refaddr($restored->alias_slot), 'restored inherited alias shares the parent slot');
+    isnt(refaddr($restored->base_slot), refaddr($restored->child_slot), 'shadowing declaration owns a distinct slot');
+    is(refaddr($snapshot->{SnapshotGraphChild}{'$value'}), refaddr($shared), 'child field shares the payload reference');
+    is(refaddr($snapshot->{SnapshotGraphChild}{'$role_value'}), refaddr($shared), 'role field shares the same reference');
+    is(refaddr($snapshot->{SnapshotGraphChild}{'$value'}[0]), refaddr($restored), 'hydration preserves the cycle back to the object');
+
+    my $copy_payload = { '$value' => 8 };
+    my $copy_shared = [$copy_payload];
+    $copy_payload->{shared} = $copy_shared;
+    my $copy = builtin::class_object_from_hash({
+        '$self' => $payload,
+        SnapshotGraphBase => { '$value' => 10 },
+        SnapshotGraphChild => { '$value' => $copy_shared, '$role_value' => $copy_shared },
+    }, 'SnapshotGraphChild', $copy_payload);
+    is(refaddr($copy), refaddr($copy_payload), 'explicit restoration uses the supplied payload');
+    is(refaddr((${$copy->child_slot})->[0]), refaddr($copy), 'explicit restoration preserves the cycle through its supplied payload');
+
+    @$shared = @$copy_shared = ();
+}
+{
+    my $restored = builtin::class_object_from_hash({
+        SnapshotGraphBase => {}, SnapshotGraphChild => {},
+    }, 'SnapshotGraphChild');
+    my $updated = eval {
+        ${$restored->child_slot} = 41;
+        ${$restored->alias_slot} = 43;
+        $restored->set_role_value(47);
+        my $snapshot = builtin::class_object_to_hash($restored);
+        join ',', $snapshot->{SnapshotGraphBase}{'$value'},
+            @{$snapshot->{SnapshotGraphChild}}{qw($value $role_value)};
+    };
+    local $::TODO = 'Omitted scalar fields must be writable after restoration';
+    is($updated, '43,41,47', 'absent scalar values receive independent writable slots');
+}
+
 our ($initializing_error, $teardown_error, $release_error, $release_view);
 class SnapshotBusy {
     field $value = 1;

@@ -138,4 +138,33 @@ CODE
 fresh_perl_is($source6, "11,22\nrejected\nrejected\n", {},
     'snapshot conversion rejects ambiguous class-name buckets in both directions');
 
+my $source7 = <<'CODE';
+use v5.42;
+use feature qw(class dispatch_on);
+no warnings;
+eval q{
+    class Same { field $value = 11 }
+    class Left :isa(Same) {}
+; 1 } or die $@;
+my $old = Left->new;
+delete $main::{'Same::'};
+eval q{ class Same { field $value = 22 }; 1 } or die $@;
+@Both::ISA = ('Left', 'Same');
+my $both = Both->new;
+for my $object ($old, $both) {
+    eval {
+        dispatch ($object) {
+            on (Same { '$value' => $value }) { print "$value\n" }
+            on (_) { print "miss\n" }
+        }
+    };
+    print "exception\n" if $@;
+}
+CODE
+{
+    local $::TODO = 'Class shapes need stash identity without converting the object';
+    fresh_perl_is($source7, "miss\n22\n", {},
+        'class shape resolves only the named stash generation in the stored layout');
+}
+
 done_testing();
