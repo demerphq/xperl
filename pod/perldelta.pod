@@ -605,6 +605,18 @@ when the constructor expects a hash, or use the bare attribute for a parent
 that returns several referent types. Class-name construction continues to
 allocate a scalar referent. See L<perlclass/:accept_blessed>.
 
+=head2 Tasks created in list context can produce different scalar results
+
+Async bodies previously always ran in scalar context. Calls such as
+C<push @tasks, f()> and C<collect(f(), g())> now run those bodies in
+list context. If C<f> returns C<@rows>, a subsequent scalar read of its
+task gets the last row, or C<undef> for an empty array. Previously it got
+the row count. To request the count when starting work in advance, write
+C<my $task = f()> and pass that task to the collection.
+
+The prototype of C<builtin::collect> is now C<@>. Its call checker
+continues to accept a leading array or hash variable by reference.
+
 =head2 C<sub NAME> no longer redefines an imported lexical subroutine
 
 A C<sub NAME> or C<method NAME> declaration used to replace the body of

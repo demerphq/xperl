@@ -17,6 +17,14 @@ async sub answer ($value) {
 ok(eq_array(run(XPerl::Task->all()), []), 'an empty collection succeeds');
 ok(eq_array(run(collect()), []), 'collect accepts an empty list');
 {
+    async sub letters () { my @letters = qw(a b c); return @letters }
+    ok(eq_array(run(collect(letters(), letters(), letters())), [qw(c c c)]),
+        'every collect argument sees list context');
+    sub pair () { return answer(1), answer(2) }
+    ok(eq_array(run(collect(pair(), answer(3))), [1, 2, 3]),
+        'the first expression can supply several tasks');
+}
+{
     my $first = answer(10);
     my $second = answer(20);
     my $group = collect($first, $second, $first);

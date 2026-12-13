@@ -1054,7 +1054,15 @@ static XS(XS_builtin_collect)
 
 static OP *ck_builtin_collect(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
 {
-    SV *prototype = newSVpvs(";+@");
+    OP *mark = cUNOPx(entersubop)->op_first;
+    if (!OpHAS_SIBLING(mark))
+        mark = cUNOPx(mark)->op_first;
+    OP * const first = OpSIBLING(mark);
+    /* Preserve the leading aggregate shorthand. All other expressions
+     * supply a list of tasks, including the first expression. */
+    const bool aggregate = first->op_type == OP_PADAV || first->op_type == OP_RV2AV
+                        || first->op_type == OP_PADHV || first->op_type == OP_RV2HV;
+    SV *prototype = aggregate ? newSVpvs(";+@") : newSVpvs("@");
     PERL_UNUSED_ARG(ckobj);
     SAVEFREESV(prototype);
     warn_experimental_builtin("collect");
@@ -1312,7 +1320,7 @@ Perl_boot_core_builtin(pTHX)
         else if(builtin->checker == &ck_builtin_iter)
             proto = "$;$";
         else if(builtin->checker == &ck_builtin_collect)
-            proto = ";+@";
+            proto = "@";
 
         SV *name = newSVpvs_flags("builtin::", SVs_TEMP);
         sv_catpv(name, builtin->name);

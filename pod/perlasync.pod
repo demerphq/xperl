@@ -87,6 +87,11 @@ through to the body. For example, given C<async sub names { return @names }>,
 C<my @all = run(names())> gets the names and C<my $count = run(names())>
 gets their count. A standalone C<run(names());> gives the body void context.
 
+An intervening expression follows its own Perl context rules. In
+C<run(forward())>, an ordinary C<sub forward { names() }> calls C<names>
+in scalar context because C<run> asks C<forward> for one task. In
+C<< $run->(names()) >>, the coderef call gives its arguments list context.
+
 A saved task keeps the values produced in its original context. A list
 reader gets those values in order. A scalar reader gets the last value,
 or C<undef> for an empty result. A void reader discards the values.
@@ -174,8 +179,9 @@ an operation as well, see L</OWNED TASK GROUPS>.
 
 C<collect(@tasks)> combines input tasks into one task. Awaiting
 it returns an array reference with one scalar result per input, in order,
-or propagates the
-first input failure the collection observes.
+or propagates the first input failure the collection observes. Task calls
+in the argument list receive list context. For a task that saved a list,
+its slot contains the last element, or C<undef> for an empty list.
 
     my $values = await collect(operation_a(), operation_b());
     my ($a, $b) = @$values;
@@ -391,8 +397,9 @@ by cancellation. Both C<completed> and C<failed> are terminal states.
 C<$task-E<gt>running> is a separate predicate. It is true while the
 driver processes an invocation of the task body, including delivery of
 its result to waiters. To inspect a terminal outcome directly, call
-C<$task-E<gt>result>. This method returns the value or raises the stored
-exception. On an unfinished task it raises an error immediately.
+C<$task-E<gt>result>. It returns all saved values in list context and the last
+value (or C<undef>) in scalar context. A failed task raises its stored
+exception in every context. On an unfinished task it raises an error immediately.
 
 =head1 EXCEPTIONS
 
