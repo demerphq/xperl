@@ -348,8 +348,10 @@ ones, and C<local> restores the previous setting:
     local ${^DIAG_RENDER} = 'en:annotated';
     print STDERR $exception;
 
-The first component is a language or C<auto>. The second is C<legacy> for
-traditional diagnostic text or C<annotated> for metadata-oriented text.
+Separate the options with colons. A language code or C<auto> selects the
+language. C<legacy> selects traditional diagnostic text. C<annotated>
+or C<modern> includes diagnostic metadata. The options can appear in
+any order. For example, C<modern:fr> means C<fr:annotated>.
 A bare language selects legacy text. C<auto> uses the language prefix from
 the first nonempty C<LC_ALL>, C<LC_MESSAGES>, or C<LANG>. C<C>, C<POSIX>,
 absent settings, and unavailable translations fall back to English.
@@ -379,7 +381,8 @@ enclosing exception to produce a complete message.
 
 =head2 Structured delivery envelopes
 
-An optional third component selects C<JSON> or C<Dumper>:
+Add C<JSON> or C<Dumper> anywhere in the setting to select a record
+format. C<JSON:fr> and C<fr:JSON> both select French legacy messages:
 
     local ${^DIAG_RENDER} = 'en:legacy:JSON';
 

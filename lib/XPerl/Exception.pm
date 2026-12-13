@@ -80,8 +80,8 @@ serialization still follow the current setting. For example:
     local ${^DIAG_RENDER} = 'fr:annotated';
     print $exception;
 
-Text settings have the form C<language:format>. Formats are C<legacy> and
-C<annotated>. A bare language such as C<de> means C<de:legacy>.
+Language, style and record format can appear in any order, separated by
+colons. Text styles are C<legacy> and C<annotated> (also called C<modern>). A bare language such as C<de> means C<de:legacy>.
 Bare C<auto> means C<auto:legacy>. C<auto> chooses the language from the first nonempty environment
 value among C<LC_ALL>, C<LC_MESSAGES>, and C<LANG>. A locale's language prefix
 is used, so C<fr_FR.UTF-8> selects C<fr>. C<C>, C<POSIX>, missing settings, and
@@ -93,8 +93,9 @@ C<XPerl::DiagPack::DE>, for example, to make German available, or use
 C<use XPerl::DiagPack qw(all)> to load installed packs. Loading alone does not
 select a language.
 
-An optional third component selects a serialized envelope, for example
-C<en:legacy:JSON> or C<fr:annotated:Dumper>. Each physical line contains one
+Add C<JSON> or C<Dumper> to select a serialized envelope. For example,
+C<en:JSON> means C<en:legacy:JSON>, and C<Dumper:modern:fr> means
+C<fr:annotated:Dumper>. Each physical line contains one
 logical message group, including attached hints or following location
 context. The record contains C<schema>, the human C<message>, the primary
 disposition as C<type>, and a C<contents> array. Fatalized warnings use

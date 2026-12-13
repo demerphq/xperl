@@ -1268,6 +1268,11 @@ references.  See L<perlhacktips/PERL_DESTRUCT_LEVEL> for more information.
 =item PERL_DIAG_RENDER
 X<PERL_DIAG_RENDER>
 
+Choose the language, text style and record format independently, in any
+order, separated by colons. C<en:JSON> selects English legacy messages
+in JSON records. C<modern:fr:Dumper> selects annotated French messages
+in Dumper records. See L<perlexcept/Implicit stringification>.
+
 Setting this to C<Dumper> makes structured compiler exceptions stringify
 as a C<Data::Dumper> view of the exception and its diagnostics. The
 exception itself remains available in C<$@> after a caught compile failure.

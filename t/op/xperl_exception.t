@@ -2392,6 +2392,17 @@ like( $escaped_diagnostic->as_json,
         'records omit private object fields' );
     is( $exception->render('fr:legacy:JSONL'),
         $records, 'JSONL is an alias for JSON' );
+    for my $mode (qw(fr:JSON JSON:fr jsonl:fr fr:JSONL)) {
+        is( $exception->render($mode), $records, "$mode uses French legacy messages" );
+    }
+
+    my $annotated = $exception->render('fr:annotated:JSON');
+    for my $mode (qw(fr:modern:JSON fr:JSON:modern modern:fr:JSON
+                     modern:JSON:fr JSON:modern:fr JSON:fr:modern)) {
+        is( $exception->render($mode), $annotated, "$mode selects the same record format" );
+    }
+    is( $exception->render('DumperL:fr'), $exception->render('fr:legacy:Dumper'),
+        'Dumper can precede the language with the default style' );
 
     my @dumped = grep length, split /\n/,
       $exception->render('fr:legacy:Dumper');
