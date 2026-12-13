@@ -3840,57 +3840,26 @@ Perl_xperl_render_exception_records(pTHX_ SV *object, HV *fields,
     return result;
 }
 
-/* Language and text style select the human message. The optional third
- * component selects a line-oriented envelope for that same message. */
 static SV *
 Perl_xperl_render_exception(pTHX_ SV *object, HV *fields, const char *setting,
                            bool language_setting_explicit)
 {
-    const char *language = "en";
-    const char *format = setting;
-    const char *envelope = NULL;
-    const char *colon = strchr(setting, ':');
-    bool explicit_language = FALSE;
-    if (colon) {
-        explicit_language = language_setting_explicit;
-        SV *name = sv_2mortal(newSVpvn(setting, colon - setting));
-        language = strEQ(SvPVX(name), "auto") ? Perl_diag_auto_language(aTHX) : SvPVX(name);
-        format = colon + 1;
-        colon = strchr(format, ':');
-        if (colon) {
-            envelope = colon + 1;
-            format = SvPVX(sv_2mortal(newSVpvn(format, colon - format)));
-        }
-    }
-    else if (strEQ(setting, "JSON") || strEQ(setting, "json")
-        || strEQ(setting, "JSONL") || strEQ(setting, "jsonl")
-        || strEQ(setting, "Dumper") || strEQ(setting, "DumperL")) {
-        envelope = setting;
-        format = "legacy";
-    }
-    else if (!strEQ(setting, "legacy") && !strEQ(setting, "annotated")
-        && !strEQ(setting, "modern")) {
-        explicit_language = language_setting_explicit
-            && !strEQ(setting, "auto");
-        language = strEQ(setting, "auto") ? Perl_diag_auto_language(aTHX) : setting;
-        format = "legacy";
-    }
-    bool annotated = strEQ(format, "annotated") || strEQ(format, "modern");
-    if (!annotated || envelope) {
+    perl_diag_render_options options = S_diag_render_options(setting);
+    const char *language = *options.language ? options.language : "en";
+    bool explicit_language = language_setting_explicit && *options.language
+                          && !strEQ(setting, "auto");
+    if (strEQ(language, "auto"))
+        language = Perl_diag_auto_language(aTHX);
+    if (!options.annotated || options.envelope != PERL_DIAG_TEXT) {
         SV *shared_header = Perl_xperl_field(aTHX_ fields,
                                              "_annotated_previous_header");
         if (SvROK(shared_header) && SvTYPE(SvRV(shared_header)) < SVt_PVAV)
             sv_setpvs(SvRV(shared_header), "");
     }
-    if (!annotated && !strEQ(format, "legacy"))
-        language = "en";
-    if (envelope && (strEQ(envelope, "JSON") || strEQ(envelope, "json")
-        || strEQ(envelope, "JSONL") || strEQ(envelope, "jsonl")
-        || strEQ(envelope, "Dumper") || strEQ(envelope, "DumperL")))
+    if (options.envelope != PERL_DIAG_TEXT)
         return Perl_xperl_render_exception_records(aTHX_ object, fields, language,
-            annotated, explicit_language,
-            strEQ(envelope, "Dumper") || strEQ(envelope, "DumperL"));
-    if (annotated)
+            options.annotated, explicit_language, options.envelope == PERL_DIAG_DUMPER);
+    if (options.annotated)
         return Perl_xperl_render_exception_annotated(aTHX_ object, language,
             explicit_language);
     return Perl_xperl_render_exception_legacy(aTHX_ object, fields, language,

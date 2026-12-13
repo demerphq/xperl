@@ -429,6 +429,7 @@ static int debug_initialization = 0;
 #include "EXTERN.h"
 #define PERL_IN_LOCALE_C
 #include "perl.h"
+#include "diagpack.h"
 
 /* Some platforms require LC_CTYPE to be congruent with the category we are
  * looking for.  XXX This still presumes that we have to match COLLATE and
@@ -9357,19 +9358,11 @@ static SV *
 Perl_locale_startup_text(pTHX_ UV diag_index, Size_t count, ...)
 {
     const char *setting = PerlEnv_getenv("PERL_DIAG_RENDER");
-    SV *name = sv_2mortal(newSVpv(setting && *setting ? setting : "auto", 0));
-    char *colon = strchr(SvPVX(name), ':');
-    if (colon) {
-        SvCUR_set(name, colon - SvPVX(name));
-        *colon = '\0';
-    }
-    const char *language = SvPVX(name);
+    perl_diag_render_options options = S_diag_render_options(
+        setting && *setting ? setting : "auto");
+    const char *language = *options.language ? options.language : "en";
     if (strEQ(language, "auto"))
         language = Perl_diag_auto_language(aTHX);
-    else if (strEQ(language, "legacy") || strEQ(language, "annotated")
-             || strEQ(language, "JSON") || strEQ(language, "JSONL")
-             || strEQ(language, "Dumper") || strEQ(language, "DumperL"))
-        language = "en";
 
     AV *values = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
     va_list args;

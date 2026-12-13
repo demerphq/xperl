@@ -1468,45 +1468,16 @@ void
 Perl_diagpack_startup(pTHX)
 {
     SV *setting_sv = get_sv("\004IAG_RENDER", FALSE);
-    const char *setting;
-    const char *end;
-    Size_t language_length;
-    STRLEN length;
-    char language[4];
-    bool automatic_language = FALSE;
-
     PERL_ARGS_ASSERT_DIAGPACK_STARTUP;
     if (!setting_sv || !SvOK(setting_sv))
         return;
-    setting = SvPV(setting_sv, length);
-    end = (const char *)memchr(setting, ':', length);
-    if (!end) {
-        if (strEQ(setting, "legacy") || strEQ(setting, "modern")
-            || strEQ(setting, "annotated") || strEQ(setting, "JSON")
-            || strEQ(setting, "json") || strEQ(setting, "JSONL")
-            || strEQ(setting, "jsonl") || strEQ(setting, "Dumper")
-            || strEQ(setting, "DumperL"))
-            return;
-        end = setting + length;
-    }
-    language_length = (Size_t)(end - setting);
-    if (language_length == 4 && memEQ(setting, "auto", 4)) {
-        const char *automatic = Perl_diag_auto_language(aTHX);
-        automatic_language = TRUE;
-        if (!automatic || (strlen(automatic) != 2 && strlen(automatic) != 3))
-            return;
-        language[0] = automatic[0];
-        language[1] = automatic[1];
-        language[2] = automatic[2];
-    }
-    else if (language_length == 2 || language_length == 3) {
-        language[0] = setting[0];
-        language[1] = setting[1];
-        language[2] = language_length == 3 ? setting[2] : '\0';
-    }
-    else
+    perl_diag_render_options options = S_diag_render_options(SvPV_nolen(setting_sv));
+    const char *language = options.language;
+    if (!*language)
         return;
-    language[3] = '\0';
+    bool automatic_language = strEQ(language, "auto");
+    if (automatic_language)
+        language = Perl_diag_auto_language(aTHX);
     if (!strEQ(language, "en")
         && !Perl_diagpack_find(aTHX_ language))
         (void)Perl_diagpack_startup_require(aTHX_ language,

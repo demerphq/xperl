@@ -113,4 +113,60 @@ struct perl_diagpack_engine {
 #define PERL_DIAGPACK_ABI 5
 #define PERL_DIAGPACK_HINT_KEY "XPerl::DiagPack/engine"
 
+#ifdef PERL_CORE
+typedef enum {
+    PERL_DIAG_TEXT, PERL_DIAG_JSON, PERL_DIAG_DUMPER
+} perl_diag_envelope;
+
+typedef struct {
+    char language[5];
+    bool annotated;
+    perl_diag_envelope envelope;
+} perl_diag_render_options;
+
+/* Startup and exception rendering must agree on which language pack to use. */
+PERL_STATIC_INLINE perl_diag_render_options
+S_diag_render_options(const char *setting)
+{
+    const perl_diag_render_options defaults = { "", FALSE, PERL_DIAG_TEXT };
+    perl_diag_render_options options = defaults;
+    bool has_style = FALSE;
+
+    while (setting && *setting) {
+        const char *end = strchr(setting, ':');
+        Size_t len = end ? (Size_t)(end - setting) : strlen(setting);
+        if (memEQs(setting, len, "legacy") || memEQs(setting, len, "annotated")
+            || memEQs(setting, len, "modern")) {
+            if (has_style)
+                return defaults;
+            has_style = TRUE;
+            options.annotated = !memEQs(setting, len, "legacy");
+        }
+        else if (memEQs(setting, len, "JSON") || memEQs(setting, len, "json")
+                 || memEQs(setting, len, "JSONL") || memEQs(setting, len, "jsonl")
+                 || memEQs(setting, len, "Dumper") || memEQs(setting, len, "DumperL")) {
+            if (options.envelope != PERL_DIAG_TEXT)
+                return defaults;
+            options.envelope = *setting == 'D' ? PERL_DIAG_DUMPER : PERL_DIAG_JSON;
+        }
+        else if (memEQs(setting, len, "auto")
+                 || ((len == 2 || len == 3) && isLOWER_A(setting[0])
+                     && isLOWER_A(setting[1]) && (len == 2 || isLOWER_A(setting[2])))) {
+            if (*options.language)
+                return defaults;
+            Copy(setting, options.language, len, char);
+            options.language[len] = '\0';
+        }
+        else
+            return defaults;
+        if (!end)
+            break;
+        setting = end + 1;
+        if (!*setting)
+            return defaults;
+    }
+    return options;
+}
+#endif
+
 #endif /* PERL_DIAGPACK_H */

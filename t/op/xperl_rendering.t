@@ -741,6 +741,15 @@ for my $case (
 }
 
 {
+    local $ENV{PERL_DIAG_RENDER} = 'JSON:modern:fr';
+    my $program = 'use strict; $undeclared;';
+    my $record = runperl( prog => $program, stderr => 1 );
+    local $ENV{PERL_DIAG_RENDER} = 'fr:annotated:JSON';
+    is( $record, runperl( prog => $program, stderr => 1 ),
+        'startup accepts the language after the envelope and style' );
+}
+
+{
     local $ENV{PERL_DIAG_RENDER} = 'en:legacy';
     my $program = 'use strict; use warnings;
 $one;

@@ -1511,6 +1511,12 @@ underscore after earlier queued errors. For example, with C<use strict;>, an
 undeclared variable followed by C<0x_> produces the variable error
 first, then both diagnostics about the numeric literal.
 
+=item *
+
+C<PERL_DIAG_RENDER> accepts language, text style, and record format in
+any order. C<en:JSON> and C<JSON:en> both select English legacy messages
+in JSON records.
+
 =back
 
 =head1 Utility Changes

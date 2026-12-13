@@ -2360,8 +2360,9 @@ language from C<LC_ALL>, C<LC_MESSAGES>, then C<LANG>, using the first nonempty
 value. Startup loads the selected pack before user compilation, except in
 taint mode. Rendering subsequently uses registered packs and never loads
 modules. Missing translations fall back to permanent built-in English.
-An optional third component,
-C<JSON> or C<Dumper>, wraps each rendered message group with its diagnostic
+Language, style and record format may appear in any order. For example,
+C<modern:JSON:fr> selects annotated French messages in JSON records.
+C<JSON> or C<Dumper> wraps each rendered message group with its diagnostic
 metadata on one physical line. C<en:legacy:JSON> selects English legacy text
 in JSON records. Bare C<JSON>/C<JSONL> and C<Dumper>/C<DumperL> use English
 legacy text. See
