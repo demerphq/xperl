@@ -2562,6 +2562,18 @@ PP(pp_regcreset)
     return NORMAL;
 }
 
+/* The SV which a match with a run-time pattern is to be done on */
+
+static SV *
+S_match_target(pTHX_ const PMOP *pm, SV **args)
+{
+    if (pm->op_flags & OPf_STACKED)
+        return args[-1];
+    if (pm->op_targ)
+        return PAD_SV(pm->op_targ);
+    return DEFSV;
+}
+
 /* S_can_reuse_bare_qr_copy(): report whether the regexp an op already holds
  * can serve for matching against a bare qr// object, as in $s =~ $qr.
  *
@@ -2580,11 +2592,15 @@ PP(pp_regcreset)
  *
  * Under taint checks a copy also carries the taintedness of the object it
  * came from, so the copy is always remade then.  Magic, overloading and
- * qr// ops that capture a closure take the full path as well. */
+ * qr// ops that capture a closure take the full path as well.
+ *
+ * So does a target with get-magic.  pp_match() relies on pp_regcomp() to
+ * call that, and it might run this same op. */
 
 static bool
-S_can_reuse_bare_qr_copy(pTHX_ const PMOP *pm, REGEXP *old_re, SV *arg)
+S_can_reuse_bare_qr_copy(pTHX_ const PMOP *pm, REGEXP *old_re, SV **args)
 {
+    SV * const arg = *args;
     REGEXP *qr;
     struct regexp *old;
     struct regexp *rx;
@@ -2595,7 +2611,8 @@ S_can_reuse_bare_qr_copy(pTHX_ const PMOP *pm, REGEXP *old_re, SV *arg)
         || (pm->op_pmflags & PMf_HAS_CV)
         || !SvROK(arg)
         || SvGMAGICAL(arg)
-        || SvAMAGIC(arg))
+        || SvAMAGIC(arg)
+        || (pm->op_type == OP_MATCH && SvGMAGICAL(S_match_target(aTHX_ pm, args))))
     {
         return false;
     }
@@ -2648,7 +2665,7 @@ PP(pp_regcomp)
     re = PM_GETRE(pm);
     assert (re != (REGEXP*) &PL_sv_undef);
 
-    if (nargs == 1 && S_can_reuse_bare_qr_copy(aTHX_ pm, re, *args)) {
+    if (nargs == 1 && S_can_reuse_bare_qr_copy(aTHX_ pm, re, args)) {
         new_re = re;
         goto reuse_copy;
     }
@@ -2677,13 +2694,8 @@ PP(pp_regcomp)
            https://www.nntp.perl.org/group/perl.perl5.porters/2007/03/msg122415.html
            some day. */
         if (pm->op_type == OP_MATCH) {
-            SV *lhs;
+            SV * const lhs = S_match_target(aTHX_ pm, args);
             const bool was_tainted = TAINT_get;
-            if (pm->op_flags & OPf_STACKED)
-                lhs = args[-1];
-            else if (pm->op_targ)
-                lhs = PAD_SV(pm->op_targ);
-            else lhs = DEFSV;
             SvGETMAGIC(lhs);
             /* Restore the previous value of PL_tainted (which may have been
                modified by get-magic), to avoid incorrectly setting the
