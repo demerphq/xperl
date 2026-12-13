@@ -133,6 +133,9 @@ fields supplied by its composed roles. C<:inherited> aliases an existing
 ancestor declaration and adds no storage. A shared ancestor reached through
 several inheritance paths contributes its fields once.
 
+C<$self> is reserved for the invocant. A class or role can declare
+C<@self> and C<%self> fields.
+
     class WithFields {
         field $scalar = 42;
         field @array  = qw(this is just an array);
@@ -436,12 +439,12 @@ are returned unchanged after validating the description. The older explicit
 class and optional unblessed-payload forms create another object. See
 L<builtin/class_object_from_hash>.
 
-Modern object patterns inspect the named class's own fields, its composed
+Modern class hash shapes inspect the named class's own fields, its composed
 role fields, and its explicit C<:inherited> aliases. A parent pattern on a
-child object therefore selects the parent's original fields. Conventional
-package patterns inspect the ordinary payload, even when modern storage is
-attached. This field view is separate from the owner-keyed serialization
-format.
+child object therefore selects the parent's original fields. Use C<'$self'>
+to match the public reference before or after its fields are attached.
+Conventional package patterns inspect the ordinary payload, including on
+objects with modern storage. See L<perldispatchon/Class-qualified shapes>.
 
 =head3 :accept_blessed
 

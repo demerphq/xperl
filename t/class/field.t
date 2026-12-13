@@ -11,6 +11,28 @@ use v5.36;
 use feature 'class';
 no warnings 'experimental::class';
 
+for my $declaration (
+    [ q{ class ReservedSelf { field $self; } }, 'class field' ],
+    [ q{ role ReservedSelfRole { field $self = 3; } }, 'role field' ],
+    [ q{ class InheritedSelfBase {}
+         class InheritedSelf :isa(InheritedSelfBase) { field $self :inherited; } },
+      'inherited field' ],
+) {
+    my ($source, $description) = @$declaration;
+    eval "$source; 1";
+    my $error = ${^ERROR_OBJ};
+    ok($error && $error->has_diagnostic('ERROR_OBJECT_FIELD_SELF_RESERVED'),
+        "reserved scalar self rejected in $description declaration");
+}
+
+fresh_perl_like(q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    class ReservedUnit;
+    field $self :param;
+}, qr/Scalar field \$self is reserved for the invocant/,
+    {}, 'reserved scalar self rejected during top-level compilation');
+
 # We can't test fields in isolation without having at least one method to
 # use them from. We'll try to keep most of the heavy testing of method
 # abilities to t/class/method.t

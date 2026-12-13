@@ -636,12 +636,12 @@ hash, or reference shape:
         }
     }
 
-A modern class-qualified shape sees that class's own and composed-role
-fields, plus its explicit C<:inherited> aliases. A parent shape on a child
-object selects the parent's original declaration even when the child owns
-a same-named field. Conventional package shapes inspect the ordinary
-referent payload, including packages that inherit modern field storage.
-This pattern field view is separate from owner-keyed field serialization.
+A hash shape qualified by a C<class> declaration sees that class's own
+and composed-role fields, plus its explicit C<:inherited> aliases. This
+includes C<:private> fields. A parent shape on a child object selects the
+parent's original declaration even when the child owns a same-named field.
+Conventional package shapes inspect the ordinary referent payload,
+including packages that inherit modern field storage.
 
 Hash shapes inspect quoted fields, array shapes inspect positional values,
 and scalar-reference shapes can bind their referents.  For an object created
@@ -664,6 +664,26 @@ This prints C<position: 3, 4>.  The quoted C<'$x'> and C<'$y'> identify
 the fields, including their sigils.  The unquoted C<$x> and C<$y> are new
 clause-local variables that receive those fields' values. They are also
 available in a guard and do not overwrite outer variables with the same names.
+
+Use C<'$self'> in a modern class hash shape to match the original blessed
+reference. This works even before C<CONSTRUCT> attaches native field
+storage. Before construction, a named field cannot match a payload key of
+the same name.
+
+    class Point :accept_blessed(HASH) {
+        field $x :param;
+    }
+    my $point = bless { '$x' => 7 }, 'Point';
+    $point->CONSTRUCT(x => 9);
+    dispatch ($point) {
+        on (Point { '$self' => { '$x' => $payload }, '$x' => $field }) {
+            say "$payload/$field";
+        }
+    }
+
+This prints C<7/9>. Exactness and rest captures account for the available
+native fields. You can use C<'$self'> alongside a rest capture, which
+contains only native fields. C<$self> is reserved for the invocant.
 
 The class constraint uses Perl's C<isa> behavior. An object of a subclass
 matches, and an object's overridden C<isa> method participates in the check.

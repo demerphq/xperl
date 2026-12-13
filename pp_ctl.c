@@ -10122,7 +10122,8 @@ enum dispatch_capture_location {
     DISPATCH_CAPTURE_ARRAY,
     DISPATCH_CAPTURE_HASH,
     DISPATCH_CAPTURE_VALUE,
-    DISPATCH_CAPTURE_TAIL
+    DISPATCH_CAPTURE_TAIL,
+    DISPATCH_CAPTURE_CLASS_TAIL
 };
 
 struct dispatch_capture_request {
@@ -10132,9 +10133,10 @@ struct dispatch_capture_request {
     SSize_t index;
     SSize_t end;
     enum dispatch_capture_location kind;
+    HV *class_stash;
 };
 
-static void
+static struct dispatch_capture_request *
 S_dispatch_defer_capture(pTHX_ struct dispatch_capture_owner *owner,
                       const struct dispatch_pattern_node *node, SV *source,
                       SV *key, SSize_t index, SSize_t end,
@@ -10149,6 +10151,7 @@ S_dispatch_defer_capture(pTHX_ struct dispatch_capture_owner *owner,
     request->index = index;
     request->end = end;
     request->kind = kind;
+    return request;
 }
 
 /* The mortal AV owns every retained reference, including abandoned search
@@ -10317,13 +10320,6 @@ S_dispatch_pattern_numeric_coercion(pTHX_ const OP *op)
             == DISPATCH_PATTERN_CRITERION_PIN)
         return operand;
     return NULL;
-}
-
-static bool
-S_dispatch_pattern_is_a(pTHX_ SV *value, const SV *classname)
-{
-    SV *class_name = sv_2mortal(newSVsv((SV *)classname));
-    return sv_isa_sv(value, class_name);
 }
 
 static void
@@ -12739,127 +12735,122 @@ S_dispatch_on_array_item(pTHX_ const struct dispatch_pattern_node *node,
                                  pattern_value, bindings, nbindings, owner);
 }
 
-/* Modern object patterns describe the named class's lexical field view.
- * Serialization buckets retain every owner, while a pattern sees this
- * class's own fields and its explicit inherited aliases. */
-static SV *
-S_dispatch_class_field_view(pTHX_ SV *object, const SV *classname)
-{
-    SV *class_name = sv_2mortal(newSVsv((SV *)classname));
-    HV *stash = gv_stashsv(class_name, 0);
-    if(!stash || !HvSTASH_IS_CLASS(stash))
-        return NULL;
-    SV *serialized = sv_2mortal(class_object_to_hash(object));
-    HV *owners = (HV *)SvRV(serialized);
-    HE *he = hv_fetch_ent(owners, newSVhek_mortal(HvNAME_HEK(stash)), 0, 0);
-    HV *view = newHV();
-    SV *result = sv_2mortal(newRV_noinc((SV *)view));
-    if(he) {
-        HV *bucket = (HV *)SvRV(HeVAL(he));
-        hv_iterinit(bucket);
-        while((he = hv_iternext(bucket)))
-            (void)hv_store_ent(view, HeSVKEY_force(he), SvREFCNT_inc(HeVAL(he)), 0);
-    }
-    PADNAMELIST *fields = HvAUX(stash)->xhv_class_fields;
-    for(SSize_t i = 0; fields && i <= PadnamelistMAX(fields); i++) {
-        PADNAME *pn = PadnamelistARRAY(fields)[i];
-        if(!pn || !PadnameIsFIELD(pn))
-            continue;
-        struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
-        if(!fi->is_inherited)
-            continue;
-        he = hv_fetch_ent(owners, newSVhek_mortal(HvNAME_HEK(fi->storage_owner)), 0, 0);
-        if(he) {
-            HE *field = hv_fetch_ent((HV *)SvRV(HeVAL(he)), PadnameSV(pn), 0, 0);
-            if(field)
-                (void)hv_store_ent(view, PadnameSV(pn), SvREFCNT_inc(HeVAL(field)), 0);
-        }
-    }
-    return result;
-}
-
 static bool
 S_dispatch_pattern_match_object_fields(pTHX_ const struct dispatch_pattern_node *node,
-                                    SV *value,
+                                    SV *value, HV *stash,
                                     struct dispatch_binding *bindings,
                                     size_t *nbindings,
                                     struct dispatch_capture_owner *owner)
 {
-    HV *hv;
-    HV *covered;
-    const struct dispatch_pattern_node *tail = NULL;
+    HV *hv = NULL;
+    SV *instance = NULL;
+    U32 nfields = node->nchild;
+    const struct dispatch_pattern_node *last = nfields ? node->child[nfields - 1] : NULL;
+    const bool open = last && S_dispatch_pattern_is_ellipsis(aTHX_ last->op);
+    const struct dispatch_pattern_node *tail =
+        last && S_dispatch_pattern_is_slurp(last->op) ? last : NULL;
+    HV *covered = NULL;
     size_t pairs = 0;
-    bool open = FALSE;
 
-    if (!SvROK(value) || SvTYPE(SvRV(value)) != SVt_PVHV)
-        return FALSE;
-    hv = MUTABLE_HV(sv_2mortal(SvREFCNT_inc(SvRV(value))));
-    covered = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
-    {
-        U32 i;
-        U8 rank;
-        for (rank = DISPATCH_CONSTRAINT_LITERAL;
-             rank <= DISPATCH_CONSTRAINT_CAPTURE; rank++) {
-        for (i = 0; i < node->nchild; i++) {
+    if (stash) {
+        /* Predicates can release storage or remove the class from the
+         * symbol table while matching another field of the same view. */
+        sv_2mortal(SvREFCNT_inc((SV *)stash));
+        instance = sv_2mortal(SvREFCNT_inc(class_storage(value)));
+    }
+    else {
+        if (!SvROK(value) || SvTYPE(SvRV(value)) != SVt_PVHV)
+            return FALSE;
+        hv = MUTABLE_HV(sv_2mortal(SvREFCNT_inc(SvRV(value))));
+    }
+    if (tail || (stash && !open))
+        covered = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
+    if (open || tail)
+        nfields--;
+    for (U8 rank = DISPATCH_CONSTRAINT_LITERAL;
+         rank <= DISPATCH_CONSTRAINT_CAPTURE; rank++) {
+        for (U32 i = 0; i < nfields; i++) {
             const struct dispatch_pattern_node *keynode = node->child[i];
             const struct dispatch_pattern_node *valnode;
             HE *he;
+            SV *key;
             if (keynode->op->op_type == OP_PUSHMARK
                 || (keynode->op->op_type == OP_NULL
                     && keynode->op->op_targ == OP_PUSHMARK))
                 continue;
-            if (S_dispatch_pattern_is_ellipsis(aTHX_ keynode->op)) {
-                open = TRUE;
-                continue;
-            }
-            if (S_dispatch_pattern_is_slurp(keynode->op)) {
-                tail = keynode;
-                continue;
-            }
-            if (i + 1 >= node->nchild)
+            if (i + 1 >= nfields)
                 return FALSE;
             valnode = node->child[++i];
             if (S_dispatch_on_rank(aTHX_ valnode) != rank)
                 continue;
             if (keynode->op->op_type != OP_CONST)
                 return FALSE;
-            (void)hv_store_ent(covered, cSVOPx_sv(keynode->op),
-                               SvREFCNT_inc(&PL_sv_yes), 0);
+            key = cSVOPx_sv(keynode->op);
+            if (stash) {
+                STRLEN len;
+                const char *name = SvPV_const(key, len);
+                const bool self = memEQs(name, len, "$self");
+                SV *field = self ? value : class_shape_field(instance, stash, key);
+                if (!field)
+                    return FALSE;
+                if (!self && covered)
+                    (void)hv_store_ent(covered, key, SvREFCNT_inc(&PL_sv_yes), 0);
+                if (S_dispatch_node_is_wildcard(aTHX_ valnode))
+                    continue;
+                if (rank == DISPATCH_CONSTRAINT_CAPTURE)
+                    S_dispatch_defer_capture(aTHX_ owner, valnode, field,
+                        NULL, 0, 0, DISPATCH_CAPTURE_VALUE);
+                else if (!S_dispatch_pattern_match(aTHX_ valnode, field,
+                             NULL, bindings, nbindings, owner))
+                    return FALSE;
+                continue;
+            }
+            if (covered)
+                (void)hv_store_ent(covered, key, SvREFCNT_inc(&PL_sv_yes), 0);
             if (S_dispatch_node_is_wildcard(aTHX_ valnode)) {
-                if (!hv_exists_ent(hv, cSVOPx_sv(keynode->op), 0))
+                if (!hv_exists_ent(hv, key, 0))
                     return FALSE;
                 pairs++;
                 continue;
             }
             if (rank == DISPATCH_CONSTRAINT_CAPTURE) {
-                if (!hv_exists_ent(hv, cSVOPx_sv(keynode->op), 0))
+                if (!hv_exists_ent(hv, key, 0))
                     return FALSE;
                 S_dispatch_defer_capture(aTHX_ owner, valnode, (SV *)hv,
-                    cSVOPx_sv(keynode->op), 0, 0, DISPATCH_CAPTURE_HASH);
+                    key, 0, 0, DISPATCH_CAPTURE_HASH);
                 pairs++;
                 continue;
             }
             /* A tied FETCH can return undef even when the key is absent.
              * A hash shape requires presence, not just a matching value. */
             if (SvRMAGICAL(hv) && mg_find((const SV *)hv, PERL_MAGIC_tied)
-                && !hv_exists_ent(hv, cSVOPx_sv(keynode->op), 0))
+                && !hv_exists_ent(hv, key, 0))
                 return FALSE;
-            he = hv_fetch_ent(hv, cSVOPx_sv(keynode->op), FALSE, 0);
+            he = hv_fetch_ent(hv, key, FALSE, 0);
             if (!he || !S_dispatch_pattern_match(aTHX_ valnode, HeVAL(he),
                                               NULL, bindings, nbindings, owner))
                 return FALSE;
             pairs++;
         }
-        }
     }
     if (tail) {
-        if (!owner->collecting)
-            S_dispatch_defer_capture(aTHX_ owner, tail, (SV *)hv,
-                                 (SV *)covered, 0, 0, DISPATCH_CAPTURE_TAIL);
+        if (!owner->collecting) {
+            if (stash) {
+                struct dispatch_capture_request *request =
+                    S_dispatch_defer_capture(aTHX_ owner, tail, instance,
+                        (SV *)covered, 0, 0, DISPATCH_CAPTURE_CLASS_TAIL);
+                request->class_stash = stash;
+            }
+            else
+                S_dispatch_defer_capture(aTHX_ owner, tail, (SV *)hv,
+                    (SV *)covered, 0, 0, DISPATCH_CAPTURE_TAIL);
+        }
         return TRUE;
     }
     if (open)
         return TRUE;
+    if (stash)
+        return class_shape_remaining(instance, stash, covered, NULL);
     if (SvRMAGICAL(hv) && mg_find((const SV *)hv, PERL_MAGIC_tied)) {
         size_t count = 0;
         (void)hv_iterinit(hv);
@@ -12868,6 +12859,29 @@ S_dispatch_pattern_match_object_fields(pTHX_ const struct dispatch_pattern_node 
         return pairs == count;
     }
     return pairs == (size_t)HvUSEDKEYS(hv);
+}
+
+static bool
+S_dispatch_pattern_match_object_shape(pTHX_ SV *value, const SV *classname,
+                                    const struct dispatch_pattern_node *shape,
+                                    const struct dispatch_pattern_node *fields,
+                                    struct dispatch_binding *bindings,
+                                    size_t *nbindings,
+                                    struct dispatch_capture_owner *owner)
+{
+    SV *class_name = sv_2mortal(newSVsv((SV *)classname));
+    if (!sv_isa_sv(value, class_name))
+        return FALSE;
+    /* An overridden isa can assign to its class-name argument. */
+    HV *stash = gv_stashsv((SV *)classname, 0);
+    if (stash && !HvSTASH_IS_CLASS(stash))
+        stash = NULL;
+    if (fields || (stash && (shape->op->op_type == OP_ANONHASH
+                            || (shape->op->op_type == OP_EMPTYAVHV
+                                && (shape->op->op_private & OPpEMPTYAVHV_IS_HV)))))
+        return S_dispatch_pattern_match_object_fields(aTHX_ fields ? fields : shape,
+            value, stash, bindings, nbindings, owner);
+    return S_dispatch_pattern_match(aTHX_ shape, value, NULL, bindings, nbindings, owner);
 }
 
 static bool
@@ -12948,30 +12962,9 @@ S_dispatch_pattern_match(pTHX_ const struct dispatch_pattern_node *node, SV *val
     if (node->object_shape) {
         const struct dispatch_pattern_node *fields =
             S_dispatch_pattern_find_shape_node(node->object_shape);
-        SV *logical = NULL;
-        bool matched;
-
-        if (!node->object_class
-            || !S_dispatch_pattern_is_a(aTHX_ value, node->object_class))
-            return FALSE;
-        if (fields) {
-            if (class_storage(value) != NULL)
-                logical = S_dispatch_class_field_view(aTHX_ value, node->object_class);
-            matched = S_dispatch_pattern_match_object_fields(aTHX_
-                fields, logical ? logical : value, bindings, nbindings, owner);
-        }
-        else {
-            if ((node->object_shape->op->op_type == OP_ANONHASH
-                 || (node->object_shape->op->op_type == OP_EMPTYAVHV
-                     && (node->object_shape->op->op_private
-                         & OPpEMPTYAVHV_IS_HV)))
-                && class_storage(value) != NULL)
-                logical = S_dispatch_class_field_view(aTHX_ value, node->object_class);
-            matched = S_dispatch_pattern_match(aTHX_ node->object_shape,
-                                            logical ? logical : value,
-                                            NULL, bindings, nbindings, owner);
-        }
-        return matched;
+        return node->object_class
+            && S_dispatch_pattern_match_object_shape(aTHX_ value, node->object_class,
+                node->object_shape, fields, bindings, nbindings, owner);
     }
 
     if (pattern->op_type == OP_DISPATCHCOERCE
@@ -12981,8 +12974,7 @@ S_dispatch_pattern_match(pTHX_ const struct dispatch_pattern_node *node, SV *val
             ? node->child[0] : NULL;
         const struct dispatch_pattern_node *class_node;
         const struct dispatch_pattern_node *shape_node;
-        SV *logical = NULL;
-        bool matched;
+        const struct dispatch_pattern_node *fields = NULL;
 
         if (!args || (args->op->op_type != OP_LIST
                       && !(args->op->op_type == OP_NULL
@@ -13000,29 +12992,14 @@ S_dispatch_pattern_match(pTHX_ const struct dispatch_pattern_node *node, SV *val
             class_node = args->child[argix];
             shape_node = args->child[argix + 1];
         }
-        if (!class_node || class_node->op->op_type != OP_CONST
-            || !S_dispatch_pattern_is_a(aTHX_ value,
-                cSVOPx_sv(class_node->op)))
+        if (class_node->op->op_type != OP_CONST)
             return FALSE;
         if (shape_node->op->op_type == OP_LIST
             || (shape_node->op->op_type == OP_NULL
-                && shape_node->op->op_targ == OP_LIST)) {
-            if(class_storage(value) != NULL)
-                logical = S_dispatch_class_field_view(aTHX_ value, cSVOPx_sv(class_node->op));
-            matched = S_dispatch_pattern_match_object_fields(aTHX_
-                shape_node, logical ? logical : value, bindings, nbindings, owner);
-        }
-        else {
-            if ((shape_node->op->op_type == OP_ANONHASH
-                 || (shape_node->op->op_type == OP_EMPTYAVHV
-                     && (shape_node->op->op_private & OPpEMPTYAVHV_IS_HV)))
-                && class_storage(value) != NULL)
-                logical = S_dispatch_class_field_view(aTHX_ value, cSVOPx_sv(class_node->op));
-            matched = S_dispatch_pattern_match(aTHX_ shape_node,
-                                            logical ? logical : value,
-                                            NULL, bindings, nbindings, owner);
-        }
-        return matched;
+                && shape_node->op->op_targ == OP_LIST))
+            fields = shape_node;
+        return S_dispatch_pattern_match_object_shape(aTHX_ value,
+            cSVOPx_sv(class_node->op), shape_node, fields, bindings, nbindings, owner);
     }
 
     if (pattern->op_type == OP_REFGEN || pattern->op_type == OP_SREFGEN) {
@@ -13499,13 +13476,18 @@ S_dispatch_collect_captures(pTHX_ struct dispatch_capture_owner *owner,
                 return FALSE;
             value = HeVAL(he);
         }
-        else if (request->kind == DISPATCH_CAPTURE_TAIL) {
+        else if (request->kind == DISPATCH_CAPTURE_TAIL
+                 || request->kind == DISPATCH_CAPTURE_CLASS_TAIL) {
             const struct dispatch_pattern_node *slurp = request->node;
             const OP *target = S_dispatch_pattern_slurp_target(slurp->op);
-            const bool source_is_hash = SvTYPE(value) == SVt_PVHV;
+            const bool source_is_class = request->kind == DISPATCH_CAPTURE_CLASS_TAIL;
+            const bool source_is_hash = !source_is_class && SvTYPE(value) == SVt_PVHV;
             if (target->op_type == OP_PADHV) {
                 HV *rest = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
-                if (source_is_hash) {
+                if (source_is_class)
+                    (void)class_shape_remaining(value, request->class_stash,
+                        MUTABLE_HV(request->key), MUTABLE_SV(rest));
+                else if (source_is_hash) {
                     HV *covered = MUTABLE_HV(request->key);
                     (void)hv_iterinit(MUTABLE_HV(value));
                     while ((he = hv_iternext(MUTABLE_HV(value)))) {
@@ -13548,7 +13530,10 @@ S_dispatch_collect_captures(pTHX_ struct dispatch_capture_owner *owner,
             else {
                 AV *rest = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
                 SSize_t j;
-                if (source_is_hash) {
+                if (source_is_class)
+                    (void)class_shape_remaining(value, request->class_stash,
+                        MUTABLE_HV(request->key), MUTABLE_SV(rest));
+                else if (source_is_hash) {
                     HV *covered = MUTABLE_HV(request->key);
                     (void)hv_iterinit(MUTABLE_HV(value));
                     while ((he = hv_iternext(MUTABLE_HV(value)))) {

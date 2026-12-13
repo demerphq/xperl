@@ -687,6 +687,9 @@ Perl_pad_add_name_pvn(pTHX_ const char *namepv, STRLEN namelen,
         PERL_PANIC_ERROR_INTERNAL_PAD_NAME_ADD_FLAGS_INVALID(
                    (UV)flags);
 
+    if ((flags & padadd_FIELD) && memEQs(namepv, namelen, "$self"))
+        PERL_ADD_COMPILE_ERR_ERROR_OBJECT_FIELD_SELF_RESERVED();
+
     name = newPADNAMEpvn(namepv, namelen);
 
     if ((flags & (padadd_NO_DUP_CHECK)) == 0) {

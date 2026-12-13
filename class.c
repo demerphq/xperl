@@ -245,6 +245,118 @@ S_class_layout_shift(pTHX_ SV *instance, HV *owner, PADOFFSET *shift)
     return TRUE;
 }
 
+struct class_shape_iterator {
+    PADNAMELIST *names;
+    AV *roles;
+    PADOFFSET shift;
+    PADOFFSET role_offset;
+    SSize_t role;
+    SSize_t next_name;
+};
+
+static bool
+S_class_shape_begin(pTHX_ SV *instance, HV *stash,
+                    struct class_shape_iterator *it)
+{
+    if (!instance || !S_class_layout_shift(aTHX_ instance, stash, &it->shift))
+        return FALSE;
+    const struct xpvhv_aux *aux = HvAUX(stash);
+    it->names = aux->xhv_class_fields;
+    it->roles = aux->xhv_class_roles;
+    it->role_offset = aux->xhv_class_superclass
+        ? HvAUX(aux->xhv_class_superclass)->xhv_class_next_fieldix : 0;
+    it->role = -1;
+    it->next_name = 0;
+    return TRUE;
+}
+
+static SV *
+S_class_shape_next(pTHX_ SV *instance, struct class_shape_iterator *it,
+                   SV *key, PADNAME **name)
+{
+    STRLEN len;
+    const char *pv = key ? SvPV_const(key, len) : NULL;
+    for (;;) {
+        while (it->names && it->next_name <= PadnamelistMAX(it->names)) {
+            PADNAME *pn = PadnamelistARRAY(it->names)[it->next_name++];
+            if (!pn || !PadnameIsFIELD(pn))
+                continue;
+            if (pv && (SvUTF8(key)
+                ? (len != PadnameLEN(pn) || !memEQ(pv, PadnamePV(pn), len))
+                : bytes_cmp_utf8((const U8 *)pv, len,
+                                 (const U8 *)PadnamePV(pn), PadnameLEN(pn))))
+                continue;
+
+            const struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
+            PADOFFSET shift = it->shift;
+            PADOFFSET fieldix = fi->fieldix;
+            if (it->role >= 0)
+                fieldix = it->role_offset + fi->relative_fieldix;
+            else if (fi->is_inherited
+                     && !S_class_layout_shift(aTHX_ instance, fi->storage_owner, &shift))
+                continue;
+
+            fieldix += shift;
+            if (fieldix >= 0 && fieldix <= ObjectMAXFIELD(instance)
+                && ObjectFIELDS(instance)[fieldix]) {
+                *name = pn;
+                return ObjectFIELDS(instance)[fieldix];
+            }
+        }
+        if (!it->roles || it->role + 1 > AvFILLp(it->roles))
+            return NULL;
+        if (it->role >= 0)
+            it->role_offset += class_own_field_count(MUTABLE_HV(AvARRAY(it->roles)[it->role]));
+        HV *role = MUTABLE_HV(AvARRAY(it->roles)[++it->role]);
+        it->names = HvAUX(role)->xhv_class_fields;
+        it->next_name = 0;
+    }
+}
+
+SV *
+Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key)
+{
+    PERL_ARGS_ASSERT_CLASS_SHAPE_FIELD;
+    struct class_shape_iterator it;
+    PADNAME *name;
+    if (!S_class_shape_begin(aTHX_ instance, stash, &it))
+        return NULL;
+    SV *field = S_class_shape_next(aTHX_ instance, &it, key, &name);
+    if (field && PadnamePV(name)[0] != '$')
+        return sv_2mortal(newRV_inc(field));
+    return field;
+}
+
+bool
+Perl_class_shape_remaining(pTHX_ SV *instance, HV *stash, HV *covered, SV *rest)
+{
+    PERL_ARGS_ASSERT_CLASS_SHAPE_REMAINING;
+    struct class_shape_iterator it;
+    PADNAME *name;
+    SV *field;
+    if (!S_class_shape_begin(aTHX_ instance, stash, &it))
+        return TRUE;
+    while ((field = S_class_shape_next(aTHX_ instance, &it, NULL, &name))) {
+        SV *key = PadnameSV(name);
+        if (hv_exists_ent(covered, key, 0))
+            continue;
+        if (!rest)
+            return FALSE;
+
+        /* An explicit inherited alias takes precedence over a composed
+         * role field of the same name. The iterator visits aliases first. */
+        (void)hv_store_ent(covered, key, SvREFCNT_inc(&PL_sv_yes), 0);
+        SV *value = PadnamePV(name)[0] == '$' ? newSVsv(field) : newRV_inc(field);
+        if (SvTYPE(rest) == SVt_PVHV)
+            (void)hv_store_ent(MUTABLE_HV(rest), key, value, 0);
+        else {
+            av_push(MUTABLE_AV(rest), newSVsv(key));
+            av_push(MUTABLE_AV(rest), value);
+        }
+    }
+    return TRUE;
+}
+
 PADNAME *
 Perl_class_field_name(pTHX_ SV *instance, PADOFFSET fieldix)
 {

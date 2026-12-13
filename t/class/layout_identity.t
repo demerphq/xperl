@@ -161,10 +161,7 @@ for my $object ($old, $both) {
     print "exception\n" if $@;
 }
 CODE
-{
-    local $::TODO = 'Class shapes need stash identity without converting the object';
-    fresh_perl_is($source7, "miss\n22\n", {},
-        'class shape resolves only the named stash generation in the stored layout');
-}
+fresh_perl_is($source7, "miss\n22\n", {},
+    'class shape resolves only the named stash generation in the stored layout');
 
 done_testing();

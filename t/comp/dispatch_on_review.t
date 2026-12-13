@@ -1036,7 +1036,7 @@ check_case('modern class shapes select fields or the public reference', q{
     }
     sub payload_x ($point) {
         dispatch ($point) {
-            on (ShapePoint { '$self' => { '$x' => $x } , ... }) { return $x }
+            on (ShapePoint { '$self' => { '$x' => $x }, ... }) { return $x }
             on (_) { return 'miss' }
         }
     }
@@ -1050,6 +1050,9 @@ check_case('modern class shapes select fields or the public reference', q{
     dispatch ($point) {
         on (ShapePoint {}) { say 'empty' }
         on (_) { say 'not empty' }
+    }
+    dispatch ($point) {
+        on (ShapePoint { %rest }) { say scalar keys %rest }
     }
     $point->CONSTRUCT(x => 9);
     my $snapshot = builtin::class_object_to_hash($point);
@@ -1072,14 +1075,16 @@ check_case('modern class shapes select fields or the public reference', q{
         on (ShapePoint { '$self' => _, '$x' => _, @rest }) { say scalar @rest }
         on (_) { say 'no self and rest' }
     }
-}, "miss/7\n1\nempty\n9/7/9/7\nexact field\n1\n\$x\n0",
-    'Modern shapes need direct field and public reference selection');
+}, "miss/7\n1\nempty\n0\n9/7/9/7\nexact field\n1\n\$x\n0");
 
 check_case('class shapes enumerate the named class fields and aliases', q{
     use feature 'class';
     no warnings 'experimental::class';
     role ShapeRoleFields { field @list = (2, 3) }
-    role ShapeRole :does(ShapeRoleFields) { field %map = (key => 5) }
+    role ShapeRole :does(ShapeRoleFields) {
+        field %map = (key => 5);
+        field $x = 17;
+    }
     class ShapeBase { field $x = 7; field $hidden :private = 11 }
     class ShapeAlias :isa(ShapeBase) :does(ShapeRole) { field $x :inherited }
     class ShapeShadow :isa(ShapeBase) { field $x = 13 }
@@ -1097,10 +1102,16 @@ check_case('class shapes enumerate the named class fields and aliases', q{
         }
     }
     dispatch ($object) {
+        on (ShapeAlias { @rest }) {
+            my %fields = @rest;
+            say join ',', scalar @rest, $fields{'$x'};
+        }
+    }
+    dispatch ($object) {
         on (ShapeRoleAlias { '@list' => [2, 3] }) { say 'role alias' }
     }
     dispatch (ShapeShadow->new) {
-        on ($object = ShapeShadow { '$x' => 13, '$self' => ShapeBase { '$x' => 7, ... } }) {
+        on (ShapeShadow { '$x' => 13, '$self' => ShapeBase { '$x' => 7, ... } }) {
             say 'shadow and original';
         }
         on (_) { say 'missing shadow or original' }
@@ -1112,8 +1123,7 @@ check_case('class shapes enumerate the named class fields and aliases', q{
     dispatch (ShapeShadow->new) {
         on (ShapeBase { '$x' => _, @rest }) { say join ',', @rest }
     }
-}, "7,2,3,5\n%map,\@list\nrole alias\nshadow and original\nexact base\n\$hidden,11",
-    'Parent-qualified shapes need the public reference selector for nesting');
+}, "7,2,3,5\n%map,\@list\n6,7\nrole alias\nshadow and original\nexact base\n\$hidden,11");
 
 check_case('modern hash shapes depend on the qualifier, not the blessing', q{
     use feature 'class';
@@ -1129,6 +1139,85 @@ check_case('modern hash shapes depend on the qualifier, not the blessing', q{
         on (ShapeStorage { '$x' => $x }) { say $x }
     }
 }, "7\n9");
+
+check_case('an overridden isa cannot change the named class field view', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    class ShapeIsa :accept_blessed(HASH) {
+        field $x :param;
+        sub isa { $_[1] = 'Other'; 1 }
+    }
+    my $object = bless { '$x' => 7 }, 'ShapeIsa';
+    $object->CONSTRUCT(x => 9);
+    dispatch ($object) {
+        on (ShapeIsa { '$x' => $x }) { say $x }
+        on (_) { say 'miss' }
+    }
+}, '9');
+
+check_case('the public reference selector coexists with aggregate self fields', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    use Scalar::Util qw(refaddr);
+    role ShapeSelfRole { field @self = (31) }
+    class ShapeSelf :does(ShapeSelfRole) {
+        field %self = (x => 37);
+        method public_reference { $self }
+    }
+    my $object = ShapeSelf->new;
+    dispatch ($object) {
+        on (ShapeSelf { '$self' => _ }) { say 'wrong exact match' }
+        on (ShapeSelf { '$self' => $public, %rest }) {
+            say join '/', refaddr($public) == refaddr($object->public_reference),
+                $rest{'@self'}[0], $rest{'%self'}{x};
+        }
+    }
+    my $hash = bless { '$self' => 41 }, 'ShapeSelfPackage';
+    dispatch ($hash) {
+        on (ShapeSelfPackage { '$self' => $value }) { say $value }
+    }
+}, "1/31/37\n41");
+
+check_case('only the public reference selector reads a tied payload', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    class ShapeTied :accept_blessed(HASH) { field $x :param }
+    package ShapeTie {
+        our $fetches = 0;
+        sub TIEHASH { bless {}, shift }
+        sub EXISTS { $_[1] eq '$x' }
+        sub FETCH { ++$fetches; 7 }
+    }
+
+    tie my %payload, 'ShapeTie';
+    my $object = bless \%payload, 'ShapeTied';
+    $object->CONSTRUCT(x => 9);
+    dispatch ($object) {
+        on (ShapeTied { '$x' => $x }) { say "$x/$ShapeTie::fetches" }
+    }
+    dispatch ($object) {
+        on (ShapeTied { '$self' => { '$x' => $x, ... }, ... }) {
+            say "$x/$ShapeTie::fetches";
+        }
+    }
+}, "9/0\n7/1");
+
+check_case('native field names compare across byte and Unicode pattern keys', q{
+    use feature 'class';
+    no warnings 'experimental::class';
+    my $definition = 'use utf8; class ShapeUtf8 { field $NAME = 73; } 1';
+    $definition =~ s/NAME/\x{E9}/;
+    utf8::upgrade($definition);
+    eval $definition or die $@;
+    dispatch (ShapeUtf8->new) {
+        on (ShapeUtf8 { "\$\xE9" => $x }) { say $x }
+        on (_) { say 'no byte key' }
+    }
+    dispatch (ShapeUtf8->new) {
+        on (ShapeUtf8 { "\$\N{U+E9}" => $x }) { say $x }
+        on (_) { say 'no Unicode key' }
+    }
+}, "73\n73");
 
 check_case('empty tied shapes inspect size or keys but never fetch values', q{
     {

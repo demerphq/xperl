@@ -1167,6 +1167,29 @@ Perl_class_release(pTHX_ SV *referent, bool destroying)
     } STMT_END
 
 PERL_CALLCONV SV *
+Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+#define PERL_ARGS_ASSERT_CLASS_SHAPE_FIELD      \
+    STMT_START { Perl_assert_aTHX; assert(stash);                 \
+                 assert(SvTYPE(stash) == SVt_PVHV); assert(key);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+    } STMT_END
+
+PERL_CALLCONV bool
+Perl_class_shape_remaining(pTHX_ SV *instance, HV *stash, HV *covered, SV *rest)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+#define PERL_ARGS_ASSERT_CLASS_SHAPE_REMAINING  \
+    STMT_START { Perl_assert_aTHX; assert(stash);                     \
+                 assert(SvTYPE(stash) == SVt_PVHV); assert(covered);  \
+                 assert(SvTYPE(covered) == SVt_PVHV);                 \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
+PERL_CALLCONV SV *
 Perl_class_storage(pTHX_ SV *self)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);

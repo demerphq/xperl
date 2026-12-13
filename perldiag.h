@@ -793,6 +793,7 @@ enum perl_diag_index {
     perl_diag_error_object_field_inheritance_private_idx,
     perl_diag_error_object_field_initialization_storage_released_idx,
     perl_diag_error_object_field_legacy_name_not_declared_idx,
+    perl_diag_error_object_field_self_reserved_idx,
     perl_diag_error_object_legacy_already_attached_idx,
     perl_diag_error_object_legacy_reference_invalid_idx,
     perl_diag_error_object_method_call_anonymous_native_instance_required_idx,
@@ -2545,6 +2546,7 @@ enum perl_diag_number {
     perl_diag_error_object_field_inheritance_private_number                                    = 2768,
     perl_diag_error_object_field_initialization_storage_released_number                        = 2772,
     perl_diag_error_object_field_legacy_name_not_declared_number                               = 1690,
+    perl_diag_error_object_field_self_reserved_number                                          = 2960,
     perl_diag_error_object_legacy_already_attached_number                                      = 2750,
     perl_diag_error_object_legacy_reference_invalid_number                                     = 2749,
     perl_diag_error_object_method_call_anonymous_native_instance_required_number               = 1741,
@@ -5404,7 +5406,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1748
+#define PERL_DIAG_METADATA_COUNT 1749
 
 #endif
 
@@ -22074,6 +22076,17 @@ enum perl_diag_selector_domain_id {
         (SV *)(ma_type) \
     )
 
+#define PERL_ADD_COMPILE_ERR_ERROR_OBJECT_FIELD_SELF_RESERVED() \
+    STMT_START { \
+        STMT_START { \
+        STMT_START { \
+        Perl_yyerror_diag_pvn_params(aTHX_ perl_diag_error_object_field_self_reserved_idx, NULL, 0, 0, Perl_diag_source_params(NULL, __FILE__, __LINE__)); \
+        yyquit(); \
+    } STMT_END; \
+    } STMT_END; \
+        yyquit(); \
+    } STMT_END
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22519,6 +22532,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_REFERENCE_ALIASING_PARENTHESIZED_HASH => ERROR_MUTATION_REFERENCE_ALIASING_PARENTHESIZED_HASH */
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_TARGET_NOT_SUPPORTED => ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_TARGET_NOT_SUPPORTED */
 /* PERL_ADD_COMPILE_ERR_ERROR_MUTATION_REFERENCE_ALIASING_TARGET_NOT_SUPPORTED => ERROR_MUTATION_REFERENCE_ALIASING_TARGET_NOT_SUPPORTED */
+/* PERL_ADD_COMPILE_ERR_ERROR_OBJECT_FIELD_SELF_RESERVED => ERROR_OBJECT_FIELD_SELF_RESERVED */
 /* PERL_ADD_COMPILE_ERR_ERROR_OVERLOAD_CONSTANT_CONVERSION_FAILED => ERROR_OVERLOAD_CONSTANT_CONVERSION_FAILED */
 /* PERL_ADD_COMPILE_ERR_ERROR_PROPAGATION_EVAL_ERROR_TEXT => ERROR_PROPAGATION_EVAL_ERROR_TEXT */
 /* PERL_ADD_COMPILE_ERR_ERROR_REGEXP_ESCAPE_CHARACTER_NAME_SOURCE_BRACE_MISMATCH => ERROR_REGEXP_ESCAPE_CHARACTER_NAME_SOURCE_BRACE_MISMATCH */
@@ -24516,7 +24530,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 795635ce8c60715b06dce2bb16fa2288242822c28bcec80df52924a8c7856edb diag_conf.pl
+ * f35eafbf91d79dce48aa4b44051c8957318c38f6d64415d7bb6d3a48cbc81271 diag_conf.pl
  * 46808e83629fe65874cff059d5d29074f32597f1bb1cdf1819db1a4067d82b56 diag_op_conf.pl
  * a82fd6176640bd87ae8d17a5c79ad5f54cfc2f184044b214ae5f2039be44b7bb regen/opcodes
  * ex: set ro ft=c: */
