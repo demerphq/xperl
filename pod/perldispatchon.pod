@@ -277,6 +277,13 @@ A guard is an ordinary expression checked after the structural match:
         on (_) { say "not a positive one-element array" }
     }
 
+A single capture also suffices when a helper already implements the
+whole test. For example, C<on ($path if readable_config($path))> passes
+the subject to an ordinary subroutine. Use a larger shape when the
+clause needs bindings from inside the subject, as in
+C<< on ([$low, $high] if $low <= $high) >>. See
+L<perldispatchontut/REFERENCES AND OBJECTS> for a method-call example.
+
 Guards are unrestricted expressions.  They may have side effects or throw an
 exception. A false guard discards that clause's tentative bindings and allows
 the next clause to be tried. An exception is propagated normally, with the
