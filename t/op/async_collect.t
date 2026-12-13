@@ -18,8 +18,20 @@ ok(eq_array(run(XPerl::Task->all()), []), 'an empty collection succeeds');
 ok(eq_array(run(collect()), []), 'collect accepts an empty list');
 {
     async sub letters () { my @letters = qw(a b c); return @letters }
-    ok(eq_array(run(collect(letters(), letters(), letters())), [qw(c c c)]),
-        'every collect argument sees list context');
+    ok(eq_array(run(collect(letters(), scalar letters(), letters())), [qw(a b c 3 a b c)]),
+        'collect concatenates saved values and respects explicit scalar context');
+    async sub values_after_cede (@values) { cede; return @values }
+    my $ref = [1, 2];
+    my ($slow) = values_after_cede('first', $ref);
+    my ($empty) = values_after_cede();
+    my ($undefined) = values_after_cede(undef);
+    my $ready = XPerl::Task->resolved('ready');
+    my $values = run(XPerl::Task->all($slow, $ready, $empty, $undefined, $slow));
+    ok(eq_array($values, ['first', $ref, 'ready', undef, 'first', $ref]),
+        'all preserves input order, duplicates, empty lists, undef and references');
+    my $named = run(collect({slow => $slow, empty => $empty, ready => $ready}));
+    ok($named->{slow} == $ref && exists $named->{empty} && !defined $named->{empty}
+        && $named->{ready} eq 'ready', 'named inputs each supply one scalar');
     sub pair () { return answer(1), answer(2) }
     ok(eq_array(run(collect(pair(), answer(3))), [1, 2, 3]),
         'the first expression can supply several tasks');

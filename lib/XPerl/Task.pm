@@ -285,8 +285,10 @@ sub _settle_collection ($task, $data) {
         my $result = $data->{values};
         if (exists $data->{keys}) {
             my %values;
-            @values{@{$data->{keys}}} = @$result;
+            @values{@{$data->{keys}}} = map { scalar _result_values($_) } @$result;
             $result = \%values;
+        } elsif ($data->{mode} eq 'values') {
+            $result = [map { _result_values($_) } @$result];
         }
         _publish_collection($task, 2, $result);
     }
@@ -316,7 +318,7 @@ sub _observe_collection ($source, $node) {
             # all_settled hands each finished task to its caller to inspect.
             _set_failure_observed($source, 1) if $data->{mode} eq 'tasks';
             my $value = $data->{mode} eq 'tasks'
-                ? $source : _result_values(_get_value($source));
+                ? $source : _get_value($source);
             return if _get_state($task) >= 2;
             $data->{values}[$node->{index}] = $value;
         }
@@ -1889,14 +1891,14 @@ undef. The delay must be nonnegative.
 C<collect(@tasks)>, imported by C<use async> or C<use xperl>, is equivalent
 to C<XPerl::Task-E<gt>all(@tasks)>. Both return a task to await.
 C<collect(%tasks)> instead produces a hash reference with the same keys
-and the input tasks' results as values. C<collect> accepts explicit array
-and hash references too. Its inputs are captured when it is called.
+and the input tasks' scalar results as values. C<collect> accepts explicit
+array and hash references too. Its inputs are captured when it is called.
 
 C<XPerl::Task-E<gt>all(@tasks)> returns a task whose result is an array
-reference of scalar results in argument order. A task that saved a list
-contributes its last element, or C<undef> for an empty list.
-Duplicate inputs retain their
-positions but execute only once. An undefined value is a successful result.
+reference containing all the values saved by each input, in argument order.
+An empty list contributes no elements. A returned C<undef> or array
+reference contributes one element. Repeating an input repeats its values
+at that position and runs the task once.
 The collection fails with the first input failure it observes, without
 waiting for the remaining results. When several inputs have already failed,
 there is no guarantee that the earliest failure in time is observed first.

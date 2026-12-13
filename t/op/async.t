@@ -75,7 +75,7 @@ is(run($task), 42, 'a completed task can be read again');
     my $race = XPerl::Task->race($list_task);
     ok(eq_array([run($race)], [qw(first last)]), 'a race forwards the winning list');
     my $all = run(collect($list_task, $scalar_task));
-    ok(eq_array($all, [qw(last last)]), 'collect takes one scalar from each input');
+    ok(eq_array($all, [qw(first last last)]), 'collect returns the saved list and scalar in order');
     my $run = \&builtin::run;
     ok(eq_array([$run->($list_task)], [qw(first last)]), 'indirect run returns a saved list');
 
