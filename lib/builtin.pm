@@ -523,19 +523,20 @@ delay remains a timer operation. See L<perlasync>.
 
 For a list or array of tasks, returns a task equivalent to
 C<XPerl::Task-E<gt>all(@tasks)>. Awaiting it
-produces an array reference of scalar results in input order. The inputs
-may execute concurrently. An empty input produces an empty array reference.
+produces an array reference containing every saved value in input order.
+An empty list contributes no elements. An array reference contributes one.
+The inputs may execute concurrently. An empty input produces an empty
+array reference.
 An input failure fails the collection without cancelling other inputs.
 
 For a hash of tasks, awaiting the collection produces a hash reference
-with the same keys and each task replaced by its scalar result. Keys and
+with the same keys and each task replaced by its scalar result (the last
+saved element, or C<undef> for an empty list). Keys and
 task inputs are captured when C<collect> is called. An empty hash produces
 an empty hash reference.
 
 A direct call passes a leading array or hash variable by reference.
 Other argument expressions receive list context in every position.
-For an input task that saved a list, its scalar result is the last
-element, or C<undef> for an empty list.
 Explicit array and hash references work too. Calls through a coderef do
 not apply prototypes, so pass references explicitly in that form.
 

@@ -612,7 +612,9 @@ C<push @tasks, f()> and C<collect(f(), g())> now run those bodies in
 list context. If C<f> returns C<@rows>, a subsequent scalar read of its
 task gets the last row, or C<undef> for an empty array. Previously it got
 the row count. To request the count when starting work in advance, write
-C<my $task = f()> and pass that task to the collection.
+C<my $task = f()> and pass that task to the collection. Positional
+C<collect> and C<XPerl::Task-E<gt>all> concatenate all saved values in
+input order. Use C<collect(scalar f())> to collect the count directly.
 
 The prototype of C<builtin::collect> is now C<@>. Its call checker
 continues to accept a leading array or hash variable by reference.
