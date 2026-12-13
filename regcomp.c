@@ -4649,7 +4649,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     }
                     ret = reg1node(pRExC_state, INSUBP, parno);
                     if (named) {
-                        FLAGS(REGNODE_p(ret)) |= INSUBP_NAMED;
+                        INSUBP_IS_NAMED_SET(REGNODE_p(ret), TRUE);
                     }
                     goto insert_if_check_paren;
                 }

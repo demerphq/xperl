@@ -9853,7 +9853,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 else if (target) {
                     /* Zero denotes deferred regex evaluation and one whole
                      * pattern recursion. Only larger targets name captures. */
-                    if (target > 1 && !(FLAGS(scan) & INSUBP_NAMED)
+                    if (target > 1 && !INSUBP_IS_NAMED(scan)
                         && rex->parno_to_logical)
                     {
                         assert(target - 1 <= rex->nparens);
