@@ -7590,6 +7590,7 @@ sub builtin1 {
     return "builtin::$name($arg)";
 }
 
+sub pp_async_run  { builtin1(@_, "run"); }
 sub pp_is_bool    { builtin1(@_, "is_bool"); }
 sub pp_is_weak    { builtin1(@_, "is_weak"); }
 sub pp_weaken     { builtin1(@_, "weaken"); }

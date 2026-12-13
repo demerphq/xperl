@@ -639,5 +639,6 @@ cede	cede to the task scheduler	ck_null	0
 
 multisubfail	multisub		ck_null		s$
 dispatchfail	dispatch without a matching clause	ck_null	0
-await	await			ck_fun	s1	S
+await	await			ck_fun	1	S
 iterlist	iterate a source as a list	ck_null	m@	S S?
+async_run	run		ck_null	1	S

@@ -37,7 +37,7 @@ spend much of their time waiting, for example for input from a socket.
 Calling an C<async sub> gives the caller a I<task>, an L<XPerl::Task>
 object, before its Perl body runs. Timers, socket reads and results
 published by a producer use the same task interface. Each task records
-one outcome, either a single value or an exception. C<await $task>
+one outcome, either the values it returned or an exception. C<await $task>
 obtains that outcome, suspending the current task only if it must wait.
 If you have used futures or promises, see
 L</COMPARISON WITH OTHER LANGUAGES AND FRAMEWORKS> for differences in
@@ -77,10 +77,20 @@ C<use async;> loads it on import.
 =head2 Creation, arguments and return values
 
 Calling an C<async sub> creates a new task and returns it before the
-body begins. When the driver executes the body, it does so in scalar
-context, whatever the caller's context was. Its return value, including
-C<undef>, becomes the task's single result. Return an array or hash
-reference to supply a collection as that result.
+body begins. The call determines the body's context. C<my $task = f()>
+gives the body scalar context. C<my ($task) = f()> gives it list context.
+Both assignments receive one task. The body sees the same C<wantarray>
+before and after suspension.
+
+When C<await> or C<run> consumes the call directly, its context passes
+through to the body. For example, given C<async sub names { return @names }>,
+C<my @all = run(names())> gets the names and C<my $count = run(names())>
+gets their count. A standalone C<run(names());> gives the body void context.
+
+A saved task keeps the values produced in its original context. A list
+reader gets those values in order. A scalar reader gets the last value,
+or C<undef> for an empty result. A void reader discards the values.
+An array reference counts as one value.
 
 Ordinary arguments retain their aliases until the task starts. If the
 caller passes C<$name> and assigns another value to it before the
@@ -163,7 +173,8 @@ an operation as well, see L</OWNED TASK GROUPS>.
 =head2 Collecting independent results
 
 C<collect(@tasks)> combines input tasks into one task. Awaiting
-it returns an array reference of values in input order, or propagates the
+it returns an array reference with one scalar result per input, in order,
+or propagates the
 first input failure the collection observes.
 
     my $values = await collect(operation_a(), operation_b());
@@ -186,7 +197,7 @@ get its value or raise its exception.
 
 To act on whichever outcome arrives first, await
 C<< XPerl::Task->race($first, @others) >>. The first input the race sees
-finish supplies its value or exception. The other inputs remain available.
+finish supplies its saved values or exception. The other inputs remain available.
 
 Both collections and races I<borrow> their inputs. They arrange for the
 driver to run them and observe their results. Cancelling the collection
@@ -240,7 +251,7 @@ put it at the back of the queue.
 =head2 await TASK
 
 C<await> accepts one task. If it has succeeded, the expression returns
-its scalar result. If it has failed, the expression raises its
+its saved values in the caller's context. If it has failed, the expression raises its
 exception. An await on a finished task can complete immediately, even
 outside a run. Awaiting an unfinished task requires a running execution
 that can suspend. The driver can run other ready tasks until the awaited

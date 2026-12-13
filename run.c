@@ -1717,7 +1717,16 @@ static XS(S_async_factory)
     SAVEI32(PL_sig_hold);
     ++PL_sig_hold;
     fiber = generator_wrap(body);
-    ((PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(fiber))).any_ptr)->callsite
+    PERL_GENERATOR * const generator =
+        (PERL_GENERATOR *)CvXSUBANY(MUTABLE_CV(SvRV(fiber))).any_ptr;
+    OP * const consumer = PL_op->op_next;
+    /* await and run each take one handle. For a direct async call the
+     * surrounding expression supplies the context for the body. */
+    generator->async_context = consumer
+        && (consumer->op_type == OP_AWAIT || consumer->op_type == OP_ASYNC_RUN)
+        && cUNOPx(consumer)->op_first == PL_op
+        ? OP_GIMME(consumer, block_gimme()) : GIMME_V;
+    generator->callsite
         = MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(callsite)));
     sv_bless(fiber, gv_stashpvs("XPerl::_Fiber", GV_ADD));
     args = newAV();
@@ -1736,6 +1745,47 @@ static XS(S_async_factory)
     LEAVE;
     ST(0) = sv_2mortal(task);
     XSRETURN(1);
+}
+
+/* Most tasks return one value. A private marker on the saved AV lets a
+ * race forward any other number of values through the same scheduler slot.
+ * An ordinary array reference returned by user code stays a single value. */
+static MGVTBL S_async_values_magic;
+
+static AV *
+S_async_values(pTHX_ SV *value)
+{
+    return SvROK(value) && SvTYPE(SvRV(value)) == SVt_PVAV
+        && SvMAGICAL(SvRV(value))
+        && mg_findext(SvRV(value), PERL_MAGIC_ext, &S_async_values_magic)
+        ? MUTABLE_AV(SvRV(value)) : NULL;
+}
+
+static void
+S_async_push_result(pTHX_ SV *value, U8 context)
+{
+    AV * const values = S_async_values(aTHX_ value);
+    if (context == G_VOID)
+        return;
+    if (!values)
+        rpp_xpush_1(value);
+    else if (context == G_SCALAR)
+        rpp_xpush_1(AvFILLp(values) < 0 ? &PL_sv_undef
+                    : sv_mortalcopy(AvARRAY(values)[AvFILLp(values)]));
+    else {
+        for (SSize_t i = 0; i <= AvFILLp(values); i++)
+            rpp_xpush_1(sv_mortalcopy(AvARRAY(values)[i]));
+    }
+}
+
+static XS(S_task_result_values)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "value");
+    SV * const value = sv_mortalcopy(ST(0));
+    rpp_popfree_1();
+    S_async_push_result(aTHX_ value, GIMME_V);
 }
 
 /* Run a task's fiber until it next suspends or ends, and report how it
@@ -1762,6 +1812,7 @@ static XS(S_async_step)
         PERL_THROW_ERROR_ASYNC_FIBER_REQUIRED();
     if (SvOK(ST(2)) && generator->state != PERL_GENERATOR_YIELDED)
         PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION();
+    const U8 context = generator->async_context ? generator->async_context : G_SCALAR;
     floor = PL_savestack_ix;
     SAVEFREESV(SvREFCNT_inc(SvRV(ST(0))));
     SAVEBOOL(generator->await_allowed);
@@ -1780,7 +1831,7 @@ static XS(S_async_step)
     generator->pads_switching = FALSE;
     if (generator->state == PERL_GENERATOR_EXHAUSTED
         || generator->state == PERL_GENERATOR_FAILED) {
-        S_generator_resume(aTHX_ generator, NULL, NULL, G_SCALAR);
+        S_generator_resume(aTHX_ generator, NULL, NULL, context);
     }
     else {
         SV * const exception =
@@ -1790,7 +1841,7 @@ static XS(S_async_step)
             PERL_THROW_ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION();
         S_generator_resume(aTHX_ generator,
                            MUTABLE_AV(SvREFCNT_inc(MUTABLE_SV(args))),
-                           exception, G_SCALAR);
+                           exception, context);
     }
     generator->pads_switching = TRUE;
     packet = newAV();
@@ -1798,7 +1849,14 @@ static XS(S_async_step)
     av_push(packet, newSViv(generator->state == PERL_GENERATOR_EXHAUSTED ? 0
                            : generator->awaiting ? 2
                            : generator->ceding ? 3 : 1));
-    {
+    if (generator->state == PERL_GENERATOR_EXHAUSTED && context != G_SCALAR
+        && av_count(generator->result) != 1) {
+        AV * const result = generator->result;
+        sv_magicext(MUTABLE_SV(result), NULL, PERL_MAGIC_ext,
+                    &S_async_values_magic, NULL, 0);
+        av_push(packet, newRV_inc(MUTABLE_SV(result)));
+    }
+    else {
         SV **result = generator->result ? av_fetch(generator->result, 0, 0) : NULL;
         SV * const value = generator->state == PERL_GENERATOR_EXHAUSTED
             ? (result ? *result : &PL_sv_undef)
@@ -3875,6 +3933,9 @@ Perl_boot_core_generator(pTHX)
     PERL_ARGS_ASSERT_BOOT_CORE_GENERATOR;
     newXS_flags("XPerl::Task::_timer_after", S_task_timer_after, __FILE__, "$$$", 0);
     S_tc_boot(aTHX);
+    CV * const result_values = newXS_flags("XPerl::Task::_result_values",
+        S_task_result_values, __FILE__, "$", 0);
+    CvXS_RCSTACK_on(result_values);
     newXS_flags("XPerl::Task::_step", S_async_step, __FILE__, "$$$", 0);
     newXS_flags("XPerl::Task::_close", S_async_close, __FILE__, "$", 0);
     newXS_flags("XPerl::Task::_fiber_owner", S_task_fiber_owner, __FILE__, "$$", 0);
@@ -5050,7 +5111,7 @@ S_generator_boundary(pTHX_ OP *nextop, void *data)
                 have_defined = TRUE;
                 break;
             }
-        if (generator->explicit_return || have_defined) {
+        if (generator->async_context || generator->explicit_return || have_defined) {
             for (svp = PL_stack_base + 1;
                  svp <= PL_stack_sp; svp++)
                 av_push(result, newSVsv(*svp));
@@ -5143,7 +5204,9 @@ Perl_async_await(pTHX_ PERL_GENERATOR *owner)
     data = S_async_task_data(aTHX_ task);
     if (data->state == 2) {
         value = TD_GET(data, value);
-        rpp_replace_1_1_NN(sv_mortalcopy(value ? value : &PL_sv_undef));
+        value = sv_mortalcopy(value ? value : &PL_sv_undef);
+        rpp_popfree_1();
+        S_async_push_result(aTHX_ value, GIMME_V);
         return PL_op->op_next;
     }
     if (data->state == 3) {
@@ -5171,6 +5234,10 @@ S_generator_push_resume_result(pTHX_ PERL_GENERATOR *generator)
     const SSize_t count = args ? AvFILLp(args) + 1 : 0;
     SSize_t i;
 
+    if (count == 1 && S_async_values(aTHX_ AvARRAY(args)[0])) {
+        S_async_push_result(aTHX_ AvARRAY(args)[0], generator->yield_context);
+        return;
+    }
     if (generator->yield_context == G_SCALAR) {
         rpp_xpush_1(sv_mortalcopy(count ? *av_fetch(args, 0, 0)
                                       : &PL_sv_undef));

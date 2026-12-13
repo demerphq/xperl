@@ -36,6 +36,60 @@ is($task->result, 42, 'task retains its result');
 is(run($task), 42, 'a completed task can be read again');
 
 {
+    my @contexts;
+    async sub context_names () {
+        push @contexts, !defined(wantarray) ? 'void' : wantarray ? 'list' : 'scalar';
+        cede;
+        push @contexts, !defined(wantarray) ? 'void' : wantarray ? 'list' : 'scalar';
+        my @names = qw(Ada Grace);
+        return @names;
+    }
+    async sub forward_names () { return await context_names() }
+
+    my @names = run(forward_names());
+    is(join(',', @names), 'Ada,Grace', 'run and await forward a list return');
+    is(scalar run(forward_names()), 2, 'scalar context reaches the return expression');
+    run(forward_names());
+    is(join(' ', @contexts), 'list list scalar scalar void void',
+              'the async body retains its caller context across cede');
+}
+
+{
+    my $calls = 0;
+    async sub context_pair () { ++$calls; return ('first', 'last') }
+    my ($list_task) = context_pair();
+    my $scalar_task = context_pair();
+    is(scalar run($list_task), 'last', 'scalar waiter gets the last saved value');
+    ok(eq_array([$list_task->result], [qw(first last)]), 'result retains the complete list');
+    ok(eq_array([await $list_task], [qw(first last)]), 'await expands a completed list');
+    ok(eq_array([run($scalar_task)], ['last']), 'list waiter gets the saved scalar');
+    is($calls, 2, 'reading a saved result does not rerun its body');
+
+    my ($shared) = context_pair();
+    async sub list_reader () { return join ',', await $shared }
+    async sub scalar_reader () { return scalar await $shared }
+    my $readers = run(collect(list_reader(), scalar_reader()));
+    ok(eq_array($readers, ['first,last', 'last']), 'two readers share one producer');
+    is($calls, 3, 'shared task runs once');
+
+    my $race = XPerl::Task->race($list_task);
+    ok(eq_array([run($race)], [qw(first last)]), 'a race forwards the winning list');
+    my $all = run(collect($list_task, $scalar_task));
+    ok(eq_array($all, [qw(last last)]), 'collect takes one scalar from each input');
+    my $run = \&builtin::run;
+    ok(eq_array([$run->($list_task)], [qw(first last)]), 'indirect run returns a saved list');
+
+    async sub no_values () { return () }
+    async sub one_undef () { undef }
+    async sub one_ref () { return [1, 2] }
+    ok(eq_array([run(no_values())], []), 'an empty list stays empty');
+    my @undef = run(one_undef());
+    ok(@undef == 1 && !defined $undef[0], 'one implicit undef stays one element');
+    my @ref = run(one_ref());
+    ok(@ref == 1 && eq_array($ref[0], [1, 2]), 'an array reference stays one value');
+}
+
+{
     my $offset = 10;
     my $code = async sub ($value) { return $offset + $value };
     is(run($code->(5)), 15, 'anonymous async subs retain closure bindings');

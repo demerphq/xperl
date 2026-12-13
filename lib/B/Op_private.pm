@@ -334,6 +334,7 @@ $bits{anywhile}{0} = $bf[0];
 $bits{argcheck}{0} = $bf[0];
 @{$bits{argdefelem}}{7,6,0} = ('OPpARG_IF_UNDEF', 'OPpARG_IF_FALSE', $bf[0]);
 @{$bits{argelem}}{2,1,0} = ($bf[9], $bf[9], $bf[0]);
+$bits{async_run}{0} = $bf[0];
 @{$bits{atan2}}{3,2,1,0} = ($bf[5], $bf[5], $bf[5], $bf[5]);
 $bits{av2arylen}{0} = $bf[0];
 $bits{avalues}{0} = $bf[0];

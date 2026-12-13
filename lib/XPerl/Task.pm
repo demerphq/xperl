@@ -312,7 +312,8 @@ sub _observe_collection ($source, $node) {
         } elsif (!exists $data->{failure}) {
             # all_settled hands each finished task to its caller to inspect.
             _set_failure_observed($source, 1) if $data->{mode} eq 'tasks';
-            my $value = $data->{mode} eq 'tasks' ? $source : _get_value($source);
+            my $value = $data->{mode} eq 'tasks'
+                ? $source : _result_values(_get_value($source));
             return if _get_state($task) >= 2;
             $data->{values}[$node->{index}] = $value;
         }
@@ -412,7 +413,7 @@ sub result ($self) {
         _propagate(_get_error($self));
     }
     die XPerl::Exception->_from_code('ERROR_ASYNC_TASK_INCOMPLETE') unless _get_state($self) == 2;
-    return _get_value($self);
+    return _result_values(_get_value($self));
 }
 
 # Declares that nothing will observe this task's outcome, so a failure
@@ -1705,11 +1706,13 @@ XPerl::Task - experimental cooperative async executions
 See L<perlasynctut> for complete examples and L<perlasync> for an overview
 of the async language features and I/O APIs.
 
-An async call returns a task object. Its body runs in scalar context when
-driven, with its own Perl call stack. C<await> returns a completed task's
-value or raises its exception. If the task is unfinished, it suspends the
-current execution. Ordinary nested Perl helpers may await without being
-declared async themselves.
+An async call returns a task object. The body runs with its own Perl
+call stack in the context determined at the call site. See
+L<perlasync/Creation, arguments and return values>.
+
+C<await> returns a completed task's saved values or raises its exception.
+If the task is unfinished, it suspends the current execution. Ordinary
+nested Perl helpers may await without being declared async themselves.
 
 If a task body throws, C<await>, C<run> and C<result> forward the same
 exception with its original stack. Hooks run when the exception is first

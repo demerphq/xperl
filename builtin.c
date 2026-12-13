@@ -1014,20 +1014,32 @@ static OP *ck_builtin_iter(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
                            op_append_elem(OP_LIST, source, stop));
 }
 
-static XS(XS_builtin_run)
+static void
+S_run_task(pTHX_ U8 context)
 {
-    dXSARGS;
-    SV *task;
-    if (items != 1)
-        croak_xs_usage(cv, "task");
-    task = sv_mortalcopy(ST(0));
+    SV * const task = sv_mortalcopy(*PL_stack_sp);
     async_load();
     /* The driver can throw. Use an owned stack entry so unwinding does not
      * leave a legacy XS stack segment in the caller's execution context. */
     rpp_replace_1_1_NN(task);
+    ENTER;
     PUSHMARK(PL_stack_sp - 1);
-    call_pv("XPerl::Task::_run", G_SCALAR);
-    return;
+    call_pv("XPerl::Task::_run", context);
+    LEAVE;
+}
+
+static XS(XS_builtin_run)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "task");
+    S_run_task(aTHX_ GIMME_V);
+}
+
+PP(pp_async_run)
+{
+    S_run_task(aTHX_ GIMME_V);
+    return NORMAL;
 }
 
 static XS(XS_builtin_collect)
@@ -1087,7 +1099,7 @@ static OP *ck_builtin_cede(pTHX_ OP *entersubop, GV *namegv, SV *ckobj)
 static const struct BuiltinFuncDescriptor builtins[] = {
     { "cede", NO_BUNDLE, true, &XS_builtin_cede, &ck_builtin_cede, OP_CEDE },
     { "collect", NO_BUNDLE, true, &XS_builtin_collect, &ck_builtin_collect, 0 },
-    { "run", NO_BUNDLE, true, &XS_builtin_run, &ck_builtin_func1, 0 },
+    { "run", NO_BUNDLE, true, &XS_builtin_run, &ck_builtin_func1, OP_ASYNC_RUN },
     { "iter", NO_BUNDLE, true, &XS_builtin_iter, &ck_builtin_iter, 0 },
     /* constants */
     { "true",  SHORTVER(5,39), false, &XS_builtin_true,   &ck_builtin_const, BUILTIN_CONST_TRUE  },
