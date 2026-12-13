@@ -3,8 +3,22 @@
 This plan answers `planning/conceptual-integrity.md`, which was written
 against `xperl/main` at `fece418090`. I reran every claim with the
 interpreter built at that revision (`./perl -Ilib`, threaded DEBUGGING)
-and read the code behind each one. Nothing here has been changed, built or
-tested beyond those probes. Line numbers refer to `fece418090`.
+and read the code behind each one. The diagnoses, proposals and line
+numbers below refer to that revision unless a section names a later branch.
+
+## Status on December 12, 2026
+
+Phase 1 (A–E) and items F and G landed on `xperl/main` by `ff3ae4a218`.
+The clean threaded `DEBUGGING` build and full harness passed there.
+The branch-local revisions and earlier validation results below record
+the work before integration.
+
+For F (D10), a role requirement now uses the consuming class's method
+lookup. For G (D7), a failed task reports an unobserved failure when its
+last reference goes away. A caller can keep a task past the end of
+`run` and observe it later. The end-of-run warning described below was
+an earlier proposal. See the [updated review](conceptual-integrity.md)
+for the remaining design choices.
 
 ## What to fix first
 
@@ -315,20 +329,20 @@ All observations reproduce.
 | Claim | Result |
 |---|---|
 | A generator keeps `return (7, 8, 9)` as its result | yes, `7,8,9` |
-| `await` gives only the last value, even in list context | yes, `9` |
+| Direct `await` of an async sub returning `(7, 8, 9)` in list context | all three values on `xperl/async-return-context` at `0019b9c78c` |
 | `result` on an unfinished task throws, on an iterator is empty | yes |
 | A bare generator is not `isa('iterator')` until `generator.pm` loads | yes |
 | `__SUB__` in an async sub is the raw body | yes, and documented |
 | A failed child that nobody awaits is silent | yes |
 
-### Single-result tasks: no action
+### D9. Async calling context
 
-perlasync and `XPerl::Task` both say the body runs in scalar context and
-the task has one result. I agree with the review that this should stay.
-What is missing is help for the mistake: `return (7, 8, 9)` in an async
-body quietly yields 9. A compile-time warning for a parenthesised list of
-two or more elements returned directly from an async body would catch
-most of it. This is optional and small.
+Implemented on `xperl/async-return-context` at `0019b9c78c`. The async
+call fixes the body's scalar, list or void context for its lifetime.
+Direct `await` and `run` pass context through. A saved task executes once
+and each waiter reads the saved result in its own context. Positional
+collections concatenate all saved values in input order. See the
+[review and worked example](conceptual-integrity.md#async-return-context).
 
 ### Unobserved failures: a real gap, needs a decision
 
@@ -405,11 +419,8 @@ Iterators have those plus `exhausted`. Neither has `finished`. Adding
 iterators, is a small additive change. The differences in the review's
 table (`state` is a number for one and a name for the other, `running`
 means different things, `result` before completion) are real, and I would
-not unify them without a use case. `result` on an unfinished task throwing
-while an iterator returns nothing is defensible, because a task has
-exactly one result and an iterator's absence of one is out of band
-already. This fits the out-of-band state requirement, since it adds a
-state query and infers nothing from values.
+not unify them without a use case. A terminal-state query remains meaningful for a
+task that completes successfully with an empty list.
 
 ### `__SUB__` in an async sub
 
@@ -423,7 +434,6 @@ the async code in `op.c`) and belongs with other async cleanup.
 - D7. Unobserved failures: warn (1), throw (2), or warn with an explicit
   `detach` (3, recommended)?
 - D8. Add `finished` to tasks and iterators?
-- D9. Warn on a literal list returned from an async body?
 
 ## 4. Objects, shapes and roles
 
@@ -516,26 +526,70 @@ roles are not in `@ISA`. `planning/dispatch_on_todo.md` lists this as an
 open decision. I would accept a role name with an empty or open shape
 (`Shape {}`, `Shape { ... }`) as a membership test that uses `does`, and
 give a role-qualified shape the role's own fields as its view, the way a
-parent-class shape sees the parent's declaration. The view code is
-`S_dispatch_class_field_view` (`pp_ctl.c:12732-12765`). It needs to select
-the role's fields out of the consumer's storage. Small to medium, after
-the capture fix because it touches the same matcher code.
+parent-class shape sees the parent's declaration. A role qualifier would
+need to identify the consumer and select only the fields supplied by
+that role from the consumer's storage.
+
+### Public referent type
+
+Implemented on `xperl/accept-blessed` at `1c2c0aca33`. Class-name construction allocates
+a scalar referent. Object-invoked construction requires an inherited or
+local opt-in. The bare or empty attribute accepts any supported reftype;
+a named type constrains supplied referents. See the [constructor
+example](conceptual-integrity.md#class-referent).
 
 ### `:private` and a public shape
 
-`S_dispatch_class_field_view` copies every field of the class from
-`class_object_to_hash`, whatever its attributes. `:private` only stops
-`:inherited` in a subclass. This is by design today and documented as
-"the shape inspects the object's structure directly".
+Execution order on `xperl/accept-blessed`:
 
-I agree with the review that a class should be able to declare its shape,
-and that tying it to `:reader` is the wrong coupling. The closed-shape
-breakage above makes it more pressing than the review suggests. A minimal
-step that does not need new syntax is to leave `:private` fields out of
-the pattern view for code outside the class. That stops a private field
-from breaking closed shapes and from being read. A full design (a field
-attribute such as `:shape`, or a class-level declaration, and whether
-serialization uses the same list) needs a note and your decision first.
+1. Reproduce the conflicting hash key and native field. Add regression
+   tests for the matcher and independent checks of snapshot and restore.
+2. Resolve a hash shape from its named class. Read the public reference
+   or the requested slots directly. Exercise exact and open shapes, rest
+   captures, inheritance and conventional blessed hashes.
+3. Run the affected class and dispatch suites, document the observable
+   behaviour, and record the results here and in the browser review.
+
+- [x] Verify `builtin::class_object_to_hash` for serialization and
+  debugging. In the [hybrid example](conceptual-integrity.md#class-snapshot),
+  check that `$snapshot->{'$self'}` is the original blessed reference,
+  its hash key still holds 7, and `$snapshot->{Point}{'$x'}` holds 9.
+  Exercise the restore API with shadowed fields, inherited aliases,
+  shared references and cycles.
+- [x] Implement class-shape matching directly against the object, without
+  calling `class_object_to_hash` or building an equivalent temporary hash.
+  Use the snapshot in tests to compare what the pattern sees through
+  `'$self'` and through the named class's fields. Resolve field owners
+  and offsets as method access does, including composed role fields and
+  explicit inherited aliases.
+- [x] Reserve scalar `field $self` in classes and roles at compile time,
+  including inherited declarations. Methods already bind `$self` to the
+  invocant. Keep `@self`, `%self` and ordinary hash keys available.
+
+Verified on December 13, 2026 at `44b55c8982` on `xperl/accept-blessed`.
+The threaded DEBUGGING build passed the targeted class, dispatch, parser,
+multisub and Data::Dumper suites (62 files, 4,409 tests) and the Porting
+suite (59 files, 69,544 tests). The full core harness was outside this
+validation run.
+
+The [storage examples](conceptual-integrity.md#class-shape-storage)
+exercise a plain blessed hash, native fields, and a hybrid with conflicting
+values under the same name. Preserve parent-qualified access on children
+with a shadowing declaration. Test these cases with open and closed
+patterns and rest captures. Keep the conventional-package payload path,
+including tied hash behaviour. A same-named replacement stash must never
+authorize native slot access into the previous class generation.
+
+Select the representation from the class named in the pattern. For a
+modern class, match the public reference under `'$self'` before and after
+construction. A named native field must miss when storage is absent, even
+if the hash has a key with the same spelling.
+
+Decide which lexical scopes may see a private native field. Exact
+matching and rest captures must use the same visibility rule as named
+field tests. If the serialization checks expose a format limitation,
+evaluate any proposed change against the restore API and existing
+snapshot readers.
 
 ### Decisions
 
@@ -688,7 +742,6 @@ item that needs a performance check, on an unthreaded `-O3` build.
 | | Branch | Needs | Size |
 |---|---|---|---|
 | L | `xperl/multi-unreachable-clause` | D5 | small |
-| M | `xperl/async-list-return-warning` | D9 | small |
 
 ### Phase 4: design notes before any code
 
@@ -705,10 +758,7 @@ item that needs a performance check, on an unthreaded `-O3` build.
 Each branch runs its focused tests first. Before landing phase 1 as a
 group, and again after G, run the full core suite on the threaded
 DEBUGGING build. A, B and E change the parser, so run the porting tests
-for regenerated files. Nothing in this plan has been built. The fixes
-proposed for A, B and C follow from reading the code and from the
-backtrace, and each needs its TODO test to confirm the diagnosis before
-the fix goes in.
+for regenerated files. The integrated result is recorded above.
 
 ## Decisions needed before work starts
 
@@ -718,10 +768,10 @@ Phase 1 can begin without any of these. The first two only tune branch A.
    import yields to the package sub, a lexical with a body is an error.
 2. D2: decided 2026-12-12. Warn for `sub` under an import, not for
    `method`.
-3. D7: unobserved task failures. Recommended: warn at the end of `run`,
-   with an explicit `detach` to opt out.
+3. D7: landed. Warn when the unobserved failed task is freed, with an
+   explicit `detach` to opt out.
 4. D10: a role requirement is satisfied by whatever method resolution
-   finds. Recommended: yes.
+   finds with a body. This landed in F.
 5. D11: `SUPER::` in a role method. Recommended: resolve from the
    consuming class's parent.
 6. D12: role names as shapes. Recommended: accept, as a `does` test with
@@ -731,6 +781,6 @@ Phase 1 can begin without any of these. The first two only tune branch A.
 8. D6: predicates opt in by attribute, not by a parameter named
    `$subject`. Recommended: yes, with a transition.
 9. D14: name and scope of the diagnostic predicate.
-10. D8, D5, D9: `finished` on tasks and iterators, the unreachable-clause
-    warning, the async list-return warning. All recommended, all optional.
+10. D8 and D5: a shared `finished` query and an unreachable-clause warning
+    remain optional.
 11. D3: decided 2026-12-12: the `use xperl` import list stays.
