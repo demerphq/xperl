@@ -1129,36 +1129,37 @@ Perl_class_object_to_hash(pTHX_ SV *object)
     return newRV_noinc((SV *)hash);
 }
 
+static SV *
+S_class_object_field_from_hash(pTHX_ HV *hash, PADNAME *pn)
+{
+    SV *name = PadnameSV(pn);
+    HE *he = hv_fetch_ent(hash, name, 0, 0);
+    const char sigil = PadnamePV(pn)[0];
+    if (sigil == '$')
+        return he ? SvREFCNT_inc(HeVAL(he)) : newSV(0);
+
+    if (!he || !SvROK(HeVAL(he)))
+        PERL_THROW_ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_REQUIRED(SvPV_nolen(name));
+    SV *referent = SvRV(HeVAL(he));
+    const svtype wanted = sigil == '@' ? SVt_PVAV : SVt_PVHV;
+    if (SvTYPE(referent) != wanted)
+        PERL_THROW_ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_TYPE_MISMATCH(SvPV_nolen(name));
+    return SvREFCNT_inc(referent);
+}
+
 static void
 S_class_object_fields_from_hash(pTHX_ HV *hash, HV *stash, SV *instance, PADOFFSET shift)
 {
     struct xpvhv_aux *aux = HvAUX(stash);
-
-
-
     PADNAMELIST *fields = aux->xhv_class_fields;
     for (SSize_t i = 0; fields && i <= PadnamelistMAX(fields); i++) {
         PADNAME *pn = PadnamelistARRAY(fields)[i];
         if (!pn || !PadnameIsFIELD(pn) || PadnameFIELDINFO(pn)->is_inherited)
             continue;
 
-        struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
-        HE *he = hv_fetch_ent(hash, PadnameSV(pn), 0, 0);
-        SV *value = he ? HeVAL(he) : &PL_sv_undef;
-
-        if (PadnamePV(pn)[0] == '@' || PadnamePV(pn)[0] == '%') {
-            if (!SvROK(value))
-                PERL_THROW_ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_REQUIRED(
-                    SvPV_nolen(PadnameSV(pn)));
-            SV *referent = SvRV(value);
-            const svtype wanted = PadnamePV(pn)[0] == '@' ? SVt_PVAV : SVt_PVHV;
-            if (SvTYPE(referent) != wanted)
-                PERL_THROW_ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_TYPE_MISMATCH(
-                    SvPV_nolen(PadnameSV(pn)));
-            value = referent;
-        }
-
-        ObjectFIELDS(instance)[shift + fi->fieldix] = SvREFCNT_inc(value);
+        const struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
+        ObjectFIELDS(instance)[shift + fi->fieldix] =
+            S_class_object_field_from_hash(aTHX_ hash, pn);
     }
 
     if (aux->xhv_class_roles) {
@@ -1173,21 +1174,9 @@ S_class_object_fields_from_hash(pTHX_ HV *hash, HV *stash, SV *instance, PADOFFS
                     PADNAME *pn = PadnamelistARRAY(rolefields)[i];
                     if (!pn || !PadnameIsFIELD(pn) || PadnameFIELDINFO(pn)->is_inherited)
                         continue;
-                    struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
-                    HE *he = hv_fetch_ent(hash, PadnameSV(pn), 0, 0);
-                    SV *value = he ? HeVAL(he) : &PL_sv_undef;
-                    if (PadnamePV(pn)[0] == '@' || PadnamePV(pn)[0] == '%') {
-                        if (!SvROK(value))
-                            PERL_THROW_ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_REQUIRED(
-                                SvPV_nolen(PadnameSV(pn)));
-                        value = SvRV(value);
-                        const svtype wanted = PadnamePV(pn)[0] == '@' ? SVt_PVAV : SVt_PVHV;
-                        if(SvTYPE(value) != wanted)
-                            PERL_THROW_ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_TYPE_MISMATCH(
-                                SvPV_nolen(PadnameSV(pn)));
-                    }
+                    const struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
                     ObjectFIELDS(instance)[shift + offset + fi->relative_fieldix] =
-                        SvREFCNT_inc(value);
+                        S_class_object_field_from_hash(aTHX_ hash, pn);
                 }
             }
             offset += class_own_field_count(role);

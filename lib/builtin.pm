@@ -846,6 +846,9 @@ class, then by sigiled field name. Roles use their consuming class as owner.
 Inherited aliases add no entries. Classes with no original fields are omitted;
 a fieldless object has only C<$self>. Field scalar slots and aggregate values
 are shared with the object. This is a live view, not an independent copy.
+Serializers that follow references can encounter shared values and cycles,
+including through C<$self>. The conversion rejects a layout with distinct
+storage owners that have the same class name.
 
 =head2 class_object_from_hash
 
@@ -864,6 +867,8 @@ Every class that owns original storage requires a hash-reference bucket under
 its class name. Empty and alias-only classes require no bucket. The owner key
 distinguishes same-named fields in different classes. Original field scalar
 slots and aggregate referents are installed directly, preserving aliases.
+An omitted scalar field starts as writable C<undef>. Aggregate fields
+require references of the corresponding type.
 
 The two-argument form creates a new undef scalar referent blessed into the
 specified class, sharing the supplied field entries. The optional third

@@ -105,7 +105,6 @@ class SnapshotGraphChild :isa(SnapshotGraphAlias) :does(SnapshotGraphRole) {
         join ',', $snapshot->{SnapshotGraphBase}{'$value'},
             @{$snapshot->{SnapshotGraphChild}}{qw($value $role_value)};
     };
-    local $::TODO = 'Omitted scalar fields must be writable after restoration';
     is($updated, '43,41,47', 'absent scalar values receive independent writable slots');
 }
 
