@@ -88,6 +88,19 @@ framework. Fix traps in the runtime rather than documenting them.
   never use it, both waiting on Yves as design questions, and a
   wall-clock comparison on an idle machine.
 
+## Language consistency
+
+- Conceptual-integrity review ([plan](conceptual-integrity-plan.md),
+  [review](conceptual-integrity.md)). Phase 1 and the role requirement
+  and unobserved-failure fixes landed by `ff3ae4a218`. Left, each
+  waiting on a decision from Yves: `SUPER::` in role methods (D11),
+  role names as shapes (D12), the diagnostic predicate for `dispatch`
+  (D14), and optionally a shared `finished` query (D8) and an
+  unreachable-clause warning (D5). Design notes come before code for a
+  public class shape and `:private` fields (D13), predicate opt-in by
+  attribute (D6), how binding and matching compose, and `__SUB__` in
+  async bodies.
+
 ## Exceptions and diagnostics
 
 - Make structured errors easy for extensions and libraries, then convert
