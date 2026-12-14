@@ -2826,6 +2826,103 @@ EOF_DEBUG_OUT
                         {}, "perl-security#140");
     }
 
+    {   # GH #25082: a /i repeat of a character with several encoded bytes
+        # checked each byte against the corresponding byte of any of the
+        # character's case variants.  A character whose bytes came partly
+        # from one variant and partly from another was accepted too.
+        #
+        # Build every same-length fold class, form each character whose
+        # encoding mixes bytes taken from the class members, and check
+        # that no repeat of a member accepts it.  utf8::encode() gives the
+        # platform's own encoding, so the mixtures are right on EBCDIC as
+        # well.
+        use feature "unicode_strings";   # fc() of Latin-1 code points
+
+        my %class;
+        for my $cp (0 .. 0x1FFFF) {
+            next if $cp >= 0xD800 && $cp <= 0xDFFF;
+
+            my $folded = CORE::fc(chr $cp);
+            push @{ $class{$folded} }, $cp if length $folded == 1;
+        }
+
+        my (@wrong, @missed);
+        for my $members (values %class) {
+            next if @$members < 2;
+
+            my @bytes = map { my $s = chr; utf8::encode($s); [ unpack "C*", $s ] }
+                        @$members;
+            my $len = @{ $bytes[0] };
+            next if $len < 2 || grep { @$_ != $len } @bytes;
+
+            # Each position can take the byte found there in any member
+            my @mixes = ([]);
+            for my $pos (0 .. $len - 1) {
+                my %seen;
+                my @choices = grep { ! $seen{$_}++ } map { $_->[$pos] } @bytes;
+                @mixes = map { my $prefix = $_; map { [ @$prefix, $_ ] } @choices }
+                         @mixes;
+            }
+
+            my %is_member = map { $_ => 1 } @$members;
+            my @strangers;
+            for my $mix (@mixes) {
+                my $s = pack "C*", @$mix;
+                next unless utf8::decode($s) && length $s == 1;
+                push @strangers, $s unless $is_member{ord $s};
+            }
+
+            my $all = join "", map { chr } @$members;
+            for my $cp (@$members) {
+                my $c = chr $cp;
+                for my $quant ('*', '+', '{1,3}', '?') {
+                    my $re = qr/\A\Q$c\E$quant\z/i;
+                    for my $s (@strangers) {
+                        push @wrong, sprintf "U+%04X =~ /\\x{%X}%s/i",
+                                             ord $s, $cp, $quant
+                            if $s =~ $re;
+                    }
+                }
+                push @missed, sprintf "\\x{%X}*", $cp
+                    unless $all =~ /\A\Q$c\E*\z/i;
+            }
+        }
+
+        {
+            local $::TODO = "GH #25082";
+            is("@wrong", "",
+               "GH #25082: /i repeat rejects characters mixing case variants' bytes");
+        }
+        is("@missed", "",
+           "GH #25082: /i repeat accepts every member of the fold class");
+
+        # Latin-1 characters with the pattern and the subject in different
+        # encodings.  Here a repeat must match exactly when the folds agree.
+        my @latin1_wrong;
+        for my $p_ord (0 .. 255) {
+            my $p_native = chr $p_ord;
+            my $p_utf8 = $p_native;
+            utf8::upgrade($p_utf8);
+
+            my $re_native = qr/\A\Q$p_native\E*\z/iu;
+            my $re_utf8   = qr/\A\Q$p_utf8\E*\z/iu;
+
+            for my $t_ord (0 .. 255) {
+                my $t_native = chr $t_ord;
+                my $t_utf8 = $t_native;
+                utf8::upgrade($t_utf8);
+
+                my $want = CORE::fc($p_native) eq CORE::fc($t_native) ? 1 : 0;
+                push @latin1_wrong, sprintf "%02X~%02X byte pattern", $t_ord, $p_ord
+                    if ($t_utf8 =~ $re_native ? 1 : 0) != $want;
+                push @latin1_wrong, sprintf "%02X~%02X UTF-8 pattern", $t_ord, $p_ord
+                    if ($t_native =~ $re_utf8 ? 1 : 0) != $want;
+            }
+        }
+        is("@latin1_wrong", "",
+           "GH #25082: /iu Latin-1 repeat with mismatched pattern and subject encodings");
+    }
+
     {   # GH 20009
         my $x = "awesome quotes";
         utf8::upgrade($x);
