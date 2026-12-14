@@ -1275,6 +1275,66 @@ S_multisub_outer_sequence(pTHX_ const CV *cv, U32 seq)
     return CvOUTSIDE_SEQ(cv);
 }
 
+/*
+=for apidoc pad_private_fields_in_scope
+
+Returns a mortal array of the names of the C<:private> fields whose
+declarations are in lexical scope at the current compilation position and
+belong to the package being compiled, C<PL_curstash>.  A plain lexical
+with the same name does not hide a field from this list, and the search
+adds nothing to any pad.
+
+=cut
+*/
+
+AV *
+Perl_pad_private_fields_in_scope(pTHX)
+{
+    PERL_ARGS_ASSERT_PAD_PRIVATE_FIELDS_IN_SCOPE;
+
+    AV *names = newAV_mortal();
+    HV *seen = NULL;
+
+    if (!PL_compcv || !PL_curstash || !HvSTASH_IS_CLASS_OR_ROLE(PL_curstash))
+        return names;
+
+    U32 seq = PL_cop_seqmax;
+    for (const CV *cv = PL_compcv; cv; cv = CvOUTSIDE(cv)) {
+        const PADLIST *padlist = CvPADLIST(cv);
+        if (padlist) {
+            const PADNAMELIST *namelist = PadlistNAMES(padlist);
+            PADNAME * const *name_p = PadnamelistARRAY(namelist);
+
+            for (PADOFFSET ix = PadnamelistMAXNAMED(namelist); ix > 0; ix--) {
+                const PADNAME *pn = name_p[ix];
+                if (!pn || !PadnameIsFIELD(pn)
+                    || !PadnameFIELDINFO(pn)->is_private
+                    || PadnameFIELDINFO(pn)->fieldstash != PL_curstash)
+                    continue;
+
+                /* A captured outer name is visible throughout its CV, except
+                 * that a multisub limits each capture to its own clauses. */
+                if (PadnameOUTER(pn)
+                    ? CvMULTISUB(cv) && !S_multisub_capture_visible(aTHX_ cv, ix, seq)
+                    : !PadnameIN_SCOPE(pn, seq))
+                    continue;
+
+                if (!seen)
+                    seen = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
+                if (hv_exists(seen, PadnamePV(pn), PadnameLEN(pn)))
+                    continue;
+                (void)hv_store(seen, PadnamePV(pn), PadnameLEN(pn),
+                               SvREFCNT_inc_simple_NN(&PL_sv_yes), 0);
+                av_push_simple(names, newSVpvn_flags(PadnamePV(pn), PadnameLEN(pn),
+                                              PadnameUTF8(pn) ? SVf_UTF8 : 0));
+            }
+        }
+        seq = CvMULTISUB(cv) ? S_multisub_outer_sequence(aTHX_ cv, seq)
+                             : CvOUTSIDE_SEQ(cv);
+    }
+    return names;
+}
+
 static PADOFFSET
 S_pad_findlex(pTHX_ const char *namepv, STRLEN namelen, U32 flags, const CV* cv, U32 seq,
         int warn, SV** out_capture, PADNAME** out_name, int *out_flags)

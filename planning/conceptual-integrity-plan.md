@@ -598,6 +598,68 @@ field tests. If the serialization checks expose a format limitation,
 evaluate any proposed change against the restore API and existing
 snapshot readers.
 
+Decided 2026-12-14 (D13) and done on `xperl/dispatch-decisions`. The
+visibility rule is lexical. A `:private` field is visible to a
+class-qualified shape only when the pattern is compiled within the
+lexical scope of the field's declaration, in the package that declared
+it. That covers the rest of the class or role body, its methods, plain
+subs, closures and string evals compiled there. Everywhere else the field
+is hidden: a named test misses as if the field did not exist, a closed
+shape does not require it and a rest capture leaves it out. A subclass
+does not see its parent's private fields, the same package after the
+class block does not see them, and a class does not see the private
+fields of a role it composes, while the role's own methods do.
+
+The rule is decided where the pattern is compiled, not from the class it
+names, because that class may not exist yet. Pattern compilation asks
+the pad for every private field declaration in scope that belongs to
+`PL_curstash` (`pad_private_fields_in_scope`). A plain lexical of the
+same name does not hide the field from this search, since the shape names
+the field by a quoted key, not by the variable. The shape keeps the
+package name and field names in shared memory, because the pattern aux is
+shared by thread clones and pad names are not. Matching treats a private
+field as visible only when its declaring package and name are in that
+list. A redeclared class generation with the same package name and field
+name would therefore share visibility. Slot access is still authorized by
+layout identity, so that cannot reach the old generation's storage.
+
+### Design note: a declared public shape
+
+Hiding private fields fixes half of the problem the review found. Adding
+an ordinary field still breaks every closed shape written outside the
+class, and outside code still depends on field names that are not meant
+to be an interface. A public shape would let a class say which fields
+form its outside view.
+
+The candidate spelling is a field attribute, `field $x :shape`. Once any
+field of a class carries it, patterns outside the class see only the
+shape fields plus `'$self'`. A class with no `:shape` field keeps today's
+view of its non-private fields, so the attribute is opt-in and existing
+patterns keep working. Inside the class's lexical scope a pattern still
+sees every field. A role field can carry `:shape` and joins the shape of
+each consuming class. An `:inherited` alias cannot change whether the
+original field is in the shape. A parent-class shape on a child object
+uses the parent's shape.
+
+We rejected two other spellings. A class attribute listing names, such as
+`:shape($x, $y)`, separates the declaration from the field and makes
+renames easy to miss. A `SHAPE` method returning a computed hash would let
+a class present derived values, but the matcher reads storage directly
+and never runs user code during matching, and we want to keep that
+property.
+
+Serialization is a separate view. `builtin::class_object_to_hash` and its
+restore function must see every slot, private and non-shape fields
+included, or restore cannot rebuild the object, so neither `:private` nor
+`:shape` changes them. perlclass already says `:private` does not hide a
+field from explicit serialization or debugging APIs. If a public export is
+wanted, it should be a new function that returns the shape fields only and
+is documented as not restorable. Data::Dumper keeps the full view.
+
+One question stays open: whether naming a hidden or non-shape field in a
+pattern should warn at compile time when the class is already known. It
+cannot be an error, because the class may be loaded later.
+
 ### Decisions
 
 - D10. Role requirements: accept anything method resolution finds
@@ -753,8 +815,8 @@ item that needs a performance check, on an unthreaded `-O3` build.
 ### Phase 4: design notes before any code
 
 - A declared public shape for classes, and what `:private` means for
-  patterns and serialization (D13). The interim step of hiding private
-  fields could be a branch, `xperl/shape-hide-private`, if you choose it.
+  patterns and serialization (D13). The note is in section 4, and private
+  fields are hidden on `xperl/dispatch-decisions`.
 - Predicate opt-in (D6), `xperl/predicate-attribute` once agreed.
 - How binding and matching compose, starting from `$x = 42`. This comes
   before more type syntax.
@@ -784,8 +846,9 @@ Phase 1 can begin without any of these. The first two only tune branch A.
 6. D12: decided 2026-12-14 and done on `xperl/dispatch-decisions`. A
    role name tests membership as `does` does, and a role-qualified hash
    shape sees the fields the role supplies, including roles it composes.
-7. D13: `:private` fields and class shapes. Recommended: hide them from
-   outside patterns now and write the public-shape design note.
+7. D13: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+   Private fields are hidden from patterns outside the lexical scope of
+   their declaration. The public-shape design note is in section 4.
 8. D6: predicates opt in by attribute, not by a parameter named
    `$subject`. Recommended: yes, with a transition.
 9. D14: name and scope of the diagnostic predicate.

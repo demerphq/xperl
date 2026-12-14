@@ -573,8 +573,10 @@ class ancestry. A class can inherit a field supplied by an ancestor's role.
 This attribute prevents descendants from binding the field with
 C<:inherited>. Methods in the original declaring class can access it on all
 instances, including descendant objects. The attribute does not hide the
-field from explicit serialization or debugging APIs. It takes no value and
-cannot be combined with C<:inherited>.
+field from explicit serialization or debugging APIs. A data shape sees the
+field only where its declaration is in lexical scope, as
+L<perldispatchon/Class-qualified shapes> describes. The attribute takes no
+value and cannot be combined with C<:inherited>.
 
 =head3 :param
 

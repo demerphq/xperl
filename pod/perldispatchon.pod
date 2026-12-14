@@ -644,11 +644,33 @@ hash, or reference shape:
     }
 
 A hash shape qualified by a C<class> declaration sees that class's own
-and composed-role fields, plus its explicit C<:inherited> aliases. This
-includes C<:private> fields. A parent shape on a child object selects the
-parent's original declaration even when the child owns a same-named field.
-Conventional package shapes inspect the ordinary referent payload,
-including packages that inherit modern field storage.
+and composed-role fields, plus its explicit C<:inherited> aliases. A
+parent shape on a child object selects the parent's original declaration
+even when the child owns a same-named field. Conventional package shapes
+inspect the ordinary referent payload, including packages that inherit
+modern field storage.
+
+A C<:private> field is part of the view only for a pattern written within
+the lexical scope of the field's declaration. That scope is the rest of
+the body of the class or role that declares the field, including methods,
+subroutines, closures and string C<eval>s compiled there. Everywhere else
+the field is hidden, including in a subclass and in the same package
+outside the class block. A named test for
+a hidden field does not match, a closed shape does not require it, and a
+rest capture leaves it out.
+
+    class Job {
+        field $name :param;
+        field $pending :private = 0;
+    }
+
+    dispatch (Job->new(name => 'upload')) {
+        on (Job { '$name' => $name }) { say $name }
+    }
+
+This prints C<upload>. The closed shape matches outside the class because
+it cannot see the private field. Inside a method of C<Job> the same shape
+would not match, since there it must account for that field too.
 
 Hash shapes inspect quoted fields, array shapes inspect positional values,
 and scalar-reference shapes can bind their referents.  For an object created

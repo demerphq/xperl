@@ -1167,7 +1167,7 @@ Perl_class_release(pTHX_ SV *referent, bool destroying)
     } STMT_END
 
 PERL_CALLCONV SV *
-Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key)
+Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key, const struct class_shape_view *view)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
@@ -1178,7 +1178,7 @@ Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key)
     } STMT_END
 
 PERL_CALLCONV bool
-Perl_class_shape_remaining(pTHX_ SV *instance, HV *stash, HV *covered, SV *rest)
+Perl_class_shape_remaining(pTHX_ SV *instance, HV *stash, HV *covered, SV *rest, const struct class_shape_view *view)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
@@ -8084,6 +8084,14 @@ Perl_pad_new(pTHX_ int flags)
         Perl_attribute_nonnull_aTHX
         __attribute__warn_unused_result__;
 #define PERL_ARGS_ASSERT_PAD_NEW                \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV AV *
+Perl_pad_private_fields_in_scope(pTHX)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_PAD_PRIVATE_FIELDS_IN_SCOPE \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
