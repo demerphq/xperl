@@ -876,6 +876,20 @@ round trip between two tasks makes about 30% fewer system calls.
 
 =item *
 
+L<XPerl::Async::IO::Disk>, L<XPerl::Async::IO::DNS> and async files now
+run their system calls on libuv's shared thread pool where the libuv
+backend is built. Each interpreter used to have one thread for disk
+requests, one for lookups and one for every open async file, so a slow
+call such as a stat on a hung network mount held up everything queued
+behind it. Several requests now run at once, and an open file no longer
+costs a thread. An interpreter runs at most half the pool's threads for
+disk and file work and a quarter for lookups, at least one each, so it
+cannot take the whole pool from the others. C<UV_THREADPOOL_SIZE> sets
+the pool size, which defaults to four. Elsewhere the per-interpreter
+threads remain.
+
+=item *
+
 A pattern that interpolates variables no longer sets up the regex
 compiler on every match just to find that the pattern has not changed.
 When every interpolated value is a plain string or a C<qr//> object, the

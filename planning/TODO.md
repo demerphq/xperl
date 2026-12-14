@@ -69,7 +69,9 @@ framework. Fix traps in the runtime rather than documenting them.
    several jobs at once, works on Windows, and needs no thread per file. The
    [plan](libuv-threadpool.md) covers the conditions: per-interpreter limits
    and fair admission, a shutdown that never waits for a stuck syscall, and
-   a new transport for async files.
+   a new transport for async files. All four stages are implemented on
+   xperl/libuv-threadpool-2 (2026-12-15) for Unix builds with the libuv
+   backend; Windows needs the pool table built there.
 
 ## Generators and tasks
 
