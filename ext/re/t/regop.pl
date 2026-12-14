@@ -2,6 +2,10 @@ use re Debug=>qw(DUMP EXECUTE TRIEC TEST);
 require '../../t/charset_tools.pl';
 my $sharp_s = sprintf '\\x{%X}', utf8::unicode_to_native(0xDF);
 my $e_acute = sprintf '\\x{%X}', utf8::unicode_to_native(0xE9);
+
+# Long enough that the compiler restarts using BRANCHJ and LONGJMP.
+our $big = 'x' x 300000;
+
 my @tests=(
   XY     =>  'X(A|[B]Q||C|D)Y' ,
   foobar =>  '[f][o][o][b][a][r]',
@@ -27,6 +31,19 @@ my @tests=(
   # when the node after the group cannot join it.
   '5' => 'ab|(?:)\\d|cd',
   'CD' => 'ab|(?:)(?i:cd)|ef',
+  'ab' => 'a(?>)b',
+  'ab' => 'a(?>|)b',
+  'ab' => 'a(?>(?:))b',
+  'ab' => '/a(?> (?#c) )b/x',
+  'ab' => 'a(*atomic:)b',
+  'ab' => 'a(?>)*b',
+  'ab' => 'a(*atomic:|)b',
+  'ab' => '/a(*atomic: (?#c) )b/x',
+  'ab' => 'a(?>(?=))b',
+  'ab' => 'a(?>(?<=))b',
+  'ab' => 'a(*asr:)b',
+  'ab' => 'a(*sr:(*asr:))b',
+  '${big}y' => '/^$big(?>|)y/',
 );
 while (@tests) {
     my ($str,$pat)=splice @tests,0,2;
