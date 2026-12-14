@@ -1429,9 +1429,12 @@ never interpreted as commands. UTF-8 flagged paths use their UTF-8 bytes.
 
 The request captures the pathname and retains its current directory for a
 relative path. Later C<chdir> calls or renaming that directory do not
-redirect the request. Opening and data IO run on native workers. Codec
-callbacks run on the owning interpreter. Each live file has a dedicated
-worker thread and notification pipe. Close files promptly to release them.
+redirect the request. Opening and data IO run on native threads. Codec
+callbacks run on the owning interpreter. Each live file has a notification
+pipe. Where the libuv backend is built, its operations run on libuv's
+thread pool and share the interpreter's disk share with
+L<XPerl::Async::IO::Disk>, one operation per file at a time. Elsewhere
+it has a dedicated worker thread. Close files promptly to release them.
 
 The returned handle remains nonblocking. Ordinary synchronous reads can
 report C<EAGAIN> while a worker request is pending. The async methods wait

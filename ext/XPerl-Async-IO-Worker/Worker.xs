@@ -2400,6 +2400,14 @@ _file_info(SV *handle)
     (void)hv_stores(info, "teardown", newSVbool(state->teardown));
     (void)hv_stores(info, "owned", newSVbool(worker_file_owned(aTHX_ state)));
     (void)hv_stores(info, "notification", newSViv(state->pool ? state->pool->notify[0] : -1));
+    (void)hv_stores(info, "mode", newSVpv(state->pool && state->pool->uv ? "libuv" : "thread", 0));
+    if (state->pool) {
+        UV holding;
+        pthread_mutex_lock(state->pool->lock);
+        holding = (UV)state->pool->holding;
+        pthread_mutex_unlock(state->pool->lock);
+        (void)hv_stores(info, "holding", newSVuv(holding));
+    }
     RETVAL = newRV_noinc((SV *)info);
 #else
     PERL_UNUSED_ARG(handle);
@@ -2430,6 +2438,27 @@ _file_close(SV *handle)
 #else
     PERL_UNUSED_ARG(handle);
     XSRETURN_UNDEF;
+#endif
+  OUTPUT:
+    RETVAL
+
+bool
+_file_hold(SV *handle, int fd)
+  CODE:
+#if defined(XPERL_WORKER_SUPPORTED) && defined(USE_PERLIO)
+    /* A test hook: the file's next job first blocks reading one byte from a
+     * duplicate of fd, as an operation on a hung file system would. */
+    PerlIO *stream = worker_file_find(aTHX_ handle);
+    worker_file_state *state = stream ? PerlIOSelf(stream, worker_file_layer)->state : NULL;
+    RETVAL = FALSE;
+    if (state && worker_file_owned(aTHX_ state) && state->hold < 0) {
+        state->hold = xw_dup_cloexec(fd);
+        RETVAL = state->hold >= 0;
+    }
+#else
+    PERL_UNUSED_ARG(handle);
+    PERL_UNUSED_ARG(fd);
+    RETVAL = FALSE;
 #endif
   OUTPUT:
     RETVAL
@@ -2710,14 +2739,14 @@ _debug_state(service = 0)
     struct xw_pool *pool = worker_pool(aTHX_ FALSE, service);
     if (!pool) XSRETURN_UNDEF;
     UV queued, outstanding, retained, active, running, holding;
-    pthread_mutex_lock(&pool->mutex);
+    pthread_mutex_lock(pool->lock);
     queued = (UV)pool->queued;
     running = pool->uv ? (UV)pool->running_count : pool->active ? 1 : 0;
     holding = (UV)pool->holding;
     outstanding = (UV)pool->outstanding;
     retained = (UV)pool->retained_bytes;
     active = pool->active ? (UV)pool->active->id : 0;
-    pthread_mutex_unlock(&pool->mutex);
+    pthread_mutex_unlock(pool->lock);
     HV *state = newHV();
     hv_stores(state, "queued", newSVuv(queued));
     hv_stores(state, "outstanding", newSVuv(outstanding));

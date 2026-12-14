@@ -120,7 +120,7 @@ Disk operations return L<XPerl::Task> objects. Native threads perform
 filesystem calls while the existing driver runs other tasks and watches for
 completions. Where the libuv backend is built, they share libuv's
 process-wide thread pool, and each interpreter runs at most half of its
-threads at once. Requests from one interpreter may then run concurrently and
+threads at once, shared with its async files. Requests from one interpreter may then run concurrently and
 complete in any order. Elsewhere a lazily created native worker per
 interpreter runs them one at a time. Native threads never execute Perl or
 use Perl values. A request owns its copied pathnames, bytes and descriptors

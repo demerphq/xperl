@@ -817,7 +817,7 @@ operations> describes how a layer registers.
 
 Readiness does not apply to regular files, which are always ready.
 C<XPerl::Async::IO-E<gt>open> and C<sysopen> therefore back each file
-with a native worker thread beneath its PerlIO layers. They return a
+with native threads beneath its PerlIO layers. They return a
 real filehandle that accepts the usual layer specifications, so
 
     my $fh = await XPerl::Async::IO->open('<:encoding(UTF-8)',
@@ -833,8 +833,11 @@ ordinary handle, such as standard input redirected from a file, starting
 where that handle has read to and keeping its own position. Duplicating
 an async file with C<open>'s C<E<lt>&> or C<E<gt>&> modes gives an
 ordinary synchronous handle at the same logical position, for code that
-expects one. Each
-open file has its own worker thread, so close files promptly.
+expects one. Where the libuv backend is built, file operations run on
+libuv's shared thread pool and count against the interpreter's disk share,
+so an open file costs only its descriptor and a notification pipe.
+Elsewhere each open file has its own worker thread, so close files
+promptly.
 
 =item Datagram I/O
 
