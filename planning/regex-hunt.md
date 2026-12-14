@@ -71,7 +71,8 @@ blead ff3030c579 merge together without conflicts.
 - GH #11443: (*THEN) inside a conditional subpattern.
 - GH #16645, GH #16629, GH #18897: verbs inside subroutine calls.
 - GH #14980: (*COMMIT) with another verb to its right.
-- GH #12853: inconsistent results with several (*PRUNE), (*SKIP) or (*COMMIT).
+- GH #12853: inconsistent results with several (*PRUNE), (*SKIP) or
+  (*COMMIT).
 - Captures inside quantifiers differ between equivalent patterns. That
   is the territory of GH #20677 and was filtered out of the fuzzing.
 
