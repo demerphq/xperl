@@ -1263,6 +1263,7 @@
 #   define build_range(a,b,c)                   Perl_build_range(aTHX_ a,b,c)
 #   define cando(a,b,c)                         Perl_cando(aTHX_ a,b,c)
 #   define check_utf8_print(a,b)                Perl_check_utf8_print(aTHX_ a,b)
+#   define class_super_stash(a)                 Perl_class_super_stash(aTHX_ a)
 #   define close_handles_now()                  Perl_close_handles_now(aTHX)
 #   define closest_cop(a,b,c,d)                 Perl_closest_cop(aTHX_ a,b,c,d)
 #   define cmpchain_extend(a,b,c)               Perl_cmpchain_extend(aTHX_ a,b,c)
