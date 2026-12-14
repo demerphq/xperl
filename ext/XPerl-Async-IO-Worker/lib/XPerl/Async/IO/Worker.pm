@@ -3,6 +3,18 @@ use v5.40;
 our $VERSION = '0.10';
 require XSLoader;
 XSLoader::load(__PACKAGE__, $VERSION);
+
+# Native services and async files run on libuv's thread pool, which the UV
+# extension publishes when it loads, so load it before any service starts.
+# Without it, as on systems where the backend is not built or a load
+# fails, each service and file starts a thread of its own.
+{
+    require Config;
+    if (" $Config::Config{extensions} " =~ m{ XPerl/Async/IO/UV }) {
+        local $@;
+        eval { require XPerl::Async::IO::UV; 1 };
+    }
+}
 1;
 
 =head1 NAME
@@ -20,8 +32,8 @@ Each interpreter owns its service. Native threads receive C-owned data and
 return results through a notification pipe, without calling Perl.
 
 The disk and DNS services, and async files, run their jobs on libuv's
-process-wide thread pool when L<XPerl::Async::IO::UV> was loaded before
-the disk service started, and on a thread of their own otherwise. Each
+process-wide thread pool where L<XPerl::Async::IO::UV> is built, since
+loading this module loads it, and on threads of their own otherwise. Each
 interpreter keeps a queue per service and runs at most half the pool's
 threads at once for disk work and a quarter for lookups, and at least one
 of each. Async files keep a notification pipe each but no thread, and

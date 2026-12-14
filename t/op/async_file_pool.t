@@ -233,6 +233,27 @@ CHILD
     cmp_ok(Time::HiRes::time() - $start, '<', 5, 'exit does not wait for the hung read');
 }
 
+SKIP: {
+    skip 'requires /proc/self/task', 1 unless defined threads_now();
+    # Loading the Worker extension loads the pool, so files, Disk requests
+    # and lookups together use only the pool's threads.
+    local $ENV{UV_THREADPOOL_SIZE} = 2;
+    fresh_perl_is(<<"CHILD", '3:libuv:libuv', {}, 'native I/O starts no threads beyond the pool');
+use xperl;
+use XPerl::Async::IO::Worker;
+use XPerl::Async::IO;
+use XPerl::Async::IO::Disk;
+use XPerl::Async::IO::DNS;
+my \@files = map { run(XPerl::Async::IO->open('<', '$source', 5)) } 1 .. 20;
+run(XPerl::Async::IO->read(\$_, 6, 5)) for \@files;
+run(XPerl::Async::IO::Disk->read_at('$source', 0, 6, 5));
+run(XPerl::Async::IO::DNS->resolve('127.0.0.1', '80', {}, 5));
+opendir(my \$tasks, '/proc/self/task') or die \$!;
+print scalar(grep { !/^\\./ } readdir \$tasks), ':',
+    join ':', map { XPerl::Async::IO::Worker::_debug_state(\$_)->{mode} } 0, 1;
+CHILD
+}
+
 {
     my $program = <<"CHILD";
 use xperl;
