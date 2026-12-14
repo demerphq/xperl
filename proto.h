@@ -1198,6 +1198,16 @@ Perl_class_storage(pTHX_ SV *self)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV HV *
+Perl_class_super_stash(pTHX_ HV *stash)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_CLASS_SUPER_STASH      \
+    STMT_START { Perl_assert_aTHX;                             \
+                 assert(!stash || SvTYPE(stash) == SVt_PVHV);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
 PERL_CALLCONV SV *
 Perl_class_take_storage(pTHX_ SV *referent)
         Perl_attribute_nonnull_aTHX

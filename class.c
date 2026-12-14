@@ -494,6 +494,43 @@ Perl_class_bind_context(pTHX_ CV *cv, bool force_clone)
     return S_class_finish_method_clone(aTHX_ source, bound);
 }
 
+/* Return the stash where a SUPER:: lookup from code compiled in stash
+ * starts. For ordinary packages and classes, that is the stash itself.
+ * A role has no parents, so SUPER:: in a role method means the parent of
+ * the class it was composed into, as if the method had been written there.
+ *
+ * The consumer comes from the running activation, never from the
+ * invocant. A subclass of the consumer that inherits the composed method
+ * would otherwise find the same method again and recurse forever. Every
+ * consumer runs the same optree, so the answer cannot be stored on the op.
+ * Returning the consumer also keeps the super method cache per consumer.
+ * Code with no composing class, such as a method called on the role
+ * itself, falls back to the role and fails the lookup as before. */
+HV *
+Perl_class_super_stash(pTHX_ HV *stash)
+{
+    PERL_ARGS_ASSERT_CLASS_SUPER_STASH;
+
+    if(!stash || !HvSTASH_IS_ROLE(stash))
+        return stash;
+
+    /* Closures inside the method share its role stash. A string eval has
+     * no stash of its own. Walk out to the nearest activation which knows
+     * its consumer. */
+    for(CV *cv = find_runcv(NULL);
+            cv && (CvSTASH(cv) == stash || CvEVAL(cv));
+            cv = CvOUTSIDE(cv)) {
+        HV *owner = S_class_owner_stash(S_class_captured_owner(aTHX_ cv, NULL));
+
+        /* A method composed into an intermediate role can record that
+         * role as its owner. Only a class has parents to search. */
+        if(owner && !HvSTASH_IS_ROLE(owner))
+            return owner;
+    }
+
+    return stash;
+}
+
 static HV *
 S_class_field_owner(pTHX_ SV *self, SV *instance, CV *cv)
 {

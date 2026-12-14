@@ -7502,10 +7502,13 @@ PP(pp_method_super)
     GV* gv;
     HV* cache;
     SV* const meth = cMETHOP_meth;
-    HV* const stash = CopSTASH(PL_curcop);
+    HV *stash = CopSTASH(PL_curcop);
     /* Actually, SUPER doesn't need real object's (or class') stash at all,
-     * as it uses CopSTASH. However, we must ensure that object(class) is
-     * correct (this check is done by S_opmethod_stash) */
+     * as it uses CopSTASH, or the composing class for a role method.
+     * However, we must ensure that object(class) is correct (this check
+     * is done by S_opmethod_stash) */
+    if (UNLIKELY(HvSTASH_IS_ROLE(stash)))
+        stash = class_super_stash(stash);
     opmethod_stash(meth);
 
     if ((cache = HvMROMETA(stash)->super)) {

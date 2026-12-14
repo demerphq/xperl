@@ -1198,6 +1198,8 @@ Cp	|bool	|class_shape_remaining					\
 				|NN HV *covered 			\
 				|NULLOK SV *rest
 Cp	|SV *	|class_storage	|NN SV *self
+p	|HV *	|class_super_stash					\
+				|NULLOK HV *stash
 Cp	|SV *	|class_take_storage					\
 				|NN SV *referent
 

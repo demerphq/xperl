@@ -27,7 +27,6 @@ class LeftChild  :isa(LeftParent)  :does(Describing) {}
 class RightChild :isa(RightParent) :does(Describing) {}
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(eval { LeftChild->new->describe }, 'role+left',
         'SUPER:: from a role method reaches the first consumer\'s parent');
     is(eval { RightChild->new->describe }, 'role+right',
@@ -37,7 +36,6 @@ class RightChild :isa(RightParent) :does(Describing) {}
 # The method cache for SUPER:: lookups must not leak one consumer's answer
 # into the other, since both run the same optree.
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     my @seen;
     my @objects = (LeftChild->new, RightChild->new);
     for my $round (1 .. 3) {
@@ -55,7 +53,6 @@ class LeftOverride :isa(LeftChild) {
 }
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(eval { LeftGrandchild->new->describe }, 'role+left',
         'a subclass of the consumer resolves from the consumer\'s parent');
     is(eval { LeftOverride->new->describe }, 'override+role+left',
@@ -70,7 +67,6 @@ role OuterDescribing :does(InnerDescribing) {}
 class NestedChild :isa(RightParent) :does(OuterDescribing) {}
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(eval { NestedChild->new->describe }, 'inner+right',
         'a method from a role consumed by a role uses the final consumer');
 }
@@ -82,7 +78,6 @@ role ClosureDescribing {
 class ClosureChild :isa(LeftParent) :does(ClosureDescribing) {}
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(eval { ClosureChild->new->describer->() }, 'closure+left',
         'a closure inside a role method uses the method\'s consumer');
 }
@@ -94,7 +89,6 @@ role EvalDescribing {
 class EvalChild :isa(LeftParent) :does(EvalDescribing) {}
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(EvalChild->new->describe, 'eval+left',
         'a string eval inside a role method uses the method\'s consumer');
 }
@@ -115,7 +109,6 @@ role SuperCan {
 class DynamicChild :isa(RightParent) :does(DynamicDescribing, SuperCan) {}
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(eval { DynamicChild->new->describe }, 'dynamic+right',
         'a dynamic SUPER:: method name uses the consumer');
     ok(DynamicChild->new->resolves_super, 'can("SUPER::describe") uses the consumer');
@@ -140,7 +133,6 @@ class CloningChild :isa(CountingParent) :does(Cloning) {
 }
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     my $original = CloningChild->CONSTRUCT(value => 1);
     @CountingParent::built = ();
     my $copy = eval { $original->rebuilt(2) };
@@ -183,7 +175,6 @@ async sub both_totals () {
 }
 
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     is(eval { run(AsyncChild->new->total(2)) }, 13,
         'an async role method reaches its consumer\'s parent');
     ok(eq_array(eval { run(both_totals()) } // [], [16, 108]),
@@ -196,7 +187,6 @@ class Orphan :does(Describing) {}
 
 ok(!eval { Orphan->new->describe; 1 }, 'SUPER:: fails when the consumer has no parent');
 {
-    local $::TODO = 'SUPER:: in a role method resolves against the role';
     like($@, qr/via package "Orphan"/,
         'the failure names the consumer');
 }

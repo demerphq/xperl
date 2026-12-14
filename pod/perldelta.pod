@@ -2132,6 +2132,14 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+C<SUPER::> in a role method now searches the parent of the class the role
+was composed into.  It used to search the role's own parents, and a role
+has none, so the call always failed.  The composing class decides, not the
+object's class, so a subclass of the consumer reaches the same method.
+See L<perlclass/:does>.
+
+=item *
+
 A role's method requirement is now met by anything an ordinary method call
 on the consuming class would find. A plain C<sub> in the class itself, a sub
 from a conventional parent, and a method reached through a conventional

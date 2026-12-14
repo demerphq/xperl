@@ -1223,7 +1223,7 @@ Perl_gv_fetchmethod_pvn_flags(pTHX_ HV *stash, const char *name, const STRLEN le
         STRLEN sep_len= last_separator - origname;
         if ( memEQs(origname, sep_len, "SUPER")) {
             /* ->SUPER::method should really be looked up in original stash */
-            stash = CopSTASH(PL_curcop);
+            stash = class_super_stash(CopSTASH(PL_curcop));
             flags |= GV_SUPER;
             DEBUG_o( deb("Treating %s as %s::%s\n",
                          origname, HvENAME_get(stash), name) );
