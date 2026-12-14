@@ -9025,6 +9025,7 @@ t/op/die_goto.t				See if a die handler is disabled during goto
 t/op/die_keeperr.t			See if G_KEEPERR works for destructors
 t/op/die_unwind.t			Check die/eval early-$@ backcompat hack
 t/op/dispatch_on_nomatch.t		Exercise dispatch/on no-match exceptions
+t/op/dispatch_on_private.t		See if dispatch/on shapes hide :private fields
 t/op/dispatch_on_role_shape.t		See if dispatch/on shapes accept role names
 t/op/dispatch_pattern_syntax.t		Shared pattern syntax in dispatch and multisub
 t/op/do.t				See if subroutines work
