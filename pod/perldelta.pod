@@ -1497,6 +1497,20 @@ XXX Description of the change here
 
 =back
 
+=head3 L<perlguts>
+
+=over 4
+
+=item *
+
+The example in L<perlguts/Offsets> now uses four-argument C<substr> to
+show the C<OOK> offset hack, since a substitution such as C<s/.//> has
+rarely chopped a string in place since Perl 5.20.  The section also
+explains why.
+[L<GH #13990|https://github.com/Perl/perl5/issues/13990>]
+
+=back
+
 =head1 Diagnostics
 
 The following additions or changes have been made to diagnostic output,

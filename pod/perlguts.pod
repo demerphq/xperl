@@ -463,44 +463,46 @@ accordingly.  (A portion of the space between the old and new PV
 pointers is used to store the count of chopped bytes.)
 
 Hence, at this point, the start of the buffer that we allocated lives
-at C<SvPVX(sv) - SvIV(sv)> in memory and the PV pointer is pointing
-into the middle of this allocated storage.
+at C<SvPVX(sv)> minus the offset that C<SvOOK_offset> reads back from
+the buffer, and the PV pointer is pointing into the middle of this
+allocated storage.
 
-This is best demonstrated by example.  Normally copy-on-write will prevent
-the substitution from operator from using this hack, but if you can craft a
-string for which copy-on-write is not possible, you can see it in play.  In
-the current implementation, the final byte of a string buffer is used as a
-copy-on-write reference count.  If the buffer is not big enough, then
-copy-on-write is skipped.  First have a look at an empty string:
+This is best demonstrated by example.  Here, removing a leading
+character with four-argument C<substr> goes through C<sv_chop>:
 
-  % ./perl -Ilib -MDevel::Peek -le '$a=""; $a .= ""; Dump $a'
-  SV = PV(0x7ffb7c008a70) at 0x7ffb7c030390
+  % ./perl -Ilib -MDevel::Peek \
+        -e '$a="123456789"; substr($a, 0, 1, ""); Dump $a'
+  SV = PV(0x588ea733af48) at 0x588ea7377120
     REFCNT = 1
-    FLAGS = (POK,pPOK)
-    PV = 0x7ffb7bc05b50 ""\0
-    CUR = 0
-    LEN = 10
+    FLAGS = (POK,OOK,pPOK)
+    OFFSET = 1
+    PV = 0x588ea7355499 ( "\x01" . ) "23456789"\0
+    CUR = 8
+    LEN = 15
 
-Notice here the LEN is 10.  (It may differ on your platform.)  Extend the
-length of the string to one less than 10, and do a substitution:
-
- % ./perl -Ilib -MDevel::Peek -le '$a=""; $a.="123456789"; $a=~s/.//; \
-                                                            Dump($a)'
- SV = PV(0x7ffa04008a70) at 0x7ffa04030390
-   REFCNT = 1
-   FLAGS = (POK,OOK,pPOK)
-   OFFSET = 1
-   PV = 0x7ffa03c05b61 ( "\1" . ) "23456789"\0
-   CUR = 8
-   LEN = 9
+The addresses, and the value of LEN, will differ between platforms and
+builds.  C<$a> starts out sharing the literal's buffer copy-on-write, so
+C<substr> first gives it a buffer of its own, and how far that buffer is
+rounded up depends on the allocator.
 
 Here the number of bytes chopped off (1) is shown next as the OFFSET.  The
 portion of the string between the "real" and the "fake" beginnings is
 shown in parentheses, and the values of C<SvCUR> and C<SvLEN> reflect
 the fake beginning, not the real one.  (The first character of the string
-buffer happens to have changed to "\1" here, not "1", because the current
+buffer happens to have changed to "\x01" here, not "1", because the current
 implementation stores the offset count in the string buffer.  This is
 subject to change.)
+
+On perls built with copy-on-write, the default since 5.20, a
+substitution such as C<s/^.//> usually does not use the offset hack.
+It edits the string in place only if the string was not already
+copy-on-write before the match.  Often it was: after C<$a = "123456789">,
+C<$a> shares the literal's buffer.  Even if it was not, a successful
+match keeps the matched string for C<$&>, C<$1> and the other match
+variables by sharing its buffer copy-on-write, so the substitution must
+write its result to a new buffer.  The string is chopped in place only
+when its buffer could not be shared, for example when there is no spare
+byte at the end of the buffer for the copy-on-write reference count.
 
 Something similar to the offset hack is performed on AVs to enable
 efficient shifting and splicing off the beginning of the array; while
