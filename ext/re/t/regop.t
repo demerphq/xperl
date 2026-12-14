@@ -83,7 +83,8 @@ PROG
 # Lines starting with --- are separators indicating
 # that the tests for this result set are finished.
 # A line starting with ! must not be found in the output.
-# A line starting with "TODO: reason:" is checked as a TODO test.
+# A line starting with "TODO: reason:" is checked as a TODO test.  The
+# reason ends at its first colon, so it cannot contain one.
 # If you add a test make sure you update $NUM_SECTS
 # the commented output is just for legacy/debugging purposes
 BEGIN{ $NUM_SECTS= 34 }

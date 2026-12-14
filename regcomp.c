@@ -5141,8 +5141,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
     /* An atomic group whose body compiled to nothing but NOTHING nodes
      * matches the empty string and leaves nothing to backtrack into, so it
-     * is equivalent to (?:).  Keep only its first node, as a NOTHING, and
-     * discard the rest of the body and the SUCCEED that ends it, which
+     * is equivalent to (?:).  Keep only its first node, already a NOTHING,
+     * and discard the rest of the body and the SUCCEED that ends it, which
      * were the last nodes emitted. */
     if (paren == '>' || paren == 't') {
         regnode * const end = REGNODE_p(ender);
@@ -5153,7 +5153,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
         if (node == end && ender + NODE_STEP_REGNODE == RExC_emit) {
             node = REGNODE_p(ret);
-            OP(node) = NOTHING;
+            assert(OP(node) == NOTHING);
             REGNODE_NEXT_OFFSET_SET(node, 0);
             RExC_emit = ret + NODE_STEP_REGNODE;
             is_empty_atomic = true;
