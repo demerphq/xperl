@@ -3655,7 +3655,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     bool was_in_lookaround = RExC_in_lookaround;
     const U32 accepts_before = RExC_accept_count;
     bool is_empty_atomic = false;   /* (?>) etc. reduced to NOTHING */
-    bool alpha_counted_zerolen = false; /* (*...:) bumped seen_zerolen */
     I32 fake_eval = 0; /* matches paren */
 
     /* The difference between the following variables can be seen with  *
@@ -4000,22 +3999,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         nextchar(pRExC_state);
                         return ret;
                     }
-                    else
-                    if ( paren == 't' ) {
-                        /* An empty atomic group is a no-op, like (?:).
-                         * Return before it is marked as a lookaround. */
-                        ret = reg_node(pRExC_state, NOTHING);
-                        nextchar(pRExC_state);
-                        return ret;
-                    }
                 }
 
                 RExC_seen_zerolen++;
-                alpha_counted_zerolen = true;
-                /* (*atomic:...) gets here too, but is not a lookaround;
-                 * it is (?>...) spelled out, and like it allows \K. */
-                if (paren != 't')
-                    RExC_in_lookaround = true;
+                RExC_in_lookaround = true;
                 RExC_seen |= seen_flag_set;
 
                 RExC_parse_set(start_arg);
@@ -5170,13 +5157,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             REGNODE_NEXT_OFFSET_SET(node, 0);
             RExC_emit = ret + NODE_STEP_REGNODE;
             is_empty_atomic = true;
-
-            /* If parsing (*atomic:...) counted the group as zero-length,
-             * that would disable the isall optimisation.  The group is
-             * gone, so take the count back.  (The lookaround marking it
-             * also made is undone when this function returns.) */
-            if (alpha_counted_zerolen)
-                RExC_seen_zerolen--;
         }
     }
 
