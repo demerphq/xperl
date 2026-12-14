@@ -23,6 +23,10 @@ my @tests=(
   "${sharp_s}xx" => "/${sharp_s}(x)+/id",
   "${sharp_s}xyxy" => "/${sharp_s}(xy)+/id",
   "${e_acute}${e_acute}x${e_acute}x" => "/($e_acute)((?1)x){2}/id",
+  # A branch led by an empty group still joins a trie as an empty word
+  # when the node after the group cannot join it.
+  '5' => 'ab|(?:)\\d|cd',
+  'CD' => 'ab|(?:)(?i:cd)|ef',
 );
 while (@tests) {
     my ($str,$pat)=splice @tests,0,2;

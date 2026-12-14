@@ -2093,6 +2093,13 @@ Perl_study_chunk(pTHX_
                                 ? noper_next_trietype ? STR_LEN(noper_next) : 0
                                 : noper_trietype ? STR_LEN(noper) : 0;
 
+                            /* If the node after a leading NOTHING cannot join
+                             * the current trie, the branch can still join it
+                             * as an empty word that jumps to that node. */
+                            if ( trietype && !compatible_trietype )
+                                compatible_trietype =
+                                    TRIE_COMPATIBLE_TYPE(trietype, noper_trietype);
+
                             DEBUG_TRIE_COMPILE_r({
                                 regprop(RExC_rx, RExC_mysv, cur, NULL, pRExC_state);
                                 re_indentf("- %d:%s (%d)",
@@ -2289,18 +2296,19 @@ Perl_study_chunk(pTHX_
                                     /* `scan` currently points at whatever
                                      * comes after this branch sequence, so we
                                      * can optimize everything before `scan`
-                                     * away.  See the comment at the start of
-                                     * the TRIE detection logic explaining the
-                                     * entry point invariants.  It may be
+                                     * away.  The "demq." comment at the start
+                                     * of the TRIE detection logic explains
+                                     * where `scan` points.  It may be
                                      * tempting to think we should use `tail`
                                      * here instead of `scan`, but that would
                                      * be wrong as `tail` follows TAIL links
                                      * and may point outside of the current
                                      * alternation entirely, so we could
                                      * optimize away far too much.  Consider
-                                     * something like (?:foo|(?:bar|baz)|bop)X,
-                                     * the `tail` for the inner alternation
-                                     * will be "X", not the branch for "bop".
+                                     * something like (?:foo|(?:|(?:))|bop)X,
+                                     * the `tail` for the inner, all-empty
+                                     * alternation will be "X", not the branch
+                                     * for "bop".
                                      */
                                     for ( opt = startbranch + 1; opt < scan ; opt++ )
                                         OP(opt)= OPTIMIZED;

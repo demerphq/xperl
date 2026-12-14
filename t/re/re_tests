@@ -2500,6 +2500,8 @@ efgcd|(?:abx|aby)\d	zzaby4	y	$&	aby4	-	extracted prefix in the final branch
 (?:(?:)(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	n	-	-	-	leading NOTHING must not hide an attached trie
 (?:(?:)(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	ab	y	$&	ab	-	leading NOTHING preserves the successful SKIP path
 (?:)(?:a(*THEN)b|a)|a	a	y	$&	a	-	leading NOTHING preserves the outer THEN alternative
+(?:(?:)(?:)(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	n	-	-	-	two leading NOTHINGs must not hide an attached trie
+(?:)(?:)(?:a(*THEN)b|a)|a	a	y	$&	a	-	two leading NOTHINGs preserve the outer THEN alternative
 (?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	ab	y	$&	ab	-	extracted one-character prefix, successful SKIP path
 (?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	ac	n	-	-	-	extracted one-character prefix, SKIP blocks alternatives
 (?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	xy	y	$&	xy	-	sibling THEN path remains reachable
@@ -2835,7 +2837,7 @@ ab(?:c(*ACCEPT)|defg)(?:\d\d(*ACCEPT)|xy)zzzzzz	ab	n	-	-	-	too short for either 
 /^.*bar\s+long_string/m	\x{100}\nfoo long_string\nbar long_string	y	$-[0]	18
 /^(?{})a.*long_string/m	a\nb long_string\na long_string	y	$&	a long_string
 
-# GH #25083: preserve enclosing alternatives
+# GH #25099: preserve enclosing alternatives (cases first posted in GH #25083)
 \A(?:(?:(?:)(?:)|)|a)\z	a	y	$&	a	-	nested empty alternatives preserve the outer literal
 a(?:|(?:)(?:))|b	b	y	$&	b	-	enclosing literal alternative remains reachable
 a(?:|(?:)(?:))|\N	b	y	$&	b	-	nonliteral outer alternative remains reachable

@@ -2474,14 +2474,15 @@ exception delivery and a stack overflow.
 =item *
 
 Adding an empty group could make a regex stop matching.  For example,
-C<"a" =~ /\A(?:|(?:)a)\z/> failed, although an empty group should not
-change which strings match.
+C<"a" =~ /(?:)(?:a(*THEN)b|a)|a/> failed, although an empty group
+should not change which strings match.
 
 The optimizer now looks past empty groups when identifying the contents
-of an alternative, preserving the literals that follow them. Collapsing
-an all-empty group also preserves its enclosing alternatives. For example,
-C<a(?:|(?:)(?:))|\N> now matches C<b> and finds the leftmost match in
-C<xa>. [GH #25083]
+of an alternative, so an empty group no longer hides the control verbs
+that protect a nested trie or discards the literal that follows it.
+Collapsing an all-empty group also preserves its enclosing alternatives.
+For example, C<"b" =~ /a(?:|(?:)(?:))|\N/> now matches, and in C<"xa">
+the same pattern now matches the leading C<"x">. [GH #25083] [GH #25099]
 
 =item *
 

@@ -175,8 +175,8 @@ my @trie_modes = (
 # These forms succeed without consuming input or changing captures. Comments
 # exercise parsing even though they do not emit a matching node. Empty
 # captures and negative assertions do not preserve the original pattern.
-# Empty atomic groups use SUSPEND, whose interaction with pending
-# control-verb failure needs separate coverage.
+# Empty atomic groups are left out: they compile to SUSPEND, and how
+# that interacts with a pending control-verb failure is not tested here.
 my @empty_forms = ('(?:)', '(?i:)', '(?=)', '(?<=)', '(?:|)',
                    'a{0}', '(?#)');
 
@@ -248,11 +248,10 @@ for my $case (@cases) {
                     next;
                 }
 
-                for my $i (0 .. $#targets) {
-                    is(match_spans($regex, $targets[$i]), $expected[$i],
-                       "$label, subject $i")
-                        or diag("Original: $original\nInjected: $pattern");
-                }
+                # One assertion per variant covers all of its subjects.
+                my @got = map { match_spans($regex, $_) } @targets;
+                is(join(" | ", @got), join(" | ", @expected), $label)
+                    or diag("Original: $original\nInjected: $pattern");
             }
         }
     }
