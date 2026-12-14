@@ -12853,12 +12853,24 @@ S_dispatch_pattern_match_object_shape(pTHX_ SV *value, const SV *classname,
                                     struct dispatch_capture_owner *owner)
 {
     SV *class_name = sv_2mortal(newSVsv((SV *)classname));
-    if (!sv_isa_sv(value, class_name))
-        return FALSE;
-    /* An overridden isa can assign to its class-name argument. */
     HV *stash = gv_stashsv((SV *)classname, 0);
-    if (stash && !HvSTASH_IS_CLASS(stash))
-        stash = NULL;
+
+    /* Roles are not in @ISA.  A role qualifier asks whether the object's
+     * class composes the role, and its hash shape sees the role's fields. */
+    if (stash && HvSTASH_IS_ROLE(stash)) {
+        if (!SvROK(value) || !SvOBJECT(SvRV(value))
+            || !sv_does_role_sv(value, class_name))
+            return FALSE;
+    }
+    else {
+        if (!sv_isa_sv(value, class_name))
+            return FALSE;
+        /* An overridden isa can assign to its class-name argument, or
+         * change the symbol table. */
+        stash = gv_stashsv((SV *)classname, 0);
+        if (stash && !HvSTASH_IS_CLASS(stash))
+            stash = NULL;
+    }
     if (fields || (stash && (shape->op->op_type == OP_ANONHASH
                             || (shape->op->op_type == OP_EMPTYAVHV
                                 && (shape->op->op_private & OPpEMPTYAVHV_IS_HV)))))

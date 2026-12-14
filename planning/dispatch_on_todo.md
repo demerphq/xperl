@@ -40,11 +40,6 @@ a later pin. If local commitment is intended, document and test it. If the
 whole shape should search for a satisfying combination, nested candidate
 retry needs implementation work.
 
-### Role membership in class shapes
-
-Class shapes use Perl's `isa`, so subclasses match. Decide whether a class
-shape should also match an object whose class composes a named role.
-
 ### Debugger integration
 
 No debugger test exercises dispatch/on, and the same gap applies to

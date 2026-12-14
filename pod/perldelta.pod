@@ -482,6 +482,13 @@ explicitly.  It is never silently ignored, treated as a non-match, or
 reinterpreted as ordinary Perl code.  See L<perldispatchon> and L<perldiag>
 for the current rules and diagnostics.
 
+=head2 Role names in data shapes
+
+A data shape can now be qualified by a role name. C<Job { ... }> matches
+an object whose class composes C<Job>, directly, through another role or
+through a parent class. A hash shape qualified by a role sees only the
+fields that role supplies. See L<perldispatchon/Class-qualified shapes>.
+
 =head2 Localizable random number generators
 
 The new C<${^RNG}> variable can be localized to select a user-supplied random

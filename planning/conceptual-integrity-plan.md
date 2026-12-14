@@ -530,6 +530,13 @@ parent-class shape sees the parent's declaration. A role qualifier would
 need to identify the consumer and select only the fields supplied by
 that role from the consumer's storage.
 
+Done on `xperl/dispatch-decisions` (D12). The view picks the most
+derived class in the object's layout that composes the role, and reads
+the role's slots at that class's offset. `Role {}` keeps the class
+meaning: it matches only when the role supplies no fields, so
+`Role { ... }` is the plain membership test. A string naming a class does
+not match a role qualifier, although `does` accepts one.
+
 ### Public referent type
 
 Implemented on `xperl/accept-blessed` at `1c2c0aca33`. Class-name construction allocates
@@ -774,8 +781,9 @@ Phase 1 can begin without any of these. The first two only tune branch A.
    finds with a body. This landed in F.
 5. D11: `SUPER::` in a role method. Recommended: resolve from the
    consuming class's parent.
-6. D12: role names as shapes. Recommended: accept, as a `does` test with
-   the role's own fields as the view.
+6. D12: decided 2026-12-14 and done on `xperl/dispatch-decisions`. A
+   role name tests membership as `does` does, and a role-qualified hash
+   shape sees the fields the role supplies, including roles it composes.
 7. D13: `:private` fields and class shapes. Recommended: hide them from
    outside patterns now and write the public-shape design note.
 8. D6: predicates opt in by attribute, not by a parameter named
