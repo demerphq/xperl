@@ -26,8 +26,6 @@ sub check_case {
     is($status, 0, "$name: clean exit");
 }
 
-my $role_todo = q{role names in class shapes are not implemented};
-
 check_case('a role name tests membership', q{
     role Job {}
     class Upload :does(Job) {}
@@ -38,7 +36,7 @@ check_case('a role name tests membership', q{
             on (_)           { say 'other' }
         }
     }
-}, "job\nother\nother\nother", $role_todo);
+}, "job\nother\nother\nother");
 
 check_case('subclasses and roles composed through roles are members', q{
     role Inner {}
@@ -53,7 +51,7 @@ check_case('subclasses and roles composed through roles are members', q{
         on (Outer {}) { say 'outer' }
         on (_)        { say 'other' }
     }
-}, "inner\nouter", $role_todo);
+}, "inner\nouter");
 
 check_case('a role shape sees only the role fields', q{
     role Counted { field $count = 3 }
@@ -75,7 +73,7 @@ check_case('a role shape sees only the role fields', q{
         on (Thing { '$count' => 3, '$name' => 'thing' }) { say 'class view' }
         on (_)                                         { say 'no class view' }
     }
-}, "count 3\nclass field hidden\n\$count\nclass view", $role_todo);
+}, "count 3\nclass field hidden\n\$count\nclass view");
 
 check_case('a role shape selects the consumer slot, not a subclass field', q{
     role Counted { field $count = 3 }
@@ -90,7 +88,7 @@ check_case('a role shape selects the consumer slot, not a subclass field', q{
         on (Child { '$count' => $count }) { say "child $count" }
         on (_)                            { say 'miss' }
     }
-}, "role 3\nchild 9", $role_todo);
+}, "role 3\nchild 9");
 
 check_case('a role view includes the roles it composes', q{
     role Inner { field $inner = 1 }
@@ -109,7 +107,7 @@ check_case('a role view includes the roles it composes', q{
         on (Inner { '$inner' => 1 }) { say 'exact inner' }
         on (_)                       { say 'miss' }
     }
-}, "\$inner=1,\$outer=2\n\$inner=1\nexact inner", $role_todo);
+}, "\$inner=1,\$outer=2\n\$inner=1\nexact inner");
 
 check_case('a role shape reaches the public reference', q{
     role Tagged { field $tag :param = 'none' }
@@ -124,7 +122,7 @@ check_case('a role shape reaches the public reference', q{
         on (Tagged { '$tag' => $tag }) { say "tag $tag" }
         on (_)                         { say 'miss' }
     }
-}, "payload 5\ntag new", $role_todo);
+}, "payload 5\ntag new");
 
 check_case('a role shape works as a multisub argument pattern', q{
     use feature 'multisub';
@@ -135,6 +133,6 @@ check_case('a role shape works as a multisub argument pattern', q{
     multi sub describe ($other)                   { 'other' }
     say describe(Square->new(sides => 4));
     say describe(42);
-}, "sides 4\nother", $role_todo);
+}, "sides 4\nother");
 
 done_testing();

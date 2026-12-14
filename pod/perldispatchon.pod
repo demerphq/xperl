@@ -700,6 +700,28 @@ match. Tied and magical nested values use normal read semantics, and overload
 is used when the selected shape requires string, numeric, or boolean
 conversion. Captured references retain their identity.
 
+A role name can qualify a shape as well. Roles are not in C<@ISA>, so a
+role qualifier asks whether the object's class composes the role, the
+same question the C<does> method answers. The role may be composed
+directly, through another role, or by a parent class. Only a blessed
+object can match; a class name given as a string does not.
+
+    role Counted { field $count = 3 }
+    class Upload :does(Counted) { field $name = 'upload' }
+
+    dispatch (Upload->new) {
+        on (Counted { '$count' => $count }) { say "count $count" }
+    }
+
+This prints C<count 3>. A hash shape qualified by a role sees the fields
+the role supplies, including the fields of roles it composes. It reads
+them from the slots that the composing class gave the role in this object,
+just as a parent-class shape reads the parent's declarations. The
+consuming class's own fields are not part of the view, so the closed shape
+above matches even though C<Upload> also has C<$name>. Use
+C<Counted { ... }> when you only want the membership test. As with a
+class, C<Counted {}> matches only when the role supplies no fields.
+
 The matcher uses the fetched value for both a nested type check and its
 binding; publishing that binding does not fetch the tied source again.
 If your guard or C<on> clause body reads the tied source itself, that is a

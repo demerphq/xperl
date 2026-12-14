@@ -248,20 +248,63 @@ S_class_layout_shift(pTHX_ SV *instance, HV *owner, PADOFFSET *shift)
 struct class_shape_iterator {
     PADNAMELIST *names;
     AV *roles;
+    HV *view_role;     /* a role-qualified view, or NULL for a class view */
     PADOFFSET shift;
     PADOFFSET role_offset;
     SSize_t role;
     SSize_t next_name;
 };
 
+static bool S_class_role_offset(pTHX_ HV *consumer, HV *role, PADOFFSET *offset);
+
+/* The most derived class in an object's layout that composes the role.
+ * That class owns the role's field slots for this object. */
+static HV *
+S_class_role_consumer(pTHX_ SV *instance, HV *role)
+{
+    AV *classes = (AV *)AvARRAY(S_class_layout(aTHX_ instance))[CLASS_LAYOUT_CLASSES];
+    for(SSize_t i = AvFILLp(classes); i >= 0; i--) {
+        HV *consumer = (HV *)AvARRAY(classes)[i];
+        PADOFFSET offset;
+        if(S_class_role_offset(aTHX_ consumer, role, &offset))
+            return consumer;
+    }
+    return NULL;
+}
+
+/* A role view contains the role's own fields and those of the roles it
+ * composes, the way a class view contains its composed roles. */
+static bool
+S_class_role_in_view(HV *view_role, HV *role)
+{
+    if(!view_role || role == view_role)
+        return TRUE;
+    AV *roles = HvAUX(view_role)->xhv_class_roles;
+    for(SSize_t i = 0; roles && i <= AvFILLp(roles); i++)
+        if((HV *)AvARRAY(roles)[i] == role)
+            return TRUE;
+    return FALSE;
+}
+
 static bool
 S_class_shape_begin(pTHX_ SV *instance, HV *stash,
                     struct class_shape_iterator *it)
 {
-    if (!instance || !S_class_layout_shift(aTHX_ instance, stash, &it->shift))
+    if (!instance)
+        return FALSE;
+    it->view_role = NULL;
+    if (HvSTASH_IS_ROLE(stash)) {
+        HV *consumer = S_class_role_consumer(aTHX_ instance, stash);
+        if (!consumer)
+            return FALSE;
+        it->view_role = stash;
+        stash = consumer;
+    }
+    if (!S_class_layout_shift(aTHX_ instance, stash, &it->shift))
         return FALSE;
     const struct xpvhv_aux *aux = HvAUX(stash);
-    it->names = aux->xhv_class_fields;
+    /* A role view skips the consumer's own declarations. */
+    it->names = it->view_role ? NULL : aux->xhv_class_fields;
     it->roles = aux->xhv_class_roles;
     it->role_offset = aux->xhv_class_superclass
         ? HvAUX(aux->xhv_class_superclass)->xhv_class_next_fieldix : 0;
@@ -308,7 +351,9 @@ S_class_shape_next(pTHX_ SV *instance, struct class_shape_iterator *it,
         if (it->role >= 0)
             it->role_offset += class_own_field_count(MUTABLE_HV(AvARRAY(it->roles)[it->role]));
         HV *role = MUTABLE_HV(AvARRAY(it->roles)[++it->role]);
-        it->names = HvAUX(role)->xhv_class_fields;
+        /* Roles outside the view still advance the offset above. */
+        it->names = S_class_role_in_view(it->view_role, role)
+            ? HvAUX(role)->xhv_class_fields : NULL;
         it->next_name = 0;
     }
 }
