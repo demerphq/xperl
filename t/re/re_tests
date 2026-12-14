@@ -699,6 +699,7 @@ a(*asr:)b	ab	y	$&	ab
 a(*sr:(*asr:))b	ab	y	$&	ab
 ^a(?>|z)zb	azb	y	$&	azb		Not empty, the empty alternative wins
 ^a(?>|z)b	azb	n	-	-
+(?>a\K)b	ab	y	$&	b		\K in an atomic group
 ([[:]+)	a:[b]:	y	$1	:[
 ([[=]+)	a=[b]=	y	$1	=[
 ([[.]+)	a.[b].	y	$1	.[

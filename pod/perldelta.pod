@@ -2282,6 +2282,14 @@ localization.
 
 =item *
 
+C<(*atomic:...)> was compiled as a lookaround assertion, so C<\K> inside
+it died with "\K not permitted in lookahead/lookbehind", although
+C<< (?>...) >> allows it.  It also kept some patterns from being matched
+by their literal substring alone.  It now compiles exactly as
+C<< (?>...) >> does.
+
+=item *
+
 A case-insensitive repeat of a character with a variable-width fold,
 such as sharp s matching C<ss>, could fail to match or return a
 truncated capture. The repeat optimizer now accounts for the run-time
@@ -2555,12 +2563,6 @@ place: C<"aaab" =~ /(?:a\K)*ab/> set C<$&> to C<"b"> instead of C<"ab">.
 With the start after the end, a substitution could duplicate text,
 C<s///g> died with "Substitution loop", and a list-context C<//g> match
 panicked.
-
-=item *
-
-C<\K> is now allowed inside C<(*atomic:...)>, as it always has been inside
-C<< (?>...) >>, which means the same thing.  It was rejected with "\K not
-permitted in lookahead/lookbehind".
 
 =item *
 
