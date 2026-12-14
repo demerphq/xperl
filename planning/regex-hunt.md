@@ -7,18 +7,23 @@ markers. Every bug found so far also reproduces on blead.
 
 ## Branches
 
-| Branch | Worktree | Base | Contents |
-| --- | --- | --- | --- |
-| `xperl/regex-hunt` | `topic/regex-hunt` | `xperl/main` ea57511b96 | All five fixes and this report |
-| `yves/regex-then-verbs` | `topic/regex-then-verbs` | `perl5/blead` a7f799d501 | Bugs 1 to 3 |
-| `yves/regex-commit-utf8-boundary` | same worktree | `perl5/blead` a7f799d501 | Bug 4 |
-| `yves/regex-short-utf8-stclass` | same worktree | `perl5/blead` a7f799d501 | Bug 5 |
+| Branch | Worktree | Base | Contents | Pushed tip | PR |
+| --- | --- | --- | --- | --- | --- |
+| `xperl/regex-hunt` | `topic/regex-hunt` | `xperl/main` ea57511b96 | All five fixes and this report | this commit | none |
+| `yves/regex-then-verbs` | `topic/regex-then-verbs` | `perl5/blead` a7f799d501 | Bugs 1 to 3 | c96330e1b6 | GH #25214 |
+| `yves/regex-commit-utf8-boundary` | same worktree | `perl5/blead` a7f799d501 | Bug 4 | eb686f483f | GH #25215 |
+| `yves/regex-short-utf8-stclass` | same worktree | `perl5/blead` a7f799d501 | Bug 5 | 6c0da739d8 | GH #25216 |
 
 The three `yves/` branches share one worktree, so only one can be
-checked out at a time. They have no upstream and nothing has been pushed.
-The `Blead-port` markers were removed from their messages.
+checked out at a time. They were pushed to Perl/perl5 under the same
+names, track those branches, and were opened as pull requests against
+blead on 2026-12-14. Their commit messages have no `Blead-port` markers.
 
-None of the branches has a perldelta entry yet.
+The verb and (*COMMIT) branches each end with a perldelta commit. Bug 5
+affects only DEBUGGING builds and has no entry. The entries sit at
+different points of "Selected Bug Fixes", and the tests for bugs 4 and 5
+sit next to related tests in pat_advanced.t, so that the three PRs and
+blead ff3030c579 merge together without conflicts.
 
 ## Bugs
 
@@ -96,6 +101,12 @@ changes, and the XPerl run passed them under the same cap.
 Commit messages were edited after these runs without changing any
 tree, so the revisions above are the reworded ones.
 
+After those runs the blead branches gained their perldelta commits,
+and the tests for bugs 4 and 5 moved within pat_advanced.t. At each
+commit of the rebuilt branches, pat_advanced.t passed, with only the
+new tests failing as TODO before each fix. The perldelta entries pass
+podchecker and t/porting/podcheck.t.
+
 At each TODO commit on the blead branches, the new tests failed as TODO
 and nothing else failed.
 
@@ -111,6 +122,6 @@ cedb2a32e2, whose regex engine is the same as at a7f799d501.
 
 ## Remaining steps
 
-1. Add perldelta entries to the blead branches.
-2. Open the PRs.
-3. Land `xperl/regex-hunt` on `xperl/main`.
+1. Follow CI and review on GH #25214, GH #25215 and GH #25216, and check
+   p5review once it covers them.
+2. Land `xperl/regex-hunt` on `xperl/main`.
