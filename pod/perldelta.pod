@@ -970,6 +970,12 @@ one made by the same C<qr//> expression, was used for the previous match
 there. Such a match is now about as fast as one against a literal
 pattern, where before it was about four times slower.
 
+=item *
+
+An empty atomic group such as C<(?E<gt>)> or C<(*atomic:)> now compiles
+to nothing, as C<(?:)> already did, so C<qr/a(?E<gt>)b/> matches the
+literal C<ab> without entering and leaving an atomic group at run time.
+
 =back
 
 =head1 Modules and Pragmata
