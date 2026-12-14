@@ -372,8 +372,9 @@ no_memory:
     return NULL;
 }
 
-/* Disk work runs on libuv's pool when the UV extension has published it
- * in this interpreter. Otherwise the service starts its own thread. */
+/* Disk and DNS work run on libuv's pool when the UV extension has
+ * published it in this interpreter. Otherwise each service starts its own
+ * thread. */
 static const struct xperl_uv_pool *
 worker_uv_pool(pTHX)
 {
@@ -409,9 +410,10 @@ worker_pool(pTHX_ bool create, int service)
         return NULL;
     }
     if (!MY_CXT.pools[service]) {
-        const struct xperl_uv_pool *uv = service == 0 ? worker_uv_pool(aTHX) : NULL;
+        const struct xperl_uv_pool *uv = worker_uv_pool(aTHX);
         MY_CXT.pools[service] = uv
-            ? xw_create_uv(&error, (uint64_t)UV_MAX, uv)
+            ? xw_create_uv(&error, (uint64_t)UV_MAX, uv,
+                service == 0 ? XW_DISK_SHARE : XW_RESOLVE_SHARE)
             : xw_create(&error, (uint64_t)UV_MAX);
     }
     if (!MY_CXT.pools[service]) {

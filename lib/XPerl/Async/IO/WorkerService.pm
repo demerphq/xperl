@@ -18,10 +18,10 @@ sub get ($class, $kind) {
     my $owner = "$$:$context";
     my $service = $services{$kind};
     if (!$service || $service->{owner} ne $owner) {
-        # Disk work runs on libuv's thread pool when the UV extension is
-        # loaded before the native service starts. Otherwise the service
-        # uses its own thread.
-        _load_pool() if $kind == 0;
+        # Disk and DNS work run on libuv's thread pool when the UV
+        # extension is loaded before the native service starts. Otherwise
+        # the service uses its own thread.
+        _load_pool();
         $service = $services{$kind} = bless {
             kind => $kind, owner => $owner, requests => {}, spaces => {},
             space_queue => [], space_skips => 0,
@@ -36,8 +36,8 @@ sub _load_pool () {
         " $Config::Config{extensions} " =~ m{ XPerl/Async/IO/UV };
     };
     return unless $built && !$INC{'XPerl/Async/IO/UV.pm'};
-    # A failed load leaves Disk on its own thread, as on systems without
-    # the backend.
+    # A failed load leaves the services on their own threads, as on
+    # systems without the backend.
     local $@;
     eval { require XPerl::Async::IO::UV; 1 };
     return;
@@ -207,8 +207,8 @@ when needed, and waits for its result. A task pump collects native results
 and completes the corresponding logical requests. The notification handle
 owns a duplicate, so releasing it cannot close the native worker's pipe.
 
-Getting the disk service loads L<XPerl::Async::IO::UV> when it is built, so
-that disk work runs on libuv's thread pool.
+Getting a service loads L<XPerl::Async::IO::UV> when it is built, so that
+disk and DNS work run on libuv's thread pool.
 
 Cancellation ends the logical wait. Native descriptors and buffers remain
 owned by the worker until physical completion and retirement. The adapter's
