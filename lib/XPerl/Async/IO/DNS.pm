@@ -82,11 +82,15 @@ Hostnames must be ASCII. Convert international names to their ASCII DNS
 form before calling this API. Host, service and hints are saved when the
 task is created, so later argument changes cannot redirect the lookup.
 
-A separate native worker runs C<getaddrinfo>, preserving the machine's
-hosts-file and resolver configuration. A blocked lookup does not stop Perl
-tasks or disk requests. Lookups share a bounded queue per interpreter and
-use the same completion machinery as L<XPerl::Async::IO::Disk>. This requires
-native resolver support in addition to the disk backend's requirements.
+Lookups run C<getaddrinfo> on a native thread, preserving the machine's
+hosts-file and resolver configuration. Where L<XPerl::Async::IO::UV> is
+built, the threads come from libuv's shared pool, and an interpreter runs
+at most a quarter of them for lookups at once, and at least one. Otherwise
+the interpreter has one resolver thread. A blocked lookup does not stop
+Perl tasks or disk requests. Lookups share a bounded queue per interpreter
+and use the same completion machinery as L<XPerl::Async::IO::Disk>. This
+requires native resolver support in addition to the disk backend's
+requirements.
 
 =head1 ERRORS AND CANCELLATION
 
@@ -100,7 +104,8 @@ Cancellation stops waiting without promising to interrupt the system
 resolver. Its temporary allocations are released when it returns. Retained
 results are limited to 128 addresses with canonical names of at most 1024
 bytes. An oversized answer fails explicitly. A resolver which never returns
-can occupy this interpreter's DNS worker indefinitely. Fork before starting
-native services, as described in L<XPerl::Async::IO::Disk>.
+holds its thread, and one of this interpreter's lookup slots,
+indefinitely. Fork before starting native services, as described in
+L<XPerl::Async::IO::Disk>.
 
 =cut

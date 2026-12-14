@@ -708,12 +708,22 @@ xw_create(int *error, uint64_t maximum_id)
     return xw_create_owned(error, maximum_id, -1, NULL);
 }
 
+/* Shares of libuv's pool that one interpreter may occupy at once, as
+ * divisors of the pool size. Disk work may use half, as libuv allows its
+ * own slow requests. Lookups get a smaller share of their own, so a hung
+ * resolver neither holds back disk work nor, together with it, fills the
+ * pool. With the default four threads that is one lookup at a time, as
+ * the resolver thread allowed. */
+#define XW_DISK_SHARE 2
+#define XW_RESOLVE_SHARE 4
+
 /* A service whose jobs run on libuv's process-wide pool. All interpreters
- * share that pool, so each may run at most half its threads at once and
- * keeps the rest of its work in its own queue. A started job holds its
+ * share that pool, so each runs at most its share of the threads at once
+ * and keeps the rest of its work in its own queue. A started job holds its
  * thread until it returns, cancelled or not, and counts until then. */
 static struct xw_pool *
-xw_create_uv(int *error, uint64_t maximum_id, const struct xperl_uv_pool *uv)
+xw_create_uv(int *error, uint64_t maximum_id, const struct xperl_uv_pool *uv,
+             unsigned int share)
 {
     struct xw_pool *pool = xw_new(error, maximum_id, -1, NULL);
     if (!pool) return NULL;
@@ -723,7 +733,7 @@ xw_create_uv(int *error, uint64_t maximum_id, const struct xperl_uv_pool *uv)
         return NULL;
     }
     pool->uv = uv;
-    pool->running_limit = uv->threads() / 2;
+    pool->running_limit = uv->threads() / share;
     if (!pool->running_limit)
         pool->running_limit = 1;
     return pool;

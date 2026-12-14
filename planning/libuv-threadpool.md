@@ -115,6 +115,16 @@ barrier operation to keep later jobs queued behind it. That barrier still
 holds back its whole queue on the pool, and a new hold operation blocks one
 pool thread without doing so.
 
+## Stage 2
+
+Lookups run on the pool through the same service code as Disk, with the
+existing job function, so the address limit, deadlines and copied answers
+are unchanged. Their share is a quarter of the pool, and at least one
+thread, recorded 2026-12-15. With the default four threads that is the one
+lookup at a time the resolver thread allowed, and together with the disk
+share an interpreter still leaves part of the pool to the others. Each
+service keeps its own private loop.
+
 ## Stages
 
 1. Admission and abandonment over uv_queue_work, with Disk requests moved
