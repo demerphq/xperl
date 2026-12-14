@@ -9455,6 +9455,7 @@ t/role/role_field_composition.t		Role field inheritance tests
 t/role/role_field_conflicts.t		Role field conflict detection tests
 t/role/role_fields.t			Role field behaviour tests
 t/role/role_requires.t			Required method stub tests
+t/role/role_super.t			SUPER:: from composed role methods
 t/run/cloexec.t				Test close-on-exec.
 t/run/dtrace.pl				For dtrace.t
 t/run/dtrace.t				Test for DTrace probes
