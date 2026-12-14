@@ -101,6 +101,8 @@ typedef struct {
     off_t end_target;
     int end_error;
     int descriptor, flags, error, phase, close_error;
+    /* A private test hook: a descriptor whose read blocks the next job. */
+    int hold;
     bool teardown;
     void *interpreter;
 } worker_file_state;
@@ -128,6 +130,8 @@ worker_file_release(pTHX_ void *pointer)
     PERL_UNUSED_CONTEXT;
     if (--state->references)
         return;
+    if (state->hold >= 0)
+        close(state->hold);
     if (state->pool) {
         if (state->pool->owner == getpid()) {
             worker_file_job_free(state, state->input);
@@ -247,6 +251,10 @@ worker_file_submit(pTHX_ PerlIO *f, int operation, off_t offset,
     }
     job->fd = job->directory = -1;
     job->operation = operation;
+    if (state->hold >= 0) {
+        job->fd = state->hold;
+        state->hold = -1;
+    }
     job->offset = offset;
     job->length = job->reserved = length;
     job->generation = operation == XW_FILE_END ? state->end_sequence : state->epoch;
@@ -274,10 +282,10 @@ worker_file_collect(pTHX_ PerlIO *f, bool blocking)
     if (!worker_file_owned(aTHX_ state))
         return worker_file_fail(aTHX_ f, ECHILD);
     if (blocking) {
-        pthread_mutex_lock(&state->pool->mutex);
+        pthread_mutex_lock(state->pool->lock);
         while (!state->pool->done && !state->pool->stopping)
-            pthread_cond_wait(&state->pool->condition, &state->pool->mutex);
-        pthread_mutex_unlock(&state->pool->mutex);
+            pthread_cond_wait(state->pool->signal, state->pool->lock);
+        pthread_mutex_unlock(state->pool->lock);
     }
     job = xw_take(state->pool);
     if (!job) {
@@ -610,6 +618,7 @@ worker_file_handle(pTHX_ struct xw_job *job)
     GV *handle = (GV *)sv_newmortal();
     IO *io;
     PerlIO *stream;
+    int error = 0;
     const bool reading = (job->flags & O_ACCMODE) != O_WRONLY;
     const bool writing = (job->flags & O_ACCMODE) != O_RDONLY;
     const char *mode = job->flags & O_APPEND ? (reading ? "a+" : "a")
@@ -626,7 +635,8 @@ worker_file_handle(pTHX_ struct xw_job *job)
     IoTYPE(io) = reading && writing ? IoTYPE_RDWR : reading ? IoTYPE_RDONLY : IoTYPE_WRONLY;
     Newxz(state, 1, worker_file_state);
     state->references = 1;
-    state->descriptor = job->opened_file->file_fd;
+    state->hold = -1;
+    state->descriptor = job->fd;
     state->flags = job->flags;
     /* An opened file starts at offset zero; an adopted one where its
      * original handle was. */
@@ -637,8 +647,18 @@ worker_file_handle(pTHX_ struct xw_job *job)
 #endif
     ENTER;
     SAVEDESTRUCTOR_X(worker_file_release, state);
-    state->pool = job->opened_file;
-    job->opened_file = NULL;
+    /* The file takes the opened descriptor. On libuv's pool it joins the
+     * service that opened it. */
+    state->pool = job->pool->uv
+        ? xw_create_file_uv(job->pool, job->fd, &job->info, &error)
+        : xw_create_file(job->fd, &job->info, &error);
+    if (!state->pool) {
+        state->descriptor = -1;
+        LEAVE;
+        SETERRNO(error, 0);
+        return NULL;
+    }
+    job->fd = -1;
     SV *argument = sv_2mortal(newSVuv(PTR2UV(state)));
     if (!PerlIO_push(aTHX_ stream, (PerlIO_funcs *)worker_file_table(), mode, argument)
         || !PerlIO_push(aTHX_ stream, (PerlIO_funcs *)&PerlIO_perlio, mode, NULL)) {

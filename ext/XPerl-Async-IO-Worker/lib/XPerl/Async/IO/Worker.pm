@@ -19,13 +19,16 @@ Its entry points, request codes and completion records are not a public API.
 Each interpreter owns its service. Native threads receive C-owned data and
 return results through a notification pipe, without calling Perl.
 
-The disk and DNS services run their jobs on libuv's process-wide thread
-pool when L<XPerl::Async::IO::UV> was loaded before the service started,
-and on a thread of their own otherwise. Each interpreter keeps a queue per
-service and runs at most half the pool's threads at once for disk work
-and a quarter for lookups, and at least one of each. A job that finishes
-after its interpreter has gone frees what it owns. C<_debug_state> reports
-the mode, and C<_prefer_thread> lets tests select the thread before the
-first request.
+The disk and DNS services, and async files, run their jobs on libuv's
+process-wide thread pool when L<XPerl::Async::IO::UV> was loaded before
+the disk service started, and on a thread of their own otherwise. Each
+interpreter keeps a queue per service and runs at most half the pool's
+threads at once for disk work and a quarter for lookups, and at least one
+of each. Async files keep a notification pipe each but no thread, and
+their operations share the disk service's queue and share. A job that
+finishes after its interpreter has gone frees what it owns.
+C<_debug_state> and C<_file_info> report the mode, C<_prefer_thread> lets
+tests select the thread before the first request, and C<_file_hold>
+blocks a file's next operation for tests.
 
 =cut
