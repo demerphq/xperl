@@ -41,15 +41,9 @@ the same purpose, and runs on Windows. libuv is already bundled.
 
 ## Open questions
 
-- Pool size. libuv reads UV_THREADPOOL_SIZE once, at first use, for the
-  whole process. Whether XPerl sets a default when the variable is unset.
-- Platforms without the libuv backend. Today the backend builds only on
-  Linux, and the worker runs on any POSIX system with threads. Keep the
-  worker as the fallback there until the backend is wider, or drop async
-  disk I/O on those systems.
-- Fork. libuv reinitializes its pool in the child. The worker refuses use
-  from another process by recording its owner PID, and the replacement needs
-  the same check.
+Settled by the stages below: XPerl sets no UV_THREADPOOL_SIZE default, the
+worker threads stay as the fallback where the backend does not build, and
+services and files refuse use from a forked child.
 
 ## Stage 1 findings
 
@@ -202,3 +196,18 @@ Where the disk service runs on its own thread, files keep their threads.
 3. The async file transport.
 4. Remove the worker threads where the backend exists; Windows follows the
    backend port.
+
+All four stages are implemented on xperl/libuv-threadpool-2 (2026-12-15).
+Lookups run on the pool with a quarter share. A finishing job now starts
+the next queued one, which the file design needed, and cancelling a queued
+job finishes it at once. Async files keep their pipes and lose their
+threads, as designed above. The Worker extension loads the UV extension
+itself, so where the backend is built no service or file starts a thread;
+t/op/async_file_pool.t checks that the process has only the pool's
+threads.
+
+Still open: Windows has no pool table, so it has neither native disk and
+DNS nor pooled files until the table is built there. Waking every queued
+file owner was avoided by refilling on completion, but each file still
+costs two descriptors for its pipe. If that matters, a shared completion
+descriptor needs an extended PerlIO contract, as option 2 above describes.
