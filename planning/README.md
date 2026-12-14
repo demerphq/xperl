@@ -32,6 +32,7 @@ history keeps the rest.
 | [types.md](types.md) | Type syntax specification (not started) |
 | [fork-substrate.md](fork-substrate.md) | Core child-process tracking (idea) |
 | [call-overhead.md](call-overhead.md) | Call overhead measurements and remaining design questions |
+| [conceptual-integrity-plan.md](conceptual-integrity-plan.md) | Language consistency fixes and open decisions, answering [conceptual-integrity.md](conceptual-integrity.md) |
 
 ## Elsewhere
 
