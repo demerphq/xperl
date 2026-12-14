@@ -2832,27 +2832,27 @@ ab(?:c(*ACCEPT)|defg)(?:\d\d(*ACCEPT)|xy)zzzzzz	ab	n	-	-	-	too short for either 
 
 # GH #25082: a /i repeat must not accept a character built from the first
 # bytes of one case and the remaining bytes of the other
-/\A\x{450}*\z/i	\x{410}	Tn	-	-	-	in UTF-8, the lead byte of U+400 with the tail of U+450
-/\A\x{450}*\z/i	\x{440}	Tn	-	-	-	in UTF-8, the lead byte of U+450 with the tail of U+400
+/\A\x{450}*\z/i	\x{410}	n	-	-	-	in UTF-8, the lead byte of U+400 with the tail of U+450
+/\A\x{450}*\z/i	\x{440}	n	-	-	-	in UTF-8, the lead byte of U+450 with the tail of U+400
 /\A\x{450}*\z/i	\x{450}\x{400}\x{450}	y	$&	\x{450}\x{400}\x{450}	-	both cases still match
-/\x{450}*/i	\x{450}\x{410}	Ty	$&	\x{450}	-	unanchored span stops at the mixed character
-/\A\x{450}+\z/i	\x{450}\x{410}	Tn	-	-	-	plus
-/\A\x{450}+?\z/i	\x{450}\x{410}	Tn	-	-	-	minimal plus
-/\A\x{450}*?\z/i	\x{410}	Tn	-	-	-	minimal star
-/\A\x{450}{1,3}\z/i	\x{400}\x{440}	Tn	-	-	-	counted repeat
-/\A\x{450}{2}\z/i	\x{450}\x{410}	Tn	-	-	-	fixed count
-/\A\x{450}?\z/i	\x{410}	Tn	-	-	-	optional
-/\A[\x{450}]*\z/i	\x{410}	Tn	-	-	-	one-character class becomes a folded literal
-/\A\x{400}*\z/i	\x{410}	Tn	-	-	-	upper-case pattern character
-/\A\x{440}*\z/i	\x{400}	Tn	-	-	-	U+440 and U+420 differ in both UTF-8 bytes
-/\A\x{440}*\z/i	\x{460}	Tn	-	-	-	U+440 and U+420 differ in both UTF-8 bytes
-/\A\x{2C40}*\z/i	\x{2C00}	Tn	-	-	-	three-byte character
+/\x{450}*/i	\x{450}\x{410}	y	$&	\x{450}	-	unanchored span stops at the mixed character
+/\A\x{450}+\z/i	\x{450}\x{410}	n	-	-	-	plus
+/\A\x{450}+?\z/i	\x{450}\x{410}	n	-	-	-	minimal plus
+/\A\x{450}*?\z/i	\x{410}	n	-	-	-	minimal star
+/\A\x{450}{1,3}\z/i	\x{400}\x{440}	n	-	-	-	counted repeat
+/\A\x{450}{2}\z/i	\x{450}\x{410}	n	-	-	-	fixed count
+/\A\x{450}?\z/i	\x{410}	n	-	-	-	optional
+/\A[\x{450}]*\z/i	\x{410}	n	-	-	-	one-character class becomes a folded literal
+/\A\x{400}*\z/i	\x{410}	n	-	-	-	upper-case pattern character
+/\A\x{440}*\z/i	\x{400}	n	-	-	-	U+440 and U+420 differ in both UTF-8 bytes
+/\A\x{440}*\z/i	\x{460}	n	-	-	-	U+440 and U+420 differ in both UTF-8 bytes
+/\A\x{2C40}*\z/i	\x{2C00}	n	-	-	-	three-byte character
 /\A\x{2C40}*\z/i	\x{2C10}\x{2C40}	y	$&	\x{2C10}\x{2C40}	-	three-byte character, both cases
-/\A\x{10448}*\z/i	\x{10408}	Tn	-	-	-	four-byte character
+/\A\x{10448}*\z/i	\x{10408}	n	-	-	-	four-byte character
 /\A\x{10448}*\z/i	\x{10420}\x{10448}	y	$&	\x{10420}\x{10448}	-	four-byte character, both cases
-/\A\x{450}*\z/iu	\x{410}	Tn	-	-	-	/u
-/\A\x{450}*\z/ia	\x{440}	Tn	-	-	-	/a still folds non-ASCII pairs
-/\A\x{450}*\z/iaa	\x{410}	Tn	-	-	-	/aa still folds non-ASCII pairs
+/\A\x{450}*\z/iu	\x{410}	n	-	-	-	/u
+/\A\x{450}*\z/ia	\x{440}	n	-	-	-	/a still folds non-ASCII pairs
+/\A\x{450}*\z/iaa	\x{410}	n	-	-	-	/aa still folds non-ASCII pairs
 /\A(\x{450})*\z/i	\x{410}	n	-	-	-	captured repeat
 /\A(\x{450})+\z/i	\x{450}\x{400}	y	$1	\x{400}	-	captured repeat, both cases
 

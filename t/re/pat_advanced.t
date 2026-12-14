@@ -2888,11 +2888,8 @@ EOF_DEBUG_OUT
             }
         }
 
-        {
-            local $::TODO = "GH #25082";
-            is("@wrong", "",
-               "GH #25082: /i repeat rejects characters mixing case variants' bytes");
-        }
+        is("@wrong", "",
+           "GH #25082: /i repeat rejects characters mixing case variants' bytes");
         is("@missed", "",
            "GH #25082: /i repeat accepts every member of the fold class");
 

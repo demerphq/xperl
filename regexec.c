@@ -11986,23 +11986,40 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
             }   /* End of a full character is definitively matched */
 
             /* Here, an initial portion of the character matched definitively,
-             * and the rest matched as well, but could have false positives */
+             * and the rest matched as well, but could have false positives.
+             *
+             * A definitive prefix may still allow one bit to differ, as when
+             * the candidates' first UTF-8 bytes are 0xD0 and 0xD1.  That
+             * shows the prefix begins some candidate, but not which one, and
+             * the remaining bytes must come from that same candidate.  So
+             * skip only the leading bytes that every candidate shares;
+             * otherwise the lead byte of one case followed by the tail of the
+             * other would be accepted (GH #25082). */
+            const PERL_UINT_FAST8_T shared_len = Binfo.initial_exact;
 
             do {
                 int i;
                 U8 * matches = Binfo.matches;
 
-                /* The first bytes were definitive.  Look at the remaining */
                 for (i = 0; i < Binfo.count; i++) {
-                    if (   Binfo.lengths[i] <= this_eol - scan
-                        && memEQ(scan + definitive_len,
-                                 matches + definitive_len,
-                                 Binfo.lengths[i] - definitive_len))
-                    {
+                    const U8 len = Binfo.lengths[i];
+                    U8 j = shared_len;
+
+                    /* Definitive bytes are only counted when every candidate
+                     * has the same length, and the length checks on entry and
+                     * in the loop condition ensure that many bytes remain.
+                     * The candidates are too short for a call to memcmp() to
+                     * pay off. */
+                    assert(len == Binfo.min_length);
+                    while (j < len && (U8) scan[j] == matches[j]) {
+                        j++;
+                    }
+
+                    if (j == len) {
                         goto found_a_completion;
                     }
 
-                    matches += Binfo.lengths[i];
+                    matches += len;
                 }
 
                 /* Didn't find anything to complete our initial match.  Stop

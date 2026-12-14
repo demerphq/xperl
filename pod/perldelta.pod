@@ -2664,6 +2664,14 @@ C<$s> holding C<"a\x{430}">, or a literal written in non-ASCII characters under
 C<use utf8>.  The optimizer decided the match from the literal alone and never
 ran the script check.  C<split> took the same shortcut.
 
+=item *
+
+A case-insensitive repeat of a character whose UTF-8 encoding is more than
+one byte long could also match a different character, made of the first
+byte of one case and the remaining bytes of the other.  For example,
+C<"\x{410}" =~ /\A\x{450}*\z/i> matched.  This was a regression in Perl
+5.34.  [GH #25082]
+
 =back
 
 =head1 Known Problems
