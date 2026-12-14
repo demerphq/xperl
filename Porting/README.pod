@@ -665,6 +665,12 @@ F<Porting/exception-docs/>. Requires Pod::Simple::XHTML and Graphviz C<dot>:
 
     perl Porting/render_except_docs.pl --output ../tmp/exception-docs
 
+=head2 F<re-tests.pl>
+
+Inspect, edit and check F<t/re/re_tests> by named column, so that its
+tabs and result flags cannot be broken by a hand edit.  It can also run
+selected lines through F<t/re/regexp.t>.
+
 =head2 F<rt_list_patches>
 
 Shell script to list patches in RT.
