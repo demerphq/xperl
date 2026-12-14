@@ -2460,6 +2460,19 @@ EOF
     }
 
 
+    {   # (*atomic:...) is an atomic group, like (?>...), not a lookaround
+        local $::TODO = '(*atomic:...) is parsed as a lookaround';
+
+        my $re = eval q{ qr/(*atomic:a\K)b/ };
+        ok(defined $re, '\K is allowed in (*atomic:...)') or diag($@);
+        ok(defined $re && "ab" =~ $re && $& eq "b",
+           '\K in (*atomic:...) sets the start of the match');
+
+        require re;
+        ok(re::optimization(qr/a(*atomic:b)c/)->{isall},
+           'a(*atomic:b)c can be matched by its anchored substring alone');
+    }
+
     # !!! NOTE!  Keep the following tests last -- they may crash perl
 
     print "# Tests that follow may crash perl\n";
