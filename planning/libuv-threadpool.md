@@ -125,6 +125,75 @@ lookup at a time the resolver thread allowed, and together with the disk
 share an interpreter still leaves part of the pool to the others. Each
 service keeps its own private loop.
 
+## Stage 3 design: async files without a thread each
+
+Written 2026-12-15, before the code.
+
+An open async file today owns an xw_pool with its own thread, a
+notification pipe, request and byte credits, and at most one job in flight.
+The layer submits a job, collects its result, and only then submits the
+next, so reads, writes, seeks to the end and close run in program order.
+The layer's wait descriptor is the read end of the pipe.
+
+Three transports were considered.
+
+1. One completion descriptor shared by an interpreter's files, with a
+   result queue per file. A waiter must drain the descriptor, or a
+   level-triggered watch keeps firing. Draining it for one file hides the
+   readiness that other files' waiters on the same descriptor are owed.
+   Making that safe needs every waiter on a descriptor woken by one
+   readiness event, which neither the PerlIO contract nor the backends
+   promise.
+2. An extended contract in which the layer reports a completion token
+   instead of a descriptor. This changes perlio.c's wait path, the step
+   code and both backends for no gain the third option lacks.
+3. Keep each file's notification pipe and drop its thread. The PerlIO
+   contract is unchanged, and a file costs the two descriptors it costs
+   today.
+
+Option 3 is chosen. Its details:
+
+- Admission. A file's jobs join the interpreter's disk service queue and
+  count against the disk share, together with Disk requests and async
+  opens. They are the same system calls on the same file systems, and a
+  hung mount stops both, so separate shares would only let one interpreter
+  hold more of the pool. Each file has at most one job queued or running,
+  so a busy file cannot crowd out the others, and the queue is first in,
+  first out across all of an interpreter's disk work.
+- Refill on completion. In stage 1 only the owning interpreter submitted
+  to libuv, so its queue advanced when it collected results. A file whose
+  queued job had nobody waiting for it, such as a write behind or a read
+  whose task was cancelled, could then hold back every job behind it,
+  while a hung job held the remaining slot. Instead a job that finishes
+  submits the next queued one itself. libuv's loops are not thread safe,
+  but a pool loop only accounts for submissions, so the service's mutex now
+  serializes every call on it: submission from the interpreter or a pool
+  thread, collection and release. Each job is still one submission, so
+  libuv's first in, first out order between interpreters is kept.
+- One lock. A file on the pool uses its service's mutex and condition, so
+  a completion moves a job off the running list, onto its file's result
+  list and starts the next job in one critical section.
+- Ordering, end of file and errors are unchanged, since the layer code and
+  the job functions are. The file is still created on the interpreter's
+  thread, when the open's result is collected, rather than on the thread
+  that opened it.
+- Close while a job runs. Freeing a file removes its queued job, and a
+  running job frees itself when it returns. The last one closes the
+  descriptor and pipe. The service outlives its files: it counts them, and
+  is freed when it has stopped, has no running job and no file left.
+- Interpreter exit. Stopping the service releases its loop and fails the
+  files' queued jobs with ECHILD, so a layer waiting for one gets an error
+  rather than waiting forever. Running jobs finish and publish normally.
+  Later operations on those files fail with ECHILD.
+- Fork. The child refuses inherited files, as it refuses inherited
+  services, and never touches their locks.
+- Abandonment. As in stage 1, a job owns its buffers and descriptors and
+  frees them when its file or service has gone.
+- Cancellation. Cancelling a queued Disk or DNS request now removes it from
+  the queue at once instead of when it reaches the head.
+
+Where the disk service runs on its own thread, files keep their threads.
+
 ## Stages
 
 1. Admission and abandonment over uv_queue_work, with Disk requests moved
