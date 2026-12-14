@@ -2470,6 +2470,13 @@ EOF
         require re;
         ok(re::optimization(qr/a(*atomic:b)c/)->{isall},
            'a(*atomic:b)c can be matched by its anchored substring alone');
+
+        my %plain = %{ re::optimization(qr/a(?>b)c/) };
+        my %alpha = %{ re::optimization(qr/a(*atomic:b)c/) };
+        my @differ = grep { ($plain{$_} // "") ne ($alpha{$_} // "") }
+                     sort keys %{{ %plain, %alpha }};
+        is("@differ", "",
+           "a(*atomic:b)c has the same optimiser data as a(?>b)c");
     }
 
     # !!! NOTE!  Keep the following tests last -- they may crash perl
