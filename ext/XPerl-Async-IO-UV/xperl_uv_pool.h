@@ -8,9 +8,11 @@
  * the UV extension is never unloaded.
  *
  * A pool loop is private to its user, not the driver's event loop. It
- * exists only so that libuv can account for submitted work, and only its
- * creating thread may use it until it is released. Work functions run on
- * pool threads with every signal blocked. They must not call Perl.
+ * exists only so that libuv can account for submitted work. libuv loops
+ * are not thread safe, so the user must keep calls on one loop from
+ * overlapping, but may make them from any thread of the process that
+ * created it, including from work running on the pool. Work functions run
+ * on pool threads with every signal blocked. They must not call Perl.
  *
  * This interface is internal to XPerl's own extensions and has no
  * compatibility guarantees. Users check the version before using it. */

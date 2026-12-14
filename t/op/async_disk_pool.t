@@ -22,6 +22,7 @@ use File::Spec ();
 use IO::Poll qw(POLLIN);
 use Time::HiRes ();
 use POSIX ();
+use Errno ();
 no warnings 'experimental::builtin';
 $SIG{ALRM} = sub { die "async disk pool test timed out\n" };
 alarm 90;
@@ -107,6 +108,33 @@ CHILD
     is(scalar @$rows, $limit + 1, 'every held job completes');
     is(service_state()->{outstanding}, 0, 'completed holds release their credits');
     is(service_state()->{running}, 0, 'no job is left running');
+}
+
+{
+    # A finished job starts the next queued one itself, so the queue
+    # advances even when nobody collects results.
+    my @holds = map { hold() } 1 .. $limit + 1;
+    wait_until('admission', sub { service_state()->{queued} == 1 });
+    syswrite($holds[0]{writer}, 'x') == 1 or die $!;
+    wait_until('refill on completion', sub {
+        my $state = service_state();
+        $state->{queued} == 0 && $state->{holding} == $limit;
+    });
+    pass('a finished job starts the next queued job without collection');
+
+    # A cancelled job leaves the queue at once, not when it reaches the head.
+    pipe(my $reader, my $writer) or die $!;
+    my $queued = XPerl::Async::IO::Worker::_submit_fd(20, fileno($reader), 0, 1) // die $!;
+    wait_until('queueing', sub { service_state()->{queued} == 1 });
+    XPerl::Async::IO::Worker::_cancel($queued);
+    is(service_state()->{queued}, 0, 'cancelling a queued job removes it from the queue');
+    my %rows = map { $_->[0] => $_ } @{drain_raw(2)};
+    is($rows{$queued}[2], Errno::ECANCELED(), 'the cancelled job finishes without running');
+    is(service_state()->{holding}, $limit, 'the cancelled job took no pool thread');
+
+    syswrite($_->{writer}, 'x') == 1 or die $! for @holds[1 .. $#holds];
+    drain_raw($limit);
+    is(service_state()->{outstanding}, 0, 'every job is collected');
 }
 
 SKIP: {
