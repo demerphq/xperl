@@ -26,8 +26,6 @@ sub check_case {
     is($status, 0, "$name: clean exit");
 }
 
-my $private_todo = q{:private fields are visible to every pattern};
-
 my $job = q{
     class Job {
         field $name :param = 'upload';
@@ -103,7 +101,7 @@ check_case('code outside the class does not see a private field', $job . q{
     dispatch ($object) {
         on (Job { '$name' => _, @rest }) { say scalar @rest }
     }
-}, "named hidden\nexact without private\n\$name\n0", $private_todo);
+}, "named hidden\nexact without private\n\$name\n0");
 
 check_case('the same package outside the class block does not see it', $job . q{
     package Job {
@@ -115,7 +113,7 @@ check_case('the same package outside the class block does not see it', $job . q{
         }
     }
     say Job::later(Job->new);
-}, "hidden", $private_todo);
+}, "hidden");
 
 check_case('a subclass does not see its parent private field', $job . q{
     class Retry :isa(Job) {
@@ -129,7 +127,7 @@ check_case('a subclass does not see its parent private field', $job . q{
         }
     }
     say Retry->new->peek;
-}, "parent view upload", $private_todo);
+}, "parent view upload");
 
 check_case('a role private field is visible in the role, not the class', q{
     role Secretive {
@@ -154,7 +152,7 @@ check_case('a role private field is visible in the role, not the class', q{
     my $keeper = Keeper->new;
     say $keeper->role_peek;
     say $keeper->class_peek;
-}, "role 7\nclass exact", $private_todo);
+}, "role 7\nclass exact");
 
 check_case('a multisub pattern outside the class does not see it', $job . q{
     use feature 'multisub';
@@ -162,6 +160,6 @@ check_case('a multisub pattern outside the class does not see it', $job . q{
     multi sub probe (Job { '$pending' => $p, ... }) { "visible $p" }
     multi sub probe ($other)                        { 'hidden' }
     say probe(Job->new);
-}, "hidden", $private_todo);
+}, "hidden");
 
 done_testing();

@@ -254,8 +254,21 @@ struct dispatch_pattern_node {
     U8 constraint_rank; /* prerequisites/literals before tests and captures */
     const SV *object_class;
     struct dispatch_pattern_node *object_shape;
+    struct class_shape_view *private_view; /* NULL: no :private field visible */
     AV *regex_names; /* this regex's named captures and lexical targets */
     AV *regex_padixes;
+};
+
+/* The :private fields a class-qualified shape may see.  These are the
+ * fields whose declarations were in lexical scope where the pattern was
+ * compiled, and they all belong to the package compiled there.  The names
+ * are copied into shared memory because the pattern is shared by threads. */
+struct class_shape_view {
+    char *package;
+    STRLEN package_len;
+    U32 count;
+    char **names;
+    STRLEN *name_lens;
 };
 
 enum {

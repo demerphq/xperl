@@ -1188,15 +1188,17 @@ Adp	|SV *	|class_object_to_hash					\
 				|NN SV *object
 Cp	|void	|class_release	|NN SV *referent			\
 				|bool destroying
-Cp	|SV *	|class_shape_field					\
-				|NULLOK SV *instance			\
-				|NN HV *stash				\
-				|NN SV *key
-Cp	|bool	|class_shape_remaining					\
-				|NULLOK SV *instance			\
-				|NN HV *stash				\
-				|NN HV *covered 			\
-				|NULLOK SV *rest
+Cp	|SV *	|class_shape_field						\
+				|NULLOK SV *instance				\
+				|NN HV *stash					\
+				|NN SV *key					\
+				|NULLOK const struct class_shape_view *view
+Cp	|bool	|class_shape_remaining						\
+				|NULLOK SV *instance				\
+				|NN HV *stash					\
+				|NN HV *covered 				\
+				|NULLOK SV *rest				\
+				|NULLOK const struct class_shape_view *view
 Cp	|SV *	|class_storage	|NN SV *self
 p	|HV *	|class_super_stash					\
 				|NULLOK HV *stash
@@ -3420,6 +3422,7 @@ p	|PADNAME *|padname_upgrade_sv					\
 
 : pad API
 ARdp	|PADLIST *|pad_new	|int flags
+dp	|AV *	|pad_private_fields_in_scope
 Xdp	|void	|pad_push	|NN PADLIST *padlist			\
 				|int depth
 dp	|void	|pad_swipe	|PADOFFSET po				\

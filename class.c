@@ -249,6 +249,7 @@ struct class_shape_iterator {
     PADNAMELIST *names;
     AV *roles;
     HV *view_role;     /* a role-qualified view, or NULL for a class view */
+    const struct class_shape_view *view;
     PADOFFSET shift;
     PADOFFSET role_offset;
     SSize_t role;
@@ -286,13 +287,34 @@ S_class_role_in_view(HV *view_role, HV *role)
     return FALSE;
 }
 
+/* A :private field is part of a shape's view only if the pattern was
+ * compiled within the lexical scope of the field's declaration. */
+static bool
+S_class_shape_private_visible(const struct class_shape_view *view,
+                              const PADNAME *pn, HV *fieldstash)
+{
+    if (!view)
+        return FALSE;
+    const HEK *hek = HvNAME_HEK(fieldstash);
+    if (!hek || (STRLEN)HEK_LEN(hek) != view->package_len
+        || memNE(HEK_KEY(hek), view->package, view->package_len))
+        return FALSE;
+    for (U32 i = 0; i < view->count; i++)
+        if (view->name_lens[i] == PadnameLEN(pn)
+            && memEQ(view->names[i], PadnamePV(pn), PadnameLEN(pn)))
+            return TRUE;
+    return FALSE;
+}
+
 static bool
 S_class_shape_begin(pTHX_ SV *instance, HV *stash,
+                    const struct class_shape_view *view,
                     struct class_shape_iterator *it)
 {
     if (!instance)
         return FALSE;
     it->view_role = NULL;
+    it->view = view;
     if (HvSTASH_IS_ROLE(stash)) {
         HV *consumer = S_class_role_consumer(aTHX_ instance, stash);
         if (!consumer)
@@ -331,6 +353,10 @@ S_class_shape_next(pTHX_ SV *instance, struct class_shape_iterator *it,
                 continue;
 
             const struct padname_fieldinfo *fi = PadnameFIELDINFO(pn);
+            if (fi->is_private
+                && !S_class_shape_private_visible(it->view, pn, fi->fieldstash))
+                continue;
+
             PADOFFSET shift = it->shift;
             PADOFFSET fieldix = fi->fieldix;
             if (it->role >= 0)
@@ -359,12 +385,13 @@ S_class_shape_next(pTHX_ SV *instance, struct class_shape_iterator *it,
 }
 
 SV *
-Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key)
+Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key,
+                       const struct class_shape_view *view)
 {
     PERL_ARGS_ASSERT_CLASS_SHAPE_FIELD;
     struct class_shape_iterator it;
     PADNAME *name;
-    if (!S_class_shape_begin(aTHX_ instance, stash, &it))
+    if (!S_class_shape_begin(aTHX_ instance, stash, view, &it))
         return NULL;
     SV *field = S_class_shape_next(aTHX_ instance, &it, key, &name);
     if (field && PadnamePV(name)[0] != '$')
@@ -373,13 +400,14 @@ Perl_class_shape_field(pTHX_ SV *instance, HV *stash, SV *key)
 }
 
 bool
-Perl_class_shape_remaining(pTHX_ SV *instance, HV *stash, HV *covered, SV *rest)
+Perl_class_shape_remaining(pTHX_ SV *instance, HV *stash, HV *covered, SV *rest,
+                           const struct class_shape_view *view)
 {
     PERL_ARGS_ASSERT_CLASS_SHAPE_REMAINING;
     struct class_shape_iterator it;
     PADNAME *name;
     SV *field;
-    if (!S_class_shape_begin(aTHX_ instance, stash, &it))
+    if (!S_class_shape_begin(aTHX_ instance, stash, view, &it))
         return TRUE;
     while ((field = S_class_shape_next(aTHX_ instance, &it, NULL, &name))) {
         SV *key = PadnameSV(name);

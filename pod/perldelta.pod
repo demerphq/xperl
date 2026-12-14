@@ -626,6 +626,15 @@ input order. Use C<collect(scalar f())> to collect the count directly.
 The prototype of C<builtin::collect> is now C<@>. Its call checker
 continues to accept a leading array or hash variable by reference.
 
+=head2 Data shapes outside a class no longer see its C<:private> fields
+
+A class-qualified data shape sees a C<:private> field only when the
+pattern is written within the lexical scope of the field's declaration,
+such as in the class's own methods. Elsewhere a named test for the field
+does not match, and closed shapes and rest captures ignore it, so adding a
+private field no longer breaks closed shapes written outside the class.
+See L<perldispatchon/Class-qualified shapes>.
+
 =head2 C<sub NAME> no longer redefines an imported lexical subroutine
 
 A C<sub NAME> or C<method NAME> declaration used to replace the body of

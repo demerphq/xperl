@@ -1117,13 +1117,13 @@ check_case('class shapes enumerate the named class fields and aliases', q{
         on (_) { say 'missing shadow or original' }
     }
     dispatch (ShapeShadow->new) {
-        on (ShapeBase { '$x' => 7 }) { say 'wrong exact base' }
-        on (ShapeBase { '$x' => 7, '$hidden' => 11 }) { say 'exact base' }
+        on (ShapeBase { '$x' => 7, '$hidden' => 11 }) { say 'private visible' }
+        on (ShapeBase { '$x' => 7 }) { say 'exact base' }
     }
     dispatch (ShapeShadow->new) {
-        on (ShapeBase { '$x' => _, @rest }) { say join ',', @rest }
+        on (ShapeBase { '$x' => _, @rest }) { say scalar @rest }
     }
-}, "7,2,3,5\n%map,\@list\n6,7\nrole alias\nshadow and original\nexact base\n\$hidden,11");
+}, "7,2,3,5\n%map,\@list\n6,7\nrole alias\nshadow and original\nexact base\n0");
 
 check_case('modern hash shapes depend on the qualifier, not the blessing', q{
     use feature 'class';
