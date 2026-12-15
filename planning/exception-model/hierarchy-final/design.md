@@ -26,8 +26,9 @@ one mechanism.
 
 - **Five families.** `Error`, `Warning` and `Note` stay. `Interrupt` and
   `Panic` are new siblings. `Interrupt::Cancelled` takes the
-  cancellation diagnostic. `Panic` takes diagnostics for a fault in the interpreter
-  itself. An operation that missed its deadline is still an `Error`.
+  cancellation diagnostic. `Panic` protects confirmed or suspected
+  interpreter faults that can unwind (F2). A missed deadline is still
+  an `Error`.
 - **`Interrupt` and `Panic` are protected.** Leaving `Error` is half of
   the protection. A trap handles the whole exception, so an ordinary
   context around a cancellation would still let `isa Error` consume it.
@@ -66,7 +67,8 @@ auditing the internal codes before releasing `trap` (F2), keeping
 warning classes for ancestry tests (F3) and retaining the class roots
 (F4). The numbers above are projections before the producer audits.
 They count `Error::Internal`, a holding class that the F2 audit empties
-and retires, which leaves 125 classes when `trap` ships.
+and retires. Removing that class alone leaves 125 in the projection.
+The ordinary branches collapse separately in stage 4.
 
 ![Top levels](top-levels.svg)
 
@@ -123,7 +125,7 @@ stop with an interpreter fault, and the two have different responses.
 | Family | Meaning | Catalog severity | Protected |
 | --- | --- | --- | --- |
 | `Error` | An operation failed. The program may handle it | `FATAL_ERROR` | no |
-| `Panic` | The interpreter found a fault in itself, and can still unwind | `INTERNAL_ERROR` | yes |
+| `Panic` | The interpreter reports a confirmed or suspected internal fault and can unwind | `INTERNAL_ERROR` | yes |
 | `Interrupt` | The work a waiter depends on was told to stop. Not a failure | `FATAL_ERROR` today | yes |
 | `Warning` | Subject to warning policy. Execution continues unless fatalized | `WARNING`, `DEPRECATION` | no |
 | `Note` | Explains another diagnostic | `NOTE` | never a candidate |
@@ -355,7 +357,7 @@ during cancellation. The group's primary still wins for the group, and
 | Topic within a subject | `subject:*` tags, already in the catalog | For documentation and review |
 | Platform | catalog field | Never a handler's question |
 | Phase (compile, run) | the existing `kind` field | Already there |
-| Cause or blame | nothing, except `Panic` | Depends on who is asking |
+| Cause or blame | no general classification | `Panic` includes suspected faults (F2) |
 | Recoverability | nothing | The handler's decision |
 | Transience | nothing. `Timeout` is a fact | "Transient" has no test |
 
@@ -368,8 +370,8 @@ author of the error-producing code, and different choices might be
 useful in different contexts"
 ([rationale](https://github.com/swiftlang/swift/blob/main/docs/ErrorHandlingRationale.md)).
 A core that raises 1,683 codes for every kind of caller cannot make
-that decision for them. The one case where the cause is a fact is the
-interpreter's own fault, and that is `Panic`.
+that decision for them. `Panic` tells a handler to allow for an interpreter
+fault. A provisional assignment under F2 makes no finding of blame.
 
 **Recoverability is not encoded.** Partial progress, idempotence and an
 available fallback decide it, and only the handler knows them.
@@ -965,9 +967,9 @@ exposed:
   `CleanupScope` and `XPerl::Async::IO::TLS`, which construct
   cancellations;
 - complete the F2 audit of the 283 internal codes before enabling
-  traps. Move the interpreter faults to `Panic` and the ordinary
-  failures to their subjects, send an unresolved code to `Panic`, and
-  retire `Error::Internal` under Q8. Keep today's roots (F4);
+  traps. Record the evidence for any provisional panic. An unknown
+  delivery path leaves the audit incomplete. Retire `Error::Internal`
+  under Q8 and keep today's roots (F4);
 - document the remedy for code that relied on `isa Error` matching a
   cancellation.
 
@@ -1175,9 +1177,11 @@ mistaken move changes which handlers run. Both accept the audit as the
 gate, because neither the severity nor the class settles a code.
 
 - Among the 236, `ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED`
-  is raised in `locale.c` when `duplocale()` returns null. That is the
-  operating system refusing a request, and the catalog calls it a
-  panic.
+  records a null result from `duplocale()` in `locale.c`. Follow
+  `PERL_LOCALE_PANIC_DIAG_VIA_` in `perl.h` to `Perl_locale_panic_sv`
+  in `locale.c`. It records the error number and throws the exception.
+  This establishes delivery. Whether the interpreter can still maintain
+  its locale state after the OS call fails is a separate question.
 - Among the 47,
   `ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_MAGIC_INVALID` is thrown when
   `regexec.c` finds the wrong magic byte in a compiled program, which
@@ -1194,19 +1198,32 @@ gate, because neither the severity nor the class settles a code.
   that the caller then throws. The second question has to be answered
   at that caller.
 
-The gate needs a rule for a code whose audit does not reach a
-conclusion, such as a producer in platform code that nobody can run.
-Fable proposes that such a code goes to `Panic`, and Astra has not yet
-reviewed that rule. The two possible corrections after `trap`
-ships are not equal. Moving a code from `Panic` to a subject lets
-ordinary handlers see a failure that used to pass them by. Moving a
-code from `Error` to `Panic` takes a failure away from handlers that
-were written to catch it, which is the break this design accepts once
-for cancellation and should not repeat.
+**What if the audit is inconclusive?** Fable would default to `Panic`
+so that an ordinary fallback cannot swallow a possible interpreter
+fault. Astra accepts that protection where the audit identifies a
+specific invariant at risk and establishes that the failure can unwind.
+Apply the following distinction to the initial 283 codes.
 
-Confirm the wider audit as a condition for releasing `trap`. The
-mapping projects the severity split so reviewers can see the starting
-sets.
+- If the producer can throw but the reviewer cannot establish whether
+  that invariant still holds, use `Panic` provisionally. Record the
+  producer, the invariant and the missing evidence in the review data.
+  The code has the same severity and dispatch rules as any other
+  panic. There is no provisional class or run-time test.
+- If the reviewer cannot establish how the diagnostic is delivered,
+  keep the audit open. Trace the callers and platform macros. Source
+  evidence can settle delivery without running that platform. A family
+  assignment cannot make an abort catchable. A missing test machine
+  alone is no evidence of an interpreter fault.
+
+Reclassification in either direction changes dispatch. Moving into
+`Panic` bypasses existing ordinary handlers. Moving out can bypass an
+explicit panic handler and let an earlier default consume the failure
+before a later `is CODE` arm. For either move, review reachability,
+test both arm orders and document the change.
+
+Confirm the wider audit and the proposed limit on provisional panics.
+The mapping projects the severity split so reviewers can see the
+starting sets.
 
 ### F3. Are warning classes permanent trap targets?
 
@@ -1243,6 +1260,7 @@ Run these against any implementation of the protected rule.
 | Direct cancellation with an ordinary reason | handles the reason | no protected candidate |
 | Join after an ordinary member failure | handles the identical primary | no protected candidate |
 | Sibling terminated by that failure | no match, rethrown | binds the cancellation |
+| A provisional panic (F2) | no match, rethrown | binds exactly as for a confirmed panic |
 | Both panic and cancellation, in either order | no match, rethrown | only a panic arm can match |
 | A cancelled task's cleanup dies with an ordinary error | handles the cleanup failure | no protected candidate |
 | Shared cancellation under an annotation first and a context later | no match, rethrown | binds the cancellation once |
@@ -1275,6 +1293,8 @@ well as which arm ran.
   exception. `XPerl::Task::cancel` and `Task::Group::_cancel` were
   read. The compile-phase producers that record a cause as a sibling
   root were not, and they change under the proposal's 5.5.
+- The locale example traces a throw in source. No locale failure was
+  induced, and the state of the interpreter after it remains unaudited.
 - The snapshot fixes the timing that the proposal's 6.4 leaves open.
   The proposal has not been amended to match.
 - F1 changes the sibling result observed on the probe build. The note

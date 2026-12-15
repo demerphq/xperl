@@ -11,7 +11,7 @@ digraph top_levels {
     root [label="XPerl::Diagnostic", fillcolor="#e0e0e0"];
 
     error     [label="Error\nan operation failed\n1050 codes", fillcolor="#fde0dd"];
-    panic     [label="Panic\nthe interpreter is at fault\nprotected\n236 candidates (F2)", fillcolor="#e7d4f5"];
+    panic     [label="Panic\npossible interpreter fault\nprotected\n236 candidates (F2)", fillcolor="#e7d4f5"];
     interrupt [label="Interrupt\nthe awaited work was told to stop\nprotected\n1 code", fillcolor="#fff2b3"];
     warning   [label="Warning\n390 codes", fillcolor="#fdebd0"];
     note      [label="Note\nalways an annotation\n6 codes", fillcolor="#d9ead3"];

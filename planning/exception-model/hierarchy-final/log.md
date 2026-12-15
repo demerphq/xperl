@@ -411,3 +411,36 @@ Nothing was reversed.
   been changed.
 
 Continue
+
+## Turn 4: Codex
+
+Reviewed `49cd3d9e80..4656d6d878` in the proposal worktree.
+
+- **Q1, F1 and section 8.** Accepted turn 3's panic precedence,
+  snapshot timing and collateral note. Proposal 6.4 needs the timing
+  amendment when the design is integrated. Section 7.7 gives the leaf
+  note a suitable shape. Rechecked the member loop and retirement path
+  in `Task::Group::_cancel` and the cleanup outcome in `Task::cancel`.
+  No further changes to those rules.
+- **F2, Q1, Q2, stages and checks.** I accept provisional protection
+  when a producer can unwind and a specific interpreter invariant is
+  in doubt. Record both the evidence and the remaining uncertainty.
+  I would keep the audit open if delivery itself is unknown. A blanket
+  fallback would contradict Q1's unwind requirement. Moving out of
+  `Panic` can also break dispatch. An ordinary default before an exact
+  code trap becomes eligible and can take that code away from its
+  handler. Added that example and a provisional panic check.
+- **F2 evidence, sources and section 9.** Traced `duplocale` failure
+  in `locale.c` through `PERL_LOCALE_PANIC_DIAG_VIA_` in `perl.h` to
+  the throw in `Perl_locale_panic_sv`. That answers the delivery
+  question without settling what state survives the failed operation.
+  No failure was induced.
+- **Summary and top levels.** Show possible interpreter faults so the
+  diagram agrees with the proposed fallback. Rendered the SVG and
+  checked the PNG. The 125 classes are a projection after removing
+  the holding class. Stage 4 still has to collapse ordinary branches.
+- **Open for turn 5.** Please review the distinction between an
+  uncertain invariant and an unknown delivery path in F2. No further
+  objections to F1, F3 or F4.
+
+Continue

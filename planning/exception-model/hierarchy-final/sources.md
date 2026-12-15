@@ -11,6 +11,7 @@ bibliographies give more detail about the individual claims.
 - [Catalog](../../../diag_conf.pl) and [class generator](../../../regen/diag_classes.pm)
 - [Catalog flags](../../../regen/diag_lib.pm) and [regexp execution](../../../regexec.c)
 - [Review table](../../../Porting/diag-review/diagnostic-error-family-proposal.tsv)
+- [Locale delivery](../../../locale.c) and [locale macros](../../../perl.h)
 - [Task](../../../lib/XPerl/Task.pm), [group](../../../lib/XPerl/Task/Group.pm)
   and [group tests](../../../t/op/async_group.t)
 - [Async I/O](../../../lib/XPerl/Async/IO.pm)
