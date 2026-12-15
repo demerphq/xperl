@@ -100,7 +100,7 @@ framework. Fix traps in the runtime rather than documenting them.
 
 - Meta-object protocol ([plan](mop-plan.md)). A proposal for read-only
   reflection on packages, classes, roles, subs, signatures and multisub
-  clauses. No code yet. Decisions M1 to M14 come first, then one branch
+  clauses. No code yet. Decisions M1 to M17 come first, then one branch
   for each of its nine phases.
 
 ## Core bugs
@@ -155,7 +155,7 @@ framework. Fix traps in the runtime rather than documenting them.
 ## Waiting on Yves
 
 - Whether to support static linking of libuv.
-- The decisions M1 to M14 in the [MOP plan](mop-plan.md#open-decisions),
+- The decisions M1 to M17 in the [MOP plan](mop-plan.md#open-decisions),
   and a review of it by Stevan.
 - Moo and Type::Tiny are not being bundled for now (decided 2026-12-10).
   For Protobuf the parked prep work recommends plain Perl upstream instead

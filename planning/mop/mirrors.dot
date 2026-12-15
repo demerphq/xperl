@@ -7,25 +7,25 @@ digraph mirrors {
 
   subgraph cluster_entry {
     label="Entry points (builtins)"; color="#cbd5df";
-    mp [label="meta_package(NAME or OBJECT)", fillcolor="#ddf1e9"];
-    ms [label="meta_sub(CODEREF)", fillcolor="#ddf1e9"];
+    mp [label="builtin::meta_package(NAME or OBJECT)", fillcolor="#ddf1e9"];
+    ms [label="builtin::meta_sub(CODEREF)", fillcolor="#ddf1e9"];
   }
 
   pkg    [label="XPerl::Meta::Package\na stash, seen as a namespace\nand as a class or role"];
   sub    [label="XPerl::Meta::Sub\na CV"];
-  method [label="XPerl::Meta::Method\na name bound in a class\n(defined or required)"];
+  method [label="XPerl::Meta::Method\na name bound in a package\n(defined or required)"];
   field  [label="XPerl::Meta::Field\na declared field"];
   sig    [label="XPerl::Meta::Signature"];
   param  [label="XPerl::Meta::Parameter"];
   clause [label="XPerl::Meta::Clause\none multisub clause"];
 
-  names  [label="package names\n(plain strings)", shape=note, fillcolor="#fff0d9"];
+  names  [label="names\n(plain strings)", shape=note, fillcolor="#fff0d9"];
   refs   [label="references to\nvariables and code", shape=note, fillcolor="#fff0d9"];
 
   mp -> pkg;
   ms -> sub;
 
-  pkg -> names  [label="packages, superclasses, mro,\nsubclasses, roles"];
+  pkg -> names  [label="symbols, overloads, packages,\nsuperclasses, mro, subclasses, roles"];
   names -> pkg  [label="meta_package", style=dashed];
   pkg -> refs   [label="symbol"];
   pkg -> sub    [label="subs, sub,\nadjust_blocks"];

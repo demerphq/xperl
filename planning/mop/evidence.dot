@@ -1,24 +1,26 @@
-// Where each piece of class evidence comes from and what it costs to read.
+// Where each piece of class evidence comes from.
 digraph evidence {
   rankdir=LR;
-  graph [bgcolor="#fafcfe", pad="0.2", nodesep="0.4", ranksep="0.6", fontname="sans-serif"];
+  graph [bgcolor="#fafcfe", pad="0.2", nodesep="0.3", ranksep="0.8", fontname="sans-serif"];
   node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.10"];
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
 
   subgraph cluster_facts {
-    label="Facts the interpreter holds"; color="#cbd5df";
-    f_decl  [label="HvAUXf_IS_CLASS / IS_ROLE\nset by class and role"];
+    label="Facts read without changing anything"; color="#cbd5df";
+    f_decl  [label="HvAUXf_IS_CLASS\nset by class"];
     f_isa   [label="@ISA has elements"];
     f_rev   [label="PL_isarev entry\nkept current by @ISA magic"];
-    f_bless [label="blessed-into bit (new)\nset by bless, never cleared", fillcolor="#fff0d9"];
-    f_new   [label="method resolution finds new"];
-    f_ovl   [label="overload table"];
-    f_dtor  [label="method resolution finds DESTROY"];
+    f_bless [label="blessed-into bit (new, M6)\nset by bless, never cleared", fillcolor="#fff0d9"];
+    f_new   [label="uncached lookup finds new"];
+    f_ovl   [label="uncached lookup finds ((\nthe overload marker"];
+    f_dtor  [label="uncached lookup finds DESTROY"];
   }
+
+  f_role [label="HvAUXf_IS_ROLE\nset by role"];
 
   ev [label="class_evidence\nlist of tags, fixed order", fillcolor="#ddf1e9"];
 
-  f_decl  -> ev [label="declared, role"];
+  f_decl  -> ev [label="declared"];
   f_isa   -> ev [label="isa"];
   f_rev   -> ev [label="subclassed"];
   f_bless -> ev [label="blessed"];
@@ -27,8 +29,10 @@ digraph evidence {
   f_dtor  -> ev [label="destructor"];
 
   kind  [label="kind\n'class', 'role' or 'package'\nfrom the declaration only"];
-  looks [label="looks_like_class\ntrue when any tag other\nthan role is present"];
+  looks [label="looks_like_class\nfalse for a role,\notherwise true when the list\nis not empty", fillcolor="#ddf1e9"];
 
   f_decl -> kind;
+  f_role -> kind;
   ev -> looks;
+  f_role -> looks [label="role: no", style=dashed];
 }

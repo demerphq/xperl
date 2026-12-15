@@ -5,27 +5,27 @@ digraph phases {
   node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.10"];
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
 
-  d  [label="Decisions M1 to M14", shape=note, fillcolor="#fff0d9"];
-  p1 [label="1 meta-package\nnamespace walk"];
-  p2 [label="2 meta-sub\nsub facts"];
-  p3 [label="3 meta-signature\nparameters"];
-  p4 [label="4 meta-class-evidence\nsuperclasses, mro, evidence"];
-  p5 [label="5 meta-methods\nmethod slots"];
-  p6 [label="6 meta-fields-roles\nfields, roles, ADJUST"];
+  d  [label="Decisions M1 to M17", shape=note, fillcolor="#fff0d9"];
+  p1 [label="1 meta-package\nnamespace walk\nREPL completes names"];
+  p2 [label="2 meta-sub\nsub facts\nREPL describes a sub"];
+  p3 [label="3 meta-class-evidence\nsuperclasses, mro, evidence"];
+  p4 [label="4 meta-methods\nmethod bindings\nREPL completes methods"];
+  p5 [label="5 meta-fields-roles\nfields, roles, ADJUST\nREPL describes a class"];
+  p6 [label="6 meta-signature\nparameters"];
   p7 [label="7 meta-clauses\nmultisub clauses"];
-  p8 [label="8 meta-clients\nREPL, diagnostic tools"];
+  p8 [label="8 meta-clients\ndiagnostic tools, perlmeta"];
   p9 [label="9 meta-edit\nmutation, optional", style="rounded,filled,dashed"];
 
   d -> p1;
   p1 -> p2;
-  p2 -> p3;
-  p1 -> p4;
-  p2 -> p5;
+  p1 -> p3;
+  p2 -> p4;
+  p3 -> p4;
   p4 -> p5;
-  p5 -> p6;
+  p2 -> p6;
   p2 -> p7;
-  p3 -> p8;
+  p5 -> p8;
   p6 -> p8;
   p7 -> p8;
-  p6 -> p9 [style=dashed];
+  p5 -> p9 [style=dashed];
 }
