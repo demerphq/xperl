@@ -237,3 +237,12 @@ skipped. Adopt that qualification. [Ruby's original_name](https://docs.ruby-lang
 supports distinguishing a binding from its source. I did not verify
 every historical MOP attribution. The comparison is prose. If made
 tabular, put XPerl today and proposed first, followed by Python.
+
+## Errata
+
+M8 needs a branch qualification. The plan still describes D14 as
+open, but `b6682bd7a3` withdrew the Diagnostic predicate on
+`xperl/main` (checked at `4e51f0f0c6`). Remove it from the list of
+prospective clients. Keep the registry check for trap targets.
+My reference to sharing enumeration with `does` means direct
+memberships for `roles` and the nominal closure for `all_roles`.
