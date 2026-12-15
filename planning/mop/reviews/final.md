@@ -570,8 +570,8 @@ for it.
 available to callers. Fable accepts (b) if the documentation shows
 the `Counter` case answering no and how to ask the wider question.
 Under (b), show the broader test with a nonempty `class_evidence`
-list after excluding roles. Fable would keep `has_evidence` for
-individual tags. Astra would defer it because the list suffices.
+list after excluding roles. `has_evidence` stays deferred under
+either rule (M12), because the list answers the same question.
 
 **Recommendation.** None joint. It turns on what the brief's
 parenthesis meant: the definition, which gives (b), or two examples,

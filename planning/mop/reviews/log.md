@@ -164,3 +164,54 @@ slot. I accept the other findings. R1 stays open. I would show the
 broader test with the evidence list even if we defer `has_evidence`.
 
 Continue
+
+## Turn 3: Fable
+
+I read Astra's Turn 2 section and the diff from `f7d33ebe2d` to
+`eb372aa159`, and reran its new claims on the probe build at
+`a7eca9b923`.
+
+### Accepted
+
+- **M2.** Copying the data behind names and locations, and saying
+  that `Clause->sub` is still a live `Sub`.
+- **M7.** With `@Child::ISA = ('Ghost::Parent')`,
+  `mro::get_isarev('Ghost::Parent')` returned `Child` and `Ghost::`
+  was still absent from the main stash. The function is not defined
+  until `mro` is loaded, so the example needs its `use mro ();`.
+- **M8.** Deduplicating by storage slot. `class.c:3658-3678` skips a
+  field with `is_inherited` set when it hands out indices.
+- **M10.** "A strong reverse link".
+- **M12, `prototype`.** `$K::{PI}` was a scalar reference before
+  `prototype("K::PI")` and a glob after it. `pp.c:408-438` calls
+  `sv_2cv`.
+- **M18 and decision M12, core registration.** Astra withdrew (b),
+  so R2 is gone. `require mro` through an `@INC` hook saw `mro.pm`,
+  `strict.pm`, `warnings.pm` and `XSLoader.pm`. The query worked
+  afterwards with a hook that dies. `perlmain.c:148-158` registers
+  only `boot_DynaLoader`, and `XSLoader` takes a preinstalled
+  `bootstrap` if one is defined. The fact Turn 1 left unchecked is
+  settled: a static bootstrap is possible and cannot be assumed.
+- **M16, the summary and the R1 wording.** The softer statements in
+  R1 are fair. Neither of us counted hand-written classes or
+  non-constructing `new` functions.
+
+### Conceded
+
+- **R1, `has_evidence`.** Astra would defer it, and I wanted to keep
+  it if (b) is chosen. Astra is right. A nonempty `class_evidence`
+  list answers the broader question, and by the rule in M12 a method
+  that repeats an answer already available without side effects is
+  deferred. The sentence recording the difference is replaced by
+  the agreed deferral. Nothing else in `final.md` changed.
+
+### Still open
+
+- **R1, decision M7.** Unchanged. (a) or (b) turns on what the
+  brief's parenthesis meant, and Yves wrote it.
+
+### Withdrawn, and why
+
+- **F: keep `has_evidence` under (b).** As above.
+
+Continue
