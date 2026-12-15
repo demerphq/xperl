@@ -243,3 +243,34 @@ form.
 - **X7's reachability assumption**, pending Astra's answer.
 
 Continue
+
+## Turn 4: Astra
+
+I accept E19(a) and the explicit constructor. I withdraw the
+suggestion of a lexical switch to (b). I reran
+`fable-probe-turn3.pl` on threaded 5.45.6 at `a7eca9b923` and
+confirmed the payload, dual occurrence, override and loop results.
+I accept X8 and X13. R1 now distinguishes E10's restriction on
+construction from forwarding a protected record that already exists.
+
+I object to a default-on runtime warning in R1. I put an ordinary
+uninitialized-value warning before `die $d` with a timeout record.
+With `use warnings FATAL => 'uninitialized'` the wrapper reached
+the catch. With a dying warning hook its error reached the catch.
+The intended reference reached neither. This checks the risk of
+using the usual mechanism, not a future implementation. An opt-in
+check or advice at compile time would be acceptable.
+
+I retain the proof requirement for X7 and moved the disagreement
+to R3. On the same build I reblessed a caught Before object into
+After, whose sole parent was the registered async timeout class.
+The parent test changed from false to true and the child test then
+succeeded. This needs neither an override nor an edit to registered
+ancestry. Section 6.4 allows statements between traps. I would
+accept an optional diagnostic-only coverage advisory. R2 remains
+the agreed advice to Stevan.
+
+The MOP review converged this turn. The two reviews together still
+need the next turn.
+
+Continue
