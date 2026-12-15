@@ -9,8 +9,8 @@ asks for a different approach.
 - Keep changes to existing code or infra small, incremental, and reviewable.
 - Prefer self-contained commits that include code, tests, documentation, and
   generated-file updates required by the change.
-- Keep test counts and routine validation results out of commit messages, as
-  described under Commit messages.
+- Keep test counts and routine validation results out of commit messages
+  and pull request descriptions, as described under Commit messages.
 - Stage a new file with `git add` as soon as you know it belongs in the
   change, and update `MANIFEST` or `MANIFEST.SKIP` at the same time. Checkouts
   are routinely cleaned with `git clean -dfx`, which deletes every untracked
@@ -214,9 +214,16 @@ Passing tests are expected. Never put test-related counts in commit
 messages, including counts of tests, test cases, subtests, assertions,
 checks, or test files, whether written as digits or words. Leave out routine
 validation such as passing suites, successful builds, syntax checks, and
-clean diff checks. Put those results in the PR description or work report.
-Mention tests or coverage only when that helps explain the problem, a
-compatibility constraint, or a notable limit of the patch.
+clean diff checks. Put those results in the work report, not in the PR
+description, where CI already shows what ran. Mention tests or coverage
+only when that helps explain the problem, a compatibility constraint, or a
+notable limit of the patch. A PR description may say briefly that new
+tests were added.
+
+A pull request description follows the same rules as a commit body. It
+states what the patch is for and why this approach was chosen, then calls
+out only the notable details of what changed. Keep it short and factual,
+and do not restate what the diff, the commit list or CI already show.
 
 The writing skills in `perl_core_skillz/writing_agents/` describe this style
 in more detail, including voices for Perl5 and other upstream projects.
