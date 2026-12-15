@@ -2,8 +2,9 @@
 
 Proposal dated 2026-12-15 on `xperl/mop`, based on `9e398b8e72`.
 The [joint review](mop/reviews/final.md) covers the earlier draft.
-This revision accounts for changes on `xperl/main` through
-`4e51f0f0c6`. The mirrors are unimplemented. M1 to M17 below are
+This revision accounts for the withdrawal of the `Diagnostic`
+predicate on `xperl/main` in `b6682bd7a3`.
+The mirrors are unimplemented. M1 to M17 below are
 plan decisions. The review numbers its findings separately.
 
 ## What was asked for
@@ -34,7 +35,8 @@ and clauses keep descriptions copied when requested.
 One mirror class, `XPerl::Meta::Package`, covers a plain package, a
 `class` and a `role`, because in Perl all three are a stash. Whether a
 package is a class is reported as evidence, with one defined predicate on
-top. Editing is outside this plan.
+top. The delivery order leaves editing out. See
+[The mutation layer](#the-mutation-layer) and decision M13.
 
 ![The mirror classes and how to get from one to another](mop/mirrors.svg)
 
@@ -205,7 +207,8 @@ Where a slot has a sigil, its name carries it, as in Package::Stash and Paul Eva
 for variables, because a reference already says everything about one.
 
 List filled slots only. For IO and FORMAT use the slot kind and
-glob name (for example `IO::OUT` and `FORMAT::REPORT`). A glob with
+glob name. The spellings `IO::OUT` and `FORMAT::REPORT` are
+placeholders until branch 1. A glob with
 `GvCVGEN` set can contribute a variable even when its code is cached.
 Omit nested stashes, overload handlers and compiler bookkeeping
 such as an anonymous sub's internal `__ANON__` slot. Keep real slots
@@ -222,7 +225,9 @@ it as in `hv.c:1990–2001` or walk the buckets directly.
 `meta_package` accepts a name, a blessed reference or a stash
 reference. An absent name returns `undef` without creating a stash.
 An identifiable unnamed stash can be inspected by identity. Its
-`name` is undefined and `is_current` false. Reject other unblessed
+`name` is undefined and `is_current` false. Local slots remain
+readable. See [When the program changes](#when-the-program-changes)
+for queries that need a current name. Reject other unblessed
 references.
 
 ### Is it a class?
@@ -298,6 +303,9 @@ say 'has descendants' if !$parent && @{mro::get_isarev($name)};
 
 ### Static resolution
 
+Check that the stash still has a current name before starting the
+walk. Linearization can throw for an unnamed stash
+(`mro_core.c:255,422`), as can method lookup (`gv.c:903–907`).
 Walk `mro_get_linear_isa`, then `UNIVERSAL` and its ancestors. Read
 existing entries in place. Skip missing ancestors without warning.
 Ignore a cached code slot, recognise a CV reference, constant or
@@ -388,7 +396,7 @@ sub resize ($self, $width, $height = $width, :$unit = 'px', %rest) { ... }
 my $sig = meta_sub(\&resize)->signature;    # undef when there is none
 
 say $sig->min_args;                 # 2
-say $sig->max_args;                 # 3 positional slots before named pairs
+say $sig->max_args // 'unbounded';  # %rest leaves the maximum open
 say $sig->text;                     # ($self, $width, $height = ..., :$unit = ..., %rest)
 
 for my $p ($sig->params) {
@@ -401,9 +409,11 @@ say +($sig->params)[2]->default_mode;  # '=', '//=', '||=' or undef
 ```
 
 Bounds count caller-supplied positional arguments. Exclude the implicit
-method invocant. A slurpy array leaves the maximum open. Named
-arguments and the remaining pairs for a slurpy hash do not add
-positional slots. For `sub named (:$key)`, both bounds are zero, yet
+method invocant. Either kind of slurpy parameter leaves `max_args`
+undefined. A slurpy hash still requires an even tail. For example,
+`sub sh ($a, %rest)` accepts `sh(1, k => 1, k2 => 2)` and has a
+minimum of one. Named parameters add no positional slots.
+For `sub named (:$key)`, both bounds are zero, yet
 `named()` fails. A named parameter with `is_required` needs a pair.
 `named(key => 1, key => 2)` succeeds with the last value and an odd
 tail fails. Describe named requirements separately from the bounds.
@@ -502,9 +512,11 @@ say $name->is_generated;                # true: the core wrote it
 
 for my $f ($dog->all_fields) {          # XPerl::Meta::Field, in layout order:
                                         # parents, then roles, then its own
-    printf "%-8s in %-6s param=%s%s%s\n",
+    printf "%-8s view=%s origin=%s storage=%s param=%s%s%s\n",
         $f->name,                       # '$legs', '$secret', '$name', '$breed'
+        $f->viewing_class,              # Dog
         $f->origin,                     # the declaring class or role
+        $f->storage_owner,              # class that allocated the slot
         $f->param_name // '-',
         $f->is_private ? ' private' : '',
         $f->has_default ? ' default ' . $f->default_mode : '';
@@ -575,8 +587,10 @@ in declaration order, including blocks installed by composition in
 their installation order. Parent blocks belong to the parent.
 A plain package answers false to `is_sealed`.
 
-A Field description distinguishes the viewing class, the declaring
-class or role (`origin`) and the storage owner. `fields` includes a
+`viewing_class` names the class whose layout the caller asked for.
+`origin` names the class or role that declared the field.
+`storage_owner` names the class that allocated the slot, so an
+inherited alias keeps the parent's storage owner. `fields` includes a
 local `:inherited` declaration as an alias with its local accessors.
 `is_inherited` marks that explicit alias. `field($name)` looks up the
 local declaration, including composed fields. `all_fields` lists
@@ -606,8 +620,9 @@ $pkg->symbol('%CONFIG');            # undef when there is no such hash
 ```
 
 The codes are placeholders. Give each a `diag_conf.pl` entry with
-typed parameters and a subject from the closed list in the agreed
-diagnostic hierarchy.
+typed parameters and a subject from the closed list in the proposed
+diagnostic hierarchy (`planning/exception-model-proposal.md` on
+`xperl/exception-proposal`).
 Use `find_diagnostic` today and `has_condition` for the proposed
 ordinary condition test. A stale binding and a malformed request
 need distinct diagnostics. A missing lookup returns `undef`.
@@ -638,10 +653,15 @@ compare equal. A copy does not identify a compilation event.
 
 A Package pins the stash. Read its own slots afresh on each call,
 including a binding temporarily installed by `local`. After deletion
-or replacement, `is_current` is false. Reject live queries by name,
-including descendant queries and evidence using the reverse index,
-on a stale or unnamed stash. Otherwise the old mirror could report
-the new package's children.
+or replacement, `is_current` is false. On a stale or unnamed stash,
+throw a diagnostic identifying that condition for queries that need
+the reverse index or the MRO. These include `subclasses`,
+`all_subclasses`, `mro`, `find_method` and `all_methods`. Reject
+`class_evidence` as a whole. It needs the index for `subclassed` and
+the walk for `constructor`, `overload` and `destructor`. The same
+diagnostic applies to `looks_like_class` when it needs evidence.
+Otherwise the old mirror could report the new package's children
+or inherited methods.
 
 A Sub pins its CV. Rebinding the name leaves the mirror with the
 old CV. Filling in a stub on that CV makes its body visible, and
@@ -686,7 +706,7 @@ does not include it.
 | `Package`, class view | `class_evidence` `looks_like_class` `is_sealed` `superclasses` `mro` `subclasses` `all_subclasses` `roles` `all_roles` `methods` `all_methods` `method` `find_method` `required_methods` `fields` `all_fields` `field` `adjust_blocks` |
 | `Sub` | `name` `package` `fullname` `file` `line` `code` `prototype` `attributes` `signature` `clauses` `is_async` `is_multi` `is_method` `is_predicate` `is_lexical` `is_anon` `is_xs` `is_constant` `is_lvalue` `has_body` |
 | `Method` | `name` `owner` `origin` `sub` `field` `accessor_kind` `is_required` `is_generated` `is_current` |
-| `Field` | `name` `origin` `param_name` `is_private` `is_inherited` `has_default` `default_mode` `accessors` |
+| `Field` | `name` `viewing_class` `origin` `storage_owner` `param_name` `is_private` `is_inherited` `has_default` `default_mode` `accessors` |
 | `Signature` | `params` `min_args` `max_args` `text` |
 | `Parameter` | `name` `sigil` `kind` `index` `is_required` `default_mode` |
 | `Clause` | `index` `sub` `file` `line` `bindings` `has_guard` `min_args` `max_args` |
@@ -872,7 +892,7 @@ on existing Perl conventions", with `mop::role` as the base and
 `MOP` distribution is the closest precedent for this plan. Its
 metaobjects are stateless wrappers over ordinary packages,
 `MOP::Method` wraps the code reference, and all state stays in the
-package. Our child mirrors keep copied descriptions. We also take `methods`, `roles`,
+package. Our child mirrors keep copied descriptions. We take `methods`, `roles`,
 `required_methods`, `is_required` and the idea that a method records
 where it came from (`origin_stash`, our `origin`). We differ in five
 places. MOP's `all_methods` is every code slot in the stash, which we
@@ -1056,8 +1076,8 @@ package that compiles a `bless` would credit a factory in A for
 objects it creates in B, even for an op that never runs.
 
 **M7. The `looks_like_class` rule.**
-Roles answer no under either rule. Yves favours (a) subject to the
-static lookup tests and welcomes Stevan's view.
+Roles answer no under either rule. Yves favours (a) “if it can be
+made to work”. They are open to persuasion and welcome Stevan's view.
 
 (a) Count any evidence. A hand-written class need never have a
 parent or child, and a tool may inspect it before the first call.
@@ -1074,10 +1094,20 @@ positive.
 
 (b) Count only `declared`, `isa` and `subclassed`. This takes the
 inheritance criterion literally and avoids guessing from a method
-name. It misses Counter until another package inherits from it.
+name. It bases the judgement on declarations and inheritance
+relationships the interpreter maintains. It misses Counter until
+another package inherits from it. Under (b), a caller who wants the
+wider test can still ask for it.
+
+```perl
+my $any = $pkg->kind ne 'role' && $pkg->class_evidence > 0;
+```
+
 Both rules count packages that inherit only to import from Exporter.
 Either judgement can be reconstructed from `kind` and the evidence
 list. No blessing history or extra predicate is needed.
+We dropped (c), `declared` alone, because it misses both inheritance
+cases the brief asks us to recognise.
 
 **M8. Clause patterns.**
 (a) Structural summaries only.
@@ -1176,7 +1206,10 @@ Before branch 1 and any client changes, test the static resolver on cold,
 warm and stale globs. Compare keys, slot types, owners, `GvCVGEN`
 and warnings before and after each query. Cover `our $new` across
 a hit, a miss and a parent change, a compact constructor, a missing
-ancestor under fatal warnings and a live stash iterator. Before
+ancestor under fatal warnings and a live stash iterator. Test an
+unnamed stash and a retained stash whose name has been reused.
+Check that local reads still work and the resolver and reverse
+index queries throw the stale or unnamed stash diagnostic. Before
 choosing storage, exercise CV undefinition, stub refill, failed
 sealing, binding replacement and cloning with retained descriptions.
 
@@ -1197,6 +1230,7 @@ sealing, binding replacement and cloning with retained descriptions.
    Add a REPL command describing a sub.
 3. **`meta-class-evidence`.** Add `kind`, `is_sealed`, `superclasses`,
    `mro`, both subclass lists, `class_evidence` and `looks_like_class`.
+   Check that `is_sealed` is false for a plain package.
    Test Counter, a utility exporting `new`, a native class, a role
    with `DESTROY`, overload, Exporter, diagnostics, live changes to
    `@ISA`, a missing parent and a deleted then recreated package.
@@ -1210,12 +1244,15 @@ sealing, binding replacement and cloning with retained descriptions.
    requirements, ADJUST blocks and accessor metadata. Test direct
    and composed roles, a role diamond in a child thread, field
    aliases with local accessors, distinct private slots, layout,
+   the viewing class, origin and storage owner of an aliased field,
    composed blocks and scalar counts. Check the registry cases
    when available (gap 5). Let the REPL describe a class.
 6. **`meta-signature`.** Add Signature and Parameter over gaps
    1 and 2. Cover required named pairs, duplicates, odd tails, both
    slurpy kinds, placeholders, defaults, method invocants, a consumed
-   role method and async bodies. Test XS and multi absence. Share
+   role method and async bodies. Check that both slurpy kinds leave
+   `max_args` undefined, including the five-argument call to `sh`.
+   Test XS and multi absence. Share
    named parameter handling with `B::Deparse`.
 7. **`meta-clauses`.** Add Clause over gap 3. Test literal, array,
    hash and class patterns, guards, bindings, unknown and open
@@ -1243,6 +1280,11 @@ record the date, revision and configuration in the work report.
 - The `meta` POD names only `meta::package` and `meta::glob` as classes.
   Its other metaobjects are described under headings and given no class
   names.
+- The prior-art search found no recent talk or article by Stevan
+  on a core MOP. Of their 2026 work, the author read
+  `ROLE_ALGEBRA.md` in `p5-Roles-Algebra` but saw only descriptions
+  of `p5-mop-again-seriously-wtf` and the MOP in `grey-static`.
+  Stevan should review this plan directly.
 - The probe build predates this plan. No mirrors were built.
   Level -1 lookup was checked in C. The probes called normal
   lookup. Test the new resolver directly before moving clients.
@@ -1262,6 +1304,10 @@ The [joint review](mop/reviews/final.md) and its
 and rationale. The main changes are the static resolver, copied
 declarations, explicit lifetime rules and the shared role query.
 M7 retains both readings of the evidence rule.
+
+Composition already records method origin, so the method slot
+needs no extra origin field. We dropped `Field->sigil` because
+the first character of `name` gives the sigil.
 
 Keep the short names `sub` and `method`, textual `eq`, and the Sub
 mirror of a requirement's real stub. Defer reachability queries.
