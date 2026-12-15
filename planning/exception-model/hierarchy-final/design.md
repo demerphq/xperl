@@ -6,8 +6,8 @@ and [hierarchy-codex](../hierarchy-codex/design.md), and it answers the
 [common brief](../hierarchy-common/BRIEF.md). The reasons for each
 choice between the two inputs are in the [log](log.md). Nothing here is
 implemented. [Section 9](#9-what-could-not-be-verified) lists what was
-not verified, and [Open for Yves](#7-open-for-yves) records the
-remaining choices and the recommendations for review.
+not verified, and [Decisions by Yves](#7-decisions-by-yves) records the
+four choices he settled and the alternatives weighed.
 
 Class names are written relative to `XPerl::Diagnostic`, so `Error::IO`
 means `XPerl::Diagnostic::Error::IO`. Code examples use the full names.
@@ -1136,9 +1136,14 @@ catch ($value, $exception) {
 }
 ```
 
-## 7. Open for Yves
+## 7. Decisions by Yves
+
+Yves confirmed the joint recommendation on all four points on
+2026-12-15. Each subsection keeps the alternatives that were weighed.
 
 ### F1. What should a cancelled sibling's waiter receive?
+
+**Decided:** the protected cancellation with a note, as recommended.
 
 **Recommendation from both designers.** Change the group producer as
 in Q1. Joining the failed group keeps the primary exception. A waiter
@@ -1158,6 +1163,9 @@ callers. The identity assertions in `t/op/async_group.t` cover the
 group's own failure and shutdown result.
 
 ### F2. What should move to `Panic`?
+
+**Decided:** audit all 283 codes before `trap` ships, with the limit
+on provisional panics, as recommended.
 
 **Recommendation from both designers.** Audit all 283 codes of today's
 `Error::Internal` branch in subject batches, and finish before `trap`
@@ -1243,6 +1251,9 @@ starting sets.
 
 ### F3. Are warning classes permanent trap targets?
 
+**Decided:** keep the classes as permanent ancestry tests, with the
+exact and ancestor membership queries beside them.
+
 **Both accept keeping them as ancestry tests.** Fable favours the
 familiar category vocabulary in trap heads. Astra favours membership
 queries because a single class cannot describe overlapping categories.
@@ -1252,6 +1263,9 @@ membership stay available independently. No fourth trap form is needed
 for this release.
 
 ### F4. Should the roots be shorter?
+
+**Decided:** keep the existing roots and `XPerl::Kind::`, with lexical
+aliases as a separate feature.
 
 **Keep `XPerl::Diagnostic::Error::IO` and use `XPerl::Kind::Timeout`.**
 Astra prefers continuity. Fable prefers `XPerl::Error::IO` while a
