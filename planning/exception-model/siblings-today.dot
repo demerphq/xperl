@@ -3,28 +3,34 @@ digraph siblings_today {
   node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=11, color="#42647b", fillcolor="#eaf2f8", margin="0.12,0.08"];
   edge [fontname="sans-serif", fontsize=9, color="#42647b"];
   subgraph cluster_begin {
-    label="BEGIN failure: context as following siblings"; color="#cbd5df";
+    label="BEGIN failure: context as a following sibling"; color="#cbd5df";
     bg_ex [label="Exception", fillcolor="#ddf1e9"];
-    bg_1 [label="ERROR_USER_TEXT\nError::User"];
+    bg_1 [label="ERROR_USER_TEXT\nError::User\n(a thrown object is flattened to text)"];
     bg_2 [label="ERROR_PHASE_BEGIN_FAILED\nError::Phase, FATAL"];
-    bg_3 [label="ERROR_PROPAGATION_RETHROW_CONTEXT\nError::Propagation, FATAL"];
-    bg_ex -> bg_1 [label="[0]"]; bg_ex -> bg_2 [label="[1]"]; bg_ex -> bg_3 [label="[2]"];
+    bg_ex -> bg_1 [label="[0]"]; bg_ex -> bg_2 [label="[1]"];
+  }
+  subgraph cluster_rethrow {
+    label="die $exception: rethrow note appended to the same object"; color="#cbd5df";
+    rt_ex [label="Exception\n(same object as before the rethrow)", fillcolor="#ddf1e9"];
+    rt_1 [label="original roots"];
+    rt_2 [label="ERROR_PROPAGATION_RETHROW_CONTEXT\nError::Propagation, FATAL\none more per rethrow"];
+    rt_ex -> rt_1; rt_ex -> rt_2 [label="appended"];
   }
   subgraph cluster_missing {
     label="Missing module: hints recorded as fatal errors"; color="#cbd5df";
     mm_ex [label="Exception", fillcolor="#ddf1e9"];
     mm_1 [label="ERROR_LOAD_NOT_FOUND_IN_INC\nError::Load::NotFound"];
-    mm_2 [label="ERROR_LOAD_CONTEXT_MODULE_INSTALL_HINT\nError::Load::Context, FATAL"];
-    mm_3 [label="ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED\nError::Load::Context, FATAL"];
+    mm_2 [label="ERROR_LOAD_CONTEXT_\nMODULE_INSTALL_HINT\nError::Load::Context, FATAL"];
+    mm_3 [label="ERROR_LOAD_CONTEXT_\nINC_ENTRIES_CHECKED\nError::Load::Context, FATAL"];
     mm_ex -> mm_1; mm_ex -> mm_2; mm_ex -> mm_3;
   }
   subgraph cluster_compile {
     label="Compile batch: warning, error and summary as siblings"; color="#cbd5df";
     cb_ex [label="Exception", fillcolor="#ddf1e9"];
-    cb_w [label="WARNING_SYNTAX_OPERATOR_EXPECTED"];
+    cb_w [label="WARNING_SYNTAX_\nOPERATOR_EXPECTED"];
     cb_n [label="NOTE_HINT_..._PREDECLARE\nNote::Hint", fillcolor="#fff0d9"];
     cb_e [label="ERROR_SYNTAX_INVALID"];
-    cb_s [label="ERROR_COMPILATION_EXECUTION_ABORTED\nsummary"];
+    cb_s [label="ERROR_COMPILATION_\nEXECUTION_ABORTED\nsummary"];
     cb_ex -> cb_w; cb_w -> cb_n [label="contents"]; cb_ex -> cb_e; cb_ex -> cb_s;
   }
   subgraph cluster_async {
@@ -35,5 +41,6 @@ digraph siblings_today {
     as_n [label="NOTE_ASYNC_IO_OPERATION", fillcolor="#fff0d9"];
     as_src -> as_d; as_cp -> as_d [label="same object"]; as_cp -> as_n [label="appended root"];
   }
-  bg_1 -> mm_ex [style=invis]; cb_e -> as_src [style=invis];
+  bg_1 -> mm_ex [style=invis]; mm_1 -> as_src [style=invis];
+  rt_1 -> cb_ex [style=invis];
 }

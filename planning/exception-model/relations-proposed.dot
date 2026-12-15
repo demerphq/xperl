@@ -1,26 +1,26 @@
 digraph relations_proposed {
-  graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.35", ranksep="0.5", fontname="sans-serif"];
+  graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.3", ranksep="0.5", fontname="sans-serif"];
   node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=11, color="#42647b", fillcolor="#eaf2f8", margin="0.14,0.08"];
   edge [fontname="sans-serif", fontsize=9, color="#42647b"];
 
   ex [label="XPerl::Exception\nroots in encounter order", fillcolor="#ddf1e9"];
 
-  ctx [label="context  (relation => 'context')\nERROR_LOAD_REQUIRE_COMPILATION_FAILED\ncandidate 1"];
+  ctx [label="context\nERROR_LOAD_REQUIRE_\nCOMPILATION_FAILED\ncandidate 1"];
   syn [label="condition\nERROR_SYNTAX_INVALID in Bad.pm\ncandidate 2"];
   hint [label="annotation\nNote::Hint\nnever a candidate", fillcolor="#fff0d9"];
 
-  wrap [label="wrapper  (relation => 'wrapper')\nERROR_FATALIZED_WARNING_WRAPPER\ncandidate 4"];
+  wrap [label="wrapper\nERROR_FATALIZED_\nWARNING_WRAPPER\ncandidate 4"];
   warn [label="WARNING_UNINITIALIZED_...\npayload: candidate 3", fillcolor="#eaf2f8"];
 
-  car [label="carrier  (relation => 'wrapper', payload => 'object')\nERROR_USER_REFERENCE\ncandidate 6"];
+  car [label="wrapper, payload => 'object'\nERROR_USER_REFERENCE\ncandidate 6"];
   obj [label="My::App::Error object\npayload: candidate 5", style="rounded,filled,dashed"];
 
-  rethrow [label="annotation\nrethrow location, install hint,\nper-recipient operation, suppressed failure\nnever a candidate", fillcolor="#fff0d9"];
-  freew [label="free-standing warning root\nnot a candidate", fillcolor="#f2f2f2"];
+  rethrow [label="annotation\nrethrow location,\ninstall hint, IO operation\nnever a candidate", fillcolor="#fff0d9"];
+  freew [label="free-standing\nwarning root\nnot a candidate", fillcolor="#f2f2f2"];
 
   ex -> ctx [label="[0]"];
   ctx -> syn [label="contents\n(retained, not text)"];
-  syn -> hint [label="contents"];
+  syn -> hint [label="contents: closed\nunless declared"];
   ex -> wrap [label="[1]"];
   wrap -> warn [label="contents"];
   ex -> car [label="[2]"];
@@ -30,6 +30,6 @@ digraph relations_proposed {
 
   conds [label="$exception->conditions\n( context, syntax error, warning payload,\n  wrapper, thrown object, carrier )\nused by trap, find_condition, has_condition, split", fillcolor="#ddf1e9", shape=note];
   diags [label="$exception->diagnostics\nraw depth-first walk, unchanged\nused by find_diagnostic, has_diagnostic", shape=note];
-  ex -> conds [style=dotted, arrowhead=none];
-  ex -> diags [style=dotted, arrowhead=none];
+  warn -> conds [style=invis];
+  obj -> diags [style=invis];
 }
