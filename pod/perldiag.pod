@@ -1201,6 +1201,15 @@ but then $foo no longer contains a glob.
 (F) You called C<continue>, but you're not inside a C<when>
 or C<default> block.
 
+=item dispatch clause is unreachable after the catch-all clause at line %d
+
+(S syntax) An C<on> clause in a C<dispatch> block follows a clause
+that matches any subject, such as C<on (_)> or C<on ($value)> without a
+guard.  Clauses are tried in source order and do not fall through, so
+the later clause can never run.  Move the catch-all clause to the end of
+the block, or give it a guard.  See L<perldispatchon/DISPATCH AND ON
+CLAUSES>.
+
 =item dispatch-on clause outside a dispatch
 
 (F) A dispatch-on clause was executed without an enclosing C<dispatch> block.
@@ -4940,6 +4949,17 @@ which by default acts like:
 
 (W syntax) Multidimensional arrays aren't written like C<$foo[1,2,3]>.
 They're written like C<$foo[1][2][3]>, as in C.
+
+=item multi clause for %s is unreachable after the clause at line %d
+
+(S syntax) A clause of a multi subroutine or method can never be
+chosen.  The earlier clause at the line given has no guard, and each of
+its patterns is a plain capture such as C<$value> or the wildcard
+C<_>, so it accepts every argument list of the length this clause
+accepts.  A final array or hash capture, or C<...>, lets it accept any
+longer list too.  Clauses are tried in source order, so the earlier one
+always wins.  Put the general clause after the specific ones, or give it
+a guard.  See L<perlmultitut/CLAUSE ORDER AND GUARDS>.
 
 =item multi is experimental
 

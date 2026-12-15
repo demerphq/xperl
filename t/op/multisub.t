@@ -746,8 +746,6 @@ PERL
         return ($name, @warnings);
     };
 
-    local $::TODO = 'unreachable multi clauses do not warn yet';
-
     my ($name, @got) = $clause_warnings->(['($x)', '(42)']);
     is(scalar @got, 1, 'a literal clause after a capture warns');
     like($got[0] // '',

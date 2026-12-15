@@ -148,7 +148,6 @@ SOURCE
     @got = $clause_warnings->(['([$x])', '([1])']);
     is(scalar @got, 0, 'a nested shape does not warn');
 
-    local $::TODO = 'unreachable dispatch clauses do not warn yet';
     @got = $clause_warnings->(['(_)', '(1)']);
     is(scalar @got, 1, 'a clause after a wildcard warns');
     like($got[0] // '',

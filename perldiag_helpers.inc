@@ -2356,6 +2356,21 @@ Perl_throw_ck_warner_d_1_2353(pTHX_ UV diag_index,
 }
 
 PERL_DIAG_HELPER void
+Perl_throw_ck_warner_d_1_2963(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    line_t ma_arg1,
+    U32 category)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setuv(tmpl_arg1, ma_arg1);
+    Perl_diag_ck_warner_d_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), category, NULL);
+}
+
+PERL_DIAG_HELPER void
 Perl_throw_ck_warner_d_2_2084(pTHX_ UV diag_index,
     const char *source_file,
     UV source_line,
@@ -2519,6 +2534,26 @@ Perl_throw_ck_warner_d_2_2912(pTHX_ UV diag_index,
     SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
         0, perl_diag_selector_invalid);
     sv_setpvf(tmpl_arg2, "%" SVf, SVfARG(ma_arg2));
+    Perl_diag_ck_warner_d_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), category, NULL);
+}
+
+PERL_DIAG_HELPER void
+Perl_throw_ck_warner_d_2_2964(pTHX_ UV diag_index,
+    const char *source_file,
+    UV source_line,
+    SV *ma_arg1,
+    line_t ma_arg2,
+    U32 category)
+{
+    AV *params_av = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+
+    SV * const tmpl_arg1 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 0,
+        0, perl_diag_selector_invalid);
+    sv_setpvf(tmpl_arg1, "%" SVf, SVfARG(ma_arg1));
+
+    SV * const tmpl_arg2 = Perl_diag_setup_param(aTHX_ params_av, diag_index, 1,
+        0, perl_diag_selector_invalid);
+    sv_setuv(tmpl_arg2, ma_arg2);
     Perl_diag_ck_warner_d_sv(aTHX_ diag_index, Perl_diag_source_params(params_av, source_file, source_line), category, NULL);
 }
 
@@ -8911,7 +8946,7 @@ Perl_throw_warner_9_2620(pTHX_ UV diag_index,
 
 
 /* Generated from:
- * 947ab5797f909aec773a07795981be5f838fe193ab3513ae854fc19a79ef60eb diag_conf.pl
+ * dec6f158522b255cba11607c61aa65c7274cfe1d074e850fc5e9b1ed274f71e2 diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

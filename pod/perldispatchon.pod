@@ -87,6 +87,9 @@ beginning with C<on> are clause fragments to place inside a C<dispatch>.
 
 A C<dispatch> examines one subject and tries its C<on> clauses from top
 to bottom. The first clause that matches runs. Clauses do not fall through.
+A clause placed after an unguarded C<on (_)> or a bare capture such as
+C<on ($value)> can never run, and Perl warns about it at compile time in
+the C<syntax> category.
 Parentheses around the subject and each clause's data shape are required. A
 C<on> clause must be inside a C<dispatch>, and its body must be a block
 rather than a bare expression following an arrow. In Perl syntax, each such

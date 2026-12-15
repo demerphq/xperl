@@ -1654,6 +1654,8 @@ dpr	|void	|die_and_exit_fallback					\
 Adpr	|OP *	|die_sv 	|NN SV *baseex
 : Used in util.c
 pr	|void	|die_unwind	|NN SV *msv
+p	|void	|dispatch_on_check_reachable				\
+				|NN OP *body
 p	|UNOP_AUX_item *|dispatch_on_compile				\
 				|NN OP *body
 p	|void	|dispatch_on_free					\
@@ -2953,7 +2955,10 @@ EXp	|SV *	|multideref_stringify					\
 				|NULLOK CV *cv
 p	|void	|multisub_add_clause					\
 				|I32 floor				\
-				|NN OP *clause
+				|NN OP *clause				\
+				|NN const OP *pattern			\
+				|bool guarded				\
+				|line_t line
 
 p	|I32	|multisub_begin |NN OP *nameop				\
 				|bool is_method 			\

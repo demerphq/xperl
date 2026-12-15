@@ -1613,6 +1613,25 @@ L<< (*ACCEPT) not permitted in a script run in regex; marked by E<lt>-- HERE in 
 
 =item *
 
+L<multi clause for %s is unreachable after the clause at line %d|perldiag/"multi clause for %s is unreachable after the clause at line %d">
+
+C<WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE> is a default warning in the
+C<syntax> category.  Multi clauses are tried in source order, so a clause
+after an unguarded catch-all of the same length, as in
+C<multi sub choose(42)> after C<multi sub choose($x)>, can never be
+chosen.  The warning is given only when every pattern in the earlier clause
+is a plain capture or C<_>.
+
+=item *
+
+L<dispatch clause is unreachable after the catch-all clause at line %d|perldiag/"dispatch clause is unreachable after the catch-all clause at line %d">
+
+C<WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE> is the same warning for an
+C<on> clause that follows an unguarded C<on (_)> or C<on ($value)> in a
+C<dispatch> block.
+
+=item *
+
 L<Lexical subroutine &%s masks package subroutine %s|perldiag/"Lexical subroutine &%s masks package subroutine %s">
 
 C<WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE> is a
