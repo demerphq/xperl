@@ -507,3 +507,52 @@ Beside this file, run as `./perl -Ilib FILE` from the probe build:
 - `fable-probe-model.pl`: sections 2 and 3.
 - `fable-probe-async.pl`: 3.8 and 8.3.
 - `fable-probe-dispatch.pl`: 8.1.
+
+## 5. Errata
+
+Added in the cross-review. Astra's review and probes showed the
+following in this review to be wrong or incomplete. The text above is
+left as written. `fable-response.md` has the detail.
+
+1. **X16, the 2.2 counts.** I counted over all 1753 entries, including
+   the 70 render-only formats, and the proposal counts ordinary
+   entries. On the proposal's denominator its "1372 entries with a
+   `condition:*` tag" and "104 classes with one code" are correct, and
+   my 1418 and 107 are not corrections. Still wrong in the proposal:
+   there are 18 distinct `condition:*` tags, not 17, and the `role:*`
+   count is 53 ordinary entries, or 73 with formats, not 79. The
+   explicit class count is 364 for ordinary entries and 382 with
+   formats, against the proposal's 383. Astra's fix, to label the
+   denominators, is the right one.
+2. **X11, the hint list.** The count is 30 diagnostics, not 31: the 14
+   in `Error` classes, four `Note::Hint` codes and 12 warnings, not 13.
+   The other 19 of the 49 tagged entries are formats. The finding
+   stands.
+3. **E18, the reason given.** I wrote that "`await` on a failed task
+   already re-raises without them". That is true only when the stored
+   exception has already been delivered. The first `await` of a task
+   that was cancelled, or rejected with an exception nobody had thrown,
+   runs `$SIG{__DIE__}` once (`fable-probe-await-hooks.pl`, and Astra's
+   X5). Section 4 listed the claim as not traced, and the table should
+   not have relied on it. The recommendation, (a), does not change.
+4. **X4, the one-line remedy.** `$e->rethrow if $e->protected` works
+   only when `$e` is the exception. In a one-variable catch of a thrown
+   object `$e` is that object, and `${^ERROR_OBJ}` is already cleared
+   (Astra's X1). The remedy has to be written with the two-variable
+   catch, or as a function that takes the catch value.
+5. **Section 1, "no blockers".** I missed two defects that Astra
+   rates as blockers and that I agree are the most serious found: the
+   7.8 rethrow recipe cannot work in a one-variable catch (Astra's
+   X1), and the proposal's wording of F1 turns a panic primary into a
+   cancellation for its siblings (Astra's X2). My X2 saw only the
+   ordering half of the second.
+6. **Section 4, prior art.** I reported no error in the Java and C#
+   rows. The rows are accurate, but 3.9's sentence that Java and C#
+   "keep the first failure somewhere" is not: neither does so unless
+   the author passes it as the cause (Astra's X13).
+7. **E10 and E22, recommendations withdrawn.** I now agree with Astra:
+   `new` and `throw` refuse both protected families, since
+   `$task->cancel` already produces a cancellation, and implied labels
+   wait (option (c)), since a default trap covers the need under
+   E21 (a) and an implied `TRY` would silently change a loop labelled
+   `TRY`.
