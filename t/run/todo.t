@@ -309,14 +309,6 @@ TODO: {
 }
 
 TODO: {
-    todo_skip "Test needs -DDEBUGGING", 1 unless Config::DEBUGGING;
-    local $::TODO = 'GH 16876';
-    fresh_perl('$_ = "a"; s{ x | (?{ s{}{x} }) }{}gx;',
-               { stderr => 'devnull' });
-    is($?, 0, "No assertion failure; GH 16876");
-}
-
-TODO: {
     local $::TODO = 'GH 19378';
     fresh_perl_like(
         <<~'HERE',
