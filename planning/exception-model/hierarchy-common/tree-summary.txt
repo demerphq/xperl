@@ -1,0 +1,297 @@
+== Catalog ==
+ 1753 codes; 70 render-only formats; 1683 diagnostics with a class
+  544 registered classes (85 from WARNING_TREE categories)
+  438 classes hold at least one code directly; 106 hold none
+  307 codes get their class implicitly:
+        297 Warning::<category>
+          9 bare Error base
+          1 Note::Hint
+
+== Severity ==
+ 1052 FATAL_ERROR
+  382 WARNING
+  236 INTERNAL_ERROR
+    9 DEPRECATION
+    4 NOTE
+
+== Severity by top-level family ==
+  Error    FATAL_ERROR=1051, INTERNAL_ERROR=236
+  Note     FATAL_ERROR=1, NOTE=4, WARNING=1
+  Warning  DEPRECATION=9, WARNING=381
+
+== Kind by top-level family ==
+  Error    CORE_COMPILE=193, CORE_RUNTIME=1092, USER_RUNTIME=2
+  Note     CORE_COMPILE=3, CORE_RUNTIME=3
+  Warning  CORE_COMPILE=2, CORE_RUNTIME=387, USER_RUNTIME=1
+
+== Depth below XPerl::Diagnostic (Error = 1) ==
+  depth 1:    3 classes,    26 codes directly
+  depth 2:   97 classes,   317 codes directly
+  depth 3:  249 classes,   775 codes directly
+  depth 4:  139 classes,   441 codes directly
+  depth 5:   44 classes,   111 codes directly
+  depth 6:    9 classes,    13 codes directly
+
+== Class size (codes held directly) ==
+  0       104 classes
+  1       137 classes
+  2-3     140 classes
+  4-9     135 classes
+  10-19    22 classes
+  20-49     3 classes
+  50+       1 classes
+
+== Largest classes by codes held directly ==
+   69 Error::Async
+   35 Warning::Syntax
+   33 Warning::Misc
+   23 Error::Pack::Format
+   19 Warning::Severe::Internal
+   18 Error::System::Process
+   17 Warning
+   15 Error::Syntax::Signature
+   15 Warning::IO::Exec
+   14 Error::Iterator::Generator
+   14 Error::Object::Composition::Inheritance
+   14 Error::Object::Definition
+   14 Warning::IO
+   13 Error::Iterator
+   12 Error::Run::Option
+   12 Warning::Overflow
+   11 Error::Internal::Locale::Switch
+   11 Error::Internal::Regexp::Execution
+   11 Error::Value::Heap
+   11 Warning::Locale
+   10 Error::DiagnosticAPI::Children
+   10 Error::Object::Constructor
+   10 Error::Object::Field::Attribute
+   10 Error::Regexp::CharClass::Extended
+   10 Error::Regexp::Modifier
+
+== Error: 1287 codes, 9 directly ==
+  283 Error::Internal                      0 directly, 118 subclasses
+  159 Error::Syntax                        2 directly,  40 subclasses
+  101 Error::Regexp                        2 directly,  20 subclasses
+   97 Error::Object                        0 directly,  15 subclasses
+   89 Error::System                        1 directly,  28 subclasses
+   72 Error::Async                        69 directly,   3 subclasses
+   58 Error::IO                            0 directly,  24 subclasses
+   43 Error::Unicode                       1 directly,  13 subclasses
+   37 Error::Load                          4 directly,  10 subclasses
+   36 Error::Call                          2 directly,   5 subclasses
+   35 Error::Pack                          0 directly,   3 subclasses
+   31 Error::Mutation                      0 directly,  10 subclasses
+   28 Error::Value                         0 directly,   7 subclasses
+   27 Error::Iterator                     13 directly,   1 subclasses
+   26 Error::ControlFlow                   0 directly,   6 subclasses
+   26 Error::DiagnosticAPI                 2 directly,   4 subclasses
+   18 Error::Run                           0 directly,   4 subclasses
+    9 Error::Format                        0 directly,   3 subclasses
+    9 Error::RNG                           0 directly,   3 subclasses
+    8 Error::Memory                        1 directly,   1 subclasses
+    8 Error::Security                      1 directly,   1 subclasses
+    8 Error::Taint                         2 directly,   3 subclasses
+    8 Error::Type                          0 directly,   5 subclasses
+    7 Error::Compilation                   4 directly,   1 subclasses
+    6 Error::Overload                      2 directly,   2 subclasses
+    5 Error::Dispatch                      0 directly,   3 subclasses
+    5 Error::Numeric                       0 directly,   2 subclasses
+    5 Error::Phase                         5 directly,   0 subclasses
+    5 Error::Strict                        0 directly,   3 subclasses
+    5 Error::User                          2 directly,   1 subclasses
+    4 Error::LexicalExport                 4 directly,   0 subclasses
+    4 Error::LexicalImport                 4 directly,   0 subclasses
+    4 Error::Propagation                   4 directly,   0 subclasses
+    3 Error::Debugger                      3 directly,   0 subclasses
+    3 Error::String                        0 directly,   2 subclasses
+    2 Error::SymbolTable                   2 directly,   0 subclasses
+    2 Error::Unsupported                   1 directly,   2 subclasses
+    1 Error::FatalizedWarning              1 directly,   0 subclasses
+    1 Error::Smartmatch                    1 directly,   0 subclasses
+    0 Error::Threads                       0 directly,   0 subclasses
+
+== Warning: 390 codes, 17 directly ==
+   69 Warning::Syntax                     35 directly,  17 subclasses  [warnings::syntax]
+   42 Warning::IO                         14 directly,   8 subclasses  [warnings::io]
+   35 Warning::Severe                      0 directly,   5 subclasses  [warnings::severe]
+   33 Warning::Misc                       33 directly,   0 subclasses  [warnings::misc]
+   33 Warning::Regexp                      1 directly,  11 subclasses  [warnings::regexp]
+   26 Warning::Experimental                0 directly,  19 subclasses  [warnings::experimental]
+   14 Warning::System                      0 directly,   6 subclasses
+   13 Warning::UTF8                        7 directly,   3 subclasses  [warnings::utf8]
+   12 Warning::Internal                    0 directly,   8 subclasses
+   12 Warning::Overflow                   12 directly,   0 subclasses  [warnings::overflow]
+   11 Warning::Locale                     11 directly,   0 subclasses  [warnings::locale]
+    9 Warning::Deprecated                  5 directly,   6 subclasses  [warnings::deprecated]
+    6 Warning::Numeric                     6 directly,   1 subclasses  [warnings::numeric]
+    5 Warning::Pack                        5 directly,   0 subclasses  [warnings::pack]
+    5 Warning::Redefine                    5 directly,   0 subclasses  [warnings::redefine]
+    4 Warning::Shadow                      4 directly,   0 subclasses  [warnings::shadow]
+    4 Warning::Signal                      4 directly,   0 subclasses  [warnings::signal]
+    4 Warning::Void                        4 directly,   0 subclasses  [warnings::void]
+    3 Warning::Portable                    3 directly,   0 subclasses  [warnings::portable]
+    3 Warning::Unpack                      3 directly,   0 subclasses  [warnings::unpack]
+    2 Warning::Closure                     2 directly,   0 subclasses  [warnings::closure]
+    2 Warning::Glob                        2 directly,   0 subclasses  [warnings::glob]
+    2 Warning::Imprecision                 2 directly,   0 subclasses  [warnings::imprecision]
+    2 Warning::Recursion                   2 directly,   0 subclasses  [warnings::recursion]
+    2 Warning::Run                         0 directly,   2 subclasses
+    2 Warning::Substr                      2 directly,   0 subclasses  [warnings::substr]
+    2 Warning::Uninitialized               2 directly,   0 subclasses  [warnings::uninitialized]
+    2 Warning::User                        2 directly,   0 subclasses
+    1 Warning::Async                       1 directly,   0 subclasses  [warnings::async]
+    1 Warning::Cleanup                     1 directly,   0 subclasses
+    1 Warning::Compilation                 0 directly,   1 subclasses
+    1 Warning::Exiting                     1 directly,   0 subclasses  [warnings::exiting]
+    1 Warning::Load                        1 directly,   0 subclasses
+    1 Warning::Missing                     1 directly,   0 subclasses  [warnings::missing]
+    1 Warning::MissingImport               1 directly,   0 subclasses  [warnings::missing_import]
+    1 Warning::Object                      1 directly,   2 subclasses
+    1 Warning::Once                        1 directly,   0 subclasses  [warnings::once]
+    1 Warning::Phase                       1 directly,   0 subclasses
+    1 Warning::Propagation                 1 directly,   0 subclasses
+    1 Warning::Redundant                   1 directly,   0 subclasses  [warnings::redundant]
+    1 Warning::Scalar                      1 directly,   0 subclasses  [warnings::scalar]
+    1 Warning::Untie                       1 directly,   0 subclasses  [warnings::untie]
+    0 Warning::Array                       0 directly,   0 subclasses
+    0 Warning::Context                     0 directly,   0 subclasses
+    0 Warning::Hash                        0 directly,   0 subclasses
+    0 Warning::Mutation                    0 directly,   1 subclasses
+    0 Warning::RNG                         0 directly,   1 subclasses
+    0 Warning::Subroutine                  0 directly,   0 subclasses
+    0 Warning::SymbolTable                 0 directly,   0 subclasses
+    0 Warning::Taint                       0 directly,   0 subclasses  [warnings::taint]
+    0 Warning::Threads                     0 directly,   0 subclasses  [warnings::threads]
+    0 Warning::Type                        0 directly,   1 subclasses
+    0 Warning::Unicode                     0 directly,   1 subclasses
+    0 Warning::Value                       0 directly,   0 subclasses
+
+== Note: 6 codes, 0 directly ==
+    4 Note::Hint                           4 directly,   0 subclasses
+    1 Note::Context                        0 directly,   5 subclasses
+    1 Note::Omission                       1 directly,   0 subclasses
+
+== condition:* tags against second-level family ==
+  318 invalid_syntax_value_state           in 33 families: Error::Syntax=53, Error::Internal=45, Error::Object=31, Error::Regexp=23, Error::System=19, Warning::Regexp=13
+  215 size_count_range                     in 36 families: Error::Internal=56, Error::Pack=20, Error::Regexp=12, Error::System=12, Error::IO=11, Error::Syntax=11
+  160 missing_absent                       in 29 families: Error::Internal=33, Error::Syntax=24, Error::Object=13, Error::Regexp=11, Error::System=11, Warning::Syntax=8
+  142 corruption_invariant                 in  4 families: Error::Internal=115, Warning::Severe=20, Warning::Internal=5, Error::Pack=2
+  111 operation_failed                     in 20 families: Error::Internal=27, Error::System=25, Warning::IO=11, Error::IO=8, Warning::System=6, Warning::Internal=5
+   95 type_mismatch                        in 23 families: Error::DiagnosticAPI=15, Error::Object=15, Error::Call=8, Error::Type=7, Error::Unicode=7, Error::Syntax=6
+   94 mutation_access_restriction          in 18 families: Error::Mutation=25, Error::Syntax=19, Error::Regexp=14, Error::Taint=7, Error::Object=5, Error::Security=5
+   84 unavailable_unsupported              in 27 families: Error::System=16, Error::Syntax=12, Error::IO=8, Error::Internal=7, Error::Regexp=5, Error::Unicode=5
+   57 conflict_duplicate                   in 13 families: Error::Syntax=17, Error::Object=13, Error::Regexp=5, Warning::Redefine=5, Warning::Syntax=4, Warning::Shadow=3
+   47 unterminated_unbalanced              in  7 families: Error::Regexp=24, Error::Syntax=17, Error::Pack=2, Error::Object=1, Error::Unicode=1, Warning::IO=1
+   23 invalid_control_scope                in  3 families: Error::ControlFlow=20, Error::Iterator=2, Error::Object=1
+   16 no_effect                            in  3 families: Warning::Regexp=10, Warning::Syntax=4, Warning::Misc=2
+    7 incompatible_binary_layout           in  2 families: Error::Load=5, Error::IO=2
+    6 reentrant_operation                  in  4 families: Error::IO=2, Error::Internal=2, Error::System=1, Error::Unicode=1
+    5 undefined_uninitialized              in  4 families: Warning::Uninitialized=2, Error::Object=1, Error::Type=1, Warning::Misc=1
+    4 recursion_no_progress                in  1 families: Error::Regexp=4
+    3 nonterminating_repeat                in  2 families: Warning::Regexp=2, Error::Format=1
+    2 unexpected_state_change              in  1 families: Error::IO=2
+
+== role:* tags by class ==
+    5 compilation_summary
+          4 Error::Compilation
+          1 Error::Load::Require
+    3 composition_summary
+          1 Error::Object::Composition
+          1 Error::Unicode::CharacterName
+          1 Error::Unicode::Property::Context
+   30 context_hint
+          4 Error::Load::Context
+          4 Note::Hint
+          4 Warning::Syntax
+          3 Error::Unicode::Property::Context
+          3 Warning::Regexp::Comment
+          2 Error::Object::Composition::Inheritance
+          2 Error::Phase
+          2 Error::Propagation
+          2 Warning::Misc
+          1 Error::Compilation::Unclassified
+          1 Warning
+          1 Warning::IO::Exec
+          1 Warning::Shadow
+   15 opaque_payload
+          3 Error::Compilation::Unclassified
+          3 Error::User::Opaque
+          2 Error::Propagation
+          2 Error::User
+          1 Error::Internal::Locale
+          1 Error::Regexp
+          1 Error::Taint::Unclassified
+          1 Error::Unicode::Property::Definition
+          1 Warning::Compilation::Unclassified
+    1 summary_omission
+          1 Note::Omission
+
+== Class names that recur under different parents (last component) ==
+  7 classes,   26 codes  Process          Error::Internal::System::Platform::Windows Error::Internal::System Error::System::Platform::Amiga Error::System::Platform::OS2 Error::System Warning::Internal::System Warning::System
+  6 classes,   53 codes  Call             Error Error::Dispatch Error::Internal Error::Mutation::Lvalue Error::Syntax Error::Syntax::Dispatch
+  6 classes,   41 codes  Escape           Error::Internal::Regexp::Compiler Error::Regexp Error::Syntax Warning::Regexp::CharClass Warning::Regexp Warning::Syntax::QuotedString
+  6 classes,  188 codes  Regexp           Error::Internal Error Error::Syntax::Dispatch::Shape Error::Syntax::QuotedString Error::Taint Warning
+  6 classes,   26 codes  Threads          Error::Internal::System::Platform::OS2 Error::Internal::System::Platform::Windows Error::Internal Error::System::Platform::OS2 Error Warning
+  5 classes,   10 codes  Context          Error::Internal::Threads Error::Load Error::Unicode::Property Note Warning
+  5 classes,   24 codes  Name             Error::Internal::Locale Error::Internal::Pad Error::Load::Require Error::Regexp::Group Error::Unicode::Property
+  5 classes,   62 codes  OS2              Error::Internal::System::Platform Error::System::Platform Note::Context Warning::Internal::System::Platform Warning::System::Platform
+  5 classes,   74 codes  Platform         Error::Internal::System Error::System Error::Unsupported Warning::Internal::System Warning::System
+  5 classes,   16 codes  Subroutine       Error::ControlFlow::Goto Error::Mutation Error::Regexp::Group Error::Syntax::Declaration Warning
+  5 classes,   10 codes  Version          Error::Internal::Numeric Error::Internal::Value Error::Syntax Error::Value Warning::Numeric
+  4 classes,    5 codes  Array            Error::Internal Error::Syntax::Dispatch::Shape Warning Warning::Severe::Internal
+  4 classes,   36 codes  CharClass        Error::Internal::Regexp::Compiler Error::Internal::Regexp::Execution Error::Regexp Warning::Regexp
+  4 classes,   14 codes  CharacterName    Error::Internal::Unicode Error::Regexp::Escape Error::Syntax::Escape Error::Unicode
+  4 classes,   55 codes  Dispatch         Error Error::Internal Error::Syntax Warning::Syntax
+  4 classes,    9 codes  Environment      Error::Run Error::System::Platform::VMS Error::Taint Warning::Run
+  4 classes,   22 codes  Hash             Error::Internal Error::Syntax::Dispatch::Shape Error::Value Warning
+  4 classes,   30 codes  Memory           Error::Internal Error Error::System::Platform::OS2 Warning::Internal
+  4 classes,  111 codes  Object           Error::Internal Error Error::Syntax::Dispatch::Shape Warning
+  4 classes,    9 codes  Path             Error::IO::Filesystem Error::Internal::System::Platform::OS2 Error::System::Platform::OS2 Error::System::Platform::VMS
+  4 classes,   20 codes  Property         Error::Internal::Regexp::Compiler Error::Internal::Unicode Error::Regexp::Escape Error::Unicode
+  4 classes,  121 codes  System           Error::Internal Error Warning::Internal Warning
+  4 classes,   20 codes  Type             Error::Call::Binding Error::Internal::Scalar Error Warning
+  4 classes,   59 codes  Unicode          Error::Internal Error::Run::Option Error Warning
+  3 classes,    4 codes  Assignment       Error::Internal::Mutation Error::Mutation Warning::Mutation
+  3 classes,   86 codes  Async            Error Error::IO Warning
+  3 classes,   13 codes  Attribute        Error::Object::Field Error::Syntax::Declaration Warning::Syntax
+  3 classes,    6 codes  Capture          Error::Dispatch Error::Internal::Regexp::Execution Error::Syntax::Dispatch
+  3 classes,    7 codes  Control          Error::IO Error::Regexp::Escape Error::Syntax::Escape
+  3 classes,   31 codes  ControlFlow      Error Error::Internal Warning::Internal
+  3 classes,   12 codes  Conversion       Error::Internal::Numeric Error::Numeric Error::Object
+  3 classes,   41 codes  Format           Error Error::Internal Error::Pack
+  3 classes,  112 codes  IO               Error Error::Internal Warning
+  3 classes,  314 codes  Internal         Error Warning Warning::Severe
+  3 classes,   15 codes  Layer            Error::IO Error::Internal::IO Warning::IO
+  3 classes,   37 codes  Locale           Error::Internal Note::Context Warning
+  3 classes,   36 codes  Mutation         Error::Internal Error Warning
+  3 classes,   12 codes  Numeric          Error::Internal Error Warning
+  3 classes,   44 codes  Pack             Error::Internal Error Warning
+  3 classes,   16 codes  Printf           Error::Format Error::Internal::Format Warning::Syntax
+  3 classes,    6 codes  Prototype        Error::Internal::Call::Binding Error::Syntax Warning::Syntax
+  3 classes,   27 codes  QuotedString     Error::Internal::Syntax Error::Syntax Warning::Syntax
+  3 classes,    7 codes  Recursion        Error::Regexp Error::Unicode::Property Warning
+  3 classes,    7 codes  Reference        Error::Regexp::Group Error::Type Warning::Type
+  3 classes,   10 codes  Return           Error::ControlFlow Error::Internal::ControlFlow Error::Mutation::Lvalue
+  3 classes,   14 codes  Signal           Error::System Warning Warning::System
+  3 classes,    8 codes  String           Error::Internal::Scalar Error Error::Type
+  3 classes,    5 codes  SymbolTable      Error::Internal Error Warning
+  3 classes,  239 codes  Syntax           Error::Internal Error Warning
+  3 classes,    1 codes  Time             Error::Internal::Locale Error::Internal::System::Platform::Windows Warning::System
+  3 classes,    9 codes  Transliteration  Error::Internal::Syntax::QuotedString Error::Syntax::QuotedString Warning::Syntax::QuotedString
+  3 classes,   23 codes  UTF8             Error::Internal::Unicode Error::Unicode Warning
+  3 classes,    5 codes  Unclassified     Error::Compilation Error::Taint Warning::Compilation
+  3 classes,    4 codes  Uninitialized    Error::Object::MethodCall Error::Type Warning
+  3 classes,    7 codes  VMS              Error::System::Platform Warning::Internal::System::Platform Warning::System::Platform
+  3 classes,   29 codes  Value            Error::Internal Error Warning
+  3 classes,    2 codes  Windows          Error::Internal::System::Platform Error::System::Platform Note::Context
+
+== Codes by name pattern (cross-cutting kinds) ==
+    1 CANCEL         Error::Async=1
+   17 EXIT_SIGNAL    Error::System=9, Warning::Signal=4, Error::Internal=1, Error::Run=1, Warning::Syntax=1, Warning::System=1
+  181 NOT_FOUND      Error::Internal=65, Error::Syntax=23, Error::Regexp=18, Error::Object=13, Error::System=9, Error::Call=5, Error::Run=5, Warning::Syntax=5, Error::Load=4, Error::Pack=4, Warning::Regexp=4, Error::DiagnosticAPI=3, Error::Unicode=3, Warning::IO=3, Error::Async=2, Error::ControlFlow=2, Error::IO=2, Note::Hint=2, Warning::Severe=2, Error::Dispatch=1, Error::LexicalImport=1, Error::Overload=1, Error::Security=1, Error::Value=1, Warning::Missing=1, Warning::MissingImport=1
+   22 OUT_OF_MEMORY  Error::Internal=13, Warning::Severe=4, Error::Memory=2, Error::System=2, Error::Regexp=1
+    0 PANIC          
+   87 PERMISSION     Error::Syntax=15, Error::Regexp=12, Error::Internal=11, Error::Object=8, Error::Taint=8, Error::ControlFlow=4, Error::Load=4, Error::Security=4, Error::Strict=4, Error::Mutation=3, Error::Call=2, Error::Numeric=2, Error::Run=2, Error::Unicode=2, Error::DiagnosticAPI=1, Error::IO=1, Error::Iterator=1, Error::Pack=1, Error::RNG=1, Error::System=1
+    6 READONLY       Error::Mutation=2, Warning::Internal=2, Error::Internal=1, Warning::IO=1
+    7 TIMEOUT        Error::Async=4, Error::IO=1, Error::Internal=1, Error::Unicode=1
+   93 UNSUPPORTED    Error::System=16, Error::Internal=11, Error::IO=9, Error::Syntax=8, Error::Async=6, Error::Iterator=5, Error::Regexp=5, Error::Unicode=5, Warning::IO=4, Warning::Syntax=4, Error::Load=3, Error::Type=2, Warning::System=2, Error=1, Error::Call=1, Error::Format=1, Error::LexicalImport=1, Error::Mutation=1, Error::Object=1, Error::Run=1, Error::Unsupported=1, Error::Value=1, Warning::Closure=1, Warning::Load=1, Warning::Locale=1, Warning::Regexp=1

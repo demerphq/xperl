@@ -1,0 +1,30 @@
+digraph top_levels {
+  graph [rankdir=TB, bgcolor="white", pad="0.22", nodesep="0.25",
+         ranksep="0.55", fontname="sans-serif", fontsize=17,
+         label="Proposed diagnostic classes", labelloc=t];
+  node [shape=box, style="rounded,filled", fontname="sans-serif",
+        fontsize=12, color="#39516c", fillcolor="#e8f0f8", margin="0.15,0.10"];
+  edge [color="#39516c", arrowhead=none];
+
+  collector [label="XPerl::DiagGroup", fillcolor="#eef1f4"];
+  exception [label="XPerl::Exception\nexception collector", fillcolor="#eef1f4"];
+  diag [label="XPerl::Diagnostic"];
+  error [label="Error\nordinary failures"];
+  warning [label="Warning\nwarning policy applies"];
+  note [label="Note\nancillary leaf"];
+  interrupt [label="Interrupt\nrequested unwind", fillcolor="#f9eddb", color="#89591e"];
+  panic [label="Panic\ninterpreter invariant failure", fillcolor="#f9eddb", color="#89591e"];
+  cancelled [label="Interrupt::Cancelled\ntask cancellation", fillcolor="#f9eddb", color="#89591e"];
+  ordinary [label="Examples under Error\nIO, Load, Regexp, Syntax", fillcolor="#f5f8fc"];
+
+  collector -> {exception diag};
+  diag -> {error warning note interrupt panic};
+  interrupt -> cancelled;
+  error -> ordinary;
+
+  key [shape=plaintext, style="", fontsize=11, fontcolor="#394653",
+       label="Branches show inheritance, with the parent above.\nInterrupt and Panic require an explicit trap target."];
+  {rank=sink; key}
+  ordinary -> key [style=invis];
+  cancelled -> key [style=invis];
+}

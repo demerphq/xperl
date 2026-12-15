@@ -1,0 +1,87 @@
+// Today's tree and the proposed one, for the same seven codes.
+digraph today_vs_proposed {
+    rankdir=LR;
+    nodesep=0.18; ranksep=0.5;
+    fontname="Helvetica"; fontsize=12;
+    node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#f5f5f5", color="#555555"];
+    edge [color="#555555", arrowhead=none];
+
+    subgraph cluster_proposed {
+        label="Proposed: about 180 classes, 5 families, at most 3 levels\nFamily::Subject::Kind, with the kind also a role";
+        color="#336699";
+        p_root [label="Diagnostic", fillcolor="#e0e0e0"];
+        p_err [label="Error  989", fillcolor="#fde0dd"];
+        p_panic [label="Panic  283", fillcolor="#e7d4f5"];
+        p_int [label="Interrupt  1", fillcolor="#fff2b3"];
+        p_warn [label="Warning  390", fillcolor="#fdebd0"];
+        p_note [label="Note  20", fillcolor="#d9ead3"];
+        p_root -> p_err; p_root -> p_panic; p_root -> p_int; p_root -> p_warn; p_root -> p_note;
+
+        p_async [label="Error::Async"];
+        p_ato [label="Error::Async::Timeout"];
+        p_io [label="Error::IO"];
+        p_ioto [label="Error::IO::Timeout"];
+        p_load [label="Error::Load"];
+        p_lnf [label="Error::Load::NotFound"];
+        p_val [label="Error::Value"];
+        p_vinv [label="Error::Value::Invalid\ndivision by zero"];
+        p_err -> p_async -> p_ato;
+        p_err -> p_io -> p_ioto;
+        p_err -> p_load -> p_lnf;
+        p_err -> p_val -> p_vinv;
+
+        p_psys [label="Panic::System", fillcolor="#e7d4f5"];
+        p_panic -> p_psys;
+        p_can [label="Interrupt::Cancelled", fillcolor="#fff2b3"];
+        p_int -> p_can;
+        p_wio [label="Warning::IO\nwarnings::io"];
+        p_wbase [label="Warning\nuncategorized warnings"];
+        p_warn -> p_wio; p_warn -> p_wbase [style=dotted];
+        p_nh [label="Note::Hint"];
+        p_nc [label="Note::Context\nload hints move here"];
+        p_note -> p_nh; p_note -> p_nc;
+
+        r_to [shape=ellipse, fillcolor="#d0e4f7", color="#336699", label="role Timeout"];
+        r_nf [shape=ellipse, fillcolor="#d0e4f7", color="#336699", label="role NotFound"];
+        r_inv [shape=ellipse, fillcolor="#d0e4f7", color="#336699", label="role Invalid"];
+        p_ato -> r_to [style=dashed, color="#336699"];
+        p_ioto -> r_to [style=dashed, color="#336699"];
+        p_lnf -> r_nf [style=dashed, color="#336699"];
+        p_vinv -> r_inv [style=dashed, color="#336699"];
+    }
+
+    subgraph cluster_today {
+        label="Today: 541 classes, 3 families, up to 6 levels, by subject only\n241 classes hold zero or one code";
+        color="#999999";
+        t_root [label="Diagnostic", fillcolor="#e0e0e0"];
+        t_err [label="Error  1287", fillcolor="#fde0dd"];
+        t_warn [label="Warning  390", fillcolor="#fdebd0"];
+        t_note [label="Note  6", fillcolor="#d9ead3"];
+        t_root -> t_err; t_root -> t_warn; t_root -> t_note;
+
+        t_async [label="Async  69 directly"];
+        t_acan [label="Async::Cancelled  1"];
+        t_ato  [label="Async::Timeout  1"];
+        t_io [label="IO"];
+        t_ioa [label="IO::Async"];
+        t_ioato [label="IO::Async::Timeout  1"];
+        t_load [label="Load"];
+        t_lnf [label="Load::NotFound  2"];
+        t_lctx [label="Load::Context  4\nhints, FATAL_ERROR"];
+        t_int [label="Internal  283\n118 subclasses", fillcolor="#e7d4f5"];
+        t_intsys [label="Internal::System::Platform::\nOS2::Threads  8", fillcolor="#e7d4f5"];
+        t_num [label="Numeric"];
+        t_dom [label="Numeric::Domain  3"];
+        t_err -> t_async; t_async -> t_acan; t_async -> t_ato;
+        t_err -> t_io -> t_ioa -> t_ioato;
+        t_err -> t_load; t_load -> t_lnf; t_load -> t_lctx;
+        t_err -> t_int -> t_intsys;
+        t_err -> t_num -> t_dom;
+
+        t_wio [label="Warning::IO\nwarnings::io"];
+        t_wsys [label="Warning::System::Platform::OS2  6\nno warnings:: category"];
+        t_warn -> t_wio; t_warn -> t_wsys;
+        t_nh [label="Note::Hint  4"];
+        t_note -> t_nh;
+    }
+}

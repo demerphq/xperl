@@ -1,0 +1,548 @@
+# One row per registered class, including the two collector packages.
+# Proposed class is a review destination, not a per-code assignment.
+# Protected Panic moves require producer review. Render-only formats have no class.
+today	proposed	action	direct	subtree	warning_category	roles	review
+XPerl::Diagnostic	XPerl::Diagnostic	keep	0	1683	-	-	-
+XPerl::Diagnostic::Error	XPerl::Diagnostic::Error	keep	9	1287	-	-	-
+XPerl::Diagnostic::Error::Async	XPerl::Diagnostic::Error::Async	keep	69	72	-	-	-
+XPerl::Diagnostic::Error::Async::Abandoned	XPerl::Diagnostic::Error::Async	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Async::Cancelled	XPerl::Diagnostic::Interrupt::Cancelled	move	1	1	-	-	ancestry break and delivery compatibility
+XPerl::Diagnostic::Error::Async::Timeout	XPerl::Diagnostic::Error::Async::Timeout	keep	1	1	-	XPerl::Diagnostic::Role::Timeout	-
+XPerl::Diagnostic::Error::Call	XPerl::Diagnostic::Error::Call	keep	2	36	-	-	-
+XPerl::Diagnostic::Error::Call::Binding	XPerl::Diagnostic::Error::Call::Binding	keep	8	27	-	-	-
+XPerl::Diagnostic::Error::Call::Binding::Arity	XPerl::Diagnostic::Error::Call::Binding	collapse	8	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Call::Binding::NamedParameter	XPerl::Diagnostic::Error::Call::Binding	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Call::Binding::Type	XPerl::Diagnostic::Error::Call::Binding	collapse	9	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Call::Lookup	XPerl::Diagnostic::Error::Call	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Compilation	XPerl::Diagnostic::Error::Compilation	keep	4	7	-	-	-
+XPerl::Diagnostic::Error::Compilation::Unclassified	XPerl::Diagnostic::Error::Compilation	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow	XPerl::Diagnostic::Error	collapse	0	26	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow::Goto	XPerl::Diagnostic::Error	collapse	9	15	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine	XPerl::Diagnostic::Error	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow::Loop	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow::Return	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow::Scope	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::ControlFlow::Switch	XPerl::Diagnostic::Error	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Debugger	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::DiagnosticAPI	XPerl::Diagnostic::Error	collapse	2	26	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::DiagnosticAPI::Children	XPerl::Diagnostic::Error	collapse	10	10	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::DiagnosticAPI::Construction	XPerl::Diagnostic::Error	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::DiagnosticAPI::Render	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::DiagnosticAPI::Throw	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Dispatch	XPerl::Diagnostic::Error	collapse	0	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Dispatch::Call	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Dispatch::Capture	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Dispatch::NoMatch	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::FatalizedWarning	XPerl::Diagnostic::Error::FatalizedWarning	keep	1	1	-	-	-
+XPerl::Diagnostic::Error::Format	XPerl::Diagnostic::Error	collapse	0	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Format::Printf	XPerl::Diagnostic::Error	collapse	3	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Format::Printf::Overflow	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Format::Report	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO	XPerl::Diagnostic::Error::IO	keep	0	58	-	-	-
+XPerl::Diagnostic::Error::IO::Async	XPerl::Diagnostic::Error::IO	collapse	1	13	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Async::Framing	XPerl::Diagnostic::Error::IO	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Async::Libuv	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Async::Limit	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Async::Resolver	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Async::SystemFailure	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Async::Timeout	XPerl::Diagnostic::Error::IO::Timeout	move	1	1	-	XPerl::Diagnostic::Role::Timeout	ancestry break and delivery compatibility
+XPerl::Diagnostic::Error::IO::Buffer	XPerl::Diagnostic::Error::IO	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Control	XPerl::Diagnostic::Error::IO	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::DBM	XPerl::Diagnostic::Error::IO	collapse	1	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::DBM::Filter	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::FileTest	XPerl::Diagnostic::Error::IO	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Filesystem	XPerl::Diagnostic::Error::IO	collapse	0	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Filesystem::Directory	XPerl::Diagnostic::Error::IO	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Filesystem::Path	XPerl::Diagnostic::Error::IO	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Handle	XPerl::Diagnostic::Error::IO	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::InplaceEdit	XPerl::Diagnostic::Error::IO	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Layer	XPerl::Diagnostic::Error::IO	collapse	7	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Layer::ABI	XPerl::Diagnostic::Error::IO	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::LibuvProtocol	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Open	XPerl::Diagnostic::Error::IO	collapse	5	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Open::Script	XPerl::Diagnostic::Error::IO	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::RecordSeparator	XPerl::Diagnostic::Error::IO	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::IO::Socket	XPerl::Diagnostic::Error::IO	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Internal	XPerl::Diagnostic::Error::Internal	keep	0	283	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Array	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Assertion	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Call	XPerl::Diagnostic::Error::Internal	collapse	1	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Call::Binding	XPerl::Diagnostic::Error::Internal	collapse	1	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Call::Binding::Prototype	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::ControlFlow	XPerl::Diagnostic::Error::Internal	collapse	0	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::ControlFlow::Goto	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::ControlFlow::Return	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Debugger	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Dispatch	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Embedding	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Format	XPerl::Diagnostic::Error::Internal	collapse	0	9	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Format::Printf	XPerl::Diagnostic::Error::Internal	collapse	9	9	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Hash	XPerl::Diagnostic::Error::Internal	collapse	5	12	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Hash::Placeholder	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry	XPerl::Diagnostic::Error::Internal	collapse	5	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO	XPerl::Diagnostic::Error::Internal	collapse	0	12	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO::Descriptor	XPerl::Diagnostic::Error::Internal	collapse	8	8	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO::Filesystem	XPerl::Diagnostic::Error::Internal	collapse	0	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO::Filesystem::Permission	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO::Handle	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO::Layer	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::IO::Open	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Iterator	XPerl::Diagnostic::Error::Internal	collapse	8	8	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Locale	XPerl::Diagnostic::Error::Internal	collapse	1	26	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Locale::Data	XPerl::Diagnostic::Error::Internal	collapse	7	7	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Locale::Name	XPerl::Diagnostic::Error::Internal	collapse	6	6	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Locale::Switch	XPerl::Diagnostic::Error::Internal	collapse	11	11	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Locale::Time	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory	XPerl::Diagnostic::Error::Internal	collapse	0	15	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory::Allocator	XPerl::Diagnostic::Error::Internal	collapse	0	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory::Allocator::Alignment	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory::Allocator::Assertion	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory::Page	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory::Pool	XPerl::Diagnostic::Error::Internal	collapse	5	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Memory::Size	XPerl::Diagnostic::Error::Internal	collapse	6	6	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Mutation	XPerl::Diagnostic::Error::Internal	collapse	0	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Mutation::Assignment	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Mutation::Lvalue	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Mutation::Tie	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Numeric	XPerl::Diagnostic::Error::Internal	collapse	0	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Numeric::Conversion	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Numeric::Version	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Object	XPerl::Diagnostic::Error::Internal	collapse	0	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Object::Composition	XPerl::Diagnostic::Error::Internal	collapse	2	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Object::Composition::Inheritance	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Opcode	XPerl::Diagnostic::Error::Internal	collapse	3	12	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Opcode::Builtin	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Opcode::ConstantFold	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Opcode::Custom	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Opcode::Execution	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Pack	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Pad	XPerl::Diagnostic::Error::Internal	collapse	1	16	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Pad::Name	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Pad::Offset	XPerl::Diagnostic::Error::Internal	collapse	5	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Pad::State	XPerl::Diagnostic::Error::Internal	collapse	6	6	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp	XPerl::Diagnostic::Error::Internal	collapse	0	50	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler	XPerl::Diagnostic::Error::Internal	collapse	9	26	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::CharClass	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Diagnostic	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Escape	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Eval	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::NamedCapture	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Property	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Study	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Trie	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Data	XPerl::Diagnostic::Error::Internal	collapse	4	8	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Data::NamedCapture	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Execution	XPerl::Diagnostic::Error::Internal	collapse	11	16	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Regexp::Execution::CharClass	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar	XPerl::Diagnostic::Error::Internal	collapse	1	27	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar::Backref	XPerl::Diagnostic::Error::Internal	collapse	5	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar::Copy	XPerl::Diagnostic::Error::Internal	collapse	8	8	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar::Magic	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar::String	XPerl::Diagnostic::Error::Internal	collapse	4	4	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar::Type	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Scalar::Upgrade	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Stack	XPerl::Diagnostic::Error::Internal	collapse	1	10	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Stack::Argument	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Stack::Jump	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Stack::Save	XPerl::Diagnostic::Error::Internal	collapse	5	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::SymbolTable	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax	XPerl::Diagnostic::Error::Internal	collapse	0	11	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax::Lexer	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax::NumericLiteral	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax::Parser	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax::Plugin	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax::QuotedString	XPerl::Diagnostic::Error::Internal	collapse	5	6	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Syntax::QuotedString::Transliteration	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System	XPerl::Diagnostic::Error::Internal	collapse	0	15	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform	XPerl::Diagnostic::Error::Internal	collapse	0	14	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::OS2	XPerl::Diagnostic::Error::Internal	collapse	1	13	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Module	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Path	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Runtime	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::OS2::SystemInfo	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads	XPerl::Diagnostic::Error::Internal	collapse	8	8	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::Windows	XPerl::Diagnostic::Error::Internal	collapse	0	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::Windows::CRT	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Process	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Threads	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Time	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::System::Process	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Threads	XPerl::Diagnostic::Error::Internal	collapse	3	15	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Threads::Condition	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Threads::Context	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Threads::Lock	XPerl::Diagnostic::Error::Internal	collapse	8	8	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode	XPerl::Diagnostic::Error::Internal	collapse	0	13	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::CaseMapping	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::CharacterName	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::CodePoint	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::InversionList	XPerl::Diagnostic::Error::Internal	collapse	2	2	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::Property	XPerl::Diagnostic::Error::Internal	collapse	0	0	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::UTF16	XPerl::Diagnostic::Error::Internal	collapse	3	3	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Unicode::UTF8	XPerl::Diagnostic::Error::Internal	collapse	5	5	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Value	XPerl::Diagnostic::Error::Internal	collapse	0	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Internal::Value::Version	XPerl::Diagnostic::Error::Internal	collapse	1	1	-	-	audit per-code Panic eligibility
+XPerl::Diagnostic::Error::Iterator	XPerl::Diagnostic::Error	collapse	13	27	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Iterator::Generator	XPerl::Diagnostic::Error	collapse	14	14	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::LexicalExport	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::LexicalImport	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load	XPerl::Diagnostic::Error::Load	keep	4	37	-	-	-
+XPerl::Diagnostic::Error::Load::ABI	XPerl::Diagnostic::Error::Load	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::Context	XPerl::Diagnostic::Error::Load	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::Hook	XPerl::Diagnostic::Error::Load	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::Import	XPerl::Diagnostic::Error::Load	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::NotFound	XPerl::Diagnostic::Error::Load	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::PerlVersion	XPerl::Diagnostic::Error::Load	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::Require	XPerl::Diagnostic::Error::Load	collapse	3	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::Require::Name	XPerl::Diagnostic::Error::Load	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::SourceFilter	XPerl::Diagnostic::Error::Load	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Load::XSVersion	XPerl::Diagnostic::Error::Load	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Memory	XPerl::Diagnostic::Error	collapse	1	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Memory::Size	XPerl::Diagnostic::Error	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation	XPerl::Diagnostic::Error	collapse	0	31	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Assignment	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Element	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Localization	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Lvalue	XPerl::Diagnostic::Error	collapse	1	11	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Lvalue::Call	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Lvalue::Return	XPerl::Diagnostic::Error	collapse	8	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::ReadOnly	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::ReferenceAliasing	XPerl::Diagnostic::Error	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Subroutine	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Mutation::Tie	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Numeric	XPerl::Diagnostic::Error::Numeric	keep	0	5	-	-	-
+XPerl::Diagnostic::Error::Numeric::Conversion	XPerl::Diagnostic::Error::Numeric	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Numeric::Domain	XPerl::Diagnostic::Error::Numeric	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object	XPerl::Diagnostic::Error	collapse	0	97	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Bless	XPerl::Diagnostic::Error	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Composition	XPerl::Diagnostic::Error	collapse	8	22	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Composition::Inheritance	XPerl::Diagnostic::Error	collapse	14	14	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Constructor	XPerl::Diagnostic::Error	collapse	10	10	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Conversion	XPerl::Diagnostic::Error	collapse	9	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Definition	XPerl::Diagnostic::Error	collapse	14	14	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Destruction	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Field	XPerl::Diagnostic::Error	collapse	7	19	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Field::Access	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Field::Attribute	XPerl::Diagnostic::Error	collapse	10	10	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::Legacy	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::MethodCall	XPerl::Diagnostic::Error	collapse	7	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::MethodCall::Uninitialized	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::MethodLookup	XPerl::Diagnostic::Error	collapse	3	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Object::MethodLookup::Next	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Overload	XPerl::Diagnostic::Error	collapse	2	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Overload::Constant	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Overload::ReturnValue	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Pack	XPerl::Diagnostic::Error	collapse	0	35	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Pack::Bounds	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Pack::Format	XPerl::Diagnostic::Error	collapse	23	23	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Pack::Input	XPerl::Diagnostic::Error	collapse	8	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Phase	XPerl::Diagnostic::Error	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Propagation	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::RNG	XPerl::Diagnostic::Error	collapse	0	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::RNG::Bytes	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::RNG::Provider	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::RNG::Seed	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp	XPerl::Diagnostic::Error::Regexp	keep	2	101	-	-	-
+XPerl::Diagnostic::Error::Regexp::CharClass	XPerl::Diagnostic::Error::Regexp	collapse	9	21	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::CharClass::Extended	XPerl::Diagnostic::Error::Regexp	collapse	10	10	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::CharClass::POSIX	XPerl::Diagnostic::Error::Regexp	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Conditional	XPerl::Diagnostic::Error::Regexp	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Escape	XPerl::Diagnostic::Error::Regexp	collapse	7	16	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Escape::CharacterName	XPerl::Diagnostic::Error::Regexp	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Escape::Control	XPerl::Diagnostic::Error::Regexp	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Escape::Property	XPerl::Diagnostic::Error::Regexp	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Eval	XPerl::Diagnostic::Error::Regexp	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Group	XPerl::Diagnostic::Error::Regexp	collapse	8	25	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Group::Backreference	XPerl::Diagnostic::Error::Regexp	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Group::Lookaround	XPerl::Diagnostic::Error::Regexp	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Group::Name	XPerl::Diagnostic::Error::Regexp	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Group::Reference	XPerl::Diagnostic::Error::Regexp	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Group::Subroutine	XPerl::Diagnostic::Error::Regexp	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Limit	XPerl::Diagnostic::Error::Regexp	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Modifier	XPerl::Diagnostic::Error::Regexp	collapse	10	10	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Quantifier	XPerl::Diagnostic::Error::Regexp	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Recursion	XPerl::Diagnostic::Error::Regexp	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Regexp::Verb	XPerl::Diagnostic::Error::Regexp	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Run	XPerl::Diagnostic::Error	collapse	0	18	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Run::Environment	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Run::Option	XPerl::Diagnostic::Error	collapse	12	15	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Run::Option::Unicode	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Run::Script	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Security	XPerl::Diagnostic::Error	collapse	1	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Security::Privilege	XPerl::Diagnostic::Error	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Smartmatch	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Strict	XPerl::Diagnostic::Error::Strict	keep	0	5	-	-	-
+XPerl::Diagnostic::Error::Strict::Refs	XPerl::Diagnostic::Error::Strict::Refs	keep	3	3	-	-	-
+XPerl::Diagnostic::Error::Strict::Subs	XPerl::Diagnostic::Error::Strict::Subs	keep	1	1	-	-	-
+XPerl::Diagnostic::Error::Strict::Vars	XPerl::Diagnostic::Error::Strict::Vars	keep	1	1	-	-	-
+XPerl::Diagnostic::Error::String	XPerl::Diagnostic::Error	collapse	0	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::String::Substr	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::String::Vec	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::SymbolTable	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax	XPerl::Diagnostic::Error::Syntax	keep	2	159	-	-	-
+XPerl::Diagnostic::Error::Syntax::Call	XPerl::Diagnostic::Error::Syntax	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Container	XPerl::Diagnostic::Error::Syntax	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration	XPerl::Diagnostic::Error::Syntax	collapse	7	24	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Attribute	XPerl::Diagnostic::Error::Syntax	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Catch	XPerl::Diagnostic::Error::Syntax	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Namespace	XPerl::Diagnostic::Error::Syntax	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine	XPerl::Diagnostic::Error::Syntax	collapse	3	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine::Constant	XPerl::Diagnostic::Error::Syntax	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Use	XPerl::Diagnostic::Error::Syntax	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Declaration::Variable	XPerl::Diagnostic::Error::Syntax	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Delimiter	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dereference	XPerl::Diagnostic::Error::Syntax	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch	XPerl::Diagnostic::Error::Syntax	collapse	2	43	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Call	XPerl::Diagnostic::Error::Syntax	collapse	3	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Call::Predicate	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Capture	XPerl::Diagnostic::Error::Syntax	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Shape	XPerl::Diagnostic::Error::Syntax	collapse	7	33	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Array	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat	XPerl::Diagnostic::Error::Syntax	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash	XPerl::Diagnostic::Error::Syntax	collapse	7	7	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object	XPerl::Diagnostic::Error::Syntax	collapse	8	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Regexp	XPerl::Diagnostic::Error::Syntax	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Escape	XPerl::Diagnostic::Error::Syntax	collapse	1	17	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Escape::CharacterName	XPerl::Diagnostic::Error::Syntax	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Escape::Control	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Escape::Hex	XPerl::Diagnostic::Error::Syntax	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Escape::Octal	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Identifier	XPerl::Diagnostic::Error::Syntax	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::NumericLiteral	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Prototype	XPerl::Diagnostic::Error::Syntax	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::QuotedString	XPerl::Diagnostic::Error::Syntax	collapse	1	21	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::QuotedString::Angle	XPerl::Diagnostic::Error::Syntax	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::QuotedString::Heredoc	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::QuotedString::Regexp	XPerl::Diagnostic::Error::Syntax	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::QuotedString::Substitution	XPerl::Diagnostic::Error::Syntax	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration	XPerl::Diagnostic::Error::Syntax	collapse	8	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::RequireName	XPerl::Diagnostic::Error::Syntax	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Signature	XPerl::Diagnostic::Error::Syntax	collapse	15	15	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Source	XPerl::Diagnostic::Error::Syntax	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Syntax::Version	XPerl::Diagnostic::Error::Syntax	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System	XPerl::Diagnostic::Error	collapse	1	89	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::IPC	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Identity	XPerl::Diagnostic::Error	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform	XPerl::Diagnostic::Error	collapse	0	49	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Amiga	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Amiga::Process	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Haiku	XPerl::Diagnostic::Error	collapse	0	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Haiku::Debug	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2	XPerl::Diagnostic::Error	collapse	5	42	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::ErrorMode	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Memory	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Module	XPerl::Diagnostic::Error	collapse	9	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Path	XPerl::Diagnostic::Error	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Pipe	XPerl::Diagnostic::Error	collapse	10	10	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Process	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::SystemInfo	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Threads	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::OS2::Window	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Plan9	XPerl::Diagnostic::Error	collapse	0	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Plan9::Network	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::VMS	XPerl::Diagnostic::Error	collapse	2	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::VMS::Environment	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::VMS::Identity	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::VMS::Path	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Platform::Windows	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Process	XPerl::Diagnostic::Error	collapse	18	18	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Signal	XPerl::Diagnostic::Error	collapse	9	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::System::Syscall	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Taint	XPerl::Diagnostic::Error	collapse	2	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Taint::Environment	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Taint::Regexp	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Taint::Unclassified	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Threads	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Type	XPerl::Diagnostic::Error	collapse	0	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Type::Glob	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Type::Reference	XPerl::Diagnostic::Error	collapse	3	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Type::Reference::Weak	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Type::String	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Type::Uninitialized	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode	XPerl::Diagnostic::Error	collapse	1	43	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::CharacterName	XPerl::Diagnostic::Error	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::CodePoint	XPerl::Diagnostic::Error	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Decoding	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Property	XPerl::Diagnostic::Error	collapse	0	16	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Property::Context	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Property::Definition	XPerl::Diagnostic::Error	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Property::Name	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Property::Recursion	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::Property::Wildcard	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::UTF16	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::UTF32	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::UTF8	XPerl::Diagnostic::Error	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unicode::WideCharacter	XPerl::Diagnostic::Error	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unsupported	XPerl::Diagnostic::Error	collapse	1	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unsupported::Feature	XPerl::Diagnostic::Error	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Unsupported::Platform	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::User	XPerl::Diagnostic::Error	collapse	2	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::User::Opaque	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value	XPerl::Diagnostic::Error	collapse	0	28	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::Hash	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::Heap	XPerl::Diagnostic::Error	collapse	11	11	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::JumpHash	XPerl::Diagnostic::Error	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::Range	XPerl::Diagnostic::Error	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::RestrictedHash	XPerl::Diagnostic::Error	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::SipHash	XPerl::Diagnostic::Error	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Error::Value::Version	XPerl::Diagnostic::Error	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Note	XPerl::Diagnostic::Note	keep	0	6	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Context	XPerl::Diagnostic::Note	collapse	0	1	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Context::AsyncIO	XPerl::Diagnostic::Note	collapse	1	1	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Context::Locale	XPerl::Diagnostic::Note	collapse	0	0	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Context::OS2	XPerl::Diagnostic::Note	collapse	0	0	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Context::OS2::ThreadState	XPerl::Diagnostic::Note	collapse	0	0	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Context::Windows	XPerl::Diagnostic::Note	collapse	0	0	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Hint	XPerl::Diagnostic::Note	collapse	4	4	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Note::Omission	XPerl::Diagnostic::Note	collapse	1	1	-	-	explicit relation and leaf restriction
+XPerl::Diagnostic::Warning	XPerl::Diagnostic::Warning	keep	17	390	all	-	-
+XPerl::Diagnostic::Warning::Array	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Async	XPerl::Diagnostic::Warning	collapse	1	1	async	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Cleanup	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Closure	XPerl::Diagnostic::Warning	collapse	2	2	closure	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Compilation	XPerl::Diagnostic::Warning	collapse	0	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Compilation::Unclassified	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Context	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Deprecated	XPerl::Diagnostic::Warning	collapse	5	9	deprecated	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Deprecated::DelimiterWillBePaired	XPerl::Diagnostic::Warning	collapse	1	1	deprecated::delimiter_will_be_paired	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Deprecated::DispatchSubjectPredicate	XPerl::Diagnostic::Warning	collapse	1	1	deprecated::dispatch_subject_predicate	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Deprecated::DotInInc	XPerl::Diagnostic::Warning	collapse	1	1	deprecated::dot_in_inc	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Deprecated::SubsequentUseVersion	XPerl::Diagnostic::Warning	collapse	0	0	deprecated::subsequent_use_version	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Deprecated::UnicodePropertyName	XPerl::Diagnostic::Warning	collapse	1	1	deprecated::unicode_property_name	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Deprecated::VersionDowngrade	XPerl::Diagnostic::Warning	collapse	0	0	deprecated::version_downgrade	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Exiting	XPerl::Diagnostic::Warning	collapse	1	1	exiting	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental	XPerl::Diagnostic::Warning	collapse	0	26	experimental	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::ArgsArrayWithSignatures	XPerl::Diagnostic::Warning	collapse	2	2	experimental::args_array_with_signatures	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Builtin	XPerl::Diagnostic::Warning	collapse	1	1	experimental::builtin	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Class	XPerl::Diagnostic::Warning	collapse	6	6	experimental::class	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::DeclaredRefs	XPerl::Diagnostic::Warning	collapse	1	1	experimental::declared_refs	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Defer	XPerl::Diagnostic::Warning	collapse	1	1	experimental::defer	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::EnhancedXx	XPerl::Diagnostic::Warning	collapse	1	1	experimental::enhanced_xx	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Equ	XPerl::Diagnostic::Warning	collapse	4	4	experimental::equ	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::ExtraPairedDelimiters	XPerl::Diagnostic::Warning	collapse	1	1	experimental::extra_paired_delimiters	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::KeywordAll	XPerl::Diagnostic::Warning	collapse	1	1	experimental::keyword_all	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::KeywordAny	XPerl::Diagnostic::Warning	collapse	1	1	experimental::keyword_any	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Multisub	XPerl::Diagnostic::Warning	collapse	1	1	experimental::multisub	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::PrivateUse	XPerl::Diagnostic::Warning	collapse	1	1	experimental::private_use	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::ReStrict	XPerl::Diagnostic::Warning	collapse	0	0	experimental::re_strict	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Refaliasing	XPerl::Diagnostic::Warning	collapse	1	1	experimental::refaliasing	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::RegexSets	XPerl::Diagnostic::Warning	collapse	0	0	experimental::regex_sets	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::SignatureNamedParameters	XPerl::Diagnostic::Warning	collapse	1	1	experimental::signature_named_parameters	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Try	XPerl::Diagnostic::Warning	collapse	1	1	experimental::try	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::UnipropWildcards	XPerl::Diagnostic::Warning	collapse	1	1	experimental::uniprop_wildcards	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Experimental::Vlb	XPerl::Diagnostic::Warning	collapse	1	1	experimental::vlb	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Glob	XPerl::Diagnostic::Warning	collapse	2	2	glob	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Hash	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::IO	XPerl::Diagnostic::Warning	collapse	14	42	io	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Closed	XPerl::Diagnostic::Warning	collapse	0	0	closed	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Exec	XPerl::Diagnostic::Warning	collapse	15	15	exec	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Layer	XPerl::Diagnostic::Warning	collapse	5	5	layer	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Newline	XPerl::Diagnostic::Warning	collapse	1	1	newline	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Pipe	XPerl::Diagnostic::Warning	collapse	5	5	pipe	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Select	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::IO::Syscalls	XPerl::Diagnostic::Warning	collapse	1	1	syscalls	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::IO::Unopened	XPerl::Diagnostic::Warning	collapse	1	1	unopened	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Imprecision	XPerl::Diagnostic::Warning	collapse	2	2	imprecision	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Internal	XPerl::Diagnostic::Warning	collapse	0	12	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::ControlFlow	XPerl::Diagnostic::Warning	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::Memory	XPerl::Diagnostic::Warning	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::Opcode	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::System	XPerl::Diagnostic::Warning	collapse	0	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::System::Platform	XPerl::Diagnostic::Warning	collapse	0	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::System::Platform::OS2	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::System::Platform::VMS	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Internal::System::Process	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Load	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Locale	XPerl::Diagnostic::Warning	collapse	11	11	locale	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Misc	XPerl::Diagnostic::Warning	collapse	33	33	misc	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Missing	XPerl::Diagnostic::Warning	collapse	1	1	missing	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::MissingImport	XPerl::Diagnostic::Warning	collapse	1	1	missing_import	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Mutation	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Mutation::Assignment	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Numeric	XPerl::Diagnostic::Warning	collapse	6	6	numeric	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Numeric::Version	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Object	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Object::Bless	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Object::Field	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Once	XPerl::Diagnostic::Warning	collapse	1	1	once	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Overflow	XPerl::Diagnostic::Warning	collapse	12	12	overflow	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Pack	XPerl::Diagnostic::Warning	collapse	5	5	pack	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Phase	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Portable	XPerl::Diagnostic::Warning	collapse	3	3	portable	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Propagation	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::RNG	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::RNG::Seed	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Recursion	XPerl::Diagnostic::Warning	collapse	2	2	recursion	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Redefine	XPerl::Diagnostic::Warning	collapse	5	5	redefine	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Redundant	XPerl::Diagnostic::Warning	collapse	1	1	redundant	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Regexp	XPerl::Diagnostic::Warning	collapse	1	33	regexp	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Regexp::CaseFold	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::CharClass	XPerl::Diagnostic::Warning	collapse	2	12	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::CharClass::Escape	XPerl::Diagnostic::Warning	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::CharClass::Extended	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::CharClass::POSIX	XPerl::Diagnostic::Warning	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::CharClass::Range	XPerl::Diagnostic::Warning	collapse	5	5	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::Comment	XPerl::Diagnostic::Warning	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::Escape	XPerl::Diagnostic::Warning	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::Modifier	XPerl::Diagnostic::Warning	collapse	8	8	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::Quantifier	XPerl::Diagnostic::Warning	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Regexp::TextAdapter	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Run	XPerl::Diagnostic::Warning	collapse	0	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Run::Environment	XPerl::Diagnostic::Warning	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Run::Option	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Scalar	XPerl::Diagnostic::Warning	collapse	1	1	scalar	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Severe	XPerl::Diagnostic::Warning	collapse	0	35	severe	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Severe::Debugging	XPerl::Diagnostic::Warning	collapse	6	6	debugging	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Severe::Inplace	XPerl::Diagnostic::Warning	collapse	6	6	inplace	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Severe::Internal	XPerl::Diagnostic::Warning	collapse	19	19	internal	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Severe::Internal::Array	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Severe::Malloc	XPerl::Diagnostic::Warning	collapse	4	4	malloc	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Shadow	XPerl::Diagnostic::Warning	collapse	4	4	shadow	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Signal	XPerl::Diagnostic::Warning	collapse	4	4	signal	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Subroutine	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Substr	XPerl::Diagnostic::Warning	collapse	2	2	substr	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::SymbolTable	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax	XPerl::Diagnostic::Warning	collapse	35	69	syntax	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Ambiguous	XPerl::Diagnostic::Warning	collapse	8	8	ambiguous	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Attribute	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax::Bareword	XPerl::Diagnostic::Warning	collapse	2	2	bareword	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Digit	XPerl::Diagnostic::Warning	collapse	2	2	digit	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Dispatch	XPerl::Diagnostic::Warning	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax::Illegalproto	XPerl::Diagnostic::Warning	collapse	4	4	illegalproto	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Import	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax::Parenthesis	XPerl::Diagnostic::Warning	collapse	1	1	parenthesis	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Precedence	XPerl::Diagnostic::Warning	collapse	3	3	precedence	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Printf	XPerl::Diagnostic::Warning	collapse	2	2	printf	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Prototype	XPerl::Diagnostic::Warning	collapse	3	3	prototype	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::QuotedString	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax::QuotedString::Escape	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax::QuotedString::Transliteration	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Syntax::Qw	XPerl::Diagnostic::Warning	collapse	3	3	qw	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Reserved	XPerl::Diagnostic::Warning	collapse	1	1	reserved	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Syntax::Semicolon	XPerl::Diagnostic::Warning	collapse	1	1	semicolon	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::System	XPerl::Diagnostic::Warning	collapse	0	14	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::System::Platform	XPerl::Diagnostic::Warning	collapse	0	9	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::System::Platform::OS2	XPerl::Diagnostic::Warning	collapse	6	6	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::System::Platform::VMS	XPerl::Diagnostic::Warning	collapse	3	3	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::System::Process	XPerl::Diagnostic::Warning	collapse	4	4	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::System::Signal	XPerl::Diagnostic::Warning	collapse	1	1	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::System::Time	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Taint	XPerl::Diagnostic::Warning	collapse	0	0	taint	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Threads	XPerl::Diagnostic::Warning	collapse	0	0	threads	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Type	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Type::Reference	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::UTF8	XPerl::Diagnostic::Warning	collapse	7	13	utf8	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::UTF8::NonUnicode	XPerl::Diagnostic::Warning	collapse	2	2	non_unicode	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::UTF8::Nonchar	XPerl::Diagnostic::Warning	collapse	1	1	nonchar	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::UTF8::Surrogate	XPerl::Diagnostic::Warning	collapse	3	3	surrogate	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Unicode	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Unicode::TextAdapter	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Uninitialized	XPerl::Diagnostic::Warning	collapse	2	2	uninitialized	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Unpack	XPerl::Diagnostic::Warning	collapse	3	3	unpack	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::Untie	XPerl::Diagnostic::Warning	collapse	1	1	untie	-	warning policy metadata and legacy category ancestry
+XPerl::Diagnostic::Warning::User	XPerl::Diagnostic::Warning	collapse	2	2	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Value	XPerl::Diagnostic::Warning	collapse	0	0	-	-	producer contract and existing isa users
+XPerl::Diagnostic::Warning::Void	XPerl::Diagnostic::Warning	collapse	4	4	void	-	warning policy metadata and legacy category ancestry
+XPerl::DiagGroup	XPerl::DiagGroup	keep	-	-	-	-	collector
+XPerl::Exception	XPerl::Exception	keep	-	-	-	-	collector

@@ -1,0 +1,61 @@
+// Proposed top levels of the diagnostic classification.
+// Boxes are classes, ellipses are roles. Solid edges are inheritance,
+// dashed edges are "does".
+digraph top_levels {
+    rankdir=TB;
+    nodesep=0.25; ranksep=0.55;
+    fontname="Helvetica"; fontsize=11;
+    node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f5f5f5", color="#555555"];
+    edge [color="#555555", arrowhead=empty, arrowsize=0.8];
+
+    root [label="Diagnostic", fillcolor="#e0e0e0"];
+
+    error     [label="Error\nordinary failure\nseverity FATAL_ERROR\n989 codes", fillcolor="#fde0dd"];
+    panic     [label="Panic\ninterpreter defect\nseverity INTERNAL_ERROR\n283 codes", fillcolor="#e7d4f5"];
+    interrupt [label="Interrupt\nrequest to stop\n1 code today", fillcolor="#fff2b3"];
+    warning   [label="Warning\nseverity WARNING, DEPRECATION\n390 codes", fillcolor="#fdebd0"];
+    note      [label="Note\nannotation, never selected on\nseverity NOTE\n20 codes", fillcolor="#d9ead3"];
+
+    root -> error; root -> panic; root -> interrupt; root -> warning; root -> note;
+
+    subgraph cluster_broad {
+        label="what a broad handler sees"; labelloc=b; fontsize=10; color="#bbbbbb"; style=dashed;
+        broad [shape=plaintext, style="", label=<
+<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+<tr><td align="left"><b>handler</b></td><td>Error</td><td>Panic</td><td>Interrupt</td><td>fatalized Warning</td></tr>
+<tr><td align="left">trap ($d isa Error)</td><td>yes</td><td>no</td><td>no</td><td>yes, the wrapper</td></tr>
+<tr><td align="left">trap { ... } (default)</td><td>yes</td><td>yes</td><td>no</td><td>yes</td></tr>
+<tr><td align="left">plain catch, no traps</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+</table>>];
+    }
+
+    // Second level
+    e_subj [label="Error::<Subject>\n16 subjects: IO, Load, Async, Regexp,\nSyntax, Object, Call, System, Value, ...", fillcolor="#fde0dd"];
+    e_kind [label="Error::<Subject>::<Kind>\ngenerated, does <Kind>\nError::IO::NotFound, Error::Async::Timeout", fillcolor="#fde0dd"];
+    p_subj [label="Panic::<Subject>\nsame subject names", fillcolor="#e7d4f5"];
+    i_kind [label="Interrupt::Cancelled\n(later: Exit, Closed)", fillcolor="#fff2b3"];
+    w_cat  [label="Warning::<Category>\nexactly the warnings:: tree\n85 classes", fillcolor="#fdebd0"];
+    n_kind [label="Note::Hint\nNote::Context\nNote::Omission", fillcolor="#d9ead3"];
+
+    error -> e_subj -> e_kind;
+    panic -> p_subj;
+    interrupt -> i_kind;
+    warning -> w_cat;
+    note -> n_kind;
+
+    // Roles
+    roles [shape=ellipse, style=filled, fillcolor="#d0e4f7", color="#336699",
+           label="Kind roles\nNotFound  Exists  Denied  Invalid\nUnsupported  Exhausted  Timeout  Unavailable"];
+    e_kind -> roles [style=dashed, arrowhead=open, color="#336699", label=" does", fontsize=10, fontcolor="#336699"];
+
+    codes [shape=note, style=filled, fillcolor="#ffffff", label="1683 catalog codes\nstable names and numbers\ntrap ($d is CODE)"];
+    e_kind -> codes [style=dotted, arrowhead=none];
+    e_subj -> codes [style=dotted, arrowhead=none];
+    p_subj -> codes [style=dotted, arrowhead=none];
+    w_cat  -> codes [style=dotted, arrowhead=none];
+
+    { rank=same; error; panic; interrupt; warning; note; }
+    { rank=same; e_subj; p_subj; i_kind; w_cat; n_kind; }
+    { rank=same; roles; codes; }
+    codes -> broad [style=invis];
+}
