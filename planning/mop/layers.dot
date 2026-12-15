@@ -6,29 +6,31 @@ digraph layers {
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
 
   internals [label="Interpreter internals\nstashes, CVs, pads, class.c, op trees"];
-  capi      [label="C accessors (new)\nsignature, clause, field and role queries\nshared with the matcher and B", fillcolor="#fff0d9"];
+  capi      [label="C accessors (new)\nsignature, clause, field, role and line queries", fillcolor="#fff0d9"];
   mirrors   [label="Read-only mirrors\nXPerl::Meta::Package, Sub, Method, Field,\nSignature, Parameter, Clause", fillcolor="#ddf1e9"];
-  evidence  [label="Defined predicates\nlooks_like_class, built on class_evidence", fillcolor="#ddf1e9"];
-  editor    [label="XPerl::Meta::Editor\nmutation, experimental, opt-in", style="rounded,filled,dashed"];
+  editor    [label="XPerl::Meta::Editor\nmutation, experimental, not planned", style="rounded,filled,dashed"];
 
   subgraph cluster_clients {
-    label="Clients"; color="#cbd5df";
-    repl  [label="XPerl::REPL\ninspection commands"];
+    label="Clients of the mirrors"; labelloc=b; color="#cbd5df";
+    repl  [label="XPerl::REPL\ncompletion, describe commands"];
     diag  [label="Diagnostic class\nhierarchy tools"];
-    ser   [label="Serializers,\nData::Dumper"];
-    cpan  [label="CPAN: Moo, Class::MOP,\nPackage::Stash ports"];
+    user  [label="User code and\nCPAN tools"];
+  }
+
+  subgraph cluster_core_clients {
+    label="Clients of the accessors"; labelloc=b; color="#cbd5df";
+    bmod  [label="B, B::Deparse"];
+    match [label="dispatch matcher"];
   }
 
   internals -> capi;
   capi -> mirrors;
-  mirrors -> evidence;
+  capi -> bmod;
+  capi -> match;
   capi -> editor [style=dashed];
-  mirrors -> editor [style=dashed, label="names what to change"];
 
   mirrors -> repl;
-  evidence -> repl;
   mirrors -> diag;
-  mirrors -> ser;
-  mirrors -> cpan;
-  editor -> cpan [style=dashed];
+  mirrors -> user;
+  bmod -> mirrors [label="pattern_text", style=dotted, constraint=false];
 }
