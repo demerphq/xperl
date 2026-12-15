@@ -193,7 +193,6 @@ EOT
 SKIP: {
     skip "no Sereal", 2
         unless eval { require Sereal::Encoder; require Sereal::Decoder; 1 };
-    local $::TODO = "_from_code does not accept ERROR_FORK_SUB_RESULT_IO";
 
     fresh_perl_is(<<'EOT', <<'EXPECT', {}, "a result write failure reports its I/O error");
 use XPerl::Fork;

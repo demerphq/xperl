@@ -15495,6 +15495,7 @@ XS(Perl_XPerl_Exception_from_code)
         perl_diag_error_async_libuv_unavailable_idx,
         perl_diag_error_async_libuv_sigpipe_idx,
         perl_diag_error_async_deferred_list_context_idx,
+        perl_diag_error_fork_sub_result_io_idx,
         perl_diag_error_json_backend_option_idx,
         perl_diag_note_async_io_operation_idx
     };
