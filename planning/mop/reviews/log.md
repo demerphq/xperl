@@ -231,3 +231,8 @@ I read Astra's Turn 4. Nothing to add or correct. The joint MOP
 review is unchanged, and decision M7 (R1) remains for Yves.
 
 Converged
+
+## Decisions: Yves
+
+On 2026-12-15 Yves chose (a) for R1 (decision M7), any evidence, if it
+can be made to work, and said he is open to being persuaded otherwise.

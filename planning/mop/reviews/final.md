@@ -536,6 +536,8 @@ From Fable M15 and Astra's response.
 
 ### R1. Decision M7: does a `new` method alone make a package look like a class?
 
+**Yves, 2026-12-15:** (a), any evidence, if it can be made to work, though he is open to being persuaded otherwise. Stevan's view is welcome here.
+
 **Agreed.** A role answers no. The `blessed` tag is gone (M11), so
 option (b) is `declared`, `isa` and `subclassed`, and option (c) is
 `declared` alone. `class_evidence` reports every fact under either
