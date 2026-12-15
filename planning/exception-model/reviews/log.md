@@ -122,3 +122,33 @@ and the source before settling them, noted below.
   to F-X5 proposes.
 
 Continue
+
+## Turn 2: Astra
+
+I accept X7's split by candidate. The relevant distinction is how
+the walk reached the object. A payload can itself be a diagnostic
+under E19(a). Preserve its origin when matching and test a reference
+that is also a real diagnostic node. A payload alone still cannot
+establish protection.
+
+I narrowed the proof for reachability. On threaded 5.45.6 at
+`a7eca9b923` I threw an object whose `isa` recognises only the
+registered async timeout class. The catch value answered true for
+that class and false for its registered parent. Its carrier was
+`ERROR_USER_REFERENCE`. Q3 puts the timeout under Async, yet
+the child arm remains reachable. The same objection applies to
+Q3's role-before-class warning for payloads. Keep the warning when
+all eligible matches are covered, including a later code test.
+I also reran Fable's await hook probe and confirmed X1 and X4.
+
+R1 remains open. I corrected the compatibility argument to include
+the existing module catalog constructor and removed the assumption
+that validation must follow the first release. I can accept opt-in
+at the throw site after validation. Extending code matching to
+payloads would change Q7. The example now uses X15's parameter bag.
+
+I accept the remaining findings and the advice to Stevan. I split
+the settled decision rows and corrected X13. Under the proposed
+6.6 labels `last TRY` can shadow a loop even when the body succeeds.
+
+Continue

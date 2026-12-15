@@ -215,34 +215,52 @@ that registers a whole namespace as immutable data
 
 ### X7. major. Matching can call user code, and the reachability rules are unsound for user classes
 
-**Section:** 6.1, 6.4, 6.5, 8.5, design Q7. From Astra X3, Fable X12
-and both responses.
+**Section:** 5.3, 6.1, 6.4, 6.5, 8.5, design Q3 and Q7. From
+Astra X3, Fable X12 and both responses.
 
 **Problem.** 6.4 says a trap "never calls a `DOES` method or any other
 method of a thrown object". The `isa` form does: infix `isa` calls an
 overridden `isa`, which can answer anything, or die. A package name
-prefix implies no inheritance. So the reachability list in 6.5 ("`isa
-X` before `isa X::Y`") holds for registered classes only. The commonest
-real shadowing is missed: a thrown object arrives with its
+prefix implies no inheritance. Even two registered targets can
+match a payload whose `isa` ignores that hierarchy. Another common
+case deserves ordering advice. A thrown object arrives with its
 `ERROR_USER_REFERENCE` carrier under `Error`, so a trap for `Error`
 placed first takes it before a later trap for the object's class.
 
 **Evidence.** `universal.c:218-259`. In `astra-probe-exceptions.pl` an
 unrelated `Pretend` object answers true to `isa Other` and counts the
-call.
+call. On the same build Astra threw an object with this method.
+
+```perl
+sub isa { $_[1] eq 'XPerl::Diagnostic::Error::Async::Timeout' }
+```
+
+The first catch value tested true for that child and false for
+`XPerl::Diagnostic::Error::Async`. The only diagnostic was
+`ERROR_USER_REFERENCE`. Its class is outside Async. The earlier
+parent arm would miss and the later child arm could run.
 
 **Fix.**
 
-- For a registered diagnostic, `is`, `isa` and `does` read the
-  registry. No method runs.
-- For a thrown object, `isa` is the infix operator. Say that an
+- Distinguish a registered diagnostic node from a reference reached
+  as a carrier payload. Use the same distinction for 5.3 and 6.4.
+  For a diagnostic node, match code, catalog ancestry and nominal
+  roles from the registry without invoking methods. State explicitly
+  how this differs from Q3's ordinary `@ISA` if a package overrides
+  `isa` or changes its parents after registration. Test both cases.
+- For a thrown object, `is CODE` never matches. Use infix `does`
+  for roles and infix `isa` for ancestry. Say that an
   override can run, that one which dies leaves the catch, and that the
   snapshot fixes candidate identity and order, not future method
   answers. Protection always comes from registry metadata.
 - Warn about an unreachable trap only when the registry and the 6.4
   eligibility rules prove that an earlier trap covers every eligible
-  match. A trap whose target is a user class may match and never
-  covers. Registration of the target alone is not the test:
+  match, including payloads. An earlier diagnostic parent can
+  cover a later `is CODE` for its child. It need not cover a later
+  `isa Child`. Even a repeated `isa` can get a different answer on
+  a second call. Qualify Q3's role-before-class example accordingly.
+  A role covers the registered diagnostics but a payload may satisfy
+  only the class test. The opposite ordering has pitfalls too.
   `isa XPerl::Diagnostic::Error::User` followed by
   `does XPerl::Kind::Timeout` is reachable, because a plain async
   timeout has no carrier.
@@ -271,7 +289,10 @@ empty candidate list.
 
 **Fix.** Specify iterative walks with separate visited sets, where the
 ordinary set includes the under-wrapper bit. Deduplicate output by
-first eligible identity. "Fatal" includes `FATAL_ERROR` and
+first eligible identity. If the same reference occurs as payload
+and diagnostic node, retain both matching paths (X7) while listing
+it once. Test that an earlier payload occurrence cannot hide a real
+diagnostic from `is CODE` or protection. "Fatal" includes `FATAL_ERROR` and
 `INTERNAL_ERROR`. Apply the severity test to contexts and wrappers as
 well as leaves, or restrict those relations to fatal codes. Pass the
 wrapper flag through contexts and set it on descent through a
@@ -398,9 +419,10 @@ Astra X9 and Fable X6.
 looks at what it found (`pp_ctl.c:7018-7115`), so a rejected `next
 CATCH` has already crossed a catch or run cleanup. There is no free
 context type (`cop.h:1229-1252`). The gate is "the feature that
-enables `trap`", yet E22 says the branch can land first. A loop the
-user labelled `TRY` or `CATCH` changes meaning on the failure path
-only. No example uses `last TRY`.
+enables `trap`", yet E22 says the branch can land first. An implied
+label can shadow a user's loop. `last TRY`
+can change behaviour even on the success path. `last CATCH` can
+change it when handling a failure. No example uses `last TRY`.
 
 **Fix.** Take E22 (c): no implied labels in the first release, and
 document the labelled bare block. Under E21 (a) a default trap already
@@ -558,7 +580,8 @@ From Fable X16 and Astra's response to it.
 | E5 | (a), whole exception. `split` waits for X16. |
 | E6 | (d), copy on a deliberate repeat `die`, after the private copy primitive (X4). |
 | E7 | Return a derived exception, thrown with `die` (X14). |
-| E8, E9, E20 | Settled by the design. E8 needs the tests in X11. |
+| E8 | Settled. Test the nominal kind roles as in X11. |
+| E9 | Settled. Defer parameter-dependent roles. |
 | E10 | `new` and `throw` refuse both protected families. A caught record can still be forwarded, appended or derived. If a scheduler must originate a cancellation outside the task API, add a dedicated factory. |
 | E11 | (a), with the rules in X9. Without them, defer. |
 | E12 | Not now. |
@@ -568,7 +591,8 @@ From Fable X16 and Astra's response to it.
 | E16 | (c). |
 | E17 | Settled. Needs X2, X10 and the F2 gate in X5. |
 | E18 | (a), no hooks on neutral forwarding of a completed delivery. A first delivery still runs them (X4). |
-| E19 | (a) for the first release. The answer after validation exists is R1. |
+| E19 | (a) until validation exists. Decide R1 before releasing public construction. |
+| E20 | Settled. Keep `XPerl::Kind::` for roles. |
 | E21 | (a). See R2. |
 | E22 | (c), no implied labels (X13). |
 
@@ -581,17 +605,27 @@ exists. A `Note` or a lone warning can never be the fatal root. Until
 then 7.1 must say that a diagnostic passed to `die` is a reference
 payload, and point to `throw`.
 
-**Astra: keep (a).** `die` with a reference has one meaning in Perl:
-the next handler gets that reference. Today `$@` and the first catch
-variable are the diagnostic. Under (b) they become an exception, for
-this one class of reference only, and code that tests or unwraps the
-caught value changes behaviour. `throw` is the verb for raising a
-catalog diagnostic, and it records the caller's location.
+**Astra: keep (a).** A handler that receives a diagnostic today
+can compare its identity, call `$value->code` or pass it to another
+handler. Under (b) the first value becomes the enclosing exception.
+The exposure includes code using the existing module catalog's
+`diagnostic` method (`lib/XPerl/Diagnostic/Catalog.pm:23–28`) and
+code throwing a record taken from a caught exception. Neither needs
+the new constructor. Show the explicit distinction in 7.1.
+
+```perl
+die $d;                             # pass the reference under (a)
+die XPerl::Exception->new($d);      # raise a validated root
+```
 
 **Fable: (b) once validation exists.** Under (a),
 
 ```perl
-try { die XPerl::Diagnostic->new('ERROR_ASYNC_TASK_TIMEOUT', seconds => 5) }
+try {
+    die XPerl::Diagnostic->new(
+        'ERROR_ASYNC_TASK_TIMEOUT', params => { seconds => 5 }
+    );
+}
 catch ($e) {
     trap ($d is ERROR_ASYNC_TASK_TIMEOUT) { ... }
 }
@@ -602,19 +636,23 @@ and `is CODE` does not match a thrown object
 (`astra-probe-exceptions.pl`: `diagnostic projection 1
 ERROR_USER_REFERENCE`). `die` is Perl's verb for throwing, so people
 will write this as soon as `new` is public, and the miss is silent.
-The compatibility exposure is small today, because no public
-constructor exists yet.
+Fable expects little existing use because the general constructor
+is still proposed. We have no usage count.
 
-**What each would accept.** Astra accepts (b) being reconsidered in
-the branch that adds validation. Fable accepts (a) staying if the
-silent miss is closed some other way, for example a default-on warning
-when a diagnostic is passed to `die`, or a trap that matches a carrier
-whose payload is a registered diagnostic by that diagnostic's code.
-Neither alternative has been examined by both reviewers.
+**What each would accept.** Fable would accept (a) if the silent
+miss were addressed, for instance by a default-on warning or by
+matching the code of a diagnostic payload. Astra would accept (b)
+with explicit lexical opt-in at the throw site and a migration
+example covering both catch values. A warning needs a fatal-warnings
+test to show it cannot replace the failure. Matching payload codes
+would change Q7 and allow a reference to match by code while still
+being excluded from protection. Astra would avoid that exception.
 
-**Recommendation.** None joint beyond the agreed part. The question to
-decide is whether `$@` holding the diagnostic after `die $diagnostic`
-is a compatibility promise worth a silent trap miss.
+**Recommendation.** Keep (a) until validation exists. Decide the
+default before publishing the constructor. Test an existing module
+diagnostic, a caught record, a Note, a warning and a protected
+record. Check identity, code selection and protected delivery
+separately. No joint preference yet for the eventual default.
 
 ### R2. E21: advice to Stevan
 
