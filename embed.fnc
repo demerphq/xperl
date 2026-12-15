@@ -5851,6 +5851,10 @@ EXp	|SV *	|invlist_clone	|NN SV * const invlist			\
 ES	|AV *	|add_multi_match|NULLOK AV *multi_char_matches		\
 				|NN SV *multi_string			\
 				|const STRLEN cp_count
+ES	|SV *	|bytes_name_escapes					\
+				|NULLOK SV *prop_definition		\
+				|NULLOK AV *strings			\
+				|NN UV *wide_cp
 ES	|void	|change_engine_size					\
 				|NN RExC_state_t *pRExC_state		\
 				|const ptrdiff_t size
@@ -5955,6 +5959,8 @@ ES	|SV *	|parse_uniprop_string					\
 				|const bool deferrable			\
 				|NULLOK AV **strings			\
 				|NN bool *user_defined_ptr		\
+				|NULLOK bool *is_name_ptr		\
+				|const bool only_is_name		\
 				|NN SV *msg				\
 				|const STRLEN level
 Sfr	|void	|re_croak	|bool utf8				\
@@ -6252,6 +6258,12 @@ Ei	|I32	|foldEQ_latin1_s2_folded				\
 				|NN const char *s1			\
 				|NN const char *s2			\
 				|I32 len
+ES	|char * |intuit_start	|NN REGEXP * const rx			\
+				|const bool utf8_target 		\
+				|SPTR const char * const strbeg 	\
+				|MPTR char *strpos			\
+				|EPTRge char *strend			\
+				|NULLOK char **last_float
 ERS	|bool	|isFOO_lc	|const U8 classnum			\
 				|const U8 character
 ERS	|bool	|isFOO_utf8_lc	|const U8 classnum			\
