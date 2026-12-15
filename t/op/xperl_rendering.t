@@ -123,7 +123,7 @@ for my $case (
         my ( $count, $selector_key, $english, $french ) = @$case;
         my $diagnostic = bless {
             code => 'NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS', number => 2479,
-            kind => 'CORE_RUNTIME', severity => 'FATAL_ERROR',
+            kind => 'CORE_RUNTIME', severity => 'NOTE',
             selector_key => $selector_key,
             params => [
                 { name => 'omitted_count', type => 'uv', value => "$count" },

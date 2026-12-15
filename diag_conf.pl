@@ -70193,136 +70193,6 @@ $CONF = {
             "api" => "RENDER"
           },
           "class" => "XPerl::Diagnostic::Note::Hint"
-        },
-        "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS" => {
-          "number" => 2479,
-          "severity" => "FATAL_ERROR",
-          "kind" => "CORE_RUNTIME",
-          "code" => "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS",
-          "macro" => "PERL_APPEND_NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS",
-          "source_files" => [
-            "pp.c",
-            "pp_ctl.c",
-            "xperl_exception.inc"
-          ],
-          "tags" => [
-            "role:summary_omission",
-            "subject:diagnostic_exception_api",
-            "subject:signature_prototype"
-          ],
-          "message" => {
-            "templates" => {
-              "ar" => {
-                "*" => "تم حذف تشخيصات إضافية للمعاملات المسماة",
-                "one" => "تم حذف تشخيص إضافي واحد للمعاملات المسماة",
-                "two" => "تم حذف تشخيصين إضافيين للمعاملات المسماة"
-              },
-              "cy" => {
-                "*" => "Hepgorwyd %{omitted_count} neges ddiagnostig ychwanegol am baramedrau a enwir"
-              },
-              "de" => {
-                "*" => "Weitere Diagnosen zu benannten Parametern wurden ausgelassen",
-                "one" => "Ein weiteres Diagnoseelement zu benannten Parametern wurde ausgelassen"
-              },
-              "en" => {
-                "*" => "Additional named parameter diagnostics were omitted",
-                "one" => "One additional named parameter diagnostic was omitted"
-              },
-              "es" => {
-                "*" => "Se omitieron diagnósticos adicionales de parámetros con nombre",
-                "one" => "Se omitió un diagnóstico adicional de parámetros con nombre"
-              },
-              "fa" => {
-                "*" => "تشخیص\N{ZERO WIDTH NON-JOINER}های اضافیِ پارامتر نام\N{ZERO WIDTH NON-JOINER}دار حذف شدند",
-                "one" => "%{omitted_count} تشخیص اضافیِ پارامتر نام\N{ZERO WIDTH NON-JOINER}دار حذف شد"
-              },
-              "fi" => {
-                "*" => "%{omitted_count} nimettyjä parametreja koskevaa lisädiagnostiikkaviestiä jätettiin pois",
-                "one" => "%{omitted_count} nimettyjä parametreja koskeva lisädiagnostiikkaviesti jätettiin pois"
-              },
-              "fr" => {
-                "*" => "D'autres diagnostics sur les paramètres nommés ont été omis",
-                "one" => "Un diagnostic supplémentaire sur les paramètres nommés a été omis"
-              },
-              "he" => {
-                "*" => "אבחוני פרמטרים בעלי שם נוספים הושמטו",
-                "one" => "אבחון נוסף אחד של פרמטר בעל שם הושמט"
-              },
-              "hu" => {
-                "*" => "További %{omitted_count} diagnosztikai üzenet kihagyva a név szerinti paraméterekről"
-              },
-              "is" => {
-                "*" => "Fleiri greiningum á nafngreindum færibreytum var sleppt",
-                "one" => "Ein viðbótargreining á nafngreindri færibreytu var sleppt"
-              },
-              "it" => {
-                "*" => "Ulteriori messaggi diagnostici sui parametri con nome sono stati omessi",
-                "one" => "È stato omesso un ulteriore messaggio diagnostico sui parametri con nome"
-              },
-              "nl" => {
-                "*" => "Aanvullende diagnostische meldingen over benoemde parameters zijn weggelaten",
-                "one" => "Een aanvullende diagnostische melding over een benoemde parameter is weggelaten"
-              },
-              "pl" => {
-                "*" => "Pominięto %{omitted_count} dodatkowych diagnostyk dotyczących nazwanych parametrów",
-                "few" => "Pominięto %{omitted_count} dodatkowe diagnostyki dotyczące nazwanych parametrów",
-                "many" => "Pominięto %{omitted_count} dodatkowych diagnostyk dotyczących nazwanych parametrów",
-                "one" => "Pominięto %{omitted_count} dodatkową diagnostykę dotyczącą nazwanego parametru"
-              },
-              "pt" => {
-                "*" => "Foram omitidos diagnósticos adicionais de parâmetros nomeados",
-                "one" => "Foi omitido um diagnóstico adicional de parâmetro nomeado"
-              },
-              "ru" => {
-                "*" => "Пропущено ещё %{omitted_count} диагностических сообщений об именованных параметрах",
-                "few" => "Пропущено ещё %{omitted_count} диагностических сообщения об именованных параметрах",
-                "one" => "Пропущено ещё %{omitted_count} диагностическое сообщение об именованных параметрах"
-              },
-              "sr" => {
-                "*" => "Изостављена је додатна дијагностика именованих параметара",
-                "one" => "Изостављена је још једна дијагностика именованог параметра"
-              },
-              "tlh" => {
-                "*" => "pongbogh parameter Qaghmey latlh'om vI'om",
-                "one" => "pongbogh parameter Qagh latlh vI'om"
-              },
-              "tr" => {
-                "*" => "Adlandırılmış parametrelerle ilgili %{omitted_count} ek tanı iletisi gösterilmedi"
-              },
-              "uk" => {
-                "*" => "Пропущено %{omitted_count} додаткових діагностичних повідомлень щодо іменованих параметрів",
-                "few" => "Пропущено %{omitted_count} додаткові діагностичні повідомлення щодо іменованих параметрів",
-                "one" => "Пропущено %{omitted_count} додаткове діагностичне повідомлення щодо іменованих параметрів"
-              },
-              "zh" => {
-                "*" => "省略了其他命名参数诊断"
-              }
-            },
-            "args" => [
-              {
-                "name" => "omitted_count",
-                "type" => "uv",
-                "format_str" => "UVuf"
-              }
-            ],
-            "selectors" => [
-              {
-                "name" => "omitted_count",
-                "plural" => "cardinal"
-              }
-            ]
-          },
-          "counts_as_error" => 0,
-          "emit" => {
-            "api" => "APPEND_EXCEPTION",
-            "args" => [
-              {
-                "name" => "exception_slot",
-                "type" => "ptr"
-              }
-            ]
-          },
-          "class" => "XPerl::Diagnostic::Note::Omission"
         }
       },
       "USER_RUNTIME" => {
@@ -88131,6 +88001,187 @@ $CONF = {
             "api" => "RENDER"
           },
           "class" => "XPerl::Diagnostic::Note::Context"
+        },
+        "NOTE_HINT_STACK_UNWIND_DEFERRED" => {
+          "number" => 2522,
+          "severity" => "NOTE",
+          "kind" => "CORE_RUNTIME",
+          "code" => "NOTE_HINT_STACK_UNWIND_DEFERRED",
+          "macro" => "PERL_APPEND_NOTE_HINT_STACK_UNWIND_DEFERRED",
+          "source_files" => [
+            "util.c"
+          ],
+          "tags" => [
+            "role:context_hint",
+            "subject:control_flow_scope",
+            "subject:diagnostic_exception_api"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => "أُجّل فك المكدس",
+              "cy" => "Gohiriwyd dad-ddirwyn y stac",
+              "de" => "Stack-Abwicklung zurückgestellt",
+              "en" => "Stack unwind deferred",
+              "es" => "Desenrollado de la pila diferido",
+              "fa" => "باز کردن پشته به تعویق افتاد",
+              "fi" => "Pinon purkamista lykättiin",
+              "fr" => "Déroulement de la pile différé",
+              "he" => "דחיית פריקת המחסנית",
+              "hu" => "A verem lebontása elhalasztva",
+              "is" => "Óuppfrestanleg niðurkeyrsla stafla",
+              "it" => "Srotolamento dello stack rimandato",
+              "nl" => "Stackafwikkeling uitgesteld",
+              "pl" => "Odroczenie rozwijania stosu",
+              "pt" => "Desenrolamento da pilha adiado",
+              "ru" => "Раскрутка стека отложена",
+              "sr" => "Одлагање одмотавања стека",
+              "tlh" => "Stack unwinding lumlu'",
+              "tr" => "Yığın geri sarma ertelendi",
+              "uk" => "Розкручування стека відкладено",
+              "zh" => "栈展开已延迟"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "is_hint" => 1
+        },
+        "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS" => {
+          "number" => 2479,
+          "severity" => "NOTE",
+          "kind" => "CORE_RUNTIME",
+          "code" => "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS",
+          "macro" => "PERL_APPEND_NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS",
+          "source_files" => [
+            "pp.c",
+            "xperl_exception.inc"
+          ],
+          "tags" => [
+            "role:summary_omission",
+            "subject:diagnostic_exception_api",
+            "subject:signature_prototype"
+          ],
+          "message" => {
+            "templates" => {
+              "ar" => {
+                "*" => "تم حذف تشخيصات إضافية للمعاملات المسماة",
+                "one" => "تم حذف تشخيص إضافي واحد للمعاملات المسماة",
+                "two" => "تم حذف تشخيصين إضافيين للمعاملات المسماة"
+              },
+              "cy" => {
+                "*" => "Hepgorwyd %{omitted_count} neges ddiagnostig ychwanegol am baramedrau a enwir"
+              },
+              "de" => {
+                "*" => "Weitere Diagnosen zu benannten Parametern wurden ausgelassen",
+                "one" => "Ein weiteres Diagnoseelement zu benannten Parametern wurde ausgelassen"
+              },
+              "en" => {
+                "*" => "Additional named parameter diagnostics were omitted",
+                "one" => "One additional named parameter diagnostic was omitted"
+              },
+              "es" => {
+                "*" => "Se omitieron diagnósticos adicionales de parámetros con nombre",
+                "one" => "Se omitió un diagnóstico adicional de parámetros con nombre"
+              },
+              "fa" => {
+                "*" => "تشخیص\N{ZERO WIDTH NON-JOINER}های اضافیِ پارامتر نام\N{ZERO WIDTH NON-JOINER}دار حذف شدند",
+                "one" => "%{omitted_count} تشخیص اضافیِ پارامتر نام\N{ZERO WIDTH NON-JOINER}دار حذف شد"
+              },
+              "fi" => {
+                "*" => "%{omitted_count} nimettyjä parametreja koskevaa lisädiagnostiikkaviestiä jätettiin pois",
+                "one" => "%{omitted_count} nimettyjä parametreja koskeva lisädiagnostiikkaviesti jätettiin pois"
+              },
+              "fr" => {
+                "*" => "D'autres diagnostics sur les paramètres nommés ont été omis",
+                "one" => "Un diagnostic supplémentaire sur les paramètres nommés a été omis"
+              },
+              "he" => {
+                "*" => "אבחוני פרמטרים בעלי שם נוספים הושמטו",
+                "one" => "אבחון נוסף אחד של פרמטר בעל שם הושמט"
+              },
+              "hu" => {
+                "*" => "További %{omitted_count} diagnosztikai üzenet kihagyva a név szerinti paraméterekről"
+              },
+              "is" => {
+                "*" => "Fleiri greiningum á nafngreindum færibreytum var sleppt",
+                "one" => "Ein viðbótargreining á nafngreindri færibreytu var sleppt"
+              },
+              "it" => {
+                "*" => "Ulteriori messaggi diagnostici sui parametri con nome sono stati omessi",
+                "one" => "È stato omesso un ulteriore messaggio diagnostico sui parametri con nome"
+              },
+              "nl" => {
+                "*" => "Aanvullende diagnostische meldingen over benoemde parameters zijn weggelaten",
+                "one" => "Een aanvullende diagnostische melding over een benoemde parameter is weggelaten"
+              },
+              "pl" => {
+                "*" => "Pominięto %{omitted_count} dodatkowych diagnostyk dotyczących nazwanych parametrów",
+                "few" => "Pominięto %{omitted_count} dodatkowe diagnostyki dotyczące nazwanych parametrów",
+                "many" => "Pominięto %{omitted_count} dodatkowych diagnostyk dotyczących nazwanych parametrów",
+                "one" => "Pominięto %{omitted_count} dodatkową diagnostykę dotyczącą nazwanego parametru"
+              },
+              "pt" => {
+                "*" => "Foram omitidos diagnósticos adicionais de parâmetros nomeados",
+                "one" => "Foi omitido um diagnóstico adicional de parâmetro nomeado"
+              },
+              "ru" => {
+                "*" => "Пропущено ещё %{omitted_count} диагностических сообщений об именованных параметрах",
+                "few" => "Пропущено ещё %{omitted_count} диагностических сообщения об именованных параметрах",
+                "one" => "Пропущено ещё %{omitted_count} диагностическое сообщение об именованных параметрах"
+              },
+              "sr" => {
+                "*" => "Изостављена је додатна дијагностика именованих параметара",
+                "one" => "Изостављена је још једна дијагностика именованог параметра"
+              },
+              "tlh" => {
+                "*" => "pongbogh parameter Qaghmey latlh'om vI'om",
+                "one" => "pongbogh parameter Qagh latlh vI'om"
+              },
+              "tr" => {
+                "*" => "Adlandırılmış parametrelerle ilgili %{omitted_count} ek tanı iletisi gösterilmedi"
+              },
+              "uk" => {
+                "*" => "Пропущено %{omitted_count} додаткових діагностичних повідомлень щодо іменованих параметрів",
+                "few" => "Пропущено %{omitted_count} додаткові діагностичні повідомлення щодо іменованих параметрів",
+                "one" => "Пропущено %{omitted_count} додаткове діагностичне повідомлення щодо іменованих параметрів"
+              },
+              "zh" => {
+                "*" => "省略了其他命名参数诊断"
+              }
+            },
+            "args" => [
+              {
+                "name" => "omitted_count",
+                "type" => "uv",
+                "format_str" => "UVuf"
+              }
+            ],
+            "selectors" => [
+              {
+                "name" => "omitted_count",
+                "plural" => "cardinal"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "APPEND_EXCEPTION",
+            "args" => [
+              {
+                "name" => "exception_slot",
+                "type" => "ptr"
+              }
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Note::Omission"
         }
       }
     },
@@ -88750,58 +88801,6 @@ $CONF = {
             "api" => "RENDER"
           },
           "class" => "XPerl::Diagnostic::Note::Context::Locale"
-        },
-        "NOTE_HINT_STACK_UNWIND_DEFERRED" => {
-          "number" => 2522,
-          "severity" => "WARNING",
-          "kind" => "CORE_RUNTIME",
-          "code" => "NOTE_HINT_STACK_UNWIND_DEFERRED",
-          "macro" => "PERL_APPEND_NOTE_HINT_STACK_UNWIND_DEFERRED",
-          "source_files" => [
-            "util.c"
-          ],
-          "tags" => [
-            "role:context_hint",
-            "subject:control_flow_scope",
-            "subject:diagnostic_exception_api"
-          ],
-          "message" => {
-            "templates" => {
-              "ar" => "أُجّل فك المكدس",
-              "cy" => "Gohiriwyd dad-ddirwyn y stac",
-              "de" => "Stack-Abwicklung zurückgestellt",
-              "en" => "Stack unwind deferred",
-              "es" => "Desenrollado de la pila diferido",
-              "fa" => "باز کردن پشته به تعویق افتاد",
-              "fi" => "Pinon purkamista lykättiin",
-              "fr" => "Déroulement de la pile différé",
-              "he" => "דחיית פריקת המחסנית",
-              "hu" => "A verem lebontása elhalasztva",
-              "is" => "Óuppfrestanleg niðurkeyrsla stafla",
-              "it" => "Srotolamento dello stack rimandato",
-              "nl" => "Stackafwikkeling uitgesteld",
-              "pl" => "Odroczenie rozwijania stosu",
-              "pt" => "Desenrolamento da pilha adiado",
-              "ru" => "Раскрутка стека отложена",
-              "sr" => "Одлагање одмотавања стека",
-              "tlh" => "Stack unwinding lumlu'",
-              "tr" => "Yığın geri sarma ertelendi",
-              "uk" => "Розкручування стека відкладено",
-              "zh" => "栈展开已延迟"
-            },
-            "args" => []
-          },
-          "counts_as_error" => 0,
-          "emit" => {
-            "api" => "APPEND_EXCEPTION",
-            "args" => [
-              {
-                "name" => "exception_slot",
-                "type" => "ptr"
-              }
-            ]
-          },
-          "is_hint" => 1
         },
         "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE" => {
           "number" => 2954,

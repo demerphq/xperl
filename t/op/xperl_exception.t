@@ -2513,7 +2513,7 @@ like( $escaped_diagnostic->as_json,
             code     => 'NOTE_HINT_STACK_UNWIND_DEFERRED',
             number   => 2522,
             kind     => 'CORE_RUNTIME',
-            severity => 'WARNING',
+            severity => 'NOTE',
             params   => [],
             location => {},
         }

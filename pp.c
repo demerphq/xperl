@@ -9456,9 +9456,6 @@ PP(pp_multiparam)
             if (n_errors > 5)
                 PERL_APPEND_NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS(
                     &exception, (UV)(n_errors - 5));
-            if (n_errors > 5)
-                Perl_diag_reclassify_last(aTHX_ &exception,
-                    "XPerl::Diagnostic::Note::Omission");
             S_nest_named_parameter_tail(aTHX_ &exception);
             PERL_THROW_ERROR_USER_OPAQUE_SV_DELIVERY(exception);
         }
@@ -9480,9 +9477,6 @@ PP(pp_multiparam)
             if (n_errors > 5)
                 PERL_APPEND_NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS(
                     &exception, (UV)(n_errors - 5));
-            if (n_errors > 5)
-                Perl_diag_reclassify_last(aTHX_ &exception,
-                    "XPerl::Diagnostic::Note::Omission");
             S_nest_named_parameter_tail(aTHX_ &exception);
             PERL_THROW_ERROR_USER_OPAQUE_SV_DELIVERY(exception);
         }

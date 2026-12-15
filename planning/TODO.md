@@ -126,12 +126,6 @@ framework. Fix traps in the runtime rather than documenting them.
 
 ## Exceptions and diagnostics
 
-- Two `NOTE_*` codes have the wrong catalog severity.
-  `NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS` is `FATAL_ERROR`, and a
-  name check in `Perl_diag_reclassify_last` rewrites it to `NOTE` at run
-  time. `NOTE_HINT_STACK_UNWIND_DEFERRED` is `WARNING`. Move both to the
-  `NOTE` section, drop the run-time override and regenerate. Add a check
-  that every `NOTE_*` code and every `Note::*` class has severity `NOTE`.
 - `die $exception` appends a rethrow context to the object itself, so
   every other awaiter of the same failed task sees the extra root.
   That breaks the rule that one operation must not change an exception
