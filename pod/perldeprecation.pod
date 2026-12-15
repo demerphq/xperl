@@ -43,6 +43,18 @@ in deprecation warnings.
 
 Category: "deprecated::unicode_property_name"
 
+=head3 Dispatch predicates recognized by a C<$subject> parameter
+
+A subroutine called in a C<dispatch>/C<on> pattern is a predicate when it
+is declared with the C<:predicate> attribute. A subroutine whose first
+signature parameter is named C<$subject> is still treated as a predicate
+without the attribute, and the pattern that calls it produces a
+deprecation warning when it is compiled. Add C<:predicate> to the
+declaration. This convention is kept for one release and will then be
+removed.
+
+Category: "deprecated::dispatch_subject_predicate"
+
 =head2 Perl 5.46
 
 =head3 Changing C<use VERSION> while another C<use VERSION> is in scope

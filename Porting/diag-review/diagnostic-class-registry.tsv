@@ -404,6 +404,7 @@ XPerl::Diagnostic::Warning::Compilation::Unclassified	XPerl::Diagnostic::Warning
 XPerl::Diagnostic::Warning::Context	XPerl::Diagnostic::Warning	0	catalog class	-
 XPerl::Diagnostic::Warning::Deprecated	XPerl::Diagnostic::Warning	0	WARNING_TREE category	deprecated
 XPerl::Diagnostic::Warning::Deprecated::DelimiterWillBePaired	XPerl::Diagnostic::Warning::Deprecated	0	WARNING_TREE category	deprecated::delimiter_will_be_paired
+XPerl::Diagnostic::Warning::Deprecated::DispatchSubjectPredicate	XPerl::Diagnostic::Warning::Deprecated	0	WARNING_TREE category	deprecated::dispatch_subject_predicate
 XPerl::Diagnostic::Warning::Deprecated::DotInInc	XPerl::Diagnostic::Warning::Deprecated	0	WARNING_TREE category	deprecated::dot_in_inc
 XPerl::Diagnostic::Warning::Deprecated::SubsequentUseVersion	XPerl::Diagnostic::Warning::Deprecated	0	WARNING_TREE category	deprecated::subsequent_use_version
 XPerl::Diagnostic::Warning::Deprecated::UnicodePropertyName	XPerl::Diagnostic::Warning::Deprecated	0	WARNING_TREE category	deprecated::unicode_property_name

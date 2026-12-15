@@ -367,7 +367,7 @@ C<on> clauses. Data shapes can match scalar values, nested array and hash
 references, regular expressions, wildcards, and pinned lexical values. The
 dispatch subject is an ordinary Perl expression. Shared predicates are
 provided by C<dispatch::Predicates>; user-defined predicates are ordinary
-subs whose first signature parameter is named C<$subject>.
+subs declared with the C<:predicate> attribute.
 Predicate arguments are constants or pinned values, and captures use
 C<$name = PATTERN>. The standard numeric predicates are C<Int>, C<Integer>,
 C<Num>, and C<Number>. See L<perldispatchon> and
@@ -383,8 +383,8 @@ C<^> to compare against an existing lexical value.
 
 Data shapes may also use zero-argument function and method calls as scalar
 values. Calls are made in scalar context when a dispatch-on clause is tried.
-Calls with arguments are predicates when the called sub has a leading
-C<$subject> signature parameter. Repeating a constant data shape
+Calls with arguments are predicates when the called sub is declared with
+C<:predicate>. Repeating a constant data shape
 produces a C<syntax> warning because the later clause can never match; the first clause
 remains selected.  The warning includes the repeated constant and its source
 location.
@@ -488,6 +488,18 @@ A data shape can now be qualified by a role name. C<Job { ... }> matches
 an object whose class composes C<Job>, directly, through another role or
 through a parent class. A hash shape qualified by a role sees only the
 fields that role supplies. See L<perldispatchon/Class-qualified shapes>.
+
+=head2 The C<:predicate> subroutine attribute
+
+A subroutine declared with C<:predicate> is a predicate in a
+C<dispatch>/C<on> pattern, whatever its parameters are called:
+
+    sub Between :predicate ($value, $low, $high) {
+        $value >= $low && $value <= $high
+    }
+
+The standard predicates in C<dispatch::Predicates> use it. See
+L<perldispatchon/Predicate calls>.
 
 =head2 Localizable random number generators
 
@@ -752,6 +764,14 @@ this did not work.
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
+
+=head2 Predicates recognized by a C<$subject> parameter
+
+A subroutine whose first signature parameter is named C<$subject> is
+still treated as a C<dispatch>/C<on> predicate without the C<:predicate>
+attribute, but a pattern that calls it now warns in the new
+C<deprecated::dispatch_subject_predicate> category. Add C<:predicate> to
+the declaration. The convention will be removed in the next release.
 
 =head2 Module removals
 
@@ -1283,6 +1303,21 @@ XXX Remove this section if F<Porting/corelist-perldelta.pl> did not add any cont
 
 =item *
 
+L<attributes> has been upgraded from version 0.38 to 0.39. It accepts and
+reports the new C<predicate> subroutine attribute.
+
+=item *
+
+L<B::Deparse> has been upgraded from version 1.96 to 1.97. It reproduces the
+C<:predicate> subroutine attribute.
+
+=item *
+
+L<dispatch::Predicates> has been upgraded from version 0.01 to 0.02. Its
+predicates are declared with C<:predicate>.
+
+=item *
+
 L<B::Deparse> reconstructs C<gen> blocks with their signatures and explicit
 returns. The deparsed source omits the return added for generator fallthrough.
 It also reconstructs class and role declarations, including their fields,
@@ -1568,6 +1603,15 @@ L<Async task failure was never observed: %s|perldiag/"Async task failure was nev
 C<WARNING_ASYNC_UNOBSERVED_TASK_FAILURE> reports a task failure that
 nothing observed before the task was freed. It is in the new default-on
 C<async> warnings category.
+
+=item *
+
+L<Treating %s as a dispatch predicate because its first parameter is named $subject is deprecated; declare it with :predicate|perldiag/"Treating %s as a dispatch predicate because its first parameter is named $subject is deprecated; declare it with :predicate">
+
+C<WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE> is given when a
+C<dispatch>/C<on> pattern calls a subroutine that is a predicate only
+because of its C<$subject> parameter name. It is in the new
+C<deprecated::dispatch_subject_predicate> category.
 
 =back
 

@@ -11,7 +11,7 @@ use warnings;
 use feature 'signatures';
 no warnings 'experimental::signatures';
 
-sub Between ($subject, $low, $high) {
+sub Between :predicate ($subject, $low, $high) {
     $subject >= $low && $subject <= $high
 }
 

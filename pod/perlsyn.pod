@@ -1020,13 +1020,13 @@ string literals in the data shape retain their distinct comparison modes.
 
 Predicates distinguish native numbers from numeric strings and provide other
 subject tests. Import the standard predicate functions from
-C<dispatch::Predicates>, or define a function whose first signature parameter
-is named C<$subject>:
+C<dispatch::Predicates>, or declare a function with the C<:predicate>
+attribute:
 
     use dispatch::Predicates;
 
-    sub Between ($subject, $low, $high) {
-        $subject >= $low && $subject <= $high
+    sub Between :predicate ($value, $low, $high) {
+        $value >= $low && $value <= $high
     }
 
     dispatch ($value) {
@@ -1048,10 +1048,10 @@ respectively, but do not accept strings. C<NonRefVal()> and C<BlessedVal()>
 test for non-reference and blessed-reference values. See L<perldispatchon>
 for the full shared predicate list and conversion rules.
 
-A zero-argument function or method call without a C<$subject> signature may
+A zero-argument call to a function or method without C<:predicate> may
 still supply a scalar data-shape value. Such calls are made in scalar context
 when the dispatch-on clause is tried. Calls with arguments are predicates
-only when their subroutine has the C<$subject> signature.
+only when their subroutine has the C<:predicate> attribute.
 
 A backslash can describe a scalar reference shape.  For example,
 C<on(\$value)> matches a reference to a scalar and binds the referred-to

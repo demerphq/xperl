@@ -10725,6 +10725,8 @@ S_dispatch_pattern_private_view(pTHX)
     return view;
 }
 
+static void S_dispatch_pattern_check_predicate_convention(pTHX_ const OP *op);
+
 static struct dispatch_pattern_node *
 S_dispatch_pattern_compile_node(pTHX_ const OP *op, bool preserve_lists)
 {
@@ -10803,6 +10805,8 @@ S_dispatch_pattern_compile_node(pTHX_ const OP *op, bool preserve_lists)
         node->binding_local = TRUE;
     }
     node->nchild = nchild;
+    if (op->op_type == OP_ENTERSUB)
+        S_dispatch_pattern_check_predicate_convention(aTHX_ op);
     if (op->op_type == OP_DISPATCHCOERCE
         && (op->op_private & DISPATCH_PATTERN_CRITERION_MASK)
             == DISPATCH_PATTERN_CRITERION_OBJECT)
@@ -11372,21 +11376,34 @@ S_dispatch_pattern_call_cv(pTHX_ const OP *target, bool compiling)
     return NULL;
 }
 
-/* A predicate is an ordinary Perl sub whose first signature parameter is
- * named $subject.  This lets a lexical sub shadow an imported predicate
- * without reserving its name in the parser. */
-static bool
-S_dispatch_pattern_is_predicate_cv(CV *cv)
+enum dispatch_predicate_kind {
+    DISPATCH_PREDICATE_NONE,
+    DISPATCH_PREDICATE_DECLARED,        /* declared with :predicate */
+    DISPATCH_PREDICATE_SUBJECT_NAME     /* deprecated $subject convention */
+};
+
+/* A predicate is an ordinary Perl sub declared with the :predicate
+ * attribute.  Being an ordinary sub lets a lexical sub shadow an imported
+ * predicate without reserving its name in the parser.  For one release a
+ * sub whose first signature parameter is named $subject also counts.  That
+ * convention is deprecated, because renaming a parameter should not change
+ * what a call in a pattern means. */
+static enum dispatch_predicate_kind
+S_dispatch_pattern_predicate_kind(CV *cv)
 {
     PADNAMELIST *names;
     PADNAME **name_array;
     PADOFFSET ix;
 
-    if (!cv || !CvSIGNATURE(cv) || !CvPADLIST(cv))
-        return FALSE;
+    if (!cv)
+        return DISPATCH_PREDICATE_NONE;
+    if (CvPREDICATE(cv))
+        return DISPATCH_PREDICATE_DECLARED;
+    if (!CvSIGNATURE(cv) || !CvPADLIST(cv))
+        return DISPATCH_PREDICATE_NONE;
     names = PadlistNAMES(CvPADLIST(cv));
     if (!names)
-        return FALSE;
+        return DISPATCH_PREDICATE_NONE;
     name_array = PadnamelistARRAY(names);
     /* Pad slot zero is reserved for the CV name.  The signature's first
      * lexical is therefore in slot one. */
@@ -11394,10 +11411,37 @@ S_dispatch_pattern_is_predicate_cv(CV *cv)
         PADNAME *name = name_array[ix];
         if (name) {
             return PadnameLEN(name) == 8
-                && memEQ(PadnamePV(name), "$subject", 8);
+                && memEQ(PadnamePV(name), "$subject", 8)
+                ? DISPATCH_PREDICATE_SUBJECT_NAME : DISPATCH_PREDICATE_NONE;
         }
     }
-    return FALSE;
+    return DISPATCH_PREDICATE_NONE;
+}
+
+static bool
+S_dispatch_pattern_is_predicate_cv(CV *cv)
+{
+    return S_dispatch_pattern_predicate_kind(cv) != DISPATCH_PREDICATE_NONE;
+}
+
+/* A pattern call to a sub that is a predicate only because its first
+ * parameter is named $subject gets a deprecation warning.  This runs once
+ * per call site, while the pattern is compiled. */
+static void
+S_dispatch_pattern_check_predicate_convention(pTHX_ const OP *op)
+{
+    const OP *target = NULL;
+    const OP *invocant = NULL;
+    U32 nargs = 0;
+    CV *cv;
+
+    S_dispatch_pattern_scan_call(aTHX_ cUNOPx(op)->op_first,
+                                 &target, &invocant, &nargs);
+    PERL_UNUSED_VAR(invocant);
+    cv = target ? S_dispatch_pattern_call_cv(aTHX_ target, TRUE) : NULL;
+    if (S_dispatch_pattern_predicate_kind(cv) == DISPATCH_PREDICATE_SUBJECT_NAME)
+        PERL_DEPRECATE_WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE(
+            cv_name(cv, NULL, 0));
 }
 
 static const struct op_multiparam_aux *

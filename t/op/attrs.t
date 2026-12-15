@@ -163,7 +163,7 @@ eval 'my $$foo : bar = 1';
 like $@, qr/Can't declare scalar dereference in "my"/;
 
 
-my @code = qw(lvalue method);
+my @code = qw(lvalue method predicate);
 my @other = qw(shared);
 my @deprecated = qw();
 my @invalid = qw(unique locked);

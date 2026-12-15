@@ -1,4 +1,4 @@
-package attributes 0.38;
+package attributes 0.39;
 
 use v5.40;
 
@@ -237,6 +237,12 @@ what you are doing.  You have been warned.
 Indicates that the referenced subroutine
 is a method.  A subroutine so marked
 will not trigger the "Ambiguous call resolved as CORE::%s" warning.
+
+=item predicate
+
+Marks the subroutine as a predicate for C<dispatch>/C<on> data shapes.
+A call to it inside a pattern receives the value being matched as its
+first argument.  See L<perldispatchon/Predicate calls>.
 
 =item prototype(..)
 

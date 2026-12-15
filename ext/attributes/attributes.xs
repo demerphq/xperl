@@ -86,6 +86,15 @@ modify_SV_attributes(pTHX_ SV *sv, SV **retlist, SV **attrlist, int numattrs)
 		    break;
 		}
 		break;
+	    case 9:
+		if (memEQs(name, 9, "predicate")) {
+		    if (negated)
+			CvFLAGS(MUTABLE_CV(sv)) &= ~PERL_CVf_PREDICATE;
+		    else
+			CvFLAGS(MUTABLE_CV(sv)) |= PERL_CVf_PREDICATE;
+		    continue;
+		}
+		/* FALLTHROUGH */
 	    default:
 		if (memBEGINPs(name, len, "prototype(")) {
                     const STRLEN proto_len = sizeof("prototype(") - 1;
@@ -199,6 +208,8 @@ usage:
 	    XPUSHs(newSVpvs_flags("lvalue", SVs_TEMP));
 	if (cvflags & CVf_NOWARN_AMBIGUOUS)
 	    XPUSHs(newSVpvs_flags("method", SVs_TEMP));
+	if (cvflags & PERL_CVf_PREDICATE)
+	    XPUSHs(newSVpvs_flags("predicate", SVs_TEMP));
 	break;
     default:
 	break;

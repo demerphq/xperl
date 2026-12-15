@@ -7,7 +7,7 @@
 # This is based on the module of the same name by Malcolm Beattie,
 # but essentially none of his code remains.
 
-package B::Deparse 1.96;
+package B::Deparse 1.97;
 use strict;
 use builtin qw( true false );
 use Carp;
@@ -35,6 +35,7 @@ use B qw(class main_root main_start main_cv svref_2object opnumber perlstring
 	 SVf_IOK SVf_NOK SVf_ROK SVf_POK SVf_FAKE SVs_RMG SVs_SMG
 	 SVs_PADTMP
          CVf_NOWARN_AMBIGUOUS CVf_LVALUE CVf_IsMETHOD PERL_CVf_MULTISUB PERL_CVf_ASYNC
+         PERL_CVf_PREDICATE
          PERL_CVf_GENERATOR
          DISPATCH_PATTERN_CRITERION_PIN DISPATCH_PATTERN_CRITERION_OBJECT
 	 PMf_KEEP PMf_GLOBAL PMf_CONTINUE PMf_EVAL PMf_ONCE
@@ -1631,6 +1632,7 @@ Carp::confess("SPECIAL in deparse_sub") if $cv->isa("B::SPECIAL");
         push @attrs, "method" if $cv_flags & CVf_NOWARN_AMBIGUOUS and !$is_method;
         push @attrs, "const"  if $cv_flags & CVf_ANONCONST;
     }
+    push @attrs, "predicate" if $cv_flags & PERL_CVf_PREDICATE;
 
     local($self->{'curcv'}) = $cv;
     local($self->{'curcvlex'});

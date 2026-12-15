@@ -10,7 +10,7 @@ use Exporter 'import';
 use Scalar::Util ();
 use overload ();
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 our @EXPORT = qw(
     Any Int Integer Num Number
     NonRefVal BlessedVal DefinedVal RefVal True False
@@ -18,48 +18,48 @@ our @EXPORT = qw(
 our @EXPORT_OK = @EXPORT;
 our %EXPORT_TAGS = (all => \@EXPORT_OK);
 
-sub Any ($subject) { 1 }
+sub Any :predicate ($subject) { 1 }
 
-sub _native_numeric ($subject) {
-    return 0 if ref $subject;
-    my $flags = B::svref_2object(\$subject)->FLAGS;
+sub _native_numeric ($value) {
+    return 0 if ref $value;
+    my $flags = B::svref_2object(\$value)->FLAGS;
     return !!(($flags & (B::SVf_IOK() | B::SVf_NOK()))
               && !($flags & B::SVf_POK()));
 }
 
-sub _numeric_value ($subject) {
-    return 0 unless defined $subject;
-    if (ref $subject) {
-        return 0 unless Scalar::Util::blessed($subject)
-            && overload::Method($subject, '0+');
-        return eval { no warnings; 0 + $subject; 1 } ? 1 : 0;
+sub _numeric_value ($value) {
+    return 0 unless defined $value;
+    if (ref $value) {
+        return 0 unless Scalar::Util::blessed($value)
+            && overload::Method($value, '0+');
+        return eval { no warnings; 0 + $value; 1 } ? 1 : 0;
     }
-    return 0 unless Scalar::Util::looks_like_number($subject);
-    my $ok = eval { no warnings; 0 + $subject; 1 };
+    return 0 unless Scalar::Util::looks_like_number($value);
+    my $ok = eval { no warnings; 0 + $value; 1 };
     return $ok ? 1 : 0;
 }
 
-sub Num ($subject) { _numeric_value($subject) }
+sub Num :predicate ($subject) { _numeric_value($subject) }
 
-sub Int ($subject) {
+sub Int :predicate ($subject) {
     return 0 unless _numeric_value($subject);
     return eval { no warnings; $subject == int($subject) ? 1 : 0 } || 0;
 }
 
-sub Number ($subject) { _native_numeric($subject) }
+sub Number :predicate ($subject) { _native_numeric($subject) }
 
-sub Integer ($subject) {
+sub Integer :predicate ($subject) {
     return 0 unless _native_numeric($subject);
     my $flags = B::svref_2object(\$subject)->FLAGS;
     return !!($flags & B::SVf_IOK());
 }
 
-sub NonRefVal ($subject) { !ref $subject }
-sub BlessedVal ($subject) { !!Scalar::Util::blessed($subject) }
-sub DefinedVal ($subject) { defined $subject }
-sub RefVal ($subject) { !!ref $subject }
-sub True ($subject) { !!$subject }
-sub False ($subject) { !$subject }
+sub NonRefVal :predicate ($subject) { !ref $subject }
+sub BlessedVal :predicate ($subject) { !!Scalar::Util::blessed($subject) }
+sub DefinedVal :predicate ($subject) { defined $subject }
+sub RefVal :predicate ($subject) { !!ref $subject }
+sub True :predicate ($subject) { !!$subject }
+sub False :predicate ($subject) { !$subject }
 
 1;
 

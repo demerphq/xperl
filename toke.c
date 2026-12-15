@@ -14205,6 +14205,8 @@ S_apply_builtin_cv_attribute(pTHX_ CV *cv, OP *o)
         CvLVALUE_on(cv);
     else if(memEQs(SvPVX(sv), len, "method"))
         CvNOWARN_AMBIGUOUS_on(cv);
+    else if(memEQs(SvPVX(sv), len, "predicate"))
+        CvPREDICATE_on(cv);
     else if(memEQs(SvPVX(sv), len, "const")) {
         CvANONCONST_on(cv);
         if (!CvANON(cv))

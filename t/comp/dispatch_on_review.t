@@ -335,7 +335,7 @@ for my $shape ('[1,...,2]', '[@rest,1]', '[@first,@second]',
                'Between($low)', 'NumEq($target)') {
     check_case("unsupported shape $shape is rejected before execution", '
         sub constant { 1 }
-        sub Between ($subject, $bound) { $subject >= $bound }
+        sub Between :predicate ($subject, $bound) { $subject >= $bound }
         my $low = 1;
         my $compiled = eval q{sub {
             dispatch ([]) { on (' . $shape . ') { 1 } }
@@ -1355,7 +1355,7 @@ check_case('captured lexical predicate inside nested anonymous subs', q{
 }, "int 4\nother");
 
 check_case('user lexical predicate inside an anonymous sub', q{
-    my sub Small ($subject) { $subject < 10 }
+    my sub Small :predicate ($subject) { $subject < 10 }
     my $classify = sub ($value) {
         dispatch ($value) {
             on ($n = Small()) { say "small $n" }

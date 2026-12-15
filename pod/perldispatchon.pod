@@ -417,14 +417,14 @@ distinguished.
 
 =head2 Predicate calls
 
-A call in a dispatch-on pattern is a predicate when its subroutine has a
-signature whose first parameter is named C<$subject>. The current subject is
-passed as that first argument. Any arguments written in the pattern follow it:
+A call in a dispatch-on pattern is a predicate when its subroutine is
+declared with the C<:predicate> attribute. The current subject is passed
+as the first argument. Any arguments written in the pattern follow it:
 
     use dispatch::Predicates;
 
-    sub Between ($subject, $low, $high) {
-        $subject >= $low && $subject <= $high
+    sub Between :predicate ($value, $low, $high) {
+        $value >= $low && $value <= $high
     }
 
     dispatch ($value) {
@@ -436,8 +436,16 @@ Calls, variables, and other expressions are rejected. The total number of
 arguments must satisfy the predicate's signature, including the implicit
 subject. A function in the current scope takes precedence over an imported
 predicate with the same name.
-An ordinary zero-argument call without the C<$subject> signature remains a
+A zero-argument call to a subroutine without the attribute remains a
 computed scalar pattern.
+
+The parameter names do not matter. Earlier releases recognized a
+predicate by a first signature parameter named C<$subject> instead. A
+subroutine written that way is still treated as a predicate, but the
+pattern that calls it produces a deprecation warning in the
+C<deprecated::dispatch_subject_predicate> category when it is compiled.
+Add C<:predicate> to its declaration. The convention will be removed in
+the next release.
 
 Captures use assignment syntax. The target receives the original subject when
 the predicate succeeds:
@@ -450,7 +458,8 @@ C<$number = Any()>.
 
 =head2 Shared predicates
 
-The standard predicates are ordinary subroutines. Import them with
+The standard predicates are ordinary subroutines declared with
+C<:predicate>. Import them with
 C<use dispatch::Predicates;> or use the lexical imports provided by
 C<use xperl;>. The lowercase package name is reserved for this shared
 predicate library.

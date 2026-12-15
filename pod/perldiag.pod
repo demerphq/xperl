@@ -7765,6 +7765,17 @@ C<$tr> or C<$y> may cause this error.
 (F) The lexer couldn't find the final delimiter of a tr///, tr[][],
 y/// or y[][] construct.
 
+=item Treating %s as a dispatch predicate because its first parameter is named $subject is deprecated; declare it with :predicate
+
+(D deprecated::dispatch_subject_predicate) A call in a C<dispatch>/C<on>
+pattern named a subroutine without the C<:predicate> attribute whose
+first signature parameter is C<$subject>. Perl still treats such a
+subroutine as a predicate, but the convention is deprecated because
+renaming a parameter should not change what a pattern means. Add
+C<:predicate> to the declaration, as in
+C<sub Between :predicate ($value, $low, $high) { ... }>. See
+L<perldispatchon/Predicate calls>.
+
 =item Treating %s::INIT block as BEGIN block as workaround
 
 (S) A package is using an old version of C<Module::Install::DSL> to

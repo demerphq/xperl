@@ -44,6 +44,9 @@
 #   undef CvMULTISUB
 #   undef CvMULTISUB_off
 #   undef CvMULTISUB_on
+#   undef CvPREDICATE
+#   undef CvPREDICATE_off
+#   undef CvPREDICATE_on
 #   undef DISPATCH_ON_AUX_MAGIC
 #   undef DISPATCH_ON_NO_CLAUSE
 #   undef DISPATCH_PATTERN_AUX_MAGIC

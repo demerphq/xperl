@@ -500,6 +500,7 @@ static const struct {
     { "XPerl::Diagnostic::Warning::Context",                                       "XPerl::Diagnostic::Warning",                                    FALSE, 0                                                 },
     { "XPerl::Diagnostic::Warning::Deprecated",                                    "XPerl::Diagnostic::Warning",                                    FALSE, WARN_DEPRECATED + 1                               },
     { "XPerl::Diagnostic::Warning::Deprecated::DelimiterWillBePaired",             "XPerl::Diagnostic::Warning::Deprecated",                        FALSE, WARN_DEPRECATED__DELIMITER_WILL_BE_PAIRED + 1     },
+    { "XPerl::Diagnostic::Warning::Deprecated::DispatchSubjectPredicate",          "XPerl::Diagnostic::Warning::Deprecated",                        FALSE, WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE + 1   },
     { "XPerl::Diagnostic::Warning::Deprecated::DotInInc",                          "XPerl::Diagnostic::Warning::Deprecated",                        FALSE, WARN_DEPRECATED__DOT_IN_INC + 1                   },
     { "XPerl::Diagnostic::Warning::Deprecated::SubsequentUseVersion",              "XPerl::Diagnostic::Warning::Deprecated",                        FALSE, WARN_DEPRECATED__SUBSEQUENT_USE_VERSION + 1       },
     { "XPerl::Diagnostic::Warning::Deprecated::UnicodePropertyName",               "XPerl::Diagnostic::Warning::Deprecated",                        FALSE, WARN_DEPRECATED__UNICODE_PROPERTY_NAME + 1        },
@@ -3784,6 +3785,7 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "WARNING_DEPRECATED_COMPONENT_REMOVAL_SCHEDULED",                            2416,  "CORE_RUNTIME", "DEPRECATION",    FALSE, 686,   2,  720,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated",                                    "XPerl::Diagnostic::Warning::Deprecated",                                    "runtime category; LCA plus exact category membership", "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, TRUE  },
     { "WARNING_DEPRECATED_COMPONENT_USED",                                         2415,  "CORE_RUNTIME", "DEPRECATION",    FALSE,  31,   1,   31,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated",                                    "XPerl::Diagnostic::Warning::Deprecated",                                    "runtime category; LCA plus exact category membership", "diagnostic",         "warning; verify independent or supplementary role",                "explicit catalog class",                FALSE, TRUE  },
     { "WARNING_DEPRECATED_DELIMITER_WILL_BE_PAIRED_UNPAIRED_DELIMITER_USED",       2300,  "CORE_RUNTIME", "DEPRECATION",    FALSE,  38,   1,  477,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated::DelimiterWillBePaired",             "XPerl::Diagnostic::Warning::Deprecated::DelimiterWillBePaired",             "fixed: WARN_DEPRECATED__DELIMITER_WILL_BE_PAIRED",     "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
+    { "WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE",                             2962,  "CORE_RUNTIME", "DEPRECATION",    FALSE,   1,   1,    1,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated::DispatchSubjectPredicate",          "XPerl::Diagnostic::Warning::Deprecated::DispatchSubjectPredicate",          "fixed: WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE",   "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_DEPRECATED_DOT_IN_INC_RELATIVE_DO_FILE_NOT_IN_INC",                 2197,  "CORE_RUNTIME", "DEPRECATION",    FALSE, 253,   2,  293,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated::DotInInc",                          "XPerl::Diagnostic::Warning::Deprecated::DotInInc",                          "fixed: WARN_DEPRECATED__DOT_IN_INC",                   "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_DEPRECATED_REGEXP_CHAR_CLASS_LITERAL_VERTICAL_SPACE",               2403,  "CORE_RUNTIME", "DEPRECATION",    FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated",                                    "XPerl::Diagnostic::Warning::Deprecated",                                    "fixed: WARN_DEPRECATED",                               "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
     { "WARNING_DEPRECATED_REGEXP_CHAR_CLASS_UNESCAPED_HASH",                       2404,  "CORE_RUNTIME", "DEPRECATION",    FALSE,   0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Warning::Deprecated",                                    "XPerl::Diagnostic::Warning::Deprecated",                                    "fixed: WARN_DEPRECATED",                               "diagnostic",         "ordinary diagnostic; container-capable",                           "warning tree mapping",                  FALSE, FALSE },
@@ -13431,6 +13433,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2961 = {
     perl_diagpack_param_schema_ids + 130, 2
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2962 = {
+    2962, "WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -15382,6 +15389,7 @@ static const char perl_diag_template_text_bc77d66f[] = "Trailing \\ in regex m/%
 static const char perl_diag_template_text_808fde8d[] = "transliteration (tr///)";
 static const char perl_diag_template_text_138bbe26[] = "Transliteration pattern not terminated";
 static const char perl_diag_template_text_e50fa5ca[] = "Transliteration replacement not terminated";
+static const char perl_diag_template_text_e0410e4d[] = "Treating %1$s as a dispatch predicate because its first parameter is named $subject is deprecated; declare it with :predicate";
 static const char perl_diag_template_text_5e06396a[] = "Treating %1$s::INIT block as BEGIN block as workaround";
 static const char perl_diag_template_text_f496b342[] = "try {block} exit";
 static const char perl_diag_template_text_869dd6d6[] = "try/catch/finally is experimental";
@@ -18915,6 +18923,7 @@ enum {
     perl_diag_template_start_en_2959,
     perl_diag_template_start_en_2960,
     perl_diag_template_start_en_2961,
+    perl_diag_template_start_en_2962,
     perl_diag_template_end_en,
 };
 
@@ -20992,6 +21001,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_object_definition_blessed_type_unknown_number,                              UINT64_C(         0), perl_diag_template_text_9461f873,  1,   1 },
     { perl_diag_error_object_field_self_reserved_number,                                          UINT64_C(         0), perl_diag_template_text_dcf4971d,  0,   0 },
     { perl_diag_error_regexp_verb_accept_in_script_run_number,                                    UINT64_C(         0), perl_diag_template_text_17224316,  2,   1 },
+    { perl_diag_warning_deprecated_dispatch_subject_predicate_number,                             UINT64_C(         0), perl_diag_template_text_e0410e4d,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22744,6 +22754,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2959, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2960, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2961, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2962, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23330,6 +23341,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2953, &perl_diagpack_schema_2954, &perl_diagpack_schema_2955,
     &perl_diagpack_schema_2956, &perl_diagpack_schema_2957, &perl_diagpack_schema_2958,
     &perl_diagpack_schema_2959, &perl_diagpack_schema_2960, &perl_diagpack_schema_2961,
+    &perl_diagpack_schema_2962,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23460,7 +23472,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 9272c78259582d282dcf1e20452e0050231dd66abfe56c67b078dc608079627b diag_conf.pl
+ * 947ab5797f909aec773a07795981be5f838fe193ab3513ae854fc19a79ef60eb diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

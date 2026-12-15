@@ -344,14 +344,14 @@ Thus C<"yes"> matches C<TRUE>, but it does not match lower-case C<true>.
 =head2 Predicate calls and captures
 
 Import the shared predicates with C<use dispatch::Predicates;>. A predicate is
-an ordinary subroutine whose first signature parameter is named C<$subject>.
-That parameter receives the current dispatch subject, followed by any explicit
+an ordinary subroutine declared with the C<:predicate> attribute. Its first
+parameter receives the current dispatch subject, followed by any explicit
 arguments in the pattern:
 
     use dispatch::Predicates;
 
-    sub Between ($subject, $low, $high) {
-        $subject >= $low && $subject <= $high
+    sub Between :predicate ($value, $low, $high) {
+        $value >= $low && $value <= $high
     }
 
     dispatch ($value) {

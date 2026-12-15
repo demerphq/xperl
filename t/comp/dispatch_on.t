@@ -1086,7 +1086,7 @@ my $predicate_pin = eval q{
     use feature qw(dispatch_on signatures);
     no warnings 'experimental::signatures';
     use dispatch::Predicates;
-    sub Between ($subject, $low, $high) {
+    sub Between :predicate ($subject, $low, $high) {
         $subject >= $low && $subject <= $high
     }
     my $high = 10;
@@ -1138,7 +1138,7 @@ my $local_predicate = eval q{
     use feature qw(dispatch_on signatures);
     no warnings 'experimental::signatures';
     use dispatch::Predicates;
-    sub Int ($subject) { $subject eq 'local' }
+    sub Int :predicate ($subject) { $subject eq 'local' }
     dispatch ('local') {
         on (Int()) { 1 }
         on (_) { 0 }
@@ -1152,7 +1152,7 @@ my $two_parameters = eval q{
     use feature qw(dispatch_on signatures);
     no warnings 'experimental::signatures';
     use dispatch::Predicates;
-    sub Between ($subject, $low, $high) {
+    sub Between :predicate ($subject, $low, $high) {
         $subject >= $low && $subject <= $high
     }
     dispatch (5) {
@@ -1168,7 +1168,7 @@ my $dynamic_argument = eval q{
     use feature qw(dispatch_on signatures);
     no warnings 'experimental::signatures';
     use dispatch::Predicates;
-    sub Between ($subject, $low) { $subject >= $low }
+    sub Between :predicate ($subject, $low) { $subject >= $low }
     my $low = 1;
     dispatch (5) { on (Between($low)) { 1 } }
 };

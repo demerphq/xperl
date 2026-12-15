@@ -995,6 +995,14 @@ my $test;
     ;
 }
 ####
+# predicate
+{
+    my $test = sub : predicate {
+        $_[0] < 10;
+    }
+    ;
+}
+####
 # anonsub attrs at statement start
 my $x = do { +sub : lvalue { my $y; } };
 my $z = do { foo: +sub : method { my $a; } };

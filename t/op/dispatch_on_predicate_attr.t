@@ -21,14 +21,10 @@ sub check_case {
     );
     my $status = $?;
 
-    # Without the attribute these programs do not compile, so a TODO
-    # reason covers the exit status as well as the output.
     local $::TODO = $todo if defined $todo;
     is($result, $expected, $name);
     is($status, 0, "$name: clean exit");
 }
-
-my $attr_todo = q{the :predicate attribute is not implemented};
 
 check_case('the attribute makes any signature a predicate', q{
     sub Between :predicate ($value, $low, $high) {
@@ -40,7 +36,7 @@ check_case('the attribute makes any signature a predicate', q{
             on (_)                   { say "out of range $value" }
         }
     }
-}, "in range 3\nout of range 30", $attr_todo);
+}, "in range 3\nout of range 30");
 
 check_case('a predicate without a signature receives the subject in @_', q{
     sub Positive :predicate { $_[0] > 0 }
@@ -48,7 +44,7 @@ check_case('a predicate without a signature receives the subject in @_', q{
         on (Positive()) { say 'positive' }
         on (_)          { say 'other' }
     }
-}, "positive", $attr_todo);
+}, "positive");
 
 check_case('a lexical predicate', q{
     my sub Even :predicate ($n) { $n % 2 == 0 }
@@ -56,7 +52,7 @@ check_case('a lexical predicate', q{
         on ([Even(), $odd]) { say "even then $odd" }
         on (_)              { say 'other' }
     }
-}, "even then 5", $attr_todo);
+}, "even then 5");
 
 check_case('attributes::get reports the attribute', q{
     use attributes ();
@@ -64,7 +60,7 @@ check_case('attributes::get reports the attribute', q{
     sub Plain ($value) { 1 }
     say join ',', attributes::get(\&Marked);
     say scalar(() = attributes::get(\&Plain));
-}, "predicate\n0", $attr_todo);
+}, "predicate\n0");
 
 check_case('the $subject convention still works and is deprecated', q{
     sub Small ($subject) { $subject < 10 }
@@ -72,7 +68,7 @@ check_case('the $subject convention still works and is deprecated', q{
         on (Small()) { say 'small' }
         on (_)       { say 'large' }
     }
-}, qq{warn: Treating main::Small as a dispatch predicate because its first parameter is named \$subject is deprecated; declare it with :predicate at - line 4.\nsmall}, $attr_todo);
+}, qq{warn: Treating main::Small as a dispatch predicate because its first parameter is named \$subject is deprecated; declare it with :predicate at - line 5.\nsmall});
 
 check_case('the deprecation warning has its own category', q{
     no warnings 'deprecated::dispatch_subject_predicate';
@@ -81,7 +77,7 @@ check_case('the deprecation warning has its own category', q{
         on (Small()) { say 'small' }
         on (_)       { say 'large' }
     }
-}, "small", $attr_todo);
+}, "small");
 
 check_case('an attributed $subject sub does not warn', q{
     sub Small :predicate ($subject) { $subject < 10 }
@@ -89,7 +85,7 @@ check_case('an attributed $subject sub does not warn', q{
         on (Small()) { say 'small' }
         on (_)       { say 'large' }
     }
-}, "small", $attr_todo);
+}, "small");
 
 check_case('the standard predicates do not warn', q{
     use dispatch::Predicates;
