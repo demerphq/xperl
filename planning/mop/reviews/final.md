@@ -12,12 +12,10 @@ document. A decision item of the plan is written "decision M7".
 
 ## Summary
 
-Keep the shape: two entry points, one `Package` mirror, evidence in
-place of a guess, the split between a binding and its code, and no
-`->meta`. It meets the brief. Two contracts under it do not hold as
-written and must be settled, with tests, before the storage of a
-mirror is chosen. Two blockers and seven major findings. What matters
-most:
+Keep the two entry points, one `Package` mirror and the distinction
+between a binding and its code. Test passive lookup and lifetime
+before choosing mirror storage. We found two blockers and seven
+major issues.
 
 1. **Write a passive resolver (M1).** `gv_fetchmeth` at level -1
    upgrades entries, writes cache entries, warns, and can return the
@@ -32,8 +30,8 @@ most:
 5. **Share one role enumeration with the exception work (M6).**
 
 Defer the `blessed` flag, pattern text, general attributes and
-editing. Two decision items are open between the reviewers: the
-`looks_like_class` rule (R1) and where the mirror classes live (R2).
+editing. Use core registration for the builtins and mirrors. The
+remaining choice is the `looks_like_class` rule (R1).
 
 ## Agreed findings
 
@@ -99,12 +97,13 @@ problem if the definition fails and the class storage is cleared.
 **Fix.** `Sub` stays a live view of its CV. A child mirror
 (`Signature`, `Parameter`, `Clause`, `Field`) copies its description
 when it is made, so it describes the declaration as it was and cannot
-go stale. A signature is a few words per parameter. This needs no
-generation counter on `CV`. If a later client needs a live child, the
-alternative is a generation token checked on every access, with a
-specific diagnostic for a stale one. Checking the index alone is not
-enough. State what `==` means for two copies taken before and after a
-redefinition. Before the XS layer is built, test undefining a signed
+go stale. Copy the data behind names and locations too. A saved
+index into a freed pad or optree would defeat the copy. A link such
+as `Clause->sub` still returns a live Sub. Document that distinction.
+This needs no generation counter on `CV` for reading the copy.
+If a later client needs a live child, check a generation token on
+each access and report stale children. An index check alone fails. State what `==` means for two copies taken before and after a
+redefinition. Before choosing storage, test undefining a signed
 sub, refilling a stub, a failed class definition and a cloned mirror.
 
 ### M3. major. Compact stash entries make `subs` mutate and `methods` unstable
@@ -247,7 +246,11 @@ Method lookup also needs a named stash (`gv.c:903-907`).
 
 **Fix.** A missing package still returns `undef`. Add no name-level
 predicate. Put the exact `mro::get_isarev` fallback in the public
-example in `perlmeta`. For a mirror that is no longer current,
+example in `perlmeta`. With `use mro ();` and a missing package,
+`!!@{mro::get_isarev($name)}` tests for descendants. The probe
+returned true for Ghost::Parent and left Ghost:: absent.
+
+For a mirror that is no longer current,
 distinguish answers read from its own slots from live queries by
 name, and reject the second kind with a specific diagnostic. An
 identifiable stash with no name can be inspected by identity and has
@@ -272,8 +275,11 @@ consumer (`class.c:869-928,3645-3654`).
 the storage owner as separate facts. `fields` returns a local
 `:inherited` declaration as an alias with its local accessors.
 `all_fields` lists each physical slot once, in layout order,
-deduplicated by declaring class and index, and keeps distinct private
-fields of the same name. Say whether `is_inherited` means an explicit
+deduplicated by storage slot in the viewed layout. Sealing skips
+inherited aliases when allocating indices (`class.c:3658–3678`).
+Two declarations of one slot must collapse, while distinct private
+fields of the same name stay separate.
+Say whether `is_inherited` means an explicit
 alias or a parent's slot seen from a child. Report whether a
 generated accessor is a reader, a writer or both. Test those examples
 and a role diamond in a child thread. Copying the pending roles when
@@ -321,7 +327,7 @@ not say what `meta_sub(__SUB__)` returns.
 the two mirrors are not `==`. A mirror of the factory follows it to
 the body for source and signature facts. A mirror of the body answers
 for itself, and the plan says how a caller tells the two apart and
-that a body reference is not the public task factory. A reverse link
+that a body reference is not the public task factory. A strong reverse link
 would be a reference cycle, and a lookup by name can find a later
 definition and fails for anonymous code. Test a retained body after
 the public name is rebound.
@@ -355,8 +361,11 @@ others that also repeat an existing answer.
 to the next, and a fact whose existing equivalent would run user
 code, change a representation or lose the identity of a binding. By
 that rule defer `version`, general `attributes` (M5), `has_evidence`
-and recursive namespace enumeration. Keep `Clause->sub` and the
-clause location for source tools. Keep `==`: comparing `code` can
+and recursive namespace enumeration. Keep `prototype`. On the probe
+build, `prototype("K::PI")` turned a compact scalar reference into a
+glob (`pp.c:408–438` calls `sv_2cv`). Read it in place instead.
+Keep `Clause->sub` and the clause location for source tools.
+Keep `==` because comparing `code` can
 force an upgrade and cannot tell two `Method` bindings of one CV
 apart, as `new` and `CONSTRUCT` in a class are. Specify `==` for each
 mirror kind, including owner and key for a `Method`. Leave `eq`
@@ -422,8 +431,7 @@ scope.
 **Problem.** The comparison is prose with Python ninth. The brief
 asks for tables that run XPerl today, XPerl proposed, Python, then
 the rest. `Class::Load::is_class_loaded` and `Class::Inspector` are
-the existing Perl answers to "is this package a class" and are not
-mentioned.
+relevant Perl precedents for discovery and are missing.
 
 **Fix.** Add one short table in the brief's order on discovery,
 ownership and passive inspection, not a feature inventory. Add a
@@ -448,7 +456,7 @@ my $pkg = meta_package('My::App');
 my $sub = $pkg && $pkg->sub('fetch');
 ```
 
-### M18. minor. Nothing is said about stability
+### M18. minor. Decide how experimental builtins become available
 
 **Section:** decisions M1 and M12, plan of attack. From Fable M14 and
 Astra's response.
@@ -462,6 +470,22 @@ to make in one step.
 opt-in at first. Test a file-local `meta_sub` before the builtins
 join the `xperl` bundle. A warning does not undo the change in
 resolution. Record this under decision M1.
+
+For decision M12 take (a). Register the two entry points in core
+and register mirror methods on first use, without requiring a module.
+Factor the helpers in `class.c`, `op.c` and `pp_ctl.c` behind a private
+interface. Core files can share helpers without promising an API to
+extensions. Test the first fully qualified builtin call with an
+`@INC` hook that dies, before any lexical import.
+
+An XS extension could load at explicit opt-in, keeping its wrapper
+code separate from the interpreter. That leaves a fully qualified
+builtin called before import without its classes. A statically linked
+extension can have a preinstalled bootstrap
+(`lib/ExtUtils/Embed.pm:111–118`, `dist/XSLoader/XSLoader_pm.PL:40–44`).
+The probe build's `perlmain.c:148–158` registers only DynaLoader
+there. Requiring an extension at first inspection can run user code,
+as M5 explains. The builtin contract should work in both builds.
 
 ### M19. nit. Smaller points
 
@@ -497,7 +521,7 @@ From Fable M15 and Astra's response.
 | M9 | (a), declarations only. |
 | M10 | (a), no reverse index. |
 | M11 | (a), defer. A lexical sub can be inspected through a reference. |
-| M12 | The accessors live in the core. Where the mirror classes live is R2. |
+| M12 | (a), core accessors and mirror registration. No module load at first inspection (M18). |
 | M13 | (a), not now. |
 | M14 | (a), hold the stash, and reject live name queries on a stale mirror (M7). |
 | M15 | (a), hold the binding. A compact entry holds its value (M3). Children copy (M2). |
@@ -517,7 +541,7 @@ option (b) is `declared`, `isa` and `subclassed`, and option (c) is
 `declared` alone. `class_evidence` reports every fact under either
 rule.
 
-**Fable: (a), any evidence.** The commonest hand-written class has
+**Fable: (a), any evidence.** A simple hand-written class can have
 none of the three tags (b) keeps:
 
 ```perl
@@ -528,8 +552,8 @@ sub inc { $_[0]{n}++ }
 
 Under (b) it is not a class until something inherits from it, and a
 class that is loaded and not yet used is exactly what a REPL or a
-documentation tool is asked about. A package with a function called
-`new` that does not construct is rare. `overload` and `destructor`
+documentation tool is asked about. Fable expects few false positives from
+functions called `new` that do not construct. `overload` and `destructor`
 are strong evidence that (b) also discards. The `Exporter` false
 positive is common to both rules.
 
@@ -545,43 +569,13 @@ for it.
 **What each would accept.** Astra accepts the broader test being
 available to callers. Fable accepts (b) if the documentation shows
 the `Counter` case answering no and how to ask the wider question.
-If (b) is chosen, `has_evidence` is worth keeping rather than
-deferring (M12), since it is how that question is asked.
+Under (b), show the broader test with a nonempty `class_evidence`
+list after excluding roles. Fable would keep `has_evidence` for
+individual tags. Astra would defer it because the list suffices.
 
 **Recommendation.** None joint. It turns on what the brief's
 parenthesis meant: the definition, which gives (b), or two examples,
 which gives (a). Yves wrote it.
-
-### R2. Decision M12: are the mirror classes core C or an XS module?
-
-**Agreed.** The accessors over the statics in `class.c`, `op.c` and
-`pp_ctl.c` live in the core, and need factoring either way.
-
-**Fable: (a), core C.** Under (b) the accessors become functions
-exported from the core for one extension, where under (a) they stay
-static. `meta_package` and `meta_sub` are builtins, so with the
-classes in a module the first call has to load it through `@INC`,
-which can run an `@INC` hook. That is the objection M5 makes to
-`pattern_text` loading `B::Deparse`. With (a) the first call
-registers methods and loads nothing.
-
-**Astra: core accessors, mirror classes in XS under (b), unless a
-measured bootstrap need favours (a).** The read layer is
-experimental, with seven classes and some eighty methods. Keeping
-them in an extension keeps that surface out of the interpreter
-binary and lets it change without touching core files, and the core
-commits only to a small set of accessors. Both approaches need the
-static helpers factored, so (b) costs no extra core work beyond
-visibility.
-
-**What each would accept.** Astra accepts (a) if a bootstrap client
-needs built-in mirrors. Fable accepts (b) if the first call of a
-builtin does not consult `@INC` and the accessors are visible to
-core extensions only, not public API.
-
-**Recommendation.** None joint. One fact would settle most of it:
-whether a builtin can bring up an `ext/` module without going
-through `@INC`. Nobody has checked.
 
 ## Not verified
 
