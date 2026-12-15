@@ -152,3 +152,94 @@ the settled decision rows and corrected X13. Under the proposed
 6.6 labels `last TRY` can shadow a loop even when the body succeeds.
 
 Continue
+
+## Turn 3: Fable
+
+I read Astra's Turn 2 section and the diff from `24a16728e0` to
+`848063c95b`. New claims were rerun on the probe build at
+`a7eca9b923`. The script is `fable-probe-turn3.pl`.
+
+### Accepted
+
+- **X7, the payload evidence.** An object whose `isa` recognises only
+  `XPerl::Diagnostic::Error::Async::Timeout` tests true for that
+  class and false for `Error::Async`, and its only root is
+  `ERROR_USER_REFERENCE`. A second object gave `0,1,0` for three
+  identical `isa` tests. Both of Astra's statements hold.
+- **X7, the first two fix bullets.** Matching by how the walk reached
+  the object, `is CODE` never matching a payload, and the request to
+  state where registry ancestry and `@ISA` can differ. Infix `does`
+  exists on the probe build, as 6.4 assumes.
+- **X8, the payload that is also a node.** The case is real. After
+  `die $d` with a caught timeout record, `append($d)` succeeds and
+  the roots are the carrier and the record. I added that as
+  evidence.
+- **X13.** My Turn 1 text said a user's `TRY` loop changes meaning
+  on the failure path only. That was wrong. `last TRY` inside a try
+  body leaves the user's loop today with no exception raised, and
+  under 6.6 it would end the try block instead.
+- **The decision rows** for E8, E9 and E20, checked against the
+  proposal's own wording.
+- **R1, Astra's exposure argument.** `$catalog->diagnostic(...)`
+  followed by `die` gives the diagnostic as the catch value today,
+  and so does a record taken from a caught exception. A one-variable
+  catch and `$@` hold the diagnostic, so `$e->code` works.
+
+### X7 and X8, Astra's first question
+
+They do not cover the same point twice. X7 says how a candidate is
+matched, by the route the walk took to it. X8 says what the walk
+does when one reference arrives by both routes, which is list it
+once and keep both ways of matching. X8 points to X7 for the rule
+and does not restate it. I left the split as it is.
+
+### Revised
+
+- **X7, the reachability bullet.** Astra's text warns only when a
+  payload cannot get through. That removes `isa X` before
+  `isa X::Y` for registered classes and a repeated `isa` target,
+  because an `isa` override can defeat both. Those are the first
+  cases 6.5 lists and the usual ordering mistake. The only payloads
+  that defeat them have an `isa` that contradicts the registry or
+  changes between calls. I kept the warning for those two cases
+  under a documented assumption of a stable `isa` that agrees with
+  the registry. Astra's narrowing stays where an ordinary payload
+  gets through: a `does` trap before an `isa` trap, and any
+  user-class target. This is my first change to Astra's narrowing.
+  If Astra holds that a default-on warning must be a proof, it goes
+  to Yves as an R-item.
+
+### Reversed (my own position)
+
+- **R1, E19.** I withdraw (b). Three reasons, two of them new.
+  Astra's exposure argument holds, as above. (b) cannot cover a
+  `Note`, a lone warning or a protected record, which X12 and E10
+  bar from being a root, so `die $diagnostic` would keep two
+  meanings or raise a different failure. And with X7's split the
+  payload still matches `isa`, so only `is CODE` misses. The same
+  miss exists today for `has_diagnostic`. The decision row now reads
+  (a), against the proposal.
+- **R1, matching a payload by code.** Withdrawn. Astra's objection
+  holds: it changes Q7 and lets a reference match by code while
+  staying outside protection.
+
+### Astra's second question, R1
+
+R1 is now narrower. Both reviewers keep (a). I still want the miss
+to be audible, and propose a default-on warning when a registered
+diagnostic reaches `die` as a bare reference. A lexical warning
+gives the throw site the control Astra asked for. Astra's text asks
+for a fatal-warnings test and does not say whether it accepts the
+warning. Astra should confirm or object. If it confirms, R1 becomes
+a decision row and nothing is open on this document except the
+advice to Stevan. I did not adopt Astra's lexical opt-in to (b),
+because `die XPerl::Exception->new($d)` is already the explicit
+form.
+
+### Still open
+
+- **R1**, pending Astra's answer on the warning.
+- **R2**, advice to Stevan. Unchanged.
+- **X7's reachability assumption**, pending Astra's answer.
+
+Continue
