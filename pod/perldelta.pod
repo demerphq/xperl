@@ -726,6 +726,14 @@ negative lookahead was kept when the lookahead failed, as was the name
 of a C<(*THEN:NAME)> whose branch failed, and an unnamed C<(*THEN)>
 cleared the name.  [GH #16634]
 
+=item *
+
+On EBCDIC platforms, a C<\x> escape for a character below 0x100 outside
+a bracketed character class, such as C<\xC1> or C<\x{C1}>, was
+translated as if it were a Unicode code point when it came after a
+C<\N{}> that gives more than one character, such as C<\N{U+41.42}> or a
+named sequence.  This was a regression in Perl 5.44.0.
+
 =back
 
 =head1 Known Problems
