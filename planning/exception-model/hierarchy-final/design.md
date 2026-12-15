@@ -1185,9 +1185,12 @@ gate, because neither the severity nor the class settles a code.
   failure ordinary. The function has already switched the thread to
   the C locale object, and the throw does not go through the
   `must_restore_state` path that a failed `newlocale()` takes. The
-  thread stays in the C locale while `PL_cur_locale_obj` still names
-  the entry object, which breaks the agreement the function asserts on
-  entry under `MULTIPLICITY`. As the producer stands this is a panic.
+  mismatch is clearest when `need_loop` is true and the entry object
+  is a private locale other than `PL_C_locale_obj`. The thread stays
+  in the C locale while `PL_cur_locale_obj` still names the entry
+  object, breaking the agreement asserted under `MULTIPLICITY`. If
+  the thread already used the C object, this particular mismatch does
+  not arise. The same code covers both paths, so it remains a panic.
   It could become an ordinary failure if the producer restored the
   entry locale before throwing. The first question is about the state
   the throw leaves behind, not about who caused the failure.
