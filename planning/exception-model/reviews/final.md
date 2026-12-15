@@ -28,8 +28,8 @@ blockers and eleven major findings. What matters most:
 5. **Say that matching can run user code (X7)**, and defer the
    implied labels (X13).
 
-Keep `die $diagnostic` passing the reference. Yves has two warning
-choices (R1, R3). Both reviewers advise Stevan to take E21(a) (R2).
+Keep `die $diagnostic` passing the reference (R1). Yves decides one
+warning default (R3). Both reviewers advise Stevan on E21(a) (R2).
 
 ## Agreed findings
 
@@ -260,9 +260,10 @@ parent arm would miss and the later child arm could run.
     one, or for a diagnostic parent before `is CODE` for its child,
     since `is` never matches a payload. Warn.
   - For registered parent and child targets, or a repeated `isa`,
-    separate coverage of diagnostic nodes from coverage of
-    payloads. R3 asks whether to warn when the former is certain
-    and the latter depends on stable class membership and `isa`.
+    do not call the later trap unreachable. A payload can reach it
+    (R3). What can be proved is that the earlier trap matches every
+    registered diagnostic the later one can match. Report that, in
+    those words. R3 asks whether the report is on by default.
   - Do not warn where an ordinary payload gets through. Qualify
     Q3's role-before-class example: an old-style subclass of a
     registered `Timeout` class is `isa` the class and does not
@@ -275,7 +276,8 @@ parent arm would miss and the later child arm could run.
 - For the carrier case give ordering advice in the text: a trap for
   the object's class goes before a trap for `Error`, `Error::User` or
   the root.
-- Test unrelated `A` and `A::B`, an override that throws, an ancestry
+- Test unrelated `A` and `A::B`, an override that throws, a payload
+  reblessed between two traps, an ancestry
   change at import time, an old-style subclass of a registered
   `Timeout` class (it is `isa` the class and does not `does` the kind),
   and a protected trap after a default.
@@ -603,14 +605,14 @@ From Fable X16 and Astra's response to it.
 | E16 | (c). |
 | E17 | Settled. Needs X2, X10 and the F2 gate in X5. |
 | E18 | (a), no hooks on neutral forwarding of a completed delivery. A first delivery still runs them (X4). |
-| E19 | (a), against the proposal's (b). Whether `die` warns on a diagnostic reference is R1. Decide it before releasing public construction. |
+| E19 | (a), against the proposal's (b). No run-time warning from `die` by default. Warn at compile time on the direct constructor spelling (R1). Decide it before releasing public construction. |
 | E20 | Settled. Keep `XPerl::Kind::` for roles. |
 | E21 | (a). See R2. |
 | E22 | (c), no implied labels (X13). |
 
 ## Open for Yves
 
-### R1. E19: should `die` warn when it is given a diagnostic?
+### R1. E19: `die $diagnostic` stays a reference, and where to warn
 
 **Agreed.** Take (a), against the proposal's (b). `die $diagnostic`
 keeps passing the reference, before and after the root-shape
@@ -639,7 +641,7 @@ die $d;                             # pass the reference
 die XPerl::Exception->new($d);      # raise a validated root
 ```
 
-**What is left.** Under (a) this never matches, and nothing says so:
+**The miss.** Under (a) this never matches, and nothing says so:
 
 ```perl
 try {
@@ -656,38 +658,45 @@ The only root is the `ERROR_USER_REFERENCE` carrier. The same miss
 exists today: `has_diagnostic` is false after `die $d` for a module
 catalog diagnostic and for a caught timeout record.
 
-**Fable: warn.** A default-on warning when a registered diagnostic
-reaches `die` as a bare reference, naming `throw` and
-`XPerl::Exception->new`. `die` is Perl's verb for throwing, so
-people will write the example above as soon as `new` is public. A
-warning is lexical, so code that forwards a record on purpose
-turns it off at the throw site. Fable requires the original failure
-to survive even if warnings are fatal.
+**Agreed: no run-time warning from `die` by default.** Fable
+proposed one and withdraws it. Two things decide it, both run on
+the probe build (`fable-probe-turn5.pl`).
 
-**Astra: keep ordinary delivery silent.** A generic forwarder may
-have no idea which reference it received. Lexical suppression helps
-only after its author knows about the change. The normal warning
-path checks for fatal warnings (`util.c:3029–3049`) and can invoke
-a user hook. In a probe with an uninitialized-value warning just
-before `die $d`, a fatal category delivered
-`ERROR_FATALIZED_WARNING_WRAPPER`. A dying `__WARN__` hook delivered
-`ERROR_USER_TEXT`. Neither reached the intended throw. This tests
-the existing warning mechanism. The proposed warning has no
-implementation yet.
+- The ordinary warning path can replace the throw. With an
+  uninitialized-value warning just before `die $d`, a fatal category
+  delivered `ERROR_FATALIZED_WARNING_WRAPPER` and a dying `__WARN__`
+  hook delivered `ERROR_USER_TEXT`. The record reached neither
+  catch. The check for fatal warnings is at `util.c:3029–3049`.
+  Plain `warn` is not made fatal under `FATAL => 'all'`, but a
+  dying hook replaces the throw there too. A warning from `die`
+  would need a new path that is never fatal and contains a failing
+  hook.
+- It would fire at the wrong place. A forwarder written as
+  `catch ($e) { die $e }` passes a record on unchanged, and its
+  author did not choose what it received. Lexical suppression helps
+  only someone who knows the warning exists.
 
-**What each would accept.** Both want the example and the explicit
-constructor above. Fable wants a default-on, lexically suppressible
-warning. Astra would accept an opt-in check or a compile-time
-advisory for the direct constructor spelling. The latter misses
-variables but leaves an existing forwarder's delivery alone.
+**Agreed: warn at compile time on the direct spelling.** When the
+operand of `die` is a constructor call on a registered diagnostic
+class, as in the example above, the compiler can see the mistake
+where it was written. A fatal compile-time warning stops
+compilation, as the multisub clause warning does on the probe
+build, so it replaces no throw. A forwarder is never flagged. The
+warning misses a diagnostic held in a variable. Name `throw`
+and `XPerl::Exception->new` in the message.
 
-**Decision for Yves.** Should the default flag a bare diagnostic at
-run time or leave it to documentation and optional checks? Before
-enabling a runtime warning, require a demonstration that fatal
-warnings and a throwing hook cannot replace the original. Test
-suppression, reference identity, code selection and protection for
-a module diagnostic, a caught record, a Note, a warning and a
-protected record.
+**What is left for Yves.** Two smaller choices. Neither reviewer
+holds out on either.
+
+- Whether the compile-time warning is on by default. Fable would
+  make it a default-on `syntax` warning, like the clause warnings
+  in 6.5. Astra accepted it as an advisory and did not say which.
+- Whether to add an opt-in run-time check for the variable form.
+  Both would accept one. If it is added, say what it does under
+  fatal warnings and with a throwing hook. Test suppression,
+  reference identity, code selection and protection for a module
+  diagnostic, a caught record, a Note, a warning and a protected
+  record.
 
 ### R2. E21: advice to Stevan
 
@@ -721,37 +730,52 @@ example that relies on propagation. Fable would also make it an error,
 not a warning, for a catch whose traps are all conditional and whose
 last statement is a trap.
 
-### R3. X7: when should an `isa` ordering warning fire?
+### R3. X7: is the ordering warning for registered classes on by default?
 
 **Agreed.** Use registered ancestry and eligibility, never spelling
-alone. Warn on proven coverage (X7). A warning cannot justify
-removing a later arm. The question concerns an ordinary catch
-where a payload can still reach it.
+alone. A warning that calls a trap unreachable needs a proof that
+covers every candidate, payloads included, and it cannot justify
+removing a later arm. 6.5 borrows the clause warning added for
+multisubs and `dispatch`, and that warning is silent when it cannot
+be sure (`a7eca9b923`, the probe build's own tip).
 
-**Fable: warn by default under a documented assumption.** A parent
-before its registered child and a repeated `isa` are common ordering
-mistakes. Every matching diagnostic is already covered. Keep the
-warning for those cases assuming stable `isa` answers consistent
-with registered ancestry. Fable excludes ancestry inferred from user
-class names and the role-before-class case in X7.
-
-**Astra: require proof for a default-on unreachable warning.**
-Even with ordinary `isa` and unchanged registered classes, a statement
-between traps can change a payload's class. In a two-variable catch
-on the probe build, an object initially blessed into Before failed
+For `isa X` before `isa X::Y` on registered classes, and for a
+repeated `isa`, an ordinary catch has no such proof. An `isa`
+override defeats it (X7). So does a statement between the traps,
+which 6.4 permits. In a two-variable catch on the probe build an
+object blessed into `Before` failed
 `isa XPerl::Diagnostic::Error::Async`. After `bless $v, 'After'`,
-where After inherits from the registered async timeout class, the
-same object passed both the parent and child tests. Neither package
-overrode `isa`. Section 6.4 fixes references and permits intervening
-statements. Adjacent arms still have the override cases in X7.
+where `After` inherits from the registered async timeout class,
+the same object passed the parent test and the child test. Neither
+package overrides `isa`. Both reviewers ran it. Fable withdraws the
+"unreachable" warning under an assumption for these two cases.
 
-**Decision for Yves.** Should the default warning assume stable
-payload membership and answers, or require proof for all candidates?
-Astra would accept a separate optional advisory saying that the
-earlier arm covers all matching registered diagnostics. That wording
-also gives Fable's ordering advice without claiming the arm can
-never run. Where only registered nodes are eligible, including a
-protected selection, the usual proof still applies.
+What can be proved is narrower. A registered diagnostic is matched
+from the registry without calling a method (X7), so the earlier
+trap matches every registered diagnostic the later one can match.
+The later trap can run only for a thrown object whose `isa` answers
+disagree with the registered ancestry or change between the two
+tests. Both reviewers accept a warning that says this and does not
+say "unreachable".
+
+**Fable: on by default.** A parent before its child is the first
+case 6.5 lists and the usual ordering mistake. The statement is
+proved, so it meets the rule the clause warnings follow. A later
+trap written for such a payload is rare, and its author can turn
+the warning off lexically. An opt-in check is not seen by the
+people who make the mistake.
+
+**Astra: optional.** Astra asked for a proof covering every
+candidate before a default-on warning, because the later arm is
+reachable. It offered this text as a separate optional advisory,
+which gives the ordering advice without claiming the arm can never
+run. Astra has not yet said whether the narrower statement, being
+proved, could be on by default.
+
+**Decision for Yves.** Is the coverage warning on by default or
+opt-in? Either way it does not say "unreachable". Where only
+registered nodes are eligible, including a protected selection, the
+usual proof applies and the trap can be called unreachable.
 
 ## Not verified
 
