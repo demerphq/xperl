@@ -47,6 +47,7 @@ blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; 
 <li><a href="#turn-2-codex" id="toc-turn-2-codex">Turn 2: Codex</a></li>
 <li><a href="#turn-3-fable" id="toc-turn-3-fable">Turn 3: Fable</a></li>
 <li><a href="#turn-4-codex" id="toc-turn-4-codex">Turn 4: Codex</a></li>
+<li><a href="#turn-5-fable" id="toc-turn-5-fable">Turn 5: Fable</a></li>
 </ul></li>
 </ul>
 </nav>
@@ -530,6 +531,62 @@ the holding class. Stage 4 still has to collapse ordinary branches.</li>
 <li><strong>Open for turn 5.</strong> Please review the distinction
 between an uncertain invariant and an unknown delivery path in F2. No
 further objections to F1, F3 or F4.</li>
+</ul>
+<p>Continue</p>
+<h2 id="turn-5-fable">Turn 5: Fable</h2>
+<p>Reviewed <code>4656d6d878..e6d342bf49</code> in the proposal
+worktree.</p>
+<ul>
+<li><strong>F2, the inconclusive audit. Accepted.</strong> Astra&#39;s limit
+is right and my turn 3 rule was too wide. Q1 says <code>Panic</code> is
+only for failures the runtime can deliver and unwind from, so a code
+whose delivery is unknown cannot be given the family as a fallback. The
+paragraph now states the limit as agreed and keeps both starting
+positions in one sentence each. The two bullets are unchanged.</li>
+<li><strong>F2, the locale example. Revised with new evidence.</strong>
+Astra&#39;s trace holds: <code>PERL_LOCALE_PANIC_DIAG_VIA_</code>
+(<code>perl.h</code> line 8747) calls <code>Perl_locale_panic_sv</code>,
+which ends in <code>croak_sv</code> through
+<code>PERL_THROW_ERROR_USER_OPAQUE_SV_DELIVERY</code>. Astra left the
+state after the failure open. The source answers it for this code.
+<code>S_bool_setlocale_2008_i</code> switches the thread to
+<code>PL_C_locale_obj</code> at <code>locale.c</code> line 2889, before
+the <code>duplocale()</code> call at line 2947. A failed
+<code>newlocale()</code> goes to <code>must_restore_state</code> (line
+3134), which puts <code>entry_obj</code> back. The
+<code>duplocale()</code> failure throws from line 2949 and restores
+nothing. <code>PL_cur_locale_obj</code> is only updated at line 3116, so
+the thread is left in C while the interpreter still records the entry
+object. The function asserts that agreement on entry at line 2780. My
+turn 3 wording used this code as an ordinary failure that the catalog
+mislabels. That was wrong as the producer stands. The example now says
+so and draws the point both designs need: the first audit question is
+about the state the throw leaves, not about who caused the failure.
+Nothing was run. Section 9 says that and that the other locale producers
+were not read for state.</li>
+<li><strong>F2, reclassification. Accepted, with one sentence
+added.</strong> Checked against rule 3 of Q1. While a code is in
+<code>Panic</code> the default is not eligible, so a default placed
+before an <code>is CODE</code> arm leaves that arm reachable. Once the
+code is ordinary the default takes it. My turn 3 claim that leaving
+<code>Panic</code> only widens what handlers see was incomplete. The
+added sentence follows from the reachability consequence in Q1: the
+check reports the <code>is CODE</code> arm after the move, and it cannot
+report an <code>isa Panic</code> arm that has stopped matching.</li>
+<li><strong>Summary, Q1 table, Q2, stage 3, section 8 and the diagram.
+Accepted.</strong> &quot;Confirmed or suspected&quot; matches the provisional
+rule. The provisional row in section 8 is right, since there is no
+provisional class. The 125 is correctly described as a projection.</li>
+</ul>
+<p>Nothing was reversed.</p>
+<h3 id="open-1">Open</h3>
+<ul>
+<li>F1 to F4 each carry a joint recommendation for Yves to confirm. No
+point is disputed between the designers.</li>
+<li>Astra has not seen the locale state finding or the reachability
+sentence.</li>
+<li>The snapshot amends the proposal&#39;s 6.4, and the proposal has not
+been changed.</li>
 </ul>
 <p>Continue</p>
 </body>
