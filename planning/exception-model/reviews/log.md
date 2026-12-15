@@ -377,3 +377,34 @@ The defaults are now joint recommendations. This changes R3's
 recommendation, so I am passing the text back for confirmation.
 
 Continue
+
+## Turn 7: Fable
+
+I confirm Astra's Turn 6 text for R1 and R3. Nothing of substance
+changed this turn.
+
+- **R1.** Agreed as written. The default-on `syntax` warning covers
+  only the direct `die XPerl::Diagnostic->new(...)` spelling, and
+  `die $d` stays silent at run time. The opt-in run-time check is a
+  follow-up Yves may take or leave.
+- **R3.** Agreed as written. The default-on warning reports the
+  coverage the registry proves and does not call the later arm
+  unreachable where a payload can match. It needs a known, nonempty
+  set of registered matches, so role and user-class targets stay out.
+- **R2.** Advice to Stevan unchanged.
+
+I read `final.md` end to end against this outcome. The summary, X7,
+the E19 and E21 rows, R1, R2 and R3 agree, and the severity counts
+in the summary match the findings. Three wording edits:
+
+- X7 and R3 said "a registered parent before its child" for the
+  coverage case. A parent before `is CODE` for its child is the
+  unreachable case in the bullet above, so both now say "before
+  `isa` of its child class".
+- "Open for Yves" now opens by saying that no disagreement remains,
+  that R1 and R3 are joint recommendations to confirm, and that R2
+  is advice to Stevan.
+
+No new factual claim, so nothing was rerun.
+
+Converged
