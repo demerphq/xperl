@@ -1,0 +1,124 @@
+# Reconciliation log: exception model proposal
+
+The joint review is `final.md`. IDs prefixed `F-` and `A-` are
+findings in `fable.md` and `astra.md`. A bare `X1` is a finding in
+`final.md`.
+
+## Turn 1: Fable
+
+First complete draft of `final.md`, written from both reviews, both
+responses and the errata. I rechecked two points against the proposal
+and the source before settling them, noted below.
+
+### Where the findings came from
+
+| Final | Sources |
+| --- | --- |
+| X1 | A-X1, F erratum 4 |
+| X2 | A-X2, second half of F-X2 |
+| X3 | F-X1, Astra's response to it, diagram half of A-X12 |
+| X4 | first half of F-X2, A-X5 |
+| X5 | F-X3, A-X10 |
+| X6 | F-X5, A-X10 |
+| X7 | A-X3, F-X12 |
+| X8 | A-X4, F-X10 |
+| X9 | A-X6, F-X9, F-X7 |
+| X10 | F-X4 |
+| X11 | A-X7, F-X15 |
+| X12 | A-X8, F-X16 |
+| X13 | A-X9, F-X6 |
+| X14 | F-X7 |
+| X15 | F-X8 |
+| X16 | A-X11 |
+| X17 | F-X11 |
+| X18 | A-X12, F-X16 |
+| X19 | F-X13 |
+| X20 | F-X14 |
+| X21 | A-X13 |
+| X22 | F-X16 |
+
+### Adopted from Astra
+
+- **Severity of X1 and X2: blocker.** I had said major, on the ground
+  that both fixes are confined to the text. On the merits Astra's
+  label is the better one. Both have to be settled before the first
+  phase 1 branch is written, X1 leaves the central promise of 6.6
+  undetermined, and X2 as worded would ship a regression against a
+  settled decision. This closes the disagreement.
+- **X6, timing and the run-time rule.** I had proposed checking
+  deferred codes at the end of the compilation unit, a compile-time
+  warning for an unregistered namespace, and a plain no-match at run
+  time. Astra's objections hold. `define` is a run-time call, so no
+  compile-time boundary guarantees it has run, and my warning would
+  fire in every file that defines its own catalog. A no-match falls
+  through to a default trap, which consumes the failure. The final
+  text checks at registration and forwards neutrally with a separate
+  diagnostic. I confirmed in `lib/XPerl/Diagnostic/Catalog.pm` that
+  `define` registers a whole namespace as immutable data, so
+  "registered" implies complete and no separate sealing step is
+  needed. Astra's "sealed namespace" is written as "registered
+  namespace" for that reason.
+- **X7, reachability.** F-X12 proposed warning whenever a later trap's
+  target is not a registered diagnostic class. Astra's counterexample
+  (`isa Error::User` then `does XPerl::Kind::Timeout`) shows that is
+  unsound. The final text warns only on proven coverage and gives the
+  carrier case as ordering advice.
+- **X10, the query.** F-X4 returned the selected family's candidates.
+  Astra's boolean `is_protected` is the smaller interface and exposes
+  no second ordering. Adopted, with the live-graph wording.
+- **X14, the example.** F-X7 wrote `$e->with_note("...")->rethrow`. I
+  checked 7.2 ("fresh delivery state and `thrown` cleared") and 7.8
+  ("an error to call it on an exception that was never thrown"). The
+  chained form fails as specified, as Astra says. The final text uses
+  `die`.
+- **E10.** Already withdrawn in my errata. The final text adds Astra's
+  dedicated factory as the route if a scheduler ever needs one.
+- **E22.** Already withdrawn in my errata. (c).
+- **X17, X18.** Astra's counts and denominators.
+
+### Kept from Fable, with Astra's agreement
+
+- X3's requirement to show E21 (b), X15, X19, X20, and the nits in
+  X22. Astra agreed to each in its response.
+- **X7, the split by candidate.** My response proposed that a
+  registered diagnostic is always matched through the registry and a
+  thrown object through the operator, in place of Astra's choice
+  between ordinary and nominal matching. Astra's response was written
+  at the same time and does not address it. It is in the final text.
+  Astra should confirm or object.
+
+### Converged without action this turn
+
+- **E7.** Listed as open after step 2. Astra's errata and response
+  withdraw "mutate" and adopt a value-returning `with_note`. No R-item.
+
+### Still open
+
+- **E19** is R1. I wrote Astra's position from two short statements
+  ("Changing the first catch variable loses reference compatibility",
+  "I retain E19(a) for reference compatibility"). Astra should
+  strengthen or correct it. The two alternatives under "what each
+  would accept" are mine and unexamined.
+- **E21** is R2, as advice to Stevan. Both reviewers recommend (a).
+
+### Withdrawn, and why
+
+- **F: E10, allow `Interrupt::Cancelled` in `new`.** `$task->cancel`
+  already produces a cancellation.
+- **F: E22 (a) for `CATCH`.** A default trap covers the need under
+  E21 (a), and the transfer cannot be validated before unwinding.
+- **F: the E18 reason** ("`await` on a failed task already re-raises
+  without them"). True only for a completed delivery. The
+  recommendation stands.
+- **F-X16's count corrections** of 1418 and 107. They counted formats.
+- **F-X11's 31.** It is 30.
+- **F-X4's candidate-returning query and one-line remedy**, replaced
+  as above.
+- **F-X12's general warning**, replaced as above.
+- **F-X5's compile-unit check and warning**, replaced as above.
+- **A: E7 "mutate explicit notes"**, withdrawn by Astra.
+- **A-X10's "defer to first eligible use"** as an error raised in the
+  handler. Replaced by neutral forwarding, which Astra's own response
+  to F-X5 proposes.
+
+Continue
