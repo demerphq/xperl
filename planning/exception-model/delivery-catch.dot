@@ -16,5 +16,5 @@ digraph delivery_catch {
   catch -> re [label="not mine"];
   re -> acc [style=dashed];
   await -> unwind [label="delivery already complete:\nnothing appended, hooks not run", style=dashed];
-  await -> hook [label="stored exception never delivered\n(rejected or cancelled task):\nfirst delivery, hooks run", style=dashed];
+  await -> hook [label="stored exception never delivered\n(a fresh rejection or cancellation):\nfirst delivery, hooks run", style=dashed];
 }

@@ -869,3 +869,47 @@ with the generator's model. `fable-probe-await-hooks.pl` and
 empty inside a catch body. The `on (_)` fallback of the 8.1 example
 runs, and the hash shape matches a blessed hash. The Dart wording in
 4.2 is quoted from the page it links. Nothing proposed is built.
+
+### Fixes from Astra's check
+
+Astra checked the revision at `25be21b727` and wrote
+[apply-check-astra.md](apply-check-astra.md). Fable applied the fixes
+below on 2026-12-15. Every point was accepted and none is disputed.
+Astra agreed with the three points listed for the check (X1, X8 and
+X22), so those stand.
+
+| Issue | What was done |
+| --- | --- |
+| X2, E17: protected winners | E17 now gives the conversion only for an ordinary winning primary and says a protected one is reused on both paths. 5.5 item 6 and 8.3 say "protected" means the whole rule of 6.4, which finds an interrupt or a panic inside a closed subgroup failure. The identity change in 5.5's closing paragraph and in 8.3 is limited to an ordinary winner. In section 10 the protected walk joins `xperl/exception-conditions` with `is_protected`, `xperl/group-collateral-cancel` depends on it and on both families, and `xperl/trap-internals` uses the same walk |
+| X8: wrapper promotion | 5.2 pseudocode: a wrapper emits its payload only if it is eligible and passes `under_wrapper = eligible` to its contents. The text says the flag is set only by a fatalizing wrapper and an inherited true flag is kept, so a free warning-severity wrapper promotes nothing. The wrapper and context rows of the 5.1 table are qualified with eligibility. 8.7 counts ordinary visits once per node and flag value, and one integer comparison per candidate for a core code |
+| X4, E18: hook counts | 2.4 says the stored exception decides, with a table of the measured `__DIE__` counts that includes an already delivered exception passed to `rejected` and to `cancel` (zero hooks, the same object). E18 is qualified the same way. 8.3 "Await" refers to the three kinds of 7.8. The 7.8 table separates the first delivery of a fresh derivative from a deliberate new throw of a delivered exception. `delivery-catch.dot` and `.svg` say "a fresh rejection or cancellation". The section 13 row is reworded |
+| X1, X3: projection and the saved values | 2.4, 6.3 and 7.8 say the projection is the first top-level reference carrier, and their examples start from an exception with no carrier. 6.3 clears both saved values and the candidates on every exit, including a cancellation during suspension, and tests it. 7.8 limits the loss of automatic propagation under (b) to ordinary exceptions, and the one-variable limitation to a projection that is not the canonical exception. 6.6 says under (b) a protected fall-through rethrows from the saved values, names the last column of its table, and counts the five handlers with traps apart from the two plain catches. 6.7's lead paragraph is scoped the same way |
+| X7, R3: reachability after a default | 6.5: the unreachable proof takes precedence, and eligibility is checked before ancestry, with the root class before `Interrupt` as the example. A default before a `does` trap or a user-class trap is reported as unreachable. Role and user-class targets are excluded from the coverage warning only. Three tests added |
+| X7, X11, R1: a diagnostic thrown as a payload | 6.4: the old-style exclusion from `does` is for user packages, and a registered diagnostic thrown as a payload does its nominal roles. `is` misses it because of the route, not for want of a code. "Both ways" is limited to ordinary traps, and protected matching uses the node occurrence only (also 5.2 and the protected rule). 7.1 and 8.5 are reworded to match |
+| X3, X6, X22: `trap-flow`, 6.1, 5.2 | `trap-flow.dot` and `.svg`: the resolution check comes when the trap is reached, before eligibility, and a default trap goes straight to its body with nothing bound. 6.5 item 2 says the check also applies to a protected exception. 6.1 separates the bareword syntax from deferred module resolution and run-time class tests, and its example binds with `find_condition` and `defined`. The 5.2 terms table has a `conditions =>` row |
+| X5: F2 and the projected tree | Section 10 states the finished F2 audit as a release condition that is not yet met. 6.5 item 3 and section 10 limit the projected-tree rule to names under `XPerl::Diagnostic::`, so module catalog classes and user classes stay usable. The section 13 row follows |
+| X11: the MOP enumeration | 5.4 says the class-aux reading was the MOP plan as first written and that its revision at `1e7495f001` shares one iterator. The agreement required of `does`, `builtin::package_does`, `->DOES` and the MOP is stated apart from the `dispatch` shapes, which stay open |
+| X16: `split` | 7.5 copies root annotations and free-standing warnings only to a side with a selected occurrence. The first gap is rewritten as settled in the rule, with its test still to write |
+| X20, E14: the dispatch example | 8.1 says the example is a shape example and not a migration of the predicate, which took an `XPerl::Exception` and called `has_diagnostic(CODE)`. It points to the raw query for those semantics and to 6.1 for ordinary handling. E14 no longer calls it the migration example |
+
+Two details go a little beyond Astra's wording, and both follow from
+the fix it asked for. An ineligible wrapper withholds its parameter
+payload as well as its contents, since the 5.1 row is qualified as a
+whole. And 6.5 states in words that an unresolved target is checked
+before eligibility, which the diagram now draws.
+
+New facts were checked on the probe build at `a7eca9b923` with
+[fable-probe-apply-fixes.pl](fable-probe-apply-fixes.pl):
+
+- An already caught exception passed to `rejected`, and to `cancel` on
+  a delayed task, ran no `__DIE__` hook on either await, and both
+  catches received that exception.
+- With Second's carrier appended, a caught `die $first` was delivered
+  again as `First`, and a caught text failure as `Second`.
+  `Perl_diag_exception_compat_value` in `pp_ctl.c` returns the payload
+  of the first top-level carrier.
+- A one-variable catch of a text failure holds the `XPerl::Exception`.
+
+The D14 predicate was read in `b6682bd7a3`, and the shared iterator in
+the MOP plan at `1e7495f001`. Both SVGs were regenerated with Graphviz
+2.43.0. Nothing proposed is built.
