@@ -118,8 +118,8 @@ nine questions</a></li>
 plan</a></li>
 <li><a href="#6-worked-trap-examples" id="toc-6-worked-trap-examples">6.
 Worked <code>trap</code> examples</a></li>
-<li><a href="#7-open-for-yves" id="toc-7-open-for-yves">7. Open for
-Yves</a></li>
+<li><a href="#7-decisions-by-yves" id="toc-7-decisions-by-yves">7.
+Decisions by Yves</a></li>
 <li><a href="#8-checks-for-an-implementation" id="toc-8-checks-for-an-implementation">8. Checks for an
 implementation</a></li>
 <li><a href="#9-what-could-not-be-verified" id="toc-9-what-could-not-be-verified">9. What could not be
@@ -133,8 +133,8 @@ diagnostic class hierarchy: the reconciled design</h1>
 two independent designs in <a href="../exception-model/hierarchy-final/../hierarchy-fable/design.md">hierarchy-fable</a> and <a href="../exception-model/hierarchy-final/../hierarchy-codex/design.md">hierarchy-codex</a>, and it answers
 the <a href="../exception-model/hierarchy-final/../hierarchy-common/BRIEF.md">common brief</a>. The reasons
 for each choice between the two inputs are in the <a href="../exception-model/hierarchy-final/log.md">log</a>. Nothing here is implemented. <a href="#9-what-could-not-be-verified">Section 9</a> lists what was not
-verified, and <a href="#7-open-for-yves">Open for Yves</a> records the
-remaining choices and the recommendations for review.</p>
+verified, and <a href="#7-decisions-by-yves">Decisions by Yves</a>
+records the four choices he settled and the alternatives weighed.</p>
 <p>Class names are written relative to <code>XPerl::Diagnostic</code>,
 so <code>Error::IO</code> means
 <code>XPerl::Diagnostic::Error::IO</code>. Code examples use the full
@@ -1675,9 +1675,14 @@ it. It misses a warning with a run-time category set that includes
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> does <span class="fu">XPerl::Kind</span>::<span class="fu">Timeout</span>)             { ... }  <span class="co"># any deadline</span></span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$obj</span> isa <span class="fu">My::Queue</span>::<span class="fu">LegacyError</span>)          { ... }  <span class="co"># a thrown object</span></span>
 <span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
-<h2 id="7-open-for-yves">7. Open for Yves</h2>
+<h2 id="7-decisions-by-yves">7. Decisions by Yves</h2>
+<p>Yves confirmed the joint recommendation on all four points on
+2026-12-15. Each subsection keeps the alternatives that were
+weighed.</p>
 <h3 id="f1-what-should-a-cancelled-siblings-waiter-receive">F1. What
 should a cancelled sibling&#39;s waiter receive?</h3>
+<p><strong>Decided:</strong> the protected cancellation with a note, as
+recommended.</p>
 <p><strong>Recommendation from both designers.</strong> Change the group
 producer as in Q1. Joining the failed group keeps the primary exception.
 A waiter on a sibling terminated because of that ordinary failure
@@ -1695,6 +1700,9 @@ callers. The identity assertions in <code>t/op/async_group.t</code>
 cover the group&#39;s own failure and shutdown result.</p>
 <h3 id="f2-what-should-move-to-panic">F2. What should move to
 <code>Panic</code>?</h3>
+<p><strong>Decided:</strong> audit all 283 codes before
+<code>trap</code> ships, with the limit on provisional panics, as
+recommended.</p>
 <p><strong>Recommendation from both designers.</strong> Audit all 283
 codes of today&#39;s <code>Error::Internal</code> branch in subject batches,
 and finish before <code>trap</code> ships. That is the 236 codes with
@@ -1784,6 +1792,8 @@ The mapping projects the severity split so reviewers can see the
 starting sets.</p>
 <h3 id="f3-are-warning-classes-permanent-trap-targets">F3. Are warning
 classes permanent trap targets?</h3>
+<p><strong>Decided:</strong> keep the classes as permanent ancestry
+tests, with the exact and ancestor membership queries beside them.</p>
 <p><strong>Both accept keeping them as ancestry tests.</strong> Fable
 favours the familiar category vocabulary in trap heads. Astra favours
 membership queries because a single class cannot describe overlapping
@@ -1793,6 +1803,9 @@ ancestor membership stay available independently. No fourth trap form is
 needed for this release.</p>
 <h3 id="f4-should-the-roots-be-shorter">F4. Should the roots be
 shorter?</h3>
+<p><strong>Decided:</strong> keep the existing roots and
+<code>XPerl::Kind::</code>, with lexical aliases as a separate
+feature.</p>
 <p><strong>Keep <code>XPerl::Diagnostic::Error::IO</code> and use
 <code>XPerl::Kind::Timeout</code>.</strong> Astra prefers continuity.
 Fable prefers <code>XPerl::Error::IO</code> while a clean rename is
