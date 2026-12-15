@@ -857,6 +857,14 @@ typedef struct {
     /* saved PL_curpm_under when info_aux_eval is used; kept here since
      * info_aux_eval is the largest member of the regmatch_state union */
     PMOP *old_curpm_under;
+    /* Names of backtracking verbs, which S_regmatch() borrows from the
+     * patterns holding the verbs. They are kept here rather than in
+     * S_regmatch() so that S_release_eval_rx() can reach them. */
+    SV *sv_commit;   /* last mark name seen in failure */
+    SV *sv_yes_mark; /* last mark name seen during a successful match */
+    SV *popmark;     /* mark that (*SKIP:NAME) is looking for */
+    SV *name_copy[3]; /* each of the above, once its pattern is freed */
+    AV *eval_rx;     /* (??{}) patterns with verb arguments, innermost last */
 } regmatch_info_aux;
 
 
