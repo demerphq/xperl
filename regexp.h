@@ -1030,6 +1030,7 @@ typedef struct regmatch_state {
              * failing (*THEN) is inside the alternative being tried.  Only
              * set when the pattern has a (*THEN); NULL if not known. */
             regnode *alt_end;
+            SV      *prev_yes_mark; /* $REGMARK name before the branch */
         } branch;
 
         struct {
@@ -1054,6 +1055,7 @@ typedef struct regmatch_state {
             U32         clearedword; /* highest word whose captures were
                                         handled at trie_first_try */
             U32         topword;    /* longest accepted word */
+            SV          *prev_yes_mark; /* $REGMARK name before the trie */
         } trie;
 
         /* special types - these members are used to store state for special
@@ -1086,6 +1088,7 @@ typedef struct regmatch_state {
             char    *prev_cutpoint; /* cutpoint before the assertion */
             SSize_t keep_start; /* start of match on entry, which a \K in
                                    the body can change */
+            SV      *prev_yes_mark; /* $REGMARK name before the body ran */
         } ifmatch;              /* and SUSPEND/UNLESSM */
 
         struct {
@@ -1095,6 +1098,7 @@ typedef struct regmatch_state {
             SV      *mark_name;
             char    *mark_loc;
             const regnode *cutgroup; /* CUTGROUP: the (*THEN) node */
+            SV      *prev_yes_mark; /* $REGMARK name to restore on failure */
         } mark;
 
         struct {
