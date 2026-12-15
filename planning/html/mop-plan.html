@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>A meta-object protocol for XPerl: plan</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style type="text/css">body { max-width: 62rem; margin: 2rem auto; padding: 0 1.5rem; font: 16px/1.55 system-ui, sans-serif; color: #1b2430; background: #fff; }
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 2em; }
+h1 { font-size: 2rem; border-bottom: 2px solid #d6dde6; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #e3e8ee; padding-bottom: .2em; }
+code { font: 0.92em/1.4 ui-monospace, monospace; background: #f3f5f8; padding: 0 .2em; border-radius: 3px; }
+pre { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; }
+table { border-collapse: collapse; margin: 1.2em 0; display: block; overflow-x: auto; font-size: .92em; }
+th, td { border: 1px solid #d6dde6; padding: .35em .6em; vertical-align: top; }
+th { background: #f3f5f8; }
+nav#TOC { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .5em 1.5em; margin-bottom: 2em; }
+nav#TOC ul { padding-left: 1.2em; }
+a { color: #0b5cad; }
+blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; color: #46505c; }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#a-meta-object-protocol-for-xperl-plan" id="toc-a-meta-object-protocol-for-xperl-plan">A meta-object protocol
+for XPerl: plan</a>
+<ul>
+<li><a href="#what-was-asked-for" id="toc-what-was-asked-for">What was
+asked for</a></li>
+<li><a href="#the-proposal-in-brief" id="toc-the-proposal-in-brief">The
+proposal in brief</a></li>
+<li><a href="#principles" id="toc-principles">Principles</a></li>
+<li><a href="#what-exists-today" id="toc-what-exists-today">What exists
+today</a></li>
+<li><a href="#api-sketch" id="toc-api-sketch">API sketch</a></li>
+<li><a href="#the-whole-surface" id="toc-the-whole-surface">The whole
+surface</a></li>
+<li><a href="#mapping-onto-internals" id="toc-mapping-onto-internals">Mapping onto internals</a></li>
+<li><a href="#gaps-in-the-core" id="toc-gaps-in-the-core">Gaps in the
+core</a></li>
+<li><a href="#layers" id="toc-layers">Layers</a></li>
+<li><a href="#comparison-with-precedent" id="toc-comparison-with-precedent">Comparison with precedent</a></li>
+<li><a href="#interplay-with-the-exception-work" id="toc-interplay-with-the-exception-work">Interplay with the exception
+work</a></li>
+<li><a href="#open-decisions" id="toc-open-decisions">Open
+decisions</a></li>
+<li><a href="#plan-of-attack" id="toc-plan-of-attack">Plan of
+attack</a></li>
+<li><a href="#not-verified" id="toc-not-verified">Not verified</a></li>
+<li><a href="#review-notes" id="toc-review-notes">Review notes</a></li>
+<li><a href="#sources" id="toc-sources">Sources</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="a-meta-object-protocol-for-xperl-plan">A meta-object protocol
+for XPerl: plan</h1>
+<p>Status: proposal, written 2026-12-15 on <code>xperl/mop</code> from
+<code>xperl/main</code> at <code>9e398b8e72</code> and revised the same
+day after a review. Nothing here is implemented. The decisions near the
+end need answers before the first branch starts, and <a href="#review-notes">Review notes</a> lists what the review changed.</p>
+<h2 id="what-was-asked-for">What was asked for</h2>
+<p>A clean way to ask the running program about itself. Walk namespaces.
+Find subs and methods. Say whether a package looks like a class, from
+evidence such as an <code>@ISA</code> of its own or being named in
+another package&#39;s <code>@ISA</code>. It has to work on ordinary packages
+and it has to know about the things XPerl added: <code>class</code>,
+roles, fields, signatures, async subs, multisubs and predicates. It
+should be small, complete, consistent in its naming, and it should
+follow precedent where precedent exists.</p>
+<p>The language review already lists the gap. &quot;No introspection. Nothing
+lists a class&#39;s roles, fields or methods&quot; (<a href="../review-language-features.md">review-language-features.md</a>,
+section on classes), and <code>perlclass</code> has carried
+&quot;Metaprogramming&quot; in its TODO since the feature was added.</p>
+<h2 id="the-proposal-in-brief">The proposal in brief</h2>
+<p>Two builtins, <code>builtin::meta_package</code> and
+<code>builtin::meta_sub</code>, return small read-only objects that we
+call mirrors. <code>use xperl</code> imports both lexically, as it does
+every builtin. There are seven mirror classes under
+<code>XPerl::Meta</code>. A mirror holds references to the things it
+describes and nothing else. Every answer is read from the interpreter&#39;s
+own structures when the question is asked, so there is no second copy of
+the symbol table to keep in step.</p>
+<p>One mirror class, <code>XPerl::Meta::Package</code>, covers a plain
+package, a <code>class</code> and a <code>role</code>, because in Perl
+all three are a stash. Whether a package is a class is reported as
+evidence, with one defined predicate on top. Mutation is a separate,
+experimental class that comes last, if it comes at all.</p>
+<p><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIKICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPgo8IS0tIEdlbmVyYXRlZCBieSBncmFwaHZpeiB2ZXJzaW9uIDIuNDMuMCAoMCkKIC0tPgo8IS0tIFRpdGxlOiBtaXJyb3JzIFBhZ2VzOiAxIC0tPgo8c3ZnIHdpZHRoPSIxNjUzcHQiIGhlaWdodD0iNDMxcHQiCiB2aWV3Qm94PSIwLjAwIDAuMDAgMTY1Mi44MCA0MzAuODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZyBpZD0iZ3JhcGgwIiBjbGFzcz0iZ3JhcGgiIHRyYW5zZm9ybT0ic2NhbGUoMSAxKSByb3RhdGUoMCkgdHJhbnNsYXRlKDE0LjQgNDE2LjQpIj4KPHRpdGxlPm1pcnJvcnM8L3RpdGxlPgo8cG9seWdvbiBmaWxsPSIjZmFmY2ZlIiBzdHJva2U9InRyYW5zcGFyZW50IiBwb2ludHM9Ii0xNC40LDE0LjQgLTE0LjQsLTQxNi40IDE2MzguNCwtNDE2LjQgMTYzOC40LDE0LjQgLTE0LjQsMTQuNCIvPgo8ZyBpZD0iY2x1c3QxIiBjbGFzcz0iY2x1c3RlciI+Cjx0aXRsZT5jbHVzdGVyX2VudHJ5PC90aXRsZT4KPHBvbHlnb24gZmlsbD0iI2ZhZmNmZSIgc3Ryb2tlPSIjY2JkNWRmIiBwb2ludHM9IjgsLTI0IDgsLTE2NCAyNzQsLTE2NCAyNzQsLTI0IDgsLTI0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjE0MSIgeT0iLTE0OC44IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNC4wMCI+RW50cnkgcG9pbnRzIChidWlsdGlucyk8L3RleHQ+CjwvZz4KPCEtLSBtcCAtLT4KPGcgaWQ9Im5vZGUxIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5tcDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNkZGYxZTkiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTI1NCwtMTMzQzI1NCwtMTMzIDI4LC0xMzMgMjgsLTEzMyAyMiwtMTMzIDE2LC0xMjcgMTYsLTEyMSAxNiwtMTIxIDE2LC0xMDkgMTYsLTEwOSAxNiwtMTAzIDIyLC05NyAyOCwtOTcgMjgsLTk3IDI1NCwtOTcgMjU0LC05NyAyNjAsLTk3IDI2NiwtMTAzIDI2NiwtMTA5IDI2NiwtMTA5IDI2NiwtMTIxIDI2NiwtMTIxIDI2NiwtMTI3IDI2MCwtMTMzIDI1NCwtMTMzIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjE0MSIgeT0iLTExMS45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+YnVpbHRpbjo6bWV0YV9wYWNrYWdlKE5BTUUgb3IgT0JKRUNUKTwvdGV4dD4KPC9nPgo8IS0tIHBrZyAtLT4KPGcgaWQ9Im5vZGUzIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5wa2c8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00OTEsLTE4MC41QzQ5MSwtMTgwLjUgMzIzLC0xODAuNSAzMjMsLTE4MC41IDMxNywtMTgwLjUgMzExLC0xNzQuNSAzMTEsLTE2OC41IDMxMSwtMTY4LjUgMzExLC0xMzkuNSAzMTEsLTEzOS41IDMxMSwtMTMzLjUgMzE3LC0xMjcuNSAzMjMsLTEyNy41IDMyMywtMTI3LjUgNDkxLC0xMjcuNSA0OTEsLTEyNy41IDQ5NywtMTI3LjUgNTAzLC0xMzMuNSA1MDMsLTEzOS41IDUwMywtMTM5LjUgNTAzLC0xNjguNSA1MDMsLTE2OC41IDUwMywtMTc0LjUgNDk3LC0xODAuNSA0OTEsLTE4MC41Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjQwNyIgeT0iLTE2My45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+WFBlcmw6Ok1ldGE6OlBhY2thZ2U8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjQwNyIgeT0iLTE1MC45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+YSBzdGFzaCwgc2VlbiBhcyBhIG5hbWVzcGFjZTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDA3IiB5PSItMTM3LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5hbmQgYXMgYSBjbGFzcyBvciByb2xlPC90ZXh0Pgo8L2c+CjwhLS0gbXAmIzQ1OyZndDtwa2cgLS0+CjxnIGlkPSJlZGdlMSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+bXAmIzQ1OyZndDtwa2c8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yNjMuOTUsLTEzMy4wMUMyNzYuMiwtMTM0LjgyIDI4OC41NiwtMTM2LjY1IDMwMC42MSwtMTM4LjQzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIzMDAuMjQsLTE0MS45MSAzMTAuNjUsLTEzOS45MSAzMDEuMjcsLTEzNC45OSAzMDAuMjQsLTE0MS45MSIvPgo8L2c+CjwhLS0gbXMgLS0+CjxnIGlkPSJub2RlMiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+bXM8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZGRmMWU5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yMjAuNSwtNjhDMjIwLjUsLTY4IDYxLjUsLTY4IDYxLjUsLTY4IDU1LjUsLTY4IDQ5LjUsLTYyIDQ5LjUsLTU2IDQ5LjUsLTU2IDQ5LjUsLTQ0IDQ5LjUsLTQ0IDQ5LjUsLTM4IDU1LjUsLTMyIDYxLjUsLTMyIDYxLjUsLTMyIDIyMC41LC0zMiAyMjAuNSwtMzIgMjI2LjUsLTMyIDIzMi41LC0zOCAyMzIuNSwtNDQgMjMyLjUsLTQ0IDIzMi41LC01NiAyMzIuNSwtNTYgMjMyLjUsLTYyIDIyNi41LC02OCAyMjAuNSwtNjgiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTQxIiB5PSItNDYuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmJ1aWx0aW46Om1ldGFfc3ViKENPREVSRUYpPC90ZXh0Pgo8L2c+CjwhLS0gc3ViIC0tPgo8ZyBpZD0ibm9kZTQiIGNsYXNzPSJub2RlIj4KPHRpdGxlPnN1YjwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTExMzksLTE5NUMxMTM5LC0xOTUgMTA0NiwtMTk1IDEwNDYsLTE5NSAxMDQwLC0xOTUgMTAzNCwtMTg5IDEwMzQsLTE4MyAxMDM0LC0xODMgMTAzNCwtMTY3IDEwMzQsLTE2NyAxMDM0LC0xNjEgMTA0MCwtMTU1IDEwNDYsLTE1NSAxMDQ2LC0xNTUgMTEzOSwtMTU1IDExMzksLTE1NSAxMTQ1LC0xNTUgMTE1MSwtMTYxIDExNTEsLTE2NyAxMTUxLC0xNjcgMTE1MSwtMTgzIDExNTEsLTE4MyAxMTUxLC0xODkgMTE0NSwtMTk1IDExMzksLTE5NSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMDkyLjUiIHk9Ii0xNzguNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPlhQZXJsOjpNZXRhOjpTdWI8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEwOTIuNSIgeT0iLTE2NS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+YSBDVjwvdGV4dD4KPC9nPgo8IS0tIG1zJiM0NTsmZ3Q7c3ViIC0tPgo8ZyBpZD0iZWRnZTIiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPm1zJiM0NTsmZ3Q7c3ViPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjMwLjkxLC0zMS45OEMzNzMuNzEsLTYuNzYgNjYxLjQsMjguNjYgODkxLC00MSA5NTkuOTEsLTYxLjkgMTAyNi43MywtMTE1LjIgMTA2My4xNiwtMTQ3LjkzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxMDYxLjE0LC0xNTAuODMgMTA3MC44OSwtMTU0Ljk4IDEwNjUuODYsLTE0NS42NiAxMDYxLjE0LC0xNTAuODMiLz4KPC9nPgo8IS0tIHBrZyYjNDU7Jmd0O3N1YiAtLT4KPGcgaWQ9ImVkZ2U2IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wa2cmIzQ1OyZndDtzdWI8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik01MDMuMDQsLTE1Ni45MkM2NDIuOTMsLTE2MS4yMiA5MDAuOTMsLTE2OS4xNCAxMDIzLjQ2LC0xNzIuOTEiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEwMjMuNzIsLTE3Ni40MiAxMDMzLjgyLC0xNzMuMjMgMTAyMy45NCwtMTY5LjQyIDEwMjMuNzIsLTE3Ni40MiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI4MDAuNSIgeT0iLTE4MiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPnN1YnMsIHN1Yiw8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjgwMC41IiB5PSItMTcxIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+YWRqdXN0X2Jsb2NrczwvdGV4dD4KPC9nPgo8IS0tIG1ldGhvZCAtLT4KPGcgaWQ9Im5vZGU1IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5tZXRob2Q8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik04NzksLTI2Ni41Qzg3OSwtMjY2LjUgNzIyLC0yNjYuNSA3MjIsLTI2Ni41IDcxNiwtMjY2LjUgNzEwLC0yNjAuNSA3MTAsLTI1NC41IDcxMCwtMjU0LjUgNzEwLC0yMjUuNSA3MTAsLTIyNS41IDcxMCwtMjE5LjUgNzE2LC0yMTMuNSA3MjIsLTIxMy41IDcyMiwtMjEzLjUgODc5LC0yMTMuNSA4NzksLTIxMy41IDg4NSwtMjEzLjUgODkxLC0yMTkuNSA4OTEsLTIyNS41IDg5MSwtMjI1LjUgODkxLC0yNTQuNSA4OTEsLTI1NC41IDg5MSwtMjYwLjUgODg1LC0yNjYuNSA4NzksLTI2Ni41Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjgwMC41IiB5PSItMjQ5LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6TWV0YTo6TWV0aG9kPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI4MDAuNSIgeT0iLTIzNi45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+YSBuYW1lIGJvdW5kIGluIGEgcGFja2FnZTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iODAwLjUiIHk9Ii0yMjMuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPihkZWZpbmVkIG9yIHJlcXVpcmVkKTwvdGV4dD4KPC9nPgo8IS0tIHBrZyYjNDU7Jmd0O21ldGhvZCAtLT4KPGcgaWQ9ImVkZ2U3IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wa2cmIzQ1OyZndDttZXRob2Q8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik01MDMuMDIsLTE3NC44N0M1NjIuNjIsLTE4Ny45NiA2MzkuMzQsLTIwNC44MiA2OTkuODEsLTIxOC4xIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI2OTkuMjMsLTIyMS41NiA3MDkuNzUsLTIyMC4yOCA3MDAuNzMsLTIxNC43MiA2OTkuMjMsLTIyMS41NiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2MDYuNSIgeT0iLTIyOCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPm1ldGhvZHMsIGFsbF9tZXRob2RzLDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNjA2LjUiIHk9Ii0yMTciIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5tZXRob2QsIGZpbmRfbWV0aG9kPC90ZXh0Pgo8L2c+CjwhLS0gZmllbGQgLS0+CjxnIGlkPSJub2RlNiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+ZmllbGQ8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xMTQxLC0zMjBDMTE0MSwtMzIwIDEwNDQsLTMyMCAxMDQ0LC0zMjAgMTAzOCwtMzIwIDEwMzIsLTMxNCAxMDMyLC0zMDggMTAzMiwtMzA4IDEwMzIsLTI5MiAxMDMyLC0yOTIgMTAzMiwtMjg2IDEwMzgsLTI4MCAxMDQ0LC0yODAgMTA0NCwtMjgwIDExNDEsLTI4MCAxMTQxLC0yODAgMTE0NywtMjgwIDExNTMsLTI4NiAxMTUzLC0yOTIgMTE1MywtMjkyIDExNTMsLTMwOCAxMTUzLC0zMDggMTE1MywtMzE0IDExNDcsLTMyMCAxMTQxLC0zMjAiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTA5Mi41IiB5PSItMzAzLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6TWV0YTo6RmllbGQ8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEwOTIuNSIgeT0iLTI5MC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+YSBkZWNsYXJlZCBmaWVsZDwvdGV4dD4KPC9nPgo8IS0tIHBrZyYjNDU7Jmd0O2ZpZWxkIC0tPgo8ZyBpZD0iZWRnZTgiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnBrZyYjNDU7Jmd0O2ZpZWxkPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNDM1LjQ1LC0xODAuNjRDNDU3Ljc5LC0yMDAuOCA0OTEuMDgsLTIyNy41OSA1MjUsLTI0MyA2OTAuNiwtMzE4LjIzIDkxMC44MSwtMzE0Ljc2IDEwMjEuNTgsLTMwNi44NiIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMTAyMS45MiwtMzEwLjM0IDEwMzEuNjMsLTMwNi4xMSAxMDIxLjM5LC0zMDMuMzYgMTAyMS45MiwtMzEwLjM0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjgwMC41IiB5PSItMzEzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+ZmllbGRzLCBhbGxfZmllbGRzLCBmaWVsZDwvdGV4dD4KPC9nPgo8IS0tIG5hbWVzIC0tPgo8ZyBpZD0ibm9kZTEwIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5uYW1lczwvdGl0bGU+Cjxwb2x5Z29uIGZpbGw9IiNmZmYwZDkiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI4NDYsLTk2IDc0OSwtOTYgNzQ5LC01NiA4NTIsLTU2IDg1MiwtOTAgODQ2LC05NiIvPgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9Ijg0NiwtOTYgODQ2LC05MCAiLz4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI4NTIsLTkwIDg0NiwtOTAgIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjgwMC41IiB5PSItNzkuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPm5hbWVzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI4MDAuNSIgeT0iLTY2LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj4ocGxhaW4gc3RyaW5ncyk8L3RleHQ+CjwvZz4KPCEtLSBwa2cmIzQ1OyZndDtuYW1lcyAtLT4KPGcgaWQ9ImVkZ2UzIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wa2cmIzQ1OyZndDtuYW1lczwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTQzMi45MSwtMTI3LjE1QzQ1NC43OSwtMTA1LjY4IDQ4OC43MiwtNzcuMjMgNTI1LC02NSA1OTUuNTYsLTQxLjIxIDY4Mi4xNSwtNTAuNTMgNzM4Ljk4LC02MS40MiIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNzM4LjM5LC02NC44NyA3NDguODgsLTYzLjM5IDczOS43NiwtNTguMDEgNzM4LjM5LC02NC44NyIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2MDYuNSIgeT0iLTc5IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+c3ltYm9scywgb3ZlcmxvYWRzLCBwYWNrYWdlcyw8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjYwNi41IiB5PSItNjgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5zdXBlcmNsYXNzZXMsIG1ybywgc3ViY2xhc3Nlcywgcm9sZXM8L3RleHQ+CjwvZz4KPCEtLSByZWZzIC0tPgo8ZyBpZD0ibm9kZTExIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5yZWZzPC90aXRsZT4KPHBvbHlnb24gZmlsbD0iI2ZmZjBkOSIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEzNzUuNSwtMzc5IDEyNTAuNSwtMzc5IDEyNTAuNSwtMzM5IDEzODEuNSwtMzM5IDEzODEuNSwtMzczIDEzNzUuNSwtMzc5Ii8+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMTM3NS41LC0zNzkgMTM3NS41LC0zNzMgIi8+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMTM4MS41LC0zNzMgMTM3NS41LC0zNzMgIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzMTYiIHk9Ii0zNjIuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnJlZmVyZW5jZXMgdG88L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzMTYiIHk9Ii0zNDkuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnZhcmlhYmxlcyBhbmQgY29kZTwvdGV4dD4KPC9nPgo8IS0tIHBrZyYjNDU7Jmd0O3JlZnMgLS0+CjxnIGlkPSJlZGdlNSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cGtnJiM0NTsmZ3Q7cmVmczwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTQyMy43OCwtMTgwLjcyQzQ0My40NiwtMjExLjU3IDQ4MC4wNSwtMjYxLjQ4IDUyNSwtMjg4IDc1NS44NywtNDI0LjE5IDEwOTIuMzksLTM5NC4zMiAxMjQwLjQyLC0zNzIuMTgiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEyNDAuOTYsLTM3NS42NCAxMjUwLjMyLC0zNzAuNjcgMTIzOS45LC0zNjguNzIgMTI0MC45NiwtMzc1LjY0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9Ijk2MS41IiB5PSItMzk0IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+c3ltYm9sPC90ZXh0Pgo8L2c+CjwhLS0gc2lnIC0tPgo8ZyBpZD0ibm9kZTciIGNsYXNzPSJub2RlIj4KPHRpdGxlPnNpZzwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTEzNzksLTIzOEMxMzc5LC0yMzggMTI1MywtMjM4IDEyNTMsLTIzOCAxMjQ3LC0yMzggMTI0MSwtMjMyIDEyNDEsLTIyNiAxMjQxLC0yMjYgMTI0MSwtMjE0IDEyNDEsLTIxNCAxMjQxLC0yMDggMTI0NywtMjAyIDEyNTMsLTIwMiAxMjUzLC0yMDIgMTM3OSwtMjAyIDEzNzksLTIwMiAxMzg1LC0yMDIgMTM5MSwtMjA4IDEzOTEsLTIxNCAxMzkxLC0yMTQgMTM5MSwtMjI2IDEzOTEsLTIyNiAxMzkxLC0yMzIgMTM4NSwtMjM4IDEzNzksLTIzOCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzE2IiB5PSItMjE2LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6TWV0YTo6U2lnbmF0dXJlPC90ZXh0Pgo8L2c+CjwhLS0gc3ViJiM0NTsmZ3Q7c2lnIC0tPgo8ZyBpZD0iZWRnZTEyIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5zdWImIzQ1OyZndDtzaWc8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xMTUxLjEyLC0xODYuN0MxMTc1LjQ0LC0xOTEuNjUgMTIwNC4yNSwtMTk3LjUgMTIzMC44NywtMjAyLjkxIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxMjMwLjQ2LC0yMDYuMzkgMTI0MC45NSwtMjA0Ljk1IDEyMzEuODUsLTE5OS41MyAxMjMwLjQ2LC0yMDYuMzkiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTE5NyIgeT0iLTIwMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPnNpZ25hdHVyZTwvdGV4dD4KPC9nPgo8IS0tIGNsYXVzZSAtLT4KPGcgaWQ9Im5vZGU5IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5jbGF1c2U8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xMzczLjUsLTE2MkMxMzczLjUsLTE2MiAxMjU4LjUsLTE2MiAxMjU4LjUsLTE2MiAxMjUyLjUsLTE2MiAxMjQ2LjUsLTE1NiAxMjQ2LjUsLTE1MCAxMjQ2LjUsLTE1MCAxMjQ2LjUsLTEzNCAxMjQ2LjUsLTEzNCAxMjQ2LjUsLTEyOCAxMjUyLjUsLTEyMiAxMjU4LjUsLTEyMiAxMjU4LjUsLTEyMiAxMzczLjUsLTEyMiAxMzczLjUsLTEyMiAxMzc5LjUsLTEyMiAxMzg1LjUsLTEyOCAxMzg1LjUsLTEzNCAxMzg1LjUsLTEzNCAxMzg1LjUsLTE1MCAxMzg1LjUsLTE1MCAxMzg1LjUsLTE1NiAxMzc5LjUsLTE2MiAxMzczLjUsLTE2MiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzE2IiB5PSItMTQ1LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6TWV0YTo6Q2xhdXNlPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzE2IiB5PSItMTMyLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5vbmUgbXVsdGlzdWIgY2xhdXNlPC90ZXh0Pgo8L2c+CjwhLS0gc3ViJiM0NTsmZ3Q7Y2xhdXNlIC0tPgo8ZyBpZD0iZWRnZTE0IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5zdWImIzQ1OyZndDtjbGF1c2U8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xMTUxLjEyLC0xNjYuNDFDMTE3Ny4wMywtMTYyLjU1IDEyMDguMDMsLTE1Ny45MyAxMjM2LjA2LC0xNTMuNzYiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEyMzYuODcsLTE1Ny4xOCAxMjQ2LjI0LC0xNTIuMjQgMTIzNS44NCwtMTUwLjI1IDEyMzYuODcsLTE1Ny4xOCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMTk3IiB5PSItMTY1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+Y2xhdXNlczwvdGV4dD4KPC9nPgo8IS0tIHN1YiYjNDU7Jmd0O3JlZnMgLS0+CjxnIGlkPSJlZGdlMTUiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnN1YiYjNDU7Jmd0O3JlZnM8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xMTE3LjYzLC0xOTUuMDRDMTE1Ny43NCwtMjI4LjM2IDEyMzguMTUsLTI5NS4xNiAxMjgyLjk3LC0zMzIuMzkiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEyODAuOTgsLTMzNS4yOCAxMjkwLjksLTMzOC45OCAxMjg1LjQ1LC0zMjkuOSAxMjgwLjk4LC0zMzUuMjgiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTE5NyIgeT0iLTI4MSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPmNvZGU8L3RleHQ+CjwvZz4KPCEtLSBtZXRob2QmIzQ1OyZndDtzdWIgLS0+CjxnIGlkPSJlZGdlOSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+bWV0aG9kJiM0NTsmZ3Q7c3ViPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNODkxLjEzLC0yMTUuM0M4OTguNTEsLTIxMy40NSA5MDUuODcsLTIxMS42NSA5MTMsLTIxMCA5NDkuMzgsLTIwMS41NSA5OTAuMjQsLTE5My40NCAxMDIzLjY4LC0xODcuMTUiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEwMjQuNjIsLTE5MC41NCAxMDMzLjgxLC0xODUuMjYgMTAyMy4zMywtMTgzLjY2IDEwMjQuNjIsLTE5MC41NCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI5NjEuNSIgeT0iLTIxMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPnN1YjwvdGV4dD4KPC9nPgo8IS0tIG1ldGhvZCYjNDU7Jmd0O2ZpZWxkIC0tPgo8ZyBpZD0iZWRnZTEwIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5tZXRob2QmIzQ1OyZndDtmaWVsZDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTg5MS4xNSwtMjI5LjE4QzkyOC43LC0yMjcuNjIgOTcyLjMsLTIyOS43NSAxMDEwLC0yNDIgMTAyOS42NSwtMjQ4LjM4IDEwNDguNjQsLTI2MS4zNiAxMDYzLjM0LC0yNzMuNDIiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEwNjEuMTUsLTI3Ni4xNiAxMDcxLjA0LC0yNzkuOTggMTA2NS42OSwtMjcwLjgzIDEwNjEuMTUsLTI3Ni4xNiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI5NjEuNSIgeT0iLTI1NiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPmZpZWxkPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI5NjEuNSIgeT0iLTI0NSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPihnZW5lcmF0ZWQgYWNjZXNzb3IpPC90ZXh0Pgo8L2c+CjwhLS0gZmllbGQmIzQ1OyZndDttZXRob2QgLS0+CjxnIGlkPSJlZGdlMTEiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmZpZWxkJiM0NTsmZ3Q7bWV0aG9kPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTAzMS44NCwtMjg5LjgxQzk5Ny4wOCwtMjgzLjY2IDk1Mi40NSwtMjc1LjQxIDkxMywtMjY3IDkwOS4xMSwtMjY2LjE3IDkwNS4xNSwtMjY1LjMgOTAxLjE2LC0yNjQuNDIiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjkwMS42OSwtMjYwLjk1IDg5MS4xNywtMjYyLjE2IDkwMC4xNSwtMjY3Ljc4IDkwMS42OSwtMjYwLjk1Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9Ijk2MS41IiB5PSItMjg4IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+YWNjZXNzb3JzPC90ZXh0Pgo8L2c+CjwhLS0gcGFyYW0gLS0+CjxnIGlkPSJub2RlOCIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cGFyYW08L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xNjEyLC0yMzhDMTYxMiwtMjM4IDE0ODEsLTIzOCAxNDgxLC0yMzggMTQ3NSwtMjM4IDE0NjksLTIzMiAxNDY5LC0yMjYgMTQ2OSwtMjI2IDE0NjksLTIxNCAxNDY5LC0yMTQgMTQ2OSwtMjA4IDE0NzUsLTIwMiAxNDgxLC0yMDIgMTQ4MSwtMjAyIDE2MTIsLTIwMiAxNjEyLC0yMDIgMTYxOCwtMjAyIDE2MjQsLTIwOCAxNjI0LC0yMTQgMTYyNCwtMjE0IDE2MjQsLTIyNiAxNjI0LC0yMjYgMTYyNCwtMjMyIDE2MTgsLTIzOCAxNjEyLC0yMzgiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTU0Ni41IiB5PSItMjE2LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6TWV0YTo6UGFyYW1ldGVyPC90ZXh0Pgo8L2c+CjwhLS0gc2lnJiM0NTsmZ3Q7cGFyYW0gLS0+CjxnIGlkPSJlZGdlMTMiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnNpZyYjNDU7Jmd0O3BhcmFtPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTM5MS4xOSwtMjIwQzE0MTIuNzcsLTIyMCAxNDM2LjU0LC0yMjAgMTQ1OC44MiwtMjIwIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxNDU4Ljk0LC0yMjMuNSAxNDY4Ljk0LC0yMjAgMTQ1OC45NCwtMjE2LjUgMTQ1OC45NCwtMjIzLjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTQzMCIgeT0iLTIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPnBhcmFtczwvdGV4dD4KPC9nPgo8IS0tIGNsYXVzZSYjNDU7Jmd0O3N1YiAtLT4KPGcgaWQ9ImVkZ2UxNiIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+Y2xhdXNlJiM0NTsmZ3Q7c3ViPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBzdHJva2UtZGFzaGFycmF5PSI1LDIiIGQ9Ik0xMjQ2LjM5LC0xMzMuNUMxMjIzLjQ3LC0xMzIuMzggMTE5Ny45MywtMTMzLjA0IDExNzUsLTEzOCAxMTYyLjU0LC0xNDAuNjkgMTE0OS42OSwtMTQ1LjQ2IDExMzcuOTgsLTE1MC43Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxMTM2LjQ0LC0xNDcuNTYgMTEyOC44NywtMTU0Ljk3IDExMzkuNDEsLTE1My45IDExMzYuNDQsLTE0Ny41NiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMTk3IiB5PSItMTQxIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+c3ViPC90ZXh0Pgo8L2c+CjwhLS0gbmFtZXMmIzQ1OyZndDtwa2cgLS0+CjxnIGlkPSJlZGdlNCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+bmFtZXMmIzQ1OyZndDtwa2c8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIHN0cm9rZS1kYXNoYXJyYXk9IjUsMiIgZD0iTTc0OC44NywtODIuOTJDNjkzLjU2LC05MC44NCA2MDIuNTEsLTEwNC45NSA1MjUsLTEyMiA1MjAuNiwtMTIyLjk3IDUxNi4xMiwtMTIzLjk5IDUxMS42LC0xMjUuMDciLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjUxMC41NiwtMTIxLjcyIDUwMS42NywtMTI3LjQ4IDUxMi4yMSwtMTI4LjUyIDUxMC41NiwtMTIxLjcyIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjYwNi41IiB5PSItMTI1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+bWV0YV9wYWNrYWdlPC90ZXh0Pgo8L2c+CjwvZz4KPC9zdmc+Cg==" alt="The mirror classes and how to get from one to another" /></p>
+<h2 id="principles">Principles</h2>
+<ol type="1">
+<li><strong>Reflection is separate from the objects reflected.</strong>
+We add no <code>-&gt;meta</code> method and nothing to
+<code>UNIVERSAL</code>. A plain package cannot be given a method without
+changing it, and a <code>meta</code> method collides with Moose and Moo
+classes, which already have one. This is the stratification rule from
+Bracha and Ungar&#39;s mirrors paper.</li>
+<li><strong>The mirrors match the language.</strong> A class is a
+package in Perl, so one mirror covers both. A method is a name bound in
+a package, which is what <code>class.h</code> already calls a method
+slot. Where the language has no concept, such as a metaclass, the API
+has none either.</li>
+<li><strong>Mirrors are views.</strong> A mirror is a few SV references
+and at most one small index. It is created when asked for and thrown
+away afterwards. It caches no answers. It does pin the stash or CV it
+was made for, and the program can replace either, so <a href="#when-the-program-changes">When the program changes</a> says what
+each mirror then reports.</li>
+<li><strong>Report facts. Name any judgement.</strong> <code>kind</code>
+reports what was declared. <code>class_evidence</code> lists what the
+interpreter knows. <code>looks_like_class</code> is the one judgement
+and its rule is one sentence.</li>
+<li><strong>Looking changes nothing.</strong> No call creates a stash, a
+variable or a method-cache entry, runs <code>AUTOLOAD</code>, an
+overridden <code>can</code> or a default expression, or builds an
+overload table. The one exception is stated where it applies: asking for
+a <code>Sub</code> mirror of a constant or a forward declaration turns
+its compact stash entry into a glob, as <code>\&amp;name</code>
+does.</li>
+<li><strong>Inspection first.</strong> The read-only layer has no way to
+change the program. Changing it needs a different object from a
+different entry point, with its own experimental warning.</li>
+<li><strong>One naming scheme.</strong> A bare plural is what the
+package itself holds (<code>methods</code>, <code>fields</code>,
+<code>roles</code>). An <code>all_</code> prefix adds what is inherited
+(<code>all_methods</code>). A singular with a name looks one up and
+returns <code>undef</code> when it is absent
+(<code>method(&#39;speak&#39;)</code>). Booleans start with <code>is_</code> or
+<code>has_</code>. <code>looks_like_class</code> is the exception, named
+after <code>looks_like_number</code> because it is a judgement and not a
+fact. <code>origin</code> always means the class or role that declared a
+thing.</li>
+<li><strong>Packages are named by strings.</strong> Calls that answer
+with packages return names, as <code>mro</code> and <code>@ISA</code>
+do. Everything that has no native handle in Perl comes back as a
+mirror.</li>
+<li><strong>Deterministic order.</strong> Lists that come from a hash
+are sorted by name. Clauses and parameters come in declaration order,
+and fields in layout order.</li>
+<li><strong>Errors are structured diagnostics.</strong> Misuse throws a
+canonical <code>XPerl::Exception</code> with a catalog entry. Asking
+about something that is absent is not misuse and returns
+<code>undef</code> or an empty list.</li>
+</ol>
+<h2 id="what-exists-today">What exists today</h2>
+<p>Probed on the built tree at <code>a7eca9b923</code>
+(<code>topic/multi-unreachable-clause</code>), which has the same code
+as the base of this branch.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Need</th>
+<th>Reachable from Perl today</th>
+<th>Missing</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Symbols in a package</td>
+<td><code>%Pkg::</code> and glob slots, under
+<code>no strict &#39;refs&#39;</code></td>
+<td>A safe walk that does not autovivify and that skips method-cache
+entries</td>
+</tr>
+<tr class="even">
+<td>Nested packages</td>
+<td>Stash keys ending in <code>::</code></td>
+<td>Nothing but convenience</td>
+</tr>
+<tr class="odd">
+<td>Linear <code>@ISA</code></td>
+<td><code>mro::get_linear_isa</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Subclasses</td>
+<td><code>mro::get_isarev</code>, all descendants, after
+<code>use mro</code></td>
+<td>Direct subclasses only</td>
+</tr>
+<tr class="odd">
+<td>Overloaded operators</td>
+<td><code>overload::Overloaded</code> and <code>overload::Method</code>,
+one operator at a time</td>
+<td>The list</td>
+</tr>
+<tr class="even">
+<td>Declared class or role</td>
+<td><code>builtin::is_class_object</code> works on objects only</td>
+<td>A test for a package. <code>B</code> has no accessor for
+<code>HvSTASH_IS_CLASS</code></td>
+</tr>
+<tr class="odd">
+<td>Roles of a class</td>
+<td><code>builtin::package_does(PKG, ROLE)</code>, yes or no</td>
+<td>The list, direct or complete</td>
+</tr>
+<tr class="even">
+<td>Fields</td>
+<td><code>builtin::class_object_to_hash</code> on an instance</td>
+<td>Fields of a class without an instance, and their attributes</td>
+</tr>
+<tr class="odd">
+<td>Required methods</td>
+<td>Composition errors only</td>
+<td>The list</td>
+</tr>
+<tr class="even">
+<td>ADJUST blocks</td>
+<td>Nothing</td>
+<td>The list</td>
+</tr>
+<tr class="odd">
+<td>Sub name, prototype</td>
+<td><code>Sub::Util::subname</code>, <code>prototype</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Sub file and line</td>
+<td><code>B::svref_2object($cv)-&gt;FILE</code>,
+<code>-&gt;START-&gt;line</code></td>
+<td>A line for async subs, declared-only subs, multisubs, and methods
+without a signature, whose first op is not a COP</td>
+</tr>
+<tr class="odd">
+<td>Sub kind</td>
+<td><code>B</code> and <code>CvFLAGS</code> bit tests.
+<code>attributes::get</code> reports <code>predicate</code>,
+<code>lvalue</code>, <code>method</code></td>
+<td>Named accessors for async, multi, method, lexical</td>
+</tr>
+<tr class="even">
+<td>Signature</td>
+<td>The <code>B</code> op walk finds <code>multiparam</code>, and
+<code>-&gt;string</code> prints <code>$a,$b,:n,:m,%rest</code></td>
+<td>Structured parameters and defaults</td>
+</tr>
+<tr class="odd">
+<td>Multisub clauses</td>
+<td><code>B::Deparse</code> prints them.
+<code>B::CV::MULTISUB_SCOPES</code> and <code>aux_list</code> are marked
+unstable</td>
+<td>Clause records</td>
+</tr>
+</tbody>
+</table>
+<p>Some things the probes showed that shape the design:</p>
+<ul>
+<li>A multisub is one CV with <code>PERL_CVf_MULTISUB</code>. Its body
+is a <code>dispatch</code> over <code>\@_</code> with one
+<code>on</code> clause for each <code>multi</code> declaration, plus a
+final catch-all that throws the no-match diagnostic.
+<code>B::Deparse</code> prints it in that form. The clause lists are
+patterns, not signatures, and <code>CVf_SIGNATURE</code> is not set on
+the CV. The body is assembled when the enclosing scope ends, so its
+first <code>nextstate</code> carries that line and not the line of the
+first clause. Clauses cannot be added afterwards. A later
+<code>multi sub</code> of the same name is refused.</li>
+<li>An async sub is an XS factory CV with <code>PERL_CVf_ASYNC</code>.
+The Perl body is a second CV that only <code>B::CV::ASYNC_BODY</code>
+reaches. A mirror has to look through the factory, or every async sub
+would report as XS with no line number and no signature.</li>
+<li>A class&#39;s <code>new</code> is the same CV as its
+<code>CONSTRUCT</code>, and <code>Sub::Util::subname</code> reports
+<code>Pkg::CONSTRUCT</code> for both. A sub has one name of its own and
+can be bound under several.</li>
+<li>A method composed from a role reports the role in its name
+(<code>Named::greet</code> found in <code>%Dog::</code>). Composition
+reads the same thing. It takes <code>CvSTASH</code> of a method, or the
+stash of an accessor&#39;s glob, as the provider when it looks for diamonds.
+Generated readers and writers are XS with <code>CvIsMETHOD</code> set.
+Every class and role stash also gets a generated <code>does</code>.</li>
+<li>A required method is a stub CV with <code>CvIsMETHOD</code> and no
+body, bound in the role&#39;s stash. <code>Named-&gt;can(&#39;speak&#39;)</code> is
+therefore true, and calling what it returns dies with &quot;Undefined
+subroutine&quot;. A role that consumes a role holds the composed methods as
+references to CVs, not as globs.</li>
+<li>Method resolution writes into stashes. After
+<code>Kid-&gt;can(&#39;hello&#39;)</code> and <code>Kid-&gt;new</code>,
+<code>keys %Kid::</code> has gained <code>AUTOLOAD</code>,
+<code>can</code> and <code>new</code>. These are cache globs with
+<code>GvCVGEN</code> set and no sub of their own. A stash walk has to
+skip them, and an inspection call must not add more.
+<code>gv_fetchmeth</code> with level -1 looks up without caching.</li>
+<li><code>use overload</code> stores its handlers in the stash as subs
+named <code>((</code>, <code>(&quot;&quot;</code>, <code>(+</code> and so on.</li>
+<li>A <code>use constant</code> entry is a scalar or array reference in
+the stash, and <code>sub name;</code> leaves the string <code>-1</code>.
+Neither has a CV until something asks for one.
+<code>K-&gt;can(&#39;PI&#39;)</code> turns the entry into a glob.</li>
+<li>Redefining a sub at run time makes a new CV. A reference taken
+before still calls the old one.</li>
+<li>There are no generator subs. <code>gen BLOCK</code> is an
+expression, and a sub that returns one is an ordinary sub. The mirror
+has no <code>is_generator</code> for that reason.</li>
+<li>The classes under <code>XPerl::Diagnostic</code> are plain packages
+with <code>@ISA</code>, set up from generated C tables.
+<code>builtin::is_class_object</code> is false for them. They are the
+nearest example of why the MOP must work on plain packages.</li>
+<li><code>use xperl</code> imports its builtins and predicates
+lexically, with <code>builtin::export_lexically</code>. They never
+appear in a stash.</li>
+<li>Blessing into a package that does not exist creates an empty stash
+and leaves no other trace.</li>
+<li><code>mro::get_isarev(&#39;Ghost::Parent&#39;)</code> lists a child even
+when <code>Ghost::Parent</code> has no stash. Clearing the child&#39;s
+<code>@ISA</code> removes the entry at once. So do
+<code>undef %Kid::</code>, deleting the child&#39;s stash, and leaving the
+scope of a <code>local @ISA</code>.</li>
+<li><code>Carp</code> and <code>List::Util</code> have
+<code>@ISA = (&#39;Exporter&#39;)</code>. Inheritance is how they get
+<code>import</code>, and by any <code>@ISA</code> test they are
+classes.</li>
+</ul>
+<h2 id="api-sketch">API sketch</h2>
+<p>All of this is proposed. The names are the subject of M1 to M5.</p>
+<h3 id="packages-and-namespaces">Packages and namespaces</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">use</span> xperl;      <span class="co"># the builtins are imported lexically</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$pkg</span> = meta_package(<span class="ot">&#39;</span><span class="ss">My::App</span><span class="ot">&#39;</span>);      <span class="co"># undef when there is no stash</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$cls</span> = meta_package(<span class="dt">$object</span>);        <span class="co"># the package the object is blessed into</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$pkg</span>-&gt;<span class="dt">name</span>;                         <span class="co"># My::App</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$pkg</span>-&gt;<span class="dt">kind</span>;                         <span class="co"># &#39;package&#39;, &#39;class&#39; or &#39;role&#39;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$pkg</span>-&gt;<span class="dt">version</span> // <span class="ot">&#39;</span><span class="ss">none</span><span class="ot">&#39;</span>;            <span class="co"># $My::App::VERSION</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">symbols</span>;                  <span class="co"># &#39;$VERSION&#39;, &#39;%CONFIG&#39;, &#39;&amp;run&#39;, &#39;@ISA&#39;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">symbols</span>(<span class="ot">&#39;</span><span class="ss">&amp;</span><span class="ot">&#39;</span>);             <span class="co"># code symbols only</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$ref</span> = <span class="dt">$pkg</span>-&gt;<span class="dt">symbol</span>(<span class="ot">&#39;</span><span class="ss">%CONFIG</span><span class="ot">&#39;</span>);      <span class="co"># \%My::App::CONFIG, or undef</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>                                        <span class="co"># never creates the variable</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">overloads</span>;                <span class="co"># &#39;&quot;&quot;&#39;, &#39;+&#39;: operators overloaded here</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">packages</span>;                 <span class="co"># &#39;My::App::Model&#39;, &#39;My::App::View&#39;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">all_packages</span>;             <span class="co"># the whole tree below, depth first</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="kw">for</span> <span class="kw">my</span> <span class="dt">$sub</span> (<span class="dt">$pkg</span>-&gt;<span class="dt">subs</span>) {              <span class="co"># XPerl::Meta::Sub, every code symbol</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span> <span class="ot">&quot;</span><span class="dt">%s</span><span class="st"> at </span><span class="dt">%s</span><span class="st"> line </span><span class="dt">%d</span><span class="ch">\n</span><span class="ot">&quot;</span>, <span class="dt">$sub</span>-&gt;<span class="dt">name</span>, <span class="dt">$sub</span>-&gt;<span class="dt">file</span>, <span class="dt">$sub</span>-&gt;<span class="dt">line</span>;</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$run</span> = <span class="dt">$pkg</span>-&gt;<span class="dt">sub</span>(<span class="ot">&#39;</span><span class="ss">run</span><span class="ot">&#39;</span>);             <span class="co"># or undef</span></span></code></pre></div>
+<p>Symbol names carry their sigil, as in Package::Stash and Paul Evans&#39;s
+<code>meta</code>. A symbol&#39;s value is an ordinary reference. We add no
+mirror class for variables, because a reference already says everything
+about one.</p>
+<p><code>symbols</code> lists the slots that are filled. It leaves out
+three kinds of stash entry that are not symbols of the package: nested
+stashes, which <code>packages</code> lists, method-cache globs, and
+overload handlers, which <code>overloads</code> lists by operator.
+<code>overload::Method</code> returns the handler for one operator, and
+<code>meta_sub</code> describes it. <code>subs</code> follows
+<code>symbols</code>, so it has neither cache entries nor overload
+handlers.</p>
+<p><code>meta_package</code> takes a package name, a blessed reference
+or a stash reference. It never creates a stash. A nested walk starts at
+<code>meta_package(&#39;main&#39;)</code>, and <code>all_packages</code> skips
+the <code>main::main::</code> cycle.</p>
+<h3 id="is-it-a-class">Is it a class?</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$pkg</span> = meta_package(<span class="ot">&#39;</span><span class="ss">XPerl::Diagnostic::Error</span><span class="ot">&#39;</span>);</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$pkg</span>-&gt;<span class="dt">kind</span>;                         <span class="co"># &#39;package&#39;: not declared with class</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="fu">join</span> <span class="ot">&#39;</span><span class="ss"> </span><span class="ot">&#39;</span>, <span class="dt">$pkg</span>-&gt;<span class="dt">class_evidence</span>;     <span class="co"># isa subclassed blessed</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$pkg</span>-&gt;<span class="dt">looks_like_class</span> ? <span class="ot">&#39;</span><span class="ss">yes</span><span class="ot">&#39;</span> : <span class="ot">&#39;</span><span class="ss">no</span><span class="ot">&#39;</span>;   <span class="co"># yes</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$pkg</span>-&gt;<span class="dt">has_evidence</span>(<span class="ot">&#39;</span><span class="ss">blessed</span><span class="ot">&#39;</span>);      <span class="co"># true</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">superclasses</span>;             <span class="co"># &#39;XPerl::Diagnostic&#39;  (its @ISA)</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">mro</span>;                      <span class="co"># itself first, as mro::get_linear_isa</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">subclasses</span>;               <span class="co"># direct subclasses only</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$pkg</span>-&gt;<span class="dt">all_subclasses</span>;           <span class="co"># every descendant</span></span></code></pre></div>
+<p><code>class_evidence</code> returns tags in a fixed order. Each tag
+is a fact the interpreter holds or can find with a lookup that changes
+nothing. <code>blessed</code> is the one tag that needs new
+bookkeeping.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Tag</th>
+<th>Meaning</th>
+<th>Source</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>declared</code></td>
+<td>Declared with <code>class</code></td>
+<td><code>HvSTASH_IS_CLASS</code></td>
+<td>Flag test</td>
+</tr>
+<tr class="even">
+<td><code>isa</code></td>
+<td>Its <code>@ISA</code> has elements</td>
+<td>The array</td>
+<td>One glob lookup</td>
+</tr>
+<tr class="odd">
+<td><code>subclassed</code></td>
+<td>Named in a live <code>@ISA</code> elsewhere</td>
+<td><code>PL_isarev</code></td>
+<td>One hash lookup</td>
+</tr>
+<tr class="even">
+<td><code>blessed</code></td>
+<td>Something was blessed into it</td>
+<td>New flag, see M6</td>
+<td>Flag test</td>
+</tr>
+<tr class="odd">
+<td><code>constructor</code></td>
+<td>Method resolution finds <code>new</code></td>
+<td><code>gv_fetchmeth</code>, level -1</td>
+<td>A walk of <code>mro</code></td>
+</tr>
+<tr class="even">
+<td><code>overload</code></td>
+<td>Method resolution finds <code>((</code></td>
+<td><code>gv_fetchmeth</code>, level -1</td>
+<td>A walk of <code>mro</code></td>
+</tr>
+<tr class="odd">
+<td><code>destructor</code></td>
+<td>Method resolution finds <code>DESTROY</code></td>
+<td><code>gv_fetchmeth</code>, level -1</td>
+<td>A walk of <code>mro</code></td>
+</tr>
+</tbody>
+</table>
+<p><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIKICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPgo8IS0tIEdlbmVyYXRlZCBieSBncmFwaHZpeiB2ZXJzaW9uIDIuNDMuMCAoMCkKIC0tPgo8IS0tIFRpdGxlOiBldmlkZW5jZSBQYWdlczogMSAtLT4KPHN2ZyB3aWR0aD0iODEycHQiIGhlaWdodD0iNTMwcHQiCiB2aWV3Qm94PSIwLjAwIDAuMDAgODExLjgwIDUyOS44MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CjxnIGlkPSJncmFwaDAiIGNsYXNzPSJncmFwaCIgdHJhbnNmb3JtPSJzY2FsZSgxIDEpIHJvdGF0ZSgwKSB0cmFuc2xhdGUoMTQuNCA1MTUuNCkiPgo8dGl0bGU+ZXZpZGVuY2U8L3RpdGxlPgo8cG9seWdvbiBmaWxsPSIjZmFmY2ZlIiBzdHJva2U9InRyYW5zcGFyZW50IiBwb2ludHM9Ii0xNC40LDE0LjQgLTE0LjQsLTUxNS40IDc5Ny40LC01MTUuNCA3OTcuNCwxNC40IC0xNC40LDE0LjQiLz4KPGcgaWQ9ImNsdXN0MSIgY2xhc3M9ImNsdXN0ZXIiPgo8dGl0bGU+Y2x1c3Rlcl9mYWN0czwvdGl0bGU+Cjxwb2x5Z29uIGZpbGw9IiNmYWZjZmUiIHN0cm9rZT0iI2NiZDVkZiIgcG9pbnRzPSIwLC01NCAwLC00OTMgMjY3LC00OTMgMjY3LC01NCAwLC01NCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzMuNSIgeT0iLTQ3Ny44IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNC4wMCI+RmFjdHMgcmVhZCB3aXRob3V0IGNoYW5naW5nIGFueXRoaW5nPC90ZXh0Pgo8L2c+CjwhLS0gZl9kZWNsIC0tPgo8ZyBpZD0ibm9kZTEiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmZfZGVjbDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTE4Mi41LC0xMDJDMTgyLjUsLTEwMiA4My41LC0xMDIgODMuNSwtMTAyIDc3LjUsLTEwMiA3MS41LC05NiA3MS41LC05MCA3MS41LC05MCA3MS41LC03NCA3MS41LC03NCA3MS41LC02OCA3Ny41LC02MiA4My41LC02MiA4My41LC02MiAxODIuNSwtNjIgMTgyLjUsLTYyIDE4OC41LC02MiAxOTQuNSwtNjggMTk0LjUsLTc0IDE5NC41LC03NCAxOTQuNSwtOTAgMTk0LjUsLTkwIDE5NC41LC05NiAxODguNSwtMTAyIDE4Mi41LC0xMDIiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTMzIiB5PSItODUuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPkh2QVVYZl9JU19DTEFTUzwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTMzIiB5PSItNzIuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnNldCBieSBjbGFzczwvdGV4dD4KPC9nPgo8IS0tIGV2IC0tPgo8ZyBpZD0ibm9kZTkiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmV2PC90aXRsZT4KPHBhdGggZmlsbD0iI2RkZjFlOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNTIwLC0yNTVDNTIwLC0yNTUgMzkyLC0yNTUgMzkyLC0yNTUgMzg2LC0yNTUgMzgwLC0yNDkgMzgwLC0yNDMgMzgwLC0yNDMgMzgwLC0yMjcgMzgwLC0yMjcgMzgwLC0yMjEgMzg2LC0yMTUgMzkyLC0yMTUgMzkyLC0yMTUgNTIwLC0yMTUgNTIwLC0yMTUgNTI2LC0yMTUgNTMyLC0yMjEgNTMyLC0yMjcgNTMyLC0yMjcgNTMyLC0yNDMgNTMyLC0yNDMgNTMyLC0yNDkgNTI2LC0yNTUgNTIwLC0yNTUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDU2IiB5PSItMjM4LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5jbGFzc19ldmlkZW5jZTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDU2IiB5PSItMjI1LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5saXN0IG9mIHRhZ3MsIGZpeGVkIG9yZGVyPC90ZXh0Pgo8L2c+CjwhLS0gZl9kZWNsJiM0NTsmZ3Q7ZXYgLS0+CjxnIGlkPSJlZGdlMSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+Zl9kZWNsJiM0NTsmZ3Q7ZXY8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xOTQuNjUsLTkxLjUzQzIxNy44NSwtOTYuMzUgMjQ0LjIsLTEwMy4zIDI2NywtMTEzIDMyNS41LC0xMzcuODkgMzg1LjkxLC0xODAuNzEgNDIxLjk2LC0yMDguNDMiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjQyMC4xMSwtMjExLjQyIDQzMC4xNSwtMjE0Ljc5IDQyNC40LC0yMDUuODkgNDIwLjExLC0yMTEuNDIiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzE1LjUiIHk9Ii0xNTYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5kZWNsYXJlZDwvdGV4dD4KPC9nPgo8IS0tIGtpbmQgLS0+CjxnIGlkPSJub2RlMTAiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmtpbmQ8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik01MjgsLTEwNy41QzUyOCwtMTA3LjUgMzg0LC0xMDcuNSAzODQsLTEwNy41IDM3OCwtMTA3LjUgMzcyLC0xMDEuNSAzNzIsLTk1LjUgMzcyLC05NS41IDM3MiwtNjYuNSAzNzIsLTY2LjUgMzcyLC02MC41IDM3OCwtNTQuNSAzODQsLTU0LjUgMzg0LC01NC41IDUyOCwtNTQuNSA1MjgsLTU0LjUgNTM0LC01NC41IDU0MCwtNjAuNSA1NDAsLTY2LjUgNTQwLC02Ni41IDU0MCwtOTUuNSA1NDAsLTk1LjUgNTQwLC0xMDEuNSA1MzQsLTEwNy41IDUyOCwtMTA3LjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDU2IiB5PSItOTAuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmtpbmQ8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjQ1NiIgeT0iLTc3LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj4mIzM5O2NsYXNzJiMzOTssICYjMzk7cm9sZSYjMzk7IG9yICYjMzk7cGFja2FnZSYjMzk7PC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0NTYiIHk9Ii02NC45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+ZnJvbSB0aGUgZGVjbGFyYXRpb24gb25seTwvdGV4dD4KPC9nPgo8IS0tIGZfZGVjbCYjNDU7Jmd0O2tpbmQgLS0+CjxnIGlkPSJlZGdlOCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+Zl9kZWNsJiM0NTsmZ3Q7a2luZDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTE5NC43NiwtODEuODFDMjQxLjgsLTgxLjY2IDMwNy43OCwtODEuNDYgMzYxLjU0LC04MS4yOSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzYxLjc4LC04NC43OSAzNzEuNzcsLTgxLjI2IDM2MS43NiwtNzcuNzkgMzYxLjc4LC04NC43OSIvPgo8L2c+CjwhLS0gZl9pc2EgLS0+CjxnIGlkPSJub2RlMiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+Zl9pc2E8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xODcsLTI4NEMxODcsLTI4NCA3OSwtMjg0IDc5LC0yODQgNzMsLTI4NCA2NywtMjc4IDY3LC0yNzIgNjcsLTI3MiA2NywtMjYwIDY3LC0yNjAgNjcsLTI1NCA3MywtMjQ4IDc5LC0yNDggNzksLTI0OCAxODcsLTI0OCAxODcsLTI0OCAxOTMsLTI0OCAxOTksLTI1NCAxOTksLTI2MCAxOTksLTI2MCAxOTksLTI3MiAxOTksLTI3MiAxOTksLTI3OCAxOTMsLTI4NCAxODcsLTI4NCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzMiIHk9Ii0yNjIuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPkBJU0EgaGFzIGVsZW1lbnRzPC90ZXh0Pgo8L2c+CjwhLS0gZl9pc2EmIzQ1OyZndDtldiAtLT4KPGcgaWQ9ImVkZ2UyIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5mX2lzYSYjNDU7Jmd0O2V2PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTk5LjM1LC0yNTkuNjlDMjQ4LjUxLC0yNTQuOTQgMzE2LjMyLC0yNDguMzkgMzY5Ljc1LC0yNDMuMjMiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjM3MC4yOCwtMjQ2LjcgMzc5LjksLTI0Mi4yNSAzNjkuNjEsLTIzOS43MyAzNzAuMjgsLTI0Ni43Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjMxNS41IiB5PSItMjUzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+aXNhPC90ZXh0Pgo8L2c+CjwhLS0gZl9yZXYgLS0+CjxnIGlkPSJub2RlMyIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+Zl9yZXY8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yMTEuNSwtMjI2QzIxMS41LC0yMjYgNTQuNSwtMjI2IDU0LjUsLTIyNiA0OC41LC0yMjYgNDIuNSwtMjIwIDQyLjUsLTIxNCA0Mi41LC0yMTQgNDIuNSwtMTk4IDQyLjUsLTE5OCA0Mi41LC0xOTIgNDguNSwtMTg2IDU0LjUsLTE4NiA1NC41LC0xODYgMjExLjUsLTE4NiAyMTEuNSwtMTg2IDIxNy41LC0xODYgMjIzLjUsLTE5MiAyMjMuNSwtMTk4IDIyMy41LC0xOTggMjIzLjUsLTIxNCAyMjMuNSwtMjE0IDIyMy41LC0yMjAgMjE3LjUsLTIyNiAyMTEuNSwtMjI2Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzMyIgeT0iLTIwOS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+UExfaXNhcmV2IGVudHJ5PC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzMiIHk9Ii0xOTYuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmtlcHQgY3VycmVudCBieSBASVNBIG1hZ2ljPC90ZXh0Pgo8L2c+CjwhLS0gZl9yZXYmIzQ1OyZndDtldiAtLT4KPGcgaWQ9ImVkZ2UzIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5mX3JldiYjNDU7Jmd0O2V2PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjIzLjU3LC0yMTIuMDhDMjYwLjU3LC0yMTQuOCAzMDMuODgsLTIxOC4yMyAzNDMsLTIyMiAzNTEuNjQsLTIyMi44MyAzNjAuNjQsLTIyMy43NiAzNjkuNjIsLTIyNC43NCIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzY5LjQxLC0yMjguMjQgMzc5Ljc0LC0yMjUuODUgMzcwLjE4LC0yMjEuMjggMzY5LjQxLC0yMjguMjQiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzE1LjUiIHk9Ii0yMjUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5zdWJjbGFzc2VkPC90ZXh0Pgo8L2c+CjwhLS0gZl9ibGVzcyAtLT4KPGcgaWQ9Im5vZGU0IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5mX2JsZXNzPC90aXRsZT4KPHBhdGggZmlsbD0iI2ZmZjBkOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjA3LjUsLTE2NEMyMDcuNSwtMTY0IDU4LjUsLTE2NCA1OC41LC0xNjQgNTIuNSwtMTY0IDQ2LjUsLTE1OCA0Ni41LC0xNTIgNDYuNSwtMTUyIDQ2LjUsLTEzNiA0Ni41LC0xMzYgNDYuNSwtMTMwIDUyLjUsLTEyNCA1OC41LC0xMjQgNTguNSwtMTI0IDIwNy41LC0xMjQgMjA3LjUsLTEyNCAyMTMuNSwtMTI0IDIxOS41LC0xMzAgMjE5LjUsLTEzNiAyMTkuNSwtMTM2IDIxOS41LC0xNTIgMjE5LjUsLTE1MiAyMTkuNSwtMTU4IDIxMy41LC0xNjQgMjA3LjUsLTE2NCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzMiIHk9Ii0xNDcuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmJsZXNzZWQmIzQ1O2ludG8gYml0IChuZXcsIE02KTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTMzIiB5PSItMTM0LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5zZXQgYnkgYmxlc3MsIG5ldmVyIGNsZWFyZWQ8L3RleHQ+CjwvZz4KPCEtLSBmX2JsZXNzJiM0NTsmZ3Q7ZXYgLS0+CjxnIGlkPSJlZGdlNCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+Zl9ibGVzcyYjNDU7Jmd0O2V2PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjE5Ljc1LC0xNjIuOTJDMjM1LjUyLC0xNjYuNzEgMjUxLjgsLTE3MC44MSAyNjcsLTE3NSAzMDYuODUsLTE4NS45OCAzNTAuOSwtMTk5Ljk0IDM4Ni4zNCwtMjExLjYzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIzODUuNSwtMjE1LjA0IDM5Ni4wOSwtMjE0Ljg2IDM4Ny43LC0yMDguNCAzODUuNSwtMjE1LjA0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjMxNS41IiB5PSItMTk5IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+Ymxlc3NlZDwvdGV4dD4KPC9nPgo8IS0tIGZfbmV3IC0tPgo8ZyBpZD0ibm9kZTUiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmZfbmV3PC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjExLjUsLTQ2MkMyMTEuNSwtNDYyIDU0LjUsLTQ2MiA1NC41LC00NjIgNDguNSwtNDYyIDQyLjUsLTQ1NiA0Mi41LC00NTAgNDIuNSwtNDUwIDQyLjUsLTQzOCA0Mi41LC00MzggNDIuNSwtNDMyIDQ4LjUsLTQyNiA1NC41LC00MjYgNTQuNSwtNDI2IDIxMS41LC00MjYgMjExLjUsLTQyNiAyMTcuNSwtNDI2IDIyMy41LC00MzIgMjIzLjUsLTQzOCAyMjMuNSwtNDM4IDIyMy41LC00NTAgMjIzLjUsLTQ1MCAyMjMuNSwtNDU2IDIxNy41LC00NjIgMjExLjUsLTQ2MiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzMiIHk9Ii00NDAuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnVuY2FjaGVkIGxvb2t1cCBmaW5kcyBuZXc8L3RleHQ+CjwvZz4KPCEtLSBmX25ldyYjNDU7Jmd0O2V2IC0tPgo8ZyBpZD0iZWRnZTUiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmZfbmV3JiM0NTsmZ3Q7ZXY8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yMjMuNjcsLTQyOS44N0MyMzguNDksLTQyNi4wMSAyNTMuNDMsLTQyMS4xNCAyNjcsLTQxNSAzNDEuNTcsLTM4MS4yNyA0MDQuNzIsLTMwNS4xNyA0MzUuMjksLTI2My41MyIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDM4LjI5LC0yNjUuMzYgNDQxLjMxLC0yNTUuMiA0MzIuNjIsLTI2MS4yNiA0MzguMjksLTI2NS4zNiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzMTUuNSIgeT0iLTQwNSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPmNvbnN0cnVjdG9yPC90ZXh0Pgo8L2c+CjwhLS0gZl9vdmwgLS0+CjxnIGlkPSJub2RlNiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+Zl9vdmw8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yMDMuNSwtNDA0QzIwMy41LC00MDQgNjIuNSwtNDA0IDYyLjUsLTQwNCA1Ni41LC00MDQgNTAuNSwtMzk4IDUwLjUsLTM5MiA1MC41LC0zOTIgNTAuNSwtMzc2IDUwLjUsLTM3NiA1MC41LC0zNzAgNTYuNSwtMzY0IDYyLjUsLTM2NCA2Mi41LC0zNjQgMjAzLjUsLTM2NCAyMDMuNSwtMzY0IDIwOS41LC0zNjQgMjE1LjUsLTM3MCAyMTUuNSwtMzc2IDIxNS41LC0zNzYgMjE1LjUsLTM5MiAyMTUuNSwtMzkyIDIxNS41LC0zOTggMjA5LjUsLTQwNCAyMDMuNSwtNDA0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzMyIgeT0iLTM4Ny40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+dW5jYWNoZWQgbG9va3VwIGZpbmRzICgoPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzMiIHk9Ii0zNzQuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnRoZSBvdmVybG9hZCBtYXJrZXI8L3RleHQ+CjwvZz4KPCEtLSBmX292bCYjNDU7Jmd0O2V2IC0tPgo8ZyBpZD0iZWRnZTYiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmZfb3ZsJiM0NTsmZ3Q7ZXY8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yMTUuNTMsLTM2OS41QzIzMi44NiwtMzY1LjE4IDI1MC44LC0zNTkuNzUgMjY3LC0zNTMgMzI0LjYzLC0zMjguOTkgMzg0LjYxLC0yODguMTEgNDIwLjg5LC0yNjEuMzMiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjQyMy4yMiwtMjYzLjk2IDQyOS4xNCwtMjU1LjE4IDQxOS4wMywtMjU4LjM1IDQyMy4yMiwtMjYzLjk2Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjMxNS41IiB5PSItMzQ2IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+b3ZlcmxvYWQ8L3RleHQ+CjwvZz4KPCEtLSBmX2R0b3IgLS0+CjxnIGlkPSJub2RlNyIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+Zl9kdG9yPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjI2LC0zNDJDMjI2LC0zNDIgNDAsLTM0MiA0MCwtMzQyIDM0LC0zNDIgMjgsLTMzNiAyOCwtMzMwIDI4LC0zMzAgMjgsLTMxOCAyOCwtMzE4IDI4LC0zMTIgMzQsLTMwNiA0MCwtMzA2IDQwLC0zMDYgMjI2LC0zMDYgMjI2LC0zMDYgMjMyLC0zMDYgMjM4LC0zMTIgMjM4LC0zMTggMjM4LC0zMTggMjM4LC0zMzAgMjM4LC0zMzAgMjM4LC0zMzYgMjMyLC0zNDIgMjI2LC0zNDIiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTMzIiB5PSItMzIwLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj51bmNhY2hlZCBsb29rdXAgZmluZHMgREVTVFJPWTwvdGV4dD4KPC9nPgo8IS0tIGZfZHRvciYjNDU7Jmd0O2V2IC0tPgo8ZyBpZD0iZWRnZTciIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmZfZHRvciYjNDU7Jmd0O2V2PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjIyLjI4LC0zMDUuOThDMjM3LjI2LC0zMDIuNTcgMjUyLjYyLC0yOTguODUgMjY3LC0yOTUgMzA3LjIzLC0yODQuMjIgMzUxLjY1LC0yNzAuMTUgMzg3LjIsLTI1OC4zNCIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzg4LjYxLC0yNjEuNTYgMzk2Ljk5LC0yNTUuMDggMzg2LjM5LC0yNTQuOTIgMzg4LjYxLC0yNjEuNTYiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzE1LjUiIHk9Ii0yOTAiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5kZXN0cnVjdG9yPC90ZXh0Pgo8L2c+CjwhLS0gZl9yb2xlIC0tPgo8ZyBpZD0ibm9kZTgiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmZfcm9sZTwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTE4MCwtNDBDMTgwLC00MCA4NiwtNDAgODYsLTQwIDgwLC00MCA3NCwtMzQgNzQsLTI4IDc0LC0yOCA3NCwtMTIgNzQsLTEyIDc0LC02IDgwLDAgODYsMCA4NiwwIDE4MCwwIDE4MCwwIDE4NiwwIDE5MiwtNiAxOTIsLTEyIDE5MiwtMTIgMTkyLC0yOCAxOTIsLTI4IDE5MiwtMzQgMTg2LC00MCAxODAsLTQwIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzMyIgeT0iLTIzLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5IdkFVWGZfSVNfUk9MRTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTMzIiB5PSItMTAuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnNldCBieSByb2xlPC90ZXh0Pgo8L2c+CjwhLS0gZl9yb2xlJiM0NTsmZ3Q7a2luZCAtLT4KPGcgaWQ9ImVkZ2U5IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5mX3JvbGUmIzQ1OyZndDtraW5kPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTkyLjEzLC0zMS4wNUMyMzkuNDEsLTQwLjAzIDMwNy4wNCwtNTIuODggMzYxLjg2LC02My4zIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIzNjEuNDYsLTY2Ljc5IDM3MS45NCwtNjUuMjIgMzYyLjc3LC01OS45MSAzNjEuNDYsLTY2Ljc5Ii8+CjwvZz4KPCEtLSBsb29rcyAtLT4KPGcgaWQ9Im5vZGUxMSIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+bG9va3M8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZGRmMWU5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik03NzEsLTY4Qzc3MSwtNjggNjExLC02OCA2MTEsLTY4IDYwNSwtNjggNTk5LC02MiA1OTksLTU2IDU5OSwtNTYgNTk5LC0xNCA1OTksLTE0IDU5OSwtOCA2MDUsLTIgNjExLC0yIDYxMSwtMiA3NzEsLTIgNzcxLC0yIDc3NywtMiA3ODMsLTggNzgzLC0xNCA3ODMsLTE0IDc4MywtNTYgNzgzLC01NiA3ODMsLTYyIDc3NywtNjggNzcxLC02OCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2OTEiIHk9Ii01MS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+bG9va3NfbGlrZV9jbGFzczwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNjkxIiB5PSItMzguNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmZhbHNlIGZvciBhIHJvbGUsPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2OTEiIHk9Ii0yNS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+b3RoZXJ3aXNlIHRydWUgd2hlbiB0aGUgbGlzdDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNjkxIiB5PSItMTIuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmlzIG5vdCBlbXB0eTwvdGV4dD4KPC9nPgo8IS0tIGZfcm9sZSYjNDU7Jmd0O2xvb2tzIC0tPgo8ZyBpZD0iZWRnZTExIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5mX3JvbGUmIzQ1OyZndDtsb29rczwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgc3Ryb2tlLWRhc2hhcnJheT0iNSwyIiBkPSJNMTkyLjE5LC0yMS41N0MyODYuMTIsLTI0LjEgNDcyLjM2LC0yOS4xMyA1ODguNTEsLTMyLjI2Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI1ODguNzQsLTM1Ljc3IDU5OC44MywtMzIuNTQgNTg4LjkyLC0yOC43NyA1ODguNzQsLTM1Ljc3Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjQ1NiIgeT0iLTM0IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+cm9sZTogbm88L3RleHQ+CjwvZz4KPCEtLSBldiYjNDU7Jmd0O2xvb2tzIC0tPgo8ZyBpZD0iZWRnZTEwIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5ldiYjNDU7Jmd0O2xvb2tzPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNDgwLjYyLC0yMTQuNzJDNTE4LjczLC0xODIuMDEgNTk0LjQ2LC0xMTcuMDEgNjQzLjYzLC03NC44Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI2NDUuOTgsLTc3LjQgNjUxLjI5LC02OC4yMyA2NDEuNDIsLTcyLjA5IDY0NS45OCwtNzcuNCIvPgo8L2c+CjwvZz4KPC9zdmc+Cg==" alt="Where the evidence comes from" /></p>
+<p>The three method lookups use level -1 so that they leave no cache
+entry behind. The <code>overload</code> test is the one
+<code>overload::Overloaded</code> makes. We do not use
+<code>HvAMAGIC</code>, which only means that the overload table may need
+rebuilding and is set by every <code>@ISA</code> or method change. We do
+not use <code>Gv_AMG</code> either. It rebuilds the table, attaches
+magic to the stash, and can throw when an overload entry does not
+resolve.</p>
+<p><code>looks_like_class</code> is false for a role. For anything else
+it is true when <code>class_evidence</code> is not empty. That is the
+whole rule. A role is left out because it cannot be instantiated or
+inherited from, whatever methods it has. <code>kind</code> already says
+that it is a role, so there is no tag for that.</p>
+<p>The rule is generous, as the request was. <code>Carp</code> has
+<code>@ISA = (&#39;Exporter&#39;)</code>, so it answers yes with
+<code>isa</code>, and <code>Exporter</code> answers yes with
+<code>subclassed</code>. Both are true statements about inheritance. A
+caller who wants &quot;something makes instances of this&quot; asks for
+<code>has_evidence(&#39;declared&#39;)</code> or
+<code>has_evidence(&#39;blessed&#39;)</code>.</p>
+<p>What is knowable about &quot;the target of another <code>@ISA</code>&quot;
+deserves a precise answer. The interpreter keeps a reverse index,
+<code>PL_isarev</code>, so that it can invalidate method caches.
+<code>@ISA</code> magic updates it on every assignment, including the
+ones made by <code>use parent</code>, <code>use base</code> and
+<code>:isa</code>. Reading it is one hash lookup and needs no scan of
+the symbol table. It records every descendant, so direct subclasses are
+found by checking each descendant&#39;s own <code>@ISA</code>. Its limits
+are these. It only knows <code>@ISA</code> arrays that exist now, so a
+child class that has not been loaded yet is invisible. The
+<code>mro</code> documentation describes it as internal bookkeeping and
+promises nothing about packages that are deleted, though the probes show
+a deleted or emptied child leaving the index at once.
+<code>UNIVERSAL</code> has no entry for the packages that inherit from
+it implicitly. And the index is keyed by name, so the parent need not
+exist. The last point means <code>subclassed</code> can only be asked of
+a package that has a stash, because <code>meta_package</code> returns
+<code>undef</code> otherwise. <code>mro::get_isarev</code> stays
+available for the name-only case.</p>
+<h3 id="subs">Subs</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$sub</span> = meta_sub(\&amp;<span class="fu">My::App</span>::<span class="fu">fetch</span>);</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sub</span>-&gt;<span class="dt">name</span>;             <span class="co"># &#39;fetch&#39;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sub</span>-&gt;<span class="dt">package</span>;          <span class="co"># &#39;My::App&#39;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sub</span>-&gt;<span class="dt">fullname</span>;         <span class="co"># &#39;My::App::fetch&#39;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sub</span>-&gt;<span class="dt">file</span>, <span class="ot">&#39;</span><span class="ss">:</span><span class="ot">&#39;</span>, <span class="dt">$sub</span>-&gt;<span class="dt">line</span>;</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$code</span> = <span class="dt">$sub</span>-&gt;<span class="dt">code</span>;      <span class="co"># the code reference</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_async</span>;             <span class="co"># declared with async</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_multi</span>;             <span class="co"># a multisub or multi method</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_method</span>;            <span class="co"># declared with method</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_predicate</span>;         <span class="co"># has :predicate</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_lexical</span>;           <span class="co"># declared with my or state</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_anon</span>;</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_xs</span>;                <span class="co"># implemented in C</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_constant</span>;          <span class="co"># inlinable constant</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">is_lvalue</span>;</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="dt">$sub</span>-&gt;<span class="dt">has_body</span>;             <span class="co"># false for a forward declaration</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sub</span>-&gt;<span class="dt">prototype</span> // <span class="ot">&#39;</span><span class="ss">none</span><span class="ot">&#39;</span>;</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$sub</span>-&gt;<span class="dt">attributes</span>;   <span class="co"># &#39;predicate&#39;, &#39;lvalue&#39;, ...</span></span></code></pre></div>
+<p><code>name</code> and <code>package</code> are the sub&#39;s own, the
+ones <code>caller</code> and <code>Sub::Util::subname</code> report.
+They do not change when the sub is imported somewhere else. For
+<code>sub Other::f { }</code> written in package <code>main</code>,
+<code>package</code> is <code>Other</code>, where the name lives, and
+not <code>main</code>, where the code was compiled. An anonymous sub is
+named <code>__ANON__</code>.</p>
+<p>For an async sub, <code>file</code>, <code>line</code> and
+<code>signature</code> describe the Perl body and <code>is_xs</code> is
+false, although the CV that callers hold is an XS factory.
+<code>is_xs</code> is true for a generated accessor, which really is C.
+<code>line</code> is the line of the declaration. For a multisub that is
+the line of its first clause. It is <code>undef</code> for XS.</p>
+<p><code>is_lexical</code> reports how the sub was declared. A package
+sub that <code>builtin::export_lexically</code> made visible in some
+scope is still a package sub, and its mirror cannot know about the
+scope.</p>
+<p><code>attributes</code> lists what <code>attributes::get</code>
+lists. The core keeps only its own attributes on a CV. A module that
+defines custom attributes has to publish them through
+<code>FETCH_CODE_ATTRIBUTES</code>, as today.</p>
+<h3 id="signatures">Signatures</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">sub </span><span class="fu">resize</span> (<span class="dt">$</span>self, <span class="dt">$width</span>, <span class="dt">$height</span> = <span class="dt">$width</span>, :<span class="dt">$unit</span> = <span class="ot">&#39;</span><span class="ss">px</span><span class="ot">&#39;</span>, <span class="dt">%rest</span>) { ... }</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$sig</span> = meta_sub(\&amp;resize)-&gt;signature;    <span class="co"># undef when there is none</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sig</span>-&gt;<span class="dt">min_args</span>;                 <span class="co"># 2</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sig</span>-&gt;<span class="dt">max_args</span> // <span class="ot">&#39;</span><span class="ss">unbounded</span><span class="ot">&#39;</span>;  <span class="co"># unbounded, because of %rest</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sig</span>-&gt;<span class="dt">text</span>;                     <span class="co"># ($self, $width, $height = ..., :$unit = ..., %rest)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">for</span> <span class="kw">my</span> <span class="dt">$p</span> (<span class="dt">$sig</span>-&gt;<span class="dt">params</span>) {</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span> <span class="ot">&quot;</span><span class="wa">%-</span><span class="dt">8s</span><span class="st"> </span><span class="wa">%-</span><span class="dt">10s</span><span class="st"> </span><span class="dt">%s</span><span class="ch">\n</span><span class="ot">&quot;</span>,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$p</span>-&gt;<span class="dt">name</span>,                   <span class="co"># &#39;$self&#39;, &#39;$width&#39;, &#39;$height&#39;, &#39;$unit&#39;, &#39;%rest&#39;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$p</span>-&gt;<span class="dt">kind</span>,                   <span class="co"># &#39;positional&#39;, &#39;named&#39; or &#39;slurpy&#39;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$p</span>-&gt;<span class="dt">is_required</span> ? <span class="ot">&#39;</span><span class="ss">required</span><span class="ot">&#39;</span> : <span class="ot">&#39;</span><span class="ss">optional</span><span class="ot">&#39;</span>;</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> +(<span class="dt">$sig</span>-&gt;<span class="dt">params</span>)[<span class="dv">2</span>]-&gt;default_mode;  <span class="co"># &#39;=&#39;, &#39;//=&#39;, &#39;||=&#39; or undef</span></span></code></pre></div>
+<p>A default is code, not a value, so the mirror reports that a default
+exists and which operator introduced it. It does not run the default and
+it does not print it. <code>text</code> writes <code>...</code> in its
+place. Printing source is <code>B::Deparse</code>&#39;s job. An unnamed
+placeholder such as <code>$</code> has a <code>sigil</code> and an
+<code>undef</code> name.</p>
+<p><code>signature</code> is <code>undef</code> for a sub without a
+signature, for XS and for a multisub. A multisub has clauses
+instead.</p>
+<h3 id="multisub-clauses">Multisub clauses</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>multi <span class="kw">sub </span><span class="fu">area</span> ([<span class="ot">&#39;</span><span class="ss">circle</span><span class="ot">&#39;</span>, <span class="dt">$r</span>])               { <span class="fl">3.14159</span> <span class="ot">*</span> <span class="dt">$r</span> *<span class="ot">*</span> <span class="dv">2</span> }</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>multi <span class="kw">sub </span><span class="fu">area</span> ([<span class="ot">&#39;</span><span class="ss">rect</span><span class="ot">&#39;</span>, <span class="dt">$w</span>, <span class="dt">$h</span>] <span class="kw">if</span> <span class="dt">$w</span> &gt; <span class="dv">0</span>)   { <span class="dt">$w</span> <span class="ot">*</span> <span class="dt">$h</span> }</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>multi <span class="kw">sub </span><span class="fu">area</span> (<span class="dt">$</span>other)                       { <span class="fu">die</span> <span class="ot">&quot;</span><span class="st">unknown shape</span><span class="ot">&quot;</span> }</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$sub</span> = meta_sub(\&amp;area);</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$sub</span>-&gt;<span class="dt">is_multi</span>;                 <span class="co"># true</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">for</span> <span class="kw">my</span> <span class="dt">$c</span> (<span class="dt">$sub</span>-&gt;<span class="dt">clauses</span>) {</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span> <span class="ot">&quot;</span><span class="dt">%d</span><span class="st"> line </span><span class="dt">%d</span><span class="st">: </span><span class="dt">%s%s</span><span class="st"> binds </span><span class="dt">%s</span><span class="ch">\n</span><span class="ot">&quot;</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$c</span>-&gt;<span class="dt">index</span>,                  <span class="co"># 0, 1, 2 in source order</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$c</span>-&gt;<span class="dt">line</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$c</span>-&gt;<span class="dt">pattern_text</span>,           <span class="co"># ([&#39;rect&#39;, $w, $h] if $w &gt; 0)</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$c</span>-&gt;<span class="dt">has_guard</span> ? <span class="ot">&#39;</span><span class="ss"> guarded</span><span class="ot">&#39;</span> : <span class="ot">&#39;&#39;</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">join</span> <span class="ot">&#39;</span><span class="ss">, </span><span class="ot">&#39;</span>, <span class="dt">$c</span>-&gt;<span class="dt">bindings</span>;    <span class="co"># &#39;$w&#39;, &#39;$h&#39;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="dt">$c</span>-&gt;<span class="dt">min_args</span>; <span class="dt">$c</span>-&gt;<span class="dt">max_args</span>;         <span class="co"># argument counts the clause accepts</span></span></code></pre></div>
+<p>The first version describes a clause with a few facts and its text. A
+mirror for the pattern tree is a larger piece of work and is M8. The
+generated no-match clause is not listed. A multisub is closed when its
+scope ends, so the list of clauses never changes.</p>
+<p><code>pattern_text</code> is for people to read. A pattern is a
+retained op tree that can hold any expression, and the only code that
+prints one is <code>B::Deparse</code>. The method loads
+<code>B::Deparse</code> on first use and asks it for the clause header.
+Its exact spelling is not promised. A second deparser in C is not worth
+writing for this.</p>
+<p>Whether a clause can ever be chosen is not here. The compiler works
+that out in order to warn, and then discards it with the rest of its
+per-group state. If a client wants <code>is_reachable</code>, the
+compiler can keep one bit for each clause.</p>
+<h3 id="classes-roles-methods-and-fields">Classes, roles, methods and
+fields</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>role Named {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    field <span class="dt">$name</span> :param :reader;</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    method greet { <span class="ot">&quot;</span><span class="st">hi </span><span class="dt">$name</span><span class="ot">&quot;</span> }</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    method speak;                               <span class="co"># required</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>class Animal {</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    field <span class="dt">$legs</span> :param = <span class="dv">4</span>;</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    field <span class="dt">$secret</span> :private = <span class="dv">1</span>;</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    ADJUST { ... }</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    method legs { <span class="dt">$legs</span> }</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>class Dog :isa(Animal) :does(Named) {</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    field <span class="dt">$breed</span> :param //= <span class="ot">&#39;</span><span class="ss">mutt</span><span class="ot">&#39;</span>;</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    method speak (<span class="dt">$loud</span> = <span class="dv">0</span>) { <span class="ot">&#39;</span><span class="ss">woof</span><span class="ot">&#39;</span> }</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    async method fetch (<span class="dt">$what</span>) { <span class="dt">$what</span> }</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$dog</span> = meta_package(<span class="ot">&#39;</span><span class="ss">Dog</span><span class="ot">&#39;</span>);</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$dog</span>-&gt;<span class="dt">kind</span>;                         <span class="co"># class</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$dog</span>-&gt;<span class="dt">is_sealed</span>;                    <span class="co"># true once the class block is complete</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$dog</span>-&gt;<span class="dt">superclasses</span>;             <span class="co"># Animal</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$dog</span>-&gt;<span class="dt">roles</span>;                    <span class="co"># Named      (named in :does)</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="dt">$dog</span>-&gt;<span class="dt">all_roles</span>;                <span class="co"># every role $dog does: roles of roles,</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>                                        <span class="co"># and roles of parent classes</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a><span class="kw">for</span> <span class="kw">my</span> <span class="dt">$m</span> (<span class="dt">$dog</span>-&gt;<span class="dt">methods</span>) {             <span class="co"># XPerl::Meta::Method, sorted by name</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span> <span class="ot">&quot;</span><span class="wa">%-</span><span class="dt">6s</span><span class="st"> from </span><span class="wa">%-</span><span class="dt">6s</span><span class="st"> </span><span class="dt">%s</span><span class="ch">\n</span><span class="ot">&quot;</span>,</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$m</span>-&gt;<span class="dt">name</span>,                       <span class="co"># the name it is bound under</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$m</span>-&gt;<span class="dt">origin</span>,                     <span class="co"># the class or role that declared it</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$m</span>-&gt;<span class="dt">is_required</span> ? <span class="ot">&#39;</span><span class="ss">required</span><span class="ot">&#39;</span> : <span class="dt">$m</span>-&gt;<span class="dt">sub</span>-&gt;<span class="dt">is_async</span> ? <span class="ot">&#39;</span><span class="ss">async</span><span class="ot">&#39;</span> : <span class="ot">&#39;&#39;</span>;</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a><span class="co"># CONSTRUCT from Dog</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a><span class="co"># does      from Dog</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a><span class="co"># fetch     from Dog    async</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="co"># greet     from Named</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a><span class="co"># name      from Named</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a><span class="co"># new       from Dog</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a><span class="co"># speak     from Dog</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$m</span> = <span class="dt">$dog</span>-&gt;<span class="dt">find_method</span>(<span class="ot">&#39;</span><span class="ss">legs</span><span class="ot">&#39;</span>);      <span class="co"># resolved along the MRO</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$m</span>-&gt;<span class="dt">owner</span>;                          <span class="co"># Animal: the package that holds it</span></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$m</span>-&gt;<span class="dt">sub</span>-&gt;<span class="dt">fullname</span>;                  <span class="co"># Animal::legs</span></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$name</span> = <span class="dt">$dog</span>-&gt;<span class="dt">method</span>(<span class="ot">&#39;</span><span class="ss">name</span><span class="ot">&#39;</span>);</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$name</span>-&gt;<span class="dt">field</span>-&gt;<span class="dt">name</span>;                 <span class="co"># &#39;$name&#39;: a generated accessor</span></span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="dt">$name</span>-&gt;<span class="dt">is_generated</span>;                <span class="co"># true: the core wrote it</span></span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a><span class="kw">for</span> <span class="kw">my</span> <span class="dt">$f</span> (<span class="dt">$dog</span>-&gt;<span class="dt">all_fields</span>) {          <span class="co"># XPerl::Meta::Field, in layout order:</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>                                        <span class="co"># parents, then roles, then its own</span></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span> <span class="ot">&quot;</span><span class="wa">%-</span><span class="dt">8s</span><span class="st"> in </span><span class="wa">%-</span><span class="dt">6s</span><span class="st"> param=</span><span class="dt">%s%s%s</span><span class="ch">\n</span><span class="ot">&quot;</span>,</span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$f</span>-&gt;<span class="dt">name</span>,                       <span class="co"># &#39;$legs&#39;, &#39;$secret&#39;, &#39;$name&#39;, &#39;$breed&#39;</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$f</span>-&gt;<span class="dt">origin</span>,                     <span class="co"># the declaring class or role</span></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$f</span>-&gt;<span class="dt">param_name</span> // <span class="ot">&#39;</span><span class="ss">-</span><span class="ot">&#39;</span>,</span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$f</span>-&gt;<span class="dt">is_private</span> ? <span class="ot">&#39;</span><span class="ss"> private</span><span class="ot">&#39;</span> : <span class="ot">&#39;&#39;</span>,</span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$f</span>-&gt;<span class="dt">has_default</span> ? <span class="ot">&#39;</span><span class="ss"> default </span><span class="ot">&#39;</span> . <span class="dt">$f</span>-&gt;<span class="dt">default_mode</span> : <span class="ot">&#39;&#39;</span>;</span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="fu">map</span> { <span class="wa">$_</span>-&gt;<span class="dt">name</span> } <span class="dt">$dog</span>-&gt;<span class="dt">field</span>(<span class="ot">q{</span><span class="ss">$name</span><span class="ot">}</span>)-&gt;accessors;    <span class="co"># name</span></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="kw">for</span> <span class="fu">map</span> { <span class="wa">$_</span>-&gt;<span class="dt">name</span> } meta_package(<span class="ot">&#39;</span><span class="ss">Named</span><span class="ot">&#39;</span>)-&gt;required_methods;   <span class="co"># speak</span></span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="fu">scalar</span> meta_package(<span class="ot">&#39;</span><span class="ss">Animal</span><span class="ot">&#39;</span>)-&gt;adjust_blocks;                   <span class="co"># 1</span></span></code></pre></div>
+<p>A <code>Method</code> is a binding, and it has five facts.
+<code>name</code> is the name it is found under. <code>owner</code> is
+the package whose stash holds it. <code>origin</code> is the class or
+role that declared it. <code>sub</code> is the mirror for its code.
+<code>field</code> is set for a generated accessor. Keeping the binding
+apart from the sub is what lets <code>new</code> and
+<code>CONSTRUCT</code> be two methods with one sub.</p>
+<p>The words are those of the role algebra in <code>class.h</code>,
+which Stevan wrote up in <code>p5-Roles-Algebra</code>. There a method
+slot is Required, Defined with one origin, or Conflicted with several. A
+conflict is a composition error, so after sealing only the first two
+exist, and <code>is_required</code> tells them apart. A requirement is a
+stub with no body, so its <code>sub</code> has a false
+<code>has_body</code>. The algebra calls the difference between a
+declared method and one a field attribute generated its provenance. That
+is <code>is_generated</code> and <code>field</code>. <code>origin</code>
+reads what composition reads: the stash a method was compiled in, or for
+a generated accessor the stash its glob lives in. For a plain package it
+is the sub&#39;s own package, so <code>origin ne owner</code> marks an
+import.</p>
+<p>For a <code>class</code> or <code>role</code>, <code>methods</code>
+lists the declared, composed and generated methods. For a plain package
+it lists the code symbols whose own package is this one, which leaves
+out imported functions. That is the rule Class::MOP and Stevan&#39;s later
+MOP use, and it is M5. <code>subs</code> lists every code symbol,
+imports included. Lexical methods (<code>my method</code>) are not bound
+in the stash and are not listed.</p>
+<p><code>all_methods</code> walks <code>mro</code> and keeps the first
+binding of each name. <code>find_method</code> follows real method
+resolution, so it also finds <code>UNIVERSAL</code> methods and imported
+functions.</p>
+<p>Three things about <code>find_method</code> need saying, because
+<code>can</code> gets them wrong today. It does not call
+<code>AUTOLOAD</code> or an overridden <code>can</code>, so a method
+that only <code>AUTOLOAD</code> provides is not found.
+<code>find_method(&#39;AUTOLOAD&#39;)</code> says whether the class has one. It
+finds a role&#39;s requirement and reports it with <code>is_required</code>,
+where <code>can</code> returns a code reference that dies when called.
+And it leaves no cache entry in the stash.</p>
+<p><code>roles</code> and <code>all_roles</code> are the declared
+relationship, the one the <code>does</code> operator and
+<code>builtin::package_does</code> test. A user&#39;s own <code>DOES</code>
+method can claim anything, and the mirror does not ask it.</p>
+<p>The mirror reports that a private field exists.
+<code>perlclass</code> already says <code>:private</code> does not hide
+a field from debugging interfaces. A field mirror describes the
+declaration and does not read values, which is M9. When the field-level
+<code>:shape</code> from the <a href="../conceptual-integrity-plan.md#design-note-a-declared-public-shape">conceptual-integrity
+plan</a> lands, <code>Field</code> gains <code>in_shape</code>, and the
+dispatch matcher and the mirror must ask the same C function which
+fields an outside pattern may see.</p>
+<h3 id="errors">Errors</h3>
+<p>Wrong arguments throw. A missing answer does not.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>meta_package(<span class="ot">&#39;</span><span class="ss">No::Such</span><span class="ot">&#39;</span>)            <span class="co"># undef</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>meta_package(<span class="fu">undef</span>)                 <span class="co"># throws ERROR_META_PACKAGE_NAME_REQUIRED</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>meta_sub(<span class="ot">&#39;</span><span class="ss">not code</span><span class="ot">&#39;</span>)                <span class="co"># throws ERROR_META_CODE_REFERENCE_REQUIRED</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="dt">$pkg</span>-&gt;<span class="dt">symbol</span>(<span class="ot">&#39;</span><span class="ss">CONFIG</span><span class="ot">&#39;</span>)              <span class="co"># throws ERROR_META_SYMBOL_SIGIL_REQUIRED</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="dt">$pkg</span>-&gt;<span class="dt">symbol</span>(<span class="ot">&#39;</span><span class="ss">%CONFIG</span><span class="ot">&#39;</span>)             <span class="co"># undef when there is no such hash</span></span></code></pre></div>
+<p>The codes are placeholders. Each gets a <code>diag_conf.pl</code>
+entry with named, typed parameters, and its class and tags are chosen
+with the <code>xperl-diagnostic-classification</code> skill. A caller
+tests for them with <code>find_diagnostic</code>. We add no exception
+classes outside <code>XPerl::Diagnostic</code>.</p>
+<h3 id="mirror-identity">Mirror identity</h3>
+<p>Two mirrors for the same thing are different objects. <code>==</code>
+is overloaded to compare what they reflect, so
+<code>meta_sub($a) == meta_sub($b)</code> asks whether both are the same
+sub. Mirrors stringify to a short description for debugging, such as
+<code>XPerl::Meta::Sub(My::App::fetch)</code>.</p>
+<p><code>eq</code> is not overloaded. It compares the descriptions, and
+two anonymous subs have the same one, so use <code>==</code>. To key a
+hash by a sub, use <code>refaddr $sub-&gt;code</code>.</p>
+<h3 id="when-the-program-changes">When the program changes</h3>
+<p>A mirror holds what it found, and Perl lets a program replace any of
+it. Every other MOP has the same property. A Ruby <code>Method</code>, a
+Java <code>Method</code> and a <code>Class::MOP::Method</code> all keep
+describing the code they were made from.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Mirror</th>
+<th>Holds</th>
+<th>What can change</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Package</code></td>
+<td>The stash</td>
+<td>The package is deleted, or deleted and declared again</td>
+<td>It describes the old stash. <code>is_current</code> is false</td>
+</tr>
+<tr class="even">
+<td><code>Sub</code></td>
+<td>The CV</td>
+<td>The name is given a new sub. A forward declaration gets its
+body</td>
+<td>It describes the old sub, which old references still call. A stub
+that is filled in is the same CV, and the mirror shows the body</td>
+</tr>
+<tr class="odd">
+<td><code>Method</code></td>
+<td>The stash, the name and the CV</td>
+<td>The name is rebound or deleted</td>
+<td>It describes the binding it found. <code>is_current</code> is
+false</td>
+</tr>
+<tr class="even">
+<td><code>Field</code></td>
+<td>The declaring stash and the field&#39;s name</td>
+<td>Nothing, once the class is sealed</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>Signature</code>, <code>Parameter</code></td>
+<td>The CV, and an index</td>
+<td>Nothing. A body is not replaced while a reference to its CV
+exists</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>Clause</code></td>
+<td>The CV and an index</td>
+<td>Nothing. A multisub is closed at the end of its scope</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>A <code>Package</code> mirror holds the stash, not the name (M14).
+The class storage code already treats a same-named replacement as a
+different class, and the mirror agrees with it. A <code>Method</code>
+holds the CV it found (M15), so its <code>sub</code>,
+<code>origin</code> and <code>is_required</code> cannot change between
+two calls. The contents of a live package are read fresh each time.
+<code>methods</code> called twice returns two lists, and the second
+shows whatever was added in between, including anything a
+<code>local</code> has in force.</p>
+<p>A mirror of an unsealed class, taken from a <code>BEGIN</code> block
+inside the class body, shows what has been declared so far.</p>
+<h3 id="other-object-systems">Other object systems</h3>
+<p>A Moose, Moo or Object::Pad class is a plain package to these
+mirrors. Its methods, <code>@ISA</code> and evidence are reported. Its
+attributes are not, because they live in that system&#39;s own metaobjects.
+<code>$class-&gt;meta</code> remains the way to ask Moose about a Moose
+class. We add no hook by which a package could substitute its own
+describer (M17).</p>
+<h2 id="the-whole-surface">The whole surface</h2>
+<p>This is the complete proposed API. If something is not here, the plan
+does not include it.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Class</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>builtins</td>
+<td><code>meta_package</code>, <code>meta_sub</code></td>
+</tr>
+<tr class="even">
+<td><code>Package</code>, namespace</td>
+<td><code>name</code> <code>kind</code> <code>version</code>
+<code>is_current</code> <code>symbols</code> <code>symbol</code>
+<code>overloads</code> <code>packages</code> <code>all_packages</code>
+<code>subs</code> <code>sub</code></td>
+</tr>
+<tr class="odd">
+<td><code>Package</code>, class view</td>
+<td><code>class_evidence</code> <code>has_evidence</code>
+<code>looks_like_class</code> <code>is_sealed</code>
+<code>superclasses</code> <code>mro</code> <code>subclasses</code>
+<code>all_subclasses</code> <code>roles</code> <code>all_roles</code>
+<code>methods</code> <code>all_methods</code> <code>method</code>
+<code>find_method</code> <code>required_methods</code>
+<code>fields</code> <code>all_fields</code> <code>field</code>
+<code>adjust_blocks</code></td>
+</tr>
+<tr class="even">
+<td><code>Sub</code></td>
+<td><code>name</code> <code>package</code> <code>fullname</code>
+<code>file</code> <code>line</code> <code>code</code>
+<code>prototype</code> <code>attributes</code> <code>signature</code>
+<code>clauses</code> <code>is_async</code> <code>is_multi</code>
+<code>is_method</code> <code>is_predicate</code> <code>is_lexical</code>
+<code>is_anon</code> <code>is_xs</code> <code>is_constant</code>
+<code>is_lvalue</code> <code>has_body</code></td>
+</tr>
+<tr class="odd">
+<td><code>Method</code></td>
+<td><code>name</code> <code>owner</code> <code>origin</code>
+<code>sub</code> <code>field</code> <code>is_required</code>
+<code>is_generated</code> <code>is_current</code></td>
+</tr>
+<tr class="even">
+<td><code>Field</code></td>
+<td><code>name</code> <code>origin</code> <code>param_name</code>
+<code>is_private</code> <code>is_inherited</code>
+<code>has_default</code> <code>default_mode</code>
+<code>accessors</code></td>
+</tr>
+<tr class="odd">
+<td><code>Signature</code></td>
+<td><code>params</code> <code>min_args</code> <code>max_args</code>
+<code>text</code></td>
+</tr>
+<tr class="even">
+<td><code>Parameter</code></td>
+<td><code>name</code> <code>sigil</code> <code>kind</code>
+<code>index</code> <code>is_required</code>
+<code>default_mode</code></td>
+</tr>
+<tr class="odd">
+<td><code>Clause</code></td>
+<td><code>index</code> <code>sub</code> <code>file</code>
+<code>line</code> <code>pattern_text</code> <code>bindings</code>
+<code>has_guard</code> <code>min_args</code> <code>max_args</code></td>
+</tr>
+<tr class="even">
+<td>every mirror</td>
+<td><code>==</code>, <code>!=</code> and a description when used as a
+string</td>
+</tr>
+</tbody>
+</table>
+<p>The class view answers for any package. A plain package has no
+fields, roles, requirements or ADJUST blocks, so those lists are empty.
+Its <code>superclasses</code> is its <code>@ISA</code>.</p>
+<p>Left out on purpose, because something else already does the job:
+<code>can</code>, <code>isa</code>, <code>DOES</code> and the
+<code>does</code> operator for yes-or-no questions,
+<code>builtin::package_does</code>, <code>mro::get_mro</code> and
+<code>set_mro</code>, <code>overload::Method</code> for the handler of
+one operator, <code>Sub::Util::set_subname</code> and
+<code>set_prototype</code>, <code>B</code> for op trees, and
+<code>builtin::class_object_to_hash</code> for field values.</p>
+<h2 id="mapping-onto-internals">Mapping onto internals</h2>
+<p><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIKICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPgo8IS0tIEdlbmVyYXRlZCBieSBncmFwaHZpeiB2ZXJzaW9uIDIuNDMuMCAoMCkKIC0tPgo8IS0tIFRpdGxlOiBpbnRlcm5hbHMgUGFnZXM6IDEgLS0+Cjxzdmcgd2lkdGg9IjczOHB0IiBoZWlnaHQ9IjYxNnB0Igogdmlld0JveD0iMC4wMCAwLjAwIDczNy44MCA2MTUuODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZyBpZD0iZ3JhcGgwIiBjbGFzcz0iZ3JhcGgiIHRyYW5zZm9ybT0ic2NhbGUoMSAxKSByb3RhdGUoMCkgdHJhbnNsYXRlKDE0LjQgNjAxLjQpIj4KPHRpdGxlPmludGVybmFsczwvdGl0bGU+Cjxwb2x5Z29uIGZpbGw9IiNmYWZjZmUiIHN0cm9rZT0idHJhbnNwYXJlbnQiIHBvaW50cz0iLTE0LjQsMTQuNCAtMTQuNCwtNjAxLjQgNzIzLjQsLTYwMS40IDcyMy40LDE0LjQgLTE0LjQsMTQuNCIvPgo8ZyBpZD0iY2x1c3QxIiBjbGFzcz0iY2x1c3RlciI+Cjx0aXRsZT5jbHVzdGVyX21pcnJvcnM8L3RpdGxlPgo8cG9seWdvbiBmaWxsPSIjZmFmY2ZlIiBzdHJva2U9IiNjYmQ1ZGYiIHBvaW50cz0iOCwtNjkgOCwtNDM4IDI2MiwtNDM4IDI2MiwtNjkgOCwtNjkiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTM1IiB5PSItNDIyLjgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0LjAwIj5NaXJyb3JzPC90ZXh0Pgo8L2c+CjxnIGlkPSJjbHVzdDIiIGNsYXNzPSJjbHVzdGVyIj4KPHRpdGxlPmNsdXN0ZXJfY29yZTwvdGl0bGU+Cjxwb2x5Z29uIGZpbGw9IiNmYWZjZmUiIHN0cm9rZT0iI2NiZDVkZiIgcG9pbnRzPSI0MzksLTggNDM5LC01NzkgNzAxLC01NzkgNzAxLC04IDQzOSwtOCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI1NzAiIHk9Ii01NjMuOCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQuMDAiPkludGVycHJldGVyIHN0cnVjdHVyZXM8L3RleHQ+CjwvZz4KPCEtLSBwa2cgLS0+CjxnIGlkPSJub2RlMSIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cGtnPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTc5LC00MDdDMTc5LC00MDcgOTEsLTQwNyA5MSwtNDA3IDg1LC00MDcgNzksLTQwMSA3OSwtMzk1IDc5LC0zOTUgNzksLTM3OSA3OSwtMzc5IDc5LC0zNzMgODUsLTM2NyA5MSwtMzY3IDkxLC0zNjcgMTc5LC0zNjcgMTc5LC0zNjcgMTg1LC0zNjcgMTkxLC0zNzMgMTkxLC0zNzkgMTkxLC0zNzkgMTkxLC0zOTUgMTkxLC0zOTUgMTkxLC00MDEgMTg1LC00MDcgMTc5LC00MDciLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTM1IiB5PSItMzkwLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5QYWNrYWdlPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzUiIHk9Ii0zNzcuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmhvbGRzIHRoZSBzdGFzaDwvdGV4dD4KPC9nPgo8IS0tIG1ybyAtLT4KPGcgaWQ9Im5vZGU3IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5tcm88L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik02NDUuNSwtNDc2QzY0NS41LC00NzYgNDk0LjUsLTQ3NiA0OTQuNSwtNDc2IDQ4OC41LC00NzYgNDgyLjUsLTQ3MCA0ODIuNSwtNDY0IDQ4Mi41LC00NjQgNDgyLjUsLTQ0OCA0ODIuNSwtNDQ4IDQ4Mi41LC00NDIgNDg4LjUsLTQzNiA0OTQuNSwtNDM2IDQ5NC41LC00MzYgNjQ1LjUsLTQzNiA2NDUuNSwtNDM2IDY1MS41LC00MzYgNjU3LjUsLTQ0MiA2NTcuNSwtNDQ4IDY1Ny41LC00NDggNjU3LjUsLTQ2NCA2NTcuNSwtNDY0IDY1Ny41LC00NzAgNjUxLjUsLTQ3NiA2NDUuNSwtNDc2Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3MCIgeT0iLTQ1OS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+bXJvX21ldGEsIFBMX2lzYXJldjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItNDQ2LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5saW5lYXIgQElTQSBhbmQgaXRzIHJldmVyc2U8L3RleHQ+CjwvZz4KPCEtLSBwa2cmIzQ1OyZndDttcm8gLS0+CjxnIGlkPSJlZGdlMSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cGtnJiM0NTsmZ3Q7bXJvPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTkxLjI4LC0zOTUuODFDMjYyLjAxLC00MDcuMDggMzg1LjY5LC00MjYuNzkgNDcyLjIsLTQ0MC41NyIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDcxLjg2LC00NDQuMDcgNDgyLjI5LC00NDIuMTggNDcyLjk3LC00MzcuMTUgNDcxLjg2LC00NDQuMDciLz4KPC9nPgo8IS0tIHN0YXNoIC0tPgo8ZyBpZD0ibm9kZTgiIGNsYXNzPSJub2RlIj4KPHRpdGxlPnN0YXNoPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNjgxLC00MThDNjgxLC00MTggNDU5LC00MTggNDU5LC00MTggNDUzLC00MTggNDQ3LC00MTIgNDQ3LC00MDYgNDQ3LC00MDYgNDQ3LC0zOTAgNDQ3LC0zOTAgNDQ3LC0zODQgNDUzLC0zNzggNDU5LC0zNzggNDU5LC0zNzggNjgxLC0zNzggNjgxLC0zNzggNjg3LC0zNzggNjkzLC0zODQgNjkzLC0zOTAgNjkzLC0zOTAgNjkzLC00MDYgNjkzLC00MDYgNjkzLC00MTIgNjg3LC00MTggNjgxLC00MTgiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItNDAxLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5zdGFzaCBIVjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItMzg4LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5nbG9icywgY29tcGFjdCBlbnRyaWVzLCBuZXN0ZWQgc3Rhc2hlczwvdGV4dD4KPC9nPgo8IS0tIHBrZyYjNDU7Jmd0O3N0YXNoIC0tPgo8ZyBpZD0iZWRnZTIiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnBrZyYjNDU7Jmd0O3N0YXNoPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMTkxLjI4LC0zODguNEMyNTIuNzgsLTM4OS45NyAzNTQuMzIsLTM5Mi41NSA0MzYuNjQsLTM5NC42NCIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDM2Ljc1LC0zOTguMTQgNDQ2Ljg0LC0zOTQuOSA0MzYuOTMsLTM5MS4xNCA0MzYuNzUsLTM5OC4xNCIvPgo8L2c+CjwhLS0gYXV4IC0tPgo8ZyBpZD0ibm9kZTkiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmF1eDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNmZmYwZDkiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTY3NywtNTQ3LjVDNjc3LC01NDcuNSA0NjMsLTU0Ny41IDQ2MywtNTQ3LjUgNDU3LC01NDcuNSA0NTEsLTU0MS41IDQ1MSwtNTM1LjUgNDUxLC01MzUuNSA0NTEsLTUwNi41IDQ1MSwtNTA2LjUgNDUxLC01MDAuNSA0NTcsLTQ5NC41IDQ2MywtNDk0LjUgNDYzLC00OTQuNSA2NzcsLTQ5NC41IDY3NywtNDk0LjUgNjgzLC00OTQuNSA2ODksLTUwMC41IDY4OSwtNTA2LjUgNjg5LC01MDYuNSA2ODksLTUzNS41IDY4OSwtNTM1LjUgNjg5LC01NDEuNSA2ODMsLTU0Ny41IDY3NywtNTQ3LjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItNTMwLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj54cHZodl9hdXggY2xhc3MgbWVtYmVyczwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItNTE3LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5JU19DTEFTUywgSVNfUk9MRSwgc2VhbGVkLCBzdXBlcmNsYXNzLDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItNTA0LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5kaXJlY3Qgcm9sZXMsIHJvbGUgY2xvc3VyZSwgQURKVVNUIENWczwvdGV4dD4KPC9nPgo8IS0tIHBrZyYjNDU7Jmd0O2F1eCAtLT4KPGcgaWQ9ImVkZ2UzIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wa2cmIzQ1OyZndDthdXg8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xOTEuMDcsLTQwNS41OUMyNTEuNjIsLTQyNS44NSAzNTEuODksLTQ1OC44NiA0MzksLTQ4NSA0NDYuMzMsLTQ4Ny4yIDQ1My45MSwtNDg5LjQzIDQ2MS41NiwtNDkxLjYzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0NjAuNjksLTQ5NS4wMyA0NzEuMjcsLTQ5NC40MiA0NjIuNjIsLTQ4OC4zIDQ2MC42OSwtNDk1LjAzIi8+CjwvZz4KPCEtLSBtZXRob2QgLS0+CjxnIGlkPSJub2RlMiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+bWV0aG9kPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjMwLC0zNDlDMjMwLC0zNDkgNDAsLTM0OSA0MCwtMzQ5IDM0LC0zNDkgMjgsLTM0MyAyOCwtMzM3IDI4LC0zMzcgMjgsLTMyMSAyOCwtMzIxIDI4LC0zMTUgMzQsLTMwOSA0MCwtMzA5IDQwLC0zMDkgMjMwLC0zMDkgMjMwLC0zMDkgMjM2LC0zMDkgMjQyLC0zMTUgMjQyLC0zMjEgMjQyLC0zMjEgMjQyLC0zMzcgMjQyLC0zMzcgMjQyLC0zNDMgMjM2LC0zNDkgMjMwLC0zNDkiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTM1IiB5PSItMzMyLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5NZXRob2Q8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNSIgeT0iLTMxOS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+aG9sZHMgdGhlIHN0YXNoLCB0aGUgbmFtZSwgdGhlIENWPC90ZXh0Pgo8L2c+CjwhLS0gbWV0aG9kJiM0NTsmZ3Q7c3Rhc2ggLS0+CjxnIGlkPSJlZGdlNCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+bWV0aG9kJiM0NTsmZ3Q7c3Rhc2g8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yNDIuMiwtMzQ1LjkyQzMwMC45MSwtMzU1LjI4IDM3NC4zNywtMzY2Ljk5IDQzNi43NywtMzc2LjkzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0MzYuMjYsLTM4MC4zOSA0NDYuNjksLTM3OC41MSA0MzcuMzcsLTM3My40OCA0MzYuMjYsLTM4MC4zOSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzNTAuNSIgeT0iLTM3MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPmJpbmRpbmc8L3RleHQ+CjwvZz4KPCEtLSBwcm90byAtLT4KPGcgaWQ9Im5vZGUxMCIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cHJvdG88L3RpdGxlPgo8cGF0aCBmaWxsPSIjZmZmMGQ5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik02NjUuNSwtMzYwQzY2NS41LC0zNjAgNDc0LjUsLTM2MCA0NzQuNSwtMzYwIDQ2OC41LC0zNjAgNDYyLjUsLTM1NCA0NjIuNSwtMzQ4IDQ2Mi41LC0zNDggNDYyLjUsLTMzMiA0NjIuNSwtMzMyIDQ2Mi41LC0zMjYgNDY4LjUsLTMyMCA0NzQuNSwtMzIwIDQ3NC41LC0zMjAgNjY1LjUsLTMyMCA2NjUuNSwtMzIwIDY3MS41LC0zMjAgNjc3LjUsLTMyNiA2NzcuNSwtMzMyIDY3Ny41LC0zMzIgNjc3LjUsLTM0OCA2NzcuNSwtMzQ4IDY3Ny41LC0zNTQgNjcxLjUsLTM2MCA2NjUuNSwtMzYwIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3MCIgeT0iLTM0My40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+cHJvdG9fcm9sZTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItMzMwLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5tZXRob2Qgc2xvdHMgYW5kIHRoZWlyIGZyb21fZmllbGQ8L3RleHQ+CjwvZz4KPCEtLSBtZXRob2QmIzQ1OyZndDtwcm90byAtLT4KPGcgaWQ9ImVkZ2U1IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5tZXRob2QmIzQ1OyZndDtwcm90bzwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTI0Mi4yLC0zMzEuN0MzMDUuNzgsLTMzMy4zMSAzODYuNjcsLTMzNS4zNyA0NTIuMDcsLTMzNy4wMyIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDUyLjM0LC0zNDAuNTQgNDYyLjQzLC0zMzcuMjkgNDUyLjUyLC0zMzMuNTQgNDUyLjM0LC0zNDAuNTQiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzUwLjUiIHk9Ii0zMzgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5maWVsZCwgaXNfcmVxdWlyZWQ8L3RleHQ+CjwvZz4KPCEtLSBjdiAtLT4KPGcgaWQ9Im5vZGUxMiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+Y3Y8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik02ODAuNSwtMzAxLjVDNjgwLjUsLTMwMS41IDQ1OS41LC0zMDEuNSA0NTkuNSwtMzAxLjUgNDUzLjUsLTMwMS41IDQ0Ny41LC0yOTUuNSA0NDcuNSwtMjg5LjUgNDQ3LjUsLTI4OS41IDQ0Ny41LC0yNjAuNSA0NDcuNSwtMjYwLjUgNDQ3LjUsLTI1NC41IDQ1My41LC0yNDguNSA0NTkuNSwtMjQ4LjUgNDU5LjUsLTI0OC41IDY4MC41LC0yNDguNSA2ODAuNSwtMjQ4LjUgNjg2LjUsLTI0OC41IDY5Mi41LC0yNTQuNSA2OTIuNSwtMjYwLjUgNjkyLjUsLTI2MC41IDY5Mi41LC0yODkuNSA2OTIuNSwtMjg5LjUgNjkyLjUsLTI5NS41IDY4Ni41LC0zMDEuNSA2ODAuNSwtMzAxLjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItMjg0LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5DVjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItMjcxLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5DdkZMQUdTLCBDdkdWIG9yIG5hbWUgSEVLLCBDdlNUQVNILDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItMjU4LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5DdkZJTEUsIHByb3RvdHlwZTwvdGV4dD4KPC9nPgo8IS0tIG1ldGhvZCYjNDU7Jmd0O2N2IC0tPgo8ZyBpZD0iZWRnZTYiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPm1ldGhvZCYjNDU7Jmd0O2N2PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjQyLjIsLTMxNS43NkMzMDEuMTQsLTMwOC40IDM3NC45NywtMjk5LjIgNDM3LjUzLC0yOTEuNCIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDM3Ljk4LC0yOTQuODcgNDQ3LjQ3LC0yOTAuMTYgNDM3LjEyLC0yODcuOTIgNDM3Ljk4LC0yOTQuODciLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzUwLjUiIHk9Ii0zMDkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5vcmlnaW48L3RleHQ+CjwvZz4KPCEtLSBmaWVsZCAtLT4KPGcgaWQ9Im5vZGUzIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5maWVsZDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTI0MiwtMjMzQzI0MiwtMjMzIDI4LC0yMzMgMjgsLTIzMyAyMiwtMjMzIDE2LC0yMjcgMTYsLTIyMSAxNiwtMjIxIDE2LC0yMDUgMTYsLTIwNSAxNiwtMTk5IDIyLC0xOTMgMjgsLTE5MyAyOCwtMTkzIDI0MiwtMTkzIDI0MiwtMTkzIDI0OCwtMTkzIDI1NCwtMTk5IDI1NCwtMjA1IDI1NCwtMjA1IDI1NCwtMjIxIDI1NCwtMjIxIDI1NCwtMjI3IDI0OCwtMjMzIDI0MiwtMjMzIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNSIgeT0iLTIxNi40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+RmllbGQ8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNSIgeT0iLTIwMy40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+aG9sZHMgdGhlIGRlY2xhcmluZyBzdGFzaCBhbmQgYSBuYW1lPC90ZXh0Pgo8L2c+CjwhLS0gcGFkbmFtZSAtLT4KPGcgaWQ9Im5vZGUxMSIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cGFkbmFtZTwvdGl0bGU+CjxwYXRoIGZpbGw9IiNmZmYwZDkiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTYyMy41LC0xNzJDNjIzLjUsLTE3MiA1MTYuNSwtMTcyIDUxNi41LC0xNzIgNTEwLjUsLTE3MiA1MDQuNSwtMTY2IDUwNC41LC0xNjAgNTA0LjUsLTE2MCA1MDQuNSwtMTQ0IDUwNC41LC0xNDQgNTA0LjUsLTEzOCA1MTAuNSwtMTMyIDUxNi41LC0xMzIgNTE2LjUsLTEzMiA2MjMuNSwtMTMyIDYyMy41LC0xMzIgNjI5LjUsLTEzMiA2MzUuNSwtMTM4IDYzNS41LC0xNDQgNjM1LjUsLTE0NCA2MzUuNSwtMTYwIDYzNS41LC0xNjAgNjM1LjUsLTE2NiA2MjkuNSwtMTcyIDYyMy41LC0xNzIiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItMTU1LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5maWVsZCBQQUROQU1FPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI1NzAiIHk9Ii0xNDIuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnBhZG5hbWVfZmllbGRpbmZvPC90ZXh0Pgo8L2c+CjwhLS0gZmllbGQmIzQ1OyZndDtwYWRuYW1lIC0tPgo8ZyBpZD0iZWRnZTciIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmZpZWxkJiM0NTsmZ3Q7cGFkbmFtZTwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTI1NC4wMywtMTk2LjM3QzMzMC43MywtMTg1LjU3IDQyOC4zNywtMTcxLjgxIDQ5NC40NiwtMTYyLjUiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjQ5NC45NywtMTY1Ljk2IDUwNC4zOCwtMTYxLjEgNDkzLjk5LC0xNTkuMDMgNDk0Ljk3LC0xNjUuOTYiLz4KPC9nPgo8IS0tIHN1YiAtLT4KPGcgaWQ9Im5vZGU0IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5zdWI8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xNzEsLTI5MUMxNzEsLTI5MSA5OSwtMjkxIDk5LC0yOTEgOTMsLTI5MSA4NywtMjg1IDg3LC0yNzkgODcsLTI3OSA4NywtMjYzIDg3LC0yNjMgODcsLTI1NyA5MywtMjUxIDk5LC0yNTEgOTksLTI1MSAxNzEsLTI1MSAxNzEsLTI1MSAxNzcsLTI1MSAxODMsLTI1NyAxODMsLTI2MyAxODMsLTI2MyAxODMsLTI3OSAxODMsLTI3OSAxODMsLTI4NSAxNzcsLTI5MSAxNzEsLTI5MSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzUiIHk9Ii0yNzQuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPlN1YjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTM1IiB5PSItMjYxLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5ob2xkcyB0aGUgQ1Y8L3RleHQ+CjwvZz4KPCEtLSBzdWImIzQ1OyZndDtjdiAtLT4KPGcgaWQ9ImVkZ2U4IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5zdWImIzQ1OyZndDtjdjwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTE4My4xNiwtMjcxLjQ0QzI0My42NywtMjcxLjk5IDM1MS4xMSwtMjcyLjk5IDQzNy4yNywtMjczLjc4Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0MzcuMzcsLTI3Ny4yOCA0NDcuNCwtMjczLjg4IDQzNy40MywtMjcwLjI4IDQzNy4zNywtMjc3LjI4Ii8+CjwvZz4KPCEtLSBhYm9keSAtLT4KPGcgaWQ9Im5vZGUxMyIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+YWJvZHk8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZmZmMGQ5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik02MzEsLTIzMEM2MzEsLTIzMCA1MDksLTIzMCA1MDksLTIzMCA1MDMsLTIzMCA0OTcsLTIyNCA0OTcsLTIxOCA0OTcsLTIxOCA0OTcsLTIwMiA0OTcsLTIwMiA0OTcsLTE5NiA1MDMsLTE5MCA1MDksLTE5MCA1MDksLTE5MCA2MzEsLTE5MCA2MzEsLTE5MCA2MzcsLTE5MCA2NDMsLTE5NiA2NDMsLTIwMiA2NDMsLTIwMiA2NDMsLTIxOCA2NDMsLTIxOCA2NDMsLTIyNCA2MzcsLTIzMCA2MzEsLTIzMCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI1NzAiIHk9Ii0yMTMuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmFzeW5jIGJvZHkgQ1Y8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3MCIgeT0iLTIwMC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+YmVoaW5kIHRoZSBYUyBmYWN0b3J5PC90ZXh0Pgo8L2c+CjwhLS0gc3ViJiM0NTsmZ3Q7YWJvZHkgLS0+CjxnIGlkPSJlZGdlOSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+c3ViJiM0NTsmZ3Q7YWJvZHk8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xODMuMTYsLTI2NC4zNkMyNTUuOTgsLTI1NC4xIDM5Ni43MywtMjM0LjI3IDQ4Ni42MSwtMjIxLjYxIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0ODcuMzUsLTIyNS4wNCA0OTYuNzcsLTIyMC4xOCA0ODYuMzgsLTIxOC4xMSA0ODcuMzUsLTIyNS4wNCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzNTAuNSIgeT0iLTI0OCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPmFzeW5jPC90ZXh0Pgo8L2c+CjwhLS0gc2lnIC0tPgo8ZyBpZD0ibm9kZTUiIGNsYXNzPSJub2RlIj4KPHRpdGxlPnNpZzwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTIwNiwtMTc1QzIwNiwtMTc1IDY0LC0xNzUgNjQsLTE3NSA1OCwtMTc1IDUyLC0xNjkgNTIsLTE2MyA1MiwtMTYzIDUyLC0xNDcgNTIsLTE0NyA1MiwtMTQxIDU4LC0xMzUgNjQsLTEzNSA2NCwtMTM1IDIwNiwtMTM1IDIwNiwtMTM1IDIxMiwtMTM1IDIxOCwtMTQxIDIxOCwtMTQ3IDIxOCwtMTQ3IDIxOCwtMTYzIDIxOCwtMTYzIDIxOCwtMTY5IDIxMiwtMTc1IDIwNiwtMTc1Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNSIgeT0iLTE1OC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+U2lnbmF0dXJlLCBQYXJhbWV0ZXI8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNSIgeT0iLTE0NS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+aG9sZCB0aGUgQ1YgYW5kIGFuIGluZGV4PC90ZXh0Pgo8L2c+CjwhLS0gbXBhcmFtIC0tPgo8ZyBpZD0ibm9kZTE0IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5tcGFyYW08L3RpdGxlPgo8cGF0aCBmaWxsPSIjZmZmMGQ5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik02NTcuNSwtMTE0QzY1Ny41LC0xMTQgNDgyLjUsLTExNCA0ODIuNSwtMTE0IDQ3Ni41LC0xMTQgNDcwLjUsLTEwOCA0NzAuNSwtMTAyIDQ3MC41LC0xMDIgNDcwLjUsLTg2IDQ3MC41LC04NiA0NzAuNSwtODAgNDc2LjUsLTc0IDQ4Mi41LC03NCA0ODIuNSwtNzQgNjU3LjUsLTc0IDY1Ny41LC03NCA2NjMuNSwtNzQgNjY5LjUsLTgwIDY2OS41LC04NiA2NjkuNSwtODYgNjY5LjUsLTEwMiA2NjkuNSwtMTAyIDY2OS41LC0xMDggNjYzLjUsLTExNCA2NTcuNSwtMTE0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3MCIgeT0iLTk3LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5PUF9NVUxUSVBBUkFNIGF1eDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTcwIiB5PSItODQuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmNvdW50cywgcGFkIG9mZnNldHMsIG5hbWVkIGxpc3Q8L3RleHQ+CjwvZz4KPCEtLSBzaWcmIzQ1OyZndDttcGFyYW0gLS0+CjxnIGlkPSJlZGdlMTAiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnNpZyYjNDU7Jmd0O21wYXJhbTwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTIxOC4yMSwtMTQzLjQyQzI4Ni44NywtMTMzLjc1IDM4NS4zMSwtMTE5Ljg4IDQ2MC40NCwtMTA5LjI5Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0NjEuMDEsLTExMi43NSA0NzAuNDIsLTEwNy44OSA0NjAuMDMsLTEwNS44MiA0NjEuMDEsLTExMi43NSIvPgo8L2c+CjwhLS0gY2xhdXNlIC0tPgo8ZyBpZD0ibm9kZTYiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmNsYXVzZTwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTIwOSwtMTE3QzIwOSwtMTE3IDYxLC0xMTcgNjEsLTExNyA1NSwtMTE3IDQ5LC0xMTEgNDksLTEwNSA0OSwtMTA1IDQ5LC04OSA0OSwtODkgNDksLTgzIDU1LC03NyA2MSwtNzcgNjEsLTc3IDIwOSwtNzcgMjA5LC03NyAyMTUsLTc3IDIyMSwtODMgMjIxLC04OSAyMjEsLTg5IDIyMSwtMTA1IDIyMSwtMTA1IDIyMSwtMTExIDIxNSwtMTE3IDIwOSwtMTE3Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNSIgeT0iLTEwMC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+Q2xhdXNlPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMzUiIHk9Ii04Ny40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+aG9sZHMgdGhlIENWIGFuZCBhbiBpbmRleDwvdGV4dD4KPC9nPgo8IS0tIGRvbiAtLT4KPGcgaWQ9Im5vZGUxNSIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+ZG9uPC90aXRsZT4KPHBhdGggZmlsbD0iI2ZmZjBkOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNjc0LjUsLTU2QzY3NC41LC01NiA0NjUuNSwtNTYgNDY1LjUsLTU2IDQ1OS41LC01NiA0NTMuNSwtNTAgNDUzLjUsLTQ0IDQ1My41LC00NCA0NTMuNSwtMjggNDUzLjUsLTI4IDQ1My41LC0yMiA0NTkuNSwtMTYgNDY1LjUsLTE2IDQ2NS41LC0xNiA2NzQuNSwtMTYgNjc0LjUsLTE2IDY4MC41LC0xNiA2ODYuNSwtMjIgNjg2LjUsLTI4IDY4Ni41LC0yOCA2ODYuNSwtNDQgNjg2LjUsLTQ0IDY4Ni41LC01MCA2ODAuNSwtNTYgNjc0LjUsLTU2Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3MCIgeT0iLTM5LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5kaXNwYXRjaF9vbiBhdXg8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3MCIgeT0iLTI2LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5vbmUgZGlzcGF0Y2hfcGF0dGVybl9hdXggcGVyIGNsYXVzZTwvdGV4dD4KPC9nPgo8IS0tIGNsYXVzZSYjNDU7Jmd0O2RvbiAtLT4KPGcgaWQ9ImVkZ2UxMSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+Y2xhdXNlJiM0NTsmZ3Q7ZG9uPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjIxLjAzLC04NS4wMkMyODQuNDIsLTc2LjA5IDM3Mi4wMiwtNjMuNzUgNDQzLjQ2LC01My42OSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDQ0LjAyLC01Ny4xNCA0NTMuNDMsLTUyLjI4IDQ0My4wNCwtNTAuMjEgNDQ0LjAyLC01Ny4xNCIvPgo8L2c+CjwvZz4KPC9zdmc+Cg==" alt="Which interpreter structure each mirror reads" /></p>
+<p>Amber boxes hold data with no stable route to Perl today.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Mirror call</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Package-&gt;symbols</code>, <code>symbol</code>,
+<code>packages</code></td>
+<td>Stash entries and glob slots. Entries that are not full globs
+(constants, sub references and <code>sub name;</code> placeholders) are
+read without upgrading them. Globs with <code>GvCVGEN</code> set are
+method-cache entries and are skipped</td>
+</tr>
+<tr class="even">
+<td><code>Package-&gt;sub</code>, <code>subs</code></td>
+<td>The same entries. A constant or placeholder is turned into a glob to
+get a CV for the mirror</td>
+</tr>
+<tr class="odd">
+<td><code>overloads</code></td>
+<td>Stash keys that begin with <code>(</code>, less the <code>((</code>
+and <code>()</code> markers</td>
+</tr>
+<tr class="even">
+<td><code>kind</code>, <code>is_sealed</code></td>
+<td><code>HvAUXf_IS_CLASS</code>, <code>HvAUXf_IS_ROLE</code>,
+<code>HvAUXf_IS_CLASS_SEALED</code></td>
+</tr>
+<tr class="odd">
+<td><code>superclasses</code>, <code>mro</code></td>
+<td><code>@ISA</code> and <code>mro_get_linear_isa</code>. For a
+<code>class</code>, <code>@ISA</code> already mirrors
+<code>xhv_class_superclass</code></td>
+</tr>
+<tr class="even">
+<td><code>subclasses</code>, <code>all_subclasses</code></td>
+<td><code>PL_isarev</code></td>
+</tr>
+<tr class="odd">
+<td><code>roles</code>, <code>all_roles</code></td>
+<td><code>xhv_class_pending_roles</code> holds the roles named in
+<code>:does</code>, and <code>xhv_class_roles</code> the closure.
+Parents&#39; roles come from walking <code>mro</code>. See gap 5</td>
+</tr>
+<tr class="even">
+<td><code>methods</code> on a class or role</td>
+<td>The stash. <code>origin</code> is <code>CvSTASH</code>, or the
+glob&#39;s stash for an accessor. <code>field</code> comes from the origin&#39;s
+<code>proto_role</code></td>
+</tr>
+<tr class="odd">
+<td><code>methods</code> on a plain package</td>
+<td>Stash code slots, filtered by the stash of each CV&#39;s name</td>
+</tr>
+<tr class="even">
+<td><code>find_method</code>, evidence lookups</td>
+<td><code>gv_fetchmeth</code> at level -1, which neither caches nor
+autoloads</td>
+</tr>
+<tr class="odd">
+<td><code>fields</code></td>
+<td><code>xhv_class_fields</code>, a <code>PADNAMELIST</code>, and each
+<code>padname_fieldinfo</code></td>
+</tr>
+<tr class="even">
+<td><code>adjust_blocks</code></td>
+<td><code>xhv_class_adjust_blocks</code></td>
+</tr>
+<tr class="odd">
+<td><code>Sub</code> flags</td>
+<td><code>CvFLAGS</code>: <code>CVf_IsMETHOD</code>,
+<code>PERL_CVf_ASYNC</code>, <code>PERL_CVf_MULTISUB</code>,
+<code>PERL_CVf_PREDICATE</code>, <code>PERL_CVf_FORWARD_DECL</code>,
+<code>CVf_LEXICAL</code>, <code>CVf_ANON</code>,
+<code>CVf_ISXSUB</code>, <code>CVf_CONST</code>,
+<code>CVf_LVALUE</code></td>
+</tr>
+<tr class="even">
+<td><code>Sub-&gt;name</code>, <code>package</code></td>
+<td><code>CvGV</code> or the name HEK</td>
+</tr>
+<tr class="odd">
+<td><code>Sub-&gt;file</code>, <code>line</code></td>
+<td><code>CvFILE</code> and the first COP in the body. For async, the
+body CV. For a multisub, the first clause&#39;s <code>header_cop</code></td>
+</tr>
+<tr class="even">
+<td><code>Signature</code>, <code>Parameter</code></td>
+<td><code>struct op_multiparam_aux</code>: <code>min_args</code>,
+<code>n_positional</code>, <code>n_named</code>, <code>slurpy</code>,
+pad offsets, and the named entries with <code>is_required</code>. Names
+come from the pad. Default modes come from the <code>paramtest</code>
+ops</td>
+</tr>
+<tr class="odd">
+<td><code>Clause</code></td>
+<td>The multisub body&#39;s <code>dispatch_on_aux</code>, and each clause&#39;s
+<code>dispatch_pattern_aux</code> with its <code>header_cop</code> and
+retained <code>pattern</code></td>
+</tr>
+</tbody>
+</table>
+<p>How mirrors are stored follows from principle 3, and the table under
+<a href="#when-the-program-changes">When the program changes</a> lists
+what each one holds. No mirror holds a raw pointer into a pad or an op
+tree. Normal SV cloning therefore carries mirrors across threads, and a
+mirror keeps what it describes alive. Each interpreter has its own
+stashes, so a mirror cloned into a thread describes that thread&#39;s
+copy.</p>
+<p>Making a mirror allocates one small blessed SV. <code>methods</code>
+on a class with a hundred methods makes a hundred of them. A caller that
+only wants names should ask for <code>symbols(&#39;&amp;&#39;)</code>, which
+returns strings.</p>
+<h2 id="gaps-in-the-core">Gaps in the core</h2>
+<p>These have to be filled. Each is a small C accessor, written once and
+shared with whatever else needs the answer.</p>
+<ol type="1">
+<li><strong>Signature records.</strong> Nothing finds a CV&#39;s
+<code>OP_MULTIPARAM</code> except an op walk. Add an internal function
+that returns the aux structure for a CV, looks through the async factory
+and skips the method prologue. The same function can fix
+<code>B::Deparse</code>, which today prints named parameters of the
+probe sub as if they were not there.</li>
+<li><strong>Default modes.</strong> Whether a positional default came
+from <code>=</code>, <code>//=</code> or <code>||=</code> lives in the
+<code>paramtest</code> ops. The accessor above should return it for each
+parameter.</li>
+<li><strong>Clause records.</strong> <code>B::CV::MULTISUB_SCOPES</code>
+and <code>aux_list</code> say their layout is not a stable interface.
+Add accessors for the clause count and for each clause&#39;s header COP,
+pattern aux, guard presence and bindings. A clause&#39;s argument counts are
+worked out by <code>S_multisub_head_arity</code> for the
+unreachable-clause warning and then dropped. The accessor can call it
+again on the retained pattern. It gives up on a head it does not
+understand, and <code>min_args</code> is <code>undef</code> then.</li>
+<li><strong>Pattern text.</strong> <code>B::Deparse</code> rebuilds it
+from the retained pattern ops. Give <code>B::Deparse</code> a documented
+call that returns one clause&#39;s header, and have
+<code>pattern_text</code> use it.</li>
+<li><strong>Direct roles.</strong> <code>xhv_class_pending_roles</code>
+is the only record of which roles a class named in <code>:does</code>.
+Sealing leaves it in place, but <code>sv.c</code> sets it to NULL when
+the stash is cloned for a thread, under a comment that says sealing
+consumes it. <code>roles</code> would be empty in every child thread.
+Rename the member to say what it now is, and duplicate it. Method origin
+needs nothing new. Composition already takes <code>CvSTASH</code>, or
+the glob&#39;s stash for an accessor, as the provider, and the mirror should
+call the same helper.</li>
+<li><strong>Lines.</strong> The first op of a method without a signature
+is <code>methstart</code>, not a COP. A forward declaration and an async
+factory have no ops. A multisub&#39;s first <code>nextstate</code> carries
+the line where its scope ended, because
+<code>S_multisub_finish_scope</code> builds the body there. One accessor
+should return the declaration line for each of these: the first COP for
+a method, the body CV&#39;s for async, the first clause&#39;s
+<code>header_cop</code> for a multisub, and <code>undef</code> when
+there is no body.</li>
+<li><strong>Blessed-into flag</strong>, if M6 says yes.</li>
+<li><strong>Role consumers.</strong> Nothing records which classes
+consume a role. There is no <code>PL_isarev</code> for roles. M10
+decides whether to add one.</li>
+<li><strong>Lexical scope.</strong> Lexical subs and lexical imports
+live in pads. Nothing lists what a scope can see. M11.</li>
+<li><strong>Class-level attributes.</strong>
+<code>:accept_blessed</code> is a field of the aux structure with no
+reader. It is not in the first API. Add <code>referent_type</code> to
+<code>Package</code> when someone needs it.</li>
+</ol>
+<h2 id="layers">Layers</h2>
+<p><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIKICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPgo8IS0tIEdlbmVyYXRlZCBieSBncmFwaHZpeiB2ZXJzaW9uIDIuNDMuMCAoMCkKIC0tPgo8IS0tIFRpdGxlOiBsYXllcnMgUGFnZXM6IDEgLS0+Cjxzdmcgd2lkdGg9IjEwMzNwdCIgaGVpZ2h0PSI0NDBwdCIKIHZpZXdCb3g9IjAuMDAgMC4wMCAxMDMyLjgwIDQ0MC4zMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CjxnIGlkPSJncmFwaDAiIGNsYXNzPSJncmFwaCIgdHJhbnNmb3JtPSJzY2FsZSgxIDEpIHJvdGF0ZSgwKSB0cmFuc2xhdGUoMTQuNCA0MjUuOSkiPgo8dGl0bGU+bGF5ZXJzPC90aXRsZT4KPHBvbHlnb24gZmlsbD0iI2ZhZmNmZSIgc3Ryb2tlPSJ0cmFuc3BhcmVudCIgcG9pbnRzPSItMTQuNCwxNC40IC0xNC40LC00MjUuOSAxMDE4LjQsLTQyNS45IDEwMTguNCwxNC40IC0xNC40LDE0LjQiLz4KPGcgaWQ9ImNsdXN0MSIgY2xhc3M9ImNsdXN0ZXIiPgo8dGl0bGU+Y2x1c3Rlcl9jbGllbnRzPC90aXRsZT4KPHBvbHlnb24gZmlsbD0iI2ZhZmNmZSIgc3Ryb2tlPSIjY2JkNWRmIiBwb2ludHM9IjgsLTMwMS41IDgsLTQwMy41IDUxNywtNDAzLjUgNTE3LC0zMDEuNSA4LC0zMDEuNSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIyNjIuNSIgeT0iLTM4OC4zIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNC4wMCI+Q2xpZW50cyBvZiB0aGUgbWlycm9yczwvdGV4dD4KPC9nPgo8ZyBpZD0iY2x1c3QyIiBjbGFzcz0iY2x1c3RlciI+Cjx0aXRsZT5jbHVzdGVyX2NvcmVfY2xpZW50czwvdGl0bGU+Cjxwb2x5Z29uIGZpbGw9IiNmYWZjZmUiIHN0cm9rZT0iI2NiZDVkZiIgcG9pbnRzPSI3MjcsLTE4MC41IDcyNywtMjc4LjUgOTk2LC0yNzguNSA5OTYsLTE4MC41IDcyNywtMTgwLjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iODYxLjUiIHk9Ii0yNjMuMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQuMDAiPkNsaWVudHMgb2YgdGhlIGFjY2Vzc29yczwvdGV4dD4KPC9nPgo8IS0tIGludGVybmFscyAtLT4KPGcgaWQ9Im5vZGUxIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5pbnRlcm5hbHM8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik03NDYuNSwtNDBDNzQ2LjUsLTQwIDU0Ny41LC00MCA1NDcuNSwtNDAgNTQxLjUsLTQwIDUzNS41LC0zNCA1MzUuNSwtMjggNTM1LjUsLTI4IDUzNS41LC0xMiA1MzUuNSwtMTIgNTM1LjUsLTYgNTQxLjUsMCA1NDcuNSwwIDU0Ny41LDAgNzQ2LjUsMCA3NDYuNSwwIDc1Mi41LDAgNzU4LjUsLTYgNzU4LjUsLTEyIDc1OC41LC0xMiA3NTguNSwtMjggNzU4LjUsLTI4IDc1OC41LC0zNCA3NTIuNSwtNDAgNzQ2LjUsLTQwIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjY0NyIgeT0iLTIzLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5JbnRlcnByZXRlciBpbnRlcm5hbHM8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjY0NyIgeT0iLTEwLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5zdGFzaGVzLCBDVnMsIHBhZHMsIGNsYXNzLmMsIG9wIHRyZWVzPC90ZXh0Pgo8L2c+CjwhLS0gY2FwaSAtLT4KPGcgaWQ9Im5vZGUyIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5jYXBpPC90aXRsZT4KPHBhdGggZmlsbD0iI2ZmZjBkOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNzcxLjUsLTEyNUM3NzEuNSwtMTI1IDUyMi41LC0xMjUgNTIyLjUsLTEyNSA1MTYuNSwtMTI1IDUxMC41LC0xMTkgNTEwLjUsLTExMyA1MTAuNSwtMTEzIDUxMC41LC05NyA1MTAuNSwtOTcgNTEwLjUsLTkxIDUxNi41LC04NSA1MjIuNSwtODUgNTIyLjUsLTg1IDc3MS41LC04NSA3NzEuNSwtODUgNzc3LjUsLTg1IDc4My41LC05MSA3ODMuNSwtOTcgNzgzLjUsLTk3IDc4My41LC0xMTMgNzgzLjUsLTExMyA3ODMuNSwtMTE5IDc3Ny41LC0xMjUgNzcxLjUsLTEyNSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2NDciIHk9Ii0xMDguNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPkMgYWNjZXNzb3JzIChuZXcpPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2NDciIHk9Ii05NS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+c2lnbmF0dXJlLCBjbGF1c2UsIGZpZWxkLCByb2xlIGFuZCBsaW5lIHF1ZXJpZXM8L3RleHQ+CjwvZz4KPCEtLSBpbnRlcm5hbHMmIzQ1OyZndDtjYXBpIC0tPgo8ZyBpZD0iZWRnZTEiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmludGVybmFscyYjNDU7Jmd0O2NhcGk8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik02NDcsLTQwLjI1QzY0NywtNTAuNTIgNjQ3LC02My4zNiA2NDcsLTc0LjgzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI2NDMuNSwtNzQuODUgNjQ3LC04NC44NSA2NTAuNSwtNzQuODUgNjQzLjUsLTc0Ljg1Ii8+CjwvZz4KPCEtLSBtaXJyb3JzIC0tPgo8ZyBpZD0ibm9kZTMiIGNsYXNzPSJub2RlIj4KPHRpdGxlPm1pcnJvcnM8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZGRmMWU5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00MzEuNSwtMjMzQzQzMS41LC0yMzMgMTk4LjUsLTIzMyAxOTguNSwtMjMzIDE5Mi41LC0yMzMgMTg2LjUsLTIyNyAxODYuNSwtMjIxIDE4Ni41LC0yMjEgMTg2LjUsLTE5MiAxODYuNSwtMTkyIDE4Ni41LC0xODYgMTkyLjUsLTE4MCAxOTguNSwtMTgwIDE5OC41LC0xODAgNDMxLjUsLTE4MCA0MzEuNSwtMTgwIDQzNy41LC0xODAgNDQzLjUsLTE4NiA0NDMuNSwtMTkyIDQ0My41LC0xOTIgNDQzLjUsLTIyMSA0NDMuNSwtMjIxIDQ0My41LC0yMjcgNDM3LjUsLTIzMyA0MzEuNSwtMjMzIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjMxNSIgeT0iLTIxNi40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+UmVhZCYjNDU7b25seSBtaXJyb3JzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzMTUiIHk9Ii0yMDMuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPlhQZXJsOjpNZXRhOjpQYWNrYWdlLCBTdWIsIE1ldGhvZCwgRmllbGQsPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzMTUiIHk9Ii0xOTAuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPlNpZ25hdHVyZSwgUGFyYW1ldGVyLCBDbGF1c2U8L3RleHQ+CjwvZz4KPCEtLSBjYXBpJiM0NTsmZ3Q7bWlycm9ycyAtLT4KPGcgaWQ9ImVkZ2UyIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5jYXBpJiM0NTsmZ3Q7bWlycm9yczwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTU4My4zOCwtMTI1LjA3QzUzNC4zNiwtMTM5Ljc2IDQ2NS43OSwtMTYwLjMxIDQxMC4yMywtMTc2Ljk2Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0MDguOTUsLTE3My42OSA0MDAuMzcsLTE3OS45MSA0MTAuOTYsLTE4MC40IDQwOC45NSwtMTczLjY5Ii8+CjwvZz4KPCEtLSBlZGl0b3IgLS0+CjxnIGlkPSJub2RlNCIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+ZWRpdG9yPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBzdHJva2UtZGFzaGFycmF5PSI1LDIiIGQ9Ik02OTMuNSwtMjI2LjVDNjkzLjUsLTIyNi41IDQ4NC41LC0yMjYuNSA0ODQuNSwtMjI2LjUgNDc4LjUsLTIyNi41IDQ3Mi41LC0yMjAuNSA0NzIuNSwtMjE0LjUgNDcyLjUsLTIxNC41IDQ3Mi41LC0xOTguNSA0NzIuNSwtMTk4LjUgNDcyLjUsLTE5Mi41IDQ3OC41LC0xODYuNSA0ODQuNSwtMTg2LjUgNDg0LjUsLTE4Ni41IDY5My41LC0xODYuNSA2OTMuNSwtMTg2LjUgNjk5LjUsLTE4Ni41IDcwNS41LC0xOTIuNSA3MDUuNSwtMTk4LjUgNzA1LjUsLTE5OC41IDcwNS41LC0yMTQuNSA3MDUuNSwtMjE0LjUgNzA1LjUsLTIyMC41IDY5OS41LC0yMjYuNSA2OTMuNSwtMjI2LjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTg5IiB5PSItMjA5LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6TWV0YTo6RWRpdG9yPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI1ODkiIHk9Ii0xOTYuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPm11dGF0aW9uLCBleHBlcmltZW50YWwsIG5vdCBwbGFubmVkPC90ZXh0Pgo8L2c+CjwhLS0gY2FwaSYjNDU7Jmd0O2VkaXRvciAtLT4KPGcgaWQ9ImVkZ2U1IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5jYXBpJiM0NTsmZ3Q7ZWRpdG9yPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBzdHJva2UtZGFzaGFycmF5PSI1LDIiIGQ9Ik02MzQuNTcsLTEyNS4wM0M2MzAuMTksLTEzMS45IDYyNS4yOCwtMTM5Ljc0IDYyMSwtMTQ3IDYxNS4yMSwtMTU2LjgyIDYwOS4xMywtMTY3Ljc1IDYwMy44NSwtMTc3LjQ4Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI2MDAuNzMsLTE3NS44OSA1OTkuMDcsLTE4Ni4zNiA2MDYuODksLTE3OS4yMSA2MDAuNzMsLTE3NS44OSIvPgo8L2c+CjwhLS0gYm1vZCAtLT4KPGcgaWQ9Im5vZGU4IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5ibW9kPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNODIzLC0yMjQuNUM4MjMsLTIyNC41IDc0NywtMjI0LjUgNzQ3LC0yMjQuNSA3NDEsLTIyNC41IDczNSwtMjE4LjUgNzM1LC0yMTIuNSA3MzUsLTIxMi41IDczNSwtMjAwLjUgNzM1LC0yMDAuNSA3MzUsLTE5NC41IDc0MSwtMTg4LjUgNzQ3LC0xODguNSA3NDcsLTE4OC41IDgyMywtMTg4LjUgODIzLC0xODguNSA4MjksLTE4OC41IDgzNSwtMTk0LjUgODM1LC0yMDAuNSA4MzUsLTIwMC41IDgzNSwtMjEyLjUgODM1LC0yMTIuNSA4MzUsLTIxOC41IDgyOSwtMjI0LjUgODIzLC0yMjQuNSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI3ODUiIHk9Ii0yMDMuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPkIsIEI6OkRlcGFyc2U8L3RleHQ+CjwvZz4KPCEtLSBjYXBpJiM0NTsmZ3Q7Ym1vZCAtLT4KPGcgaWQ9ImVkZ2UzIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5jYXBpJiM0NTsmZ3Q7Ym1vZDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTY3My42MSwtMTI1LjE4QzY5Ni4zMSwtMTQxLjU1IDcyOSwtMTY1LjEyIDc1My4xLC0xODIuNSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNzUxLjA4LC0xODUuMzYgNzYxLjI0LC0xODguMzcgNzU1LjE3LC0xNzkuNjggNzUxLjA4LC0xODUuMzYiLz4KPC9nPgo8IS0tIG1hdGNoIC0tPgo8ZyBpZD0ibm9kZTkiIGNsYXNzPSJub2RlIj4KPHRpdGxlPm1hdGNoPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNOTc2LC0yMjQuNUM5NzYsLTIyNC41IDg3NiwtMjI0LjUgODc2LC0yMjQuNSA4NzAsLTIyNC41IDg2NCwtMjE4LjUgODY0LC0yMTIuNSA4NjQsLTIxMi41IDg2NCwtMjAwLjUgODY0LC0yMDAuNSA4NjQsLTE5NC41IDg3MCwtMTg4LjUgODc2LC0xODguNSA4NzYsLTE4OC41IDk3NiwtMTg4LjUgOTc2LC0xODguNSA5ODIsLTE4OC41IDk4OCwtMTk0LjUgOTg4LC0yMDAuNSA5ODgsLTIwMC41IDk4OCwtMjEyLjUgOTg4LC0yMTIuNSA5ODgsLTIxOC41IDk4MiwtMjI0LjUgOTc2LC0yMjQuNSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI5MjYiIHk9Ii0yMDMuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmRpc3BhdGNoIG1hdGNoZXI8L3RleHQ+CjwvZz4KPCEtLSBjYXBpJiM0NTsmZ3Q7bWF0Y2ggLS0+CjxnIGlkPSJlZGdlNCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+Y2FwaSYjNDU7Jmd0O21hdGNoPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNzAwLjQ2LC0xMjUuMDdDNzQ4LjY3LC0xNDIuMjYgODE5LjM4LC0xNjcuNDcgODY4LjczLC0xODUuMDciLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9Ijg2Ny43LC0xODguNDMgODc4LjMsLTE4OC40OSA4NzAuMDYsLTE4MS44MyA4NjcuNywtMTg4LjQzIi8+CjwvZz4KPCEtLSByZXBsIC0tPgo8ZyBpZD0ibm9kZTUiIGNsYXNzPSJub2RlIj4KPHRpdGxlPnJlcGw8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yMTUuNSwtMzQ5LjVDMjE1LjUsLTM0OS41IDI4LjUsLTM0OS41IDI4LjUsLTM0OS41IDIyLjUsLTM0OS41IDE2LjUsLTM0My41IDE2LjUsLTMzNy41IDE2LjUsLTMzNy41IDE2LjUsLTMyMS41IDE2LjUsLTMyMS41IDE2LjUsLTMxNS41IDIyLjUsLTMwOS41IDI4LjUsLTMwOS41IDI4LjUsLTMwOS41IDIxNS41LC0zMDkuNSAyMTUuNSwtMzA5LjUgMjIxLjUsLTMwOS41IDIyNy41LC0zMTUuNSAyMjcuNSwtMzIxLjUgMjI3LjUsLTMyMS41IDIyNy41LC0zMzcuNSAyMjcuNSwtMzM3LjUgMjI3LjUsLTM0My41IDIyMS41LC0zNDkuNSAyMTUuNSwtMzQ5LjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTIyIiB5PSItMzMyLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5YUGVybDo6UkVQTDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTIyIiB5PSItMzE5LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5jb21wbGV0aW9uLCBkZXNjcmliZSBjb21tYW5kczwvdGV4dD4KPC9nPgo8IS0tIG1pcnJvcnMmIzQ1OyZndDtyZXBsIC0tPgo8ZyBpZD0iZWRnZTYiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPm1pcnJvcnMmIzQ1OyZndDtyZXBsPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjc0LjA3LC0yMzMuMTZDMjQwLjc5LC0yNTQuMDIgMTk0LjE1LC0yODMuMjcgMTYxLjMxLC0zMDMuODUiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjE1OS4wNiwtMzAxLjE0IDE1Mi40NCwtMzA5LjQxIDE2Mi43NywtMzA3LjA3IDE1OS4wNiwtMzAxLjE0Ii8+CjwvZz4KPCEtLSBkaWFnIC0tPgo8ZyBpZD0ibm9kZTYiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmRpYWc8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0zNjEsLTM0OS41QzM2MSwtMzQ5LjUgMjY5LC0zNDkuNSAyNjksLTM0OS41IDI2MywtMzQ5LjUgMjU3LC0zNDMuNSAyNTcsLTMzNy41IDI1NywtMzM3LjUgMjU3LC0zMjEuNSAyNTcsLTMyMS41IDI1NywtMzE1LjUgMjYzLC0zMDkuNSAyNjksLTMwOS41IDI2OSwtMzA5LjUgMzYxLC0zMDkuNSAzNjEsLTMwOS41IDM2NywtMzA5LjUgMzczLC0zMTUuNSAzNzMsLTMyMS41IDM3MywtMzIxLjUgMzczLC0zMzcuNSAzNzMsLTMzNy41IDM3MywtMzQzLjUgMzY3LC0zNDkuNSAzNjEsLTM0OS41Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjMxNSIgeT0iLTMzMi45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+RGlhZ25vc3RpYyBjbGFzczwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzE1IiB5PSItMzE5LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5oaWVyYXJjaHkgdG9vbHM8L3RleHQ+CjwvZz4KPCEtLSBtaXJyb3JzJiM0NTsmZ3Q7ZGlhZyAtLT4KPGcgaWQ9ImVkZ2U3IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5taXJyb3JzJiM0NTsmZ3Q7ZGlhZzwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTMxNSwtMjMzLjE2QzMxNSwtMjUyLjQ1IDMxNSwtMjc4LjkgMzE1LC0yOTkuMDUiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjMxMS41LC0yOTkuMjMgMzE1LC0zMDkuMjMgMzE4LjUsLTI5OS4yMyAzMTEuNSwtMjk5LjIzIi8+CjwvZz4KPCEtLSB1c2VyIC0tPgo8ZyBpZD0ibm9kZTciIGNsYXNzPSJub2RlIj4KPHRpdGxlPnVzZXI8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00OTcuNSwtMzQ5LjVDNDk3LjUsLTM0OS41IDQxNC41LC0zNDkuNSA0MTQuNSwtMzQ5LjUgNDA4LjUsLTM0OS41IDQwMi41LC0zNDMuNSA0MDIuNSwtMzM3LjUgNDAyLjUsLTMzNy41IDQwMi41LC0zMjEuNSA0MDIuNSwtMzIxLjUgNDAyLjUsLTMxNS41IDQwOC41LC0zMDkuNSA0MTQuNSwtMzA5LjUgNDE0LjUsLTMwOS41IDQ5Ny41LC0zMDkuNSA0OTcuNSwtMzA5LjUgNTAzLjUsLTMwOS41IDUwOS41LC0zMTUuNSA1MDkuNSwtMzIxLjUgNTA5LjUsLTMyMS41IDUwOS41LC0zMzcuNSA1MDkuNSwtMzM3LjUgNTA5LjUsLTM0My41IDUwMy41LC0zNDkuNSA0OTcuNSwtMzQ5LjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDU2IiB5PSItMzMyLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5Vc2VyIGNvZGUgYW5kPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0NTYiIHk9Ii0zMTkuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPkNQQU4gdG9vbHM8L3RleHQ+CjwvZz4KPCEtLSBtaXJyb3JzJiM0NTsmZ3Q7dXNlciAtLT4KPGcgaWQ9ImVkZ2U4IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5taXJyb3JzJiM0NTsmZ3Q7dXNlcjwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTM0NC45LC0yMzMuMTZDMzY4LjcyLC0yNTMuNiA0MDEuOTMsLTI4Mi4xIDQyNS44MiwtMzAyLjYiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjQyMy42NywtMzA1LjM3IDQzMy41NCwtMzA5LjIzIDQyOC4yMywtMzAwLjA2IDQyMy42NywtMzA1LjM3Ii8+CjwvZz4KPCEtLSBibW9kJiM0NTsmZ3Q7bWlycm9ycyAtLT4KPGcgaWQ9ImVkZ2U5IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5ibW9kJiM0NTsmZ3Q7bWlycm9yczwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgc3Ryb2tlLWRhc2hhcnJheT0iMSw1IiBkPSJNNzYwLjQ1LC0xODguMzdDNzQxLjI3LC0xNzUuNCA3MTMuMzYsLTE1OS4wMyA2ODYsLTE1MiA2NDAuNDIsLTE0MC4yOCA1MjcuOTksLTE1OS4xOCA0MzguNzYsLTE3Ny44NiIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDM3Ljg5LC0xNzQuNDYgNDI4LjgyLC0xNzkuOTUgNDM5LjMzLC0xODEuMzEgNDM3Ljg5LC0xNzQuNDYiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNjU3IiB5PSItMTUwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+cGF0dGVybl90ZXh0PC90ZXh0Pgo8L2c+CjwvZz4KPC9zdmc+Cg==" alt="Layers of the proposal and their clients" /></p>
+<p>The C accessors are the real interface to the internals. The mirrors
+are thin XS over them. <code>B</code>, <code>B::Deparse</code>, the
+dispatch matcher and the REPL should move to the same accessors over
+time, so that there is one answer to &quot;what are this sub&#39;s parameters&quot; in
+the tree.</p>
+<p><code>XPerl::REPL::Complete</code> is the first client. It walks
+stashes under <code>no strict &#39;refs&#39;</code> today to complete package,
+sub and method names, and its filter for stash keys is a regex. It moves
+to <code>symbols</code>, <code>packages</code> and
+<code>all_methods</code> in the first branches.</p>
+<h3 id="the-mutation-layer">The mutation layer</h3>
+<p>This is not needed for anything in the request, and the plan works
+without it. If we build it, it is an <code>XPerl::Meta::Editor</code>
+with <code>add_sub</code>, <code>remove_sub</code>,
+<code>add_symbol</code> and <code>set_superclasses</code>, behind an
+experimental warning.</p>
+<p>It is a separate class with a separate way in, so that holding a
+mirror never gives the power to change anything. It starts with plain
+packages, where it replaces glob assignment under
+<code>no strict &#39;refs&#39;</code> and nothing more. A sealed
+<code>class</code> refuses every edit with a diagnostic. Building a
+<code>class</code> at run time would need the composition pipeline to
+accept programmatic input, which is a project of its own and is not
+planned here. We define no metaclasses and no hooks into dispatch or
+construction.</p>
+<h2 id="comparison-with-precedent">Comparison with precedent</h2>
+<p>Sources are listed at the end. Each paragraph says what we take and
+where we differ.</p>
+<p><strong>Class::MOP and Moose (Stevan Little).</strong> Class::MOP&#39;s
+documentation says it &quot;makes no attempt to change the behavior or
+characteristics of the Perl 5 object system, only to create a protocol
+for its manipulation and introspection&quot;. We keep that aim for the
+introspection half. We take its vocabulary (<code>superclasses</code>,
+<code>subclasses</code>, <code>get_all_methods</code> becoming
+<code>all_methods</code>) and its rule for what belongs to a package: a
+sub is a method of a package when <code>get_code_info</code> says its
+own package is that package. Its documentation is candid that this
+&quot;requires some heuristics (aka guessing)&quot;, which is why we also offer
+<code>subs</code>, which does not guess. We differ in three ways.
+Class::MOP keeps a metaclass instance for each class in a global cache,
+and our mirrors are created on demand and hold no state. Class::MOP is a
+&quot;class builder builder&quot; with four sub-protocols meant to be subclassed,
+and we have no intercession because <code>class</code> fixes the
+semantics in core. And its <code>subclasses</code> includes indirect
+ones, where ours is direct and <code>all_subclasses</code> is the
+complete list, to match the rest of our naming.</p>
+<p><strong>The role algebra (Stevan Little).</strong> This is the
+precedent closest to home, because it is already in the tree.
+<code>class.h</code> implements the model that
+<code>p5-Roles-Algebra</code> writes down: every class and role is built
+from a proto-role, a method slot is Required, Defined or Conflicted, and
+two things are the same when they have the same origin stash. We take
+its vocabulary for <code>Method</code> and <code>Field</code> unchanged,
+so that the mirror describes composition in the words its author uses.
+<code>origin</code>, <code>is_required</code>, and provenance as
+<code>is_generated</code> and <code>field</code> are his. His section on
+queries separates the declared relationship, <code>does</code>, from the
+structural one, <code>DOES</code>. <code>roles</code> and
+<code>all_roles</code> are the declared one. The algebra&#39;s aliasing and
+exclusion transforms are not implemented in XPerl. When they are, a
+<code>Method</code> already has what it needs, a <code>name</code> that
+can differ from its sub&#39;s name.</p>
+<p><strong>p5-mop-redux and MOP (Stevan Little).</strong> p5-mop-redux
+aimed for a smaller MOP &quot;compatible with old-style Perl 5 objects&quot; that
+would &quot;lean on existing Perl conventions&quot;, with <code>mop::role</code>
+as the base and <code>mop::class</code> extending it. Its README now
+marks it deprecated. The later <code>MOP</code> distribution is the
+closest precedent for this plan. Its metaobjects are stateless wrappers
+over ordinary packages, <code>MOP::Method</code> wraps the code
+reference, and all state stays in the package. We take that model whole.
+We also take <code>methods</code>, <code>roles</code>,
+<code>required_methods</code>, <code>is_required</code> and the idea
+that a method records where it came from (<code>origin_stash</code>, our
+<code>origin</code>). We differ in five places. MOP&#39;s
+<code>all_methods</code> is every code slot in the stash, which we call
+<code>subs</code>, and our <code>all_</code> means inherited, as in
+Object::Pad and Smalltalk. MOP has <code>MOP::Role</code> and
+<code>MOP::Class</code>, and <code>MOP::Util::get_meta</code> chooses
+between them by whether <code>@ISA</code> is empty, after asking the
+package for a <code>METACLASS</code> method. We have one
+<code>Package</code>, report the evidence (M2), and have no such hook
+(M17). MOP stores roles and slots in <code>@DOES</code> and
+<code>%HAS</code>, which XPerl&#39;s <code>class</code> keeps in the stash&#39;s
+aux structure. MOP calls them slots, and we say fields because the
+keyword is <code>field</code>. And MOP&#39;s method mirror is the code,
+where ours is the binding, because a core class binds one CV under two
+names and generates accessors that belong to a field.</p>
+<p><strong><code>meta</code> and PPC 0022 (Paul Evans).</strong> This is
+the nearest thing to a core Perl proposal, and the
+<code>perlclass</code> TODO points at it. It is a CPAN module at 0.015
+and is not in blead. We follow its sigiled symbol names, its split
+between a literal view and a filtered view (<code>list_globs</code>
+against <code>list_symbols</code>, our <code>subs</code> against
+<code>methods</code>), and its metasignature: <code>min_args</code>,
+<code>max_args</code>, and named parameters with
+<code>is_required</code>, map one to one onto ours. We differ in naming
+and in scope. <code>meta</code> has <code>get_</code>, which throws, and
+<code>try_get_</code>, which returns <code>undef</code>, with
+<code>can_</code> deprecated. We have one lookup that returns
+<code>undef</code> (M4). <code>meta</code> mixes inspection and mutation
+on the same object (<code>add_symbol</code>, <code>remove_symbol</code>,
+<code>set_subname</code>), and we separate them. <code>meta</code> has
+glob and variable metaobjects, and we return references. Its own TODO
+says it does not yet cover classes, methods and fields, which is most of
+what we need. <code>meta::package</code> does have
+<code>is_class</code>, which is our <code>kind</code>. PPC 0022 lists
+PadWalker-style access to lexicals under rejected ideas, as not useful
+at the time, and M11 defers it too. Using the <code>meta::</code>
+namespace itself would clash with the CPAN module, so M1 recommends our
+own.</p>
+<p><strong>Object::Pad::MOP (Paul Evans).</strong> The working MOP for
+the syntax that <code>class</code> grew from. Its documentation says it
+is &quot;designed to be compatible with MOP::Class&quot; where possible. We take
+<code>direct</code> against <code>all</code> as the main distinction,
+though we spell direct as the bare noun, and we take
+<code>required_method_names</code>, which it calls temporary &quot;pending a
+metatype for required methods&quot;. Our <code>Method</code> with
+<code>is_required</code> is that metatype. We differ in that its lookups
+return metaobjects for superclasses and roles where ours return names
+(M3), its <code>get_</code> methods throw, its method mirror exposes
+neither body nor signature, and it builds classes
+(<code>begin_class</code>, <code>add_field</code>, <code>seal</code>),
+which we leave out.</p>
+<p><strong>Corinna.</strong> The MVP document lists &quot;MOP: The metaobject
+protocol, similar to <code>Class::MOP</code>&quot; as stage 6 and never
+specifies it. The only API-like names are pseudocode in the construction
+RFC. There is nothing to follow beyond the intent, which this plan
+serves.</p>
+<p><strong>Package::Stash, mro, Sub::Util, Sub::Identify.</strong> These
+stay. The mirrors do not wrap them and do not replace them. We take
+Package::Stash&#39;s sigiled arguments, <code>mro</code>&#39;s convention of
+returning names, and Sub::Identify&#39;s rule that an aliased sub reports
+its original name. <code>overload::Overloaded</code> and
+<code>overload::Method</code> stay as well, and <code>overloads</code>
+adds only the list they lack. Class::MOP has a larger overload interface
+with its own metaobject, which we do not need.</p>
+<p><strong>CLOS and The Art of the Metaobject Protocol.</strong> We take
+the reader vocabulary: direct against effective
+(<code>class-direct-slots</code> and <code>class-slots</code>,
+<code>class-direct-subclasses</code>,
+<code>class-precedence-list</code>), and method metaobjects that can be
+listed and inspected (<code>generic-function-methods</code>,
+<code>method-specializers</code>). A multisub with its clauses is our
+nearest thing to a generic function with its methods, though clauses are
+ordered by source position and not by specificity. We do not take the
+other half of AMOP, which exists so that users can extend the object
+system by &quot;defining specialized subclasses of existing metaobject
+classes&quot;. XPerl has no metaclasses, and <code>class</code>, composition
+and dispatch are fixed in C.</p>
+<p><strong>Raku.</strong> <code>.^methods(:local, :all)</code>,
+<code>.^mro</code>, <code>.^parents</code>, <code>.^attributes</code>,
+<code>.^lookup</code> and <code>.^find_method</code> are the same
+questions we answer. Raku separates <code>lookup</code> for
+introspection from <code>find_method</code> for invocation, and our
+<code>method</code> and <code>find_method</code> differ along a nearby
+line. Its <code>Signature</code> and <code>Parameter</code> are the
+model for ours, cut down to what Perl signatures have. Its
+<code>.candidates</code> is our <code>clauses</code>. We take no
+<code>.HOW</code> or <code>.^</code> syntax, because a builtin is enough
+and AGENTS.md asks for builtins over syntax.</p>
+<p><strong>Python <code>inspect</code>.</strong> It is a module of
+functions over ordinary objects, with no metaclass required, and that
+shape fits Perl. <code>iscoroutinefunction</code> and its relatives are
+our <code>is_async</code> flags. <code>Parameter.kind</code> with five
+kinds is our <code>kind</code> with three.
+<code>getmembers_static</code> exists so that inspection does not
+trigger descriptors, and it is the same concern as our rule that lookups
+never autovivify, never run <code>AUTOLOAD</code> and never run
+defaults. <code>singledispatch</code>&#39;s read-only <code>registry</code>
+is a precedent for listing clauses.</p>
+<p><strong>Ruby.</strong> <code>Method#owner</code>, <code>name</code>
+and <code>original_name</code> are our <code>owner</code>,
+<code>Method-&gt;name</code> and <code>Sub-&gt;name</code>. Ruby needed
+<code>original_name</code> for the same reason we separate the binding
+from the sub. <code>instance_methods(false)</code> against the default
+is our <code>methods</code> against <code>all_methods</code>.
+<code>Class#subclasses</code>, added in 3.1, returns direct subclasses,
+as ours does.</p>
+<p><strong>Smalltalk.</strong> <code>selectors</code> and
+<code>allSelectors</code>, <code>subclasses</code> and
+<code>allSubclasses</code>, are the bare and <code>all</code> pairs once
+more. <code>whichClassIncludesSelector:</code> is
+<code>find_method(...)-&gt;owner</code>. We do not take metaclasses.</p>
+<p><strong>Mirrors (Bracha and Ungar).</strong> The three principles are
+encapsulation, stratification and ontological correspondence. They are
+principles 1 to 3 of this plan. The paper criticises systems where base
+and meta-level operations &quot;coexist side-by-side&quot;, which is what
+<code>-&gt;meta</code> would be.</p>
+<h2 id="interplay-with-the-exception-work">Interplay with the exception
+work</h2>
+<p>The diagnostic class hierarchy is a likely first client. Its classes
+are plain packages with <code>@ISA</code>, so
+<code>all_subclasses</code>, <code>mro</code> and
+<code>class_evidence</code> apply to them as they stand. A tool that
+checks a <code>catch</code> type or a <code>Diagnostic(...)</code>
+predicate against the known classes could use
+<code>meta_package(&#39;XPerl::Diagnostic&#39;)-&gt;all_subclasses</code> in
+place of the generated registry.</p>
+<p>A separate proposal on exceptions is being written on another branch,
+and D14 in <a href="../TODO.md">TODO.md</a> is open. This plan does not
+design that interface. Two constraints run between the two. The MOP&#39;s
+own errors go through the diagnostic catalog. And if the exception
+proposal turns diagnostic classes into <code>class</code> declarations
+or roles, the mirrors already describe them, so it should not add an
+introspection interface of its own.</p>
+<h2 id="open-decisions">Open decisions</h2>
+<p><strong>M1. Namespace and entry points.</strong> (a)
+<code>XPerl::Meta::*</code> classes, reached through the builtins
+<code>meta_package</code> and <code>meta_sub</code>. (b) Adopt
+<code>meta::</code> from PPC 0022 and extend it. (c) A
+<code>-&gt;meta</code> method or new syntax. Recommend (a). Option (b)
+would clash with the CPAN module, mixes mutation into the same objects,
+and AGENTS.md says not to patch CPAN modules in core. Option (c) breaks
+principle 1. The names <code>XPerl::Meta</code> and
+<code>XPerl::MOP</code> are both free. <code>Meta</code> reads better in
+class names. The builtins live in <code>builtin::</code> and
+<code>use xperl</code> imports them lexically. As with every builtin, a
+file that has its own <code>sub meta_sub</code> and says
+<code>use xperl</code> gets the builtin inside that scope.</p>
+<p><strong>M2. One package mirror or three.</strong> (a) One
+<code>Package</code> class for packages, classes and roles. (b)
+<code>Package</code>, with <code>Class</code> and <code>Role</code>
+subclasses, as MOP and Class::MOP have. Recommend (a). With (b) the
+constructor has to decide which one a plain package is, and that is the
+guess this API exists to avoid. The cost of (a) is that
+<code>fields</code> on a plain package returns an empty list instead of
+being an unknown method.</p>
+<p><strong>M3. Names or mirrors for related packages.</strong> (a)
+<code>superclasses</code>, <code>mro</code>, <code>subclasses</code>,
+<code>roles</code> and <code>packages</code> return names. (b) They
+return <code>Package</code> mirrors, as Object::Pad does. Recommend (a).
+A parent named in <code>@ISA</code> may not exist, and then there is
+nothing to mirror. Names also match <code>mro</code> and Class::MOP, and
+<code>meta_package</code> is one call away.</p>
+<p><strong>M4. Missing lookups.</strong> (a) One lookup that returns
+<code>undef</code>. (b) <code>get_x</code> throws and
+<code>try_get_x</code> returns <code>undef</code>, as in
+<code>meta</code>. Recommend (a). It halves the lookup surface, and in
+an inspection API absence is an ordinary answer.</p>
+<p><strong>M5. Which subs of a plain package are methods.</strong> (a)
+Code symbols whose own package is this package, the Class::MOP and MOP
+rule. (b) Every code symbol, since method resolution would find them
+all. Recommend (a) for <code>methods</code>, with <code>subs</code>
+giving (b). <code>find_method</code> always follows real resolution, so
+it can return an imported function. That difference has to be
+documented. Under either option, overload handlers and method-cache
+entries are not methods.</p>
+<p><strong>M6. Evidence of blessing.</strong> (a) A sticky flag on the
+stash, set by <code>bless</code>. (b) No tracking, and no
+<code>blessed</code> tag. (c) A live instance count. Recommend (a). It
+costs one flag write in <code>sv_bless</code>. XS code that sets
+<code>SvSTASH</code> directly would not set it, and the flag says &quot;was
+blessed into&quot;, not &quot;has instances now&quot;. Option (c) would touch every
+object free. Without (a), a hand-written base class with no
+<code>@ISA</code> and no children shows only the
+<code>constructor</code> tag. This is the only state the plan adds to
+the interpreter for the sake of reflection, and it is history, not a
+view, so it deserves a deliberate yes. It is also what separates
+<code>Carp</code> from a class that makes objects.</p>
+<p><strong>M7. The <code>looks_like_class</code> rule.</strong> In every
+option a role answers no. (a) Any evidence at all. (b) Only
+<code>declared</code>, <code>isa</code>, <code>subclassed</code> and
+<code>blessed</code>, so that a <code>new</code> or <code>DESTROY</code>
+alone does not count. (c) Only <code>declared</code> and
+<code>blessed</code>, which asks whether anything makes instances.
+Recommend (a). The request named <code>@ISA</code> and being the target
+of an <code>@ISA</code> as the examples, which rules out (c) as the
+meaning of this method. A class that is loaded and not yet used has only
+<code>constructor</code> to show, which (b) would miss. The cost of (a)
+is that every module that inherits from Exporter answers yes.
+<code>has_evidence</code> gives (c) to the caller who wants it.</p>
+<p><strong>M8. Clause patterns.</strong> (a) Text and summary facts now.
+A pattern tree mirror later, if a client needs one. (b) A
+<code>Pattern</code> mirror in the first version, shared with
+<code>dispatch</code> statements. Recommend (a). The pattern language is
+still changing, and D14 is one open example. A tree API would freeze it
+early. The text comes from <code>B::Deparse</code>, loaded on first
+use.</p>
+<p><strong>M9. Field values.</strong> (a) Field mirrors describe
+declarations only. Values come from
+<code>builtin::class_object_to_hash</code>. (b)
+<code>$field-&gt;value($object)</code>, as Object::Pad has. Recommend
+(a). One sanctioned way to read private state is enough, and the
+snapshot function already handles shadowed and inherited fields.</p>
+<p><strong>M10. Role consumers.</strong> (a) No reverse index.
+<code>consumers</code> is not offered. (b) Keep a reverse index for
+roles, as <code>PL_isarev</code> does for classes. Recommend (a) for
+now. Nothing in core needs it for cache invalidation, so it would be
+bookkeeping for reflection alone. A tool can find consumers by walking
+<code>all_packages</code>.</p>
+<p><strong>M11. Lexical scopes.</strong> (a) Defer. A lexical sub can be
+inspected when you have a reference to it, and that is all. (b) Add a
+scope mirror that lists the lexical subs and variables visible at a
+point. Recommend (a). A lexical is something its author chose to hide,
+and PPC 0022 also left PadWalker-style access out. The cost is that
+<code>use xperl</code>&#39;s lexical imports cannot be listed.</p>
+<p><strong>M12. Where the code lives.</strong> (a) In core C, with the
+two builtins registered at startup and the mirror methods registered on
+first use. (b) An XS module under <code>ext/</code>. Recommend (a). The
+accessors need static internals from <code>class.c</code>,
+<code>op.c</code> and <code>pp_ctl.c</code>, and lazy registration keeps
+startup cost at two <code>newXS</code> calls. The documentation goes in
+a new <code>pod/perlmeta.pod</code>.</p>
+<p><strong>M13. Mutation.</strong> (a) Not now. Revisit when a client
+needs it. (b) <code>XPerl::Meta::Editor</code> for plain packages only,
+experimental. (c) Also building classes at run time. Recommend (a), then
+(b) as the last phase if asked for. Not (c) under this plan.</p>
+<p><strong>M14. What a package mirror holds.</strong> (a) The stash, so
+that a mirror describes one generation of a package. (b) The name,
+resolved again on every call. Recommend (a). It agrees with the class
+storage code about same-named replacements, and it costs one
+<code>is_current</code> method.</p>
+<p><strong>M15. What a method mirror holds.</strong> (a) The stash, the
+name and the CV found there, so that a mirror is one binding as it was.
+(b) The stash and the name, read again on every call. Recommend (a).
+With (b), <code>sub</code> and <code>origin</code> can change between
+two calls, and there is no good answer once the name is deleted. Every
+method metaobject we looked at holds its code. The cost is
+<code>is_current</code> on <code>Method</code>.</p>
+<p><strong>M16. Overloading.</strong> (a) <code>overloads</code> lists
+the operators a package overloads. Handlers are left out of
+<code>symbols</code>, <code>subs</code> and <code>methods</code>. (b)
+Nothing. Handlers show up as subs with names such as <code>(+</code>.
+(c) An overload mirror, as Class::MOP has. Recommend (a). With (b),
+every stash walk has to know the naming trick.
+<code>overload::Method</code> already returns a handler, so (c) adds a
+class for no new answer.</p>
+<p><strong>M17. Other object systems.</strong> (a) No hook. Moose and
+Object::Pad classes are plain packages here. (b) A package may name its
+own describer, as MOP&#39;s <code>METACLASS</code> method does. Recommend
+(a). A describer hook lets code in the reflected package decide what
+reflection says, which is the intercession that principle 1 keeps out.
+Revisit if a CPAN object system asks for it.</p>
+<h2 id="plan-of-attack">Plan of attack</h2>
+<p>One branch for each item, named <code>xperl/&lt;name&gt;</code>,
+landed in this order. Each branch starts with a commit of TODO tests
+that state the behaviour, then the implementation, then the
+documentation in the same series. Tests go under <code>t/op/</code> and
+<code>t/class/</code> beside the existing class and multisub tests.
+Every branch that adds an error path adds its catalog entries and tests
+canonical delivery through <code>${^ERROR_OBJ}</code>.</p>
+<p><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIKICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPgo8IS0tIEdlbmVyYXRlZCBieSBncmFwaHZpeiB2ZXJzaW9uIDIuNDMuMCAoMCkKIC0tPgo8IS0tIFRpdGxlOiBwaGFzZXMgUGFnZXM6IDEgLS0+Cjxzdmcgd2lkdGg9IjEyMTlwdCIgaGVpZ2h0PSIyMTVwdCIKIHZpZXdCb3g9IjAuMDAgMC4wMCAxMjE4LjgwIDIxNS4zMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CjxnIGlkPSJncmFwaDAiIGNsYXNzPSJncmFwaCIgdHJhbnNmb3JtPSJzY2FsZSgxIDEpIHJvdGF0ZSgwKSB0cmFuc2xhdGUoMTQuNCAyMDAuOSkiPgo8dGl0bGU+cGhhc2VzPC90aXRsZT4KPHBvbHlnb24gZmlsbD0iI2ZhZmNmZSIgc3Ryb2tlPSJ0cmFuc3BhcmVudCIgcG9pbnRzPSItMTQuNCwxNC40IC0xNC40LC0yMDAuOSAxMjA0LjQsLTIwMC45IDEyMDQuNCwxNC40IC0xNC40LDE0LjQiLz4KPCEtLSBkIC0tPgo8ZyBpZD0ibm9kZTEiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmQ8L3RpdGxlPgo8cG9seWdvbiBmaWxsPSIjZmZmMGQ5IiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMTM3LC0xNDAgMCwtMTQwIDAsLTEwNCAxNDMsLTEwNCAxNDMsLTEzNCAxMzcsLTE0MCIvPgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEzNywtMTQwIDEzNywtMTM0ICIvPgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjE0MywtMTM0IDEzNywtMTM0ICIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI3MS41IiB5PSItMTE4LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5EZWNpc2lvbnMgTTEgdG8gTTE3PC90ZXh0Pgo8L2c+CjwhLS0gcDEgLS0+CjxnIGlkPSJub2RlMiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cDE8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0zMzAsLTE0OC41QzMzMCwtMTQ4LjUgMTk4LC0xNDguNSAxOTgsLTE0OC41IDE5MiwtMTQ4LjUgMTg2LC0xNDIuNSAxODYsLTEzNi41IDE4NiwtMTM2LjUgMTg2LC0xMDcuNSAxODYsLTEwNy41IDE4NiwtMTAxLjUgMTkyLC05NS41IDE5OCwtOTUuNSAxOTgsLTk1LjUgMzMwLC05NS41IDMzMCwtOTUuNSAzMzYsLTk1LjUgMzQyLC0xMDEuNSAzNDIsLTEwNy41IDM0MiwtMTA3LjUgMzQyLC0xMzYuNSAzNDIsLTEzNi41IDM0MiwtMTQyLjUgMzM2LC0xNDguNSAzMzAsLTE0OC41Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjI2NCIgeT0iLTEzMS45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+MSBtZXRhJiM0NTtwYWNrYWdlPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIyNjQiIHk9Ii0xMTguOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPm5hbWVzcGFjZSB3YWxrPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIyNjQiIHk9Ii0xMDUuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPlJFUEwgY29tcGxldGVzIG5hbWVzPC90ZXh0Pgo8L2c+CjwhLS0gZCYjNDU7Jmd0O3AxIC0tPgo8ZyBpZD0iZWRnZTEiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmQmIzQ1OyZndDtwMTwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTE0My4xNiwtMTIyQzE1My42OCwtMTIyIDE2NC42MiwtMTIyIDE3NS40MiwtMTIyIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxNzUuNzMsLTEyNS41IDE4NS43MywtMTIyIDE3NS43MywtMTE4LjUgMTc1LjczLC0xMjUuNSIvPgo8L2c+CjwhLS0gcDIgLS0+CjxnIGlkPSJub2RlMyIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cDI8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik01MzYuNSwtMTEwLjVDNTM2LjUsLTExMC41IDQxNi41LC0xMTAuNSA0MTYuNSwtMTEwLjUgNDEwLjUsLTExMC41IDQwNC41LC0xMDQuNSA0MDQuNSwtOTguNSA0MDQuNSwtOTguNSA0MDQuNSwtNjkuNSA0MDQuNSwtNjkuNSA0MDQuNSwtNjMuNSA0MTAuNSwtNTcuNSA0MTYuNSwtNTcuNSA0MTYuNSwtNTcuNSA1MzYuNSwtNTcuNSA1MzYuNSwtNTcuNSA1NDIuNSwtNTcuNSA1NDguNSwtNjMuNSA1NDguNSwtNjkuNSA1NDguNSwtNjkuNSA1NDguNSwtOTguNSA1NDguNSwtOTguNSA1NDguNSwtMTA0LjUgNTQyLjUsLTExMC41IDUzNi41LC0xMTAuNSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0NzYuNSIgeT0iLTkzLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj4yIG1ldGEmIzQ1O3N1YjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDc2LjUiIHk9Ii04MC45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+c3ViIGZhY3RzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0NzYuNSIgeT0iLTY3LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5SRVBMIGRlc2NyaWJlcyBhIHN1YjwvdGV4dD4KPC9nPgo8IS0tIHAxJiM0NTsmZ3Q7cDIgLS0+CjxnIGlkPSJlZGdlMiIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cDEmIzQ1OyZndDtwMjwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTM0Mi4xOSwtMTA4LjA3QzM1OS4xNiwtMTA1IDM3Ny4xNywtMTAxLjc1IDM5NC4zLC05OC42NiIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzk1LjA0LC0xMDIuMDggNDA0LjI2LC05Ni44NiAzOTMuOCwtOTUuMTkgMzk1LjA0LC0xMDIuMDgiLz4KPC9nPgo8IS0tIHAzIC0tPgo8ZyBpZD0ibm9kZTQiIGNsYXNzPSJub2RlIj4KPHRpdGxlPnAzPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNTU2LC0xODBDNTU2LC0xODAgMzk3LC0xODAgMzk3LC0xODAgMzkxLC0xODAgMzg1LC0xNzQgMzg1LC0xNjggMzg1LC0xNjggMzg1LC0xNTIgMzg1LC0xNTIgMzg1LC0xNDYgMzkxLC0xNDAgMzk3LC0xNDAgMzk3LC0xNDAgNTU2LC0xNDAgNTU2LC0xNDAgNTYyLC0xNDAgNTY4LC0xNDYgNTY4LC0xNTIgNTY4LC0xNTIgNTY4LC0xNjggNTY4LC0xNjggNTY4LC0xNzQgNTYyLC0xODAgNTU2LC0xODAiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDc2LjUiIHk9Ii0xNjMuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPjMgbWV0YSYjNDU7Y2xhc3MmIzQ1O2V2aWRlbmNlPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0NzYuNSIgeT0iLTE1MC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+c3VwZXJjbGFzc2VzLCBtcm8sIGV2aWRlbmNlPC90ZXh0Pgo8L2c+CjwhLS0gcDEmIzQ1OyZndDtwMyAtLT4KPGcgaWQ9ImVkZ2UzIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wMSYjNDU7Jmd0O3AzPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMzQyLjE5LC0xMzUuOTNDMzUyLjc5LC0xMzcuODUgMzYzLjgsLTEzOS44NCAzNzQuNzQsLTE0MS44MSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzc0LjMsLTE0NS4yOSAzODQuNzYsLTE0My42MiAzNzUuNTQsLTEzOC40IDM3NC4zLC0xNDUuMjkiLz4KPC9nPgo8IS0tIHA0IC0tPgo8ZyBpZD0ibm9kZTUiIGNsYXNzPSJub2RlIj4KPHRpdGxlPnA0PC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNzY4LC0xODYuNUM3NjgsLTE4Ni41IDYyMywtMTg2LjUgNjIzLC0xODYuNSA2MTcsLTE4Ni41IDYxMSwtMTgwLjUgNjExLC0xNzQuNSA2MTEsLTE3NC41IDYxMSwtMTQ1LjUgNjExLC0xNDUuNSA2MTEsLTEzOS41IDYxNywtMTMzLjUgNjIzLC0xMzMuNSA2MjMsLTEzMy41IDc2OCwtMTMzLjUgNzY4LC0xMzMuNSA3NzQsLTEzMy41IDc4MCwtMTM5LjUgNzgwLC0xNDUuNSA3ODAsLTE0NS41IDc4MCwtMTc0LjUgNzgwLC0xNzQuNSA3ODAsLTE4MC41IDc3NCwtMTg2LjUgNzY4LC0xODYuNSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2OTUuNSIgeT0iLTE2OS45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+NCBtZXRhJiM0NTttZXRob2RzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2OTUuNSIgeT0iLTE1Ni45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+bWV0aG9kIGJpbmRpbmdzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2OTUuNSIgeT0iLTE0My45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+UkVQTCBjb21wbGV0ZXMgbWV0aG9kczwvdGV4dD4KPC9nPgo8IS0tIHAyJiM0NTsmZ3Q7cDQgLS0+CjxnIGlkPSJlZGdlNCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cDImIzQ1OyZndDtwNDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTU0OC41NSwtMTA4Ljg5QzU2Ny45NywtMTE1LjY5IDU4OS4yMiwtMTIzLjEzIDYwOS4zNCwtMTMwLjE3Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI2MDguMjEsLTEzMy40OSA2MTguOCwtMTMzLjQ5IDYxMC41MiwtMTI2Ljg4IDYwOC4yMSwtMTMzLjQ5Ii8+CjwvZz4KPCEtLSBwNiAtLT4KPGcgaWQ9Im5vZGU3IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5wNjwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTk0NywtMTA0Qzk0NywtMTA0IDg1MCwtMTA0IDg1MCwtMTA0IDg0NCwtMTA0IDgzOCwtOTggODM4LC05MiA4MzgsLTkyIDgzOCwtNzYgODM4LC03NiA4MzgsLTcwIDg0NCwtNjQgODUwLC02NCA4NTAsLTY0IDk0NywtNjQgOTQ3LC02NCA5NTMsLTY0IDk1OSwtNzAgOTU5LC03NiA5NTksLTc2IDk1OSwtOTIgOTU5LC05MiA5NTksLTk4IDk1MywtMTA0IDk0NywtMTA0Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9Ijg5OC41IiB5PSItODcuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPjYgbWV0YSYjNDU7c2lnbmF0dXJlPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI4OTguNSIgeT0iLTc0LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5wYXJhbWV0ZXJzPC90ZXh0Pgo8L2c+CjwhLS0gcDImIzQ1OyZndDtwNiAtLT4KPGcgaWQ9ImVkZ2U3IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wMiYjNDU7Jmd0O3A2PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNTQ4Ljc1LC04NEM2MjYuNTgsLTg0IDc1MC40NCwtODQgODI3LjcsLTg0Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI4MjcuODIsLTg3LjUgODM3LjgyLC04NCA4MjcuODIsLTgwLjUgODI3LjgyLC04Ny41Ii8+CjwvZz4KPCEtLSBwNyAtLT4KPGcgaWQ9Im5vZGU4IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5wNzwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTc0My41LC00MEM3NDMuNSwtNDAgNjQ3LjUsLTQwIDY0Ny41LC00MCA2NDEuNSwtNDAgNjM1LjUsLTM0IDYzNS41LC0yOCA2MzUuNSwtMjggNjM1LjUsLTEyIDYzNS41LC0xMiA2MzUuNSwtNiA2NDEuNSwwIDY0Ny41LDAgNjQ3LjUsMCA3NDMuNSwwIDc0My41LDAgNzQ5LjUsMCA3NTUuNSwtNiA3NTUuNSwtMTIgNzU1LjUsLTEyIDc1NS41LC0yOCA3NTUuNSwtMjggNzU1LjUsLTM0IDc0OS41LC00MCA3NDMuNSwtNDAiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNjk1LjUiIHk9Ii0yMy40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+NyBtZXRhJiM0NTtjbGF1c2VzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI2OTUuNSIgeT0iLTEwLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5tdWx0aXN1YiBjbGF1c2VzPC90ZXh0Pgo8L2c+CjwhLS0gcDImIzQ1OyZndDtwNyAtLT4KPGcgaWQ9ImVkZ2U4IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wMiYjNDU7Jmd0O3A3PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNTQ4LjU1LC02My4wNEM1NzMuMzIsLTU1Ljc0IDYwMS4wNiwtNDcuNTYgNjI1LjY1LC00MC4zMSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNjI2LjY2LC00My42NiA2MzUuMjYsLTM3LjQ3IDYyNC42OCwtMzYuOTQgNjI2LjY2LC00My42NiIvPgo8L2c+CjwhLS0gcDMmIzQ1OyZndDtwNCAtLT4KPGcgaWQ9ImVkZ2U1IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wMyYjNDU7Jmd0O3A0PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNTY4LjI3LC0xNjBDNTc4LjkyLC0xNjAgNTg5LjgsLTE2MCA2MDAuNSwtMTYwIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI2MDAuNjcsLTE2My41IDYxMC42NywtMTYwIDYwMC42NywtMTU2LjUgNjAwLjY3LC0xNjMuNSIvPgo8L2c+CjwhLS0gcDUgLS0+CjxnIGlkPSJub2RlNiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+cDU8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik05NjIsLTE4Ni41Qzk2MiwtMTg2LjUgODM1LC0xODYuNSA4MzUsLTE4Ni41IDgyOSwtMTg2LjUgODIzLC0xODAuNSA4MjMsLTE3NC41IDgyMywtMTc0LjUgODIzLC0xNDUuNSA4MjMsLTE0NS41IDgyMywtMTM5LjUgODI5LC0xMzMuNSA4MzUsLTEzMy41IDgzNSwtMTMzLjUgOTYyLC0xMzMuNSA5NjIsLTEzMy41IDk2OCwtMTMzLjUgOTc0LC0xMzkuNSA5NzQsLTE0NS41IDk3NCwtMTQ1LjUgOTc0LC0xNzQuNSA5NzQsLTE3NC41IDk3NCwtMTgwLjUgOTY4LC0xODYuNSA5NjIsLTE4Ni41Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9Ijg5OC41IiB5PSItMTY5LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj41IG1ldGEmIzQ1O2ZpZWxkcyYjNDU7cm9sZXM8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9Ijg5OC41IiB5PSItMTU2LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5maWVsZHMsIHJvbGVzLCBBREpVU1Q8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9Ijg5OC41IiB5PSItMTQzLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5SRVBMIGRlc2NyaWJlcyBhIGNsYXNzPC90ZXh0Pgo8L2c+CjwhLS0gcDQmIzQ1OyZndDtwNSAtLT4KPGcgaWQ9ImVkZ2U2IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5wNCYjNDU7Jmd0O3A1PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNzgwLjI5LC0xNjBDNzkwLjk4LC0xNjAgODAxLjkzLC0xNjAgODEyLjY0LC0xNjAiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjgxMi44MiwtMTYzLjUgODIyLjgyLC0xNjAgODEyLjgyLC0xNTYuNSA4MTIuODIsLTE2My41Ii8+CjwvZz4KPCEtLSBwOCAtLT4KPGcgaWQ9Im5vZGU5IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5wODwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTExNzgsLTEwNEMxMTc4LC0xMDQgMTAyOSwtMTA0IDEwMjksLTEwNCAxMDIzLC0xMDQgMTAxNywtOTggMTAxNywtOTIgMTAxNywtOTIgMTAxNywtNzYgMTAxNywtNzYgMTAxNywtNzAgMTAyMywtNjQgMTAyOSwtNjQgMTAyOSwtNjQgMTE3OCwtNjQgMTE3OCwtNjQgMTE4NCwtNjQgMTE5MCwtNzAgMTE5MCwtNzYgMTE5MCwtNzYgMTE5MCwtOTIgMTE5MCwtOTIgMTE5MCwtOTggMTE4NCwtMTA0IDExNzgsLTEwNCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMTAzLjUiIHk9Ii04Ny40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+OCBtZXRhJiM0NTtjbGllbnRzPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxMTAzLjUiIHk9Ii03NC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+ZGlhZ25vc3RpYyB0b29scywgcGVybG1ldGE8L3RleHQ+CjwvZz4KPCEtLSBwNSYjNDU7Jmd0O3A4IC0tPgo8ZyBpZD0iZWRnZTkiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnA1JiM0NTsmZ3Q7cDg8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik05NzAuNSwtMTMzLjQyQzk5Mi45MSwtMTI1LjAzIDEwMTcuNSwtMTE1LjgyIDEwMzkuMzMsLTEwNy42NSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMTA0MC42OCwtMTEwLjg4IDEwNDguODIsLTEwNC4xIDEwMzguMjMsLTEwNC4zMyAxMDQwLjY4LC0xMTAuODgiLz4KPC9nPgo8IS0tIHA5IC0tPgo8ZyBpZD0ibm9kZTEwIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5wOTwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgc3Ryb2tlLWRhc2hhcnJheT0iNSwyIiBkPSJNMTE1Ni41LC0xODBDMTE1Ni41LC0xODAgMTA1MC41LC0xODAgMTA1MC41LC0xODAgMTA0NC41LC0xODAgMTAzOC41LC0xNzQgMTAzOC41LC0xNjggMTAzOC41LC0xNjggMTAzOC41LC0xNTIgMTAzOC41LC0xNTIgMTAzOC41LC0xNDYgMTA0NC41LC0xNDAgMTA1MC41LC0xNDAgMTA1MC41LC0xNDAgMTE1Ni41LC0xNDAgMTE1Ni41LC0xNDAgMTE2Mi41LC0xNDAgMTE2OC41LC0xNDYgMTE2OC41LC0xNTIgMTE2OC41LC0xNTIgMTE2OC41LC0xNjggMTE2OC41LC0xNjggMTE2OC41LC0xNzQgMTE2Mi41LC0xODAgMTE1Ni41LC0xODAiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTEwMy41IiB5PSItMTYzLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj45IG1ldGEmIzQ1O2VkaXQ8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjExMDMuNSIgeT0iLTE1MC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+bXV0YXRpb24sIG9wdGlvbmFsPC90ZXh0Pgo8L2c+CjwhLS0gcDUmIzQ1OyZndDtwOSAtLT4KPGcgaWQ9ImVkZ2UxMiIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cDUmIzQ1OyZndDtwOTwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgc3Ryb2tlLWRhc2hhcnJheT0iNSwyIiBkPSJNOTc0LjIyLC0xNjBDOTkxLjgsLTE2MCAxMDEwLjUzLC0xNjAgMTAyOC4xLC0xNjAiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEwMjguMjksLTE2My41IDEwMzguMjksLTE2MCAxMDI4LjI5LC0xNTYuNSAxMDI4LjI5LC0xNjMuNSIvPgo8L2c+CjwhLS0gcDYmIzQ1OyZndDtwOCAtLT4KPGcgaWQ9ImVkZ2UxMCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cDYmIzQ1OyZndDtwODwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTk1OS4wNCwtODRDOTc0LjA1LC04NCA5OTAuNTYsLTg0IDEwMDYuODYsLTg0Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxMDA2Ljk3LC04Ny41IDEwMTYuOTcsLTg0IDEwMDYuOTcsLTgwLjUgMTAwNi45NywtODcuNSIvPgo8L2c+CjwhLS0gcDcmIzQ1OyZndDtwOCAtLT4KPGcgaWQ9ImVkZ2UxMSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+cDcmIzQ1OyZndDtwODwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTc1NS42NCwtMjMuNEM4MTIuMDksLTI3LjMgODk5LjM3LC0zNS4wMyA5NzQsLTQ5IDk5MS4yOSwtNTIuMjQgMTAwOS42NSwtNTYuNjQgMTAyNi45MiwtNjEuMjMiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjEwMjYuMzcsLTY0LjcxIDEwMzYuOTQsLTYzLjk1IDEwMjguMjEsLTU3Ljk1IDEwMjYuMzcsLTY0LjcxIi8+CjwvZz4KPC9nPgo8L3N2Zz4K" alt="Branch order" /></p>
+<p>The order puts classes before signatures and clauses. Listing a
+class&#39;s roles, fields and methods is the gap the language review named,
+and nothing else in the tree can answer it today. Signatures and clauses
+can already be had from <code>B</code>, badly. Each branch also moves a
+client onto what it adds, so that the surface is tested by use from the
+start.</p>
+<ol type="1">
+<li><strong><code>meta-package</code>.</strong>
+<code>meta_package</code> and the namespace half of
+<code>Package</code>, with <code>overloads</code>. TODO tests: listing
+symbols by sigil in a package with every kind of slot, constants and
+<code>sub name;</code> placeholders, nested packages, the
+<code>main</code> cycle, a missing package returning <code>undef</code>,
+a stash that method resolution has left cache entries in, and a check
+that no call adds a key to any stash. This branch also adds the lazy
+registration and the first diagnostics. Client:
+<code>XPerl::REPL::Complete</code> completes package and symbol names
+through the mirror.</li>
+<li><strong><code>meta-sub</code>.</strong> <code>meta_sub</code> and
+the <code>Sub</code> facts. TODO tests: one sub of each kind from the
+probe (plain, method, async, multi, predicate, lexical, anonymous,
+constant, XS, forward declaration, requirement, generated accessor,
+imported, defined under another package&#39;s name), with name, package,
+file and line checked for each, and a redefined sub seen through an old
+mirror. Fills gap 6. Client: a REPL command that describes a sub.</li>
+<li><strong><code>meta-class-evidence</code>.</strong>
+<code>kind</code>, <code>superclasses</code>, <code>mro</code>, the two
+subclass lists, <code>class_evidence</code>, <code>has_evidence</code>
+and <code>looks_like_class</code>, with the blessed flag if M6 is
+accepted. TODO tests: a plain package, a hand-written class, a
+<code>class</code>, a <code>role</code> with a <code>DESTROY</code>, a
+package with <code>use overload</code>, a module that inherits from
+Exporter, the <code>XPerl::Diagnostic</code> classes, evidence appearing
+and disappearing as <code>@ISA</code> changes, and a package deleted and
+declared again.</li>
+<li><strong><code>meta-methods</code>.</strong> <code>Method</code>,
+<code>methods</code>, <code>all_methods</code>, <code>method</code> and
+<code>find_method</code>, for plain packages and classes. TODO tests:
+imports left out of <code>methods</code> and present in
+<code>subs</code>, <code>new</code> and <code>CONSTRUCT</code> as two
+bindings of one sub, an overridden method&#39;s <code>owner</code>, a class
+with <code>AUTOLOAD</code>, a rebound method seen through an old mirror,
+and <code>find_method</code> against <code>can</code> over a class tree.
+Client: the REPL completes method names through
+<code>all_methods</code>.</li>
+<li><strong><code>meta-fields-roles</code>.</strong> <code>Field</code>,
+<code>fields</code>, <code>roles</code>, <code>required_methods</code>,
+<code>adjust_blocks</code>, and <code>origin</code>, <code>field</code>
+and <code>is_generated</code> on <code>Method</code>. Fills gap 5. TODO
+tests: the role example above, a diamond of roles, a role that consumes
+a role, a role&#39;s field in a consumer, private and inherited fields,
+generated accessors pointing back at their field, and <code>roles</code>
+read in a child thread. Client: a REPL command that describes a
+class.</li>
+<li><strong><code>meta-signature</code>.</strong> Gaps 1 and 2, then
+<code>Signature</code> and <code>Parameter</code>. TODO tests:
+positional, optional with each default operator, named required and
+optional, both slurpy kinds, unnamed placeholders, method and async
+signatures, and <code>undef</code> for XS and multisubs. The same branch
+makes <code>B::Deparse</code> print named parameters.</li>
+<li><strong><code>meta-clauses</code>.</strong> Gaps 3 and 4, then
+<code>Clause</code>. TODO tests: literal, array, hash and class-shape
+patterns, guards, a clause whose head the arity code does not
+understand, an async multi method, and <code>pattern_text</code>
+compared with what <code>B::Deparse</code> prints.</li>
+<li><strong><code>meta-clients</code>.</strong> Whatever is left: the
+diagnostic tooling the exception proposal wants, and
+<code>perlmeta.pod</code> read through as a whole against the finished
+surface.</li>
+<li><strong><code>meta-edit</code>.</strong> Only if M13 says so.</li>
+</ol>
+<p>Before 1 starts, M1 to M5, M12 and M14 to M17 must be settled,
+because they fix names and the storage model. M6 and M7 are needed by 3,
+M9 and M10 by 5, M8 by 7.</p>
+<p>Each branch runs the class, dispatch and multisub suites and the
+Porting suite. Run the complete core harness after 2, after 5 and after
+7, and record the date, revision and configuration in the work
+report.</p>
+<h2 id="not-verified">Not verified</h2>
+<ul>
+<li>The AMOP text itself was not read. The CLOS names come from the
+online MOP specification. The usual pair of terms, introspection and
+intercession, does not occur in the chapters fetched, so where this note
+says &quot;intercession&quot; it is using the common term, not quoting the
+book.</li>
+<li>The <code>meta</code> POD names only <code>meta::package</code> and
+<code>meta::glob</code> as classes. Its other metaobjects are described
+under headings and given no class names.</li>
+<li>No recent talk or article by Stevan on a core MOP was found. Of his
+2026 repositories, <code>ROLE_ALGEBRA.md</code> in
+<code>p5-Roles-Algebra</code> was read.
+<code>p5-mop-again-seriously-wtf</code> and the MOP in
+<code>grey-static</code>, which presents a package&#39;s symbols and MRO as
+streams, were seen by description only. He should review this plan
+directly.</li>
+<li><code>xhv_class_pending_roles</code> and the class&#39;s own
+<code>proto_role</code> survive sealing. Every use in
+<code>class.c</code>, <code>hv.c</code> and <code>sv.c</code> was read.
+They are freed only when a definition fails and when the stash dies. No
+test can show it from Perl until the accessor exists.</li>
+<li>The cost of the blessed flag in <code>sv_bless</code> is an
+estimate. Measure it before M6 is final.</li>
+<li>Nothing was built. What the plan says about
+<code>gv_fetchmeth</code> at level -1,
+<code>S_multisub_head_arity</code> on a retained pattern, and turning a
+constant&#39;s stash entry into a glob comes from reading the code and from
+probes of today&#39;s behaviour.</li>
+<li>Field-level <code>:shape</code> is a design note and is not
+implemented, so <code>in_shape</code> is a placeholder.</li>
+</ul>
+<h2 id="review-notes">Review notes</h2>
+<p>A second pass on 2026-12-15 checked the plan against the code and the
+sources, with probes on the tree at <code>a7eca9b923</code>. It changed
+these things.</p>
+<ul>
+<li><strong>Stevan&#39;s role algebra is now the first precedent.</strong>
+<code>class.h</code> is his model and the first draft described his
+thinking from the 2017 <code>MOP</code> alone. <code>Method</code> and
+<code>Field</code> use the algebra&#39;s words, and
+<code>Field-&gt;package</code> became <code>origin</code> to match.</li>
+<li><strong>Looking changes nothing</strong> is a new principle. Method
+resolution at the default level leaves cache globs in the stash it was
+asked about, which the first draft&#39;s evidence lookups and
+<code>find_method</code> would have done. They now use level -1, and
+<code>symbols</code> skips cache entries.</li>
+<li><strong>The <code>overload</code> evidence</strong> no longer reads
+<code>HvAMAGIC</code>, which is set by every <code>@ISA</code> or method
+change, or calls <code>Gv_AMG</code>, which rebuilds a table and can
+throw. It looks up <code>((</code>.</li>
+<li><strong><code>looks_like_class</code></strong> answered yes for a
+role with a <code>DESTROY</code>. A role now answers no, and the
+<code>role</code> tag is gone because <code>kind</code> says the same.
+<code>has_evidence</code> was added. The Exporter case is written
+down.</li>
+<li><strong>Overloading</strong> had no answer, and handlers would have
+appeared as subs named <code>(+</code>. <code>overloads</code> is new
+(M16).</li>
+<li><strong>&quot;Nothing can go stale&quot; was not true.</strong> The plan now
+says what each mirror holds and what it reports after a change. A
+<code>Method</code> holds the CV it found (M15), as every other method
+metaobject does.</li>
+<li><strong>Roles in threads.</strong> The only record of a class&#39;s
+direct roles is not cloned into a new interpreter. This is gap 5. The
+old gap 5, an origin field in the method slot, was dropped, because
+composition already has a record of origin and the mirror can read the
+same one.</li>
+<li><strong>Clauses were cut back.</strong> <code>always_matches</code>
+and <code>is_reachable</code> relied on an answer the compiler does not
+keep. <code>pattern_text</code> now comes from <code>B::Deparse</code>,
+because a pattern is a general op tree and the plan itself says printing
+source is <code>B::Deparse</code>&#39;s job.</li>
+<li><strong>Lines.</strong> The late line of a multisub is explained,
+and gap 6 covers methods and multisubs as well.</li>
+<li><strong>The order of the branches.</strong> Classes, roles and
+fields moved ahead of signatures and clauses, and each branch moves a
+client over. <code>XPerl::REPL::Complete</code> is the first.</li>
+<li><strong>Smaller corrections.</strong> The example method list lacked
+<code>CONSTRUCT</code>. <code>all_fields</code> is in layout order, with
+role fields before the class&#39;s own. <code>Field-&gt;sigil</code> was
+dropped as a repeat of the first character of <code>name</code>. The
+reason PPC 0022 gives for leaving out lexicals was misquoted. MOP&#39;s
+<code>all_methods</code> is not inherited methods. The mutation sketch
+was shortened.</li>
+</ul>
+<p>Left for Yves, beyond M1 to M17:</p>
+<ul>
+<li><strong><code>eq</code> on mirrors.</strong> <code>==</code>
+compares what two mirrors reflect, and <code>eq</code> compares their
+descriptions. Overloading <code>eq</code> to match would be consistent,
+but a mirror would then be equal to no string, which surprises in a
+different way. The plan leaves <code>eq</code> alone.</li>
+<li><strong><code>sub</code> and <code>method</code> as method
+names.</strong> <code>$pkg-&gt;sub(&#39;run&#39;)</code> is legal and reads
+oddly. <code>meta</code> avoids it with
+<code>get_symbol(&#39;&amp;run&#39;)</code>. The plan keeps the short names for
+the sake of the naming scheme.</li>
+<li><strong>Whether <code>Method-&gt;sub</code> for a requirement is
+worth the uniformity.</strong> The first draft returned
+<code>undef</code> for a required method&#39;s <code>sub</code>. A
+requirement is a real stub CV, so the plan now returns its mirror with a
+false <code>has_body</code>. Code that calls
+<code>$m-&gt;sub-&gt;code-&gt;()</code> without checking
+<code>is_required</code> dies either way.</li>
+<li><strong><code>is_reachable</code>.</strong> It costs one stored bit
+for each clause if a client wants it. No client does yet.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>In this tree: <code>cv.h</code>, <code>hv.h</code>,
+<code>pad.h</code>, <code>class.h</code>, <code>class.c</code>,
+<code>op.h</code> (<code>dispatch_pattern_aux</code>,
+<code>op_multiparam_aux</code>), <code>builtin.c</code>,
+<code>universal.c</code>, <code>ext/B/B.xs</code>,
+<code>lib/xperl.pm</code>, <code>regen/diag_classes.pm</code>,
+<code>pod/perlclass.pod</code>, <code>pod/perlclassguts.pod</code>,
+<code>pod/perlsub.pod</code> (Multisubs),
+<code>pod/perldispatchon.pod</code>, <code>pod/perlgenerator.pod</code>,
+and the notes <a href="../review-language-features.md">review-language-features.md</a> and
+<a href="../conceptual-integrity-plan.md">conceptual-integrity-plan.md</a>.</p>
+<p>Outside, fetched 2026-12-15:</p>
+<ul>
+<li>Class::MOP and its <code>Package</code>, <code>Module</code>,
+<code>Class</code>, <code>Method</code> and <code>Attribute</code>
+documentation, <a href="https://metacpan.org/pod/Class::MOP">https://metacpan.org/pod/Class::MOP</a>,
+and <code>Class/MOP/Mixin/HasMethods.pm</code> in <a href="https://github.com/moose/Moose">https://github.com/moose/Moose</a>.</li>
+<li>p5-mop-redux, <a href="https://github.com/stevan/p5-mop-redux">https://github.com/stevan/p5-mop-redux</a>.</li>
+<li><code>ROLE_ALGEBRA.md</code> in <a href="https://github.com/stevan/p5-Roles-Algebra">https://github.com/stevan/p5-Roles-Algebra</a>.</li>
+<li>MOP 0.14 (<code>MOP::Role</code>, <code>MOP::Class</code>,
+<code>MOP::Method</code>, <code>MOP::Slot</code>,
+<code>MOP::Util</code>), <a href="https://metacpan.org/pod/MOP">https://metacpan.org/pod/MOP</a>,
+with UNIVERSAL::Object and Moxie.</li>
+<li><code>meta</code> 0.015, <a href="https://metacpan.org/pod/meta">https://metacpan.org/pod/meta</a>,
+and PPC 0022, <a href="https://github.com/Perl/PPCs/blob/main/ppcs/ppc0022-metaprogramming.md">https://github.com/Perl/PPCs/blob/main/ppcs/ppc0022-metaprogramming.md</a>.</li>
+<li>Object::Pad::MOP::Class, Method, Field and FieldAttr, <a href="https://metacpan.org/pod/Object::Pad::MOP::Class">https://metacpan.org/pod/Object::Pad::MOP::Class</a>.</li>
+<li>Corinna, <code>rfc/mvp.md</code> and
+<code>rfc/class-construction.md</code>, <a href="https://github.com/Perl-Apollo/Corinna">https://github.com/Perl-Apollo/Corinna</a>.</li>
+<li>Package::Stash, mro, Sub::Util and Sub::Identify on MetaCPAN.</li>
+<li>The CLOS MOP specification, <a href="https://clos-mop.hexstreamsoft.com/">https://clos-mop.hexstreamsoft.com/</a>.</li>
+<li>Raku documentation for <code>Metamodel::ClassHOW</code> and related
+roles, <code>Routine</code>, <code>Code</code>, <code>Signature</code>,
+<code>Parameter</code>, <code>Attribute</code>, and the MOP language
+page, <a href="https://docs.raku.org/language/mop">https://docs.raku.org/language/mop</a>.</li>
+<li>Python <code>inspect</code> and <code>functools</code>, <a href="https://docs.python.org/3/library/inspect.html">https://docs.python.org/3/library/inspect.html</a>.</li>
+<li>Ruby <code>Module</code>, <code>Class</code>, <code>Method</code>
+and the 3.1 NEWS, <a href="https://docs.ruby-lang.org/en/master/Method.html">https://docs.ruby-lang.org/en/master/Method.html</a>.</li>
+<li>GNU Smalltalk <code>Behavior</code>.</li>
+<li>Gilad Bracha and David Ungar, &quot;Mirrors: Design Principles for
+Meta-level Facilities of Object-Oriented Programming Languages&quot;, <a href="https://bracha.org/mirrors.pdf">https://bracha.org/mirrors.pdf</a>.</li>
+</ul>
+</body>
+</html>
