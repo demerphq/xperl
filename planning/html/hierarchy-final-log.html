@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Reconciliation log</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body { max-width: 62rem; margin: 2rem auto; padding: 0 1.5rem; font: 16px/1.55 system-ui, sans-serif; color: #1b2430; background: #fff; }
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 2em; }
+h1 { font-size: 2rem; border-bottom: 2px solid #d6dde6; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #e3e8ee; padding-bottom: .2em; }
+code { font: 0.92em/1.4 ui-monospace, monospace; background: #f3f5f8; padding: 0 .2em; border-radius: 3px; }
+pre { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; }
+table { border-collapse: collapse; margin: 1.2em 0; display: block; overflow-x: auto; font-size: .92em; }
+th, td { border: 1px solid #d6dde6; padding: .35em .6em; vertical-align: top; }
+th { background: #f3f5f8; }
+nav#TOC { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .5em 1.5em; margin-bottom: 2em; }
+nav#TOC ul { padding-left: 1.2em; }
+a { color: #0b5cad; }
+blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; color: #46505c; }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#reconciliation-log" id="toc-reconciliation-log">Reconciliation log</a>
+<ul>
+<li><a href="#turn-1-fable" id="toc-turn-1-fable">Turn 1: Fable</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="reconciliation-log">Reconciliation log</h1>
+<p>The turn-by-turn record for <a href="../exception-model/hierarchy-final/design.md">design.md</a>. The
+protocol is in <code>tmp/hierarchy-redesign/JOINT.md</code>. The inputs
+are the two designs and the two responses committed at
+<code>02e8627934</code>, and the independent survey in
+<code>tmp/exception-hierarchy/notes.md</code>.</p>
+<p>Short names for the inputs: <strong>FD</strong> is Fable&#39;s design,
+<strong>AD</strong> is Astra&#39;s design, <strong>FR</strong> is Fable&#39;s
+response to Astra, <strong>AR</strong> is Astra&#39;s response to Fable, and
+<strong>SV</strong> is the survey. H numbers are those of the design
+named.</p>
+<h2 id="turn-1-fable">Turn 1: Fable</h2>
+<p>This turn wrote the first complete draft. Probes and the mapping ran
+on <code>topic/multi-unreachable-clause/perl</code> at
+<code>a7eca9b923</code>, under
+<code>ulimit -Sv 1572864; ulimit -St 900</code>. Source facts were read
+from the proposal worktree at <code>02e8627934</code>.</p>
+<p>Astra&#39;s design and response have later errata that are staged in the
+worktree and are not part of <code>02e8627934</code>. They appeared
+during this turn. I read them near the end and folded them in. The
+entries below marked &quot;late errata&quot; come from them.</p>
+<h3 id="files">Files</h3>
+<ul>
+<li><code>design.md</code>, the draft.</li>
+<li><code>map-classes.pl</code>, <code>mapping.txt</code> and
+<code>mapping-codes.tsv</code>. Run the script from the probe build with
+its <code>lib</code> given as an absolute path, since the script changes
+directory to the checkout it reads:
+<code>./perl -I$PWD/lib .../map-classes.pl CHECKOUT OUTDIR</code>.</li>
+<li><code>top-levels.dot</code>, <code>today-vs-final.dot</code> and
+<code>trap-dispatch.dot</code>, each with its <code>.svg</code>. The PNG
+renderings were checked for legibility.</li>
+</ul>
+<h3 id="points-where-astras-position-replaced-fables">Points where
+Astra&#39;s position replaced Fable&#39;s</h3>
+<ul>
+<li><strong>Q1, the protected rule.</strong> FD protected cancellation
+by ancestry and by excluding <code>Interrupt</code> from the default
+trap (FD H3). AD H1 adds a dispatch rule, because a trap handles the
+whole exception and an ordinary context or sibling lets
+<code>isa Error</code> consume a cancellation. The <code>BEGIN</code>
+probe in FR shows the mixed exception today. AR&#39;s supervisor example has
+no default trap at all, so FD H3 could not have fixed it. Took AD&#39;s
+rule.</li>
+<li><strong>Q1, <code>Panic</code> is protected and outside the default
+trap.</strong> FD and FR let the default trap handle a panic, on the
+ground that &quot;log it and keep serving&quot; is defensible. AR: a fallback that
+returns cached data need not continue after an invariant failure. The
+mixed-exception argument that Fable accepted for <code>Interrupt</code>
+applies to <code>Panic</code> unchanged: a load context around a panic
+would let <code>isa Error::Load</code> consume it, which defeats the
+reason for moving <code>Panic</code> out of <code>Error</code>. SV
+agrees on precedent (JLS 11.1.1 on <code>catch (Exception e)</code>,
+Ruby&#39;s bare <code>rescue</code>, PEP 352 on bare <code>except</code>).
+Took AD&#39;s rule for both families. The cost, three arms for a handler
+that wants everything, is stated in the design.</li>
+<li><strong>Q2 and Q3, the field name
+<code>failure_kind</code>.</strong> FD used <code>kind</code> for the
+new catalog field and also named the existing <code>kind</code> field as
+the home of the phase. AR caught the collision. Took
+<code>failure_kind</code>.</li>
+<li><strong>Q2, the kind vocabulary.</strong> FD named eight kinds and
+seeded them from tags. AD ships <code>Timeout</code> only. AR&#39;s three
+cases are checked and correct: code 1754 is
+<code>ERROR_LOAD_HOOK_INC_METHODS_NOT_FOUND</code>, code 2843 is
+<code>ERROR_ASYNC_GROUP_CLOSED</code>, and <code>Denied</code> joined
+strictness with OS access. Took AD&#39;s start and its test for a kind. The
+seed guesses survive as a <code>kind_candidate</code> column in
+<code>mapping-codes.tsv</code> and are no longer classes.
+<code>Unavailable</code> is not reserved (FD H14 withdrawn).
+<code>Transient</code> is dropped, which both wanted.</li>
+<li><strong>Q3, <code>DOES</code>.</strong> FD said <code>DOES</code>
+checks roles and then falls back to <code>isa</code>. AR reproduced the
+probe (<code>isa=1 does=0 DOES=0</code> with a role on
+<code>@ISA</code>) and pointed out that an unrestricted fallback returns
+true for a role target. Took AR&#39;s restriction.</li>
+<li><strong>Q4, <code>Strict</code>, <code>Compilation</code>,
+<code>Numeric</code> and <code>Call::Binding</code>.</strong> FD folded
+<code>Strict</code> and <code>Compilation</code> into
+<code>Syntax</code> and <code>Numeric</code> into <code>Value</code>,
+and made the third level a kind without exception. AD keeps all four.
+<code>Strict::Refs</code>, <code>Subs</code> and <code>Vars</code> are
+the words of <code>use strict</code>, and the existing review policy
+names <code>Strict::Vars</code>. Took AD&#39;s. &quot;The third level is always a
+kind&quot; became &quot;a kind pair or one of a closed list of named
+subgroups&quot;.</li>
+<li><strong>Q4, the test for a class.</strong> AD keeps a class only
+where &quot;callers have reason to name&quot; it. FR argued that an unreviewed
+subject should default to having a class, because adding one later does
+not help handlers written against the root. That argument was wrong. SV
+quotes Cwalina: moving a code to a subtype &quot;is not a breaking change&quot;,
+while removing a class is. So the safe direction is to start smaller.
+The draft keeps Fable&#39;s subject list, which AR accepted as the starting
+point, and adds AD&#39;s test to each subject with a table of what a handler
+does with the group. A subject that fails folds into <code>Error</code>
+before <code>trap</code> ships.</li>
+<li><strong>Q4, classes with methods (late errata).</strong> Both
+mappings moved the I/O timeout out of <code>Error::IO::Async</code> and
+folded its siblings. Astra found that <code>XPerl::Async::IO</code>
+defines <code>operation</code>, <code>message</code>, <code>errno</code>
+and <code>transferred</code> on that class, accessors on
+<code>Resolver</code>, <code>Libuv</code> and <code>Limit</code>, and
+that <code>BufferedReader</code> overrides <code>message</code> on
+<code>Framing</code>. Checked in <code>lib/XPerl/Async/IO.pm</code>
+lines 36 to 68 and <code>BufferedReader.pm</code> line 18. No other
+diagnostic class in <code>lib</code> or <code>ext</code> defines
+methods. Took Astra&#39;s: &quot;it has methods&quot; is a fifth reason for a class,
+the six classes stay, and the I/O timeout gains the role where it sits.
+The mapping went from 121 classes to 126 and the retired classes that
+core names went from 14 to 8.</li>
+<li><strong>Q2, a third <code>Timeout</code> candidate (late
+errata).</strong> FD&#39;s seed rule also matched code 2474, a bounded retry
+loop in <code>regcomp.c</code>. Astra asks for a review against the
+deadline contract first. Added to Q2, and the mapping gives the role
+only to codes 2814 and 2828.</li>
+<li><strong>Q6, annotations.</strong> FD moved all 14
+<code>context_hint</code> codes to <code>Note::Context</code> and made
+&quot;every annotation is a <code>Note</code>&quot; a regen rule. AD keeps
+contexts as errors and fixes producers first. Two of the 14 are contexts
+that contain their cause, and <code>Note</code> is
+<code>leaf_only</code> (FD errata 3). AR adds that a suppressed
+exception with a subtree needs a representation before the converse can
+hold. Took AD&#39;s version with AR&#39;s condition.</li>
+<li><strong>Q7, module class names.</strong> FD generated
+<code>My::Queue::Error</code>. AR: that can collide with an existing
+class, and the module&#39;s <code>::Diagnostic::</code> namespace already
+exists for this. Took AR&#39;s, with the explicit parent kept.</li>
+<li><strong>Q8, retirement.</strong> FD had a retired-name table. AD
+adds that a narrow retired name must never alias a broad family, and AR
+adds the split between exact renames and broader suggestions. Took all
+three together.</li>
+<li><strong>Q9, order.</strong> AD settles the protected rule and the
+cancellation move in one milestone before <code>trap</code> is exposed.
+Took AD&#39;s order as stage 3.</li>
+</ul>
+<h3 id="points-where-fables-position-stayed">Points where Fable&#39;s
+position stayed</h3>
+<ul>
+<li><strong>Q1, how a protected exception is recognised.</strong> AD
+tracks protected delivery &quot;at the throw and propagation boundaries&quot; and
+AR carries it on the stored outcome and the unwind. FR proposed a walk
+of the exception&#39;s own data that skips annotation subtrees and ignores
+closed contents. The walk agrees with AR&#39;s table for every row whose
+cancellation is in the data, needs no state, and survives
+<code>die</code> and storage, which AD itself lists as the risk for a
+flag. AR&#39;s wish that the primary stay fixed while a handler edits the
+list is met by deciding once on entry. Astra has not seen this proposal,
+since AR was written without FR. The one row where the walk and the
+delivery state differ is F1.</li>
+<li><strong>Q1, custom reasons are not given a new envelope.</strong> AD
+H2 preferred a derived canonical envelope. FR&#39;s probe showed the waiter
+receives the reason object itself, and AR independently found the
+identity assertions and withdrew the envelope. Checked here:
+<code>t/op/async_group.t</code> lines 71, 116 and 336 assert
+<code>refaddr</code> equality for the group&#39;s own outcome. What replaces
+the envelope is F1.</li>
+<li><strong>Q4, every error code keeps a subject.</strong> AD&#39;s mapping
+put 523 codes on bare <code>Error</code>. AR accepted FD&#39;s subject list
+as the better start for <code>Object</code>, <code>Unicode</code> and
+<code>Mutation</code>. Kept, subject to the test above.</li>
+<li><strong>Q5, the warning classes stay.</strong> AD retired them for a
+query. AR now keeps them through migration. Kept, with AD&#39;s exact and
+ancestor queries added and the common-ancestor caveat stated. Checked:
+the two-category fixture is at <code>t/op/xperl_exception.t</code> line
+1721, and <code>regen/diag.pl</code> has the
+<code>dynamic_category</code> path while <code>diag_conf.pl</code>
+declares no entry with two categories. FD&#39;s plan to move
+<code>Warning::Internal::*</code> into the class for the category
+<code>internal</code> is dropped, because it would put a warning in a
+category class it is not a member of. Those 12 codes go to
+<code>Warning</code> as a review item.</li>
+<li><strong>Q8, <code>XPerl::Kind::</code>.</strong> AR accepts it for
+roles if the two senses of &quot;kind&quot; are documented. Kept, with that
+condition written in.</li>
+<li><strong>FD H8, H9, H10, H12, H13.</strong> Eager stashes, phase as
+metadata, no cross-family subject roles, nominal <code>does</code> only,
+<code>errno</code> as a parameter. AR agrees with each.</li>
+</ul>
+<h3 id="third-options-in-neither-design">Third options, in neither
+design</h3>
+<ul>
+<li><strong>Q1, <code>Panic</code> has no subclasses.</strong> FD had
+<code>Panic::&lt;Subject&gt;</code> and AR noted that 40 codes had to go
+to an invented <code>Panic::Interpreter</code>. AD left the family
+empty. A handler does the same thing for every panic, so the subject of
+a panic is a tag.</li>
+<li><strong>Q4, <code>Error::Internal</code> is provisional.</strong>
+Both designs keep it as a holding class. SV lesson 16 (Rust&#39;s
+<code>Other</code> against <code>Uncategorized</code>) says an
+unclassified bucket should not be matchable by name. The draft marks the
+class provisional and makes naming it in a trap head a compile-time
+warning.</li>
+<li><strong>F1, the third option.</strong> Described under F1
+below.</li>
+<li><strong>F4, the third option.</strong> A clean rename with one
+spelling, which removes both of AR&#39;s objections to the short roots at
+the price of a hard break.</li>
+</ul>
+<h3 id="checks-against-the-survey">Checks against the survey</h3>
+<ul>
+<li>SV lessons 1, 3, 4, 5, 6, 8, 10, 14, 15 and 17 agree with choices
+both designs had made.</li>
+<li>SV lesson 2 puts loop and return control in the outside family. Not
+applicable: they are not exceptions in XPerl.</li>
+<li>SV lessons 7 and 9 are sceptical of intermediate grouping classes
+and of subject roots (&quot;how you&#39;re supposed to react to an arbitrary,
+unknown IO error&quot;). This cuts against the subject level. Recorded in Q4
+with the handler test, and not hidden.</li>
+<li>SV lesson 12 gives resource exhaustion its own branch. Both designs
+keep a reportable limit under <code>Error</code>. Left as is: the
+brief&#39;s Common Lisp case is cited, and no producer review has been done
+that would justify a sixth family.</li>
+<li>SV lesson 13 says every taxonomy separates bugs from recoverable
+conditions. Both designs decline a cause axis. Q2 now answers the lesson
+directly, with Swift&#39;s statement that the choice belongs to the raiser
+and differs by context.</li>
+<li>SV lessons 18 and 19 keep policy groups apart from the class tree.
+This supports Astra&#39;s side of F3 and is cited there.</li>
+<li>SV lesson 20, on escalating the root group, added a sentence to Q5
+about <code>isa Warning</code> as a trap target.</li>
+<li>SV added a gRPC row to the comparison table.</li>
+</ul>
+<h3 id="facts-corrected-from-the-inputs">Facts corrected from the
+inputs</h3>
+<ul>
+<li>FD said the tree is &quot;by subject only&quot;. AR: subject is dominant, and
+the tree also carries categories, internal status, carriers and deadline
+kinds. Section 2 now says so.</li>
+<li>FD counted 16 <code>isa</code> sites. AR found nine more
+<code>isa_ok</code> assertions. Counted here: 15 <code>isa</code> and 10
+<code>isa_ok</code> lines that name a diagnostic class in
+<code>lib</code>, <code>t</code> and <code>ext</code>. The design says
+&quot;about 25&quot;.</li>
+<li>FD said &quot;241 of 544&quot;. It is 241 of the 542 classes in the diagnostic
+subtree, as AR says.</li>
+<li>FD said <code>Error::Internal</code> repeats &quot;most&quot;
+<code>Error</code> subjects. It is 19 of 39.</li>
+<li>FD said three seed classes exist for <code>Timeout</code>. There are
+two.</li>
+<li>FD&#39;s &quot;cleanup on cancellation&quot; example trapped
+<code>Interrupt</code> in the cancelled task. A cancelled task sees no
+exception (FD errata 1). The example is now a waiter, and the text
+points to <code>defer</code>.</li>
+<li>AD&#39;s fatalized-warning example had the pragma outside the scope of
+the warning operation (AD errata). The example uses the corrected
+form.</li>
+<li>AD described <code>Interrupt</code> as &quot;a request for execution to
+leave its current scope&quot; and said a deadline injects a cancellation.
+Neither matches the runtime (FR section 3). The family is described from
+the waiter&#39;s side.</li>
+<li>AR&#39;s claim that Python users lost cleanup after the 3.8 change was
+not checked, and the draft does not repeat it.</li>
+</ul>
+<h3 id="left-open">Left open</h3>
+<p>F1 to F4 in the design. For each, the draft gives both positions and
+a recommendation that is Fable&#39;s proposal only.</p>
+<ul>
+<li><strong>F1</strong> is new in this form. FR said a custom reason
+stays ordinary. AR says the delivery is a cancellation whatever the
+reason. AR&#39;s point that group shutdown is the common cancellation path
+is right, and FD errata 2 had already admitted that the family then
+covers only the default reason. The draft does not take Fable&#39;s side. It
+offers a third option: the core producers that cancel on another&#39;s
+behalf build a real cancellation that carries the cause. The late errata
+sharpen Astra&#39;s side: joining the group and observing a cancelled
+sibling can deliver the same exception object with different
+dispositions, which no rule on the data can tell apart. That is true of
+today&#39;s producers, and it is the reason the third option changes the
+producer. Astra&#39;s hidden delivery slot and delivery handle are recorded
+in F1 as the cost of its position.</li>
+<li><strong>F2</strong> stays open. Making <code>Panic</code> protected
+raised the cost of a wrong move in both directions, which strengthens
+Astra&#39;s wish for review and Fable&#39;s wish not to ship an empty protected
+family. The recommendation is batches with one closed question.</li>
+<li><strong>F3</strong> is narrower than FR&#39;s dispute 5. Both keep the
+classes now. What is open is whether they are documented as a permanent
+trap target.</li>
+<li><strong>F4</strong> is FR&#39;s dispute 7, unchanged, with the role
+namespace settled.</li>
+</ul>
+<p>Astra&#39;s unresolved objections from AR that the draft did not adopt:
+none beyond F1 to F4. AR&#39;s dispute 4 (should generation own every
+third-level class) is settled in Astra&#39;s favour, and dispute 5&#39;s second
+half (must all annotations be leaves) is settled as &quot;no, not yet&quot;.</p>
+<p>Continue</p>
+</body>
+</html>

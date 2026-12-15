@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Astra’s response to Fable</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body { max-width: 62rem; margin: 2rem auto; padding: 0 1.5rem; font: 16px/1.55 system-ui, sans-serif; color: #1b2430; background: #fff; }
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 2em; }
+h1 { font-size: 2rem; border-bottom: 2px solid #d6dde6; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #e3e8ee; padding-bottom: .2em; }
+code { font: 0.92em/1.4 ui-monospace, monospace; background: #f3f5f8; padding: 0 .2em; border-radius: 3px; }
+pre { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; }
+table { border-collapse: collapse; margin: 1.2em 0; display: block; overflow-x: auto; font-size: .92em; }
+th, td { border: 1px solid #d6dde6; padding: .35em .6em; vertical-align: top; }
+th { background: #f3f5f8; }
+nav#TOC { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .5em 1.5em; margin-bottom: 2em; }
+nav#TOC ul { padding-left: 1.2em; }
+a { color: #0b5cad; }
+blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; color: #46505c; }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#astras-response-to-fable" id="toc-astras-response-to-fable">Astra’s response to Fable</a>
+<ul>
+<li><a href="#summary" id="toc-summary">Summary</a></li>
+<li><a href="#what-i-missed" id="toc-what-i-missed">What I
+missed</a></li>
+<li><a href="#where-the-dispatch-rule-matters-h1-h3-h11-astra-h1h2" id="toc-where-the-dispatch-rule-matters-h1-h3-h11-astra-h1h2">Where the
+dispatch rule matters (H1, H3, H11, Astra H1–H2)</a></li>
+<li><a href="#which-failures-justify-a-new-class-h2-h5h10-h13h14" id="toc-which-failures-justify-a-new-class-h2-h5h10-h13h14">Which
+failures justify a new class (H2, H5–H10, H13–H14)</a></li>
+<li><a href="#warnings-and-annotations-q5q6" id="toc-warnings-and-annotations-q5q6">Warnings and annotations
+(Q5–Q6)</a></li>
+<li><a href="#panic-modules-and-compatibility-h3h4-h7-h11h12" id="toc-panic-modules-and-compatibility-h3h4-h7-h11h12">Panic, modules
+and compatibility (H3–H4, H7, H11–H12)</a></li>
+<li><a href="#checks-for-reconciliation" id="toc-checks-for-reconciliation">Checks for reconciliation</a></li>
+<li><a href="#audit-of-claims-about-xperl-today" id="toc-audit-of-claims-about-xperl-today">Audit of claims about XPerl
+today</a></li>
+<li><a href="#merged-design-i-recommend" id="toc-merged-design-i-recommend">Merged design I recommend</a></li>
+<li><a href="#remaining-disagreements-for-the-reconciler" id="toc-remaining-disagreements-for-the-reconciler">Remaining
+disagreements for the reconciler</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="astras-response-to-fable">Astra’s response to Fable</h1>
+<h2 id="summary">Summary</h2>
+<p>Both designs put cancellation and interpreter panics outside ordinary
+Error, keep operation deadlines inside it, and use stable codes for
+precise matches. Both use nominal roles on classes, preserve fatalized
+warnings inside their wrapper and give the catalog control of cause
+visibility. I would adopt those parts together.</p>
+<p>The main disagreement is what a handler may consume. Fable lets a
+default trap catch panics and excludes interrupts. I would require
+explicit handling of both, including when a wrapper or another root
+would otherwise satisfy an ordinary trap. The reason is that matching
+one diagnostic disposes of the entire exception. The cost is a
+distinction between inspecting an exception and handling a delivery.</p>
+<p>Fable’s fixed class shape makes a combination such as an I/O timeout
+easy to name. I would use that rule where producers can guarantee the
+meaning, retain some narrower operation families and delay the rest of
+the kind vocabulary. Keep warning category queries available even if
+compatibility keeps the old classes around for years.</p>
+<h2 id="what-i-missed">What I missed</h2>
+<p>I would take Fable’s rule for generating a class when a handler needs
+both a subject and a failure kind. I would also take the retired-name
+table. I would change my own recommendation on custom cancellation
+reasons. There is a tested identity contract that my preferred envelope
+would break.</p>
+<p>My mechanical map also sent too many operations straight to Error. It
+would lose the ability to handle a family of decoding or object errors
+as a group. Fable’s subject list is a better starting point for those
+cases. My migration plan omitted a way to tell people that a retired
+trap target used to be valid. A compiler diagnostic naming the old
+contract and the closest replacement would help.</p>
+<p>These are responses to <a href="../exception-model/hierarchy-codex/../hierarchy-fable/design.md">Fable’s
+design</a> and <a href="../exception-model/hierarchy-codex/../hierarchy-fable/mapping-codes.tsv">its
+per-code map</a>. The H numbers below belong to Fable unless marked
+Astra. My <a href="../exception-model/hierarchy-codex/design.md">original design</a> records the
+independent recommendation.</p>
+<h2 id="where-the-dispatch-rule-matters-h1-h3-h11-astra-h1h2">Where the
+dispatch rule matters (H1, H3, H11, Astra H1–H2)</h2>
+<p>Take the supervisor in Fable’s section 6. Its ordinary error arm logs
+and restarts a worker. Suppose the module being required calls
+<code>$task-&gt;result</code> on an already cancelled task. Under the
+proposal’s transparent context rule the candidates can be a load error
+followed by the cancellation. An <code>isa Error</code> trap matches the
+first candidate. The supervisor restarts a worker it was asked to stop.
+Changing the default trap alone cannot fix this example. There is no
+default in that handler.</p>
+<p>I tried this with a scalar-reference INC hook supplying the module
+body <code>$main::task-&gt;result; 1;</code> after cancelling a delay
+task. On <code>a7eca9b923</code> the caught diagnostic walk contained
+only <code>ERROR_LOAD_REQUIRE_COMPILATION_FAILED</code>. The loader must
+first retain the cause as proposed in §5.5. This example concerns the
+observer. <a href="../exception-model/hierarchy-codex/../../../t/op/async_cancellation.t">Closing a
+suspended fiber</a> runs cleanup without throwing into its suspended
+catch.</p>
+<p>For a catch with traps, decide whether the active unwind is protected
+before trying the first arm. For a protected unwind, let a trap name the
+primary protected code or its protected class or ancestor within the
+family. Skip ordinary arms and the default. Keep the primary fixed
+across the catch, including when user code edits the diagnostic list.
+This adds a rule to §6.4 and changes §6.5 reachability. An ordinary
+default before an explicit interrupt arm leaves the latter reachable.
+Plain catch and eval keep their existing semantics.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Delivery</th>
+<th>What an ordinary trap should see</th>
+<th>What an explicit trap can bind</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>An observer’s deadline expires</td>
+<td>A timeout</td>
+<td>The task timeout diagnostic</td>
+</tr>
+<tr class="even">
+<td>A cancelled task has a load context</td>
+<td>No ordinary match</td>
+<td>The cancellation diagnostic</td>
+</tr>
+<tr class="odd">
+<td>An ordinary load failure has an old cancellation in an
+annotation</td>
+<td>The load failure</td>
+<td>No active interruption</td>
+</tr>
+<tr class="even">
+<td>A cancellation uses a caller-supplied ordinary reason</td>
+<td>No ordinary match</td>
+<td>The cancellation diagnostic for this delivery</td>
+</tr>
+<tr class="odd">
+<td>The same reason is independently thrown as a failure</td>
+<td>The ordinary reason</td>
+<td>No active interruption</td>
+</tr>
+</tbody>
+</table>
+<p>The last two rows change my answer to Astra H2. I ran a <a href="../exception-model/hierarchy-codex/cross-review.pl">probe</a> with the threaded debugging build at
+<code>a7eca9b923</code>. A running task cancelled itself with an
+<code>ERROR_ASYNC_TASK_ABANDONED</code> exception and reached a
+suspension. The caught <code>${^ERROR_OBJ}</code> had the same referent
+as the supplied reason. The <a href="../exception-model/hierarchy-codex/../../../t/op/async_group.t">group
+shutdown test</a> also checks identity with this particular ordinary
+reason after grace expiry. A new canonical envelope would fail that
+test.</p>
+<p>Carry the cancellation disposition and its primary diagnostic on the
+task’s stored outcome and the corresponding unwind. Reuse an existing
+cancellation diagnostic where available. For an ordinary custom reason,
+create the cancellation diagnostic for that outcome, leaving the
+canonical reason available in the second catch variable. Bind the
+delivery diagnostic in an explicit cancellation arm. A neutral rethrow
+must forward both together. A fresh throw of the ordinary reason alone
+has ordinary semantics. A cooperative request that the task acknowledges
+by returning normally creates no unwind.</p>
+<p>Record disposition at the operation that chooses the winning outcome.
+<a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Task/Group.pm">Group::_cancel</a> passes the
+group&#39;s first failure to each unfinished sibling as its cancellation
+reason. If the failure was ordinary, joining the group still reports an
+ordinary failure. Observing a sibling that was actually cancelled
+reports an interruption. Both can carry the same exception. If closing
+the fiber throws and <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Task.pm">Task::cancel</a> publishes that
+failure instead, use the cleanup failure&#39;s own disposition. Never infer
+cancellation merely from a call to <code>cancel</code> or
+<code>_group_stop</code>.</p>
+<p>For §§6.6 and 7.8, save the delivery in the catch&#39;s hidden slot.
+Fallthrough forwards that slot even in a default-only catch that
+declined a protected delivery. Resolve
+<code>$exception-&gt;rethrow</code> against the innermost active catch
+for that referent in the current execution. Two nested catches can hold
+the same referent with different outcomes. An explicit saved delivery
+handle is needed to forward the outer delivery from inside the inner
+catch, or to resume it later. Without an active match or a saved handle,
+an exception alone cannot recover a custom reason&#39;s disposition. Reject
+an ambiguous neutral rethrow and leave <code>die</code> available for an
+intentional fresh throw.</p>
+<p>That choice has an API cost. An exception-only
+<code>has_condition</code> query cannot reconstruct how a shared reason
+arrived. It can describe the reason&#39;s contents, while <code>trap</code>
+also sees the saved delivery. Document that distinction in §§5.2–5.3 and
+6.3. If one identical candidate list for both APIs is essential,
+preserving reason identity and transparently synthesizing a cancellation
+candidate are in conflict. Expose a delivery view to callers that need
+that distinction. This remains a design choice to test across await,
+propagation, hooks and stored task groups.</p>
+<h2 id="which-failures-justify-a-new-class-h2-h5h10-h13h14">Which
+failures justify a new class (H2, H5–H10, H13–H14)</h2>
+<p>Fable gives a reason to generate <code>IO::Timeout</code> beyond
+making the registry regular. A trap has one test. Two separate searches
+for IO and Timeout can succeed on different diagnostics in one
+exception. A generated subtype tests both facts on the same candidate. I
+would generate those pairs for reviewed kinds, starting with task and
+I/O timeouts (2828 and 2814). Use a new catalog field such as
+<code>failure_kind</code>. The current <code>kind</code> already holds
+values such as <code>CORE_RUNTIME</code>. Retain the option of
+additional independent marker roles. A future role that promises an
+errno accessor would describe available data and could coexist with any
+failure kind.</p>
+<p>I would keep meaningful subject subgroups such as
+<code>Call::Binding</code> and <code>Strict::Vars</code>. The <a href="../exception-model/hierarchy-codex/../../../Porting/diag-review/classification-review.md">existing
+review policy</a> already calls out the latter. Fable&#39;s subject table
+gives a better review starting point for Object, Unicode and Mutation
+than my map, which sends all three to bare Error. Retain them through
+review. Ask what a handler would do with the entire proposed group
+before folding Strict into Syntax or putting all remaining cases under
+Error.</p>
+<p>Three cases put limits on the vocabulary.</p>
+<ul>
+<li><strong>NotFound.</strong> The seed map groups 1754 with 2029 and
+2030. <a href="../exception-model/hierarchy-codex/../../../pp_ctl.c">The loader</a> emits 1754 when an
+include hook lacks the required methods. A broken hook should propagate
+past an optional-module fallback. Even after fixing that assignment, a
+missing dependency of an installed accelerator can itself be a load
+miss. Fable’s accelerator example needs to check which module failed and
+whether the miss came from the requested lookup. If that distinction is
+unavailable, propagate the exception.</li>
+<li><strong>Unavailable.</strong> Row 2843 is admission to a closed task
+group. <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Task/Group.pm">The group API</a>
+rejects late admissions on saved handles. Waiting longer cannot reopen
+that group. Keep a closed handle out of a role intended for backoff.
+Separate would-block from permanent closure. Both designs should avoid a
+general retry promise.</li>
+<li><strong>Denied.</strong> A lexical strictness violation and an OS
+access denial have different remedies. A handler requesting credentials
+should never run on a strict-refs error. Require a narrower contract and
+producer review before publishing this role.</li>
+</ul>
+<p>Keep the existing class roots for migration. Putting a short root
+below a long root preserves one direction of ancestry. An existing
+module directly below the long root still misses the new short-root
+trap. Shortening only the new role namespace to <code>XPerl::Kind</code>
+avoids that problem. I would accept that spelling if the documentation
+distinguishes failure kinds from the existing diagnostic
+<code>kind</code> accessor. Keep phase and platform in metadata, retain
+eager bootstrap initially and measure lookup including target resolution
+before promising a speedup.</p>
+<h3 id="async-io-methods-and-progress">Async I/O methods and
+progress</h3>
+<p>Both maps move the I/O timeout out of <code>Error::IO::Async</code>.
+That would break more than ancestry tests. <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Async/IO.pm">Async::IO</a> defines
+<code>operation</code>, <code>message</code>, <code>errno</code> and
+<code>transferred</code> on this parent. Its <code>_diagnostic</code>
+helper filters on the parent. Moving the timeout immediately would cause
+<code>_with_progress</code> to reject its template. Changing only the
+filter would still leave the method calls unresolved. On the supplied
+build I constructed a write timeout with unknown progress and verified
+that <code>_with_progress</code> produced a new timeout reporting
+23.</p>
+<p>Keep the current timeout class and add the marker there. Retain the
+Resolver, Libuv and Limit accessors and the Framing message override in
+<a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Async/IO/BufferedReader.pm">BufferedReader</a>.
+Before folding any of them, test method availability and results,
+including the distinction between zero and unknown progress. Also
+migrate the AsyncIO context lookup in <code>_details</code> before
+retiring its Note subclass. A generated subject and kind pair earns its
+place only if it can preserve these contracts.</p>
+<h2 id="warnings-and-annotations-q5q6">Warnings and annotations
+(Q5–Q6)</h2>
+<p>The designs agree on the fatalization wrapper and disagree on the
+category mirror. Fable’s strongest argument for keeping it is that
+programmers know the category vocabulary. But its proposed equivalence
+between lexical policy and an <code>isa</code> trap fails for a category
+set. Take the <a href="../exception-model/hierarchy-codex/../../../t/op/xperl_exception.t">two-category
+fixture</a> with numeric and uninitialized. Their common ancestor is
+Warning. Neither narrower class can represent both memberships. A
+category query can. Preserve existing category classes during migration
+and make exact and ancestor category queries available before deciding
+which old stashes can go. This fixture illustrates representation, not
+an observed fatal delivery.</p>
+<p>I agree that Note implies annotation. The converse requires more than
+moving the 14 candidate hints. In particular, rows 2447 and 2450 in the
+seed map are BEGIN failure and call queue abortion. Proposal §5.5
+requires both to expose a cause as contexts. Keep them out of the
+leaf-only Note family. A suppressed exception with a diagnostic subtree
+needs either a reference payload or an annotation container that permits
+children. Require an explicit representation before enforcing the
+converse. Review severity changes against hooks and error accounting
+independently of the stable code.</p>
+<h2 id="panic-modules-and-compatibility-h3h4-h7-h11h12">Panic, modules
+and compatibility (H3–H4, H7, H11–H12)</h2>
+<p>Keep Panic outside the default. A supervisor can explicitly discard a
+failed worker, as Fable’s example does. A generic fallback returning
+cached data need not be allowed to continue after an invariant failure.
+Trappability alone says little about safe continuation. Audit the 47
+fatal-severity internal entries and the other internal producers before
+moving them. A recoverable resource limit fits Exhausted. An allocator
+path unable to construct a diagnostic cannot promise a catchable
+result.</p>
+<p>Adopt Fable’s retired-name diagnostics for trap targets. Distinguish
+exact replacements from broader suggestions and flag changed
+<code>ref</code> results even where the old parent still matches. Keep
+the existing module namespace checks and explicit parent option.
+Generating <code>My::Queue::Error</code> needs a collision policy for an
+existing legacy class of that name. Prefer generated names within the
+module’s current <code>::Diagnostic::</code> namespace. Keep protected
+families core-owned at first.</p>
+<p>I reproduced Fable&#39;s role probe. With a role added to the diagnostic
+package’s localized <code>@ISA</code>, the result was
+<code>isa=1 does=0 DOES=0</code>. <a href="../exception-model/hierarchy-codex/../../../universal.c">universal.c</a> explicitly excludes role
+targets from the ordinary ancestry shortcut in
+<code>Perl_sv_does_sv</code>. The nominal operator separately requires a
+class or role stash today. A registry extension should supply nominal
+membership and test the default <code>DOES</code> path as well. Fable’s
+proposed fallback to unrestricted <code>isa</code> would return true for
+the role in this counterexample. Restrict that fallback to ordinary
+class targets.</p>
+<h2 id="checks-for-reconciliation">Checks for reconciliation</h2>
+<p>Run the five delivery cases above against any implementation. Include
+a mixed batch, a default before an explicit cancellation arm, and two
+concurrent uses of one reason. Verify that only the cancelled delivery
+bypasses ordinary traps. Test a malformed include hook and a missing
+nested dependency separately from an absent optional module.</p>
+<p>The probe checked current identity and role behavior. The remaining
+dispatch cases are predictions about proposed semantics. I did not test
+a new dispatcher, prove safe panic recovery, or audit every seed
+assignment. The <a href="../exception-model/hierarchy-codex/../../exception-model-proposal.md">original
+proposal</a> and both independent designs remain the inputs to
+reconciliation.</p>
+<h2 id="audit-of-claims-about-xperl-today">Audit of claims about XPerl
+today</h2>
+<p>I counted registered ancestry using the <a href="../exception-model/hierarchy-codex/../../../Porting/diag-review/diagnostic-class-registry.tsv">class
+registry</a> and effective assignments using <a href="../exception-model/hierarchy-codex/../../../regen/diag_classes.pm">Diag::Classes</a> on the proposal
+branch at <code>ac49117d55</code>. The <a href="../exception-model/hierarchy-codex/../hierarchy-common/tree-summary.txt">tree summary</a> and <a href="../exception-model/hierarchy-codex/tree-dump.txt">subtree dump</a> cover different populations. The
+runtime probes used <code>a7eca9b923</code>. These verdicts cover XPerl
+claims in Fable’s §§1–3, comparison, migration and verification notes.
+Predictions about a future implementation are identified separately.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Claim</th>
+<th>Verdict</th>
+<th>Evidence or qualification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The tree encodes subject only</td>
+<td>Wrong</td>
+<td>It also distinguishes warning categories, internal disposition,
+carriers and deadline kinds. Subject is the dominant organizing
+principle.</td>
+</tr>
+<tr class="even">
+<td>Regexp, Process and Platform recur under six, seven and five
+parents</td>
+<td>Confirmed</td>
+<td>Counts of terminal components in the registry.</td>
+</tr>
+<tr class="odd">
+<td>Internal has 118 descendants and repeats most Error subjects</td>
+<td>Confirmed for 118, wrong for most</td>
+<td>19 of the 39 other immediate Error children recur by name directly
+below Internal.</td>
+</tr>
+<tr class="even">
+<td>541 classes below Diagnostic, depth six, 384 Error and 148 Warning
+classes</td>
+<td>Confirmed</td>
+<td>Counts include each family root. Adding Diagnostic, DiagGroup and
+Exception gives 544 registered packages.</td>
+</tr>
+<tr class="odd">
+<td>241 of 544 hold zero or one direct code</td>
+<td>Wrong</td>
+<td>241 of 542 in the Diagnostic subtree including its root. Across all
+544 the count is 243.</td>
+</tr>
+<tr class="even">
+<td>61 empty non-parent Error and Note classes</td>
+<td>Wrong</td>
+<td>20 empty leaves in those families. Counting empty parents as well
+gives 60.</td>
+</tr>
+<tr class="odd">
+<td>39 second-level Error classes to fold</td>
+<td>Confirmed with scope</td>
+<td>There are 40 including Internal. The subject fold table handles the
+other 39.</td>
+</tr>
+<tr class="even">
+<td>The longest class ends in Windows::Process</td>
+<td>Wrong</td>
+<td><code>Error::Internal::Syntax::QuotedString::Transliteration</code>
+is longer.</td>
+</tr>
+<tr class="odd">
+<td>Async holds 69 direct codes of different kinds</td>
+<td>Confirmed</td>
+<td>Examples include cede outside a task, missing libuv and a busy
+backend.</td>
+</tr>
+<tr class="even">
+<td>283 internal codes with that prefix, 236 internal severity and 47
+fatal severity, plus both internal warning branches</td>
+<td>Confirmed</td>
+<td>Counts from the catalog model and the registry. Those fields alone
+cannot establish cause.</td>
+</tr>
+<tr class="odd">
+<td>Two Note codes have unexpected catalog severities</td>
+<td>Confirmed</td>
+<td>One WARNING and one FATAL_ERROR. Instance overrides need separate
+review.</td>
+</tr>
+<tr class="even">
+<td>perldiag describes internal errors as trappable</td>
+<td>Confirmed</td>
+<td><a href="../exception-model/hierarchy-codex/../../../pod/perldiag.pod">perldiag</a> marks F and P as
+trappable and X as untrappable. It makes no promise of safe continuation
+after an internal error.</td>
+</tr>
+<tr class="odd">
+<td>14 context hints in Error have fatal severity</td>
+<td>Confirmed</td>
+<td>Intersection of the tag, effective family and catalog severity. The
+tag alone cannot prove that every producer emits ancillary
+information.</td>
+</tr>
+<tr class="even">
+<td>All class stashes have parents at startup</td>
+<td>Confirmed for diagnostic subclasses after bootstrap</td>
+<td><a href="../exception-model/hierarchy-codex/../../../pp_ctl.c">Registry bootstrap</a> installs
+registered ancestry eagerly. Before MRO initialization the stash helper
+can return without setting ancestry. DiagGroup is the parentless
+root.</td>
+</tr>
+<tr class="odd">
+<td>Ordinary packages cannot satisfy nominal does, and adding a role to
+diagnostic ISA left DOES false</td>
+<td>Confirmed</td>
+<td><a href="../exception-model/hierarchy-codex/probe.pl">Original probe</a>, <a href="../exception-model/hierarchy-codex/cross-review.pl">cross-review probe</a> and <a href="../exception-model/hierarchy-codex/../../../universal.c">role checks</a>. Native composition is
+transitive, as documented in <a href="../exception-model/hierarchy-codex/../../../pod/perlclass.pod">perlclass</a>.</td>
+</tr>
+<tr class="even">
+<td>16 direct isa calls in five files, seven checking
+FatalizedWarning</td>
+<td>Confirmed</td>
+<td>Literal names on the same line in lib, t and ext. Two calls are in
+<a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Async/IO.pm">Async::IO</a>, seven wrapper
+checks in <a href="../exception-model/hierarchy-codex/../../../t/op/xperl_exception.t">xperl_exception.t</a>.</td>
+</tr>
+<tr class="odd">
+<td>That inventory bounds the migration cost</td>
+<td>Wrong</td>
+<td>The same search for <code>isa_ok</code> adds nine assertions,
+including the I/O deadline class. Dynamic targets and external users
+remain unverifiable.</td>
+</tr>
+<tr class="even">
+<td>The warning tree supplies 85 categories</td>
+<td>Confirmed</td>
+<td>Includes the Warning base for all. Explicit overrides and dynamic
+least-common-ancestor selection are documented in <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Diagnostic.pm">Diagnostic.pm</a>.</td>
+</tr>
+<tr class="odd">
+<td>41 uncategorized subject warnings move to Warning</td>
+<td>Wrong</td>
+<td>41 is the proposed direct total, including the 17 already at the
+base. The map moves 24 from subclasses to that base. Of 72 codes
+assigned to non-category warning subclasses, 32 lack fixed catalog
+categories. A missing fixed set can mean runtime selection.</td>
+</tr>
+<tr class="even">
+<td>Fatalization retains the warning inside an Error wrapper</td>
+<td>Confirmed</td>
+<td>Code 2719 and the original warning severity and class are covered by
+the <a href="../exception-model/hierarchy-codex/probe.pl">probe</a> and <a href="../exception-model/hierarchy-codex/../../../pod/perlexcept.pod">delivery manual</a>. Candidate order
+belongs to the proposal.</td>
+</tr>
+<tr class="odd">
+<td>Three existing seed classes for Timeout</td>
+<td>Wrong</td>
+<td>2814 and 2828 already have dedicated classes. Fable’s third timeout,
+2474, shares Unicode::Property::Definition with five other codes. <a href="../exception-model/hierarchy-codex/../../../regcomp.c">The producer</a> exhausts a bounded retry loop
+waiting for another thread. Review whether that meets the deadline
+contract and split the class before assigning the role. Cancellation
+2817 belongs to the proposal’s separate set of seeds.</td>
+</tr>
+<tr class="even">
+<td>Five sites construct the default task cancellation reason</td>
+<td>Confirmed for defaults</td>
+<td>Two in Task, two in Group and one in CleanupScope. <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Async/IO/TLS.pm">TLS</a> constructs another
+explicit cancellation.</td>
+</tr>
+<tr class="odd">
+<td>A module needs class and parent under its namespace</td>
+<td>Wrong as phrased</td>
+<td>Only the new class has the namespace restriction. A matching
+existing diagnostic parent can be a core class. The <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Diagnostic/Catalog.pm">Catalog example</a> uses
+Numeric::Domain.</td>
+</tr>
+<tr class="even">
+<td>A thrown reference has a carrier and preserves its compatibility
+value</td>
+<td>Confirmed</td>
+<td>The probe checks a blessed object. Carrier code 2482 is in
+Error::User. The payload-first search is proposed behavior.</td>
+</tr>
+<tr class="odd">
+<td>The documented diagnostic JSON omits class</td>
+<td>Confirmed</td>
+<td>The <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Diagnostic.pm">field list</a>
+specifies code, number, kind, severity and other data. Other renderers
+are unverifiable from this check.</td>
+</tr>
+<tr class="even">
+<td>The review TSV has platform, is_internal and is_panic</td>
+<td>Confirmed</td>
+<td><a href="../exception-model/hierarchy-codex/../../../Porting/diag-review/diagnostic-error-family-proposal.tsv">Existing
+workbook header</a>.</td>
+</tr>
+<tr class="odd">
+<td>List::Util failed in the earlier session</td>
+<td>Unverifiable</td>
+<td>Loading it succeeded here with the supplied interpreter and
+<code>-Ilib</code>. The earlier environment is unknown.</td>
+</tr>
+<tr class="even">
+<td>A bit test makes does faster than isa, and each migration stage
+passes</td>
+<td>Unverifiable</td>
+<td>Neither the registry path nor the staged implementation exists to
+measure.</td>
+</tr>
+</tbody>
+</table>
+<p>For the proposed tree I checked the <a href="../exception-model/hierarchy-codex/../hierarchy-fable/mapping.txt">map totals</a> against the
+per-code table. The 59 direct Async codes and 58 distinct third-level
+Error pairs agree. The reported family totals sum to 182 including
+parents and empty categories. That is a projection. The claim that Panic
+uses only the same 16 subjects as Error is wrong for the map, which also
+assigns 40 codes to <code>Panic::Interpreter</code>. The 58 pairs are a
+seed count, with no upper bound established for later reviews.</p>
+<h2 id="merged-design-i-recommend">Merged design I recommend</h2>
+<p>Each row names the original decisions on both sides. A Q reference
+means the design discussed that question without a separate H item.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Astra</th>
+<th>Fable</th>
+<th>Choice and recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>H1</td>
+<td>H1, H3</td>
+<td>Merge the five families. Keep Astra’s explicit dispatch rule for
+both protected families, including wrapped causes and default-only
+catches.</td>
+</tr>
+<tr class="even">
+<td>H2</td>
+<td>H11</td>
+<td>Keep Fable’s core ownership of interrupts. Switch to Astra’s second
+option for supplied reasons, carrying disposition with delivery and
+preserving reason identity.</td>
+</tr>
+<tr class="odd">
+<td>H3</td>
+<td>H1, H4</td>
+<td>Keep Astra’s producer audit. Adopt Fable’s Exhausted classification
+for a reported resource limit when the producer can deliver it. Reserve
+Panic for audited invariant failures.</td>
+</tr>
+<tr class="even">
+<td>H4</td>
+<td>H5, H13</td>
+<td>Merge class-level membership with generated subject and kind pairs.
+Begin with Timeout. Keep errno as a parameter pending E9.</td>
+</tr>
+<tr class="odd">
+<td>H4</td>
+<td>H9, H10, H14</td>
+<td>Keep phase in metadata and defer subject roles. Keep Astra’s
+narrower vocabulary until Unavailable has a contract that excludes
+permanent closure.</td>
+</tr>
+<tr class="even">
+<td>H5</td>
+<td>H6, H8</td>
+<td>Merge Fable’s initial subject inventory with reviewed exceptions for
+operation subgroups. Keep eager initialization pending measurement.</td>
+</tr>
+<tr class="odd">
+<td>H5</td>
+<td>H7</td>
+<td>Keep stable code names and numbers, including misleading historical
+prefixes. Adopt Fable’s retired-class diagnostics.</td>
+</tr>
+<tr class="even">
+<td>H6</td>
+<td>Q5</td>
+<td>Keep Astra’s category queries and Fable’s mirror during migration.
+Reassess retiring the mirror after the queries have callers.</td>
+</tr>
+<tr class="odd">
+<td>H7</td>
+<td>Q6</td>
+<td>Merge the per-code relation and closed default. Require Note to
+imply annotation. Defer the converse until suppressed subtrees have a
+representation.</td>
+</tr>
+<tr class="even">
+<td>H8</td>
+<td>H2</td>
+<td>Keep Astra’s class roots. Adopt Fable’s shorter namespace for new
+roles if the two senses of kind are documented.</td>
+</tr>
+<tr class="odd">
+<td>Q7</td>
+<td>H11, H12</td>
+<td>Keep protected families core-owned and use nominal role matching
+only. Accept generated module classes within existing ownership
+rules.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="remaining-disagreements-for-the-reconciler">Remaining
+disagreements for the reconciler</h2>
+<ol type="1">
+<li>Should an active interruption or panic restrict the entire catch’s
+eligible traps, or only which diagnostics a broad target matches? Decide
+with the interrupted loader and default-only catch cases.</li>
+<li>Is an identical inspection and dispatch view worth changing the
+canonical identity of an ordinary cancellation reason? Retaining both
+needs an explicit delivery-aware API.</li>
+<li>Should every internal diagnostic leave Error immediately? Decide
+which invariants justify protection and whether a default may resume
+after a panic.</li>
+<li>Should generation own every third-level class? Decide whether
+Binding and Strict subgroups survive, and which failure kinds have
+reviewed contracts beyond Timeout.</li>
+<li>Is warning ancestry a permanent compatibility surface? Decide using
+multi-category and runtime-selected warnings. Separately decide whether
+all annotations must be leaves.</li>
+<li>Is the shorter spelling worth migrating existing class roots? Check
+existing module subclasses as well as core instances.</li>
+</ol>
+</body>
+</html>
