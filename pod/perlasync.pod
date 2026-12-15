@@ -392,6 +392,7 @@ tests for this state, including success with an undefined value.
 
 The task finished unsuccessfully. C<$task-E<gt>failed> includes failure
 by cancellation. Both C<completed> and C<failed> are terminal states.
+C<$task-E<gt>finished> is true in either of them.
 
 =back
 
@@ -439,7 +440,8 @@ a call to C<result>, a collection that receives it, a task group that
 owns the task, or C<run> delivering its root's outcome. A race that has
 an outcome observes all of its inputs, so a loser that fails later is
 not reported. Likewise, an expired C<with_timeout> observer observes its
-source. Reading C<state> or C<failed> does not observe a failure.
+source. Reading C<state>, C<failed> or C<finished> does not observe a
+failure.
 
 When a failed task is freed and nothing observed its failure, Perl
 reports it once as a warning in the C<async> category, carrying the

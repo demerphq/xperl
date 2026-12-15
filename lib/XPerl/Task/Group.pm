@@ -190,6 +190,7 @@ sub stop ($self, $reason = undef) {
 
 sub completed ($self) { return $self->{task}->completed }
 sub failed ($self) { return $self->{task}->failed }
+sub finished ($self) { return $self->{task}->finished }
 sub cleanup_failures ($self) { return [@{$self->{report}{cleanup_failures}}] }
 
 sub _drive ($task) {

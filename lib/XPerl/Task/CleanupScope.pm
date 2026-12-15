@@ -67,6 +67,7 @@ sub token ($self) { return $self->{group}->token }
 sub stop ($self, $reason = undef) { return $self->{group}->stop($reason) }
 sub completed ($self) { return $self->{group}->completed }
 sub failed ($self) { return $self->{group}->failed }
+sub finished ($self) { return $self->{group}->finished }
 sub cleanup_failures ($self) {
     return [@{$self->{cleanup_failures}},
         (map { @{$_->{cleanup_failures}} } @{$self->{owned_reports}}),

@@ -8,7 +8,7 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan(tests => 121);
+plan(tests => 129);
 
 use generator;
 use experimental qw(class defer try);
@@ -34,14 +34,20 @@ my $finite = gen {
 is(ref($finite), 'generator', 'generator is blessed into generator package');
 ok($finite->can('exhausted'), 'generator exposes predicate methods');
 ok(!$finite->exhausted, 'new generator is not exhausted');
+ok(!$finite->finished, 'new generator is not finished');
 is_deeply(next_values($finite), [ 1 ], 'first yield');
 ok(!$finite->exhausted, 'suspended generator is not exhausted');
+ok(!$finite->finished, 'suspended generator is not finished');
 is_deeply(next_values($finite), [ 2 ], 'second yield');
 is_deeply(next_values($finite), [], 'exhaustion returns an empty list');
 ok($finite->exhausted, 'completed generator is exhausted');
 ok($finite->completed, 'normally completed generator reports completion');
 ok(generator::exhausted($finite), 'package exhausted predicate works');
 ok(generator::completed($finite), 'package completed predicate works');
+ok($finite->finished, 'completed generator is finished');
+ok(generator::finished($finite), 'package finished predicate works');
+is(generator::finished(sub {}), undef,
+   'package finished predicate rejects a plain sub');
 is_deeply(next_values($finite), [],
     'calling a normally exhausted generator returns an empty list');
 ok($finite->exhausted, 'normal exhaustion remains permanent');
@@ -124,6 +130,7 @@ my $failed = gen {
 ok(!$failed->exhausted, 'failed generator is not initially exhausted');
 ok(!$failed->completed, 'failed generator is not initially completed');
 ok(!$failed->failed, 'failed generator is not initially failed');
+ok(!$failed->finished, 'failed generator is not initially finished');
 is_deeply(next_values($failed), [ 'before failure' ], 'failure follows a yield');
 my ($failure, $failure_error, $resumed_failed, $resumed_failed_error);
 {
@@ -138,6 +145,7 @@ like($failure_error, qr/generator failure/, 'original failure is rethrown');
 ok($failed->exhausted, 'failed generator is terminal');
 ok(!$failed->completed, 'failed generator is not completed');
 ok($failed->failed, 'failed generator reports failure');
+ok($failed->finished, 'failed generator is finished');
 ok(generator::failed($failed), 'package failed predicate works');
 ok(!$resumed_failed, 'failed generator cannot be resumed');
 like($resumed_failed_error, qr/Cannot resume a failed generator/, 'failed-resume diagnostic');
@@ -175,6 +183,7 @@ my $empty_yield = gen {
 };
 is_deeply(next_values($empty_yield), [], 'empty list is a real yield');
 ok(!$empty_yield->exhausted, 'empty yield does not exhaust');
+ok(!$empty_yield->finished, 'empty yield does not finish');
 is_deeply(next_values($empty_yield), [ 9 ], 'return follows an empty yield');
 
 my $return_list = gen {

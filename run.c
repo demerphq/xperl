@@ -3989,6 +3989,10 @@ Perl_boot_core_generator(pTHX)
                 __FILE__, "$$", 0);
     newXS_flags("iterator::exhausted", &XS_iterator_exhausted,
                 __FILE__, "$", 0);
+    /* Tasks call this terminal test finished, so iterators answer to both
+     * names. */
+    newXS_flags("iterator::finished", &XS_iterator_exhausted,
+                __FILE__, "$", 0);
     newXS_flags("iterator::completed", &XS_iterator_completed,
                 __FILE__, "$", 0);
     newXS_flags("iterator::failed", &XS_iterator_failed,
@@ -4011,6 +4015,8 @@ Perl_boot_core_generator(pTHX)
         CvXS_RCSTACK_on(step);
     }
     newXS_flags("generator::exhausted", &XS_generator_exhausted,
+                __FILE__, "$", 0);
+    newXS_flags("generator::finished", &XS_generator_exhausted,
                 __FILE__, "$", 0);
     newXS_flags("generator::completed", &XS_generator_completed,
                 __FILE__, "$", 0);

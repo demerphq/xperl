@@ -44,9 +44,9 @@ instead.
 
 The C<gen>, C<yield> and C<yield_from> constructs are feature syntax.
 Generators are blessed into package C<generator> and remain callable as CODE
-references.  The predicate methods are C<exhausted>, C<completed>, C<failed>,
-and C<running>; the same names can be called as C<generator::> package
-functions.  Generators also have the C<step>, C<items> and C<result> methods
+references.  The predicate methods are C<exhausted>, C<finished>,
+C<completed>, C<failed>, and C<running>; the same names can be called as
+C<generator::> package functions.  Generators also have the C<step>, C<items> and C<result> methods
 of L<iterator>.
 
 =head1 SEE ALSO

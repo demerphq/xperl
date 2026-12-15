@@ -282,6 +282,7 @@ The lifecycle predicates can be called as methods:
     $it->completed;
     $it->failed;
     $it->exhausted;
+    $it->finished;
 
 They are also available as functions in the C<iterator::> package:
 
@@ -289,11 +290,14 @@ They are also available as functions in the C<iterator::> package:
     iterator::completed($it);
     iterator::failed($it);
     iterator::exhausted($it);
+    iterator::finished($it);
 
 C<running> is true while the iterator can still run.  C<completed> and
 C<failed> identify the two ways an iterator can stop.  C<exhausted> is true
 for either stopped state, so it is the convenient test when the reason for
-stopping does not matter.
+stopping does not matter.  C<finished> is the same test under the name that
+L<XPerl::Task> uses, so code that accepts either a task or an iterator can
+ask it whether it has finished.
 
 These checks do not call the iterator or move it forward.  They only inspect
 its current state.  They return C<undef> when given a value that is not an
