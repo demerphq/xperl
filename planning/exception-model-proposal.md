@@ -26,7 +26,9 @@ The main recommendations:
    block. `OP` is `is` (a diagnostic code), `isa` (class or subclass) or
    `does` (role). The first trap that matches handles the exception. If
    the catch has traps and none matches, the original exception is
-   rethrown unchanged when control falls off the end.
+   rethrown unchanged when control falls off the end. E21 weighs making
+   that rethrow explicit instead. Implied `TRY` and `CATCH` labels let
+   `last CATCH` finish a catch early (E22).
 2. Declare in the catalog what each container means: `condition`,
    `wrapper`, `context` or `annotation`. The audit found that today most
    context and hints are recorded as fatal sibling errors, so a class
@@ -892,11 +894,15 @@ before `is` on a code of that class or a subclass, and a repeated target.
   `last` and `die` inside the block behave as they do in a catch.
 - An unmatched trap does nothing, and execution continues with the next
   statement.
-- Leaving the catch body in any other way counts as handling the
-  exception. A `return`, `last`, `next` or `goto` outside a trap ends
-  the catch with no rethrow, and a `die` replaces the exception as it
-  does today. This is how to write "trap these, swallow the rest": put
-  a `return` or a default `trap BLOCK` after the traps.
+- Leaving by a control transfer counts as handling the exception, but
+  each transfer keeps its ordinary meaning. `return` leaves the
+  enclosing sub, and `next` and `last` act on the enclosing loop,
+  exactly as they do in a catch today (perlsyn documents this). The
+  exception is dropped because the whole construct has been left, as
+  with `return` inside Python's `except`. A `die` replaces the exception
+  as it does today. None of these means "finish the catch and carry on
+  after the `try`". That needs a default `trap BLOCK` after the traps, or
+  `last CATCH` (below).
 - If control falls off the end of a catch body that contains at least one
   conditional trap, and none matched, the original exception is
   rethrown. A catch with no traps keeps today's meaning. A catch whose
@@ -917,6 +923,86 @@ The rule has one effect that is not local. Adding the first trap to a
 catch that used to swallow everything makes it rethrow what the trap
 does not match. That is the intent, and the documentation must say it
 next to the first example.
+
+Whether the rethrow on falling off the end should be implicit at all is
+E21. The alternative there makes the rethrow explicit and adds a
+warning for a catch that forgets it.
+
+#### Implied `TRY` and `CATCH` labels
+
+Today nothing can leave a `catch` early except by leaving something
+larger. A label in front of `try` parses, but the `try` cannot be a
+target: `L: try {...} catch ($e) { last L }` dies with
+`Label not found for "last L"`. The working idiom wraps the construct
+in a labelled bare block:
+
+```perl
+CATCH: {
+    try { ... }
+    catch ($e) { last CATCH if transient($e); ... }
+}
+```
+
+Proposal (E22): under the feature that enables `trap` (E1), every `try`
+block carries an implied label `TRY`, and every `catch` block carries an
+implied label `CATCH`.
+
+- `last CATCH` ends the innermost catch body as handled. It skips any
+  rethrow, `finally` runs, and execution continues after the construct.
+  The catch's value is empty, as it is for `last` out of a bare block.
+- `last TRY` ends the try block early with no exception. The catch does
+  not run, and `finally` does.
+- They are labels and nothing else. Plain `last`, `next` and `redo` skip
+  these blocks and still reach the enclosing loop, so
+  `for (...) { try {...} catch ($e) { last } }` keeps its meaning.
+- `next CATCH`, `next TRY`, `redo CATCH` and `redo TRY` are errors. A
+  catch is not a loop, and bare-block rules would make `redo CATCH`
+  rerun the handler.
+- The innermost construct wins. A `last CATCH` in a sub called from a
+  catch body leaves that catch with the usual "Exiting subroutine via
+  last" warning, which is how labels behave today.
+- Inside the construct, an enclosing loop that a program has labelled
+  `CATCH` or `TRY` is shadowed. The feature gate keeps existing programs
+  unchanged.
+
+```perl
+for my $host (@hosts) {
+    try { connect_to($host) }
+    catch ($e) {
+        trap ($d is ERROR_ASYNC_TASK_TIMEOUT) { retry($host) }
+        last CATCH if transient($e);   # handled, carry on after the try
+        last;                          # still leaves the for loop
+    }
+}
+```
+
+The labels belong to the blocks' own contexts, not to wrapper loops.
+
+- **`TRY`.** The `try` body already runs in the context
+  `pp_entertrycatch` pushes, a `CXt_EVAL` marked `CXp_TRY`.
+  `S_dopoptolabel` in `pp_ctl.c` skips that context today. It would
+  instead match it for the label `TRY`, and `pp_last` would leave it the
+  way `pp_leavetrycatch` does on normal completion. Nothing is added to
+  the path where nothing is thrown.
+- **`CATCH`.** The catch body has no context of its own: `pp_catch` sets
+  the variables and runs the body inside the block that encloses the
+  `try`. It needs a small context, pushed by `pp_catch` and popped where
+  the body ends, which label lookup can find. Only a caught exception
+  pays for it.
+- **Plain `last`.** `S_dopoptoloop` already steps over the `try`
+  context, and it would step over the new catch context the same way, so
+  plain `last` and `next` keep reaching the enclosing loop with no new
+  flag. `CXt_DISPATCH` with `blk_dispatch.loop_transparent` is the
+  nearest precedent for a context that loop control treats specially.
+- **`next` and `redo`.** `pp_next` and `pp_redo` must refuse both
+  contexts when a label resolves to one of them.
+
+Three things need tests before the design is final:
+- the value of a `try`/`catch` used as the last statement of a sub or a
+  `do` block, after `last TRY` or `last CATCH` and without them;
+- `finally` runs on both;
+- `return` from a catch body still leaves the sub through the new
+  context.
 
 An exception thrown inside a trap block leaves the catch like any other
 exception from a catch body. Later traps in the same catch do not see it,
@@ -1500,6 +1586,36 @@ starts with `::` resolve under `XPerl::Diagnostic`, so
 (c) reads well, but a leading `::` means the main package everywhere
 else in Perl.
 
+E21. **Falling off the end with unmatched traps.** Added after review.
+Options:
+- (a) Implicit rethrow, as section 6.6 describes. Raku's `CATCH` and
+  Python's `except*` work this way. Adding the first conditional trap
+  to a catch changes what the rest of the body means, and swallowing
+  needs `last CATCH` or a default trap.
+- (b) Explicit rethrow. Falling off the end swallows, as a plain catch
+  always has, and a rethrow is written `$e->rethrow`. A default-on
+  `syntax` warning, like D5's unreachable-clause warning, flags a catch
+  whose body has conditional traps but no default trap, no `rethrow`
+  and no exit at its end.
+
+*Recommendation:* (b). Nothing changes meaning at a distance, every
+statement in a catch body keeps its ordinary meaning, and the warning
+covers the risk that (a) exists to prevent: forgetting the rethrow and
+swallowing every error nobody listed. With either option, `last CATCH`
+(E22) is the plain way to finish a catch early.
+
+E22. **Implied `TRY` and `CATCH` labels.** Added after review.
+Options:
+- (a) Implied labels on every `try` and `catch` block under the `trap`
+  feature, with the rules in section 6.6.
+- (b) As (a), and also let an explicit label in front of `try` name the
+  construct, by the same mechanism.
+- (c) No new labels; document the labelled bare block idiom.
+
+*Recommendation:* (a) now. (b) is cheap once (a) exists and can follow
+if anyone wants it. This item does not depend on the data model, so its
+branch can land before `trap`.
+
 ## 10. Plan of attack
 
 Each item is one branch from `xperl/main`. Every branch starts with a
@@ -1531,7 +1647,8 @@ markers. Items in the same phase are independent unless noted.
 
 | Branch | Item | Depends on |
 | --- | --- | --- |
-| `xperl/trap` | `trap` with `is`, `isa`, `does`, default trap, compile-time checks, rethrow rule, reachability warning, perlsyn and perlexcept docs | conditions, roles, rethrow, and every context producer in 5.5 |
+| `xperl/try-labels` | implied `TRY` and `CATCH` labels (E22) on the try and catch contexts, perlsyn docs | nothing |
+| `xperl/trap` | `trap` with `is`, `isa`, `does`, default trap, compile-time checks, rethrow rule (E21), reachability warning, perlsyn and perlexcept docs | conditions, roles, rethrow, implied labels, and every context producer in 5.5 |
 
 `trap` waits for the context producers because the candidate order a
 broad clause sees depends on them (5.2). E17 must be settled first too.
@@ -1542,6 +1659,16 @@ code; unmatched rethrow keeps identity, `$@` and stack and runs no hook;
 `return` from the catch body does not rethrow; `finally` ordering; the
 catch value; one-variable `catch`; a shadowed trap warning; a closed
 condition's contents do not match.
+
+TODO tests for `xperl/try-labels`, written first:
+- `last CATCH` and `last TRY` leave the right block, and `finally` runs;
+- plain `last` and `next` inside both blocks still reach the enclosing
+  loop;
+- `next` and `redo` with either label are errors;
+- nested constructs, and a call from a catch body into a sub;
+- the value of a try/catch used as a sub's last statement;
+- a user loop labelled `CATCH` around the construct, with and without
+  the feature.
 
 ### Phase 3: API
 
@@ -1620,6 +1747,8 @@ notes in the workspace `tmp/exception-review/` directory.
 | E16 | Reserve the typed `catch` head? | It depends on where you expect blead to go |
 | E19 | `die $diagnostic` builds an exception? | It changes `$@` for that case |
 | E20 | Shorter role names? | Taste |
+| E21 | Implicit or explicit rethrow on falling off the end? | It decides whether adding a trap changes the rest of a catch |
+| E22 | Implied `TRY`/`CATCH` labels? | Raised by you; this records the design and its limits |
 
 ### Not verified
 
