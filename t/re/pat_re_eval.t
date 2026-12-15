@@ -2483,7 +2483,6 @@ CODE
         # lexical sub is a SCOPE rather than a LEAVE, and starts with
         # the ops that introduce the sub. A qr// code block must skip
         # them, as find_runcv() does not return the qr//'s CV.
-        local $::TODO = "GH #16867";
 
         fresh_perl_is(<<~'PROG', "ok", {}, 'GH #16867: a qr// code block that only declares a lexical sub');
             my $r = qr/a(?{ my sub f { 1 } })/;
@@ -2499,8 +2498,6 @@ CODE
 
     {
         # A lexical sub declared in a code block can be called from it.
-        local $::TODO = "GH #25239";
-
         fresh_perl_is(<<~'PROG', "called", {}, 'GH #25239: call a lexical sub declared in a code block');
             "a" =~ /a(?{ my sub f { "called" } print f(), "\n" })/;
             PROG
@@ -2514,8 +2511,9 @@ CODE
     {
         # The same in a qr//, whose code blocks run in the qr//'s own
         # CV, and in a code block compiled at run time, which is
-        # compiled as a qr//.
-        local $::TODO = "GH #25239";
+        # compiled as a qr//. find_runcv() does not return that CV,
+        # so the ops that introduce the sub are still skipped.
+        local $::TODO = "GH #25240";
 
         fresh_perl_is(<<~'PROG', "called", {}, 'GH #25239: call a lexical sub declared in a code block of a qr//');
             my $x = "a";
