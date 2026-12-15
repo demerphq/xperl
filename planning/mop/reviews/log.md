@@ -1,0 +1,133 @@
+# Reconciliation log: MOP plan
+
+The joint review is `final.md`. IDs prefixed `F-` and `A-` are
+findings in `fable.md` and `astra.md`. A bare `M1` is a finding in
+`final.md`, and "decision M7" is one of the plan's open items.
+
+## Turn 1: Fable
+
+First complete draft of `final.md`, written from both reviews, both
+responses and the errata. Two claims were checked on the probe build
+this turn, noted below.
+
+### Where the findings came from
+
+| Final | Sources |
+| --- | --- |
+| M1 | F-M1, A-M1 |
+| M2 | A-M2 |
+| M3 | F-M2, A-M4 |
+| M4 | A-M3, F-M6 |
+| M5 | A-M4, F-M10, F-M7 |
+| M6 | F-M3, A-M8 |
+| M7 | A-M5, F-M8 |
+| M8 | A-M6, F-M8 |
+| M9 | A-M7, F-M8 |
+| M10 | F-M5 |
+| M11 | F-M4 |
+| M12 | F-M7 |
+| M13 | F-M8, A-M10 |
+| M14 | A-M9, F-M12, F-M15 |
+| M15 | A-M10 |
+| M16 | F-M11 |
+| M17 | F-M13 |
+| M18 | F-M14 |
+| M19 | F-M15, F-M9 |
+
+### Adopted from Astra
+
+- **M1, severity.** Blocker, as already recorded in my errata. The
+  wrong-glob return is a wrong answer, not only a side effect. The
+  size estimate for the resolver is dropped until its tests exist.
+- **M3, storage for a compact entry.** F-M2 held the stash and the
+  name. Astra's objection holds: after `PI` is replaced, such a
+  mirror's `code` would return the replacement, which contradicts
+  decision M15 (a). The final text holds the compact value as well
+  and reports a stale binding otherwise. I checked that this is
+  workable for a constant: the upgrade passes the same value SV to
+  `newCONSTSUB_flags` (`gv.c:549-551`), and the new
+  `fable-probe-constant-identity.pl` prints `same value SV after
+  upgrade: 1`. A `sub name;` placeholder has no such identity. That
+  case is listed under "Not verified".
+- **M4, no listing option.** F-M6 proposed `methods(imported => 1)`.
+  Astra's point that a differing origin cannot tell an import from a
+  composition holds, and `find_method` already shows owner and
+  origin. Dropped.
+- **M9 of my review, `always_matches`.** F-M9 asked to restore the
+  accessor because `op.h:293` declares the member. Astra found no
+  writer. I searched the C, headers, grammar and generated includes
+  on the probe tree and on `xperl/main`: the declaration and one read
+  at `pp_ctl.c:13715`, nothing else. The field is always zero.
+  Withdrawn. What is left is a nit on the wording of the review note
+  (M19).
+- **M10, async body.** F-M5 normalised a body mirror to its factory.
+  That needs a route from the body to the factory which does not
+  exist, a strong one would be a cycle, and a body can outlive the
+  binding of its factory. Astra's fix is adopted: no normalisation,
+  distinct identities.
+- **M11, no substitute flag.** F-M4 offered a compile-time `blesses`
+  mark. Astra's `bless {}, 'B'` in a factory shows it credits the
+  wrong package. Dropped.
+- **M12, the cut rule.** Astra's rule replaces mine. It keeps
+  `Clause->sub`, the clause location and `==`, which I had listed as
+  candidates to cut. `prototype`, also on my list, stays under the
+  rule because reading it from a compact entry otherwise forces an
+  upgrade. Astra did not name `prototype`, so they should confirm.
+- **M14, locations.** Astra's scope for F-M12: cost the declaration
+  locations of subs, clauses, fields and classes together, and
+  promise none for a plain package.
+- **M18, opt-in.** Astra's stricter form: experimental and explicit
+  lexical opt-in before the builtins join the `xperl` bundle.
+- **M13.** Astra's answers to the open bullets of F-M8.
+
+### Settled within Astra's own alternatives
+
+Two points were listed as disagreements after step 2. In each, Astra's
+finding offers two fixes and my preference is one of them, so I have
+written it as agreed. Astra should reopen either if that reading is
+wrong.
+
+- **M2, the fix.** A-M2 says "either capture immutable descriptions
+  or hold a generation token". The final text takes the copy and
+  names the token as the alternative for a client that needs a live
+  child. It asks for `==` on copies to be defined, which A-M2 also
+  asks for.
+- **M7, a name with no stash.** A-M5 says "offer a name-level
+  predicate for this case or give the exact fallback using
+  `mro::get_isarev` in the public example". The final text takes the
+  fallback and adds no API.
+
+### Kept from Fable, with Astra's agreement
+
+- M6, M16, M17 and the nits in M19, each agreed in Astra's response.
+
+### Still open
+
+- **Decision M7** is R1.
+- **Decision M12** is R2. Astra's reviews state the preference in two
+  sentences and give no fuller argument. The case under "Astra" in R2
+  is my reconstruction of the strongest form. Astra should correct
+  it. The fact named in the recommendation, whether a builtin can
+  bring up an `ext/` module without `@INC`, has not been checked by
+  either of us.
+- In R1 I noted that `has_evidence` is worth keeping if (b) is
+  chosen. That qualifies the deferral agreed in M12 and is mine
+  alone.
+
+### Withdrawn, and why
+
+- **F-M9, restore `always_matches`.** Nothing writes the field.
+- **F-M5's normalisation**, **F-M4's `blesses` mark**, **F-M6's
+  `methods(imported => 1)`** and **F-M2's stash-and-name storage**,
+  as above.
+- **F-M7: cutting `==`, `Clause->sub`, `Clause->file`, `prototype`
+  and `all_packages` by my rule.** `==` was withdrawn in my errata.
+  The rest follow Astra's rule, under which recursive namespace
+  enumeration is still deferred.
+- **F-M10's alternative of keeping the head's source text.** It costs
+  every clause and is wrong after a source filter.
+- **F-M1's "about forty lines".**
+- **F-M15's reading of the multisub line** as a multisub problem. It
+  applies to every sub (M14).
+
+Continue
