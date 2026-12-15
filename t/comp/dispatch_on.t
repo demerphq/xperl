@@ -569,21 +569,29 @@ print !$@ && $constant_dispatch && $dispatch_order == 1
     : "not ok 40 - cross-type literal matches preserve source order\n";
 
 my ($dispatch_default, $dispatch_early_default) = (0, 0);
-my $constant_dispatch_default = eval q{
-    use feature 'dispatch_on';
-    use dispatch::Predicates;
-    dispatch (99) {
-        on (1) { $dispatch_default = 1 }
-        on (_) { $dispatch_default = 2 }
-    }
-    dispatch (99) {
-        on (_)  { $dispatch_early_default = 3 }
-        on (99) { $dispatch_early_default = 4 }
-    }
-    1;
-};
+# The clause after the early default can never run, which the compiler
+# reports.
+my (@early_default_warnings, $constant_dispatch_default);
+{
+    local $SIG{__WARN__} = sub { push @early_default_warnings, @_ };
+    $constant_dispatch_default = eval q{
+        use feature 'dispatch_on';
+        use dispatch::Predicates;
+        dispatch (99) {
+            on (1) { $dispatch_default = 1 }
+            on (_) { $dispatch_default = 2 }
+        }
+        dispatch (99) {
+            on (_)  { $dispatch_early_default = 3 }
+            on (99) { $dispatch_early_default = 4 }
+        }
+        1;
+    };
+}
 print !$@ && $constant_dispatch_default
     && $dispatch_default == 2 && $dispatch_early_default == 3
+    && @early_default_warnings == 1
+    && $early_default_warnings[0] =~ /dispatch clause is unreachable/
     ? "ok 41 - constant dispatch preserves wildcard defaults\n"
     : "not ok 41 - constant dispatch preserves wildcard defaults\n";
 
@@ -1374,7 +1382,7 @@ my $mixed_duplicate_constants;
         my $dynamic = 1;
         dispatch (1) {
             on (1) { 1 }
-            on ($dynamic) { 2 }
+            on (^$dynamic) { 2 }
             on (1) { 3 }
         }
         1;

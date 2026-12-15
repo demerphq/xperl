@@ -2474,6 +2474,16 @@ Perl_die_unwind(pTHX_ SV *msv)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV void
+Perl_dispatch_on_check_reachable(pTHX_ OP *body)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_DISPATCH_ON_CHECK_REACHABLE \
+    STMT_START { Perl_assert_aTHX; assert(body);       \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV UNOP_AUX_item *
 Perl_dispatch_on_compile(pTHX_ OP *body)
         Perl_attribute_nonnull_aTHX
@@ -6528,13 +6538,14 @@ Perl_multideref_stringify(pTHX_ const OP *o, CV *cv)
     } STMT_END
 
 PERL_CALLCONV void
-Perl_multisub_add_clause(pTHX_ I32 floor, OP *clause)
+Perl_multisub_add_clause(pTHX_ I32 floor, OP *clause, const OP *pattern, bool guarded, line_t line)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__visibility__("hidden");
 #define PERL_ARGS_ASSERT_MULTISUB_ADD_CLAUSE    \
-    STMT_START { Perl_assert_aTHX; assert(clause);     \
-                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    STMT_START { Perl_assert_aTHX; assert(clause); assert(pattern);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
     } STMT_END
 
 PERL_CALLCONV I32

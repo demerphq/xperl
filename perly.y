@@ -443,6 +443,8 @@ bare_statement_multisub
             UNOP_AUX_item *aux = dispatch_pattern_compile(pattern);
             OP *condition = newUNOP_AUX(OP_DISPATCH_ON, 0,
                 newOP(OP_UNDEF, 0), aux);
+            const line_t line = OP_TYPE_IS_COP_NN($multisub_header)
+                ? CopLINE((COP *)$multisub_header) : CopLINE(PL_curcop);
             ((struct dispatch_pattern_aux *)aux)->header_cop = $multisub_header;
             $multisub_header = NULL;
             $multisub_pattern = NULL;
@@ -452,7 +454,8 @@ bare_statement_multisub
 
             OP *clause = block_end($remember,
                 newONOP(condition, op_scope($mblock)));
-            multisub_add_clause($startmultisub, clause);
+            multisub_add_clause($startmultisub, clause, pattern,
+                cBOOL($dispatch_on_guard), line);
             op_free($BAREWORD);
             parser->parsed_sub = TRUE;
             $$ = NULL;
@@ -560,6 +563,8 @@ dispatch_on_block
 			if (invalid) {
 				PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_DISPATCH_NON_ON_STATEMENT();
 			}
+			else if ($$)
+				dispatch_on_check_reachable($$);
 		}
 ;
 

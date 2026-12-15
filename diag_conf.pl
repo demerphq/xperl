@@ -108451,6 +108451,40 @@ $CONF = {
             ]
           }
         },
+        "WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE" => {
+          "number" => 2963,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE",
+          "macro" => "PERL_WARN_WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE",
+          "source_files" => [
+            "op.c"
+          ],
+          "tags" => [
+            "condition:conflict_duplicate",
+            "subject:dispatch_pattern_matching"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "dispatch clause is unreachable after the catch-all clause at line %{line}"
+            },
+            "args" => [
+              {
+                "name" => "line",
+                "type" => "uv",
+                "format_str" => "LINE_Tf"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
+            "warning_categories" => [
+              "WARN_SYNTAX"
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Warning::Syntax::Dispatch"
+        },
         "WARNING_SYNTAX_DISPATCH_CONSTANT_UNREACHABLE" => {
           "number" => 2199,
           "severity" => "WARNING",
@@ -109841,6 +109875,46 @@ $CONF = {
               "WARN_SYNTAX"
             ]
           }
+        },
+        "WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE" => {
+          "number" => 2964,
+          "severity" => "WARNING",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE",
+          "macro" => "PERL_WARN_WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE",
+          "source_files" => [
+            "op.c"
+          ],
+          "tags" => [
+            "condition:conflict_duplicate",
+            "subject:dispatch_pattern_matching"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "multi clause for %{name} is unreachable after the clause at line %{line}"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              },
+              {
+                "name" => "line",
+                "type" => "uv",
+                "format_str" => "LINE_Tf"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
+            "warning_categories" => [
+              "WARN_SYNTAX"
+            ]
+          },
+          "class" => "XPerl::Diagnostic::Warning::Syntax::Dispatch"
         },
         "WARNING_SYNTAX_NEGATED_PATTERN_BINDING_OPERATOR_REVERSED" => {
           "number" => 2268,
@@ -118525,6 +118599,13 @@ $CONF = {
         "text" => "(F) You called C<continue>, but you're not inside a C<when>\nor C<default> block.\n\n"
       },
       {
+        "code" => "PERLDIAG_DISPATCH_CLAUSE_UNREACHABLE",
+        "headings" => [
+          "dispatch clause is unreachable after the catch-all clause at line %d\n\n"
+        ],
+        "text" => "(S syntax) An C<on> clause in a C<dispatch> block follows a clause\nthat matches any subject, such as C<on (_)> or C<on (\$value)> without a\nguard.  Clauses are tried in source order and do not fall through, so\nthe later clause can never run.  Move the catch-all clause to the end of\nthe block, or give it a guard.  See L<perldispatchon/DISPATCH AND ON\nCLAUSES>.\n\n"
+      },
+      {
         "code" => "PERLDIAG_0149",
         "headings" => [
           "dispatch-on clause outside a dispatch\n\n"
@@ -122090,6 +122171,13 @@ $CONF = {
           "Multidimensional syntax %s not supported\n\n"
         ],
         "text" => "(W syntax) Multidimensional arrays aren't written like C<\$foo[1,2,3]>.\nThey're written like C<\$foo[1][2][3]>, as in C.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_MULTISUB_CLAUSE_UNREACHABLE",
+        "headings" => [
+          "multi clause for %s is unreachable after the clause at line %d\n\n"
+        ],
+        "text" => "(S syntax) A clause of a multi subroutine or method can never be\nchosen.  The earlier clause at the line given has no guard, and each of\nits patterns is a plain capture such as C<\$value> or the wildcard\nC<_>, so it accepts every argument list of the length this clause\naccepts.  A final array or hash capture, or C<...>, lets it accept any\nlonger list too.  Clauses are tried in source order, so the earlier one\nalways wins.  Put the general clause after the specific ones, or give it\na guard.  See L<perlmultitut/CLAUSE ORDER AND GUARDS>.\n\n"
       },
       {
         "code" => "PERLDIAG_MULTISUB_EXPERIMENTAL",

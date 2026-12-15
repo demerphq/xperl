@@ -95,6 +95,11 @@ one that looks most like a type signature. Put general fallbacks last:
     print label(7), "\n";  # other
 
 Putting C<label($value)> first would make the C<label(0)> clause unreachable.
+Perl warns about that at compile time, in the C<syntax> category, when an
+earlier clause has no guard and each of its patterns is a plain capture or
+C<_>. Such a clause accepts every list of its length, and also every longer
+list if it ends in an array or hash capture or C<...>. The warning does not
+try to predict what a guard or a more specific pattern accepts.
 
 A guard follows C<if> B<inside> the declaration's parentheses:
 

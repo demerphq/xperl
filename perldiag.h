@@ -1680,6 +1680,7 @@ enum perl_diag_index {
     perl_diag_warning_syntax_control_transfer_precedence_idx,
     perl_diag_warning_syntax_digit_escape_terminated_early_idx,
     perl_diag_warning_syntax_digit_invalid_radix_digit_ignored_idx,
+    perl_diag_warning_syntax_dispatch_clause_unreachable_idx,
     perl_diag_warning_syntax_dispatch_constant_unreachable_idx,
     perl_diag_warning_syntax_dispatch_regexp_capture_shadowed_idx,
     perl_diag_warning_syntax_each_anonymous_array_iterator_restarts_idx,
@@ -1701,6 +1702,7 @@ enum perl_diag_index {
     perl_diag_warning_syntax_localization_no_effect_idx,
     perl_diag_warning_syntax_method_lookup_ancestor_package_unavailable_idx,
     perl_diag_warning_syntax_multidimensional_subscript_unsupported_idx,
+    perl_diag_warning_syntax_multisub_clause_unreachable_idx,
     perl_diag_warning_syntax_negated_pattern_binding_operator_reversed_idx,
     perl_diag_warning_syntax_number_underscore_misplaced_idx,
     perl_diag_warning_syntax_operator_expected_idx,
@@ -3435,6 +3437,7 @@ enum perl_diag_number {
     perl_diag_warning_syntax_control_transfer_precedence_number                                = 2128,
     perl_diag_warning_syntax_digit_escape_terminated_early_number                              = 2094,
     perl_diag_warning_syntax_digit_invalid_radix_digit_ignored_number                          = 2116,
+    perl_diag_warning_syntax_dispatch_clause_unreachable_number                                = 2963,
     perl_diag_warning_syntax_dispatch_constant_unreachable_number                              = 2199,
     perl_diag_warning_syntax_dispatch_regexp_capture_shadowed_number                           = 2198,
     perl_diag_warning_syntax_each_anonymous_array_iterator_restarts_number                     = 2154,
@@ -3456,6 +3459,7 @@ enum perl_diag_number {
     perl_diag_warning_syntax_localization_no_effect_number                                     = 2122,
     perl_diag_warning_syntax_method_lookup_ancestor_package_unavailable_number                 = 2097,
     perl_diag_warning_syntax_multidimensional_subscript_unsupported_number                     = 2260,
+    perl_diag_warning_syntax_multisub_clause_unreachable_number                                = 2964,
     perl_diag_warning_syntax_negated_pattern_binding_operator_reversed_number                  = 2268,
     perl_diag_warning_syntax_number_underscore_misplaced_number                                = 2301,
     perl_diag_warning_syntax_operator_expected_number                                          = 2511,
@@ -5410,7 +5414,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1751
+#define PERL_DIAG_METADATA_COUNT 1753
 
 #endif
 
@@ -22122,6 +22126,25 @@ enum perl_diag_selector_domain_id {
         packWARN(WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE) \
     )
 
+#define PERL_WARN_WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE(ma_line) \
+    Perl_throw_ck_warner_d_1_2963( \
+        aTHX_ perl_diag_warning_syntax_dispatch_clause_unreachable_idx, \
+        __FILE__, \
+        __LINE__, \
+        ma_line, \
+        packWARN(WARN_SYNTAX) \
+    )
+
+#define PERL_WARN_WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE(ma_name, ma_line) \
+    Perl_throw_ck_warner_d_2_2964( \
+        aTHX_ perl_diag_warning_syntax_multisub_clause_unreachable_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_name), \
+        ma_line, \
+        packWARN(WARN_SYNTAX) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24467,6 +24490,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_SYNTAX_CONTROL_TRANSFER_PRECEDENCE => WARNING_SYNTAX_CONTROL_TRANSFER_PRECEDENCE */
 /* PERL_WARN_WARNING_SYNTAX_DIGIT_ESCAPE_TERMINATED_EARLY => WARNING_SYNTAX_DIGIT_ESCAPE_TERMINATED_EARLY */
 /* PERL_WARN_WARNING_SYNTAX_DIGIT_INVALID_RADIX_DIGIT_IGNORED => WARNING_SYNTAX_DIGIT_INVALID_RADIX_DIGIT_IGNORED */
+/* PERL_WARN_WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE => WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE */
 /* PERL_WARN_WARNING_SYNTAX_DISPATCH_CONSTANT_UNREACHABLE => WARNING_SYNTAX_DISPATCH_CONSTANT_UNREACHABLE */
 /* PERL_WARN_WARNING_SYNTAX_DISPATCH_REGEXP_CAPTURE_SHADOWED => WARNING_SYNTAX_DISPATCH_REGEXP_CAPTURE_SHADOWED */
 /* PERL_WARN_WARNING_SYNTAX_EACH_ANONYMOUS_ARRAY_ITERATOR_RESTARTS => WARNING_SYNTAX_EACH_ANONYMOUS_ARRAY_ITERATOR_RESTARTS */
@@ -24488,6 +24512,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_WARN_WARNING_SYNTAX_LOCALIZATION_NO_EFFECT => WARNING_SYNTAX_LOCALIZATION_NO_EFFECT */
 /* PERL_WARN_WARNING_SYNTAX_METHOD_LOOKUP_ANCESTOR_PACKAGE_UNAVAILABLE => WARNING_SYNTAX_METHOD_LOOKUP_ANCESTOR_PACKAGE_UNAVAILABLE */
 /* PERL_WARN_WARNING_SYNTAX_MULTIDIMENSIONAL_SUBSCRIPT_UNSUPPORTED => WARNING_SYNTAX_MULTIDIMENSIONAL_SUBSCRIPT_UNSUPPORTED */
+/* PERL_WARN_WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE => WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE */
 /* PERL_WARN_WARNING_SYNTAX_NEGATED_PATTERN_BINDING_OPERATOR_REVERSED => WARNING_SYNTAX_NEGATED_PATTERN_BINDING_OPERATOR_REVERSED */
 /* PERL_WARN_WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED => WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED */
 /* PERL_WARN_WARNING_SYNTAX_PARENTHESIS_DECLARATION_LIST_PARENTHESES_MISSING => WARNING_SYNTAX_PARENTHESIS_DECLARATION_LIST_PARENTHESES_MISSING */
@@ -24568,7 +24593,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 947ab5797f909aec773a07795981be5f838fe193ab3513ae854fc19a79ef60eb diag_conf.pl
+ * dec6f158522b255cba11607c61aa65c7274cfe1d074e850fc5e9b1ed274f71e2 diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

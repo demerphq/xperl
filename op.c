@@ -4802,6 +4802,147 @@ Perl_op_unscope(pTHX_ OP *o)
     return o;
 }
 
+/* Reachability checks for dispatch and multisub clauses.
+ *
+ * Clauses are tried in source order, so a clause which matches everything a
+ * later clause could match hides the later one for good.  These checks only
+ * recognize patterns which provably match any value: a plain capture such as
+ * $x, the wildcard _, and an assignment pattern whose subpattern is one of
+ * those.  Anything else, including predicates, pins and nested shapes, is
+ * treated as able to fail, so an unusual pattern never causes a warning. */
+
+/* The constant tests below look only at strings, so they never stringify a
+ * numeric pattern. */
+static bool
+S_clause_pattern_is_ellipsis(pTHX_ const OP *op)
+{
+    return op->op_type == OP_CONST
+        && (op->op_flags & OPf_SPECIAL)
+        && SvPOK(cSVOPx_sv(op))
+        && strEQ(SvPV_nolen_const(cSVOPx_sv(op)), "...");
+}
+
+/* A final @rest or %rest capture, which takes whatever is left of the list.
+ * The grammar wraps each one in an OP_DISPATCHCOERCE without a criterion. */
+static bool
+S_clause_pattern_is_slurp(const OP *op)
+{
+    const OP *target = op;
+
+    if (op->op_type == OP_DISPATCHCOERCE)
+        target = (op->op_flags & OPf_KIDS) ? cUNOPx(op)->op_first : NULL;
+    return target && (target->op_type == OP_PADAV
+                      || target->op_type == OP_PADHV);
+}
+
+static bool
+S_clause_pattern_matches_any(pTHX_ const OP *op)
+{
+    /* Validation has already rejected a repeated capture name, so a lone
+     * lexical here declares a new capture rather than testing equality. */
+    if (op->op_type == OP_PADSV)
+        return TRUE;
+    if (op->op_type == OP_CONST && (op->op_private & OPpCONST_BARE)
+        && SvPOK(cSVOPx_sv(op))
+        && strEQ(SvPV_nolen_const(cSVOPx_sv(op)), "_"))
+        return TRUE;
+    if (op->op_type == OP_SASSIGN && (op->op_flags & OPf_KIDS)) {
+        const OP *subpattern = cBINOPx(op)->op_first;
+        const OP *target = cBINOPx(op)->op_last;
+        return subpattern && target && OpSIBLING(subpattern) == target
+            && target->op_type == OP_PADSV
+            && S_clause_pattern_matches_any(aTHX_ subpattern);
+    }
+    return FALSE;
+}
+
+/* Describe the argument counts which a multisub head, an array pattern,
+ * can accept.  Sets *min and *open, where an open head also accepts any
+ * longer list.  Sets *any when the head matches every list of those
+ * lengths.  Returns false for a head this code does not understand. */
+static bool
+S_multisub_head_arity(pTHX_ const OP *pattern, SSize_t *min, bool *open,
+                      bool *any)
+{
+    const OP *kid;
+
+    *min = 0;
+    *open = FALSE;
+    *any = TRUE;
+    if (pattern->op_type == OP_EMPTYAVHV)
+        return TRUE;
+    if (pattern->op_type != OP_ANONLIST)
+        return FALSE;
+
+    for (kid = cLISTOPx(pattern)->op_first; kid; kid = OpSIBLING(kid)) {
+        if (kid->op_type == OP_PUSHMARK)
+            continue;
+        if (S_clause_pattern_is_ellipsis(aTHX_ kid))
+            *open = TRUE;
+        else if (S_clause_pattern_is_slurp(kid))
+            *open = TRUE;
+        else {
+            (*min)++;
+            if (!S_clause_pattern_matches_any(aTHX_ kid))
+                *any = FALSE;
+        }
+    }
+    return TRUE;
+}
+
+void
+Perl_dispatch_on_check_reachable(pTHX_ OP *body)
+{
+    const COP *cop = NULL;
+    line_t catchall_line = NOLINE;
+    bool catchall = FALSE;
+    OP *kid;
+
+    PERL_ARGS_ASSERT_DISPATCH_ON_CHECK_REACHABLE;
+
+    if (body->op_type != OP_LINESEQ)
+        return;
+
+    for (kid = cLISTOPx(body)->op_first; kid; kid = OpSIBLING(kid)) {
+        const OP *enter_on;
+        const OP *condition;
+        const struct dispatch_pattern_aux *aux;
+
+        if (OP_TYPE_IS_COP_NN(kid)) {
+            cop = cCOPx(kid);
+            continue;
+        }
+        if (kid->op_type != OP_LEAVEDISPATCHON)
+            continue;
+
+        if (catchall) {
+            const line_t oldline = CopLINE(PL_curcop);
+
+            if (cop)
+                CopLINE_set(PL_curcop, CopLINE(cop));
+            PERL_WARN_WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE(catchall_line);
+            CopLINE_set(PL_curcop, oldline);
+            continue;
+        }
+
+        /* A guarded clause has an AND above its OP_DISPATCH_ON. */
+        enter_on = cUNOPx(kid)->op_first;
+        if (!enter_on || enter_on->op_type != OP_ENTERDISPATCHON)
+            continue;
+        condition = cUNOPx(enter_on)->op_first;
+        if (!condition || condition->op_type != OP_DISPATCH_ON)
+            continue;
+        aux = (const struct dispatch_pattern_aux *)
+            cUNOP_AUXx(condition)->op_aux;
+        if (!aux || aux->magic != DISPATCH_PATTERN_AUX_MAGIC || !aux->pattern)
+            continue;
+        if (S_clause_pattern_matches_any(aTHX_ aux->pattern)) {
+            catchall = TRUE;
+            catchall_line = cop ? CopLINE(cop) : NOLINE;
+        }
+    }
+}
+
 /* Multisub clauses share a compilation CV but retain independent lexical
  * scopes. The enclosing scope owns unfinished trees, including error paths. */
 struct multisub_group {
@@ -4816,6 +4957,11 @@ struct multisub_group {
     OP *clauses;
     I32 scope;
     line_t line;
+    /* The first unguarded clause which accepts any argument list of a
+     * given length, indexed by that length.  An open clause also accepts
+     * any longer list.  Each element is that clause's line. */
+    AV *catchall_exact;
+    AV *catchall_open;
     bool finished;
     bool created_stub;
     bool stub_was_method;
@@ -4880,6 +5026,8 @@ S_multisub_free(pTHX_ void *pointer)
             SvREFCNT_dec(group->stub);
         }
     }
+    SvREFCNT_dec(group->catchall_exact);
+    SvREFCNT_dec(group->catchall_open);
     SvREFCNT_dec(group->state.compcv);
     SvREFCNT_dec(group->stub);
     SvREFCNT_dec(group->gv);
@@ -5010,14 +5158,69 @@ Perl_multisub_begin(pTHX_ OP *nameop, bool is_method, bool is_async)
     return floor;
 }
 
+/* Find an earlier clause in the group which matches every argument list
+ * this clause can match, or record this clause if it is such a catch-all.
+ * Returns the earlier clause's line, or NOLINE when this one is reachable
+ * as far as we can tell. */
+static line_t
+S_multisub_shadowing_clause(pTHX_ struct multisub_group *group,
+                            const OP *pattern, bool guarded, line_t line)
+{
+    SSize_t min;
+    SSize_t arity;
+    bool open;
+    bool any;
+    line_t shadow = NOLINE;
+
+    if (!S_multisub_head_arity(aTHX_ pattern, &min, &open, &any))
+        return NOLINE;
+
+    /* An open catch-all covers this clause when its own minimum length is no
+     * greater than this clause's, whatever this clause's patterns are.  A
+     * fixed-length catch-all covers only a fixed clause of the same length. */
+    if (group->catchall_open) {
+        const SSize_t last = av_top_index(group->catchall_open);
+        for (arity = 0; arity <= min && arity <= last; arity++) {
+            SV ** const svp = av_fetch(group->catchall_open, arity, FALSE);
+            if (svp && (shadow == NOLINE || (line_t)SvUV(*svp) < shadow))
+                shadow = (line_t)SvUV(*svp);
+        }
+    }
+    if (!open && group->catchall_exact) {
+        SV ** const svp = av_fetch(group->catchall_exact, min, FALSE);
+        if (svp && (shadow == NOLINE || (line_t)SvUV(*svp) < shadow))
+            shadow = (line_t)SvUV(*svp);
+    }
+
+    if (shadow == NOLINE && any && !guarded) {
+        AV **avp = open ? &group->catchall_open : &group->catchall_exact;
+        if (!*avp)
+            *avp = newAV();
+        av_store(*avp, min, newSVuv(line));
+    }
+    return shadow;
+}
+
 void
-Perl_multisub_add_clause(pTHX_ I32 floor, OP *clause)
+Perl_multisub_add_clause(pTHX_ I32 floor, OP *clause, const OP *pattern,
+                         bool guarded, line_t line)
 {
     PERL_ARGS_ASSERT_MULTISUB_ADD_CLAUSE;
     struct multisub_group *group = PL_parser->multisubs;
     while (group && group->state.compcv != PL_compcv)
         group = group->next;
     assert(group);
+
+    const line_t shadow = S_multisub_shadowing_clause(aTHX_ group, pattern,
+                                                      guarded, line);
+    if (shadow != NOLINE) {
+        const line_t oldline = CopLINE(PL_curcop);
+
+        CopLINE_set(PL_curcop, line);
+        PERL_WARN_WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE(group->name,
+                                                             shadow);
+        CopLINE_set(PL_curcop, oldline);
+    }
 
     AV *scopes = MUTABLE_AV(PAD_SV(MULTISUB_SCOPE_PADIX(PL_compcv)));
     AV *ranges = MUTABLE_AV(SvRV(*av_fetch(scopes, 0, FALSE)));

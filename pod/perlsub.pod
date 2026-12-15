@@ -913,9 +913,13 @@ C<multi sub answer($value = 42) { ... }> requires an argument matching C<42>
 and binds it to C<$value>. It does not supply a default for a missing
 argument. A final array or hash capture accepts the remaining arguments.
 
-Clauses are tried in source order. An optional guard follows C<if> inside
-the pattern parentheses. It runs after the pattern matches, with the
-clause's bindings in scope:
+Clauses are tried in source order. A clause after an unguarded clause that
+accepts any argument list of its length, such as C<multi sub choose(42)>
+after C<multi sub choose($x)>, can never be chosen. Perl warns about it at
+compile time in the C<syntax> category.
+
+An optional guard follows C<if> inside the pattern parentheses. It runs
+after the pattern matches, with the clause's bindings in scope:
 
     multi sub magnitude($value if $value < 0) {
         return -$value;
