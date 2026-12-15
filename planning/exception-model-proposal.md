@@ -69,6 +69,7 @@ API. Section 10 lists one branch per item.
 9. [Open decisions](#9-open-decisions)
 10. [Plan of attack](#10-plan-of-attack)
 11. [Review notes](#11-review-notes)
+12. [The class hierarchy: two independent redesigns](#12-the-class-hierarchy-two-independent-redesigns)
 
 ## 1. Why `catch` needs a selective clause
 
@@ -1694,6 +1695,15 @@ and the survey's citations, and revised it in place. The full critique,
 with the probe scripts and rendered diagrams, is kept with the research
 notes in the workspace `tmp/exception-review/` directory.
 
+### Independent hierarchy designs
+
+The [Codex design](exception-model/hierarchy-codex/design.md) proposes
+an explicit trap target for cancellation even when an ordinary load
+error wraps it (E17). It also covers roles (E8, E9), visibility of
+causes (E15) and target names (E20). Its
+[class map](exception-model/hierarchy-codex/mapping.txt) shows which
+existing `isa` checks would need review.
+
 ### What the review changed
 
 1. **`is` matches codes only** (E2, 6.4, 6.5). The casing rule that told
@@ -1759,3 +1769,69 @@ of 4.2, and in the survey the Elm page, RT #123918, the C# `Data` and
 code that relies on cancellation being an `Error` (E17), and I did not
 build anything: every behavioural claim about the proposed design is
 unimplemented and untested.
+
+## 12. The class hierarchy: two independent redesigns
+
+Sections 2 to 9 take today's class tree as given. It is not given. It
+grew during the migration to structured diagnostics, and Yves asked for
+it to be redesigned from scratch, with parts turned into roles where
+that makes sense. Two agents did this independently from one brief:
+Claude Fable and Astra, run in Codex. Neither saw the other's work.
+Their designs are kept unedited in
+[exception-model/hierarchy-common/](exception-model/hierarchy-common/README.md):
+
+- [Fable's design](exception-model/hierarchy-fable/design.md)
+- [Astra's design](exception-model/hierarchy-codex/design.md)
+- [Astra's response to Fable](exception-model/hierarchy-codex/response-to-fable.md)
+- [the common brief](exception-model/hierarchy-common/BRIEF.md)
+
+Each designer then reviews the other's design and writes a response,
+kept beside its own design. A reconciliation, written by an agent that
+worked on neither, will compare them in detail, recommend a merged design, and revise the
+sections of this proposal that assumed today's tree, chiefly 2.2, 3.1,
+5.4, 6.4, E8, E9, E17 and E20. Until then, this section records where
+the two designs stand.
+
+### Where they agree
+
+- **Error, Warning and Note stay, with two new sibling families.**
+  `Interrupt` takes task cancellation, so `isa ...::Error` no longer
+  catches it. This settles E17 in favour of moving cancellation out from
+  under `Error`. `Panic` holds interpreter failures that can still
+  unwind.
+- **A missed deadline stays an `Error`.** It does not become an
+  `Interrupt`, even when the operation stopped work to enforce it.
+- **Codes are the exact identity, and classes are kept for families a
+  handler responds to.** The deep topic classes go.
+- **Facts that cut across families are nominal roles on classes,** not
+  per-code roles, and `Timeout` is the first of them.
+- **Fatalization preserves the warning.** The original warning keeps
+  its class and severity inside the fatal wrapper.
+- **`relation` stays a per-code field,** and a diagnostic's contents are
+  closed unless its code declares otherwise.
+- **Codes and numbers stay stable,** and the producer and metadata work
+  lands before `trap` ships.
+
+### Where they differ
+
+| Question | Fable | Astra |
+| --- | --- | --- |
+| What `Panic` holds | All of today's `Error::Internal` | Only audited interpreter failures; the rest stays in `Error::Internal` until reviewed |
+| What a default `trap` catches | Everything except `Interrupt`, panics included | Ordinary unwinds only. An active interruption or panic requires an explicit target, even through a context. A suppressed diagnostic in an annotation has no effect. |
+| Warning categories | Mirror the category tree in classes | Use category queries and retire the mirror in stages |
+| Kinds | Eight kind roles (`NotFound`, `Exists`, `Denied`, `Invalid`, `Unsupported`, `Exhausted`, `Timeout`, `Unavailable`), with a generated `Subject::Kind` class for each pairing a code declares | Start with `Timeout` only, and add others when a producer needs them |
+| Class shape | Fixed `Family::Subject::Kind`; topic classes become `subject:*` tags; 182 classes in place of 541, at most three levels | A small set of ordinary families such as `Error::IO` and `Error::Load`, keeping narrower ones where callers respond differently |
+| `Transient` | Dropped for `Unavailable`, after Go deprecated `Temporary()` | The handler decides whether a retry is safe; no transience role yet |
+| Names | Short roots: `XPerl::Error`, `XPerl::Panic`, roles under `XPerl::Kind::` | Qualified targets and module-owned catalogs; package names left open (H8) |
+
+The largest difference is the second row. Fable keeps the trap rule
+simple and puts the protection in the class tree. Astra argues that the
+class tree alone cannot protect cancellation, because one exception can
+hold both an ordinary context and the cancellation that caused it: a
+`require` interrupted by a cancelled task is both a load failure and a
+cancellation. Its answer is a dispatch rule, which this proposal's
+`trap` semantics (section 6) do not yet have.
+
+Each design lists its own open decisions, H1 to H14 for Fable and H1 to
+H8 for Astra. The reconciliation will merge them into E-numbered
+decisions here.

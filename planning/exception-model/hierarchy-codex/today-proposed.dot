@@ -1,0 +1,70 @@
+digraph today_proposed {
+  graph [rankdir=TB, bgcolor="white", pad="0.20", nodesep="0.20",
+         ranksep="0.43", fontname="sans-serif", newrank=true];
+  node [shape=box, style="rounded,filled", fontname="sans-serif",
+        fontsize=11, color="#39516c", fillcolor="#e8f0f8", margin="0.11,0.08"];
+  edge [color="#39516c", arrowhead=none];
+
+  subgraph cluster_today {
+    label="XPerl today";
+    color="#bcc8d5";
+    style="rounded";
+    fontsize=15;
+    t_diag [label="Diagnostic"];
+    t_err [label="Error"];
+    t_warn [label="Warning"];
+    t_note [label="Note"];
+    t_async [label="Error::Async"];
+    t_io [label="Error::IO"];
+    t_internal [label="Error::Internal"];
+    t_cat [label="Category subclasses"];
+    t_cancel [label="Async::Cancelled"];
+    t_timeout [label="Async::Timeout"];
+    t_iotimeout [label="IO::Async::Timeout"];
+
+    t_diag -> {t_err t_warn t_note};
+    t_err -> {t_async t_io t_internal};
+    t_warn -> t_cat;
+    t_async -> {t_cancel t_timeout};
+    t_io -> t_iotimeout [style=dashed];
+  }
+
+  subgraph cluster_proposed {
+    label="XPerl proposed";
+    color="#bcc8d5";
+    style="rounded";
+    fontsize=15;
+    p_diag [label="Diagnostic"];
+    p_err [label="Error"];
+    p_warn [label="Warning"];
+    p_note [label="Note"];
+    p_interrupt [label="Interrupt", fillcolor="#f9eddb", color="#89591e"];
+    p_panic [label="Panic", fillcolor="#f9eddb", color="#89591e"];
+    p_async [label="Error::Async"];
+    p_io [label="Error::IO"];
+    p_internal [label="Error::Internal"];
+    p_cancel [label="Interrupt::Cancelled", fillcolor="#f9eddb", color="#89591e"];
+    p_timeout [label="Async::Timeout"];
+    p_iotimeout [label="IO::Timeout"];
+    p_roles [label="Role::Timeout", fillcolor="#edf5ec", color="#3e6741"];
+    p_categories [shape=note, label="Category set\nand policy", fillcolor="#f3f5f7"];
+
+    p_diag -> {p_err p_warn p_note p_interrupt p_panic};
+    p_err -> {p_async p_io p_internal};
+    p_interrupt -> p_cancel;
+    p_async -> p_timeout;
+    p_io -> p_iotimeout;
+    p_timeout -> p_roles [style=dotted, color="#3e6741"];
+    p_iotimeout -> p_roles [style=dotted, color="#3e6741"];
+    p_warn -> p_categories [style=dotted, color="#6c757f"];
+  }
+
+  {rank=same; t_diag p_diag}
+  {rank=same; t_err t_warn t_note p_err p_warn p_note p_panic p_interrupt}
+  t_diag -> p_diag [style=invis, weight=20];
+  key [shape=plaintext, style="", fontsize=11, fontcolor="#394653",
+       label="Selected branches. Parent above child. Dashed edge skips an intermediate class.\nDotted links show role membership or category metadata."];
+  {rank=sink; key}
+  t_iotimeout -> key [style=invis];
+  p_roles -> key [style=invis];
+}
