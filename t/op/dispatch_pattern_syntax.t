@@ -127,4 +127,35 @@ use dispatch::Predicates qw(Int);
 dispatch (42) { on (Int()) { print 'matched' } }
 SOURCE
 
+# A clause after an unguarded clause which matches any subject can never run.
+{
+    my $clause_warnings = sub {
+        my ($clauses) = @_;
+        my $source = "use feature 'dispatch_on';\n"
+            . "my \$code = sub { dispatch (\$_[0]) {\n"
+            . join('', map { "    on $_ { 1 }\n" } @$clauses)
+            . "} };\n";
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+        eval "$source; 1" or die $@;
+        return @warnings;
+    };
+
+    my @got = $clause_warnings->(['(1)', '(_)']);
+    is(scalar @got, 0, 'a final wildcard does not warn');
+    @got = $clause_warnings->(['($x if $x > 1)', '(1)']);
+    is(scalar @got, 0, 'a guarded capture does not warn');
+    @got = $clause_warnings->(['([$x])', '([1])']);
+    is(scalar @got, 0, 'a nested shape does not warn');
+
+    local $::TODO = 'unreachable dispatch clauses do not warn yet';
+    @got = $clause_warnings->(['(_)', '(1)']);
+    is(scalar @got, 1, 'a clause after a wildcard warns');
+    like($got[0] // '',
+        qr/^dispatch clause is unreachable after the catch-all clause at line 3 at \(eval \d+\) line 4\.$/,
+        '... naming both clauses');
+    @got = $clause_warnings->(['($x)', '([$y])', '(2)']);
+    is(scalar @got, 2, 'each clause after a capture warns');
+}
+
 done_testing();
