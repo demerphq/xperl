@@ -647,3 +647,23 @@ lexical scope of the operation that reads the undefined value. For
 example, replace the call within the existing try block with
 `my $input; my $result = $input + 1;`. The [probe](probe.pl) exercises
 that form.
+
+The deadline example in §1 needs a distinction between runtimes.
+Python's timeout context can cancel work internally. XPerl's
+[`with_timeout`](../../../lib/XPerl/Task.pm) owns an observer and
+leaves the borrowed source running on expiry. Cancelling a suspended
+XPerl task closes its fiber. The example of catching cancellation
+applies to an observer of that outcome. The task's suspended catch
+does not run during close. See the [cancellation test](../../../t/op/async_cancellation.t).
+
+In §3 I named the wrong builtin. [`builtin::package_does`](../../../lib/builtin.pm)
+performs the nominal composition check used by infix `does`.
+Neither path calls user methods. Check the separate `DOES` method path
+for consistent answers on registered roles.
+
+The map and diagrams omit an important condition on the I/O moves.
+[`Error::IO::Async`](../../../lib/XPerl/Async/IO.pm) supplies methods
+inherited by its timeout class. Keep that ancestry and the specialized
+classes until callers and method contracts migrate together. The
+first Timeout role assignment needs no class move. See the
+[cross-review](response-to-fable.md#async-io-methods-and-progress).

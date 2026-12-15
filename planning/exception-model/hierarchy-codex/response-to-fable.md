@@ -44,12 +44,21 @@ records the independent recommendation.
 ## Where the dispatch rule matters (H1, H3, H11, Astra H1–H2)
 
 Take the supervisor in Fable’s section 6. Its ordinary error arm logs
-and restarts a worker. Suppose cancellation happens inside a module
-being required. Under the proposal’s transparent context rule the
-candidates can be a load error followed by the cancellation. An
+and restarts a worker. Suppose the module being required calls
+`$task->result` on an already cancelled task. Under the proposal’s
+transparent context rule the candidates can be a load error followed
+by the cancellation. An
 `isa Error` trap matches the first candidate. The supervisor restarts
 a worker it was asked to stop. Changing the default trap alone cannot
 fix this example. There is no default in that handler.
+
+I tried this with a scalar-reference INC hook supplying the module
+body `$main::task->result; 1;` after cancelling a delay task.
+On `a7eca9b923` the caught diagnostic walk contained only
+`ERROR_LOAD_REQUIRE_COMPILATION_FAILED`. The loader must first retain
+the cause as proposed in §5.5. This example concerns the observer.
+[Closing a suspended fiber](../../../t/op/async_cancellation.t) runs
+cleanup without throwing into its suspended catch.
 
 For a catch with traps, decide whether the active unwind is protected
 before trying the first arm. For a protected unwind, let a trap name
@@ -86,6 +95,27 @@ delivery diagnostic in an explicit cancellation arm. A neutral rethrow
 must forward both together. A fresh throw of the ordinary reason alone
 has ordinary semantics. A cooperative request that the task acknowledges
 by returning normally creates no unwind.
+
+Record disposition at the operation that chooses the winning outcome.
+[Group::_cancel](../../../lib/XPerl/Task/Group.pm) passes the group's
+first failure to each unfinished sibling as its cancellation reason.
+If the failure was ordinary, joining the group still reports an ordinary
+failure. Observing a sibling that was actually cancelled reports an
+interruption. Both can carry the same exception. If closing the fiber
+throws and [Task::cancel](../../../lib/XPerl/Task.pm) publishes that
+failure instead, use the cleanup failure's own disposition. Never
+infer cancellation merely from a call to `cancel` or `_group_stop`.
+
+For §§6.6 and 7.8, save the delivery in the catch's hidden slot.
+Fallthrough forwards that slot even in a default-only catch that
+declined a protected delivery. Resolve `$exception->rethrow` against
+the innermost active catch for that referent in the current execution.
+Two nested catches can hold the same referent with different outcomes.
+An explicit saved delivery handle is needed to forward the outer
+delivery from inside the inner catch, or to resume it later. Without
+an active match or a saved handle, an exception alone cannot recover a
+custom reason's disposition. Reject an ambiguous neutral rethrow and
+leave `die` available for an intentional fresh throw.
 
 That choice has an API cost. An exception-only `has_condition` query
 cannot reconstruct how a shared reason arrived. It can describe the
@@ -147,6 +177,26 @@ failure kinds from the existing diagnostic `kind` accessor. Keep phase
 and platform in metadata, retain eager bootstrap initially and measure
 lookup including target resolution before promising a speedup.
 
+### Async I/O methods and progress
+
+Both maps move the I/O timeout out of `Error::IO::Async`. That would
+break more than ancestry tests. [Async::IO](../../../lib/XPerl/Async/IO.pm)
+defines `operation`, `message`, `errno` and `transferred` on this
+parent. Its `_diagnostic` helper filters on the parent. Moving the
+timeout immediately would cause `_with_progress` to reject its template.
+Changing only the filter would still leave the method calls unresolved.
+On the supplied build I constructed a write timeout with unknown progress
+and verified that `_with_progress` produced a new timeout reporting 23.
+
+Keep the current timeout class and add the marker there. Retain the
+Resolver, Libuv and Limit accessors and the Framing message override
+in [BufferedReader](../../../lib/XPerl/Async/IO/BufferedReader.pm).
+Before folding any of them, test method availability and results,
+including the distinction between zero and unknown progress. Also
+migrate the AsyncIO context lookup in `_details` before retiring its
+Note subclass. A generated subject and kind pair earns its place only
+if it can preserve these contracts.
+
 ## Warnings and annotations (Q5–Q6)
 
 The designs agree on the fatalization wrapper and disagree on the
@@ -162,7 +212,10 @@ which old stashes can go. This fixture illustrates representation,
 not an observed fatal delivery.
 
 I agree that Note implies annotation. The converse requires more than
-moving the 14 candidate hints. A note is a leaf. A suppressed exception
+moving the 14 candidate hints. In particular, rows 2447 and 2450 in
+the seed map are BEGIN failure and call queue abortion. Proposal §5.5
+requires both to expose a cause as contexts. Keep them out of the
+leaf-only Note family. A suppressed exception
 with a diagnostic subtree needs either a reference payload or an
 annotation container that permits children. Require an explicit
 representation before enforcing the converse. Review severity changes
@@ -233,6 +286,7 @@ Predictions about a future implementation are identified separately.
 | Async holds 69 direct codes of different kinds | Confirmed | Examples include cede outside a task, missing libuv and a busy backend. |
 | 283 internal codes with that prefix, 236 internal severity and 47 fatal severity, plus both internal warning branches | Confirmed | Counts from the catalog model and the registry. Those fields alone cannot establish cause. |
 | Two Note codes have unexpected catalog severities | Confirmed | One WARNING and one FATAL_ERROR. Instance overrides need separate review. |
+| perldiag describes internal errors as trappable | Confirmed | [perldiag](../../../pod/perldiag.pod) marks F and P as trappable and X as untrappable. It makes no promise of safe continuation after an internal error. |
 | 14 context hints in Error have fatal severity | Confirmed | Intersection of the tag, effective family and catalog severity. The tag alone cannot prove that every producer emits ancillary information. |
 | All class stashes have parents at startup | Confirmed for diagnostic subclasses after bootstrap | [Registry bootstrap](../../../pp_ctl.c) installs registered ancestry eagerly. Before MRO initialization the stash helper can return without setting ancestry. DiagGroup is the parentless root. |
 | Ordinary packages cannot satisfy nominal does, and adding a role to diagnostic ISA left DOES false | Confirmed | [Original probe](probe.pl), [cross-review probe](cross-review.pl) and [role checks](../../../universal.c). Native composition is transitive, as documented in [perlclass](../../../pod/perlclass.pod). |
@@ -241,7 +295,7 @@ Predictions about a future implementation are identified separately.
 | The warning tree supplies 85 categories | Confirmed | Includes the Warning base for all. Explicit overrides and dynamic least-common-ancestor selection are documented in [Diagnostic.pm](../../../lib/XPerl/Diagnostic.pm). |
 | 41 uncategorized subject warnings move to Warning | Wrong | 41 is the proposed direct total, including the 17 already at the base. The map moves 24 from subclasses to that base. Of 72 codes assigned to non-category warning subclasses, 32 lack fixed catalog categories. A missing fixed set can mean runtime selection. |
 | Fatalization retains the warning inside an Error wrapper | Confirmed | Code 2719 and the original warning severity and class are covered by the [probe](probe.pl) and [delivery manual](../../../pod/perlexcept.pod). Candidate order belongs to the proposal. |
-| Three existing seed classes for Timeout | Wrong | Two deadline classes, 2814 and 2828. The third proposal seed is cancellation, 2817, currently in Error::Async::Cancelled. Interrupt is prospective. |
+| Three existing seed classes for Timeout | Wrong | 2814 and 2828 already have dedicated classes. Fable’s third timeout, 2474, shares Unicode::Property::Definition with five other codes. [The producer](../../../regcomp.c) exhausts a bounded retry loop waiting for another thread. Review whether that meets the deadline contract and split the class before assigning the role. Cancellation 2817 belongs to the proposal’s separate set of seeds. |
 | Five sites construct the default task cancellation reason | Confirmed for defaults | Two in Task, two in Group and one in CleanupScope. [TLS](../../../lib/XPerl/Async/IO/TLS.pm) constructs another explicit cancellation. |
 | A module needs class and parent under its namespace | Wrong as phrased | Only the new class has the namespace restriction. A matching existing diagnostic parent can be a core class. The [Catalog example](../../../lib/XPerl/Diagnostic/Catalog.pm) uses Numeric::Domain. |
 | A thrown reference has a carrier and preserves its compatibility value | Confirmed | The probe checks a blessed object. Carrier code 2482 is in Error::User. The payload-first search is proposed behavior. |
