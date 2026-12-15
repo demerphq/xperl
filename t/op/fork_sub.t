@@ -188,6 +188,52 @@ for (['code', $code], ['exit', $exit], ['failed', $failed]) {
 }
 EOT
 }
+# A failure to write the result must report the I/O error, not a usage
+# message from the exception constructor the reporting path calls.
+SKIP: {
+    skip "no Sereal", 2
+        unless eval { require Sereal::Encoder; require Sereal::Decoder; 1 };
+    local $::TODO = "_from_code does not accept ERROR_FORK_SUB_RESULT_IO";
+
+    fresh_perl_is(<<'EOT', <<'EXPECT', {}, "a result write failure reports its I/O error");
+use XPerl::Fork;
+use Errno ();
+$! = Errno::ENOSPC();
+my $want = "$!";
+eval { XPerl::Fork::_result_failed() };
+my $e = ${^ERROR_OBJ};
+my $d = $e && $e->find_diagnostic("ERROR_FORK_SUB_RESULT_IO");
+print $d ? "diagnostic\n" : "no diagnostic: $@";
+print "$@" =~ /\QCannot pass the fork_sub result to the parent: $want\E/
+    ? "message\n" : "wrong message: $@";
+EOT
+diagnostic
+message
+EXPECT
+
+    # On Linux the child can swap /dev/full in for its result file, so
+    # the write fails for real when the handle is closed.
+    skip "needs /dev/full and /proc/self/fd", 1
+        unless -w "/dev/full" && -d "/proc/self/fd";
+
+    fresh_perl_like(<<'EOT', qr/\QCannot pass the fork_sub result to the parent: \E.*\ncode: [1-9]\d*, result: none\z/s, {stderr => 1}, "a full disk fails the body with the I/O error");
+use XPerl::Fork;
+use POSIX ();
+my $pool = [];
+my $child = XPerl::Fork::fork_sub($pool, sub {
+    opendir my $dir, "/proc/self/fd" or die "opendir: $!";
+    my ($fd) = grep { (readlink("/proc/self/fd/$_") // "") =~ /\(deleted\)\z/ }
+        grep { /\A\d+\z/ } readdir $dir;
+    defined $fd or die "no result file found\n";
+    open my $full, ">", "/dev/full" or die "open /dev/full: $!";
+    POSIX::dup2(fileno $full, $fd) or die "dup2: $!";
+    return "x";
+}, result => 1);
+XPerl::Fork::wait_for_children($pool);
+print "code: ", $child->exit_code, ", result: ",
+    (defined $child->result ? "some" : "none"), "\n";
+EOT
+}
 
 fresh_perl_is(<<'EOT', <<'EXPECT', {}, 'undef with all waits for every child');
 use XPerl::Fork;
