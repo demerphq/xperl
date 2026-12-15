@@ -94,6 +94,9 @@ framework. Fix traps in the runtime rather than documenting them.
   code: a declared public class shape (the plan's section 4 proposes a
   field-level `:shape`), how binding and matching compose, and
   `__SUB__` in async bodies.
+- Revisit D14, the `Diagnostic('CODE')` dispatch predicate that landed
+  in `f4ea1c2d88`. Its name and its codes-only matching were an agent's
+  pick, not a settled decision. Settle both before code depends on it.
 
 ## Core bugs
 
