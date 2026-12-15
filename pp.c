@@ -7561,6 +7561,19 @@ PP_wrapped(pp_split,
     else {
         const I32 captures = RX_LOGICAL_NPARENS(rx)
                             ? RX_LOGICAL_NPARENS(rx) : RX_NPARENS(rx);
+        U32 rex_flags = REXEC_FAIL_ON_UNDERFLOW;
+
+        /* A code block can free the string or give sv a new one, so keep
+         * splitting the string we started with, in its own encoding */
+        if (RX_EXTFLAGS(rx) & RXf_EVAL_SEEN) {
+            const char * const pinned = pin_match_subject(sv, orig, strend - orig);
+
+            s = pinned + (s - orig);
+            strend = pinned + (strend - orig);
+            orig = pinned;
+            rex_flags |= REXEC_UTF8_KNOWN | (SvUTF8(sv) ? REXEC_UTF8 : 0);
+        }
+
         maxiters += slen * captures;
         while (s < strend && --limit)
         {
@@ -7568,7 +7581,7 @@ PP_wrapped(pp_split,
             PUTBACK;
             /* A separator can't start before the end of the previous one */
             rex_return = CALLREGEXEC(rx, (char*)s, (char*)strend, (char*)orig, 1,
-                                     sv, NULL, REXEC_FAIL_ON_UNDERFLOW);
+                                     sv, NULL, rex_flags);
             SPAGAIN;
             if (rex_return == 0)
                 break;

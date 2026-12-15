@@ -488,6 +488,24 @@ of C<use bytes>, now clips the position to the length of the string in
 characters, which is the unit it stores.  It used to clip it to the
 length in bytes.
 
+=item *
+
+When C<regexec_flags()> is called with C<REXEC_COPY_STR>, or
+C<pregexec()> with C<nosave> false, the engine may now copy the string
+for the captures where it used to share the scalar's buffer
+copy-on-write.  It shares the buffer only when the string from
+C<strbeg> to C<strend> is exactly that buffer.  [GH #16731]
+
+=item *
+
+C<regexec_flags()> accepts two new flags, C<REXEC_UTF8_KNOWN> and
+C<REXEC_UTF8>.  With C<REXEC_UTF8_KNOWN> the engine treats the string
+as UTF-8 if and only if C<REXEC_UTF8> is set, instead of reading the
+UTF-8 flag of the scalar passed in, which may have changed since the
+caller took its string.  As with that flag, under C<use bytes> the
+string is matched as bytes even when C<REXEC_UTF8> is set.
+[GH #16731]
+
 =back
 
 =head1 Selected Bug Fixes
@@ -556,6 +574,25 @@ longer matches.  [GH #17069] [GH #21531] [GH #22193]
 A C<(*THEN)> in an alternation that was optimized into a trie failed the
 whole match instead of trying the next alternative, so
 C<< "abd" =~ /a(*THEN)bc|abd/ >> did not match.  [GH #12737]
+
+=item *
+
+A code block in a pattern could assign to, or free, the string being
+matched, and get-magic run by a match inside a code block could replace
+the buffer of a magical variable such as C<$^>.  The running C<m//>,
+C<s///> or C<split> then kept reading the old buffer after it had been
+freed, and C<$&> and the capture variables could show text from the new
+value.  The match now keeps the string it started with until the op has
+finished, and the captures refer to that string.  This costs a little
+for patterns with code blocks: C<s///> no longer modifies the string in
+place, and a subject that cannot be shared copy-on-write, such as one
+supplied by overloading, is copied before the match as well as for the
+captures.
+If a code block, or the replacement part of C<s///e>, assigns a string
+of the other encoding to the subject, matching now goes on over the
+original string in its own encoding, and the captures and the result
+keep that encoding, rather than coming out malformed or double-encoded.
+[GH #15811] [GH #16731]
 
 =item *
 

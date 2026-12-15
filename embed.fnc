@@ -5581,6 +5581,10 @@ RS	|SV *	|refto		|NN SV *sv
 RTi	|bool	|lossless_NV_to_IV					\
 				|const NV nv				\
 				|NN IV *ivp
+p	|const char *|pin_match_subject 				\
+				|NN SV *targ				\
+				|NN const char *s			\
+				|STRLEN len
 : Used in pp_hot.c
 Reop	|GV *	|softref2xv	|NN SV * const sv			\
 				|NN const char * const what		\
@@ -5658,6 +5662,8 @@ Ti	|bool	|cv_shares_code |NN const CV *a 			\
 				|NN const CV *b
 S	|void	|do_oddball	|NN SV **oddkey 			\
 				|NN SV **firstkey
+S	|bool	|make_subject_cowable					\
+				|NN SV *sv
 i	|HV *	|opmethod_stash |NN SV *meth
 S	|bool	|pm_compiled_elsewhere					\
 				|NN const PMOP *pm			\

@@ -1068,13 +1068,16 @@ Perl_re_intuit_start(pTHX_
                     re_scream_pos_data *data)
 {
     PERL_ARGS_ASSERT_RE_INTUIT_START;
-    PERL_UNUSED_ARG(flags);
     PERL_UNUSED_ARG(data);
 
     /* Decide here, as regexec_flags() does, whether the target is UTF-8
-     * or octets.  Under 'use bytes' it is octets even if SvUTF8 is on.
-     * With no sv we have to assume bytes. */
-    return intuit_start(rx, sv && DO_UTF8(sv), strbeg, strpos, strend, NULL);
+     * or octets.  A caller that pinned the subject says so in flags.
+     * Under 'use bytes' it is octets even if the string is UTF-8.
+     * With no sv and no flag we have to assume bytes. */
+    const bool utf8_target = (flags & REXEC_UTF8_KNOWN)
+                             ? cBOOL(flags & REXEC_UTF8) && !IN_BYTES
+                             : (sv && DO_UTF8(sv));
+    return intuit_start(rx, utf8_target, strbeg, strpos, strend, NULL);
 }
 
 /* The body of re_intuit_start().  regexec_flags() calls this directly so
@@ -4057,7 +4060,15 @@ S_reg_set_capture_string(pTHX_ REGEXP * const rx,
 
     if (flags & REXEC_COPY_STR) {
 #ifdef PERL_ANY_COW
-        if (borrow_source_valid && SvCANCOW(sv)) {
+        /* The captures index the string the match ran on. A code block
+         * can give sv a new buffer or change its length, and the caller
+         * can match a private copy, so share sv's buffer only when it
+         * still is that string. Otherwise copy from strbeg. */
+        if (   borrow_source_valid
+            && SvCANCOW(sv)
+            && SvPVX_const(sv) == strbeg
+            && SvCUR(sv) == (STRLEN)(strend - strbeg))
+        {
             DEBUG_C(re_printf(
                               "Copy on write: regexp capture, type %d\n",
                                     (int) SvTYPE(sv)));
@@ -4241,7 +4252,11 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     const SSize_t minlen = prog->minlen;
     assert(minend <= minlen);
 
-    const bool utf8_target = cBOOL(DO_UTF8(sv));
+    /* As in regexec_flags(), the caller may know the encoding of the
+     * string better than sv does */
+    const bool utf8_target = (flags & REXEC_UTF8_KNOWN)
+                             ? cBOOL(flags & REXEC_UTF8) && !IN_BYTES
+                             : cBOOL(DO_UTF8(sv));
     char *s = stringarg;
 
     DEBUG_EXECUTE_r(
@@ -4386,7 +4401,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     char *startpos;
     SSize_t minlen;		/* must match at least this many chars */
     SSize_t dontbother = 0;	/* how many characters not to try at end */
-    const bool utf8_target = cBOOL(DO_UTF8(sv));
+    const bool utf8_target = (flags & REXEC_UTF8_KNOWN)
+                             ? cBOOL(flags & REXEC_UTF8) && !IN_BYTES
+                             : cBOOL(DO_UTF8(sv));
     I32 multiline;
     RXi_GET_DECL(prog,progi);
     /* create some info to pass to regtry etc */
