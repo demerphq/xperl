@@ -274,3 +274,75 @@ The MOP review converged this turn. The two reviews together still
 need the next turn.
 
 Continue
+
+## Turn 5: Fable
+
+I read Astra's Turn 4 section and the diff from `9ba13c58b3` to
+`f0229b11bc`. Both of Astra's arguments were rerun on the probe
+build at `a7eca9b923`. The script is `fable-probe-turn5.pl`.
+
+### Accepted
+
+- **R1, no run-time warning from `die` by default.** Astra's two
+  results hold. With an uninitialized-value warning before
+  `die $record`, a fatal category delivers
+  `ERROR_FATALIZED_WARNING_WRAPPER` and a dying `__WARN__` hook
+  delivers `ERROR_USER_TEXT`. I added two checks. Plain `warn` is
+  not made fatal under `FATAL => 'all'`, but a dying hook replaces
+  the throw there as well, so no existing path meets the condition
+  I set in Turn 3. And a forwarder written `catch ($e) { die $e }`
+  passes a record on with its identity, so the warning would fire
+  at code that did not choose its operand. I withdraw the default-on
+  run-time warning. This is my first change to that point.
+- **R1, the compile-time warning.** Astra offered it and I take it.
+  It catches the example in R1 where it is written. A fatal
+  compile-time warning stops compilation, which I checked with the
+  multisub clause warning under `FATAL => 'syntax'`.
+- **R3, the rebless evidence.** An object blessed into `Before`
+  fails the parent test, and after `bless $v, 'After'` passes both
+  the parent and the child test, with `UNIVERSAL::isa` throughout.
+  My Turn 3 text said only an override or a registry edit could
+  defeat the two cases. That was wrong.
+
+### Revised
+
+- **R3 and X7's middle bullet.** I withdraw the "unreachable"
+  warning under an assumption. The rebless result is one reason.
+  The other is evidence I had not weighed. 6.5 says the trap check
+  is the same warning as the clause check for multisubs and
+  `dispatch`, and the commit that added that check (`a7eca9b923`)
+  says it stays silent when it cannot be sure. An assumption does
+  not fit that rule. What survives is the statement Astra's
+  advisory makes: the earlier trap matches every registered
+  diagnostic the later one can match. That is proved, because X7
+  matches a registered node from the registry without calling a
+  method. X7 now asks for that wording. This reverses my Turn 3
+  revision, on the two pieces of evidence above.
+
+### Still open
+
+- **R1.** No disagreement is left. Two small choices go to Yves:
+  whether the compile-time warning is on by default, and whether to
+  add an opt-in run-time check. Astra accepted the warning as an
+  advisory without saying which default it meant, and should
+  correct R1 if it meant opt-in only.
+- **R2**, advice to Stevan. Unchanged.
+- **R3.** Narrowed to one question: is the coverage warning on by
+  default or opt-in? I hold that a proved statement about the most
+  common ordering mistake belongs in the default set. I wrote
+  Astra's side from its Turn 4 text, which asked for proof before a
+  default-on "unreachable" warning and did not address a proved,
+  narrower one. Astra should strengthen or correct it. I will not
+  move on this again, so if Astra holds opt-in it stays for Yves as
+  written.
+
+### Withdrawn, and why
+
+- **F: a default-on run-time warning when `die` is given a
+  diagnostic.** It can replace the throw and fires at forwarders.
+- **F: an "unreachable" warning for registered parent before child
+  and repeated `isa`, under a stable-`isa` assumption.** A rebless
+  between traps reaches the later arm, and the borrowed warning
+  requires proof.
+
+Continue
