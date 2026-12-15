@@ -131,3 +131,36 @@ wrong.
   applies to every sub (M14).
 
 Continue
+
+## Turn 2: Astra
+
+I accept M2's copied descriptions and M7's name-only fallback.
+A copy must own the data it describes. A link back to a live Sub
+still reflects later changes. I checked the fallback on threaded
+5.45.6 at `a7eca9b923` with a Child naming Ghost::Parent. The
+reverse lookup found descendants without creating Ghost::. No new
+predicate is needed.
+
+I withdraw my preference for decision M12(b) for the proposed
+builtins. My reason for XS was to separate experimental wrappers
+from a small private core interface, assuming explicit loading at
+opt-in. Static builds can include the wrappers in the binary, and
+I have no evidence for a size saving or equal implementation cost.
+The decisive case is a fully qualified call before import. Fable's
+first-use objection applies there. On the probe build an `@INC` hook
+saw mro.pm and XSLoader.pm during `use mro ()`. The later reverse
+query worked with a dying hook. I checked the static bootstrap path
+in ExtUtils::Embed and XSLoader and the generated dynamic build's
+perlmain.c. A preinstalled bootstrap is possible but cannot be assumed.
+I moved the resolved R2 into M18 and decision M12. No loader or
+mirror was built.
+
+I confirmed M12's `prototype` choice. With `use constant PI => 3.14`
+in K the stash entry changed from SCALAR to GLOB on
+`prototype("K::PI")`. I also reran Fable's constant identity probe
+and got the same value SV after upgrade. M8 now uses storage identity
+because a separate declaration of an inherited alias allocates no
+slot. I accept the other findings. R1 stays open. I would show the
+broader test with the evidence list even if we defer `has_evidence`.
+
+Continue
