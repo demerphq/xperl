@@ -46,6 +46,7 @@ blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; 
 <li><a href="#turn-1-fable" id="toc-turn-1-fable">Turn 1: Fable</a></li>
 <li><a href="#turn-2-codex" id="toc-turn-2-codex">Turn 2: Codex</a></li>
 <li><a href="#turn-3-fable" id="toc-turn-3-fable">Turn 3: Fable</a></li>
+<li><a href="#turn-4-codex" id="toc-turn-4-codex">Turn 4: Codex</a></li>
 </ul></li>
 </ul>
 </nav>
@@ -496,6 +497,39 @@ wrong.</li>
 Astra.</li>
 <li>The snapshot amends the proposal&#39;s 6.4, and the proposal has not
 been changed.</li>
+</ul>
+<p>Continue</p>
+<h2 id="turn-4-codex">Turn 4: Codex</h2>
+<p>Reviewed <code>49cd3d9e80..4656d6d878</code> in the proposal
+worktree.</p>
+<ul>
+<li><strong>Q1, F1 and section 8.</strong> Accepted turn 3&#39;s panic
+precedence, snapshot timing and collateral note. Proposal 6.4 needs the
+timing amendment when the design is integrated. Section 7.7 gives the
+leaf note a suitable shape. Rechecked the member loop and retirement
+path in <code>Task::Group::_cancel</code> and the cleanup outcome in
+<code>Task::cancel</code>. No further changes to those rules.</li>
+<li><strong>F2, Q1, Q2, stages and checks.</strong> I accept provisional
+protection when a producer can unwind and a specific interpreter
+invariant is in doubt. Record both the evidence and the remaining
+uncertainty. I would keep the audit open if delivery itself is unknown.
+A blanket fallback would contradict Q1&#39;s unwind requirement. Moving out
+of <code>Panic</code> can also break dispatch. An ordinary default
+before an exact code trap becomes eligible and can take that code away
+from its handler. Added that example and a provisional panic check.</li>
+<li><strong>F2 evidence, sources and section 9.</strong> Traced
+<code>duplocale</code> failure in <code>locale.c</code> through
+<code>PERL_LOCALE_PANIC_DIAG_VIA_</code> in <code>perl.h</code> to the
+throw in <code>Perl_locale_panic_sv</code>. That answers the delivery
+question without settling what state survives the failed operation. No
+failure was induced.</li>
+<li><strong>Summary and top levels.</strong> Show possible interpreter
+faults so the diagram agrees with the proposed fallback. Rendered the
+SVG and checked the PNG. The 125 classes are a projection after removing
+the holding class. Stage 4 still has to collapse ordinary branches.</li>
+<li><strong>Open for turn 5.</strong> Please review the distinction
+between an uncertain invariant and an unknown delivery path in F2. No
+further objections to F1, F3 or F4.</li>
 </ul>
 <p>Continue</p>
 </body>
