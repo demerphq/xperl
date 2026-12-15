@@ -1,0 +1,35 @@
+// What a catch that contains traps does with an exception.
+digraph trap_dispatch {
+    rankdir=TB;
+    nodesep=0.35; ranksep=0.45;
+    fontname="Helvetica"; fontsize=11;
+    node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f5f5f5", color="#555555"];
+    edge [fontname="Helvetica", fontsize=10, color="#555555"];
+
+    entry [label="catch with one or more traps\nreceives an exception", fillcolor="#e0e0e0"];
+    walk  [label="Walk its diagnostics.\nSkip annotation subtrees.\nLook inside closed contents too.", shape=box];
+    q     [label="Is any of them an\nInterrupt or a Panic?", shape=diamond, style=filled, fillcolor="#fff2b3"];
+
+    ord   [label="Ordinary unwind\ncandidates: the conditions view\nevery arm is eligible,\nincluding the default", fillcolor="#fde0dd"];
+    prot  [label="Protected unwind\ncandidates: the protected diagnostics\neligible arms only:\nisa Interrupt, isa Panic, a subclass,\nor is CODE of a protected code", fillcolor="#e7d4f5"];
+
+    m1 [label="first matching arm,\nin source order", shape=ellipse];
+    m2 [label="first matching eligible arm,\nin source order", shape=ellipse];
+
+    handled [label="The arm runs.\nThe whole exception is handled.", fillcolor="#d9ead3"];
+    rethrow [label="Neutral rethrow.\nThe same exception continues.", fillcolor="#f5f5f5"];
+
+    entry -> walk -> q;
+    q -> ord  [label=" no"];
+    q -> prot [label=" yes"];
+    ord -> m1; prot -> m2;
+    m1 -> handled [label=" match"];
+    m2 -> handled [label=" match"];
+    m1 -> rethrow [label=" none"];
+    m2 -> rethrow [label=" none"];
+
+    plain [label="A catch with no trap, and eval,\ncatch everything, as they always have.", shape=note, fillcolor="#ffffff"];
+    { rank=same; entry; plain; }
+    { rank=same; ord; prot; }
+    { rank=same; handled; rethrow; }
+}

@@ -1,0 +1,45 @@
+// Top levels of the reconciled diagnostic classification.
+// Boxes are classes, the ellipse is a role. Solid edges are
+// inheritance, the dashed edge is "does". Counts come from mapping.txt.
+digraph top_levels {
+    rankdir=TB;
+    nodesep=0.25; ranksep=0.55;
+    fontname="Helvetica"; fontsize=11;
+    node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f5f5f5", color="#555555"];
+    edge [color="#555555", arrowhead=empty, arrowsize=0.8];
+
+    root [label="XPerl::Diagnostic", fillcolor="#e0e0e0"];
+
+    error     [label="Error\nan operation failed\n1050 codes", fillcolor="#fde0dd"];
+    panic     [label="Panic\nthe interpreter is at fault\nprotected\n236 candidates (F2)", fillcolor="#e7d4f5"];
+    interrupt [label="Interrupt\nthe awaited work was told to stop\nprotected\n1 code", fillcolor="#fff2b3"];
+    warning   [label="Warning\n390 codes", fillcolor="#fdebd0"];
+    note      [label="Note\nalways an annotation\n6 codes", fillcolor="#d9ead3"];
+
+    root -> error; root -> panic; root -> interrupt; root -> warning; root -> note;
+
+    e_subj [label="Error::<Subject>\n19 subjects: IO, Load, Async, Regexp,\nSyntax, Object, Call, System, Value, ...\ncarriers: User, FatalizedWarning\nholding class: Internal", fillcolor="#fde0dd"];
+    e_pair [label="classes that do a kind\nError::<Subject>::<Kind>, by rule\nError::Async::Timeout\nError::IO::Async::Timeout", fillcolor="#fde0dd"];
+    e_sub  [label="classes kept by name\nError::Call::Binding\nError::Strict::Refs, Subs, Vars\nError::IO::Async and four below it,\nwhich define methods", fillcolor="#fde0dd"];
+    i_kind [label="Interrupt::Cancelled", fillcolor="#fff2b3"];
+    w_cat  [label="Warning::<Category>\nthe warnings:: tree\n85 classes (F3)", fillcolor="#fdebd0"];
+    n_kind [label="Note::Hint\nNote::Context\nNote::Omission", fillcolor="#d9ead3"];
+
+    error -> e_subj; e_subj -> e_pair; e_subj -> e_sub;
+    interrupt -> i_kind;
+    warning -> w_cat;
+    note -> n_kind;
+
+    roles [shape=ellipse, style=filled, fillcolor="#d0e4f7", color="#336699",
+           label="role XPerl::Kind::Timeout\nthe only kind that ships"];
+    e_pair -> roles [style=dashed, arrowhead=open, color="#336699", label=" does", fontsize=10, fontcolor="#336699"];
+
+    codes [shape=note, style=filled, fillcolor="#ffffff", label="1683 catalog codes\nstable names and numbers\ntrap ($d is CODE)"];
+    e_subj -> codes [style=dotted, arrowhead=none];
+    panic  -> codes [style=dotted, arrowhead=none];
+    w_cat  -> codes [style=dotted, arrowhead=none];
+
+    { rank=same; error; panic; interrupt; warning; note; }
+    { rank=same; e_subj; i_kind; w_cat; n_kind; }
+    { rank=same; e_pair; e_sub; codes; }
+}
