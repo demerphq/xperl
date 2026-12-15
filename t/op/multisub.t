@@ -730,4 +730,105 @@ multi sub step($n) { 2 }
 PERL
                 'multi sub NAME cannot define a predeclared lexical');
 
+# A clause after an unguarded clause which accepts any argument list of its
+# length can never be chosen.  The check stays silent unless it can prove
+# that, so guards, literals, nested shapes and pins never cause a warning.
+{
+    my $serial = 0;
+    my $clause_warnings = sub {
+        my ($heads) = @_;
+        my $name = 'unreachable_' . ++$serial;
+        my $source = "use feature 'multisub'; no warnings 'experimental::multisub'; my \$pin = 1;\n"
+            . join('', map { "multi sub $name$_ { 1 }\n" } @$heads);
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+        eval "$source; 1" or die $@;
+        return ($name, @warnings);
+    };
+
+    local $::TODO = 'unreachable multi clauses do not warn yet';
+
+    my ($name, @got) = $clause_warnings->(['($x)', '(42)']);
+    is(scalar @got, 1, 'a literal clause after a capture warns');
+    like($got[0] // '',
+        qr/^multi clause for main::\Q$name\E is unreachable after the clause at line 2 at \(eval \d+\) line 3\.$/,
+        '... naming both clauses');
+
+    for my $case (
+        [['(_)', '("a")'], 'a wildcard'],
+        [['($x, $y)', '($a, $b)'], 'two captures'],
+        [['($x = _)', '(1)'], 'a capture of a wildcard'],
+        [['($x, @rest)', '(1, 2, 3)'], 'an array tail'],
+        [['($x, %rest)', '(1, 2)'], 'a hash tail'],
+        [['($x, ...)', '($a, $b)'], 'an open array'],
+        [['(@all)', '()'], 'a bare array tail'],
+        [['($x, @rest)', '($a, $b, @more)'], 'a shorter open head'],
+        [['($x)', '([$a] if $a)'], 'a capture before a guarded clause'],
+    ) {
+        my ($heads, $what) = @$case;
+        (undef, @got) = $clause_warnings->($heads);
+        is(scalar @got, 1, "a clause after $what warns");
+    }
+
+    my @method_warnings;
+    {
+        local $SIG{__WARN__} = sub { push @method_warnings, $_[0] };
+        eval q{
+            use feature qw(class multisub);
+            no warnings qw(experimental::class experimental::multisub);
+            class UnreachableMethod {
+                multi method area($scale) { 1 }
+                multi method area(2) { 2 }
+            }
+            1;
+        } or die $@;
+    }
+    like(join('', @method_warnings),
+        qr/^multi clause for UnreachableMethod::area is unreachable/,
+        'multi methods warn too');
+}
+
+{
+    my $serial = 0;
+    my $clause_warnings = sub {
+        my ($heads) = @_;
+        my $name = 'reachable_' . ++$serial;
+        my $source = "use feature 'multisub'; no warnings 'experimental::multisub'; my \$pin = 1;\n"
+            . join('', map { "multi sub $name$_ { 1 }\n" } @$heads);
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+        eval "$source; 1" or die $@;
+        return @warnings;
+    };
+
+    for my $case (
+        [['($x if $x)', '(42)'], 'a guarded capture'],
+        [['(42)', '($x)'], 'a literal'],
+        [['($x)', '($a, $b)'], 'a shorter capture'],
+        [['($x, $y)', '($a)'], 'a longer capture'],
+        [['($x, $y)', '($a, @rest)'], 'a fixed head before an open one'],
+        [['($x, $y, @rest)', '($a)'], 'a longer open head'],
+        [['([$x])', '([1])'], 'a nested shape'],
+        [['($x = 1)', '($y)'], 'a capture of a literal'],
+        [['(^$pin)', '(1)'], 'a pin'],
+    ) {
+        my ($heads, $what) = @$case;
+        my @got = $clause_warnings->($heads);
+        is(scalar @got, 0, "a clause after $what does not warn");
+    }
+
+    my @silenced;
+    {
+        local $SIG{__WARN__} = sub { push @silenced, $_[0] };
+        eval q{
+            use feature 'multisub';
+            no warnings qw(experimental::multisub syntax);
+            multi sub silenced($x) { 1 }
+            multi sub silenced(1) { 2 }
+            1;
+        } or die $@;
+    }
+    is(scalar @silenced, 0, 'no warnings "syntax" disables the warning');
+}
+
 done_testing();
