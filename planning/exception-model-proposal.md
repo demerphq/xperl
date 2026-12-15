@@ -8,7 +8,10 @@ Nothing here is implemented. Code, pod and catalog claims refer to
 which has the same exception code. Diagrams are Graphviz sources in
 [exception-model/](exception-model/) with rendered SVGs beside them.
 An independent review has been folded in. Section 11 lists what it
-changed and what it leaves for a decision.
+changed and what it leaves for a decision. The diagnostic class tree was
+then redesigned, and section 12 records the outcome. Sections that
+describe the current state still describe the tree as it is in the
+source.
 
 ## Summary
 
@@ -24,7 +27,9 @@ The main recommendations:
 
 1. Add `trap ($d OP NAME) BLOCK`, valid only as a statement of a `catch`
    block. `OP` is `is` (a diagnostic code), `isa` (class or subclass) or
-   `does` (role). The first trap that matches handles the exception. If
+   `does` (role). The first trap that matches handles the exception. Two
+   protected families, `Interrupt` and `Panic`, reach only a trap that
+   names them (6.4). If
    the catch has traps and none matches, the original exception is
    rethrown unchanged when control falls off the end. E21 weighs making
    that rethrow explicit instead. Implied `TRY` and `CATCH` labels let
@@ -38,11 +43,12 @@ The main recommendations:
    never appear, and a diagnostic's contents are searched only when its
    code declares that. `trap`, a new `find_condition`/`has_condition`
    pair and a later `split` all use it. `diagnostics` stays the raw walk.
-4. Add diagnostic roles (`XPerl::Diagnostic::Role::Timeout`, `Transient`,
-   `Cancelled`, `NotFound`, ...) declared on diagnostic classes in the
-   registry, so `does` can answer cross-cutting questions that the
-   subject-based class tree cannot. `does` does not work on diagnostics
-   today.
+4. Replace the class tree with five families (`Error`, `Panic`,
+   `Interrupt`, `Warning`, `Note`), one level of subjects under `Error`,
+   and kinds: marker roles under `XPerl::Kind::` declared on diagnostic
+   classes in the registry, so `does` can answer a question that cuts
+   across subjects. `Timeout` is the one kind that ships. `does` does
+   not work on diagnostics today. Section 12 has the design.
 5. Fix the producers that lose or misfile information: `require` and
    `BEGIN` flatten their cause to text, load and rethrow hints are FATAL
    errors, and a rethrow mutates an exception that other holders share.
@@ -69,7 +75,7 @@ API. Section 10 lists one branch per item.
 9. [Open decisions](#9-open-decisions)
 10. [Plan of attack](#10-plan-of-attack)
 11. [Review notes](#11-review-notes)
-12. [The class hierarchy: two independent redesigns](#12-the-class-hierarchy-two-independent-redesigns)
+12. [The class hierarchy: the reconciled design](#12-the-class-hierarchy-the-reconciled-design)
 
 ## 1. Why `catch` needs a selective clause
 
@@ -155,10 +161,12 @@ explicitly, using 383 distinct classes out of 460 in the registry. The
 `Note::Hint`, or the bare `XPerl::Diagnostic::Error` base. 104 classes
 hold exactly one code.
 
-The tree is organised by subject: what part of the interpreter reported
-the condition. That is a good axis for browsing and documentation. It is
-a poor axis for handling, because a handler usually cares about the
-nature of the failure:
+The tree is organised mainly by subject: what part of the interpreter
+reported the condition. It also encodes warning categories, internal
+status and platform by position, so `Regexp` appears under six parents
+and `Platform` under five. Subject is a good axis for browsing and
+documentation. It is a poor axis for handling, because a handler usually
+cares about the nature of the failure:
 
 - `Error::Async` holds 69 codes directly. It mixes programmer errors
   (`ERROR_ASYNC_CEDE_OUTSIDE_TASK`), configuration errors
@@ -176,6 +184,15 @@ tags (`context_hint`, `opaque_payload`, `compilation_summary`,
 `composition_summary`, `summary_omission`). The catalog POD says tags
 "do not select a diagnostic class", so none of this is visible at run
 time.
+
+This section describes the tree in the source. The reconciled design
+replaces it (section 12). Its own count of today's tree, taken over
+every registered class including the 85 generated from warning
+categories, is 541 classes below `XPerl::Diagnostic`, up to six levels
+deep. Its mapping projects 126 classes, at most three levels deep apart
+from five classes below `Error::IO::Async`. The
+[section on today's tree][design-today] has the figures
+and their sources.
 
 ### 2.3 Containment as it really is
 
@@ -230,17 +247,28 @@ is always the same object.
 
 ## 3. Problems, with evidence
 
-### 3.1 Classes are too broad to select on, and there is no second axis
+### 3.1 Classes are the wrong grain to select on, and there is no second axis
 
-Section 2.2 has the numbers. Narrowing classes would help in places, but
-a subject tree cannot also be a tree of failure kinds. "Timeout",
-"transient", "permission denied" and "not found" cut across subjects.
+Section 2.2 has the numbers. The tree is both too fine and too coarse.
+241 of its classes hold at most one code, so they repeat what the code
+already says, while `Error::Async` groups 69 codes that share only their
+subsystem. Narrower classes do not fix this, because a subject tree
+cannot also be a tree of failure kinds. A fact such as "a deadline
+passed" cuts across subjects. Two more things a handler needs are not
+in the tree at all. A cancellation and an interpreter fault are both
+under `Error`, so a handler for "the operation failed" matches them.
+
 Perl's answer to cross-cutting membership is roles, and XPerl has `role`
 and an infix `does`. But `does` only answers for `class` and `role`
 stashes: `sv_does_role_sv` in `universal.c` returns false unless the
 object's stash is a class or role. Diagnostic classes are plain packages
 with `@ISA` set by the registry, so `$diagnostic does SomeRole` is
 always false, even after pushing the role onto `@ISA`.
+
+The reconciled design answers each point with one mechanism: the code
+for the exact condition, a subject class for the operation that failed,
+a kind role for a fact shared across subjects, and a family for what an
+unrelated handler may see ([summary][design-summary]).
 
 ### 3.2 Containment is untyped
 
@@ -350,21 +378,21 @@ borrowing below is argued on its merits.
 
 ### 4.1 Python, point by point
 
-| Python | What it does | XPerl today | Proposal |
+| XPerl today | XPerl proposed | Python | What Python does |
 | --- | --- | --- | --- |
-| [PEP 3134](https://peps.python.org/pep-3134/) `__cause__` | explicit chaining with `raise X from Y` | none; `derive` only replaces contents | `context` (7.4); the wrapping code's relation decides whether traps see the cause (E15) |
-| PEP 3134 `__context__` | implicit: the exception being handled when a new one is raised | lost (3.9) | kept as an annotation, not shown in legacy output (7.7) |
-| [PEP 409](https://peps.python.org/pep-0409/) / [PEP 415](https://peps.python.org/pep-0415/) | `from None` to suppress noisy context; then a separate `__suppress_context__` because `__cause__` must not double as a display flag | n/a | keep "is it kept" and "is it shown" apart: relation decides matching, render style decides display |
-| [PEP 3151](https://peps.python.org/pep-3151/) | merged OS errors into `OSError`, subclass chosen from `errno` at construction; maps only a useful subset | codes give the precision PEP 3151 approximated with classes; classes stay broad | match by code with `is`; cross-cutting roles instead of more classes; errno-derived roles later (E9) |
-| [PEP 654](https://peps.python.org/pep-0654/) `ExceptionGroup` | groups are trees; `split`, `subgroup`, `derive` | an exception is always a group; `derive` on diagnostics | `split` and exception `derive` (7.2, 7.5) |
-| PEP 654 `except*` | per-clause subgroup handling, remainder re-raised, special control-flow rules | none | not copied now; `split` first (6.9, E5) |
-| PEP 654 matching | matches group leaves only, never `__cause__` or `__context__` | `has_diagnostic` walks everything | `conditions`: searches wrappers and contexts (Go-like), never annotations |
-| [PEP 678](https://peps.python.org/pep-0678/) notes | `add_note` adds text without changing the type a handler sees | Note diagnostics, catalogued only | `add_note` for free text (7.3) |
-| [PEP 657](https://peps.python.org/pep-0657/) / [PEP 626](https://peps.python.org/pep-0626/) | column ranges per instruction (about 22% larger `.pyc`, opt-out), exact line events | file and line; parser keeps nearby text | column ranges later, with a measured cost and an opt-out (phase 4) |
-| [PEP 785](https://peps.python.org/pep-0785/) (draft) | real code keeps writing leaf-flattening helpers that lose tracebacks; re-raising a leaf overwrites its context | n/a | `conditions` is that helper, built in, and it does not mutate |
-| bare `raise` | re-raises the exception being handled with its traceback intact | `die $exception` appends a root and reruns `__DIE__` | `$exception->rethrow`, and the implicit rethrow of an unmatched catch (7.8) |
-| asyncio `CancelledError` | "Changed in version 3.8: `CancelledError` is now a subclass of `BaseException` rather than `Exception`", because broad handlers swallowed cancellation ([asyncio](https://docs.python.org/3/library/asyncio-exceptions.html)) | cancellation is an ordinary `Error` class | decide its place before broad traps become idiom (E17) |
-| Trio / asyncio `TaskGroup` | Trio's "one exception or a group" mode "would work well in testing, and then crash under heavier load"; strict groups became the default ([Trio](https://trio.readthedocs.io/en/stable/reference-core.html)) | always a group | keep it that way; groups report the first failure with suppressed annotations (8.3) |
+| none; `derive` only replaces contents | `context` (7.4); the wrapping code's relation decides whether traps see the cause (E15) | [PEP 3134](https://peps.python.org/pep-3134/) `__cause__` | explicit chaining with `raise X from Y` |
+| lost (3.9) | kept as an annotation, not shown in legacy output (7.7) | PEP 3134 `__context__` | implicit: the exception being handled when a new one is raised |
+| n/a | keep "is it kept" and "is it shown" apart: relation decides matching, render style decides display | [PEP 409](https://peps.python.org/pep-0409/) / [PEP 415](https://peps.python.org/pep-0415/) | `from None` to suppress noisy context; then a separate `__suppress_context__` because `__cause__` must not double as a display flag |
+| codes give the precision PEP 3151 approximated with classes; classes stay broad | match by code with `is`; a kind role for a fact shared across subjects, not more classes; a class chosen from `errno` deferred (E9) | [PEP 3151](https://peps.python.org/pep-3151/) | merged OS errors into `OSError`, subclass chosen from `errno` at construction; maps only a useful subset |
+| an exception is always a group; `derive` on diagnostics | `split` and exception `derive` (7.2, 7.5) | [PEP 654](https://peps.python.org/pep-0654/) `ExceptionGroup` | groups are trees; `split`, `subgroup`, `derive` |
+| none | not copied now; `split` first (6.9, E5) | PEP 654 `except*` | per-clause subgroup handling, remainder re-raised, special control-flow rules |
+| `has_diagnostic` walks everything | `conditions`: searches wrappers and contexts (Go-like), never annotations | PEP 654 matching | matches group leaves only, never `__cause__` or `__context__` |
+| Note diagnostics, catalogued only | `add_note` for free text (7.3) | [PEP 678](https://peps.python.org/pep-0678/) notes | `add_note` adds text without changing the type a handler sees |
+| file and line; parser keeps nearby text | column ranges later, with a measured cost and an opt-out (phase 4) | [PEP 657](https://peps.python.org/pep-0657/) / [PEP 626](https://peps.python.org/pep-0626/) | column ranges per instruction (about 22% larger `.pyc`, opt-out), exact line events |
+| n/a | `conditions` is that helper, built in, and it does not mutate | [PEP 785](https://peps.python.org/pep-0785/) (draft) | real code keeps writing leaf-flattening helpers that lose tracebacks; re-raising a leaf overwrites its context |
+| `die $exception` appends a root and reruns `__DIE__` | `$exception->rethrow`, and the implicit rethrow of an unmatched catch (7.8) | bare `raise` | re-raises the exception being handled with its traceback intact |
+| cancellation is an ordinary `Error` class | cancellation moves to `Interrupt::Cancelled`, a protected family outside `Error` (E17) | asyncio `CancelledError` | "Changed in version 3.8: `CancelledError` is now a subclass of `BaseException` rather than `Exception`", because broad handlers swallowed cancellation ([asyncio](https://docs.python.org/3/library/asyncio-exceptions.html)) |
+| always a group | keep it that way; groups report the first failure with suppressed annotations (8.3) | Trio / asyncio `TaskGroup` | Trio's "one exception or a group" mode "would work well in testing, and then crash under heavier load"; strict groups became the default ([Trio](https://trio.readthedocs.io/en/stable/reference-core.html)) |
 
 Where XPerl deliberately differs from Python:
 
@@ -390,6 +418,8 @@ the design and adds XPerl today and as proposed.
 
 | Language | Chaining | Groups | Selective syntax | Type | Code / identity | Trait | Guards | Notes | Trace | Resume | Codes / i18n |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **XPerl today** | rethrow appends a root; require flattens | exception is always a group | `catch ($v, $e)` | in body | `has_diagnostic` (raw walk) | none (`does` fails on diagnostics) | in body | Note diagnostics | stack at first delivery, `extend_stack` | - | 1753 codes, 21 language packs |
+| **XPerl proposed** | `context`, transparent or opaque by the code's relation; handling note | `split`, suppressed annotations | `trap ($d is\|isa\|does X)` in `catch` | `isa` | `is CODE` | `does Kind`, marker roles on diagnostic classes | later, post-unwind | `add_note` | unchanged; `rethrow` keeps it; copy on `die $e` | - | relations and kinds in the catalog |
 | Python | `__cause__`, `__context__` | `ExceptionGroup` | `except`, `except*` | yes | by hand (`errno`) | mixin bases only; `except` ignores ABC registration | none in syntax | `add_note` | traceback, columns | - | errno; none |
 | Go | `Unwrap`, `%w` opt-in | `Join` | none | `As` | `Is` with sentinels | interfaces | code | wrap text | - | - | sentinels |
 | Rust | `source`, anyhow `context` | - | `match` | downcast | enum variants | traits | match guards | context | opt-in backtrace | - | `E0xxx` + `--explain`; Fluent unused |
@@ -407,8 +437,6 @@ the design and adds XPerl today and as proposed.
 | Haskell | `WhileHandling` | - | `catches` | `fromException` | - | wrappers | handler | `ExceptionContext` | selectable | - | - |
 | Perl `try` | - | - | `catch ($e)` | in body | in body | `DOES` in body | in body | - | none (Carp by hand) | - | perldiag text |
 | Syntax::Keyword::Try | - | - | `catch ($e isa C)`, `=~` | `isa` | - | - | regex | - | - | - | - |
-| **XPerl today** | rethrow appends a root; require flattens | exception is always a group | `catch ($v, $e)` | in body | `has_diagnostic` (raw walk) | none (`does` fails on diagnostics) | in body | Note diagnostics | stack at first delivery, `extend_stack` | - | 1753 codes, 21 language packs |
-| **XPerl proposed** | `context`, transparent or opaque by the code's relation; handling note | `split`, suppressed annotations | `trap ($d is\|isa\|does X)` in `catch` | `isa` | `is CODE` | `does Role`, roles on diagnostic classes | later, post-unwind | `add_note` | unchanged; `rethrow` keeps it; copy on `die $e` | - | relations and roles in the catalog |
 
 Two columns the table lacks matter to this design: how a handler
 declines an exception without changing it, and whether a broad handler
@@ -417,14 +445,14 @@ checked against a source during the review.
 
 | Language | Neutral rethrow | Does a broad handler catch cancellation? |
 | --- | --- | --- |
+| XPerl today | none: `die $exception` appends a root | yes: `Error::Async::Cancelled` is under `Error` |
+| XPerl proposed | `$exception->rethrow`; implicit at the end of an unmatched catch | no in a catch with traps: a cancellation is an `Interrupt`, which only a trap that names it can handle (6.4). A plain `catch` still does |
 | Python | bare `raise` | no since 3.8: `CancelledError` moved under `BaseException` ([asyncio](https://docs.python.org/3/library/asyncio-exceptions.html)) |
 | C# | `throw;` (`throw e;` resets the trace) | yes: `OperationCanceledException` is an `Exception` (u) |
 | Kotlin | `throw e` (trace is fixed at construction) | yes: `CancellationException` is caught by `catch (e: Exception)` (u) |
 | Go | return the same `err` | cancellation is the sentinel `context.Canceled`, tested with `errors.Is` |
 | Raku | `.rethrow`, which "preserves the original backtrace" ([Exception](https://docs.raku.org/type/Exception)) | n/a |
 | Ruby | bare `raise` re-raises `$!` (u) | n/a |
-| XPerl today | none: `die $exception` appends a root | yes: `Error::Async::Cancelled` is under `Error` |
-| XPerl proposed | `$exception->rethrow`; implicit at the end of an unmatched catch | open, E17 |
 
 ### 4.3 What we take, and what we leave
 
@@ -462,12 +490,14 @@ Taken:
 - **Suppressed failures.** Java's `addSuppressed` for try-with-resources;
   used for task-group cleanup failures.
 - **Roles for cross-cutting kinds.** Ruby rescues by module, Raku matches
-  roles. gRPC status codes supply a tested vocabulary.
+  roles. gRPC defines each status code by what the caller may do, which
+  is the test a kind has to pass (5.4).
 - **Expected failure versus defect versus cancellation.** ZIO, Kotlin
-  coroutines and asyncio all keep cancellation apart from failure. The
-  `Cancelled` and `Internal` roles make that easy to say. A role does
-  not stop a broad class test from matching, which is the lesson of
-  Python 3.8; see E17.
+  coroutines and asyncio all keep cancellation apart from failure. A
+  role cannot do this, because it does not stop a broad class test from
+  matching, which is the lesson of Python 3.8. So cancellation and
+  interpreter faults are families of their own, `Interrupt` and `Panic`,
+  beside `Error` (E17).
 - **Derived copies keep metadata.** Python's `split` copies traceback,
   cause, context and notes so `derive` overrides need not.
 - **Matching never uses text.** Erlang's EEP 54 and RFC 9457's "detail is
@@ -529,13 +559,16 @@ Why per code and not per edge: in every case found, the relation is a
 property of the container's condition, not of the particular pair. The
 fatalized-warning wrapper is always a wrapper, a rethrow note is always
 an annotation. A per-code field costs one byte in the generated metadata
-and can be reviewed with the rest of the entry. The named-parameter
+and can be reviewed with the rest of the entry. The reconciled design
+keeps the field per code and makes no relation a class or a role. The
+named-parameter
 producer, which nests peers inside the first peer, is the one exception;
 section 5.5 changes the producer instead of adding a fifth relation.
 
 The class registry already carries one structural property, `leaf_only`,
-and the relation could live there instead. Per code is safer while 104
-classes hold one code and others hold dozens.
+and the relation could live there instead. Per code is safer, because a
+class holds codes with different relations. Under the reconciled design
+a subject class holds dozens of codes.
 
 The default is closed on purpose. A code that says nothing is a
 `condition`, and nothing beneath a condition is a candidate. Exposing
@@ -545,9 +578,14 @@ declaration is missing, a trap fails to match and the exception is
 rethrown, which is noticed. The opposite default would let a handler
 fire on a diagnostic that some producer nested only for display.
 
-Every `Note::*` class implies `annotation`, so most notes need no field.
-The provisional `role:*` tags are the starting list for review:
-`context_hint` mostly becomes `annotation`, `compilation_summary` and
+Every code in a `Note` class is an annotation, and regen enforces it.
+The converse does not hold: an error or warning code can be an
+annotation, and a context is never a `Note`
+([design Q6][design-q6]).
+The provisional `role:*` tags are the starting list for review. Of the
+14 `context_hint` codes, two are contexts that contain their cause
+(5.5), and the other twelve each need a producer check before they
+become annotations. `compilation_summary` and
 `composition_summary` become `context`. `opaque_payload` does not map
 directly, because `ERROR_USER_TEXT` is a condition and only
 `ERROR_USER_REFERENCE` is a carrier. `get_diagnostic_data` reports the
@@ -623,6 +661,11 @@ would bind one object and the next release another.
 meaning: the raw walk over every diagnostic. Tools that render, serialize
 or redact need that walk. Handlers need `conditions`.
 
+The method computes its answer on every call. A catch with traps does
+not call it per trap. It fixes its candidates once on entry, and for an
+exception that carries an `Interrupt` or a `Panic` it offers a different
+list (6.4).
+
 ### 5.3 `find_condition` and `has_condition`
 
 The D14 commit noted that one string argument cannot be both a code and
@@ -632,12 +675,12 @@ a class. Named selectors solve that without guessing:
 my $d = $exception->find_condition(is   => 'ERROR_ASYNC_TASK_TIMEOUT');
 my $d = $exception->find_condition(is   => 'Example::EMPTY');
 my $d = $exception->find_condition(isa  => 'XPerl::Diagnostic::Error::IO');
-my $d = $exception->find_condition(does => 'XPerl::Diagnostic::Role::Timeout');
+my $d = $exception->find_condition(does => 'XPerl::Kind::Timeout');
 my $d = $exception->find_condition(
     is     => 'ERROR_CALL_BINDING_NAMED_PARAMETER_UNKNOWN_NAME',
     params => { parameter => 'colour' },
 );
-say 'gone' if $exception->has_condition(does => 'XPerl::Diagnostic::Role::NotFound');
+say 'late' if $exception->has_condition(does => 'XPerl::Kind::Timeout');
 ```
 
 `is` takes a diagnostic code, core or module, as in `trap`. `isa` takes a
@@ -651,76 +694,98 @@ diagnostic's own subtree with the same rules. `find_diagnostic` and
 object, and an object may overload `bool` to false, as `XPerl::Exception`
 itself overloads `bool`.
 
-### 5.4 Diagnostic roles
+These methods inspect and do not dispatch. They report an `Interrupt` or
+a `Panic` wherever the `conditions` view shows it, and they do not apply
+the protected rule of 6.4. That rule also looks inside closed contents,
+so a trap can bind a protected cause for which `has_condition` is false.
+The bound diagnostic or the raw `diagnostics` walk shows that cause.
+
+Neither method takes a warning category. The reconciled design adds two
+category queries for that, one for exact membership of a warning's
+category set and one that also accepts an ancestor category
+([design Q5][design-q5]).
+
+### 5.4 Kinds: roles on diagnostic classes
 
 Roles give the catalog a second classification axis that `does` can
-answer. The proposal:
+answer. The reconciled design calls such a role a kind, and it settles
+the questions this section first raised (E8, E9 and E20). Its
+[Q2][design-q2] and [Q3][design-q3] have the argument.
+In outline:
 
-- Role packages are real `role` declarations under
-  `XPerl::Diagnostic::Role::`, with no methods. They exist so that `does`
-  has a role stash to test against and so users can name them.
-- A diagnostic class declares its roles in `diagnostic_classes`:
-  `roles => ['Timeout']`. Subclasses inherit them.
-- Module catalogs (`XPerl::Diagnostic::Catalog->define`) accept `roles`
-  per condition. Each module condition names its own class, so this is
-  the same rule. The roles are core roles or the module's own `role`
-  declarations.
+- A kind is a marker role under `XPerl::Kind::`, with no methods. It
+  exists so that `does` has a role stash to test against and so users
+  can name it. The name is unrelated to a diagnostic's `kind` accessor,
+  which reports the phase.
+- One kind ships, `XPerl::Kind::Timeout`. It means that the reporting
+  boundary says its deadline elapsed. It says nothing about whether a
+  retry is safe, whether the work was cancelled, or how much completed.
+  Its two proposed members are `ERROR_ASYNC_TASK_TIMEOUT` and
+  `ERROR_ASYNC_IO_TIMEOUT`, whose classes `Error::Async::Timeout` and
+  `Error::IO::Async::Timeout` exist today. Every path that publishes
+  either code is audited before the role ships.
+- A kind is added only when a handler can act on it without knowing the
+  subject, its contract is written down and has a test, and every
+  producer of every code that claims it has been read. The list is
+  open, and there is no catch-all kind.
+- Roles attach to registered classes, never to codes. A catalog entry
+  names its `subject` and, where a kind applies, its `failure_kind`.
+  Regen creates the class `Subject::Kind` below the subject and records
+  that it does the role of that name. That class is the conjunction a
+  trap cannot otherwise write, since a trap has one test.
+- Module catalogs (`XPerl::Diagnostic::Catalog->define`) accept `does`
+  on a class. The roles are core kinds or the module's own roles
+  ([design Q7][design-q7]).
 - `sv_does_role_sv` learns one more case: if the object's class is a
-  registered diagnostic class, consult the generated role set of that
-  class and its ancestors. `XPerl::Diagnostic` gets a `DOES` method that
-  gives the same answer, so `does`, `builtin::does`, class shapes in
-  `dispatch` and `->DOES` all agree.
+  registered diagnostic class, consult the generated role set. `DOES`
+  on a registered diagnostic keeps its answers for the class and its
+  ancestors and adds the nominal roles. It does not fall back to `isa`
+  for a role target, and roles are never added to `@ISA`. So `does`,
+  `builtin::does`, class shapes in `dispatch` and `->DOES` all agree.
 
 The first draft of this proposal attached roles to codes, so that two
 diagnostics of one class could differ in `does`. The review changed that
 (E8). Everywhere else in Perl, `isa`, `can`, `DOES` and `does` depend
 only on an object's class, and a `does` that depends on a field of the
-instance would be the one exception. It is also not needed. The three
-seed codes already sit in classes of their own:
-`Error::Async::Cancelled`, `Error::Async::Timeout` and
-`Error::IO::Async::Timeout`. Where two codes of one class need different
-roles, the class is too broad for handlers in any case (3.1), and
-splitting it helps `isa` as well as `does`.
+instance would be the one exception. The review's answer for two codes
+of one class that need different roles was to split the class by hand.
+The design generates the `Subject::Kind` class by rule instead.
 
-A starting vocabulary, kept small and factual. It borrows from the gRPC
-status codes, which were designed as a cross-language "what kind of
-failure" axis for retry and reporting policy, and from PEP 3151's
-`OSError` subclasses:
+The earlier version of this section also proposed a vocabulary of eight
+roles, borrowed from the gRPC status codes and PEP 3151. The design
+keeps `Timeout` and treats the others as follows.
 
-| Role | Meaning | Seed codes |
-| --- | --- | --- |
-| `Timeout` | A deadline passed | `ERROR_ASYNC_TASK_TIMEOUT`, `ERROR_ASYNC_IO_TIMEOUT` |
-| `Cancelled` | The operation was cancelled by request | `ERROR_ASYNC_TASK_CANCELLED` |
-| `Transient` | Repeating the same operation later may succeed | timeouts, resolver temporary failures |
-| `NotFound` | A named thing does not exist | `ERROR_LOAD_NOT_FOUND_IN_INC`, method lookup failures |
-| `PermissionDenied` | Refused by a policy or the OS | taint and security codes, `EACCES` |
-| `InvalidArgument` | The caller passed something unusable | call binding, type and value errors |
-| `Unsupported` | Not available on this build or platform | `ERROR_ASYNC_LIBUV_UNAVAILABLE`, the `unavailable_unsupported` tag |
-| `Internal` | An interpreter bug; nothing a program should handle | everything in `Error::Internal` |
+- `Cancelled` and `Internal` are not roles. A role leaves
+  `isa XPerl::Diagnostic::Error` true, so it cannot keep a broad handler
+  away. Cancellation and interpreter faults become the families
+  `Interrupt` and `Panic` (E17).
+- `Transient` is dropped. Go deprecated `net.Error.Temporary()` because
+  temporary errors "are not well-defined". Whether to retry stays the
+  handler's decision. A program that wants `Retryable` can declare its
+  own role and attach it to its own module classes.
+- `NotFound`, `Unavailable` and `Denied` are not ready. For each, the
+  design's Q2 names a code that the name suggests and the contract must
+  exclude, which is why the producer review comes first. The candidates
+  found from
+  tags and code names are a column of
+  [mapping-codes.tsv](exception-model/hierarchy-final/mapping-codes.tsv),
+  as a starting list for review. They are not classes.
 
-The user's example used `Retryable`. I recommend `Transient` instead.
-Whether to retry is a policy of the caller (how many times, whether the
-operation is idempotent). Whether the condition is transient is a fact
-about the condition. gRPC draws the same line between `UNAVAILABLE`, which
-is safe to retry, and `ABORTED` or `FAILED_PRECONDITION`, which are not.
-A program that wants `Retryable` can declare its own role and attach it
-to its own module codes (E8).
+A role that depends on a parameter, such as one for `EAGAIN` but not
+`ENOENT` from the same system-call code, is the PEP 3151 problem.
+Python solved it by choosing the `OSError` subclass from `errno` at
+construction. The design defers this (E9). `errno` stays a parameter,
+and a later reviewed table can choose a registered subclass of the
+code's class at capture, so that `does` stays a property of the class.
 
-The `condition:*` tags are the evidence for a first pass. They are
-provisional and code-name driven, so each seed assignment needs the same
-producer review as a class change.
+Warning categories are not roles either. A warning's category set can
+be chosen at run time, which would make membership depend on the
+instance. Warning classes mirror the built-in `warnings::` tree, and the
+category queries of 5.3 answer for every warning
+([design Q5][design-q5]).
 
-Roles that depend on a parameter, such as `Transient` for `EAGAIN` but not
-`ENOENT` from the same system-call code, are the PEP 3151 problem. Python
-solved it by choosing the `OSError` subclass from `errno` at construction.
-The equivalent here is a catalog rule that chooses a subclass of the
-code's class at capture time from a parameter value. The roles follow
-from the class, so `does` stays a property of the class. It is useful but
-not needed for the first branch; see E9.
-
-The role names are long. `trap ($d does XPerl::Diagnostic::Role::Timeout)`
-spends 34 characters on a namespace in what should be the most common
-handler line. E20 lists the options.
+The role name is `XPerl::Kind::Timeout`, and the class roots keep their
+present spelling (E20).
 
 ### 5.5 Producer fixes the model needs
 
@@ -735,7 +800,12 @@ handler line. E20 lists the options.
    `ERROR_PROPAGATION_RETHROW_CONTEXT` become `annotation` codes. Whether
    they also move into `Note::*` classes and NOTE severity is the open
    item already in `perl-core-structured-errors.md`; the relation field
-   lets matching be correct before that migration finishes.
+   lets matching be correct before that migration finishes. The design
+   gives the rule for the move
+   ([Q6][design-q6]): after a producer check, a
+   code that is a leaf and only explains another diagnostic moves to
+   `Note::Context` or `Note::Hint`. If a producer still emits the text
+   as an independent fatal error, the producer changes first.
    `ERROR_PHASE_BEGIN_FAILED` and `ERROR_PHASE_CALL_QUEUE_ABORTED` are
    real higher-level failures and become `context`.
 3. **Context contains its cause.** Producers that record context as a
@@ -751,6 +821,12 @@ handler line. E20 lists the options.
    object into `ERROR_USER_TEXT`. Once `ERROR_PHASE_BEGIN_FAILED` is a
    context it should contain the `ERROR_USER_REFERENCE` carrier, so that
    `trap ($e isa My::Error)` works through a failed `use`.
+6. **A group cancels its members with a cancellation.** When a task
+   group terminates its unfinished members because one member failed,
+   each of them is cancelled today with that ordinary failure, so a
+   waiter on a sibling cannot tell it from a failure of the sibling.
+   `Task::Group::_cancel` passes each one a cancellation instead, with a
+   note that refers to the failure (8.3).
 
 These changes interact with the compatibility projection, which looks
 only at top-level roots. For the producers above `$@` does not change:
@@ -775,7 +851,7 @@ use feature 'trap';    # also in the xperl bundle
 try { fetch($url) }
 catch ($e) {
     log_failure($e);
-    trap ($d does XPerl::Diagnostic::Role::Transient) { retry_later($d) }
+    trap ($d does XPerl::Kind::Timeout) { retry_later($d) }
     trap ($d is ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO) { 0 }
     trap ($d isa XPerl::Diagnostic::Error::Numeric) { undef }
     trap ($d isa My::App::Error) { report($d) }
@@ -785,7 +861,7 @@ catch ($e) {
 
 ```text
 trap ( $NAME OP TARGET ) BLOCK
-trap BLOCK                       # default: matches anything
+trap BLOCK                       # default: any ordinary exception (6.4)
 OP     := is | isa | does
 TARGET := bareword: a code after is, a class after isa, a role after does
 ```
@@ -823,19 +899,26 @@ still see the full exception.
 
 ### 6.4 Matching
 
-Each trap tests the candidates from `conditions` in order and binds the
-first one that matches:
+The candidates are fixed once, on entry to the catch. Before any
+statement of a catch body that contains a trap runs, the catch computes
+the candidates for all of its traps from the exception saved in 6.3.
+Each trap then tests that list in order and binds the first candidate
+that matches:
 
 | Form | A diagnostic matches when | A thrown object matches when |
 | --- | --- | --- |
 | `is CODE` | its code is `CODE` | never |
 | `isa Class` | `$d isa Class` | `$obj isa Class` |
-| `does Role` | its class declares the role (5.4) | `$obj does Role` (ordinary class roles) |
+| `does Role` | its class does the role (5.4) | `$obj does Role` (ordinary class roles) |
 
 There is no exact-class test. The first draft let `is` take a class name
 as well and mean `ref($d) eq 'Class'`. That test fails for every
 subclass, no surveyed language has it in a catch clause, and it forced a
 rule to tell codes from classes by their spelling (E2).
+
+A trap's `does` is the infix operator. It never calls a `DOES` method or
+any other method of a thrown object, so an old-style blessed object does
+no role.
 
 Within one trap, any candidate can match. Across traps, the first trap in
 source order that finds a match wins, as with `if`/`elsif`. This is
@@ -848,6 +931,78 @@ not need to know whether the division happened inside a `require`, a
 `BEGIN` block or a fatalized warning. The cost is that a trap that matches
 one condition of a batch handles the whole exception. Section 6.9 explains
 why that is acceptable for a first version.
+
+#### The entry snapshot
+
+Statements may sit before and between traps (6.6), and `conditions`
+computes its list from the current contents (5.2). If each trap computed
+the list afresh, a statement between two traps that edits the exception,
+with `append` or `add_note` for example, could change which diagnostic a
+later trap binds. With the protected rule below it could also change
+whether the exception is protected and which family is selected. So the
+catch decides all of this once. It fixes on entry:
+
+- whether the exception is protected, and if so which family is
+  selected;
+- the protected candidates;
+- for an ordinary exception, the `conditions` list that the traps test.
+
+The catch holds references to its candidates. A trap can therefore bind
+a diagnostic that the body has since detached from the exception. The
+binding is what was thrown, and the exception shows the edit. The
+`conditions` method is not changed by this. It still computes its answer
+on every call, so a statement in the body that calls it sees the edit.
+
+The snapshot belongs to one catch, and nothing is recorded on the
+exception. A later catch walks the data it receives, so an edit made in
+this catch can change the decision of the next one. Storing an
+exception, rethrowing it unchanged or delivering it to a second waiter
+gives the same decision each time.
+
+The tests for this are a catch that edits its exception before the first
+trap and one that edits it between two traps. Each checks which
+diagnostic was bound as well as which trap ran. The
+[design's Q1][design-protected] has the reasoning, which the
+reconciliation [log](exception-model/hierarchy-final/log.md) records in
+turns 2 and 3.
+
+#### Protected exceptions
+
+`Interrupt` and `Panic` are protected families (E17). Leaving `Error` is
+half of the protection. A trap handles the whole exception, so with an
+ordinary context around a cancellation, `isa XPerl::Diagnostic::Error`
+would match the context and consume the cancellation. The other half is
+a rule about the exception. The design's
+[protected rule][design-protected] states it in full. In outline:
+
+- The entry walk also looks for `Panic` and `Interrupt` diagnostics. It
+  follows the order of 5.2 with one change: it descends into closed
+  contents too. It skips annotations and their subtrees, and it inspects
+  registered diagnostics only, never payload objects or parameters.
+- If it finds a panic, the panics are the candidates. Otherwise the
+  interrupts are. If it finds neither, the exception is ordinary and
+  the traps test the `conditions` list as described above.
+- A protected exception offers only its protected candidates. A trap is
+  eligible if its `isa` target is the selected family or a registered
+  subclass of it, or if its `is` target is a code whose class is in the
+  selected family. A `does` trap, a trap for the diagnostic root and the
+  default trap are not eligible. The first eligible trap that matches
+  handles the whole exception.
+- If no eligible trap matches, the catch rethrows the exception
+  neutrally (6.6).
+
+Three consequences belong in the documentation. A catch whose only trap
+is a default rethrows a protected exception, while the same catch with
+no trap swallows it, as `eval` does. A handler that wants everything
+writes three traps: `isa XPerl::Diagnostic::Interrupt`,
+`isa XPerl::Diagnostic::Panic` and the default. And `find_condition` and
+`has_condition` do not apply this rule (5.3).
+
+The `trap-flow` diagram in 6.6 was drawn before this rule. The design's
+[trap dispatch diagram](exception-model/hierarchy-final/trap-dispatch.svg)
+shows the protected path, and its
+[section 8][design-checks] lists the deliveries an
+implementation has to get right.
 
 ### 6.5 Name resolution and compile-time checks
 
@@ -868,9 +1023,10 @@ how the name is spelled:
 3. After `isa`, the name is a package, resolved at run time like any
    `isa`. A name under `XPerl::Diagnostic::` that is not in the class
    registry is a compile error, since the registry is complete at build
-   time.
-4. After `does`, the name is a role. Targets under
-   `XPerl::Diagnostic::Role::` must be known roles.
+   time. For a class name the redesign retires, the error names the old
+   contract and the replacement ([design Q8][design-q8]).
+4. After `does`, the name is a role. Targets under `XPerl::Kind::` must
+   be known kinds.
 
 `is` with a code from an `annotation` is a compile error, because it can
 never match. `is` with a warning code is allowed, since fatalized warnings
@@ -884,6 +1040,10 @@ multisub clauses and `dispatch`: a trap is reported when an earlier trap
 always wins. The cases the compiler can see are a default `trap BLOCK`
 before others, `isa X` before `isa X::Y`, `isa` on a diagnostic class
 before `is` on a code of that class or a subclass, and a repeated target.
+A `does` trap also makes a later `isa` trap for one of the role's
+classes unreachable. The check uses the eligibility of 6.4, so a default
+before an `isa XPerl::Diagnostic::Interrupt` trap does not make the
+later trap unreachable.
 
 ### 6.6 End of the catch, and the rethrow rule
 
@@ -907,7 +1067,9 @@ before `is` on a code of that class or a subclass, and a repeated target.
 - If control falls off the end of a catch body that contains at least one
   conditional trap, and none matched, the original exception is
   rethrown. A catch with no traps keeps today's meaning. A catch whose
-  only traps are defaults never rethrows.
+  only traps are defaults never rethrows an ordinary exception.
+- A protected exception that no eligible trap matched is rethrown in the
+  same way, whatever traps the catch has (6.4).
 - `finally` runs in every case, after the catch and before a rethrow
   leaves the construct.
 
@@ -923,7 +1085,8 @@ failure, matched or not.
 The rule has one effect that is not local. Adding the first trap to a
 catch that used to swallow everything makes it rethrow what the trap
 does not match. That is the intent, and the documentation must say it
-next to the first example.
+next to the first example. Adding any trap, even a default, also makes
+the catch pass on a protected exception that it used to swallow.
 
 Whether the rethrow on falling off the end should be implicit at all is
 E21. The alternative there makes the rethrow explicit and adds a
@@ -1023,7 +1186,11 @@ catch ($e) {
 }
 ```
 
-A user exception hierarchy, with codes and roles mixed:
+The code's class is in the protected `Interrupt` family, so this trap is
+eligible for a cancellation. An `isa XPerl::Diagnostic::Error` trap in
+its place would not match one.
+
+A user exception hierarchy, with classes and roles mixed:
 
 ```perl
 try { $client->call(@args) }
@@ -1032,7 +1199,7 @@ catch ($e) {
         reauthenticate();
         return $client->call(@args);
     }
-    trap ($d does XPerl::Diagnostic::Role::Timeout) {
+    trap ($d does XPerl::Kind::Timeout) {
         warn "timed out after ", $d->params_by_name->{seconds}, "s\n";
         undef;
     }
@@ -1152,6 +1319,10 @@ XPerl::Exception->throw('ERROR_ASYNC_TASK_TIMEOUT', seconds => 5);
   and call the private `_capture`).
 - Severity, kind, class and roles come from the catalog. Callers cannot
   set them, which keeps `does` and `isa` trustworthy.
+- The design says the `Interrupt` and `Panic` families are owned by the
+  core, and that a module requests cancellation through the task API.
+  Whether `new` and `throw` accept a core code in a protected family is
+  not decided (E10).
 - The `_from_code` allow-list goes. It protected nothing that parameter
   validation does not, and it already broke `XPerl::Fork`.
 - Python lets user code raise `TimeoutError` or any built-in exception
@@ -1229,7 +1400,7 @@ cannot do through contents because they are leaves (E15).
 ### 7.5 `split`
 
 ```perl
-my ($timeouts, $rest) = $e->split(does => 'XPerl::Diagnostic::Role::Timeout');
+my ($timeouts, $rest) = $e->split(does => 'XPerl::Kind::Timeout');
 ```
 
 Semantics follow PEP 654's `split`, adapted to relations:
@@ -1284,10 +1455,11 @@ I recommend recording it, but as an annotation: a
 caught exception. Notes are leaves, so the note holds the exception in
 an `sv` parameter, the way `ERROR_USER_REFERENCE` holds a thrown object.
 Annotated rendering and JSON have to learn to descend into that
-parameter. The same shape serves `NOTE_SUPPRESSED_FAILURE` in 8.3. It is
-not a candidate, so handlers are unaffected. Legacy rendering does not
-show it, so existing output stays the same. An explicit cause is what
-`context` (7.4) is for (E11).
+parameter. The same shape serves `NOTE_SUPPRESSED_FAILURE` in 8.3, and
+the note that ties a collateral cancellation to the failure behind it.
+The note is not a candidate, so handlers are unaffected. Legacy
+rendering does not show it, so existing output stays the same. An
+explicit cause is what `context` (7.4) is for (E11).
 
 ### 7.8 Neutral rethrow
 
@@ -1335,7 +1507,8 @@ syntax (6.8).
 ### 8.2 Multisubs
 
 A multisub that finds no candidate throws `ERROR_RUNTIME_MULTISUB_NO_MATCH`
-(class `Error::Dispatch::NoMatch`), which `trap` selects like any code.
+(class `Error::Dispatch::NoMatch` today, `Error::Call` in the design's
+mapping), which `trap` selects like any code.
 `XPerl::Diagnostic::_multisub_no_match` should move behind the public
 constructor once 7.1 exists. Nothing else changes.
 
@@ -1366,11 +1539,30 @@ constructor once 7.1 exists. Nothing else changes.
   Trio's experience with strict groups is that everyone then has to
   handle groups everywhere. First-failure semantics with suppressed
   annotations keep `trap` simple.
-- **Cancellation and timeouts.** `ERROR_ASYNC_TASK_CANCELLED` gets the
-  `Cancelled` role and the two timeout codes the `Timeout` role.
-  `Task::Group::_shutdown` can then use `has_condition(does => ...)` or a
-  `trap` instead of a code test. Cancellation is still an `Error` class,
-  so a broad trap catches it. E17 asks whether it should be.
+- **Collateral cancellation.** When a member fails, the group cancels
+  its unfinished members with that same exception. A probe on
+  `a7eca9b923` showed that the joiner and a waiter on a terminated
+  sibling both receive the one object, with no cancellation diagnostic
+  in it. A supervisor that restarts a worker on any `Error` would then
+  restart a worker the group has just stopped. Yves decided (F1) that
+  the group keeps its first failure for its joiners, and
+  `Task::Group::_cancel` passes each collateral victim a cancellation
+  that refers to that failure through a note. This changes the identity
+  of the sibling's exception. A direct `$task->cancel($reason)` still
+  publishes the reason it was given, so a caller that passes an ordinary
+  exception gets an ordinary outcome. The note needs a catalog code and
+  a lifetime design
+  ([design Q1][design-q1-f1]).
+- **Cancellation and timeouts.** `ERROR_ASYNC_TASK_CANCELLED` moves to
+  `Interrupt::Cancelled`, so a trap for `Error` and a default trap no
+  longer handle it (6.4, E17). A cancelled task itself sees no
+  exception: `XPerl::Task::cancel` closes the suspended fiber and its
+  `defer` blocks run, so cleanup belongs in `defer`. The exception goes
+  to the task's waiters. A missed deadline stays an `Error`. The two
+  timeout codes get the `Timeout` kind, and `Task::Group::_shutdown`,
+  which tests the timeout code with `has_diagnostic` today, can use
+  `has_condition` instead. If closing the fiber fails, the waiter gets
+  the cleanup failure in place of the cancellation.
 - **Unobserved failures** are reported from the stored exception; no
   change.
 
@@ -1387,6 +1579,8 @@ and not again when an unmatched catch passes it on.
 
 A thrown object is the first candidate. `isa` and `does` work on it as
 ordinary Perl operators. `is` never matches it, because it has no code.
+Its package cannot make an exception protected: the protected rule of
+6.4 looks at registered diagnostics only.
 Many CPAN exception classes keep their own cause: Throwable's
 `previous_exception`, Mojo::Exception's chained errors, and others.
 `conditions` does not follow them. Calling arbitrary methods during
@@ -1407,10 +1601,15 @@ so `trap` never sees one unless it was fatalized.
 
 ### 8.7 Cost
 
-`conditions` is computed on demand. A trap with an `is CODE` test on a
-single-root exception compares one integer. The relation and role tables
-are generated constant data, a byte per code for the relation and a small
-bitset or index list for roles.
+`conditions` is computed on demand. A catch with traps walks its
+exception once on entry (6.4), and that walk descends into closed
+contents to look for a protected diagnostic. A trap with an `is CODE`
+test on a single-root exception then compares one integer. The relation
+and role tables are generated constant data, a byte per code for the
+relation and a small bitset or index list for roles. None of this has
+been measured. The design asks for measurements of role lookup, late
+registration by modules and interpreter cloning before any claim about
+speed.
 
 ## 9. Open decisions
 
@@ -1478,23 +1677,32 @@ Options: `add_note` mutates (Python), or returns a new exception.
 shared exceptions.
 
 E8. **Role vocabulary, and where roles attach.**
-The table in 5.4, and in particular `Transient` instead of `Retryable`.
 Options for attachment: (a) per code, with `does` special-cased for
 diagnostic instances; (b) per diagnostic class, inherited by subclasses.
-*Recommendation:* (b), and start with `Timeout`, `Cancelled` and
-`Internal`, which have unambiguous seed classes. Add the rest with
-producer review. Changed in review; the first draft recommended (a). See
-5.4 for the reasons. The cost of (b) is that some broad classes must be
-split before their codes can take different roles. That split is wanted
-anyway.
+The review chose (b), where the first draft had (a), and proposed a
+vocabulary of eight roles.
+*Settled by the hierarchy design.* Roles attach to registered classes.
+Where two codes of one subject need different roles, the class that
+combines subject and kind is generated by rule, not split off by hand
+([Q3][design-q3]). One kind ships, `Timeout`, and each
+later kind needs a written contract and a producer review
+([Q2][design-q2]). `Cancelled` and `Internal` became families (E17),
+and `Transient` was dropped. Section 5.4 has the outline.
 
-E9. **Parameter-dependent roles** such as errno-derived `Transient`.
-*Recommendation:* later, and by choosing a subclass at construction as
-PEP 3151 did, so that roles stay a property of the class.
+E9. **Parameter-dependent roles** such as an errno-derived kind.
+*Settled by the hierarchy design:* deferred. `errno` stays a parameter.
+When a producer needs it, a reviewed table chooses a registered subclass
+of the code's class at capture, as PEP 3151 did, so that roles stay a
+property of the class ([Q3][design-q3]).
 
 E10. **May user code construct core codes?**
 *Recommendation:* yes, with parameter validation, as Python allows
-raising built-in exceptions.
+raising built-in exceptions. The hierarchy design adds a case this
+answer does not cover. It says `Interrupt` and `Panic` are owned by the
+core and that a module requests cancellation through the task API. It
+does not say whether user code may construct a core code
+whose class is in one of those families. That needs a decision with
+this item.
 
 E11. **Recording the exception a handler was handling.**
 Options: (a) annotation as in 7.7; (b) nothing; (c) a candidate cause.
@@ -1533,6 +1741,11 @@ as `does Timeout` firing on a timeout that happened while a module was
 being loaded far below it. Exceptions are dynamically scoped, so that
 handler would have seen the same timeout had the code been called
 directly. The context does not widen what reaches it.
+The hierarchy design keeps the closed default and adds one exception to
+it. The walk that decides whether an exception is protected descends
+into closed contents, so a module that wraps a cancellation or a panic
+in a closed condition cannot hide it (6.4). The cancelled `require`
+above is then protected whatever the relation of the load code.
 
 E16. **Typed `catch` heads.** Added in review.
 Syntax::Keyword::Try has `catch ($e isa Class)`, and Perl 5 may adopt
@@ -1546,19 +1759,28 @@ diverging.
 E17. **Cancellation and broad traps.** Added in review.
 `ERROR_ASYNC_TASK_CANCELLED` is in `Error::Async::Cancelled`, so
 `trap ($d isa XPerl::Diagnostic::Error)` and a default `trap BLOCK`
-catch it. Python had the same arrangement and changed it in 3.8, moving
-`CancelledError` under `BaseException`, because broad handlers kept
-swallowing cancellation.
+would catch it. Python had the same arrangement and changed it in 3.8,
+moving `CancelledError` under `BaseException`, because broad handlers
+kept swallowing cancellation.
 Options: (a) leave it; a plain `catch` swallows everything already;
 (b) move cancellation, and perhaps `Error::Internal`, out from under
 `XPerl::Diagnostic::Error` into a sibling family that broad `Error`
 traps do not match; (c) keep the classes and warn when a default or
 `isa XPerl::Diagnostic::Error` trap appears in an `async` sub.
-*Recommendation:* decide before `trap` ships, because moving a class
-afterwards breaks handlers. I lean to (b) for cancellation only. It
-needs a fourth top-level family beside Error, Warning and Note, which is
-a real cost, and I have not checked what in the async code relies on the
-current class.
+*Settled by the hierarchy design:* (b), with two sibling families and a
+dispatch rule ([Q1][design-q1]). Cancellation moves to
+`Interrupt::Cancelled`. Interpreter faults that can unwind move to
+`Panic`. Both families are protected: only a trap that names the
+family, a subclass or one of its codes can handle an exception that
+carries one outside its annotations (6.4). A plain `catch` and `eval`
+catch everything as before. Yves decided two points that the designers
+left open. A waiter on a sibling that a group terminated receives a
+protected cancellation with a note
+([F1][design-f1], 8.3).
+All 283 codes of today's `Error::Internal` branch are audited before
+`trap` ships, and a code moves to `Panic` only when the interpreter's
+own invariant is at risk and the failure can unwind
+([F2][design-f2]).
 
 E18. **Hooks on a neutral rethrow.** Added in review.
 Today `die $exception` runs `$SIG{__DIE__}` again, and `await` on a task
@@ -1578,14 +1800,19 @@ caught exception or from the experimental catalog API, so there should
 be very little of it.
 
 E20. **Role names.** Added in review.
-`XPerl::Diagnostic::Role::Timeout` is long for the most common trap.
+The first role names, such as `XPerl::Diagnostic::Role::Timeout`, were
+long for the most common trap.
 Options: (a) full names only; (b) a shorter home such as
 `XPerl::Role::Timeout`; (c) let a `does` or `isa` target in a trap that
 starts with `::` resolve under `XPerl::Diagnostic`, so
 `does ::Role::Timeout` and `isa ::Error::IO`.
-*Recommendation:* (a) for the first branch, and revisit with real code.
-(c) reads well, but a leading `::` means the main package everywhere
-else in Perl.
+*Settled by the hierarchy design:* roles live under `XPerl::Kind::`, as
+in `XPerl::Kind::Timeout`, and the class roots stay as they are, as in
+`XPerl::Diagnostic::Error::IO`. Flattening the tree shortens the class
+names. (c) is rejected, and so is a one-letter root. If real handlers
+need shorter names, lexical package aliases are planned as a separate
+language feature ([Q8][design-q8],
+[F4][design-f4]).
 
 E21. **Falling off the end with unmatched traps.** Added after review.
 Options:
@@ -1604,6 +1831,13 @@ statement in a catch body keeps its ordinary meaning, and the warning
 covers the risk that (a) exists to prevent: forgetting the rethrow and
 swallowing every error nobody listed. With either option, `last CATCH`
 (E22) is the plain way to finish a catch early.
+
+The hierarchy design's protected rule was written against (a). It says
+a protected exception that no eligible trap matched is rethrown, "as
+the proposal already does for an unmatched exception", and that the
+rule governs falling off the end. Under (b) an ordinary exception would
+be swallowed there and a protected one rethrown. Choosing (b) means
+stating that difference, or extending the warning to it.
 
 E22. **Implied `TRY` and `CATCH` labels.** Added after review.
 Options:
@@ -1641,25 +1875,54 @@ markers. Items in the same phase are independent unless noted.
 | `xperl/diag-annotations` | 5.5 items 2 and 3, one producer family per commit | relations |
 | `xperl/named-parameter-peers` | 5.5 item 4 | none |
 | `xperl/begin-keeps-object` | 5.5 item 5 | diag-annotations |
-| `xperl/diag-roles` | role packages, class `roles` in the registry, `does` and `DOES` on diagnostics, seed `Timeout`, `Cancelled`, `Internal` | none |
+| `xperl/diag-roles` | `XPerl::Kind::Timeout`, catalog `failure_kind`, role sets in the registry, `does` and `DOES` on diagnostics, the warning category queries | audit of the timeout producers |
 | `xperl/exception-rethrow` | 7.8, and copy on rethrow in `PROPAGATE` (E6) | none |
+
+The class tree itself changes by the stages of the design's
+[migration plan][design-migration], which overlap this phase. Its
+stage 1 adds the catalog fields `relation`, `subject`, `platform` and
+`failure_kind` with no class change, and its stage 2 is the roles
+branch above. Its stage 3, the protected boundary, is one milestone
+that lands before `trap` is exposed:
+
+- add `Interrupt` and `Panic`, and move the cancellation code to
+  `Interrupt::Cancelled`;
+- the protected rule and its reachability check, which `xperl/trap`
+  implements;
+- the context producers of 5.5, and the group change of 5.5 item 6;
+- the audit of the 283 internal codes, after which `Error::Internal` is
+  retired;
+- the documented remedy for code that relied on `isa Error` matching a
+  cancellation.
+
+Stages 4 to 6 collapse the ordinary branches subject by subject, move
+the hint codes that are leaves into `Note` classes, and accept `does`
+on module classes. The design requires the subject list to be settled
+before `trap` ships. It does not say whether the collapse itself has to
+finish first.
 
 ### Phase 2: syntax
 
 | Branch | Item | Depends on |
 | --- | --- | --- |
 | `xperl/try-labels` | implied `TRY` and `CATCH` labels (E22) on the try and catch contexts, perlsyn docs | nothing |
-| `xperl/trap` | `trap` with `is`, `isa`, `does`, default trap, compile-time checks, rethrow rule (E21), reachability warning, perlsyn and perlexcept docs | conditions, roles, rethrow, implied labels, and every context producer in 5.5 |
+| `xperl/trap` | `trap` with `is`, `isa`, `does`, default trap, the entry snapshot and the protected rule (6.4), compile-time checks, rethrow rule (E21), reachability warning, perlsyn and perlexcept docs | conditions, roles, rethrow, implied labels, every context producer in 5.5, and the protected boundary |
 
 `trap` waits for the context producers because the candidate order a
-broad clause sees depends on them (5.2). E17 must be settled first too.
+broad clause sees depends on them (5.2). It also waits for the protected
+boundary, because the family moves and the dispatch rule change what
+`isa XPerl::Diagnostic::Error` and the default trap mean (E17).
 
 TODO tests to write first: each operator against a core code, a class, a
 thrown object and a fatalized warning; a trap outside a catch; an unknown
 code; unmatched rethrow keeps identity, `$@` and stack and runs no hook;
 `return` from the catch body does not rethrow; `finally` ordering; the
 catch value; one-variable `catch`; a shadowed trap warning; a closed
-condition's contents do not match.
+condition's contents do not match; a catch that edits its exception
+before the first trap and between two traps, checking which diagnostic
+each trap binds; and the deliveries in the design's
+[section 8][design-checks], each against an
+ordinary trap, a default and an explicit protected trap.
 
 TODO tests for `xperl/try-labels`, written first:
 - `last CATCH` and `last TRY` leave the right block, and `finally` runs;
@@ -1677,16 +1940,17 @@ TODO tests for `xperl/try-labels`, written first:
 | --- | --- | --- |
 | `xperl/diag-construct` | 7.1 and E19, removing `_from_code` and `_multisub_no_match` from callers | none |
 | `xperl/exception-derive` | 7.2, 7.3, 7.4 | conditions |
-| `xperl/async-shared-failures` | 8.3: suppressed annotations, role-based shutdown | derive, roles |
+| `xperl/async-shared-failures` | 8.3: suppressed annotations, shutdown through `has_condition` | derive, roles |
 | `xperl/handling-context` | 7.7 | derive |
 | `xperl/exception-split` | 7.5, once an aggregate producer exists | derive |
 
 ### Phase 4: later
 
 Guards, alternation and a head without a variable (E4), typed catch
-heads (E16), parameter-dependent roles (E9), user cause protocol (E12),
-partial handling (E5), and column ranges in locations (section 4.1, PEP
-657).
+heads (E16), a class chosen from a parameter (E9), more kinds, each
+with a contract and a producer review, lexical package aliases (E20),
+user cause protocol (E12), partial handling (E5), and column ranges in
+locations (section 4.1, PEP 657).
 
 ## 11. Review notes
 
@@ -1695,14 +1959,11 @@ and the survey's citations, and revised it in place. The full critique,
 with the probe scripts and rendered diagrams, is kept with the research
 notes in the workspace `tmp/exception-review/` directory.
 
-### Independent hierarchy designs
+### The hierarchy redesign
 
-The [Codex design](exception-model/hierarchy-codex/design.md) proposes
-an explicit trap target for cancellation even when an ordinary load
-error wraps it (E17). It also covers roles (E8, E9), visibility of
-causes (E15) and target names (E20). Its
-[class map](exception-model/hierarchy-codex/mapping.txt) shows which
-existing `isa` checks would need review.
+The class tree was redesigned after this review. Section 12 records the
+outcome. It settles E8, E9, E17 and E20, and it amends 6.4 so that a
+catch fixes its candidates on entry.
 
 ### What the review changed
 
@@ -1714,7 +1975,9 @@ existing `isa` checks would need review.
    form, `throw(..., cause => $e)`, is gone; `context` covers both cases
    through the code's relation.
 3. **Roles attach to classes, not codes** (5.4, E8), and `DOES` must agree
-   with `does`. The seed codes already have classes of their own.
+   with `does`. The seed codes already have classes of their own. The
+   hierarchy design later kept this and generates the class where a
+   subject and a kind combine (5.4).
 4. **`rethrow` is a method** (7.8), and the implicit rethrow is defined
    as that call. Hooks do not run again (E18).
 5. **Copy on rethrow replaces per-awaiter copies** (8.3, E6).
@@ -1746,17 +2009,17 @@ existing `isa` checks would need review.
 
 ### For Yves to decide
 
+E8, E17 and E20 were in this table. The hierarchy design settled them,
+and Yves confirmed its four open points (section 12).
+
 | Item | Question | Why it is yours |
 | --- | --- | --- |
 | E2 | `is` for codes only? | Your sketch used `is`, `isa` and `does`; this narrows `is` |
 | E15 | Closed default for contents? | It decides how much core context handlers can see |
-| E8 | Roles per class, not per code? | It forces some class splits |
 | E6 | Copy on rethrow? | It changes exception identity across `die $exception` |
-| E17 | Should broad traps catch cancellation? | It may need a fourth diagnostic family, and must be settled before `trap` ships |
 | E18 | No hooks on a neutral rethrow? | It changes what `__DIE__` handlers observe |
 | E16 | Reserve the typed `catch` head? | It depends on where you expect blead to go |
 | E19 | `die $diagnostic` builds an exception? | It changes `$@` for that case |
-| E20 | Shorter role names? | Taste |
 | E21 | Implicit or explicit rethrow on falling off the end? | It decides whether adding a trap changes the rest of a catch |
 | E22 | Implied `TRY`/`CATCH` labels? | Raised by you; this records the design and its limits |
 
@@ -1768,70 +2031,144 @@ of 4.2, and in the survey the Elm page, RT #123918, the C# `Data` and
 `catchSome` and retry schedules. I did not read the async scheduler for
 code that relies on cancellation being an `Error` (E17), and I did not
 build anything: every behavioural claim about the proposed design is
-unimplemented and untested.
+unimplemented and untested. The hierarchy design later read
+`XPerl::Task::cancel` and `Task::Group::_cancel` and probed four
+cancellation paths. Its
+[section 9][design-unverified] lists what it left
+unread.
 
-## 12. The class hierarchy: two independent redesigns
+## 12. The class hierarchy: the reconciled design
 
-Sections 2 to 9 take today's class tree as given. It is not given. It
-grew during the migration to structured diagnostics, and Yves asked for
-it to be redesigned from scratch, with parts turned into roles where
-that makes sense. Two agents did this independently from one brief:
-Claude Fable and Astra, run in Codex. Neither saw the other's work.
-Their designs are kept unedited in
-[exception-model/hierarchy-common/](exception-model/hierarchy-common/README.md):
+Sections 2 and 3 describe today's class tree. It grew during the
+migration to structured diagnostics, and Yves asked for it to be
+redesigned from scratch, with parts turned into roles where that makes
+sense. Two agents each wrote a design from one brief without seeing the
+other's work: Claude Fable and Astra, run in Codex. Each then reviewed
+the other's design, and the two reconciled them over six turns into one
+design. Yves confirmed its four open points, F1 to F4, on 2026-12-15.
 
+- [The reconciled design](exception-model/hierarchy-final/design.md)
+- [The reconciliation log](exception-model/hierarchy-final/log.md),
+  which records for each point which input was taken and why
+- [The class mapping](exception-model/hierarchy-final/mapping.txt), the
+  [per-code table](exception-model/hierarchy-final/mapping-codes.tsv)
+  and the [script](exception-model/hierarchy-final/map-classes.pl) that
+  produced them
+
+Nothing in the design is implemented. Its figures are projections made
+before the producer audits, and its
+[section 9][design-unverified] lists what was not
+verified.
+
+### What was decided
+
+- **Five families.** `Error`, `Warning` and `Note` stay. `Interrupt`
+  and `Panic` are new siblings. `Interrupt::Cancelled` takes the
+  cancellation diagnostic, and `Panic` takes interpreter faults,
+  confirmed or suspected, that can unwind. A missed deadline is still an
+  `Error` ([Q1][design-q1]).
+- **`Interrupt` and `Panic` are protected.** When an exception carries
+  one outside its annotations, only a trap that names the family, a
+  subclass or one of its codes can handle it, and a panic takes
+  precedence over a cancellation. The default trap cannot handle
+  either. A `catch` with no trap, and `eval`, catch everything as
+  before ([the protected rule][design-protected], 6.4).
+- **A catch fixes its candidates on entry.** This amends 6.4.
+- **A group cancels collateral members with a cancellation (F1).** The
+  group's joiners keep its first failure. A waiter on a sibling that
+  the group terminated receives a protected cancellation that refers to
+  that failure through a note (8.3).
+- **All 283 internal codes are audited before `trap` ships (F2).** A
+  code moves to `Panic` when the failed invariant is the interpreter's
+  own and the producer throws. An ordinary failure moves to its
+  subject. `Error::Internal` is a holding class during the audit and
+  is then retired
+  ([F2][design-f2]).
+- **Codes are the identity.** There is no class per code and no topic
+  class. Nineteen subjects sit under `Error`, with two carrier classes,
+  `Error::User` and `Error::FatalizedWarning`. A short closed list of
+  classes below a subject stays by name, and the async I/O classes that
+  define accessor methods stay as they are
+  ([Q4][design-q4]).
+- **One kind ships, `Timeout`.** A kind is a marker role under
+  `XPerl::Kind::` with a written contract and reviewed producers. A
+  class that combines a subject and a kind is generated by rule
+  ([Q2][design-q2], [Q3][design-q3], 5.4).
+- **Warning classes mirror the built-in `warnings::` tree (F3).** They
+  are permanent ancestry tests. Exact and ancestor category queries are
+  added beside them, because one class cannot stand for a warning in
+  two categories ([Q5][design-q5]).
+- **`relation` stays a per-code field.** Every `Note` is an annotation.
+  An annotation is not always a `Note`, and a context never is
+  ([Q6][design-q6], 5.1).
+- **Module catalogs declare kinds with `does` on a class.** Module
+  classes stay in the module's `::Diagnostic::` namespace under a core
+  family or subject. `Interrupt` and `Panic` are owned by the core
+  ([Q7][design-q7]).
+- **The class roots keep their names (F4).** Retired class names are a
+  compile error in a trap head, and a retired narrow name is never an
+  alias for a broader class ([Q8][design-q8]).
+- **Platform, phase and topic are catalog metadata,** not classes.
+
+The mapping projects 126 classes where the design counts 541 today.
+85 of the 126 are warning categories. Codes, numbers, templates,
+language packs, `diagnostics`, `find_diagnostic` and the JSON document
+do not change. The design's [migration plan][design-migration]
+stages the work, and section 10 says where those stages meet this
+proposal's branches.
+
+### What it changed here
+
+| Section | Change |
+| --- | --- |
+| 2.2, 3.1 | Today's tree stays as the record of the current state, with the design's answer beside it |
+| 4.1, 4.2, 4.3 | Cancellation and roles follow the design. XPerl rows and columns come first, then Python |
+| 5.1, 5.5 | `Note` invariants, the rule for moving hint codes, and the group producer change |
+| 5.2, 5.3 | `conditions` and the condition queries inspect and do not dispatch. Category queries are added |
+| 5.4 | Rewritten around kinds |
+| 6.4, 6.5, 6.6 | The entry snapshot, the protected rule, and their effect on reachability and the rethrow |
+| 8.3 | Cancellation as a family, and collateral cancellation |
+| E8, E9, E17, E20 | Settled |
+| Section 10 | The protected boundary lands before `trap` |
+
+### What is still open here
+
+- E21 recommends an explicit rethrow, and the protected rule assumes
+  an implicit one.
+- E10 does not say whether user code may construct a core code in a
+  protected family.
+- The `class-hierarchy` diagram in 2.2 and the `trap-flow` diagram in
+  6.6 show the state before the design.
+- The design does not say whether its stages 4 to 6 have to finish
+  before `trap` ships.
+
+### Background
+
+The two original designs and the two responses are kept unedited. Where
+they differ from the reconciled design, the reconciled design holds.
+
+- [The common brief](exception-model/hierarchy-common/BRIEF.md) and the
+  [notes on the shared inputs](exception-model/hierarchy-common/README.md)
 - [Fable's design](exception-model/hierarchy-fable/design.md)
 - [Astra's design](exception-model/hierarchy-codex/design.md)
+- [Fable's response to Astra](exception-model/hierarchy-fable/response-to-codex.md)
 - [Astra's response to Fable](exception-model/hierarchy-codex/response-to-fable.md)
-- [the common brief](exception-model/hierarchy-common/BRIEF.md)
 
-Each designer then reviews the other's design and writes a response,
-kept beside its own design. A reconciliation, written by an agent that
-worked on neither, will compare them in detail, recommend a merged design, and revise the
-sections of this proposal that assumed today's tree, chiefly 2.2, 3.1,
-5.4, 6.4, E8, E9, E17 and E20. Until then, this section records where
-the two designs stand.
-
-### Where they agree
-
-- **Error, Warning and Note stay, with two new sibling families.**
-  `Interrupt` takes task cancellation, so `isa ...::Error` no longer
-  catches it. This settles E17 in favour of moving cancellation out from
-  under `Error`. `Panic` holds interpreter failures that can still
-  unwind.
-- **A missed deadline stays an `Error`.** It does not become an
-  `Interrupt`, even when the operation stopped work to enforce it.
-- **Codes are the exact identity, and classes are kept for families a
-  handler responds to.** The deep topic classes go.
-- **Facts that cut across families are nominal roles on classes,** not
-  per-code roles, and `Timeout` is the first of them.
-- **Fatalization preserves the warning.** The original warning keeps
-  its class and severity inside the fatal wrapper.
-- **`relation` stays a per-code field,** and a diagnostic's contents are
-  closed unless its code declares otherwise.
-- **Codes and numbers stay stable,** and the producer and metadata work
-  lands before `trap` ships.
-
-### Where they differ
-
-| Question | Fable | Astra |
-| --- | --- | --- |
-| What `Panic` holds | All of today's `Error::Internal` | Only audited interpreter failures; the rest stays in `Error::Internal` until reviewed |
-| What a default `trap` catches | Everything except `Interrupt`, panics included | Ordinary unwinds only. An active interruption or panic requires an explicit target, even through a context. A suppressed diagnostic in an annotation has no effect. |
-| Warning categories | Mirror the category tree in classes | Use category queries and retire the mirror in stages |
-| Kinds | Eight kind roles (`NotFound`, `Exists`, `Denied`, `Invalid`, `Unsupported`, `Exhausted`, `Timeout`, `Unavailable`), with a generated `Subject::Kind` class for each pairing a code declares | Start with `Timeout` only, and add others when a producer needs them |
-| Class shape | Fixed `Family::Subject::Kind`; topic classes become `subject:*` tags; 182 classes in place of 541, at most three levels | A small set of ordinary families such as `Error::IO` and `Error::Load`, keeping narrower ones where callers respond differently |
-| `Transient` | Dropped for `Unavailable`, after Go deprecated `Temporary()` | The handler decides whether a retry is safe; no transience role yet |
-| Names | Short roots: `XPerl::Error`, `XPerl::Panic`, roles under `XPerl::Kind::` | Qualified targets and module-owned catalogs; package names left open (H8) |
-
-The largest difference is the second row. Fable keeps the trap rule
-simple and puts the protection in the class tree. Astra argues that the
-class tree alone cannot protect cancellation, because one exception can
-hold both an ordinary context and the cancellation that caused it: a
-`require` interrupted by a cancelled task is both a load failure and a
-cancellation. Its answer is a dispatch rule, which this proposal's
-`trap` semantics (section 6) do not yet have.
-
-Each design lists its own open decisions, H1 to H14 for Fable and H1 to
-H8 for Astra. The reconciliation will merge them into E-numbered
-decisions here.
+[design-checks]: exception-model/hierarchy-final/design.md#8-checks-for-an-implementation
+[design-f1]: exception-model/hierarchy-final/design.md#f1-what-should-a-cancelled-siblings-waiter-receive
+[design-f2]: exception-model/hierarchy-final/design.md#f2-what-should-move-to-panic
+[design-f4]: exception-model/hierarchy-final/design.md#f4-should-the-roots-be-shorter
+[design-migration]: exception-model/hierarchy-final/design.md#5-migration-plan
+[design-protected]: exception-model/hierarchy-final/design.md#the-protected-rule
+[design-q1]: exception-model/hierarchy-final/design.md#q1-top-level-families
+[design-q1-f1]: exception-model/hierarchy-final/design.md#which-cancellation-reaches-a-waiter-f1
+[design-q2]: exception-model/hierarchy-final/design.md#q2-axes
+[design-q3]: exception-model/hierarchy-final/design.md#q3-classes-or-roles
+[design-q4]: exception-model/hierarchy-final/design.md#q4-granularity
+[design-q5]: exception-model/hierarchy-final/design.md#q5-warnings
+[design-q6]: exception-model/hierarchy-final/design.md#q6-notes-hints-and-context
+[design-q7]: exception-model/hierarchy-final/design.md#q7-user-and-module-exceptions
+[design-q8]: exception-model/hierarchy-final/design.md#q8-naming
+[design-summary]: exception-model/hierarchy-final/design.md#1-summary
+[design-today]: exception-model/hierarchy-final/design.md#2-what-todays-tree-shows
+[design-unverified]: exception-model/hierarchy-final/design.md#9-what-could-not-be-verified

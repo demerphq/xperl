@@ -530,3 +530,9 @@ Yves confirmed the joint recommendation on F1, F2, F3 and F4 on
 2026-12-15, recorded in section 7 of the design. The design is final
 for integration into the proposal, which still needs the catch
 snapshot amendment to section 6.4.
+
+## Integration
+
+The proposal was revised to match this design, including the catch
+snapshot in its section 6.4. Section 12 of the proposal presents the
+outcome.
