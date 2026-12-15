@@ -35,11 +35,15 @@ SOURCE
 
 for my $case (@shapes) {
     my ($pattern, $argument) = @$case;
-    fresh_perl_is($prelude . <<"SOURCE", '42', {}, "multi sub argument: $pattern");
+
+    # A test name must stay on one line, or its tail is printed as stray
+    # output between the harness results.
+    (my $label = $pattern) =~ s/\n/\\n/g;
+    fresh_perl_is($prelude . <<"SOURCE", '42', {}, "multi sub argument: $label");
 multi sub example($pattern) { print \$x }
 example($argument);
 SOURCE
-    fresh_perl_is($prelude . <<"SOURCE", '42', {}, "nested on pattern: $pattern");
+    fresh_perl_is($prelude . <<"SOURCE", '42', {}, "nested on pattern: $label");
 my \$value = $argument;
 dispatch ([\$value]) { on ([$pattern]) { print \$x } }
 SOURCE
