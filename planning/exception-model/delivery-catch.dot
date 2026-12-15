@@ -9,11 +9,12 @@ digraph delivery_catch {
   unwind [label="die_unwind to the innermost eval / try"];
   proj [label="compat value = first top-level\nERROR_USER_REFERENCE payload, else the exception"];
   vars [label="$@ = compat value\n${^ERROR_OBJ} = exception", fillcolor="#ddf1e9"];
-  catch [label="catch ($value, $exception) { ... }\none clause, catches everything", fillcolor="#ddf1e9"];
+  catch [label="catch ($value, $exception) { ... }\none clause, catches everything\n$@ and ${^ERROR_OBJ} are cleared on entry", fillcolor="#ddf1e9"];
   re [label="handler rethrows with die $exception\n(appends context, mutates shared object)", fillcolor="#f6dede"];
   await [label="await $task on a failed task\nraises the stored exception\n(same object for every awaiter)"];
   die -> acc -> stack -> hook -> unwind -> proj -> vars -> catch;
   catch -> re [label="not mine"];
   re -> acc [style=dashed];
-  await -> unwind [label="re-raise: nothing appended,\nhooks not run again", style=dashed];
+  await -> unwind [label="delivery already complete:\nnothing appended, hooks not run", style=dashed];
+  await -> hook [label="stored exception never delivered\n(rejected or cancelled task):\nfirst delivery, hooks run", style=dashed];
 }
