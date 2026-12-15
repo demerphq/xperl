@@ -2553,6 +2553,8 @@ says a protected exception that no eligible trap matched is rethrown,
 rule governs falling off the end. Under (b) an ordinary exception would
 be swallowed there and a protected one rethrown. Choosing (b) means
 stating that difference, or extending the warning to it.</p>
+<p>Yves has left E21 open for Stevan Little&#39;s review. Both options and
+their interaction with the protected rule stand as written here.</p>
 <p>E22. <strong>Implied <code>TRY</code> and <code>CATCH</code>
 labels.</strong> Added after review. Options:</p>
 <ul>
@@ -2889,7 +2891,8 @@ them, and Yves confirmed its four open points (section 12).</p>
 <tr class="odd">
 <td>E21</td>
 <td>Implicit or explicit rethrow on falling off the end?</td>
-<td>It decides whether adding a trap changes the rest of a catch</td>
+<td>Left open for Stevan&#39;s review. It decides whether adding a trap
+changes the rest of a catch</td>
 </tr>
 <tr class="even">
 <td>E22</td>
@@ -3050,7 +3053,7 @@ reachability and the rethrow</td>
 <h3 id="what-is-still-open-here">What is still open here</h3>
 <ul>
 <li>E21 recommends an explicit rethrow, and the protected rule assumes
-an implicit one.</li>
+an implicit one. Yves has left this open for Stevan&#39;s review.</li>
 <li>E10 does not say whether user code may construct a core code in a
 protected family.</li>
 <li>The <code>class-hierarchy</code> diagram in 2.2 and the
