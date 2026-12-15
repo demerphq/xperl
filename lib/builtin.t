@@ -1066,6 +1066,38 @@ EOS
     ok($omission->{leaf_only},
        'named-parameter omission records remain leaves');
 
+    # A Note record carries its own NOTE severity in the catalog, so the
+    # delivery code needs no per-producer correction. Render-only helpers
+    # never become records; they format text inside another diagnostic.
+    {
+        my ( @checked, @wrong );
+        my ( $seen, $misses ) = ( 0, 0 );
+
+        # Numbers start above 1000 and run densely with small retired
+        # gaps, so a long run of misses after the first entry marks the
+        # end of the catalog.
+        for ( my $number = 1; !$seen || $misses < 1000; $number++ ) {
+            my $data = get_diagnostic_data($number);
+            if ( !$data ) {
+                $misses++;
+                next;
+            }
+            ( $seen, $misses ) = ( 1, 0 );
+
+            next if $data->{role} eq 'formatting helper';
+            next unless $data->{code} =~ /^NOTE_/
+                || $data->{class} =~ /^XPerl::Diagnostic::Note(?:::|\z)/;
+            push @checked, $data->{code};
+            push @wrong, "$data->{code} is $data->{severity}"
+                if $data->{severity} ne 'NOTE';
+        }
+
+        ok( ( grep { $_ eq 'NOTE_HINT_OPERATOR_EXPECTED_PREDECLARE' } @checked ),
+            'the Note severity check sees the catalogued Note records' );
+        local $::TODO = 'two Note records still use an error or warning severity';
+        is( join( q{, }, @wrong ), q{}, 'every Note record has NOTE severity' );
+    }
+
     my $dynamic_warning = get_diagnostic_data('WARNING_IO_OPERATION_ON_CLOSED_OR_UNOPENED_HANDLE');
     ok($dynamic_warning->{dynamic_category},
        'catalog lookup distinguishes runtime warning categories');
