@@ -119,8 +119,11 @@ Sets the state.  It is an error to set that of a generator.
 
 =item $it->exhausted
 
+=item $it->finished
+
 These ask about the state.  An iterator is exhausted when it has completed
-or failed.  They can also be called as functions, such as
+or failed.  C<finished> is another name for C<exhausted>, shared with
+L<XPerl::Task>.  They can also be called as functions, such as
 C<iterator::running($it)>, which return C<undef> for something that is not
 an iterator.
 

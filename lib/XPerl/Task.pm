@@ -412,6 +412,7 @@ sub state ($self) {
 sub running ($self) { return !!_get_running($self) }
 sub completed ($self) { return _get_state($self) == 2 }
 sub failed ($self) { return _get_state($self) == 3 }
+sub finished ($self) { return _get_state($self) >= 2 }
 sub result ($self) {
     if (_get_state($self) == 3) {
         _set_failure_observed($self, 1);
@@ -2009,8 +2010,11 @@ L<XPerl::Task::Resolver> for producer ownership and cleanup rules.
 
 C<$task-E<gt>state> returns C<pending>, C<waiting>, C<completed> or
 C<failed>. C<running> identifies execution inside the task's body.
-C<completed> and C<failed> test terminal states. C<result> reads a completed
-value, rethrows a failure, or raises an exception if the task is unfinished.
+C<completed> and C<failed> test terminal states, and C<finished> is true in
+either of them. A task that completes with an empty list or C<undef> is
+finished like any other. C<result> reads a completed value, rethrows a
+failure, or raises an exception if the task is unfinished. Iterators and
+generators also have C<finished>, with the same meaning.
 
 C<$task-E<gt>cancel> explicitly unwinds an unstarted or suspended task.
 Cancelling a task which awaits another task removes only its own waiting

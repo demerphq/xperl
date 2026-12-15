@@ -30,8 +30,10 @@ async sub answer ($value) { return $value + 1 }
 my $task = answer(41);
 isa_ok($task, 'XPerl::Task');
 is($task->state, 'pending', 'calling an async sub creates a pending task');
+ok(!$task->finished, 'a pending task is not finished');
 is(run($task), 42, 'run returns the task result');
 ok($task->completed, 'task retains completed state');
+ok($task->finished, 'a completed task is finished');
 is($task->result, 42, 'task retains its result');
 is(run($task), 42, 'a completed task can be read again');
 
@@ -87,6 +89,16 @@ is(run($task), 42, 'a completed task can be read again');
     ok(@undef == 1 && !defined $undef[0], 'one implicit undef stays one element');
     my @ref = run(one_ref());
     ok(@ref == 1 && eq_array($ref[0], [1, 2]), 'an array reference stays one value');
+}
+
+{
+    # finished reports the state, so a task that returns nothing has
+    # still finished.
+    async sub empty_result () { return }
+    my $empty = empty_result();
+    run($empty);
+    ok($empty->completed && $empty->finished,
+       'a task that completes with an empty list is finished');
 }
 
 {
@@ -166,6 +178,7 @@ is(run(recover()), 'recovered', 'a caught task failure permits further awaits');
     ok(!$ok, 'uncaught task failure reaches run caller');
     like($@, qr/task failed/, 'run preserves the task exception');
     ok($failed->failed, 'failed task retains terminal state');
+    ok($failed->finished, 'a failed task is finished');
 }
 
 {

@@ -9,7 +9,7 @@ BEGIN {
 use iterator;
 use generator;
 
-plan tests => 68;
+plan tests => 73;
 
 my @items = qw(one two three);
 my $index = 0;
@@ -22,6 +22,7 @@ my $iterator = iterator->new(sub {
 is(ref($iterator), 'iterator', 'iterator is a blessed coderef');
 ok(ref($iterator) eq 'iterator', 'iterator remains a code reference');
 ok($iterator->running, 'new iterator is running');
+ok(!$iterator->finished, 'new iterator is not finished');
 is($iterator->state, iterator::RUNNING, 'new iterator has running state');
 is($iterator->(), 'one', 'iterator returns its first value');
 ok($iterator->running, 'iterator remains running before final value');
@@ -31,6 +32,10 @@ ok($iterator->running, 'and only its next call shows that it was the last');
 is($iterator->(), 'result', 'which returns the result');
 ok($iterator->completed, 'iterator can mark itself completed');
 ok($iterator->exhausted, 'completed iterator is exhausted');
+ok($iterator->finished, 'completed iterator is finished');
+ok(iterator::finished($iterator), 'finished package function works');
+is(iterator::finished(sub {}), undef,
+   'finished package function rejects a plain sub');
 is(iterator::state($iterator), iterator::COMPLETED,
    'state package function works');
 ok(!iterator::running($iterator), 'running package function sees completion');
@@ -57,6 +62,7 @@ ok(!$failed->failed, 'escaping exception does not choose iterator state');
 $failed->set_state(iterator::FAILED);
 ok($failed->failed, 'caller can mark an iterator failed');
 ok($failed->exhausted, 'failed iterator is exhausted');
+ok($failed->finished, 'failed iterator is finished');
 ok(!$failed->completed, 'failed iterator is not completed');
 
 my $caught = iterator->new(sub {

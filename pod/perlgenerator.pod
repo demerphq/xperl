@@ -401,6 +401,12 @@ has run the body to completion:
 An empty yield does not make a generator exhausted.  A generator that failed
 with an uncaught exception is exhausted, but it is not completed.
 
+=head3 finished EXPR
+
+C<finished> is another name for C<exhausted>.  Tasks use this name for the
+same test, so code that accepts either a task or a generator can ask it
+whether it has finished.  See L<XPerl::Task>.
+
 =head3 completed EXPR
 
 C<completed> checks whether EXPR is a generator that reached the end

@@ -38,6 +38,8 @@ alarm 30;
             && eq_array([sort @events[2, 3]], ['cleanup child', 'first']),
             'cleanup runs in reverse order after body children and joins its own children');
         ok($withdrawn->failed && $scope->completed, 'join observers withdraw independently');
+        ok($scope->finished && $withdrawn->finished,
+            'completed scopes and withdrawn observers are finished');
         my $late;
         try { $scope->defer_async(sub {}) }
         catch ($cause, $exception) { $late = $exception }

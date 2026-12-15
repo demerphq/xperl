@@ -130,6 +130,7 @@ alarm 30;
     };
     is(run($main->()), 'root ended', 'the run can finish with an unfinished group');
     ok($group->failed && $escaped->failed, 'forced run teardown retires the group and escaped join');
+    ok($group->finished, 'a failed group is finished');
 }
 
 {

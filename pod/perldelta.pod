@@ -80,6 +80,14 @@ loop over C<iter($it)> used to lose it. C<< $it->result >> gives it once
 the iterator has completed, and nothing before. Both kinds also have an
 C<ITER> method, which returns the iterator itself.
 
+=head2 Tasks, iterators and generators have a C<finished> method
+
+C<< $work->finished >> is true once a task, an iterator or a generator has
+completed or failed. Code that accepts any of them used to ask
+C<< $work->completed || $work->failed >>. For iterators and generators it is
+another name for C<exhausted>, which they keep. See L<XPerl::Task> and
+L<perliterator/INSPECTING STATE>.
+
 =head2 Generators can delegate with C<yield_from>
 
 C<yield_from EXPR>, inside a C<gen> block, hands over to another
