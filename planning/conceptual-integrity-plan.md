@@ -707,7 +707,10 @@ after the fix in section 1.
 ### Decision
 
 - D14. The predicate's name, and whether it also accepts a diagnostic
-  class.
+  class. Decided 2026-12-14 and done on `xperl/dispatch-decisions`:
+  `Diagnostic('CODE')` matches codes only. A class test would need
+  either a second predicate or an argument that is sometimes a code and
+  sometimes a class, and `isa` over the exception's `diagnostics` already answers it.
 
 ## Plan of attack
 
@@ -859,7 +862,8 @@ Phase 1 can begin without any of these. The first two only tune branch A.
    Predicates opt in with `:predicate`. A `$subject` first parameter
    still works for one release and warns in
    `deprecated::dispatch_subject_predicate`.
-9. D14: name and scope of the diagnostic predicate.
+9. D14: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+   `Diagnostic('CODE')` in `dispatch::Predicates`, matching codes only.
 10. D8 and D5: a shared `finished` query and an unreachable-clause warning
     remain optional.
 11. D3: decided 2026-12-12: the `use xperl` import list stays.

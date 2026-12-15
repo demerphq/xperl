@@ -25,8 +25,6 @@ sub check_case {
     is($status, 0, "$name: clean exit");
 }
 
-my $todo = q{Diagnostic() is not implemented};
-
 check_case('a caught error matches its diagnostic code', q{
     use dispatch::Predicates;
     my $zero = 0;
@@ -41,7 +39,7 @@ check_case('a caught error matches its diagnostic code', q{
             on (_) { say 'other code' }
         }
     }
-}, "zero\nother code", $todo);
+}, "zero\nother code");
 
 check_case('other values do not match and do not die', q{
     use dispatch::Predicates;
@@ -52,7 +50,7 @@ check_case('other values do not match and do not die', q{
             on (_) { say 'miss' }
         }
     }
-}, "miss\nmiss\nmiss\nmiss\nmiss", $todo);
+}, "miss\nmiss\nmiss\nmiss\nmiss");
 
 check_case('a pinned code and a capture', q{
     use dispatch::Predicates;
@@ -65,7 +63,7 @@ check_case('a pinned code and a capture', q{
             on (_) { say 'other' }
         }
     }
-}, "XPerl::Exception", $todo);
+}, "XPerl::Exception");
 
 check_case('the predicate is an ordinary function too', q{
     use dispatch::Predicates;
@@ -76,7 +74,7 @@ check_case('the predicate is an ordinary function too', q{
         say Diagnostic($error, 'ERROR_USER_TEXT') ? 'yes' : 'no';
         say Diagnostic('text', 'ERROR_USER_TEXT') ? 'yes' : 'no';
     }
-}, "yes\nno\nno", $todo);
+}, "yes\nno\nno");
 
 check_case('use xperl imports it lexically', q{
     use xperl;
@@ -89,6 +87,6 @@ check_case('use xperl imports it lexically', q{
         }
     }
     say main->can('Diagnostic') ? 'package' : 'lexical';
-}, "zero\nlexical", $todo);
+}, "zero\nlexical");
 
 done_testing();
