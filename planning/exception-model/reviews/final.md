@@ -617,6 +617,8 @@ recommendations for Yves to confirm. R2 is advice to Stevan.
 
 ### R1. E19: `die $diagnostic` stays a reference, and where to warn
 
+**Yves, 2026-12-15:** confirmed as recommended, with no opt-in run-time check.
+
 **Agreed.** Take (a), against the proposal's (b). `die $diagnostic`
 keeps passing the reference, before and after the root-shape
 validation of X12 exists. Three things decide it.
@@ -701,6 +703,8 @@ record.
 
 ### R2. E21: advice to Stevan
 
+**Yves, 2026-12-15:** left open for Stevan.
+
 This is not a defect, and the reviewers do not disagree. Both
 recommend (a), implicit rethrow, against the proposal's (b).
 
@@ -732,6 +736,8 @@ not a warning, for a catch whose traps are all conditional and whose
 last statement is a trap.
 
 ### R3. X7: warn by default about proven diagnostic coverage
+
+**Yves, 2026-12-15:** confirmed as recommended.
 
 **Agreed.** Use registered ancestry and eligibility, never spelling
 alone. A warning that calls a trap unreachable needs a proof that

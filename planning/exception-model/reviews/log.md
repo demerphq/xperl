@@ -408,3 +408,9 @@ in the summary match the findings. Three wording edits:
 No new factual claim, so nothing was rerun.
 
 Converged
+
+## Decisions: Yves
+
+On 2026-12-15 Yves confirmed the joint recommendations on R1 (E19),
+without an opt-in run-time check, and on R3 (X7). R2 (E21) is left open
+for Stevan.
