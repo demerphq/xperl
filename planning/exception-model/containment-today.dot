@@ -1,0 +1,41 @@
+digraph containment_today {
+  graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.3", ranksep="0.4", fontname="sans-serif", compound=true];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=11, color="#42647b", fillcolor="#eaf2f8", margin="0.12,0.08"];
+  edge [fontname="sans-serif", fontsize=9, color="#42647b"];
+  subgraph cluster_fatal_warning {
+    label="Fatalized warning: wrapper by contents"; color="#cbd5df";
+    fw_ex [label="Exception", fillcolor="#ddf1e9"];
+    fw_w [label="ERROR_FATALIZED_WARNING_WRAPPER\nError::FatalizedWarning"];
+    fw_i [label="WARNING_UNINITIALIZED_...\nWarning::Uninitialized"];
+    fw_ex -> fw_w; fw_w -> fw_i [label="contents"];
+  }
+  subgraph cluster_userref {
+    label="die $object: carrier by parameter"; color="#cbd5df";
+    ur_ex [label="Exception", fillcolor="#ddf1e9"];
+    ur_d [label="ERROR_USER_REFERENCE\nError::User"];
+    ur_o [label="My::Err object", style="rounded,dashed"];
+    ur_ex -> ur_d; ur_d -> ur_o [label="param object", style=dashed];
+  }
+  subgraph cluster_require {
+    label="require of a broken file: cause flattened"; color="#cbd5df";
+    rq_ex [label="Exception", fillcolor="#ddf1e9"];
+    rq_d [label="ERROR_LOAD_REQUIRE_COMPILATION_FAILED\nError::Load::Require\nparam error = rendered text\nof the inner exception"];
+    rq_lost [label="inner syntax-error diagnostics\n(not retained)", style="rounded,dashed", fillcolor="#f6dede"];
+    rq_ex -> rq_d; rq_d -> rq_lost [style=dotted, label="lost", arrowhead=none];
+  }
+  subgraph cluster_compose {
+    label="Role composition: summary by contents"; color="#cbd5df";
+    rc_ex [label="Exception", fillcolor="#ddf1e9"];
+    rc_s [label="ERROR_OBJECT_COMPOSITION_FAILED\nsummary"];
+    rc_c [label="..._METHOD_PROVIDER_CONFLICT"];
+    rc_ex -> rc_s; rc_s -> rc_c [label="contents"];
+  }
+  subgraph cluster_named {
+    label="Named parameters: peers nested under the first"; color="#cbd5df";
+    np_ex [label="Exception", fillcolor="#ddf1e9"];
+    np_1 [label="..._NAMED_PARAMETER_UNKNOWN_NAME\nparameter=gamma"];
+    np_2 [label="..._NAMED_PARAMETER_UNKNOWN_NAME\nparameter=delta"];
+    np_ex -> np_1; np_1 -> np_2 [label="contents"];
+  }
+  fw_i -> ur_ex [style=invis]; rc_c -> np_ex [style=invis];
+}
