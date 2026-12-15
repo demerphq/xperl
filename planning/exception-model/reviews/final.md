@@ -259,10 +259,11 @@ parent arm would miss and the later child arm could run.
   - No assumption is needed for a default trap before an ordinary
     one, or for a diagnostic parent before `is CODE` for its child,
     since `is` never matches a payload. Warn.
-  - For a registered parent before its child or a repeated registered
-    `isa` target, warn by default about the coverage actually proved
-    (R3). If a payload can reach the later arm, say only that the
-    earlier arm covers all matching registered diagnostic nodes.
+  - For a registered parent before `isa` of its child class, or a
+    repeated registered `isa` target, warn by default about the
+    coverage actually proved (R3). If a payload can reach the later
+    arm, say only that the earlier arm covers all matching
+    registered diagnostic nodes.
   - Keep role and user-class targets out of this advisory. Qualify
     Q3's role-before-class example: an old-style subclass of a
     registered `Timeout` class is `isa` the class and does not
@@ -611,6 +612,9 @@ From Fable X16 and Astra's response to it.
 
 ## Open for Yves
 
+No disagreement remains between the reviewers. R1 and R3 are joint
+recommendations for Yves to confirm. R2 is advice to Stevan.
+
 ### R1. E19: `die $diagnostic` stays a reference, and where to warn
 
 **Agreed.** Take (a), against the proposal's (b). `die $diagnostic`
@@ -736,11 +740,11 @@ removing a later arm. 6.5 borrows the clause warning added for
 multisubs and `dispatch`, and that warning is silent when it cannot
 be sure (`a7eca9b923`, the probe build's own tip).
 
-For a registered parent before its child or a repeated registered
-`isa` target, an ordinary catch has no such proof. An `isa`
-override defeats it (X7). So does a statement between the traps,
-which 6.4 permits. In a two-variable catch on the probe build an
-object blessed into `Before` failed
+For a registered parent before `isa` of its child class, or a
+repeated registered `isa` target, an ordinary catch has no such
+proof. An `isa` override defeats it (X7). So does a statement
+between the traps, which 6.4 permits. In a two-variable catch on
+the probe build an object blessed into `Before` failed
 `isa XPerl::Diagnostic::Error::Async`. After `bless $v, 'After'`,
 where `After` inherits from the registered async timeout class,
 the same object passed the parent test and the child test. Neither
