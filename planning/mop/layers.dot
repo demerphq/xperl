@@ -1,0 +1,34 @@
+// The layers of the proposal and who depends on what.
+digraph layers {
+  rankdir=BT;
+  graph [bgcolor="#fafcfe", pad="0.2", nodesep="0.4", ranksep="0.6", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.10"];
+  edge [fontname="sans-serif", fontsize=10, color="#42647b"];
+
+  internals [label="Interpreter internals\nstashes, CVs, pads, class.c, op trees"];
+  capi      [label="C accessors (new)\nsignature, clause, field and role queries\nshared with the matcher and B", fillcolor="#fff0d9"];
+  mirrors   [label="Read-only mirrors\nXPerl::Meta::Package, Sub, Method, Field,\nSignature, Parameter, Clause", fillcolor="#ddf1e9"];
+  evidence  [label="Defined predicates\nlooks_like_class, built on class_evidence", fillcolor="#ddf1e9"];
+  editor    [label="XPerl::Meta::Editor\nmutation, experimental, opt-in", style="rounded,filled,dashed"];
+
+  subgraph cluster_clients {
+    label="Clients"; color="#cbd5df";
+    repl  [label="XPerl::REPL\ninspection commands"];
+    diag  [label="Diagnostic class\nhierarchy tools"];
+    ser   [label="Serializers,\nData::Dumper"];
+    cpan  [label="CPAN: Moo, Class::MOP,\nPackage::Stash ports"];
+  }
+
+  internals -> capi;
+  capi -> mirrors;
+  mirrors -> evidence;
+  capi -> editor [style=dashed];
+  mirrors -> editor [style=dashed, label="names what to change"];
+
+  mirrors -> repl;
+  evidence -> repl;
+  mirrors -> diag;
+  mirrors -> ser;
+  mirrors -> cpan;
+  editor -> cpan [style=dashed];
+}

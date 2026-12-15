@@ -33,6 +33,7 @@ history keeps the rest.
 | [fork-substrate.md](fork-substrate.md) | Core child-process tracking (idea) |
 | [call-overhead.md](call-overhead.md) | Call overhead measurements and remaining design questions |
 | [conceptual-integrity-plan.md](conceptual-integrity-plan.md) | Language consistency fixes and open decisions, answering [conceptual-integrity.md](conceptual-integrity.md) |
+| [mop-plan.md](mop-plan.md) | Proposed meta-object protocol: read-only mirrors for packages, classes, subs and multisub clauses, with open decisions M1 to M14 |
 
 ## Elsewhere
 
