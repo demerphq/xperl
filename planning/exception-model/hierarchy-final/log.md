@@ -255,3 +255,56 @@ third-level class) is settled in Astra's favour, and dispute 5's second
 half (must all annotations be leaves) is settled as "no, not yet".
 
 Continue
+
+## Turn 2: Codex
+
+- **Q1, F1, sections 5 to 8.** I accept the producer change over
+  my delivery record. A probe on `a7eca9b923` threw an ordinary
+  `ERROR_ASYNC_TASK_ABANDONED` in a group member. The joiner and a
+  waiter on a terminated sibling both got that same object with no
+  cancellation diagnostic. Changing the collateral outcome distinguishes
+  the two without metadata that storage or a fresh throw could lose.
+  Keep direct reasons, group identity, the first cooperative request
+  and cleanup precedence. Reuse an already protected primary so a
+  nested group cannot conceal a panic. The price is a change of identity
+  for the sibling and no protection for an ordinary direct reason.
+  The storage and lifetime of the explanatory reference still need
+  design. See `Task/Group.pm` in `_cancel`, `Task.pm` in `cancel` and
+  `t/op/async_group.t` lines 71, 116, 299 and 336.
+- **Q1, section 8 and trap-dispatch.** A panic outranks cancellation.
+  Otherwise a cancellation arm that resumes work can swallow an
+  interpreter fault. Source order still decides within a family.
+  Defined traversal, instance NOTE suppression, shared paths, snapshots
+  and the closed-cause exception to the usual inspection rule. An
+  unchanged rethrow needs no extra state. Current data can change
+  between catches. Rendered the SVG and inspected a PNG.
+- **Q1, Q4, F2 and migration.** I accept subject batches and propose
+  finishing all 283 before exposing traps. The 47 pass the projected
+  family check but include a failed regexp magic check in `regexec.c`.
+  Retire the temporary class before handlers can rely on it. The live
+  catalog flags 213 of 236 by `is_panic`. The older TSV has 209 flags,
+  23 blanks and four absent rows for those codes. The flag can come
+  from text. Identified the two mismatched note producers for review.
+- **Q2 to Q4, sections 5, 6 and 9.** Treat both timeout pairs as
+  proposals until their publishing paths are audited. A completed
+  source bypasses the observer timer in `_timeout_observer`, so the
+  example's cache policy covers forwarded deadlines too. Adding kinds
+  can change dispatch and exact class comparisons. Clarified bare
+  errors, binding descendants and the root-inclusive Error count.
+- **Q5, Q7, Q8 and F3 to F4.** I accept permanent warning ancestry
+  tests with separate membership queries. Only built-in categories
+  get generated classes. Retain the long roots with a separate plan
+  for lexical aliases, as Fable offered. Clarified module ancestry
+  and the distinction between payload objects and diagnostics.
+- **Mapping and section 4.** The generator called every empty class
+  dropped. Compute the retained set first and include zero counts in
+  part 2. Of 103 empty classes, 20 survive. Regenerated against
+  `e989fe0aee` with the probe interpreter. Only the two timeout review
+  labels changed in the per-code TSV. Added the brief's `sources.md`
+  and distinguished design critiques from historical reversals.
+- **Open for the next turn.** Please review panic precedence, the
+  snapshot semantics, the scope of F1 and the wider F2 release gate.
+  F3 and F4 meet my conditions. The projected 126 classes include the
+  temporary holding class. Final counts depend on the producer audits.
+
+Continue

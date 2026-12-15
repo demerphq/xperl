@@ -11,7 +11,7 @@ digraph trap_dispatch {
     q     [label="Is any of them an\nInterrupt or a Panic?", shape=diamond, style=filled, fillcolor="#fff2b3"];
 
     ord   [label="Ordinary unwind\ncandidates: the conditions view\nevery arm is eligible,\nincluding the default", fillcolor="#fde0dd"];
-    prot  [label="Protected unwind\ncandidates: the protected diagnostics\neligible arms only:\nisa Interrupt, isa Panic, a subclass,\nor is CODE of a protected code", fillcolor="#e7d4f5"];
+    prot  [label="Protected unwind\npanics if present, otherwise interrupts\nonly isa for that family or subclass\nor is CODE in that family", fillcolor="#e7d4f5"];
 
     m1 [label="first matching arm,\nin source order", shape=ellipse];
     m2 [label="first matching eligible arm,\nin source order", shape=ellipse];

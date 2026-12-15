@@ -1540,7 +1540,7 @@ number	code	severity	class_today	class_final	kind_candidate	note
 2811	ERROR_ASYNC_RELAY_BUSY	FATAL_ERROR	Error::Async	Error::Async	Unavailable	subject
 2812	ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED	FATAL_ERROR	Error::Iterator::Generator	Error::Iterator		subject
 2813	ERROR_ASYNC_IO_FAILURE	FATAL_ERROR	Error::IO::Async	Error::IO::Async		retained: the class has methods
-2814	ERROR_ASYNC_IO_TIMEOUT	FATAL_ERROR	Error::IO::Async::Timeout	Error::IO::Async::Timeout	Timeout	reviewed kind pair
+2814	ERROR_ASYNC_IO_TIMEOUT	FATAL_ERROR	Error::IO::Async::Timeout	Error::IO::Async::Timeout	Timeout	proposed kind pair
 2815	ERROR_ASYNC_IO_SYSTEM_FAILURE	FATAL_ERROR	Error::IO::Async::SystemFailure	Error::IO::Async		retained: the class has methods
 2816	ERROR_ASYNC_IO_RESOLVER	FATAL_ERROR	Error::IO::Async::Resolver	Error::IO::Async::Resolver		retained: the class has methods
 2817	ERROR_ASYNC_TASK_CANCELLED	FATAL_ERROR	Error::Async::Cancelled	Interrupt::Cancelled		cancellation
@@ -1553,7 +1553,7 @@ number	code	severity	class_today	class_final	kind_candidate	note
 2824	ERROR_ASYNC_IO_LIMIT	FATAL_ERROR	Error::IO::Async::Limit	Error::IO::Async::Limit	Exhausted	retained: the class has methods
 2826	ERROR_ASYNC_CEDE_OUTSIDE_TASK	FATAL_ERROR	Error::Async	Error::Async		subject
 2827	ERROR_ASYNC_CHANNEL_CAPACITY	FATAL_ERROR	Error::Async	Error::Async		subject
-2828	ERROR_ASYNC_TASK_TIMEOUT	FATAL_ERROR	Error::Async::Timeout	Error::Async::Timeout	Timeout	reviewed kind pair
+2828	ERROR_ASYNC_TASK_TIMEOUT	FATAL_ERROR	Error::Async::Timeout	Error::Async::Timeout	Timeout	proposed kind pair
 2829	ERROR_ASYNC_TIMEOUT_DURATION	FATAL_ERROR	Error::Async	Error::Async		subject
 2830	ERROR_ASYNC_CHANNEL_LIMIT	FATAL_ERROR	Error::Async	Error::Async	Exhausted	subject
 2831	ERROR_ASYNC_CHANNEL_OPTION	FATAL_ERROR	Error::Async	Error::Async		subject
