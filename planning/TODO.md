@@ -106,9 +106,39 @@ framework. Fix traps in the runtime rather than documenting them.
   20 of its 50 threads and then crashes, at `ee78a338af` and later. It
   passes with 4 GiB. Running out of memory there should give an error,
   not a crash. Check whether blead behaves the same.
+- `locale.c` `S_bool_setlocale_2008_i` switches the thread to the C
+  locale object, then throws a catchable panic if `duplocale()` fails
+  without restoring the entry locale. The thread stays in C while
+  `PL_cur_locale_obj` still names the entry object, so the program goes on
+  with the two out of step. A failed `newlocale()` takes the
+  `must_restore_state` path, and this one should too, or duplicate before
+  the switch. Blead has the same code. Testing it needs a way to make
+  `duplocale()` fail. `Blead-port: suitable`.
+- `B::Deparse` drops named parameters when signatures are not in its
+  ambient pragmas. The plain-perl fallback in `deparse_multiparam` checks
+  only the positional count and never declares the named variables, so
+  `sub (:$key) { $key }` deparses to code that rejects valid calls.
+  Blead has the same fallback. `Blead-port: suitable`.
+- `dispatch_pattern_aux.always_matches` (`op.h`) is read in `pp_ctl.c`
+  but never set, so the identity-pattern fast path it promises does not
+  exist. Remove it, or set it where `S_multisub_shadowing_clause` already
+  works out the same fact.
 
 ## Exceptions and diagnostics
 
+- Two `NOTE_*` codes have the wrong catalog severity.
+  `NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS` is `FATAL_ERROR`, and a
+  name check in `Perl_diag_reclassify_last` rewrites it to `NOTE` at run
+  time. `NOTE_HINT_STACK_UNWIND_DEFERRED` is `WARNING`. Move both to the
+  `NOTE` section, drop the run-time override and regenerate. Add a check
+  that every `NOTE_*` code and every `Note::*` class has severity `NOTE`.
+- `die $exception` appends a rethrow context to the object itself, so
+  every other awaiter of the same failed task sees the extra root.
+  That breaks the rule that one operation must not change an exception
+  another has observed. The fix is copy on rethrow (E6), planned as
+  `xperl/exception-copy` in the exception proposal.
+- Check whether `INVALID_PACKAGE_CODE_SUFFIX` (`perl.c`) should carry the
+  `ERROR_` prefix like every other error code.
 - Make structured errors easy for extensions and libraries, then convert
   the remaining plain-string error sites
   ([remaining work](perl-core-structured-errors.md)).
