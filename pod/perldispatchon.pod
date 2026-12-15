@@ -488,6 +488,26 @@ C<True()>, and C<False()>
 These test whether the subject is not a reference, is a blessed reference, is
 defined, is a reference, is true, or is false, respectively.
 
+=item C<Diagnostic(CODE)>
+
+Accepts an C<XPerl::Exception> whose diagnostics include one with the code
+I<CODE>, as C<< $exception->has_diagnostic(CODE) >> reports. Any other value,
+including an object that is not an C<XPerl::Exception>, does not match. This
+gives a caught error the same test in a C<catch> body and in a pattern:
+
+    try { risky() }
+    catch ($error) {
+        dispatch ($error) {
+            on (Diagnostic('ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO')) {
+                say 'division by zero';
+            }
+            on (_) { die $error }
+        }
+    }
+
+The predicate matches codes only. To test for a diagnostic class instead,
+call C<isa> on the members of C<< $exception->diagnostics >>.
+
 =back
 
 Predicates return true or false in ordinary Perl boolean context. Their

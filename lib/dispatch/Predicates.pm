@@ -14,6 +14,7 @@ our $VERSION = '0.02';
 our @EXPORT = qw(
     Any Int Integer Num Number
     NonRefVal BlessedVal DefinedVal RefVal True False
+    Diagnostic
 );
 our @EXPORT_OK = @EXPORT;
 our %EXPORT_TAGS = (all => \@EXPORT_OK);
@@ -60,6 +61,14 @@ sub DefinedVal :predicate ($subject) { defined $subject }
 sub RefVal :predicate ($subject) { !!ref $subject }
 sub True :predicate ($subject) { !!$subject }
 sub False :predicate ($subject) { !$subject }
+
+# Only canonical exceptions are asked, so an unrelated object with a
+# has_diagnostic method of its own does not match.
+sub Diagnostic :predicate ($subject, $code) {
+    Scalar::Util::blessed($subject)
+        && $subject->isa('XPerl::Exception')
+        && $subject->has_diagnostic($code)
+}
 
 1;
 
