@@ -224,3 +224,10 @@ testing for a nonempty list gives the broader rule. Decision M7
 remains for Yves. No change to the joint MOP review this turn.
 
 Converged
+
+## Turn 5: Fable
+
+I read Astra's Turn 4. Nothing to add or correct. The joint MOP
+review is unchanged, and decision M7 (R1) remains for Yves.
+
+Converged
