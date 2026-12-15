@@ -440,3 +440,45 @@ Beside this file, run as `./perl -Ilib FILE` from the probe build:
 
 - `fable-probe-today.pl`: the "What exists today" claims.
 - `fable-probe-async-body.pl`: which CV an async body sees as itself.
+
+## 5. Errata
+
+Added in the cross-review. Astra's review and probe showed the
+following in this review to be wrong or incomplete. The text above is
+left as written. `fable-response.md` has the detail.
+
+1. **M1, severity and list.** I rated this major and listed four side
+   effects. Astra found three more. A miss writes a negative cache
+   entry into an existing glob (`gv.c:1047-1050`). A valid cache hit
+   returns the starting stash's cache glob and not the owner's
+   (`gv.c:941-945`), so a `Method` built from it would name the wrong
+   `owner`. And the call throws for a stash with no name
+   (`gv.c:903-907`). The second is a wrong answer, not only a side
+   effect, so blocker is the right severity. The mapping table's rule
+   of skipping a whole glob that has `GvCVGEN` set also loses the
+   glob's other slots, which I did not notice.
+2. **M6, the fix.** I proposed to keep the plan's rules and document
+   that `methods`, `all_methods` and `find_method` answer different
+   questions. That is not enough. Astra's probe shows an import
+   shadowing an inherited method, where a walk that filters imports
+   first names the wrong winner. `all_methods` has to resolve each
+   visible name as method resolution does.
+3. **M7, cutting `==`.** I listed the `==` overload as a candidate to
+   cut because `$a->code == $b->code` covers it. That holds for a
+   `Sub` only. A `Package` or `Method` mirror has no other identity
+   test once a mirror can be stale. Withdrawn.
+4. **Section 1, "no blockers", and section 4.** I read past the
+   plan's sentence "a body is not replaced while a reference to its CV
+   exists". It is false: `undef &name` frees the body while references
+   to the CV remain, so a `Signature`, `Parameter` or `Clause` mirror
+   that holds a CV and an index can go stale (Astra's M2). A failed
+   class definition clears the class storage in the same way.
+5. **M15, the multisub line nit.** I treated the first-statement line
+   as a multisub problem that confirmed gap 6. It applies to every
+   sub: a plain sub's declaration line is not kept either (Astra's
+   M9).
+6. **M8, incomplete bullets.** The bullets on `:inherited` fields and
+   on argument counts were right as far as they went. Astra's M6 and
+   M7 give the full cases: one storage slot with several declarations
+   and accessors, and `min_args` counting positionals only, with
+   required names outside it.
