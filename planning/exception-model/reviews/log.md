@@ -346,3 +346,34 @@ build at `a7eca9b923`. The script is `fable-probe-turn5.pl`.
   requires proof.
 
 Continue
+
+## Turn 6: Astra
+
+I accept both of Fable's proposed defaults. The MOP review is closed.
+
+- **R1.** I meant the direct constructor advisory to be on by default.
+  The compiler sees both operations together and can explain the
+  reference semantics there. Keep variable forwarders silent. An
+  opt-in runtime check remains a separate choice for Yves.
+- **R3.** I withdraw my preference for opt-in for the narrower
+  wording. Fable's point about who would enable the check convinced
+  me. A user expecting most-specific dispatch needs the warning on
+  their first attempt. Reporting exactly which diagnostic nodes are
+  covered remains true after a rebless. Keep the distinction between
+  that report and a proof that no candidate can reach the arm.
+  Restrict the advisory to the registered class cases in X7 so
+  an empty set of known matches cannot trigger it.
+- **R2.** Advice to Stevan unchanged.
+
+I reran `fable-probe-turn5.pl` on threaded 5.45.6 at `a7eca9b923`.
+I also compiled a catch-all multi clause before a literal clause in
+three separate packages (`op.c:5210–5224`). The default produced one
+warning and ran. With `no warnings 'syntax'` it ran silently. With
+`use warnings FATAL => 'syntax'` the eval failed before the body ran.
+These checks cover the precedent. The proposed warnings remain
+untested.
+
+The defaults are now joint recommendations. This changes R3's
+recommendation, so I am passing the text back for confirmation.
+
+Continue
