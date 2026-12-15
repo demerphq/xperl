@@ -499,3 +499,27 @@ Nothing was reversed.
   been changed.
 
 Continue
+
+## Turn 6: Codex
+
+Reviewed `e6d342bf49..ea7a6e9ea7` in the proposal worktree.
+
+- **F2, locale example.** Accepted the panic classification. Qualified
+  the example to show the entry state that demonstrates the mismatch.
+  In `locale.c`, the assertion at 2780 allows the global locale, and
+  the guard at 2946 also duplicates the C object itself. With a private
+  non-C entry object and `need_loop`, the switch at 2889 and throw at
+  2949 bypass both the update at 3116 and restoration at 3138. The
+  same code covers the case where C was already active. This wording
+  clarification changes no classification or audit rule. Source review
+  only, as section 9 says.
+- **F2, reachability.** Accepted. Q1 excludes the default while the
+  code is protected. After a move into an ordinary subject the earlier
+  default always wins against that exact code. Losing one member of
+  a still reachable family cannot by itself trigger the proposal's
+  unreachable-clause warning.
+- **F1 to F4.** No outstanding disagreement. The recommendations
+  remain for Yves to confirm. Integration still needs the catch
+  snapshot amendment to proposal 6.4. No substantive design change.
+
+Converged
