@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>A diagnostic hierarchy for handlers</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style type="text/css">body { max-width: 62rem; margin: 2rem auto; padding: 0 1.5rem; font: 16px/1.55 system-ui, sans-serif; color: #1b2430; background: #fff; }
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 2em; }
+h1 { font-size: 2rem; border-bottom: 2px solid #d6dde6; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #e3e8ee; padding-bottom: .2em; }
+code { font: 0.92em/1.4 ui-monospace, monospace; background: #f3f5f8; padding: 0 .2em; border-radius: 3px; }
+pre { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; }
+table { border-collapse: collapse; margin: 1.2em 0; display: block; overflow-x: auto; font-size: .92em; }
+th, td { border: 1px solid #d6dde6; padding: .35em .6em; vertical-align: top; }
+th { background: #f3f5f8; }
+nav#TOC { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .5em 1.5em; margin-bottom: 2em; }
+nav#TOC ul { padding-left: 1.2em; }
+a { color: #0b5cad; }
+blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; color: #46505c; }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#a-diagnostic-hierarchy-for-handlers" id="toc-a-diagnostic-hierarchy-for-handlers">A diagnostic hierarchy for
+handlers</a>
+<ul>
+<li><a href="#summary" id="toc-summary">Summary</a></li>
+<li><a href="#1-top-level-families" id="toc-1-top-level-families">1.
+Top-level families</a></li>
+<li><a href="#2-axes" id="toc-2-axes">2. Axes</a></li>
+<li><a href="#3-classes-and-roles" id="toc-3-classes-and-roles">3.
+Classes and roles</a></li>
+<li><a href="#4-granularity" id="toc-4-granularity">4.
+Granularity</a></li>
+<li><a href="#5-warnings" id="toc-5-warnings">5. Warnings</a></li>
+<li><a href="#6-notes-hints-and-context" id="toc-6-notes-hints-and-context">6. Notes, hints and context</a></li>
+<li><a href="#7-user-and-module-exceptions" id="toc-7-user-and-module-exceptions">7. User and module
+exceptions</a></li>
+<li><a href="#8-naming" id="toc-8-naming">8. Naming</a></li>
+<li><a href="#9-migration" id="toc-9-migration">9. Migration</a></li>
+<li><a href="#worked-traps" id="toc-worked-traps">Worked traps</a></li>
+<li><a href="#comparison" id="toc-comparison">Comparison</a></li>
+<li><a href="#open-decisions" id="toc-open-decisions">Open
+decisions</a></li>
+<li><a href="#what-i-could-not-verify" id="toc-what-i-could-not-verify">What I could not verify</a></li>
+<li><a href="#errata" id="toc-errata">Errata</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="a-diagnostic-hierarchy-for-handlers">A diagnostic hierarchy for
+handlers</h1>
+<p>This independent design reviews the <a href="../exception-model/hierarchy-codex/../../exception-model-proposal.md">exception model proposal</a> at
+<code>ac49117d55</code>. The <a href="#open-decisions">open
+decisions</a> summarize the choices for cross-review. See also the <a href="../exception-model/hierarchy-codex/sources.md">sources</a> and <a href="../exception-model/hierarchy-codex/today-proposed.svg">side-by-side diagram</a>.</p>
+<h2 id="summary">Summary</h2>
+<p>A handler needs to answer three questions. Can this failure be
+handled here? Which failure happened? Does a group of failures share a
+fact the handler can use? Use a small class tree for the first question
+and for ordinary families with a common handling boundary. Use the
+existing code and number for exact identity. Use nominal roles for facts
+that cross family boundaries, starting with <code>Timeout</code>.</p>
+<p>Keep <code>Error</code>, <code>Warning</code> and <code>Note</code>.
+Add sibling families <code>Interrupt</code> for runtime requests to
+unwind and <code>Panic</code> for interpreter failures where continuing
+would be unsound but unwinding is supported. Move task cancellation to
+<code>Interrupt::Cancelled</code>. An operation reporting a missed
+deadline is still an <code>Error</code>, even when the operation stopped
+work to enforce the deadline. Keep other internal diagnostics in
+<code>Error::Internal</code> until someone reviews their producers.</p>
+<p>Moving a class is only half of cancellation protection. A
+<code>require</code> failure can carry both an ordinary load context and
+the cancellation that caused it. Since a trap handles the whole
+exception, a selective catch with either an ordinary class test or a
+default could still swallow the cancellation. When a protected condition
+caused the unwind, let only a trap that names its protected family,
+subtype or exact protected code handle the exception. Apply this across
+a batch as well as a context. Keep the legacy semantics of plain
+<code>catch</code> and <code>eval</code>.</p>
+<p>For ordinary errors, retain families such as <code>Error::IO</code>,
+<code>Error::Load</code>, <code>Error::Syntax</code> and
+<code>Error::Regexp</code>. Keep selected narrower families where a
+caller has a distinct response. Fold implementation leaves into their
+nearest retained family. The code identifies an operation-specific case
+such as division by zero. A role groups two different deadline reports
+without making asynchronous I/O inherit from the task scheduler. Keep
+roles on registered classes. Select a different subclass at capture time
+only when a reviewed parameter value changes which fact is true.</p>
+<p>Keep warning policy in <code>warnings::</code> and the diagnostic&#39;s
+category set. Retain the fatalization wrapper and original warning. Keep
+<code>relation</code> explicit per code. It determines which records are
+visible to handlers, independently of their class. Start with qualified
+class and role names and a small documented matching surface. Settle the
+protected behavior before shipping <code>trap</code>, then stage the
+ancestry changes with the producer review workflow. Codes and numbers
+stay stable throughout.</p>
+<p><a href="../exception-model/hierarchy-codex/top-levels.svg">Proposed top levels</a> · <a href="../exception-model/hierarchy-codex/today-proposed.svg">Today and proposed</a></p>
+<h2 id="1-top-level-families">1. Top-level families</h2>
+<p>Keeping three families gives existing handlers the most
+compatibility. We could mark cancellation with a role or a delivery flag
+and require every handler to check it. A sibling family gives an honest
+answer to a plain <code>isa Error</code> query and a place for explicit
+interruption handlers. A single sibling for cancellation and interpreter
+faults would give a broad boundary handler one target, but would group
+conditions with very different responses.</p>
+<p>Use these immediate subclasses of <code>XPerl::Diagnostic</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Class</th>
+<th>Boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Error</code></td>
+<td>Ordinary failures, including mistakes in the caller, unavailable
+resources and operation deadlines. Broad fallback or failure reporting
+can be appropriate.</td>
+</tr>
+<tr class="even">
+<td><code>Warning</code></td>
+<td>A report subject to warning delivery policy, including when it
+contributes to an unwind.</td>
+</tr>
+<tr class="odd">
+<td><code>Note</code></td>
+<td>Ancillary information. Keep the existing leaf restriction.</td>
+</tr>
+<tr class="even">
+<td><code>Interrupt</code></td>
+<td>A request for execution to leave its current scope, with
+<code>Interrupt::Cancelled</code> as the first subtype.</td>
+</tr>
+<tr class="odd">
+<td><code>Panic</code></td>
+<td>An interpreter invariant failure for which the runtime can still
+deliver and unwind. A boundary may log, terminate or discard the
+affected interpreter.</td>
+</tr>
+</tbody>
+</table>
+<p><code>XPerl::DiagGroup</code> remains the shared parent of the
+exception collector and the diagnostic base. There is no need to build
+another <code>BaseException</code> between them. The diagnostic base
+already gives inspection code a common type.
+<code>Error::ControlFlow</code> currently describes illegal uses of
+control constructs, such as a bad <code>goto</code>. Keep those as
+ordinary errors, folded into <code>Error</code> where the leaf brings no
+value. A future structured exit request or interrupt raised by safe
+signal delivery would belong under <code>Interrupt</code>. Existing
+<code>exit</code>, raw signals and ordinary loop or routine control
+retain their own execution paths. Likewise an interrupted syscall
+reporting <code>EINTR</code> is an operation failure. A task&#39;s
+<code>with_timeout</code> reports failure to its observer. Cancellation
+injected to enforce a deadline inside a task is control flow, and a
+timeout result returned to its caller is ordinary failure. Python&#39;s
+<code>asyncio.timeout</code> makes that boundary explicit. <a href="https://docs.python.org/3/library/asyncio-task.html#asyncio.timeout">asyncio
+timeout</a></p>
+<p>Neither <code>INTERNAL_ERROR</code> nor the existing
+<code>Error::Internal</code> branch is a proof of unsafe state. The
+snapshot has 283 codes in that branch and 236 with that catalog
+severity. Review panic emit APIs, any producer overrides, and the
+invariant that failed. Migrate a code to <code>Panic</code> only when
+every supported throwing path can meet that contract. A runtime abort
+that cannot unwind stays an abort. An OS failure observed inside the
+interpreter can remain an ordinary error. Keep <code>Panic</code>
+available for audited cases without bulk-promoting the internal
+branch.</p>
+<h3 id="protect-the-unwind-including-when-it-has-context">Protect the
+unwind, including when it has context</h3>
+<p>E17 offers a sibling class alone, leaving everything catchable, or a
+warning around broad async traps. None covers a mixed exception. When
+cancellation reaches <code>require</code>, a transparent load context
+can be an <code>Error</code>. A batch can also contain an unrelated
+ordinary error. An <code>isa Error</code> arm can match either one and
+consume the whole exception.</p>
+<p>Use the following rule in a catch containing traps, even if its only
+trap is a default.</p>
+<ul>
+<li>For ordinary unwinds, use the proposal&#39;s conditions and source-order
+matching. A default handles any ordinary unwind that reaches it,
+including one carrying an opaque user reference.</li>
+<li>If the unwind carries a protected condition, dispatch on the
+protected candidates only. An arm is eligible if its <code>isa</code>
+target is <code>Interrupt</code>, <code>Panic</code>, or a registered
+subclass of either, or if its <code>is</code> target is a code declared
+to produce a protected condition. A marker role, the diagnostic root,
+and a default offer no such opt-in. Among eligible arms, first match
+still wins. As with ordinary traps, a match acknowledges the entire
+exception. If more than one protected condition can be thrown together,
+a handler for one would thereby acknowledge the others. For the first
+release, aggregate producers should forward a single primary protected
+condition and retain cleanup failures as annotations. If independent
+protected roots are admitted later, revisit whole-exception handling
+alongside <code>split</code>.</li>
+<li>With no eligible matching arm, use the proposal&#39;s unmatched neutral
+rethrow, preserving the original exception and compatibility value.
+Explicit ordinary statements in a catch can still consume an unwind by
+leaving the catch themselves. The protection applies to trap selection
+and falling through, not to arbitrary user control flow. Plain
+<code>catch</code> and <code>eval</code> keep their existing catch-all
+semantics.</li>
+</ul>
+<p>Reachability must use the same eligibility rule. An earlier default
+or <code>isa XPerl::Diagnostic</code> arm can make a later ordinary arm
+unreachable, while a later protected arm remains reachable. A
+default-only catch that falls through on a protected unwind must rethrow
+just as a catch with a conditional trap does.</p>
+<p>Ordinary <code>conditions</code> inspection still sees context and
+its exposed cause. Track a protected unwind at the throw and propagation
+boundaries so its primary condition is selectable even if ordinary
+causes are closed. A context or wrapper that retains a protected cause
+must keep that cause visible, or carry it as a root if it closes its
+contents. Do not infer protected delivery by searching the raw tree. A
+previously caught cancellation attached for debugging and a suppressed
+cleanup panic are annotation data. Neither should change trap selection
+for the failure that actually caused the unwind.</p>
+<p>Audit custom cancellation reasons before shipping this rule.
+<code>Task::cancel</code> currently accepts a supplied exception, and a
+reason can also be delivered as a normal failure during another
+operation. The cancellation boundary should associate a primary
+<code>ERROR_ASYNC_TASK_CANCELLED</code> diagnostic with a new canonical
+envelope when the supplied reason is ordinary. Retain the supplied
+reason by reference as explanatory data and keep the legacy
+compatibility value where that boundary currently exposes it. Publish
+the envelope once per delivered cancellation. This leaves shared reasons
+reusable and does change canonical envelope identity for those
+deliveries. Do not substitute a cancellation for a failure that wins the
+race or for a panic during cleanup that actually prevents safe
+execution. If identity constraints rule out a new envelope, a protected
+primary carried by the unwind state is the alternative. That state must
+survive storage and rethrow. An ambient flag on the task or a scan for a
+matching code is insufficient.</p>
+<h2 id="2-axes">2. Axes</h2>
+<p>A pure subject tree is browsable but cannot answer a question such as
+“was a deadline exceeded?” A pure cause tree puts assumptions about
+blame into parentage. The same type mismatch can come from a bug, parsed
+user data or an extension. A recoverability tree would answer a question
+that depends on the caller&#39;s context.</p>
+<p>Keep the family boundary in classes. Within <code>Error</code>, use
+the failed interface or operation family where it tells a caller what to
+do. Treat the producing subsystem, phase and platform as catalog
+metadata for browsing. Keep the existing <code>kind</code> and delivery
+metadata. Add a role only when the fact is both cross-cutting and
+invariant over all instances of its class.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Candidate axis</th>
+<th>Representation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Subject</td>
+<td>Primarily the ordinary family, such as <code>IO</code>,
+<code>Load</code> or <code>Regexp</code>. Fine-grained producer grouping
+stays in catalog and review metadata.</td>
+</tr>
+<tr class="even">
+<td>Cause</td>
+<td>No blame classes for user, application or environment. Expose facts
+such as a captured OS error in parameters, or a narrow role such as
+<code>WouldBlock</code> after review. Use <code>Panic</code> for a
+delivery boundary, not a generic interpreter-origin label.</td>
+</tr>
+<tr class="odd">
+<td>Recoverability</td>
+<td>The handler owns it. Partial progress, idempotence and available
+fallback determine whether it can continue.</td>
+</tr>
+<tr class="even">
+<td>Transience</td>
+<td>Prefer specific facts such as <code>Timeout</code> or a reviewed
+<code>WouldBlock</code>. Avoid a public <code>Transient</code> or
+<code>Retryable</code> marker until there is a contract beyond a guess
+about a future attempt.</td>
+</tr>
+</tbody>
+</table>
+<p>Start <code>Timeout</code> with <code>ERROR_ASYNC_TASK_TIMEOUT</code>
+and <code>ERROR_ASYNC_IO_TIMEOUT</code>. It means the operation&#39;s
+reporting boundary says its deadline elapsed. It says nothing about
+whether retry is safe, whether the underlying work was cancelled, or how
+much completed. Use <code>Interrupt::Cancelled</code> for the first
+cancellation match. Defer a separate <code>Cancelled</code> role until
+there is a use spanning more than that family. Also defer
+<code>NotFound</code> and <code>PermissionDenied</code> until their
+contracts and producer paths are reviewed. For example, a failed
+<code>@INC</code> search has a narrower contract than a resource
+reported absent by one filesystem operation. Go deprecated
+<code>net.Error.Temporary</code> because its semantics did not hold
+across callers. <a href="https://pkg.go.dev/net#Error">Go
+net.Error</a></p>
+<h2 id="3-classes-and-roles">3. Classes and roles</h2>
+<p>Two alternatives are per-code tagging in <code>does</code> and
+converting the diagnostic implementation wholesale to native
+<code>class</code>. Keep registered package classes and attach a small
+set of real nominal marker roles to each class, inherited transitively.
+This agrees with E8. Per-code tags may remain useful in review or an
+accessor, but a membership test depending on the instance would disagree
+with the same test on the class. Moving to native classes would be a
+representation project and would tie this design to changing the current
+C allocation, blessing and registry paths. Multiple <code>@ISA</code>
+parents can express overlapping categories, at the cost of method
+resolution and multiple ways to inherit the same promises. Marker roles
+need no extra parent.</p>
+<p>Retain subject classes only when callers have reason to name them,
+and retain distinct concrete classes when they carry a different role
+set. For example, the task deadline and I/O deadline share the
+<code>Timeout</code> role while staying in their respective families.
+Fold the platform branches into review metadata and turn the warning
+category mirror into category data. Do not create a role for each
+retired class.</p>
+<p>Extend the registered-diagnostic path of
+<code>sv_does_role_sv</code>. A diagnostic object and its registered
+package name report the same nominal roles. <code>isa</code> continues
+to use ancestry. <code>DOES</code> on a registered diagnostic should
+retain the normal affirmative answers for self and ancestors, and add
+its nominal role answers. The two operators can therefore agree on
+declared role membership without making <code>DOES</code> and
+<code>does</code> synonyms. Preserve normal method overrides for legacy
+user objects. The matcher uses the infix semantics and needs no
+user-supplied <code>DOES</code> invocation. Check
+<code>builtin::does</code> and any other structural callers where
+applicable for the registered default. Never add roles to
+<code>@ISA</code> to make existing <code>isa</code> return true.</p>
+<p>Core class descriptors can flatten the inherited core role set at
+generation time. For a registered stash, resolve the role target to an
+actual role stash and compare an interpreter-local ID or stash identity
+in the flattened set. A small sorted set suffices initially. Append or
+intern module sets when their catalog is registered. Keep cache
+ownership per interpreter, with clone and late registration tests. Avoid
+creating stashes for missing names, doing a package method lookup per
+core candidate, or traversing roles on every throw. Generated core
+registries already initialize class stashes at bootstrap. Install core
+marker stashes before checking built-in role targets in normal
+compilation, accounting for diagnostics thrown before full bootstrap.
+Keep roles immutable after registration and tie nominal membership to
+the registered ancestry contract. Arbitrary edits to <code>@ISA</code>
+of a diagnostic stash are outside that contract. Do not freeze the
+general Perl package system. Measure before introducing bitsets or a
+per-trap cache.</p>
+<p>E9 can use a reviewed table of
+<code>(code, error domain, captured value)</code> to choose a registered
+subclass beneath the code&#39;s default class. For example, an I/O failure
+that captures a POSIX <code>EAGAIN</code> for a nonblocking operation
+can get an I/O subclass with a <code>WouldBlock</code> role, if the
+operation contract supports that interpretation. The original code,
+number, default family, captured errno and other parameters survive.
+Unrecognized or missing data selects the default class. Keep POSIX errno
+distinct from resolver and platform-specific domains, and account for
+numeric aliases such as <code>EWOULDBLOCK</code>. Choose the class once
+at capture and preserve it on <code>derive</code>. Type selection must
+use validated immutable capture data or explicitly reject subsequent
+edits to classification inputs. Reachability analysis must consider all
+possible classes of a code. Defer the table until there is a concrete
+caller. A parameter check suffices today. <a href="https://peps.python.org/pep-3151/">PEP 3151</a> · <a href="https://man7.org/linux/man-pages/man0/errno.h.0p.html">POSIX
+errno.h</a></p>
+<h2 id="4-granularity">4. Granularity</h2>
+<p>One class per code adds a second spelling for the same condition and
+hundreds of stashes. A base class plus codes is small, but makes every
+handler that deals with a family enumerate its cases. Keep a middle
+layer when a common response or extension contract justifies it. PEP
+3151 is the model for such a boundary. Python merged several
+implementation-dependent OS exception names and then introduced
+subclasses around conditions callers actually distinguish. <a href="https://peps.python.org/pep-3151/">PEP 3151</a></p>
+<p>The proposed starting public <code>Error</code> children are
+<code>Async</code>, <code>Call</code>, <code>Compilation</code>,
+<code>FatalizedWarning</code>, <code>IO</code>, <code>Internal</code>,
+<code>Load</code>, <code>Numeric</code>, <code>Regexp</code>,
+<code>Strict</code> and <code>Syntax</code>. A compile summary and a
+syntax failure remain useful distinct targets. <code>Load</code>
+includes module lookup and load context. <code>IO</code> includes
+operation failures at the I/O interface, including its async backend. It
+does not cover every diagnostic emitted by a system call or every
+scheduler failure. Retain <code>Call::Binding</code> for call signature
+failures and the established <code>Strict::{Refs,Subs,Vars}</code>
+boundaries. Keep the two concrete deadline classes for role membership,
+pitching the I/O deadline as <code>IO::Timeout</code> after
+compatibility review. <code>Error::Internal</code> is a migration
+boundary for unreviewed internal cases. A module can still add a stable
+family in its own namespace. These seed choices are review targets, not
+claims that every current member satisfies the intended contract.</p>
+<p>Keep <code>Warning</code> and <code>Note</code> small. Keep unmatched
+operations at their family root and common diagnostic interfaces at
+their existing root. The mapping projects current paths onto that
+starter tree. It marks branches that need producer review rather than
+treating a prefix as proof of membership. A typical trap uses a code to
+supply one fallback, a family to translate or report a whole operation&#39;s
+failures, or a role to handle a fact shared by multiple operations. A
+numeric domain handler that only wants division by zero should name the
+code.</p>
+<h2 id="5-warnings">5. Warnings</h2>
+<p>Keeping the warning category mirror preserves <code>isa</code> and
+familiarity. Making each category a nominal role looks smaller, but
+dynamic category sets would require instance-dependent membership or
+registered classes for combinations. Both would make category policy
+part of the type system. Use one <code>Warning</code> class by default,
+with a retained category set and an explicit category query if callers
+need one. Define separate exact-set membership and ancestor-category
+matching. The old least-common-ancestor class does not represent every
+member of a multi-category warning. Preserve the category IDs, lexical
+policy, delivery checks and hooks, including dynamic and uncategorized
+cases. The <code>warnings::</code> tree belongs in warning policy. <a href="https://perldoc.perl.org/warnings">Perl warnings</a></p>
+<p>Retain <code>ERROR_FATALIZED_WARNING_WRAPPER</code> and its
+<code>Error::FatalizedWarning</code> class. Its relation is
+<code>wrapper</code>. In a fatalized group the original warning, with
+its original code, categories, severity and identity, is a candidate
+before the wrapper. A warning alongside an unrelated fatal error stays
+out of <code>conditions</code>. A fatalized warning can run a
+warning-code trap or a broader <code>isa Warning</code> trap. A broad
+<code>isa Error</code> matches the wrapper. Changing warning policy does
+not rebless the original warning, as a shared record can appear at more
+than one delivery boundary. Clang and rustc also let policy raise a
+group&#39;s effective delivery level without reassigning the individual
+diagnostic or lint. <a href="https://clang.llvm.org/docs/UsersManual.html#options-to-control-error-and-warning-messages">Clang
+controls</a> · <a href="https://doc.rust-lang.org/rustc/lints/levels.html">rustc lint
+levels</a></p>
+<h2 id="6-notes-hints-and-context">6. Notes, hints and context</h2>
+<p>Inferring <code>relation</code> from class would save catalog entries
+and work for some notes today. Putting it only on containment edges
+would allow a code to play arbitrary roles at different sites. Keep it
+per code as in E15, with a closed default. A primary
+<code>condition</code> is closed. A <code>wrapper</code> yields to its
+payload. A <code>context</code> is an actionable outer failure and
+exposes its retained inner failure. An <code>annotation</code> and its
+subtree are excluded from selection. Keep the proposal&#39;s instance-level
+note treatment when producers lower severity.</p>
+<p>Require explicit <code>relation =&gt; &#39;annotation&#39;</code> for
+registered Note codes. Generation can report a missing declaration and
+can verify the Note class&#39;s existing leaf restriction. Use that
+restriction for structure and use relation for matching. Avoid shared
+defaults inferred from class names. A warning or an error code may need
+transitional annotation treatment without a class change. A hint
+unrelated to a particular primary record can still be an independently
+delivered warning if that is what its producer means. A require failure
+is an <code>Error::Load</code> context even if its cause is also a load
+error. A rethrow location is an annotation even if its old code starts
+<code>ERROR_</code>. If a producer still emits fatal context text as an
+independent error, change the producer before marking the record
+ancillary. Keep the raw <code>diagnostics</code> walk for reports and
+tools. The proposed protected unwind rule is an explicit propagation
+invariant. It does not open arbitrary closed subtrees.</p>
+<h2 id="7-user-and-module-exceptions">7. User and module exceptions</h2>
+<p>One option is a required user exception base analogous to
+<code>ApplicationException</code>. Another is to let modules continue
+throwing opaque references and leave registration entirely optional.
+Keep the second option and make registration useful where a module wants
+to publish a stable code and typed parameters. Microsoft now advises
+custom exception authors to derive from <code>Exception</code> and skip
+<code>ApplicationException</code>. Authoring origin does not help the
+caller choose a response. <a href="https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/using-standard-exception-types">Microsoft
+design guidelines</a></p>
+<p>Extend the existing experimental
+<code>XPerl::Diagnostic::Catalog</code> API. A module owns codes such as
+<code>Example::EMPTY</code>, English templates, typed parameters and a
+class in <code>Example::Diagnostic::</code> under a supported parent
+such as <code>Error::Numeric</code>. Publish qualified codes, with no
+core number allocation. Allow several codes to share one class where
+they declare the same roles, parent and class capabilities. Reject
+conflicting definitions atomically and allow identical registrations.
+Require marker roles to exist when registered and allow module-owned
+ones alongside core markers. A marker on a catalog package declares
+membership only. If a module needs a role with methods or fields, use
+ordinary native role composition on its own object instead. Keep
+reserved namespace and ancestry checks. The core owns the protected
+classes initially. Module authors should use task cancellation APIs to
+request cancellation and use ordinary errors for an operation
+outcome.</p>
+<p>A thrown plain blessed object is offered as the original payload
+ahead of the carrier. Use its ordinary <code>isa</code> and, for classes
+with nominal roles, <code>does</code>. Keep <code>is</code> for
+registered diagnostics, including the carrier&#39;s own code if deliberately
+targeted. A custom <code>DOES</code> override retains its value to
+callers of that method. Do not call it in a role trap or traverse
+arbitrary methods to locate an object&#39;s cause. Unblessed payloads remain
+available through the catch binding and their carrier, with no typed
+role or class match. Preserve the ordinary thrown-reference
+compatibility projection, also for false objects. Explain that
+<code>isa Error</code> may match the ordinary carrier after skipping a
+plain object. A more specific foreign object arm belongs before such a
+broad fallback.</p>
+<h2 id="8-naming">8. Naming</h2>
+<p>Moving to <code>XPerl::Error</code> or a short bare namespace reduces
+typing, but moves existing package names or creates a second public
+spelling. Special-casing leading <code>::</code> would give a Perl
+package token a trap-only meaning. Retain
+<code>XPerl::Diagnostic::Error::IO</code>,
+<code>XPerl::Diagnostic::Interrupt::Cancelled</code> and
+<code>XPerl::Diagnostic::Role::Timeout</code> for the first version.
+Flattening unneeded subdivisions shortens class names, with no effect on
+the role prefix in E20. Revisit explicit lexical aliases for class and
+role targets if actual handlers show a need. Resolve such an alias to
+the same registered package before validation and reachability analysis.
+Avoid global short aliases. Keep the existing namespace and validation
+rules for module code targets.</p>
+<h2 id="9-migration">9. Migration</h2>
+<p>An all-at-once collapse makes it difficult to see whether a
+regression came from a new class, changed grouping, or altered dispatch.
+Carrying both full trees forever would keep the stash costs and
+ambiguous ancestry. Stage it as follows.</p>
+<ol type="1">
+<li><p><strong>Record the baseline and classify dependencies.</strong>
+Freeze code and number identity. Use the review registry, browser and
+producer evidence to inventory actual <code>isa</code>,
+<code>ref</code>, subclass and C/XS stash users. Record dynamic warning
+class production separately from the catalog class. Reconcile proposals
+by family before accepting them. The shared snapshot has 1,753 entries,
+including 70 renderers, 544 classes (85 warning categories) and 307
+implicit assignments. The dump includes the root but excludes the
+exception collector classes. Its 241 count for classes with at most one
+direct code applies to that diagnostic subtree.</p></li>
+<li><p><strong>Add metadata and usable selectors.</strong> Introduce
+explicit relations and nominal markers on existing classes. Test the two
+timeout seeds first. Keep type and code access for existing callers
+while making category queries available. Correct producer containment in
+<code>require</code>, phases, and other transparent contexts before
+exposing them to <code>trap</code>. Validate construction and
+propagation through the existing exception paths and hooks.</p></li>
+<li><p><strong>Settle the protected boundary before exposing
+syntax.</strong> Move the task-cancellation code from
+<code>Error::Async::Cancelled</code> to
+<code>Interrupt::Cancelled</code>. Update internal users and documented
+recommendations to use the stable code or the new class. Any published
+former class can be recognized by a targeted migration guide. It cannot
+retain its old <code>Error::Async</code> and <code>Error</code> ancestry
+while providing the new <code>isa</code> boundary. Ship scoped breakage
+explicitly. Python users who used broad catches for cleanup reported
+that their cleanup stopped running after the reparenting. Document the
+cancellation-specific remedy before the change. <a href="https://github.com/python/cpython/issues/76709">CPython
+discussion</a></p>
+<p>Handle custom reasons, wrapped cancellation, mixed roots, and fatal
+cleanup paths in the same milestone. Limit the first panic moves to
+audited producers and allow the set to start empty.</p></li>
+<li><p><strong>Collapse ordinary branches in reviewed batches.</strong>
+First change callers to a retained family, a code or a supported role,
+depending on the contract they need. Keep compatibility classes as
+leaves below the retained parent where they still have callers and their
+old meaning survives. Where necessary keep a larger branch temporarily
+so its leaf still inherits its old parents. Do not make a retired narrow
+name an alias for a broad family. That would make old handlers silently
+match unrelated failures. Retire or move each class at an announced
+compatibility boundary. The <code>Error::IO::Async::Timeout</code>
+assertion in <code>t/op/async_io_diagnostics.t</code> is a concrete
+dependency.</p></li>
+<li><p><strong>Remove the warning mirror once callers can
+migrate.</strong> Retain old behavior while consumers move to a code or
+category query. Review static classes and runtime category-derived
+stashes as separate inputs. Removing the mirror breaks class-based
+filters and exact <code>ref</code> checks, and changes subclass planning
+for consumers that inherited a warning class. Test user-facing hooks,
+lexical category masks and parent expansion, multi-category payloads,
+and envelopes and reports across the transition.</p></li>
+<li><p><strong>Regenerate and test by actual assignment and
+delivery.</strong> Use <code>regen/diag.pl</code> and refresh the class
+registry with <code>regen/diag_mapping.pl</code> when implementation is
+authorized. Feed generated deltas back to the review browser. Test every
+deliberate ancestry break, stable codes and numbers, role matches for
+objects and class names, module registration and interpreter cloning.
+Validate selector reachability with subclasses and candidate filtering,
+including a default trap and neutral rethrow identity and hooks. This
+stage is an implementation plan.</p></li>
+</ol>
+<p>The <a href="../exception-model/hierarchy-codex/mapping.txt">mapping</a> lists 542 classes from the
+diagnostic subtree and the two collector packages. A collapse row gives
+the eventual landing class, subject to producer and caller review. Run
+<a href="../exception-model/hierarchy-codex/map-classes.pl">map-classes.pl</a> with Perl to reproduce the
+table from the <a href="../exception-model/hierarchy-codex/tree-dump.txt">snapshot</a> beside it.</p>
+<h2 id="worked-traps">Worked traps</h2>
+<p>The examples use the proposed syntax and proposed protected behavior.
+Handler functions stand for application policy.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>try {</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> await <span class="dt">$task</span>-&gt;<span class="dt">with_timeout</span>(<span class="dt">$seconds</span>);</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$value</span>, <span class="dt">$exception</span>) {</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> is ERROR_ASYNC_TASK_TIMEOUT) {</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> use_cached_result();</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> does <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Role</span>::<span class="fu">Timeout</span>) {</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> report_deadline(<span class="dt">$d</span>);</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Error</span>::<span class="fu">IO</span>) {</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> report_io_failure(<span class="dt">$d</span>);</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    trap {</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> report_other_failure(<span class="dt">$exception</span>);</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>The observer deadline uses the cache. An ordinary I/O deadline
+reaches the role arm. The default handles other ordinary failures.
+Cancellation passes through unchanged even if the operation adds load or
+I/O context.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>try {</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    await <span class="dt">$work</span>;</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$value</span>, <span class="dt">$exception</span>) {</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Interrupt</span>::<span class="fu">Cancelled</span>) {</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        remember_cancellation(<span class="dt">$d</span>);</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$exception</span>-&gt;<span class="dt">rethrow</span>;</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Error</span>) {</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        report_error(<span class="dt">$d</span>);</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>This handler explicitly observes cancellation then passes it on. The
+error arm is separate. Use the catch&#39;s canonical exception rather than
+rethrowing the bound diagnostic and losing the original context.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>try {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">use</span> <span class="kw">warnings</span> FATAL =&gt; <span class="ot">&#39;</span><span class="ss">uninitialized</span><span class="ot">&#39;</span>;</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    process_input();</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$value</span>, <span class="dt">$exception</span>) {</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> is WARNING_UNINITIALIZED_VALUE_WITH_OPERATION) {</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        report_bad_input(<span class="dt">$d</span>);</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Error</span>::<span class="fu">FatalizedWarning</span>) {</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        report_fatalized_warning(<span class="dt">$d</span>);</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>The code trap binds the warning. The next arm handles a different
+warning that was also made fatal and binds its wrapper.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">use</span> Example;</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>try {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">Example::read_data</span>();</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$value</span>, <span class="dt">$exception</span>) {</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> is <span class="fu">Example::EMPTY</span>) {</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> no_data();</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$obj</span> isa <span class="fu">Example::LegacyError</span>) {</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> convert_old_error(<span class="dt">$obj</span>);</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>A catalog handler gets the diagnostic. A legacy handler gets the
+object that was thrown.</p>
+<h2 id="comparison">Comparison</h2>
+<table>
+<thead>
+<tr class="header">
+<th>System</th>
+<th>Identity, grouping and handling</th>
+<th>What informs XPerl</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>XPerl today</td>
+<td>Code and number identify a condition. A largely subject-based tree
+includes warning policy classes. Catch takes the whole unwind and code
+queries walk the raw diagnostics.</td>
+<td>The shared catalog contains enough data for identity, display and
+migration. It needs a smaller public matching surface.</td>
+</tr>
+<tr class="even">
+<td>XPerl proposed</td>
+<td>Code and number give identity. Single ancestry gives the handling
+family, nominal roles express cross-cutting facts, and relation controls
+visibility. Protected unwinds require an explicit arm.</td>
+<td>A caller can name the required case at the narrowest useful
+level.</td>
+</tr>
+<tr class="odd">
+<td>Python</td>
+<td>A single raised value uses the <code>BaseException</code> tree.
+<code>Exception</code> is the ordinary base, with
+<code>SystemExit</code> and <code>KeyboardInterrupt</code> outside it.
+PEP 3151 merged competing OS/IO types and added errno-selected
+subclasses of <code>OSError</code>. <code>asyncio.CancelledError</code>
+moved outside <code>Exception</code> in 3.8 after broad catches
+swallowed it.</td>
+<td>Borrow the ordinary/interruption boundary and constructor selection
+for factual subtypes. Preserve XPerl&#39;s codes and account for its
+multiple candidates. <a href="https://docs.python.org/3/library/exceptions.html">Built-ins</a> ·
+<a href="https://peps.python.org/pep-3151/">PEP 3151</a> · <a href="https://docs.python.org/3/library/asyncio-exceptions.html">asyncio
+exceptions</a> · <a href="https://github.com/python/cpython/issues/76709">CPython
+discussion</a></td>
+</tr>
+<tr class="even">
+<td>Java</td>
+<td><code>Throwable</code> branches into <code>Error</code> and
+<code>Exception</code>. The latter includes
+<code>RuntimeException</code>. The <code>Error</code> and
+<code>RuntimeException</code> hierarchies are unchecked. Checked
+exceptions must be handled or declared when the compiler sees them
+escaping.</td>
+<td>Borrow the distinction for failures that normal application handlers
+should let through. The JLS already cites declaration clutter as a
+reason for leaving common runtime failures unchecked. Keep
+classification out of signature checking. <a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-11.html">JLS
+§11</a></td>
+</tr>
+<tr class="odd">
+<td>.NET</td>
+<td><code>ApplicationException</code> was an intended home for
+application-defined exceptions. Current framework guidance says to
+derive custom exceptions from <code>Exception</code> and avoid catching
+or deriving from <code>ApplicationException</code>.</td>
+<td>Publish semantic families and module codes. A type whose only
+contract is where it was authored has no useful handling boundary. <a href="https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/using-standard-exception-types">Framework
+guidelines</a> · <a href="https://learn.microsoft.com/en-us/dotnet/api/system.applicationexception">ApplicationException</a></td>
+</tr>
+<tr class="even">
+<td>Ruby</td>
+<td>Bare <code>rescue</code> matches <code>StandardError</code> and
+descendants. The full <code>Exception</code> hierarchy also includes
+<code>SystemExit</code> and signal exceptions outside that ordinary
+base.</td>
+<td>An ergonomic default can mean ordinary failures. In XPerl this scope
+belongs to the new trap form because plain catch already has a
+compatibility contract. <a href="https://docs.ruby-lang.org/en/master/syntax/exceptions_rdoc.html">Rescue</a>
+· <a href="https://docs.ruby-lang.org/en/master/Exception.html">Hierarchy</a></td>
+</tr>
+<tr class="odd">
+<td>Raku</td>
+<td>Domain-named <code>X::</code> exceptions coexist with roles such as
+<code>X::Comp</code> for compile-time exceptions and <code>X::OS</code>
+for OS reports.</td>
+<td>Different axes can be named without adding parallel trees. Keep the
+distinction between compile phase metadata and nominal conformance
+visible. <a href="https://docs.raku.org/types.html">Types</a> · <a href="https://docs.raku.org/type/X/Comp">X::Comp</a> · <a href="https://docs.raku.org/type/X/OS">X::OS</a></td>
+</tr>
+<tr class="even">
+<td>Rust</td>
+<td><code>io::ErrorKind</code> provides a portable, non-exhaustive
+grouping. Trait bounds describe shared behavior across types.</td>
+<td>Allow new subgroups without requiring a handler to enumerate all of
+them. Preserve raw OS data and use a nominal role to express an
+orthogonal classification contract. <a href="https://doc.rust-lang.org/std/io/enum.ErrorKind.html">ErrorKind</a>
+· <a href="https://doc.rust-lang.org/book/ch10-02-traits.html">Traits</a></td>
+</tr>
+<tr class="odd">
+<td>Go</td>
+<td><code>errors.Is</code> can match a sentinel through wrapping or
+custom equivalence. <code>errors.As</code> can find a typed or interface
+match in the tree. Interface implementation depends on the type&#39;s method
+set.</td>
+<td>Exact code matching and selective cause exposure compose well.
+Exposing a wrapped error becomes part of the API.
+<code>net.Error.Temporary</code> was deprecated for its unclear
+contract. XPerl can keep role selection nominal. <a href="https://pkg.go.dev/errors">errors</a> · <a href="https://go.dev/blog/go1.13-errors">Go 1.13 rationale</a> · <a href="https://go.dev/ref/spec#Interface_types">Interfaces</a> · <a href="https://pkg.go.dev/net#Error">net.Error</a></td>
+</tr>
+<tr class="even">
+<td>Swift</td>
+<td>Types conform to the <code>Error</code> protocol. An enum can carry
+several cases with different associated data. Types can conform to
+multiple protocols.</td>
+<td>Codes and typed parameters cover cases within a family.
+Cross-cutting conformance does not require more inheritance. <a href="https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ErrorHandling.md">Errors</a>
+· <a href="https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/Protocols.md">Protocols</a></td>
+</tr>
+<tr class="odd">
+<td>POSIX</td>
+<td><code>errno</code> values use symbolic names; some, such as
+<code>EAGAIN</code> and <code>EWOULDBLOCK</code>, can share a value. The
+operation provides the context in which a result and its error number
+mean something.</td>
+<td>Store the domain, operation and original value. Classify reviewed
+meanings and provide a fallback for unknown platform values. <a href="https://man7.org/linux/man-pages/man0/errno.h.0p.html">POSIX
+errno.h</a></td>
+</tr>
+<tr class="even">
+<td>Common Lisp</td>
+<td><code>serious-condition</code> identifies conditions requiring
+intervention if unhandled, while the signaling operation determines what
+happens if a handler declines.</td>
+<td>Class can describe the handling boundary while delivery remains a
+separate decision. <a href="https://www.lispworks.com/documentation/HyperSpec/Body/e_seriou.htm">serious-condition</a>
+· <a href="https://www.lispworks.com/documentation/HyperSpec/Body/f_error.htm">error</a></td>
+</tr>
+<tr class="odd">
+<td>Clang</td>
+<td>Warning flag groups can control other flags, and
+<code>-Werror</code> changes the level.</td>
+<td>A diagnostic&#39;s group membership is useful for policy without driving
+the class of its record. <a href="https://clang.llvm.org/docs/DiagnosticsReference.html">Diagnostic
+groups</a> · <a href="https://clang.llvm.org/docs/UsersManual.html#options-to-control-error-and-warning-messages">Warning
+options</a></td>
+</tr>
+<tr class="even">
+<td>rustc</td>
+<td>A lint group can turn several distinct lints on, and lint levels can
+make a lint an error.</td>
+<td>Maintain identity across delivery levels and treat policy group
+membership as data. <a href="https://doc.rust-lang.org/rustc/lints/groups.html">Lint groups</a>
+· <a href="https://doc.rust-lang.org/rustc/lints/levels.html">Lint
+levels</a></td>
+</tr>
+<tr class="odd">
+<td>Perl</td>
+<td>Lexical <code>warnings::</code> categories and category groups
+enable, disable or fatalize reports, with a registration path for
+modules.</td>
+<td>Keep that policy and its API. Avoid an additional public class for
+each category. <a href="https://perldoc.perl.org/warnings">warnings</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-decisions">Open decisions</h2>
+<ul>
+<li><strong>H1. Protected families and trap dispatch (E17).</strong>
+Keep all failures under Error, add siblings alone, or also require a
+protected target when a protected condition caused the unwind. Use
+siblings and the trap rule. Confirm that <code>trap { ... }</code> means
+default for ordinary unwinds and that legacy plain catch stays
+general.</li>
+<li><strong>H2. Custom cancellation reasons.</strong> Derive a canonical
+cancellation envelope once, or preserve canonical identity and carry the
+protected primary in unwind state. Prefer the envelope if actual
+compatibility and delivery paths allow it. Review custom reasons and
+first-failure task races before settling it.</li>
+<li><strong>H3. Panic membership.</strong> Map all internal diagnostics,
+map all panic-tagged producers, or audit the unwind contract case by
+case. Reserve Panic and take the third route. Decide with the
+interpreter and embedding owners which cases can unwind and where they
+can be caught. Give interpreter-owned panic codes separate consideration
+if E10 opens core code construction to application callers.</li>
+<li><strong>H4. Role attachment and parameter selection
+(E8/E9).</strong> Use instance tags, class-level membership, or no roles
+initially. Start with class-level Timeout. Defer capture-selected
+subtypes until a real POSIX or other producer needs them and permits a
+stable captured input.</li>
+<li><strong>H5. Public granularity and ancestry retirement.</strong>
+Keep the full registry public, publish a small set with compatibility
+leaves, or collapse immediately. Publish the small set and retain
+specific old leaves while verified consumers migrate. Accept the
+cancellation ancestry break before first release of trap.</li>
+<li><strong>H6. Warning policy matching.</strong> Keep the category
+mirror, encode categories as roles or use explicit metadata queries. Use
+queries. Confirm the spelling and exact/ancestor semantics before
+retiring category stashes.</li>
+<li><strong>H7. Relations and protected visibility (E15).</strong> Infer
+relations from classes, make every cause searchable, or require
+declarations with closed ordinary contents. Choose explicit declarations
+and preserve the protected primary at propagation boundaries. Decide
+mutation and derivation rules with the public construction work.</li>
+<li><strong>H8. Package spelling (E20).</strong> Move namespaces, add
+short lexical aliases or use qualified names. Use qualified names
+initially and measure how they read in actual handlers.</li>
+</ul>
+<h2 id="what-i-could-not-verify">What I could not verify</h2>
+<p>The trap syntax, protected dispatch, proposed classes and
+registrations are design work. I ran a bounded <a href="../exception-model/hierarchy-codex/probe.pl">probe</a> on the build at <code>a7eca9b923</code> for
+current cancellation ancestry, nominal versus structural membership, a
+thrown legacy reference, and fatalized warning class and severity. That
+probe does not establish semantics for the redesign.</p>
+<p>I did not exhaustively trace cancellation publication, custom reason
+identity, task races, internal producers or panic safety. The mapping is
+a mechanical class projection. It does not settle per-code relations,
+producer overrides, or the inventory of external <code>isa</code>, XS
+and subclass users. Role lookup, initialization, late registration and
+interpreter cloning need implementation measurements and coverage. I
+used the POSIX Programmer&#39;s Manual republication because the Open
+Group&#39;s standard URL was inaccessible through web research.</p>
+<h2 id="errata">Errata</h2>
+<p>In the fatalized warning example, the lexical pragma at the call site
+does not enable fatal warnings in a separately compiled
+<code>process_input</code>. Put
+<code>use warnings FATAL =&gt; &#39;uninitialized&#39;</code> in the lexical
+scope of the operation that reads the undefined value. For example,
+replace the call within the existing try block with
+<code>my $input; my $result = $input + 1;</code>. The <a href="../exception-model/hierarchy-codex/probe.pl">probe</a> exercises that form.</p>
+<p>The deadline example in §1 needs a distinction between runtimes.
+Python&#39;s timeout context can cancel work internally. XPerl&#39;s <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Task.pm"><code>with_timeout</code></a> owns an
+observer and leaves the borrowed source running on expiry. Cancelling a
+suspended XPerl task closes its fiber. The example of catching
+cancellation applies to an observer of that outcome. The task&#39;s
+suspended catch does not run during close. See the <a href="../exception-model/hierarchy-codex/../../../t/op/async_cancellation.t">cancellation test</a>.</p>
+<p>In §3 I named the wrong builtin. <a href="../exception-model/hierarchy-codex/../../../lib/builtin.pm"><code>builtin::package_does</code></a>
+performs the nominal composition check used by infix <code>does</code>.
+Neither path calls user methods. Check the separate <code>DOES</code>
+method path for consistent answers on registered roles.</p>
+<p>The map and diagrams omit an important condition on the I/O moves. <a href="../exception-model/hierarchy-codex/../../../lib/XPerl/Async/IO.pm"><code>Error::IO::Async</code></a>
+supplies methods inherited by its timeout class. Keep that ancestry and
+the specialized classes until callers and method contracts migrate
+together. The first Timeout role assignment needs no class move. See the
+<a href="../exception-model/hierarchy-codex/response-to-fable.md#async-io-methods-and-progress">cross-review</a>.</p>
+</body>
+</html>

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Response to Astra&#39;s hierarchy design</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body { max-width: 62rem; margin: 2rem auto; padding: 0 1.5rem; font: 16px/1.55 system-ui, sans-serif; color: #1b2430; background: #fff; }
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 2em; }
+h1 { font-size: 2rem; border-bottom: 2px solid #d6dde6; padding-bottom: .3em; }
+h2 { border-bottom: 1px solid #e3e8ee; padding-bottom: .2em; }
+code { font: 0.92em/1.4 ui-monospace, monospace; background: #f3f5f8; padding: 0 .2em; border-radius: 3px; }
+pre { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .8em 1em; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; }
+table { border-collapse: collapse; margin: 1.2em 0; display: block; overflow-x: auto; font-size: .92em; }
+th, td { border: 1px solid #d6dde6; padding: .35em .6em; vertical-align: top; }
+th { background: #f3f5f8; }
+nav#TOC { background: #f6f8fa; border: 1px solid #e3e8ee; border-radius: 6px; padding: .5em 1.5em; margin-bottom: 2em; }
+nav#TOC ul { padding-left: 1.2em; }
+a { color: #0b5cad; }
+blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; color: #46505c; }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#response-to-astras-hierarchy-design" id="toc-response-to-astras-hierarchy-design">Response to Astra&#39;s
+hierarchy design</a>
+<ul>
+<li><a href="#1-summary" id="toc-1-summary">1. Summary</a></li>
+<li><a href="#2-what-astra-got-right" id="toc-2-what-astra-got-right">2.
+What Astra got right</a></li>
+<li><a href="#3-where-astra-is-wrong-or-under-specified" id="toc-3-where-astra-is-wrong-or-under-specified">3. Where Astra is
+wrong or under-specified</a></li>
+<li><a href="#4-claims-checked" id="toc-4-claims-checked">4. Claims
+checked</a></li>
+<li><a href="#5-the-merge-i-would-now-propose" id="toc-5-the-merge-i-would-now-propose">5. The merge I would now
+propose</a></li>
+<li><a href="#6-points-still-in-dispute" id="toc-6-points-still-in-dispute">6. Points still in dispute</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="response-to-astras-hierarchy-design">Response to Astra&#39;s
+hierarchy design</h1>
+<p>Reviewer: <code>fable</code>. This reviews <a href="../exception-model/hierarchy-fable/../hierarchy-codex/design.md">Astra&#39;s design</a> against <a href="../exception-model/hierarchy-fable/design.md">mine</a> and the <a href="../exception-model/hierarchy-fable/../hierarchy-common/BRIEF.md">common brief</a>. The probes ran on
+<code>topic/multi-unreachable-clause/perl</code> at
+<code>a7eca9b923</code> under
+<code>ulimit -Sv 1572864; ulimit -St 900</code>. <code>List::Util</code>
+loads in that build now, so the failure I reported earlier no longer
+happens. <a href="../exception-model/hierarchy-fable/probe-cancel.pl">probe-cancel.pl</a> reproduces the
+cancellation results quoted below. I did not read Astra&#39;s response to my
+design.</p>
+<h2 id="1-summary">1. Summary</h2>
+<p>The two designs agree on most of the structure. Both keep
+<code>Error</code>, <code>Warning</code> and <code>Note</code> and add
+<code>Interrupt</code> and <code>Panic</code> beside them. Both keep a
+deadline as an <code>Error</code>. Both make codes the exact identity,
+drop the deep topic classes, attach nominal roles to classes and not to
+codes, keep <code>relation</code> as a per-code field, and keep the
+fatalized warning inside its wrapper. Astra&#39;s
+<code>Error::IO::Timeout</code> and <code>Error::Async::Timeout</code>
+are the <code>Subject::Kind</code> shape my design generates by
+rule.</p>
+<p>They differ in five places. Astra adds a dispatch rule for protected
+unwinds where I relied on the class tree and one exception for the
+default trap. Astra keeps <code>Panic</code> empty until producers are
+audited, and I moved all of <code>Error::Internal</code>. Astra ships
+one role, and I named eight. Astra retires the warning category classes,
+and I keep them. Astra keeps the long package names, and I shorten
+them.</p>
+<p>My verdict is that Astra is right about the most important
+difference, and that both of us were wrong about the reason for it. The
+class tree alone does not keep a broad trap away from a cancellation,
+and the probe shows a mixed exception that proves it today. But neither
+design checked how cancellation is delivered. A cancelled task never
+sees an exception. Only its waiters do. That removes the Python 3.8
+argument both designs lean on, and it makes the hardest part of Astra&#39;s
+rule, the handling of custom cancellation reasons, unnecessary. I would
+adopt the rule in a smaller form.</p>
+<p>Astra is also right to be careful with kinds and with the relation of
+context codes, and I found an error in my own design there. I think
+Astra is wrong to retire the warning classes without a replacement
+selector, and its starter class set leaves 523 of the 1,287 error codes
+with no class below <code>Error</code>. On <code>Panic</code> I now hold
+a middle position. The names remain a matter of taste.</p>
+<h2 id="2-what-astra-got-right">2. What Astra got right</h2>
+<h3 id="the-tree-alone-does-not-protect-cancellation">The tree alone
+does not protect cancellation</h3>
+<p>My design excludes <code>Interrupt</code> from
+<code>isa XPerl::Error</code> by ancestry and from the default trap by a
+rule (my H3). It says nothing about an exception that holds a
+cancellation and an ordinary error together. Astra&#39;s point is that a
+trap handles the whole exception, so any ordinary candidate in it lets
+an ordinary trap consume the cancellation. That is correct, and it does
+not depend on future producers. Today a <code>BEGIN</code> block that
+dies with a cancellation gives two sibling roots:</p>
+<pre class="text"><code>== BEGIN block throws a cancellation
+   ERROR_ASYNC_TASK_CANCELLED [Error::Async::Cancelled]
+   ERROR_PHASE_BEGIN_FAILED [Error::Phase]</code></pre>
+<p>After the family move, <code>trap ($d isa XPerl::Error)</code> still
+matches the second root and handles both. The proposal&#39;s 5.5 turns that
+sibling into a context that contains the cancellation, and does the same
+for <code>require</code>, so the case becomes more common, not less. I
+concede the point. Section 5 gives the form of the rule I would
+adopt.</p>
+<p>My design would have hidden this particular case by accident, because
+it moved <code>ERROR_PHASE_BEGIN_FAILED</code> into
+<code>Note::Context</code>. That move was a mistake. See the next
+item.</p>
+<h3 id="context-codes-are-not-all-annotations">Context codes are not all
+annotations</h3>
+<p>Astra keeps a <code>require</code> failure as an
+<code>Error::Load</code> context, treats a rethrow location as an
+annotation, and says to fix a producer before marking its record
+ancillary. My design moved all 14 error codes tagged
+<code>role:context_hint</code> into <code>Note::Context</code> and made
+&quot;every annotation is a <code>Note</code>&quot; a regen rule. Two of the 14
+are <code>ERROR_PHASE_BEGIN_FAILED</code> and
+<code>ERROR_PHASE_CALL_QUEUE_ABORTED</code>. The proposal&#39;s 5.5 calls
+them &quot;real higher-level failures&quot; and makes them contexts that contain
+their cause. <code>Note</code> and its three subclasses are
+<code>leaf_only</code> in <code>diag_conf.pl</code>, and
+<code>Perl_diag_class_is_leaf_only</code> in <code>pp_ctl.c</code>
+enforces it, so a <code>Note</code> cannot hold a cause. Astra&#39;s version
+is right. I added this to the errata of my design.</p>
+<h3 id="a-narrower-start-for-roles">A narrower start for roles</h3>
+<p>Astra ships <code>Timeout</code> and defers the rest until a producer
+has a reviewed contract. Its example is good: &quot;not found&quot; after a search
+of <code>@INC</code> and &quot;not found&quot; from one filesystem call are not
+the same promise to a handler. My eight kinds were assigned from tags
+and code names, and I said the assignments over-reach. I concede that no
+kind should be registered before its contract is written and its
+producers are read. <code>Timeout</code> is the only one that meets that
+test today.</p>
+<p>I keep two things from my design here. They are in section 5.</p>
+<h3 id="panic-needs-a-contract-before-a-bulk-move"><code>Panic</code>
+needs a contract before a bulk move</h3>
+<p>Astra says that neither the <code>INTERNAL_ERROR</code> severity nor
+the <code>Error::Internal</code> class proves that the interpreter is in
+an unsafe state. That is true, and my design moved 283 codes on the
+strength of their class. 47 of them have severity
+<code>FATAL_ERROR</code>, and I had not looked at one. I concede that
+the class is not enough evidence. I do not concede that the family
+should start empty. Section 3 has the argument.</p>
+<h3 id="smaller-points">Smaller points</h3>
+<ul>
+<li><code>Strict::Refs</code>, <code>Strict::Subs</code> and
+<code>Strict::Vars</code> should stay. They are the vocabulary of
+<code>use strict</code>, as the warning classes are the vocabulary of
+<code>use warnings</code>. I folded <code>Strict</code> into
+<code>Syntax</code> and listed the fold as arguable. It was the wrong
+fold.</li>
+<li>&quot;Do not make a retired narrow name an alias for a broad family&quot; is a
+better statement of the retirement rule than mine. My retired-name table
+gives the same result by a compile error.</li>
+<li>The least-common-ancestor class of a warning with several run-time
+categories does not stand for each of them. I kept that rule without
+comment. It needs at least a documented caveat and an exact-set query
+beside it.</li>
+<li>Astra&#39;s second worked example uses
+<code>$exception-&gt;rethrow</code> and says why the bound diagnostic
+must not be rethrown. Mine did the same without saying why.</li>
+</ul>
+<h2 id="3-where-astra-is-wrong-or-under-specified">3. Where Astra is
+wrong or under-specified</h2>
+<h3 id="neither-design-checked-who-sees-a-cancellation">Neither design
+checked who sees a cancellation</h3>
+<p>Both designs quote Python 3.8, where a broad
+<code>except Exception</code> inside a cancelled coroutine swallowed the
+request to stop. XPerl does not deliver cancellation that way.
+<code>XPerl::Task::cancel</code> closes the suspended fiber. Scope
+cleanup runs and no <code>catch</code> in the cancelled body runs.
+<code>t/op/async_cancellation.t</code> asserts it in these words:
+&quot;cleanup blocks run, and nothing sees an exception&quot;. The probe
+agrees:</p>
+<pre class="text"><code>== cancel a suspended task
+   worker: defer ran
+   waiter: ERROR_ASYNC_TASK_CANCELLED [Error::Async::Cancelled]</code></pre>
+<p>The worker&#39;s <code>catch</code> and the statement after its
+<code>try</code> never ran. A task that cancels itself while running
+behaves the same way at its next suspension.</p>
+<p>So a handler cannot make a task uncancellable, whatever it traps. The
+exception exists only for waiters. What the <code>Interrupt</code>
+family and Astra&#39;s rule protect is narrower: a waiter with a broad
+handler treats &quot;the task I awaited was cancelled&quot; as a failure of that
+task. A supervisor that restarts a worker it has just cancelled is the
+realistic bug. That is worth preventing, and <code>XPerl::Task</code>
+already says in a comment that &quot;a cancellation is not a failure for
+unobserved failure reports&quot;. But it is a classification question and not
+a safety property, and the design should be sized to it.</p>
+<p>Astra&#39;s text has two statements that this contradicts. &quot;A request for
+execution to leave its current scope&quot; describes an unwind that the
+leaving scope cannot observe. &quot;Cancellation injected to enforce a
+deadline inside a task is control flow&quot; has no counterpart.
+<code>with_timeout</code> does not cancel its source. In a probe the
+observer failed with <code>ERROR_ASYNC_TASK_TIMEOUT</code> while the
+source stayed in state <code>waiting</code> and later returned its
+value. My design has the same kind of error and I listed it in my
+errata.</p>
+<h3 id="the-custom-reason-envelope-astras-h2-should-be-dropped">The
+custom-reason envelope (Astra&#39;s H2) should be dropped</h3>
+<p>Astra proposes that when <code>cancel</code> is given an ordinary
+exception as its reason, the cancellation boundary builds a new envelope
+whose primary diagnostic is <code>ERROR_ASYNC_TASK_CANCELLED</code>,
+with the reason kept as explanatory data. It calls for an audit first.
+The audit result is this:</p>
+<pre class="text"><code>== cancel with a caller-supplied reason
+   waiter: ERROR_USER_TEXT [Error::User]
+   waiter: the exception is the reason object: yes
+   waiter: it holds ERROR_ASYNC_TASK_CANCELLED: no
+== a group member fails
+   group waiter: ERROR_USER_TEXT [Error::User]
+   sibling waiter: ERROR_USER_TEXT [Error::User]</code></pre>
+<p>The waiter gets the reason object itself.
+<code>Task::Group::_cancel</code> uses this on purpose. It cancels each
+unfinished member with the group&#39;s primary failure, so a waiter on a
+terminated sibling sees why the group stopped. Under H2 that waiter
+would get a protected cancellation that neither an
+<code>isa Error</code> trap nor a default trap handles, and the member&#39;s
+failure would become explanatory data that no trap can select. That
+changes documented group behaviour to defend against a problem the
+runtime does not have.</p>
+<p>The caller who passes a reason has chosen what waiters see. If the
+reason is an ordinary error, the waiters have an ordinary error. I would
+state that in the design and leave the envelope out. Astra&#39;s fallback, a
+protected primary carried in unwind state that &quot;must survive storage and
+rethrow&quot;, goes with it.</p>
+<h3 id="protected-is-defined-by-state-the-design-does-not-specify">&quot;Protected&quot;
+is defined by state the design does not specify</h3>
+<p>Astra says to track a protected unwind &quot;at the throw and propagation
+boundaries&quot; and not to &quot;infer protected delivery by searching the raw
+tree&quot;. The reason given is sound: a cancellation attached for debugging
+is annotation data and must not change dispatch. But the design does not
+say where the state lives, how it survives <code>die $@</code> after an
+<code>eval</code>, or how a stored task failure carries it to a second
+waiter. Those are the cases where this kind of flag is lost.</p>
+<p>The proposal already has the distinction Astra needs. An annotation&#39;s
+subtree is excluded from selection, by relation. So the rule can be
+stated on the data: an exception is protected when a walk of its
+diagnostics that skips annotation subtrees finds an
+<code>Interrupt</code>. The walk ignores whether contents are open or
+closed, so a module that wraps a cancellation in a closed condition
+cannot hide it. That needs no unwind state, survives any storage and
+rethrow, and gives the same answer for every waiter. It also covers
+Astra&#39;s requirement that a wrapper &quot;must keep that cause visible&quot;,
+without asking producers to cooperate.</p>
+<h3 id="panic-is-both-empty-and-protected"><code>Panic</code> is both
+empty and protected</h3>
+<p>Astra reserves <code>Panic</code> for failures where &quot;continuing
+would be unsound but unwinding is supported&quot;, allows the set to start
+empty, and puts it under the protected rule. That is a family and a
+dispatch rule with no member. It is the kind of speculative structure
+Astra rejects elsewhere when it defers <code>NotFound</code> until a
+producer needs it.</p>
+<p>The catalog has a usable fact already. Among the 1,683 non-render
+codes, 236 have severity <code>INTERNAL_ERROR</code>. All 236 are in
+<code>Error::Internal</code> and 213 of them carry
+<code>is_panic</code>. That severity is perldiag&#39;s (P), &quot;an internal
+error you should never see (trappable)&quot;. It does not claim unsound
+state. It claims the fault is in the interpreter and not in the program,
+which is what a handler doing a fallback for an operation failure needs
+to know. A handler that treats a failed pattern compile as &quot;use the
+literal string&quot; should not do that for
+<code>ERROR_INTERNAL_REGEXP_COMPILER_ATOM_RESULT_MISSING</code>.</p>
+<p>Leaving these under <code>Error</code> also loses the check that a
+code&#39;s family agrees with its severity, which found the 47 mismatches in
+the first place.</p>
+<h3 id="523-error-codes-land-on-bare-error">523 error codes land on bare
+<code>Error</code></h3>
+<p>Astra&#39;s starter set is <code>Async</code>, <code>Call</code>,
+<code>Compilation</code>, <code>FatalizedWarning</code>,
+<code>IO</code>, <code>Internal</code>, <code>Load</code>,
+<code>Numeric</code>, <code>Regexp</code>, <code>Strict</code> and
+<code>Syntax</code>. Its own <code>mapping.txt</code> collapses 147
+classes holding 523 codes directly onto
+<code>XPerl::Diagnostic::Error</code>:</p>
+<pre class="text"><code> 97 Object     89 System    43 Unicode   35 Pack     31 Mutation
+ 28 Value      27 Iterator  26 ControlFlow  26 DiagnosticAPI
+ 18 Run         9 RNG        9 Format     8 Type      8 Taint ...</code></pre>
+<p><code>Error::Numeric</code> is kept for 5 codes and
+<code>Error::Compilation</code> for 7, while <code>Error::Object</code>
+with 97 and <code>Error::Unicode</code> with 43 are not. The carrier
+class <code>Error::User</code> goes too, so &quot;anything thrown by
+<code>die</code> with text or a reference&quot; has no class. Astra calls the
+set a review target, and says a class should stay only where &quot;callers
+have reason to name&quot; it. But with no producer review to hand, the
+default decides, and the default here is to lose the subject for 40% of
+errors. A subject partition is cheap, since every code has one producer
+area, and removing a class later breaks handlers while adding one does
+not help handlers already written against the root.</p>
+<p><code>Error::Async</code> keeps 70 codes directly in Astra&#39;s mapping,
+including <code>Abandoned</code>. Most are API misuse. My design has the
+same weakness with 59 and says so.</p>
+<h3 id="retiring-the-warning-classes-leaves-nothing-to-trap-with">Retiring
+the warning classes leaves nothing to trap with</h3>
+<p>Astra replaces the 85 category classes with one <code>Warning</code>
+class and &quot;an explicit category query if callers need one&quot;, spelling to
+be confirmed. A <code>trap</code> head has three forms: <code>is</code>,
+<code>isa</code> and <code>does</code>. None of them is a category
+query, and the proposal has no fourth. Until one is designed, a handler
+for &quot;a fatalized <code>io</code> warning&quot; has to list codes. There are
+46 <code>WARNING_IO_*</code> codes and 69
+<code>WARNING_SYNTAX_*</code>.</p>
+<p>The cost Astra wants to avoid is small. The classes are generated
+from the category tree, the stashes exist at startup today, and Astra&#39;s
+own probe checks
+<code>isa XPerl::Diagnostic::Warning::Uninitialized</code>. The real
+defect Astra found is the multi-category case, and it is narrow. No
+catalog entry declares more than one category. The least-common-ancestor
+class is computed in <code>Perl_diag_warning_lca_class</code> only for
+warnings whose categories are chosen at run time, and
+<code>warning_categories</code> already returns the exact set. Astra&#39;s
+stage 5 would remove a working selector to fix that, and lists the
+breakage itself: class filters, <code>ref</code> checks and
+subclasses.</p>
+<h3 id="smaller-points-1">Smaller points</h3>
+<ul>
+<li>Astra&#39;s motivating example says a <code>require</code> failure &quot;can
+carry both an ordinary load context and the cancellation that caused
+it&quot;. Today it carries only the context. <code>pp_ctl.c</code> passes the
+error text to
+<code>PERL_THROW_ERROR_LOAD_REQUIRE_COMPILATION_FAILED</code>, and the
+probe finds one diagnostic with no contents and no cancellation
+anywhere. The example is true after the proposal&#39;s 5.5, and the
+<code>BEGIN</code> case above is true now.</li>
+<li>&quot;Extend the registered-diagnostic path of
+<code>sv_does_role_sv</code>&quot; reads as if such a path exists. The
+function returns false unless the stash is a <code>class</code> or
+<code>role</code>. The path has to be added.</li>
+<li>A catch with one default trap rethrows a protected unwind, and the
+same catch with no trap swallows it. Both designs have this step. It
+should be stated in the documentation as the reason to prefer a trap,
+because it will surprise people in the other direction.</li>
+<li><code>trap ($d isa XPerl::Diagnostic)</code> is not an eligible
+protected arm in Astra&#39;s rule. With <code>Panic</code> also protected, a
+handler that wants everything needs three arms. That is defensible, but
+it should be a stated consequence.</li>
+</ul>
+<h2 id="4-claims-checked">4. Claims checked</h2>
+<p>Checked against <code>diag_conf.pl</code>,
+<code>regen/diag_classes.pm</code>, <code>pp_ctl.c</code>,
+<code>universal.c</code>, <code>lib/XPerl/Task.pm</code>,
+<code>lib/XPerl/Task/Group.pm</code> and the probe build.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Astra&#39;s claim</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1,753 catalog entries, 70 of them renderers, 1,683 assigned
+codes</td>
+<td>Confirmed</td>
+</tr>
+<tr class="even">
+<td>542 classes in the diagnostic subtree, plus two collector
+packages</td>
+<td>Confirmed. 542 stashes exist under <code>XPerl::Diagnostic</code> at
+startup</td>
+</tr>
+<tr class="odd">
+<td>241 classes have at most one direct code</td>
+<td>Confirmed from <code>tree-dump.txt</code></td>
+</tr>
+<tr class="even">
+<td>283 codes in the <code>Error::Internal</code> branch, 236 with
+severity <code>INTERNAL_ERROR</code></td>
+<td>Confirmed. The other 47 are <code>FATAL_ERROR</code>. No
+<code>INTERNAL_ERROR</code> code is outside the branch</td>
+</tr>
+<tr class="odd">
+<td><code>mapping.txt</code> reproduces from <code>map-classes.pl</code>
+byte for byte</td>
+<td>Confirmed with the probe build</td>
+</tr>
+<tr class="even">
+<td><code>XPerl::DiagGroup</code> is the parent of both the collector
+and the diagnostic base</td>
+<td>Confirmed from <code>@ISA</code></td>
+</tr>
+<tr class="odd">
+<td><code>Error::ControlFlow</code> holds illegal uses of control
+constructs</td>
+<td>Confirmed: <code>Goto</code>, <code>Loop</code>,
+<code>Return</code>, <code>Scope</code>, <code>Switch</code></td>
+</tr>
+<tr class="even">
+<td><code>Note</code> has a leaf restriction</td>
+<td>Confirmed: <code>leaf_only</code> on <code>Note</code>,
+<code>Note::Context</code>, <code>Note::Hint</code>,
+<code>Note::Omission</code></td>
+</tr>
+<tr class="odd">
+<td>Core class stashes are initialized at bootstrap</td>
+<td>Confirmed</td>
+</tr>
+<tr class="even">
+<td><code>does</code> is nominal and false for a diagnostic. A native
+class&#39;s default <code>DOES</code> sees its roles. A legacy
+<code>DOES</code> override does not make <code>does</code> true</td>
+<td>Confirmed by Astra&#39;s <code>probe.pl</code>, which passes</td>
+</tr>
+<tr class="odd">
+<td><code>Task::cancel</code> accepts a supplied exception</td>
+<td>Confirmed. The waiter receives that object</td>
+</tr>
+<tr class="even">
+<td>&quot;A reason can also be delivered as a normal failure during another
+operation&quot;</td>
+<td>Confirmed for groups: <code>Task::Group::_cancel</code> cancels
+members with the primary failure. Not checked elsewhere</td>
+</tr>
+<tr class="odd">
+<td><code>with_timeout</code> reports the deadline to its observer</td>
+<td>Confirmed. It does not cancel the source</td>
+</tr>
+<tr class="even">
+<td>&quot;Cancellation injected to enforce a deadline inside a task is
+control flow&quot;</td>
+<td>Wrong for today&#39;s code. Nothing injects a cancellation, and a
+cancelled body sees no exception</td>
+</tr>
+<tr class="odd">
+<td>&quot;A <code>require</code> failure can carry both an ordinary load
+context and the cancellation that caused it&quot;</td>
+<td>Wrong today, true after the proposal&#39;s 5.5. The cause is rendered to
+text and discarded</td>
+</tr>
+<tr class="even">
+<td>A batch can hold a cancellation and an unrelated ordinary error</td>
+<td>Confirmed today for <code>BEGIN</code></td>
+</tr>
+<tr class="odd">
+<td>The fatalized warning keeps its class, code and severity inside
+<code>ERROR_FATALIZED_WARNING_WRAPPER</code></td>
+<td>Confirmed by <code>probe.pl</code></td>
+</tr>
+<tr class="even">
+<td>A multi-category warning gets a least-common-ancestor class</td>
+<td>Confirmed, for run-time category sets only. No catalog entry has two
+categories</td>
+</tr>
+<tr class="odd">
+<td>Warning classes are produced both statically and from run-time
+categories</td>
+<td>Confirmed: <code>dynamic_category</code> in
+<code>regen/diag.pl</code></td>
+</tr>
+<tr class="even">
+<td><code>XPerl::Diagnostic::Catalog</code> is experimental, uses
+<code>Namespace::CODE</code>, requires classes under
+<code>Namespace::Diagnostic::</code>, and accepts an identical
+repeat</td>
+<td>Confirmed from its POD</td>
+</tr>
+<tr class="odd">
+<td><code>t/op/async_io_diagnostics.t</code> asserts
+<code>Error::IO::Async::Timeout</code></td>
+<td>Confirmed, line 71</td>
+</tr>
+<tr class="even">
+<td><code>WARNING_UNINITIALIZED_VALUE_WITH_OPERATION</code> exists</td>
+<td>Confirmed</td>
+</tr>
+<tr class="odd">
+<td>The proposal is at <code>ac49117d55</code> and the probe build at
+<code>a7eca9b923</code>, threaded and debugging, 5.45.6</td>
+<td>Confirmed</td>
+</tr>
+<tr class="even">
+<td>E17 offers a sibling class, leaving it, or a warning</td>
+<td>Confirmed</td>
+</tr>
+<tr class="odd">
+<td>Python users lost cleanup after the 3.8 reparenting (CPython issue
+76709)</td>
+<td>Not checked. I did not fetch the issue</td>
+</tr>
+<tr class="even">
+<td>Custom-reason identity and task races</td>
+<td>Astra lists these as unverified. Section 3 has what I found</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-the-merge-i-would-now-propose">5. The merge I would now
+propose</h2>
+<p>Each row pairs my decisions with Astra&#39;s.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Topic</th>
+<th>Fable</th>
+<th>Astra</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Families</td>
+<td>H1</td>
+<td>H1, first half</td>
+<td><strong>Merge, no dispute.</strong> Five families:
+<code>Error</code>, <code>Panic</code>, <code>Interrupt</code>,
+<code>Warning</code>, <code>Note</code>.</td>
+</tr>
+<tr class="even">
+<td>Protected dispatch</td>
+<td>H3</td>
+<td>H1, second half</td>
+<td><strong>Keep Astra&#39;s rule, for <code>Interrupt</code> only, defined
+on the data.</strong> An exception is protected when a walk that skips
+annotation subtrees finds an <code>Interrupt</code>. Then only an arm
+that names <code>Interrupt</code>, a subclass or a protected code is
+eligible, and a default trap is not. This replaces my H3.</td>
+</tr>
+<tr class="odd">
+<td>Custom cancellation reasons</td>
+<td>H11</td>
+<td>H2</td>
+<td><strong>Reject Astra&#39;s H2, keep my H11.</strong> A caller-supplied
+ordinary reason stays ordinary. Modules cannot define
+<code>Interrupt</code> codes in the first version. Astra says the same
+about ownership.</td>
+</tr>
+<tr class="even">
+<td><code>Panic</code> membership</td>
+<td>H1, H4, H7</td>
+<td>H3</td>
+<td><strong>Merge.</strong> <code>Panic</code> takes the 236 codes with
+severity <code>INTERNAL_ERROR</code>. The 47 <code>FATAL_ERROR</code>
+codes stay in <code>Error::Internal</code> until each is reviewed, as
+Astra wants. <code>Panic</code> is outside <code>isa Error</code> and
+inside the default trap. A stricter protected subset can be added when
+an audited producer exists. Out of memory stays an <code>Error</code>.
+Code names do not change.</td>
+</tr>
+<tr class="odd">
+<td>Where roles attach</td>
+<td>H5, H12</td>
+<td>H4</td>
+<td><strong>Merge, no dispute.</strong> Nominal roles on registered
+classes. <code>does</code> in a trap never calls a user
+<code>DOES</code>.</td>
+</tr>
+<tr class="even">
+<td>Role vocabulary</td>
+<td>H5, H14</td>
+<td>H4</td>
+<td><strong>Keep Astra&#39;s start, keep my rule.</strong> Ship
+<code>Timeout</code> only. Keep the rule that a class below a subject is
+<code>Subject::Kind</code> and does the role of that name, which Astra&#39;s
+<code>IO::Timeout</code> and <code>Async::Timeout</code> already follow.
+Add a kind only with a written contract and reviewed producers. No
+<code>Transient</code>. Whether the next one is <code>Unavailable</code>
+or <code>WouldBlock</code> waits for its first producer.</td>
+</tr>
+<tr class="odd">
+<td>Parameter-selected classes (E9)</td>
+<td>H13</td>
+<td>H4</td>
+<td><strong>Merge, no dispute.</strong> Deferred. <code>errno</code>
+stays a parameter.</td>
+</tr>
+<tr class="even">
+<td>Class shape below <code>Error</code></td>
+<td>H6</td>
+<td>H5</td>
+<td><strong>Keep my partition, with Astra&#39;s exceptions and retirement
+rule.</strong> Every error code gets a subject class.
+<code>Strict::{Refs,Subs,Vars}</code> and <code>Call::Binding</code>
+stay, and <code>Compilation</code> stays apart from <code>Syntax</code>.
+Topic classes go to tags. Old leaves with known users stay as leaves
+until an announced boundary, and a retired name is an error, never an
+alias.</td>
+</tr>
+<tr class="odd">
+<td>Warnings</td>
+<td>Q5, H10</td>
+<td>H6</td>
+<td><strong>Keep mine.</strong> Mirror the category tree. Add Astra&#39;s
+exact-set query beside it and document the common-ancestor caveat. Fold
+the uncategorized subject classes into <code>Warning</code>, which both
+designs do.</td>
+</tr>
+<tr class="even">
+<td>Relations</td>
+<td>Q6</td>
+<td>H7</td>
+<td><strong>Keep Astra&#39;s.</strong> Explicit relation per code. A
+<code>Note</code> is always an annotation. An annotation need not be a
+<code>Note</code> during migration, and a context is never a
+<code>Note</code>.</td>
+</tr>
+<tr class="odd">
+<td>Names</td>
+<td>H2</td>
+<td>H8</td>
+<td><strong>Still open.</strong> See section 6.</td>
+</tr>
+<tr class="even">
+<td>Eager stashes, <code>Compile</code> role, cross-family subject
+roles</td>
+<td>H8, H9, H10</td>
+<td>none</td>
+<td><strong>Keep mine.</strong> Astra&#39;s text agrees with each: stashes
+exist at bootstrap, phase stays metadata, and no role per retired
+class.</td>
+</tr>
+</tbody>
+</table>
+<p>Astra&#39;s migration order is better than mine in one respect and I
+would take it: settle the protected rule and the cancellation move in
+the same milestone, before <code>trap</code> is exposed.</p>
+<h2 id="6-points-still-in-dispute">6. Points still in dispute</h2>
+<p>A reconciler can decide each of these separately.</p>
+<ol type="1">
+<li><p><strong>Is a caller-supplied cancellation reason
+protected?</strong> Astra: yes, through a derived envelope or unwind
+state. Fable: no, the waiter gets what the caller chose, as
+<code>Task::Group</code> relies on today. The deciding question is
+whether a waiter on a group member terminated after a sibling&#39;s failure
+should see that failure as an ordinary error.</p></li>
+<li><p><strong>How is a protected exception recognised?</strong> Astra:
+state recorded at throw and propagation. Fable: a relation-aware walk of
+the exception&#39;s own data. The deciding question is whether any case
+exists that the walk gets wrong and the state gets right.</p></li>
+<li><p><strong>What does <code>Panic</code> hold at first, and is it
+protected?</strong> Astra: nothing until audited, and protected. Fable:
+the 236 <code>INTERNAL_ERROR</code> codes, outside
+<code>isa Error</code> but caught by a default trap. The deciding
+question is whether <code>Panic</code> means &quot;the interpreter is at
+fault&quot;, which the catalog records, or &quot;continuing is unsound&quot;, which
+nobody has established for any code.</p></li>
+<li><p><strong>Does every error code get a subject class?</strong>
+Astra: a small set, with 523 codes on bare <code>Error</code> until
+review finds a caller. Fable: a partition of 16 subjects plus the
+exceptions conceded above. The deciding question is whether an
+unreviewed subject should default to having a class or to having
+none.</p></li>
+<li><p><strong>Do warning category classes stay?</strong> Astra: retire
+them for a category query. Fable: keep them. The deciding question is
+whether the proposal will add a fourth trap form for categories. If not,
+the classes are the only way to trap by category.</p></li>
+<li><p><strong>Is the kind vocabulary reserved now?</strong> We agree
+only <code>Timeout</code> ships. Fable would reserve a namespace for
+kind roles and the <code>Subject::Kind</code> naming rule now, so that
+later classes are not designed one at a time. Astra&#39;s text neither
+accepts nor rejects that.</p></li>
+<li><p><strong>Package names.</strong> Astra: keep
+<code>XPerl::Diagnostic::Error::IO</code> and
+<code>XPerl::Diagnostic::Role::Timeout</code>, because a move makes a
+second public spelling. Fable: <code>XPerl::Error::IO</code> and
+<code>XPerl::Kind::Timeout</code>, with the old top-level names kept as
+ancestors. No <code>XPerl::Error</code>, <code>XPerl::Panic</code>,
+<code>XPerl::Interrupt</code> or <code>XPerl::Kind</code> package exists
+in the build, so the names are free. This is taste. It has to be settled
+before <code>trap</code> ships, because a rename afterwards breaks
+handlers.</p></li>
+</ol>
+</body>
+</html>
