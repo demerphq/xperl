@@ -129,8 +129,8 @@ decisions</a></li>
 attack</a></li>
 <li><a href="#11-review-notes" id="toc-11-review-notes">11. Review
 notes</a></li>
-<li><a href="#12-the-class-hierarchy-two-independent-redesigns" id="toc-12-the-class-hierarchy-two-independent-redesigns">12. The class
-hierarchy: two independent redesigns</a></li>
+<li><a href="#12-the-class-hierarchy-the-reconciled-design" id="toc-12-the-class-hierarchy-the-reconciled-design">12. The class
+hierarchy: the reconciled design</a></li>
 </ul></li>
 </ul>
 </nav>
@@ -145,7 +145,10 @@ catalog claims refer to <code>xperl/main</code> at
 <code>a7eca9b923</code>, which has the same exception code. Diagrams are
 Graphviz sources in <a href="../exception-model/">exception-model/</a> with
 rendered SVGs beside them. An independent review has been folded in.
-Section 11 lists what it changed and what it leaves for a decision.</p>
+Section 11 lists what it changed and what it leaves for a decision. The
+diagnostic class tree was then redesigned, and section 12 records the
+outcome. Sections that describe the current state still describe the
+tree as it is in the source.</p>
 <h2 id="summary">Summary</h2>
 <p>The catch side of the exception system has not kept up with the throw
 side. Core code now records rich, structured diagnostics, but a handler
@@ -161,11 +164,12 @@ model so that the clause has something sound to select on.</p>
 of a <code>catch</code> block. <code>OP</code> is <code>is</code> (a
 diagnostic code), <code>isa</code> (class or subclass) or
 <code>does</code> (role). The first trap that matches handles the
-exception. If the catch has traps and none matches, the original
-exception is rethrown unchanged when control falls off the end. E21
-weighs making that rethrow explicit instead. Implied <code>TRY</code>
-and <code>CATCH</code> labels let <code>last CATCH</code> finish a catch
-early (E22).</li>
+exception. Two protected families, <code>Interrupt</code> and
+<code>Panic</code>, reach only a trap that names them (6.4). If the
+catch has traps and none matches, the original exception is rethrown
+unchanged when control falls off the end. E21 weighs making that rethrow
+explicit instead. Implied <code>TRY</code> and <code>CATCH</code> labels
+let <code>last CATCH</code> finish a catch early (E22).</li>
 <li>Declare in the catalog what each container means:
 <code>condition</code>, <code>wrapper</code>, <code>context</code> or
 <code>annotation</code>. The audit found that today most context and
@@ -178,12 +182,14 @@ searched only when its code declares that. <code>trap</code>, a new
 <code>find_condition</code>/<code>has_condition</code> pair and a later
 <code>split</code> all use it. <code>diagnostics</code> stays the raw
 walk.</li>
-<li>Add diagnostic roles (<code>XPerl::Diagnostic::Role::Timeout</code>,
-<code>Transient</code>, <code>Cancelled</code>, <code>NotFound</code>,
-...) declared on diagnostic classes in the registry, so
-<code>does</code> can answer cross-cutting questions that the
-subject-based class tree cannot. <code>does</code> does not work on
-diagnostics today.</li>
+<li>Replace the class tree with five families (<code>Error</code>,
+<code>Panic</code>, <code>Interrupt</code>, <code>Warning</code>,
+<code>Note</code>), one level of subjects under <code>Error</code>, and
+kinds: marker roles under <code>XPerl::Kind::</code> declared on
+diagnostic classes in the registry, so <code>does</code> can answer a
+question that cuts across subjects. <code>Timeout</code> is the one kind
+that ships. <code>does</code> does not work on diagnostics today.
+Section 12 has the design.</li>
 <li>Fix the producers that lose or misfile information:
 <code>require</code> and <code>BEGIN</code> flatten their cause to text,
 load and rethrow hints are FATAL errors, and a rethrow mutates an
@@ -216,8 +222,8 @@ the rest of the language</a></li>
 <li><a href="#9-open-decisions">Open decisions</a></li>
 <li><a href="#10-plan-of-attack">Plan of attack</a></li>
 <li><a href="#11-review-notes">Review notes</a></li>
-<li><a href="#12-the-class-hierarchy-two-independent-redesigns">The
-class hierarchy: two independent redesigns</a></li>
+<li><a href="#12-the-class-hierarchy-the-reconciled-design">The class
+hierarchy: the reconciled design</a></li>
 </ol>
 <h2 id="1-why-catch-needs-a-selective-clause">1. Why <code>catch</code>
 needs a selective clause</h2>
@@ -322,10 +328,12 @@ The 307 ordinary entries without a class get one from
 <code>Error::Internal</code>, a <code>Note::Hint</code>, or the bare
 <code>XPerl::Diagnostic::Error</code> base. 104 classes hold exactly one
 code.</p>
-<p>The tree is organised by subject: what part of the interpreter
-reported the condition. That is a good axis for browsing and
-documentation. It is a poor axis for handling, because a handler usually
-cares about the nature of the failure:</p>
+<p>The tree is organised mainly by subject: what part of the interpreter
+reported the condition. It also encodes warning categories, internal
+status and platform by position, so <code>Regexp</code> appears under
+six parents and <code>Platform</code> under five. Subject is a good axis
+for browsing and documentation. It is a poor axis for handling, because
+a handler usually cares about the nature of the failure:</p>
 <ul>
 <li><code>Error::Async</code> holds 69 codes directly. It mixes
 programmer errors (<code>ERROR_ASYNC_CEDE_OUTSIDE_TASK</code>),
@@ -348,6 +356,13 @@ carry provisional <code>condition:*</code> tags (17 kinds such as
 <code>compilation_summary</code>, <code>composition_summary</code>,
 <code>summary_omission</code>). The catalog POD says tags &quot;do not select
 a diagnostic class&quot;, so none of this is visible at run time.</p>
+<p>This section describes the tree in the source. The reconciled design
+replaces it (section 12). Its own count of today&#39;s tree, taken over
+every registered class including the 85 generated from warning
+categories, is 541 classes below <code>XPerl::Diagnostic</code>, up to
+six levels deep. Its mapping projects 126 classes, at most three levels
+deep apart from five classes below <code>Error::IO::Async</code>. The <a href="../exception-model/hierarchy-final/design.md#2-what-todays-tree-shows">section
+on today&#39;s tree</a> has the figures and their sources.</p>
 <h3 id="23-containment-as-it-really-is">2.3 Containment as it really
 is</h3>
 <p>The earlier discussion assumed that containment carries meaning: a
@@ -486,12 +501,19 @@ object, and then runs <code>$SIG{__DIE__}</code> again.
 <code>pp_die</code> throws whatever <code>PROPAGATE</code> returns, as
 the Perl 5 protocol allows. Today that is always the same object.</p>
 <h2 id="3-problems-with-evidence">3. Problems, with evidence</h2>
-<h3 id="31-classes-are-too-broad-to-select-on-and-there-is-no-second-axis">3.1
-Classes are too broad to select on, and there is no second axis</h3>
-<p>Section 2.2 has the numbers. Narrowing classes would help in places,
-but a subject tree cannot also be a tree of failure kinds. &quot;Timeout&quot;,
-&quot;transient&quot;, &quot;permission denied&quot; and &quot;not found&quot; cut across subjects.
-Perl&#39;s answer to cross-cutting membership is roles, and XPerl has
+<h3 id="31-classes-are-the-wrong-grain-to-select-on-and-there-is-no-second-axis">3.1
+Classes are the wrong grain to select on, and there is no second
+axis</h3>
+<p>Section 2.2 has the numbers. The tree is both too fine and too
+coarse. 241 of its classes hold at most one code, so they repeat what
+the code already says, while <code>Error::Async</code> groups 69 codes
+that share only their subsystem. Narrower classes do not fix this,
+because a subject tree cannot also be a tree of failure kinds. A fact
+such as &quot;a deadline passed&quot; cuts across subjects. Two more things a
+handler needs are not in the tree at all. A cancellation and an
+interpreter fault are both under <code>Error</code>, so a handler for
+&quot;the operation failed&quot; matches them.</p>
+<p>Perl&#39;s answer to cross-cutting membership is roles, and XPerl has
 <code>role</code> and an infix <code>does</code>. But <code>does</code>
 only answers for <code>class</code> and <code>role</code> stashes:
 <code>sv_does_role_sv</code> in <code>universal.c</code> returns false
@@ -499,6 +521,10 @@ unless the object&#39;s stash is a class or role. Diagnostic classes are
 plain packages with <code>@ISA</code> set by the registry, so
 <code>$diagnostic does SomeRole</code> is always false, even after
 pushing the role onto <code>@ISA</code>.</p>
+<p>The reconciled design answers each point with one mechanism: the code
+for the exact condition, a subject class for the operation that failed,
+a kind role for a fact shared across subjects, and a family for what an
+unrelated handler may see (<a href="../exception-model/hierarchy-final/design.md#1-summary">summary</a>).</p>
 <h3 id="32-containment-is-untyped">3.2 Containment is untyped</h3>
 <p>Nothing in the data says whether a contained diagnostic is a payload,
 a cause, a note or a peer (section 2.3). <code>grouping_role</code> from
@@ -619,116 +645,118 @@ argued on its merits.</p>
 <table>
 <thead>
 <tr class="header">
-<th>Python</th>
-<th>What it does</th>
 <th>XPerl today</th>
-<th>Proposal</th>
+<th>XPerl proposed</th>
+<th>Python</th>
+<th>What Python does</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="https://peps.python.org/pep-3134/">PEP 3134</a>
-<code>__cause__</code></td>
-<td>explicit chaining with <code>raise X from Y</code></td>
 <td>none; <code>derive</code> only replaces contents</td>
 <td><code>context</code> (7.4); the wrapping code&#39;s relation decides
 whether traps see the cause (E15)</td>
+<td><a href="https://peps.python.org/pep-3134/">PEP 3134</a>
+<code>__cause__</code></td>
+<td>explicit chaining with <code>raise X from Y</code></td>
 </tr>
 <tr class="even">
-<td>PEP 3134 <code>__context__</code></td>
-<td>implicit: the exception being handled when a new one is raised</td>
 <td>lost (3.9)</td>
 <td>kept as an annotation, not shown in legacy output (7.7)</td>
+<td>PEP 3134 <code>__context__</code></td>
+<td>implicit: the exception being handled when a new one is raised</td>
 </tr>
 <tr class="odd">
+<td>n/a</td>
+<td>keep &quot;is it kept&quot; and &quot;is it shown&quot; apart: relation decides
+matching, render style decides display</td>
 <td><a href="https://peps.python.org/pep-0409/">PEP 409</a> / <a href="https://peps.python.org/pep-0415/">PEP 415</a></td>
 <td><code>from None</code> to suppress noisy context; then a separate
 <code>__suppress_context__</code> because <code>__cause__</code> must
 not double as a display flag</td>
-<td>n/a</td>
-<td>keep &quot;is it kept&quot; and &quot;is it shown&quot; apart: relation decides
-matching, render style decides display</td>
 </tr>
 <tr class="even">
+<td>codes give the precision PEP 3151 approximated with classes; classes
+stay broad</td>
+<td>match by code with <code>is</code>; a kind role for a fact shared
+across subjects, not more classes; a class chosen from
+<code>errno</code> deferred (E9)</td>
 <td><a href="https://peps.python.org/pep-3151/">PEP 3151</a></td>
 <td>merged OS errors into <code>OSError</code>, subclass chosen from
 <code>errno</code> at construction; maps only a useful subset</td>
-<td>codes give the precision PEP 3151 approximated with classes; classes
-stay broad</td>
-<td>match by code with <code>is</code>; cross-cutting roles instead of
-more classes; errno-derived roles later (E9)</td>
 </tr>
 <tr class="odd">
+<td>an exception is always a group; <code>derive</code> on
+diagnostics</td>
+<td><code>split</code> and exception <code>derive</code> (7.2, 7.5)</td>
 <td><a href="https://peps.python.org/pep-0654/">PEP 654</a>
 <code>ExceptionGroup</code></td>
 <td>groups are trees; <code>split</code>, <code>subgroup</code>,
 <code>derive</code></td>
-<td>an exception is always a group; <code>derive</code> on
-diagnostics</td>
-<td><code>split</code> and exception <code>derive</code> (7.2, 7.5)</td>
 </tr>
 <tr class="even">
+<td>none</td>
+<td>not copied now; <code>split</code> first (6.9, E5)</td>
 <td>PEP 654 <code>except*</code></td>
 <td>per-clause subgroup handling, remainder re-raised, special
 control-flow rules</td>
-<td>none</td>
-<td>not copied now; <code>split</code> first (6.9, E5)</td>
 </tr>
 <tr class="odd">
-<td>PEP 654 matching</td>
-<td>matches group leaves only, never <code>__cause__</code> or
-<code>__context__</code></td>
 <td><code>has_diagnostic</code> walks everything</td>
 <td><code>conditions</code>: searches wrappers and contexts (Go-like),
 never annotations</td>
+<td>PEP 654 matching</td>
+<td>matches group leaves only, never <code>__cause__</code> or
+<code>__context__</code></td>
 </tr>
 <tr class="even">
+<td>Note diagnostics, catalogued only</td>
+<td><code>add_note</code> for free text (7.3)</td>
 <td><a href="https://peps.python.org/pep-0678/">PEP 678</a> notes</td>
 <td><code>add_note</code> adds text without changing the type a handler
 sees</td>
-<td>Note diagnostics, catalogued only</td>
-<td><code>add_note</code> for free text (7.3)</td>
 </tr>
 <tr class="odd">
-<td><a href="https://peps.python.org/pep-0657/">PEP 657</a> / <a href="https://peps.python.org/pep-0626/">PEP 626</a></td>
-<td>column ranges per instruction (about 22% larger <code>.pyc</code>,
-opt-out), exact line events</td>
 <td>file and line; parser keeps nearby text</td>
 <td>column ranges later, with a measured cost and an opt-out (phase
 4)</td>
+<td><a href="https://peps.python.org/pep-0657/">PEP 657</a> / <a href="https://peps.python.org/pep-0626/">PEP 626</a></td>
+<td>column ranges per instruction (about 22% larger <code>.pyc</code>,
+opt-out), exact line events</td>
 </tr>
 <tr class="even">
-<td><a href="https://peps.python.org/pep-0785/">PEP 785</a> (draft)</td>
-<td>real code keeps writing leaf-flattening helpers that lose
-tracebacks; re-raising a leaf overwrites its context</td>
 <td>n/a</td>
 <td><code>conditions</code> is that helper, built in, and it does not
 mutate</td>
+<td><a href="https://peps.python.org/pep-0785/">PEP 785</a> (draft)</td>
+<td>real code keeps writing leaf-flattening helpers that lose
+tracebacks; re-raising a leaf overwrites its context</td>
 </tr>
 <tr class="odd">
-<td>bare <code>raise</code></td>
-<td>re-raises the exception being handled with its traceback intact</td>
 <td><code>die $exception</code> appends a root and reruns
 <code>__DIE__</code></td>
 <td><code>$exception-&gt;rethrow</code>, and the implicit rethrow of an
 unmatched catch (7.8)</td>
+<td>bare <code>raise</code></td>
+<td>re-raises the exception being handled with its traceback intact</td>
 </tr>
 <tr class="even">
+<td>cancellation is an ordinary <code>Error</code> class</td>
+<td>cancellation moves to <code>Interrupt::Cancelled</code>, a protected
+family outside <code>Error</code> (E17)</td>
 <td>asyncio <code>CancelledError</code></td>
 <td>&quot;Changed in version 3.8: <code>CancelledError</code> is now a
 subclass of <code>BaseException</code> rather than
 <code>Exception</code>&quot;, because broad handlers swallowed cancellation
 (<a href="https://docs.python.org/3/library/asyncio-exceptions.html">asyncio</a>)</td>
-<td>cancellation is an ordinary <code>Error</code> class</td>
-<td>decide its place before broad traps become idiom (E17)</td>
 </tr>
 <tr class="odd">
-<td>Trio / asyncio <code>TaskGroup</code></td>
-<td>Trio&#39;s &quot;one exception or a group&quot; mode &quot;would work well in testing,
-and then crash under heavier load&quot;; strict groups became the default (<a href="https://trio.readthedocs.io/en/stable/reference-core.html">Trio</a>)</td>
 <td>always a group</td>
 <td>keep it that way; groups report the first failure with suppressed
 annotations (8.3)</td>
+<td>Trio / asyncio <code>TaskGroup</code></td>
+<td>Trio&#39;s &quot;one exception or a group&quot; mode &quot;would work well in testing,
+and then crash under heavier load&quot;; strict groups became the default (<a href="https://trio.readthedocs.io/en/stable/reference-core.html">Trio</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -773,6 +801,36 @@ on the design and adds XPerl today and as proposed.</p>
 </tr>
 </thead>
 <tbody>
+<tr class="odd">
+<td><strong>XPerl today</strong></td>
+<td>rethrow appends a root; require flattens</td>
+<td>exception is always a group</td>
+<td><code>catch ($v, $e)</code></td>
+<td>in body</td>
+<td><code>has_diagnostic</code> (raw walk)</td>
+<td>none (<code>does</code> fails on diagnostics)</td>
+<td>in body</td>
+<td>Note diagnostics</td>
+<td>stack at first delivery, <code>extend_stack</code></td>
+<td>-</td>
+<td>1753 codes, 21 language packs</td>
+</tr>
+<tr class="even">
+<td><strong>XPerl proposed</strong></td>
+<td><code>context</code>, transparent or opaque by the code&#39;s relation;
+handling note</td>
+<td><code>split</code>, suppressed annotations</td>
+<td><code>trap ($d is|isa|does X)</code> in <code>catch</code></td>
+<td><code>isa</code></td>
+<td><code>is CODE</code></td>
+<td><code>does Kind</code>, marker roles on diagnostic classes</td>
+<td>later, post-unwind</td>
+<td><code>add_note</code></td>
+<td>unchanged; <code>rethrow</code> keeps it; copy on
+<code>die $e</code></td>
+<td>-</td>
+<td>relations and kinds in the catalog</td>
+</tr>
 <tr class="odd">
 <td>Python</td>
 <td><code>__cause__</code>, <code>__context__</code></td>
@@ -1011,36 +1069,6 @@ on the design and adds XPerl today and as proposed.</p>
 <td>-</td>
 <td>-</td>
 </tr>
-<tr class="even">
-<td><strong>XPerl today</strong></td>
-<td>rethrow appends a root; require flattens</td>
-<td>exception is always a group</td>
-<td><code>catch ($v, $e)</code></td>
-<td>in body</td>
-<td><code>has_diagnostic</code> (raw walk)</td>
-<td>none (<code>does</code> fails on diagnostics)</td>
-<td>in body</td>
-<td>Note diagnostics</td>
-<td>stack at first delivery, <code>extend_stack</code></td>
-<td>-</td>
-<td>1753 codes, 21 language packs</td>
-</tr>
-<tr class="odd">
-<td><strong>XPerl proposed</strong></td>
-<td><code>context</code>, transparent or opaque by the code&#39;s relation;
-handling note</td>
-<td><code>split</code>, suppressed annotations</td>
-<td><code>trap ($d is|isa|does X)</code> in <code>catch</code></td>
-<td><code>isa</code></td>
-<td><code>is CODE</code></td>
-<td><code>does Role</code>, roles on diagnostic classes</td>
-<td>later, post-unwind</td>
-<td><code>add_note</code></td>
-<td>unchanged; <code>rethrow</code> keeps it; copy on
-<code>die $e</code></td>
-<td>-</td>
-<td>relations and roles in the catalog</td>
-</tr>
 </tbody>
 </table>
 <p>Two columns the table lacks matter to this design: how a handler
@@ -1056,6 +1084,20 @@ checked against a source during the review.</p>
 </tr>
 </thead>
 <tbody>
+<tr class="odd">
+<td>XPerl today</td>
+<td>none: <code>die $exception</code> appends a root</td>
+<td>yes: <code>Error::Async::Cancelled</code> is under
+<code>Error</code></td>
+</tr>
+<tr class="even">
+<td>XPerl proposed</td>
+<td><code>$exception-&gt;rethrow</code>; implicit at the end of an
+unmatched catch</td>
+<td>no in a catch with traps: a cancellation is an
+<code>Interrupt</code>, which only a trap that names it can handle
+(6.4). A plain <code>catch</code> still does</td>
+</tr>
 <tr class="odd">
 <td>Python</td>
 <td>bare <code>raise</code></td>
@@ -1089,18 +1131,6 @@ with <code>errors.Is</code></td>
 <td>Ruby</td>
 <td>bare <code>raise</code> re-raises <code>$!</code> (u)</td>
 <td>n/a</td>
-</tr>
-<tr class="odd">
-<td>XPerl today</td>
-<td>none: <code>die $exception</code> appends a root</td>
-<td>yes: <code>Error::Async::Cancelled</code> is under
-<code>Error</code></td>
-</tr>
-<tr class="even">
-<td>XPerl proposed</td>
-<td><code>$exception-&gt;rethrow</code>; implicit at the end of an
-unmatched catch</td>
-<td>open, E17</td>
 </tr>
 </tbody>
 </table>
@@ -1143,13 +1173,14 @@ argument for the <code>relation</code> field.</li>
 <code>addSuppressed</code> for try-with-resources; used for task-group
 cleanup failures.</li>
 <li><strong>Roles for cross-cutting kinds.</strong> Ruby rescues by
-module, Raku matches roles. gRPC status codes supply a tested
-vocabulary.</li>
+module, Raku matches roles. gRPC defines each status code by what the
+caller may do, which is the test a kind has to pass (5.4).</li>
 <li><strong>Expected failure versus defect versus cancellation.</strong>
 ZIO, Kotlin coroutines and asyncio all keep cancellation apart from
-failure. The <code>Cancelled</code> and <code>Internal</code> roles make
-that easy to say. A role does not stop a broad class test from matching,
-which is the lesson of Python 3.8; see E17.</li>
+failure. A role cannot do this, because it does not stop a broad class
+test from matching, which is the lesson of Python 3.8. So cancellation
+and interpreter faults are families of their own, <code>Interrupt</code>
+and <code>Panic</code>, beside <code>Error</code> (E17).</li>
 <li><strong>Derived copies keep metadata.</strong> Python&#39;s
 <code>split</code> copies traceback, cause, context and notes so
 <code>derive</code> overrides need not.</li>
@@ -1255,13 +1286,15 @@ propagated</td>
 property of the container&#39;s condition, not of the particular pair. The
 fatalized-warning wrapper is always a wrapper, a rethrow note is always
 an annotation. A per-code field costs one byte in the generated metadata
-and can be reviewed with the rest of the entry. The named-parameter
-producer, which nests peers inside the first peer, is the one exception;
-section 5.5 changes the producer instead of adding a fifth relation.</p>
+and can be reviewed with the rest of the entry. The reconciled design
+keeps the field per code and makes no relation a class or a role. The
+named-parameter producer, which nests peers inside the first peer, is
+the one exception; section 5.5 changes the producer instead of adding a
+fifth relation.</p>
 <p>The class registry already carries one structural property,
 <code>leaf_only</code>, and the relation could live there instead. Per
-code is safer while 104 classes hold one code and others hold
-dozens.</p>
+code is safer, because a class holds codes with different relations.
+Under the reconciled design a subject class holds dozens of codes.</p>
 <p>The default is closed on purpose. A code that says nothing is a
 <code>condition</code>, and nothing beneath a condition is a candidate.
 Exposing contents to handlers is a promise about a code&#39;s behaviour, so
@@ -1270,13 +1303,16 @@ it is made in the catalog, by declaring <code>wrapper</code> or
 and the exception is rethrown, which is noticed. The opposite default
 would let a handler fire on a diagnostic that some producer nested only
 for display.</p>
-<p>Every <code>Note::*</code> class implies <code>annotation</code>, so
-most notes need no field. The provisional <code>role:*</code> tags are
-the starting list for review: <code>context_hint</code> mostly becomes
-<code>annotation</code>, <code>compilation_summary</code> and
-<code>composition_summary</code> become <code>context</code>.
-<code>opaque_payload</code> does not map directly, because
-<code>ERROR_USER_TEXT</code> is a condition and only
+<p>Every code in a <code>Note</code> class is an annotation, and regen
+enforces it. The converse does not hold: an error or warning code can be
+an annotation, and a context is never a <code>Note</code> (<a href="../exception-model/hierarchy-final/design.md#q6-notes-hints-and-context">design
+Q6</a>). The provisional <code>role:*</code> tags are the starting list
+for review. Of the 14 <code>context_hint</code> codes, two are contexts
+that contain their cause (5.5), and the other twelve each need a
+producer check before they become annotations.
+<code>compilation_summary</code> and <code>composition_summary</code>
+become <code>context</code>. <code>opaque_payload</code> does not map
+directly, because <code>ERROR_USER_TEXT</code> is a condition and only
 <code>ERROR_USER_REFERENCE</code> is a carrier.
 <code>get_diagnostic_data</code> reports the relation and the payload
 parameter.</p>
@@ -1346,6 +1382,10 @@ next release another.</p>
 <code>has_diagnostic</code> keep their current meaning: the raw walk
 over every diagnostic. Tools that render, serialize or redact need that
 walk. Handlers need <code>conditions</code>.</p>
+<p>The method computes its answer on every call. A catch with traps does
+not call it per trap. It fixes its candidates once on entry, and for an
+exception that carries an <code>Interrupt</code> or a <code>Panic</code>
+it offers a different list (6.4).</p>
 <h3 id="53-find_condition-and-has_condition">5.3
 <code>find_condition</code> and <code>has_condition</code></h3>
 <p>The D14 commit noted that one string argument cannot be both a code
@@ -1353,12 +1393,12 @@ and a class. Named selectors solve that without guessing:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$d</span> = <span class="dt">$exception</span>-&gt;<span class="dt">find_condition</span>(is   =&gt; <span class="ot">&#39;</span><span class="ss">ERROR_ASYNC_TASK_TIMEOUT</span><span class="ot">&#39;</span>);</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$d</span> = <span class="dt">$exception</span>-&gt;<span class="dt">find_condition</span>(is   =&gt; <span class="ot">&#39;</span><span class="ss">Example::EMPTY</span><span class="ot">&#39;</span>);</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$d</span> = <span class="dt">$exception</span>-&gt;<span class="dt">find_condition</span>(isa  =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Diagnostic::Error::IO</span><span class="ot">&#39;</span>);</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$d</span> = <span class="dt">$exception</span>-&gt;<span class="dt">find_condition</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Diagnostic::Role::Timeout</span><span class="ot">&#39;</span>);</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$d</span> = <span class="dt">$exception</span>-&gt;<span class="dt">find_condition</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Kind::Timeout</span><span class="ot">&#39;</span>);</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$d</span> = <span class="dt">$exception</span>-&gt;<span class="dt">find_condition</span>(</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    is     =&gt; <span class="ot">&#39;</span><span class="ss">ERROR_CALL_BINDING_NAMED_PARAMETER_UNKNOWN_NAME</span><span class="ot">&#39;</span>,</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    params =&gt; { parameter =&gt; <span class="ot">&#39;</span><span class="ss">colour</span><span class="ot">&#39;</span> },</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>);</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="ot">&#39;</span><span class="ss">gone</span><span class="ot">&#39;</span> <span class="kw">if</span> <span class="dt">$exception</span>-&gt;<span class="dt">has_condition</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Diagnostic::Role::NotFound</span><span class="ot">&#39;</span>);</span></code></pre></div>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="fu">say</span> <span class="ot">&#39;</span><span class="ss">late</span><span class="ot">&#39;</span> <span class="kw">if</span> <span class="dt">$exception</span>-&gt;<span class="dt">has_condition</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Kind::Timeout</span><span class="ot">&#39;</span>);</span></code></pre></div>
 <p><code>is</code> takes a diagnostic code, core or module, as in
 <code>trap</code>. <code>isa</code> takes a class and <code>does</code>
 a role. <code>params</code> keeps the existing exact-value parameter
@@ -1371,121 +1411,105 @@ unchanged.</p>
 <code>find_condition</code> can return a thrown object, and an object
 may overload <code>bool</code> to false, as
 <code>XPerl::Exception</code> itself overloads <code>bool</code>.</p>
-<h3 id="54-diagnostic-roles">5.4 Diagnostic roles</h3>
+<p>These methods inspect and do not dispatch. They report an
+<code>Interrupt</code> or a <code>Panic</code> wherever the
+<code>conditions</code> view shows it, and they do not apply the
+protected rule of 6.4. That rule also looks inside closed contents, so a
+trap can bind a protected cause for which <code>has_condition</code> is
+false. The bound diagnostic or the raw <code>diagnostics</code> walk
+shows that cause.</p>
+<p>Neither method takes a warning category. The reconciled design adds
+two category queries for that, one for exact membership of a warning&#39;s
+category set and one that also accepts an ancestor category (<a href="../exception-model/hierarchy-final/design.md#q5-warnings">design
+Q5</a>).</p>
+<h3 id="54-kinds-roles-on-diagnostic-classes">5.4 Kinds: roles on
+diagnostic classes</h3>
 <p>Roles give the catalog a second classification axis that
-<code>does</code> can answer. The proposal:</p>
+<code>does</code> can answer. The reconciled design calls such a role a
+kind, and it settles the questions this section first raised (E8, E9 and
+E20). Its <a href="../exception-model/hierarchy-final/design.md#q2-axes">Q2</a> and <a href="../exception-model/hierarchy-final/design.md#q3-classes-or-roles">Q3</a>
+have the argument. In outline:</p>
 <ul>
-<li>Role packages are real <code>role</code> declarations under
-<code>XPerl::Diagnostic::Role::</code>, with no methods. They exist so
-that <code>does</code> has a role stash to test against and so users can
-name them.</li>
-<li>A diagnostic class declares its roles in
-<code>diagnostic_classes</code>: <code>roles =&gt; [&#39;Timeout&#39;]</code>.
-Subclasses inherit them.</li>
+<li>A kind is a marker role under <code>XPerl::Kind::</code>, with no
+methods. It exists so that <code>does</code> has a role stash to test
+against and so users can name it. The name is unrelated to a
+diagnostic&#39;s <code>kind</code> accessor, which reports the phase.</li>
+<li>One kind ships, <code>XPerl::Kind::Timeout</code>. It means that the
+reporting boundary says its deadline elapsed. It says nothing about
+whether a retry is safe, whether the work was cancelled, or how much
+completed. Its two proposed members are
+<code>ERROR_ASYNC_TASK_TIMEOUT</code> and
+<code>ERROR_ASYNC_IO_TIMEOUT</code>, whose classes
+<code>Error::Async::Timeout</code> and
+<code>Error::IO::Async::Timeout</code> exist today. Every path that
+publishes either code is audited before the role ships.</li>
+<li>A kind is added only when a handler can act on it without knowing
+the subject, its contract is written down and has a test, and every
+producer of every code that claims it has been read. The list is open,
+and there is no catch-all kind.</li>
+<li>Roles attach to registered classes, never to codes. A catalog entry
+names its <code>subject</code> and, where a kind applies, its
+<code>failure_kind</code>. Regen creates the class
+<code>Subject::Kind</code> below the subject and records that it does
+the role of that name. That class is the conjunction a trap cannot
+otherwise write, since a trap has one test.</li>
 <li>Module catalogs (<code>XPerl::Diagnostic::Catalog-&gt;define</code>)
-accept <code>roles</code> per condition. Each module condition names its
-own class, so this is the same rule. The roles are core roles or the
-module&#39;s own <code>role</code> declarations.</li>
+accept <code>does</code> on a class. The roles are core kinds or the
+module&#39;s own roles (<a href="../exception-model/hierarchy-final/design.md#q7-user-and-module-exceptions">design
+Q7</a>).</li>
 <li><code>sv_does_role_sv</code> learns one more case: if the object&#39;s
-class is a registered diagnostic class, consult the generated role set
-of that class and its ancestors. <code>XPerl::Diagnostic</code> gets a
-<code>DOES</code> method that gives the same answer, so
-<code>does</code>, <code>builtin::does</code>, class shapes in
-<code>dispatch</code> and <code>-&gt;DOES</code> all agree.</li>
+class is a registered diagnostic class, consult the generated role set.
+<code>DOES</code> on a registered diagnostic keeps its answers for the
+class and its ancestors and adds the nominal roles. It does not fall
+back to <code>isa</code> for a role target, and roles are never added to
+<code>@ISA</code>. So <code>does</code>, <code>builtin::does</code>,
+class shapes in <code>dispatch</code> and <code>-&gt;DOES</code> all
+agree.</li>
 </ul>
 <p>The first draft of this proposal attached roles to codes, so that two
 diagnostics of one class could differ in <code>does</code>. The review
 changed that (E8). Everywhere else in Perl, <code>isa</code>,
 <code>can</code>, <code>DOES</code> and <code>does</code> depend only on
 an object&#39;s class, and a <code>does</code> that depends on a field of
-the instance would be the one exception. It is also not needed. The
-three seed codes already sit in classes of their own:
-<code>Error::Async::Cancelled</code>, <code>Error::Async::Timeout</code>
-and <code>Error::IO::Async::Timeout</code>. Where two codes of one class
-need different roles, the class is too broad for handlers in any case
-(3.1), and splitting it helps <code>isa</code> as well as
-<code>does</code>.</p>
-<p>A starting vocabulary, kept small and factual. It borrows from the
-gRPC status codes, which were designed as a cross-language &quot;what kind of
-failure&quot; axis for retry and reporting policy, and from PEP 3151&#39;s
-<code>OSError</code> subclasses:</p>
-<table>
-<thead>
-<tr class="header">
-<th>Role</th>
-<th>Meaning</th>
-<th>Seed codes</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>Timeout</code></td>
-<td>A deadline passed</td>
-<td><code>ERROR_ASYNC_TASK_TIMEOUT</code>,
-<code>ERROR_ASYNC_IO_TIMEOUT</code></td>
-</tr>
-<tr class="even">
-<td><code>Cancelled</code></td>
-<td>The operation was cancelled by request</td>
-<td><code>ERROR_ASYNC_TASK_CANCELLED</code></td>
-</tr>
-<tr class="odd">
-<td><code>Transient</code></td>
-<td>Repeating the same operation later may succeed</td>
-<td>timeouts, resolver temporary failures</td>
-</tr>
-<tr class="even">
-<td><code>NotFound</code></td>
-<td>A named thing does not exist</td>
-<td><code>ERROR_LOAD_NOT_FOUND_IN_INC</code>, method lookup
-failures</td>
-</tr>
-<tr class="odd">
-<td><code>PermissionDenied</code></td>
-<td>Refused by a policy or the OS</td>
-<td>taint and security codes, <code>EACCES</code></td>
-</tr>
-<tr class="even">
-<td><code>InvalidArgument</code></td>
-<td>The caller passed something unusable</td>
-<td>call binding, type and value errors</td>
-</tr>
-<tr class="odd">
-<td><code>Unsupported</code></td>
-<td>Not available on this build or platform</td>
-<td><code>ERROR_ASYNC_LIBUV_UNAVAILABLE</code>, the
-<code>unavailable_unsupported</code> tag</td>
-</tr>
-<tr class="even">
-<td><code>Internal</code></td>
-<td>An interpreter bug; nothing a program should handle</td>
-<td>everything in <code>Error::Internal</code></td>
-</tr>
-</tbody>
-</table>
-<p>The user&#39;s example used <code>Retryable</code>. I recommend
-<code>Transient</code> instead. Whether to retry is a policy of the
-caller (how many times, whether the operation is idempotent). Whether
-the condition is transient is a fact about the condition. gRPC draws the
-same line between <code>UNAVAILABLE</code>, which is safe to retry, and
-<code>ABORTED</code> or <code>FAILED_PRECONDITION</code>, which are not.
-A program that wants <code>Retryable</code> can declare its own role and
-attach it to its own module codes (E8).</p>
-<p>The <code>condition:*</code> tags are the evidence for a first pass.
-They are provisional and code-name driven, so each seed assignment needs
-the same producer review as a class change.</p>
-<p>Roles that depend on a parameter, such as <code>Transient</code> for
+the instance would be the one exception. The review&#39;s answer for two
+codes of one class that need different roles was to split the class by
+hand. The design generates the <code>Subject::Kind</code> class by rule
+instead.</p>
+<p>The earlier version of this section also proposed a vocabulary of
+eight roles, borrowed from the gRPC status codes and PEP 3151. The
+design keeps <code>Timeout</code> and treats the others as follows.</p>
+<ul>
+<li><code>Cancelled</code> and <code>Internal</code> are not roles. A
+role leaves <code>isa XPerl::Diagnostic::Error</code> true, so it cannot
+keep a broad handler away. Cancellation and interpreter faults become
+the families <code>Interrupt</code> and <code>Panic</code> (E17).</li>
+<li><code>Transient</code> is dropped. Go deprecated
+<code>net.Error.Temporary()</code> because temporary errors &quot;are not
+well-defined&quot;. Whether to retry stays the handler&#39;s decision. A program
+that wants <code>Retryable</code> can declare its own role and attach it
+to its own module classes.</li>
+<li><code>NotFound</code>, <code>Unavailable</code> and
+<code>Denied</code> are not ready. For each, the design&#39;s Q2 names a
+code that the name suggests and the contract must exclude, which is why
+the producer review comes first. The candidates found from tags and code
+names are a column of <a href="../exception-model/hierarchy-final/mapping-codes.tsv">mapping-codes.tsv</a>,
+as a starting list for review. They are not classes.</li>
+</ul>
+<p>A role that depends on a parameter, such as one for
 <code>EAGAIN</code> but not <code>ENOENT</code> from the same
-system-call code, are the PEP 3151 problem. Python solved it by choosing
+system-call code, is the PEP 3151 problem. Python solved it by choosing
 the <code>OSError</code> subclass from <code>errno</code> at
-construction. The equivalent here is a catalog rule that chooses a
-subclass of the code&#39;s class at capture time from a parameter value. The
-roles follow from the class, so <code>does</code> stays a property of
-the class. It is useful but not needed for the first branch; see E9.</p>
-<p>The role names are long.
-<code>trap ($d does XPerl::Diagnostic::Role::Timeout)</code> spends 34
-characters on a namespace in what should be the most common handler
-line. E20 lists the options.</p>
+construction. The design defers this (E9). <code>errno</code> stays a
+parameter, and a later reviewed table can choose a registered subclass
+of the code&#39;s class at capture, so that <code>does</code> stays a
+property of the class.</p>
+<p>Warning categories are not roles either. A warning&#39;s category set can
+be chosen at run time, which would make membership depend on the
+instance. Warning classes mirror the built-in <code>warnings::</code>
+tree, and the category queries of 5.3 answer for every warning (<a href="../exception-model/hierarchy-final/design.md#q5-warnings">design
+Q5</a>).</p>
+<p>The role name is <code>XPerl::Kind::Timeout</code>, and the class
+roots keep their present spelling (E20).</p>
 <h3 id="55-producer-fixes-the-model-needs">5.5 Producer fixes the model
 needs</h3>
 <ol type="1">
@@ -1503,7 +1527,12 @@ away or duplicates the contents. Either is visible to code that reads
 <code>annotation</code> codes. Whether they also move into
 <code>Note::*</code> classes and NOTE severity is the open item already
 in <code>perl-core-structured-errors.md</code>; the relation field lets
-matching be correct before that migration finishes.
+matching be correct before that migration finishes. The design gives the
+rule for the move (<a href="../exception-model/hierarchy-final/design.md#q6-notes-hints-and-context">Q6</a>):
+after a producer check, a code that is a leaf and only explains another
+diagnostic moves to <code>Note::Context</code> or
+<code>Note::Hint</code>. If a producer still emits the text as an
+independent fatal error, the producer changes first.
 <code>ERROR_PHASE_BEGIN_FAILED</code> and
 <code>ERROR_PHASE_CALL_QUEUE_ABORTED</code> are real higher-level
 failures and become <code>context</code>.</li>
@@ -1524,6 +1553,12 @@ this is done.</li>
 is a context it should contain the <code>ERROR_USER_REFERENCE</code>
 carrier, so that <code>trap ($e isa My::Error)</code> works through a
 failed <code>use</code>.</li>
+<li><strong>A group cancels its members with a cancellation.</strong>
+When a task group terminates its unfinished members because one member
+failed, each of them is cancelled today with that ordinary failure, so a
+waiter on a sibling cannot tell it from a failure of the sibling.
+<code>Task::Group::_cancel</code> passes each one a cancellation
+instead, with a note that refers to the failure (8.3).</li>
 </ol>
 <p>These changes interact with the compatibility projection, which looks
 only at top-level roots. For the producers above <code>$@</code> does
@@ -1544,14 +1579,14 @@ semantics</h2>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>try { fetch(<span class="dt">$url</span>) }</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$e</span>) {</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    log_failure(<span class="dt">$e</span>);</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> does <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Role</span>::<span class="fu">Transient</span>) { retry_later(<span class="dt">$d</span>) }</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> does <span class="fu">XPerl::Kind</span>::<span class="fu">Timeout</span>) { retry_later(<span class="dt">$d</span>) }</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> is ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO) { <span class="dv">0</span> }</span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Error</span>::<span class="fu">Numeric</span>) { <span class="fu">undef</span> }</span>
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> isa <span class="fu">My::App</span>::<span class="fu">Error</span>) { report(<span class="dt">$d</span>) }</span>
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co"># no trap matched: the original exception is rethrown unchanged</span></span></code></pre></div>
 <pre class="text"><code>trap ( $NAME OP TARGET ) BLOCK
-trap BLOCK                       # default: matches anything
+trap BLOCK                       # default: any ordinary exception (6.4)
 OP     := is | isa | does
 TARGET := bareword: a code after is, a class after isa, a role after does</code></pre>
 <p><code>$NAME</code> declares a new lexical scoped to the block, like a
@@ -1583,8 +1618,11 @@ and reassigning the catch variables does not either. A one-variable
 <code>catch ($e)</code> works: <code>$e</code> is still the
 compatibility value, and the traps still see the full exception.</p>
 <h3 id="64-matching">6.4 Matching</h3>
-<p>Each trap tests the candidates from <code>conditions</code> in order
-and binds the first one that matches:</p>
+<p>The candidates are fixed once, on entry to the catch. Before any
+statement of a catch body that contains a trap runs, the catch computes
+the candidates for all of its traps from the exception saved in 6.3.
+Each trap then tests that list in order and binds the first candidate
+that matches:</p>
 <table>
 <thead>
 <tr class="header">
@@ -1606,7 +1644,7 @@ and binds the first one that matches:</p>
 </tr>
 <tr class="odd">
 <td><code>does Role</code></td>
-<td>its class declares the role (5.4)</td>
+<td>its class does the role (5.4)</td>
 <td><code>$obj does Role</code> (ordinary class roles)</td>
 </tr>
 </tbody>
@@ -1616,6 +1654,9 @@ take a class name as well and mean <code>ref($d) eq &#39;Class&#39;</code>. That
 test fails for every subclass, no surveyed language has it in a catch
 clause, and it forced a rule to tell codes from classes by their
 spelling (E2).</p>
+<p>A trap&#39;s <code>does</code> is the infix operator. It never calls a
+<code>DOES</code> method or any other method of a thrown object, so an
+old-style blessed object does no role.</p>
 <p>Within one trap, any candidate can match. Across traps, the first
 trap in source order that finds a match wins, as with
 <code>if</code>/<code>elsif</code>. This is Raku&#39;s <code>when</code>
@@ -1628,6 +1669,76 @@ inside a <code>require</code>, a <code>BEGIN</code> block or a fatalized
 warning. The cost is that a trap that matches one condition of a batch
 handles the whole exception. Section 6.9 explains why that is acceptable
 for a first version.</p>
+<h4 id="the-entry-snapshot">The entry snapshot</h4>
+<p>Statements may sit before and between traps (6.6), and
+<code>conditions</code> computes its list from the current contents
+(5.2). If each trap computed the list afresh, a statement between two
+traps that edits the exception, with <code>append</code> or
+<code>add_note</code> for example, could change which diagnostic a later
+trap binds. With the protected rule below it could also change whether
+the exception is protected and which family is selected. So the catch
+decides all of this once. It fixes on entry:</p>
+<ul>
+<li>whether the exception is protected, and if so which family is
+selected;</li>
+<li>the protected candidates;</li>
+<li>for an ordinary exception, the <code>conditions</code> list that the
+traps test.</li>
+</ul>
+<p>The catch holds references to its candidates. A trap can therefore
+bind a diagnostic that the body has since detached from the exception.
+The binding is what was thrown, and the exception shows the edit. The
+<code>conditions</code> method is not changed by this. It still computes
+its answer on every call, so a statement in the body that calls it sees
+the edit.</p>
+<p>The snapshot belongs to one catch, and nothing is recorded on the
+exception. A later catch walks the data it receives, so an edit made in
+this catch can change the decision of the next one. Storing an
+exception, rethrowing it unchanged or delivering it to a second waiter
+gives the same decision each time.</p>
+<p>The tests for this are a catch that edits its exception before the
+first trap and one that edits it between two traps. Each checks which
+diagnostic was bound as well as which trap ran. The <a href="../exception-model/hierarchy-final/design.md#the-protected-rule">design&#39;s
+Q1</a> has the reasoning, which the reconciliation <a href="../exception-model/hierarchy-final/log.md">log</a> records in turns 2
+and 3.</p>
+<h4 id="protected-exceptions">Protected exceptions</h4>
+<p><code>Interrupt</code> and <code>Panic</code> are protected families
+(E17). Leaving <code>Error</code> is half of the protection. A trap
+handles the whole exception, so with an ordinary context around a
+cancellation, <code>isa XPerl::Diagnostic::Error</code> would match the
+context and consume the cancellation. The other half is a rule about the
+exception. The design&#39;s <a href="../exception-model/hierarchy-final/design.md#the-protected-rule">protected
+rule</a> states it in full. In outline:</p>
+<ul>
+<li>The entry walk also looks for <code>Panic</code> and
+<code>Interrupt</code> diagnostics. It follows the order of 5.2 with one
+change: it descends into closed contents too. It skips annotations and
+their subtrees, and it inspects registered diagnostics only, never
+payload objects or parameters.</li>
+<li>If it finds a panic, the panics are the candidates. Otherwise the
+interrupts are. If it finds neither, the exception is ordinary and the
+traps test the <code>conditions</code> list as described above.</li>
+<li>A protected exception offers only its protected candidates. A trap
+is eligible if its <code>isa</code> target is the selected family or a
+registered subclass of it, or if its <code>is</code> target is a code
+whose class is in the selected family. A <code>does</code> trap, a trap
+for the diagnostic root and the default trap are not eligible. The first
+eligible trap that matches handles the whole exception.</li>
+<li>If no eligible trap matches, the catch rethrows the exception
+neutrally (6.6).</li>
+</ul>
+<p>Three consequences belong in the documentation. A catch whose only
+trap is a default rethrows a protected exception, while the same catch
+with no trap swallows it, as <code>eval</code> does. A handler that
+wants everything writes three traps:
+<code>isa XPerl::Diagnostic::Interrupt</code>,
+<code>isa XPerl::Diagnostic::Panic</code> and the default. And
+<code>find_condition</code> and <code>has_condition</code> do not apply
+this rule (5.3).</p>
+<p>The <code>trap-flow</code> diagram in 6.6 was drawn before this rule.
+The design&#39;s <a href="../exception-model/hierarchy-final/trap-dispatch.svg">trap dispatch
+diagram</a> shows the protected path, and its <a href="../exception-model/hierarchy-final/design.md#8-checks-for-an-implementation">section
+8</a> lists the deliveries an implementation has to get right.</p>
 <h3 id="65-name-resolution-and-compile-time-checks">6.5 Name resolution
 and compile-time checks</h3>
 <p>The operator decides what kind of name <code>TARGET</code> is, so
@@ -1649,9 +1760,11 @@ first time the trap runs, and is an error then if still unknown.</li>
 <li>After <code>isa</code>, the name is a package, resolved at run time
 like any <code>isa</code>. A name under <code>XPerl::Diagnostic::</code>
 that is not in the class registry is a compile error, since the registry
-is complete at build time.</li>
+is complete at build time. For a class name the redesign retires, the
+error names the old contract and the replacement (<a href="../exception-model/hierarchy-final/design.md#q8-naming">design
+Q8</a>).</li>
 <li>After <code>does</code>, the name is a role. Targets under
-<code>XPerl::Diagnostic::Role::</code> must be known roles.</li>
+<code>XPerl::Kind::</code> must be known kinds.</li>
 </ol>
 <p><code>is</code> with a code from an <code>annotation</code> is a
 compile error, because it can never match. <code>is</code> with a
@@ -1667,7 +1780,11 @@ reported when an earlier trap always wins. The cases the compiler can
 see are a default <code>trap BLOCK</code> before others,
 <code>isa X</code> before <code>isa X::Y</code>, <code>isa</code> on a
 diagnostic class before <code>is</code> on a code of that class or a
-subclass, and a repeated target.</p>
+subclass, and a repeated target. A <code>does</code> trap also makes a
+later <code>isa</code> trap for one of the role&#39;s classes unreachable.
+The check uses the eligibility of 6.4, so a default before an
+<code>isa XPerl::Diagnostic::Interrupt</code> trap does not make the
+later trap unreachable.</p>
 <h3 id="66-end-of-the-catch-and-the-rethrow-rule">6.6 End of the catch,
 and the rethrow rule</h3>
 <p><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIKICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPgo8IS0tIEdlbmVyYXRlZCBieSBncmFwaHZpeiB2ZXJzaW9uIDIuNDMuMCAoMCkKIC0tPgo8IS0tIFRpdGxlOiB0cmFwX2Zsb3cgUGFnZXM6IDEgLS0+Cjxzdmcgd2lkdGg9IjczNHB0IiBoZWlnaHQ9Ijc1NnB0Igogdmlld0JveD0iMC4wMCAwLjAwIDczNC4zMCA3NTUuODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZyBpZD0iZ3JhcGgwIiBjbGFzcz0iZ3JhcGgiIHRyYW5zZm9ybT0ic2NhbGUoMSAxKSByb3RhdGUoMCkgdHJhbnNsYXRlKDE0LjQgNzQxLjQpIj4KPHRpdGxlPnRyYXBfZmxvdzwvdGl0bGU+Cjxwb2x5Z29uIGZpbGw9IiNmYWZjZmUiIHN0cm9rZT0idHJhbnNwYXJlbnQiIHBvaW50cz0iLTE0LjQsMTQuNCAtMTQuNCwtNzQxLjQgNzE5LjksLTc0MS40IDcxOS45LDE0LjQgLTE0LjQsMTQuNCIvPgo8IS0tIGVudGVyIC0tPgo8ZyBpZD0ibm9kZTEiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmVudGVyPC90aXRsZT4KPHBhdGggZmlsbD0iI2RkZjFlOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNDQ3LjUsLTcyN0M0NDcuNSwtNzI3IDI1NC41LC03MjcgMjU0LjUsLTcyNyAyNDguNSwtNzI3IDI0Mi41LC03MjEgMjQyLjUsLTcxNSAyNDIuNSwtNzE1IDI0Mi41LC02ODYgMjQyLjUsLTY4NiAyNDIuNSwtNjgwIDI0OC41LC02NzQgMjU0LjUsLTY3NCAyNTQuNSwtNjc0IDQ0Ny41LC02NzQgNDQ3LjUsLTY3NCA0NTMuNSwtNjc0IDQ1OS41LC02ODAgNDU5LjUsLTY4NiA0NTkuNSwtNjg2IDQ1OS41LC03MTUgNDU5LjUsLTcxNSA0NTkuNSwtNzIxIDQ1My41LC03MjcgNDQ3LjUsLTcyNyIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzNTEiIHk9Ii03MTAuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmNhdGNoICgkdmFsdWUpIGVudGVyZWQ8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjM1MSIgeT0iLTY5Ny40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+aGlkZGVuIHNsb3QgOj0gY2Fub25pY2FsIGV4Y2VwdGlvbjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzUxIiB5PSItNjg0LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj4oZml4ZWQgZm9yIHRoZSB3aG9sZSBjYXRjaCBib2R5KTwvdGV4dD4KPC9nPgo8IS0tIHN0bXQgLS0+CjxnIGlkPSJub2RlMiIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+c3RtdDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTQ2OCwtNjQzQzQ2OCwtNjQzIDIzNCwtNjQzIDIzNCwtNjQzIDIyOCwtNjQzIDIyMiwtNjM3IDIyMiwtNjMxIDIyMiwtNjMxIDIyMiwtNjE5IDIyMiwtNjE5IDIyMiwtNjEzIDIyOCwtNjA3IDIzNCwtNjA3IDIzNCwtNjA3IDQ2OCwtNjA3IDQ2OCwtNjA3IDQ3NCwtNjA3IDQ4MCwtNjEzIDQ4MCwtNjE5IDQ4MCwtNjE5IDQ4MCwtNjMxIDQ4MCwtNjMxIDQ4MCwtNjM3IDQ3NCwtNjQzIDQ2OCwtNjQzIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjM1MSIgeT0iLTYyMS45IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+cnVuIHRoZSBuZXh0IHN0YXRlbWVudCBvZiB0aGUgY2F0Y2ggYm9keTwvdGV4dD4KPC9nPgo8IS0tIGVudGVyJiM0NTsmZ3Q7c3RtdCAtLT4KPGcgaWQ9ImVkZ2UxIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5lbnRlciYjNDU7Jmd0O3N0bXQ8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0zNTEsLTY3My43OUMzNTEsLTY2Ny4xNiAzNTEsLTY2MC4wMSAzNTEsLTY1My4zIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIzNTQuNSwtNjUzLjI3IDM1MSwtNjQzLjI3IDM0Ny41LC02NTMuMjcgMzU0LjUsLTY1My4yNyIvPgo8L2c+CjwhLS0gbGVmdCAtLT4KPGcgaWQ9Im5vZGUzIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5sZWZ0PC90aXRsZT4KPHBhdGggZmlsbD0iI2RkZjFlOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjI0LjUsLTU1OUMyMjQuNSwtNTU5IDYxLjUsLTU1OSA2MS41LC01NTkgNTUuNSwtNTU5IDQ5LjUsLTU1MyA0OS41LC01NDcgNDkuNSwtNTQ3IDQ5LjUsLTUzMSA0OS41LC01MzEgNDkuNSwtNTI1IDU1LjUsLTUxOSA2MS41LC01MTkgNjEuNSwtNTE5IDIyNC41LC01MTkgMjI0LjUsLTUxOSAyMzAuNSwtNTE5IDIzNi41LC01MjUgMjM2LjUsLTUzMSAyMzYuNSwtNTMxIDIzNi41LC01NDcgMjM2LjUsLTU0NyAyMzYuNSwtNTUzIDIzMC41LC01NTkgMjI0LjUsLTU1OSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxNDMiIHk9Ii01NDIuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnJldHVybiwgbGFzdCwgbmV4dCwgZ290byBvciBkaWU8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjE0MyIgeT0iLTUyOS40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+bGVhdmVzIHRoZSBjYXRjaDogbm8gcmV0aHJvdzwvdGV4dD4KPC9nPgo8IS0tIHN0bXQmIzQ1OyZndDtsZWZ0IC0tPgo8ZyBpZD0iZWRnZTMiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPnN0bXQmIzQ1OyZndDtsZWZ0PC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBzdHJva2UtZGFzaGFycmF5PSI1LDIiIGQ9Ik0zMDguNjYsLTYwNi45QzI3Ny4yOCwtNTk0LjIzIDIzNC4xOCwtNTc2LjgyIDE5OS44MSwtNTYyLjk0Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIyMDAuOTUsLTU1OS42MyAxOTAuMzcsLTU1OS4xMyAxOTguMzMsLTU2Ni4xMiAyMDAuOTUsLTU1OS42MyIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIzMDgiIHk9Ii01ODQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5zdGF0ZW1lbnQgZXhpdHM8L3RleHQ+CjwvZz4KPCEtLSBpc3RyYXAgLS0+CjxnIGlkPSJub2RlNCIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+aXN0cmFwPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMzM5LjU2LC01NjIuMzdDMzM5LjU2LC01NjIuMzcgMjc3LjQ0LC01NDIuNjMgMjc3LjQ0LC01NDIuNjMgMjcxLjcyLC01NDAuODIgMjcxLjcyLC01MzcuMTggMjc3LjQ0LC01MzUuMzcgMjc3LjQ0LC01MzUuMzcgMzM5LjU2LC01MTUuNjMgMzM5LjU2LC01MTUuNjMgMzQ1LjI4LC01MTMuODIgMzU2LjcyLC01MTMuODIgMzYyLjQ0LC01MTUuNjMgMzYyLjQ0LC01MTUuNjMgNDI0LjU2LC01MzUuMzcgNDI0LjU2LC01MzUuMzcgNDMwLjI4LC01MzcuMTggNDMwLjI4LC01NDAuODIgNDI0LjU2LC01NDIuNjMgNDI0LjU2LC01NDIuNjMgMzYyLjQ0LC01NjIuMzcgMzYyLjQ0LC01NjIuMzcgMzU2LjcyLC01NjQuMTggMzQ1LjI4LC01NjQuMTggMzM5LjU2LC01NjIuMzciLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzUxIiB5PSItNTM1LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5pcyBpdCBhIHRyYXA/PC90ZXh0Pgo8L2c+CjwhLS0gc3RtdCYjNDU7Jmd0O2lzdHJhcCAtLT4KPGcgaWQ9ImVkZ2UyIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5zdG10JiM0NTsmZ3Q7aXN0cmFwPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMzUxLC02MDYuNkMzNTEsLTU5Ny44NyAzNTEsLTU4Ni45NyAzNTEsLTU3Ni41MiIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzU0LjUsLTU3Ni4zMiAzNTEsLTU2Ni4zMiAzNDcuNSwtNTc2LjMyIDM1NC41LC01NzYuMzIiLz4KPC9nPgo8IS0tIHNlYXJjaCAtLT4KPGcgaWQ9Im5vZGU1IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5zZWFyY2g8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0zNTAuNSwtNDcxQzM1MC41LC00NzEgOTEuNSwtNDcxIDkxLjUsLTQ3MSA4NS41LC00NzEgNzkuNSwtNDY1IDc5LjUsLTQ1OSA3OS41LC00NTkgNzkuNSwtNDQzIDc5LjUsLTQ0MyA3OS41LC00MzcgODUuNSwtNDMxIDkxLjUsLTQzMSA5MS41LC00MzEgMzUwLjUsLTQzMSAzNTAuNSwtNDMxIDM1Ni41LC00MzEgMzYyLjUsLTQzNyAzNjIuNSwtNDQzIDM2Mi41LC00NDMgMzYyLjUsLTQ1OSAzNjIuNSwtNDU5IDM2Mi41LC00NjUgMzU2LjUsLTQ3MSAzNTAuNSwtNDcxIi8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjIyMSIgeT0iLTQ1NC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+Zm9yIGVhY2ggY2FuZGlkYXRlIGluICRleGNlcHRpb24mIzQ1OyZndDtjb25kaXRpb25zOjwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMjIxIiB5PSItNDQxLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj50ZXN0ICYjMTYwO2lzIC8gaXNhIC8gZG9lcyAmIzE2MDtOQU1FPC90ZXh0Pgo8L2c+CjwhLS0gaXN0cmFwJiM0NTsmZ3Q7c2VhcmNoIC0tPgo8ZyBpZD0iZWRnZTQiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPmlzdHJhcCYjNDU7Jmd0O3NlYXJjaDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTMyNC4zOCwtNTIwLjM5QzMwNS4zMSwtNTA3Ljc4IDI3OS4zOSwtNDkwLjYzIDI1OC4yNywtNDc2LjY1Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIyNjAuMTEsLTQ3My42OCAyNDkuODQsLTQ3MS4wOCAyNTYuMjUsLTQ3OS41MiAyNjAuMTEsLTQ3My42OCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIyOTQiIHk9Ii00ODkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj55ZXM8L3RleHQ+CjwvZz4KPCEtLSBtb3JlIC0tPgo8ZyBpZD0ibm9kZTkiIGNsYXNzPSJub2RlIj4KPHRpdGxlPm1vcmU8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZWFmMmY4IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00MzIuMjYsLTI5Mi41QzQzMi4yNiwtMjkyLjUgMzI4Ljc0LC0yNzAuNSAzMjguNzQsLTI3MC41IDMyMi44NywtMjY5LjI1IDMyMi44NywtMjY2Ljc1IDMyOC43NCwtMjY1LjUgMzI4Ljc0LC0yNjUuNSA0MzIuMjYsLTI0My41IDQzMi4yNiwtMjQzLjUgNDM4LjEzLC0yNDIuMjUgNDQ5Ljg3LC0yNDIuMjUgNDU1Ljc0LC0yNDMuNSA0NTUuNzQsLTI0My41IDU1OS4yNiwtMjY1LjUgNTU5LjI2LC0yNjUuNSA1NjUuMTMsLTI2Ni43NSA1NjUuMTMsLTI2OS4yNSA1NTkuMjYsLTI3MC41IDU1OS4yNiwtMjcwLjUgNDU1Ljc0LC0yOTIuNSA0NTUuNzQsLTI5Mi41IDQ0OS44NywtMjkzLjc1IDQzOC4xMywtMjkzLjc1IDQzMi4yNiwtMjkyLjUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDQ0IiB5PSItMjY0LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5tb3JlIHN0YXRlbWVudHM/PC90ZXh0Pgo8L2c+CjwhLS0gaXN0cmFwJiM0NTsmZ3Q7bW9yZSAtLT4KPGcgaWQ9ImVkZ2U1IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5pc3RyYXAmIzQ1OyZndDttb3JlPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMzYwLjMxLC01MTQuODVDMzY1LjQsLTUwMS45OSAzNzEuNzIsLTQ4NS42OCAzNzcsLTQ3MSAzOTguMDksLTQxMi4zNCA0MjAuNDgsLTM0My4yNyA0MzMuMywtMzAyLjk5Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI0MzYuNjYsLTMwMy45OCA0MzYuMzQsLTI5My4zOSA0MjkuOTgsLTMwMS44NiA0MzYuNjYsLTMwMy45OCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0MDYuNSIgeT0iLTQwOCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPm5vPC90ZXh0Pgo8L2c+CjwhLS0gbWF0Y2hlZCAtLT4KPGcgaWQ9Im5vZGU2IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5tYXRjaGVkPC90aXRsZT4KPHBhdGggZmlsbD0iI2VhZjJmOCIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjA5LjYzLC0zODYuMTZDMjA5LjYzLC0zODYuMTYgMTUyLjM3LC0zNjYuODQgMTUyLjM3LC0zNjYuODQgMTQ2LjY4LC0zNjQuOTIgMTQ2LjY4LC0zNjEuMDggMTUyLjM3LC0zNTkuMTYgMTUyLjM3LC0zNTkuMTYgMjA5LjYzLC0zMzkuODQgMjA5LjYzLC0zMzkuODQgMjE1LjMyLC0zMzcuOTIgMjI2LjY4LC0zMzcuOTIgMjMyLjM3LC0zMzkuODQgMjMyLjM3LC0zMzkuODQgMjg5LjYzLC0zNTkuMTYgMjg5LjYzLC0zNTkuMTYgMjk1LjMyLC0zNjEuMDggMjk1LjMyLC0zNjQuOTIgMjg5LjYzLC0zNjYuODQgMjg5LjYzLC0zNjYuODQgMjMyLjM3LC0zODYuMTYgMjMyLjM3LC0zODYuMTYgMjI2LjY4LC0zODguMDggMjE1LjMyLC0zODguMDggMjA5LjYzLC0zODYuMTYiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMjIxIiB5PSItMzU5LjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5tYXRjaGVkPzwvdGV4dD4KPC9nPgo8IS0tIHNlYXJjaCYjNDU7Jmd0O21hdGNoZWQgLS0+CjxnIGlkPSJlZGdlNiIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+c2VhcmNoJiM0NTsmZ3Q7bWF0Y2hlZDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTIyMSwtNDMwLjkxQzIyMSwtNDIxLjkzIDIyMSwtNDEwLjkxIDIyMSwtNDAwLjQyIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIyMjQuNSwtNDAwLjIxIDIyMSwtMzkwLjIxIDIxNy41LC00MDAuMjEgMjI0LjUsLTQwMC4yMSIvPgo8L2c+CjwhLS0gYmluZCAtLT4KPGcgaWQ9Im5vZGU3IiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5iaW5kPC90aXRsZT4KPHBhdGggZmlsbD0iI2ZmZjBkOSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjY2LjUsLTI4OEMyNjYuNSwtMjg4IDQzLjUsLTI4OCA0My41LC0yODggMzcuNSwtMjg4IDMxLjUsLTI4MiAzMS41LC0yNzYgMzEuNSwtMjc2IDMxLjUsLTI2MCAzMS41LC0yNjAgMzEuNSwtMjU0IDM3LjUsLTI0OCA0My41LC0yNDggNDMuNSwtMjQ4IDI2Ni41LC0yNDggMjY2LjUsLTI0OCAyNzIuNSwtMjQ4IDI3OC41LC0yNTQgMjc4LjUsLTI2MCAyNzguNSwtMjYwIDI3OC41LC0yNzYgMjc4LjUsLTI3NiAyNzguNSwtMjgyIDI3Mi41LC0yODggMjY2LjUsLTI4OCIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSIxNTUiIHk9Ii0yNzEuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmJpbmQgJGQgdG8gdGhlIGZpcnN0IG1hdGNoaW5nIGNhbmRpZGF0ZTwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTU1IiB5PSItMjU4LjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5ydW4gdGhlIHRyYXAgYmxvY2s8L3RleHQ+CjwvZz4KPCEtLSBtYXRjaGVkJiM0NTsmZ3Q7YmluZCAtLT4KPGcgaWQ9ImVkZ2U3IiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5tYXRjaGVkJiM0NTsmZ3Q7YmluZDwvdGl0bGU+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTIwNi4wMiwtMzQwLjlDMTk2LjcsLTMyNy43NiAxODQuNjEsLTMxMC43MiAxNzQuNTQsLTI5Ni41MyIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMTc3LjIxLC0yOTQuMjUgMTY4LjU3LC0yODguMTIgMTcxLjUsLTI5OC4zIDE3Ny4yMSwtMjk0LjI1Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjE5OCIgeT0iLTMxMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAuMDAiPnllczwvdGV4dD4KPC9nPgo8IS0tIG1hdGNoZWQmIzQ1OyZndDttb3JlIC0tPgo8ZyBpZD0iZWRnZTgiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPm1hdGNoZWQmIzQ1OyZndDttb3JlPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNMjU1Ljg0LC0zNDcuNDdDMjkyLjY2LC0zMzIuMTEgMzUxLjEsLTMwNy43NCAzOTMuMDgsLTI5MC4yMyIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iMzk0LjcsLTI5My4zNSA0MDIuNTgsLTI4Ni4yNyAzOTIsLTI4Ni44OSAzOTQuNywtMjkzLjM1Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjM0Ni41IiB5PSItMzEzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+bm88L3RleHQ+CjwvZz4KPCEtLSBkb25lIC0tPgo8ZyBpZD0ibm9kZTgiIGNsYXNzPSJub2RlIj4KPHRpdGxlPmRvbmU8L3RpdGxlPgo8cGF0aCBmaWxsPSIjZGRmMWU5IiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0yNjIsLTE4MEMyNjIsLTE4MCAxMiwtMTgwIDEyLC0xODAgNiwtMTgwIDAsLTE3NCAwLC0xNjggMCwtMTY4IDAsLTE1MiAwLC0xNTIgMCwtMTQ2IDYsLTE0MCAxMiwtMTQwIDEyLC0xNDAgMjYyLC0xNDAgMjYyLC0xNDAgMjY4LC0xNDAgMjc0LC0xNDYgMjc0LC0xNTIgMjc0LC0xNTIgMjc0LC0xNjggMjc0LC0xNjggMjc0LC0xNzQgMjY4LC0xODAgMjYyLC0xODAiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMTM3IiB5PSItMTYzLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5jYXRjaCBlbmRzOyBpdHMgdmFsdWUgaXMgdGhlIHRyYXAgYmxvY2smIzM5O3MgdmFsdWU8L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjEzNyIgeT0iLTE1MC40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+ZmluYWxseSAoaWYgYW55KSBydW5zPC90ZXh0Pgo8L2c+CjwhLS0gYmluZCYjNDU7Jmd0O2RvbmUgLS0+CjxnIGlkPSJlZGdlOSIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+YmluZCYjNDU7Jmd0O2RvbmU8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik0xNTEuNywtMjQ3LjU2QzE0OC45OCwtMjMxLjU3IDE0NS4wOSwtMjA4LjY2IDE0MiwtMTkwLjQzIi8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSIxNDUuNDEsLTE4OS41OSAxNDAuMjgsLTE4MC4zMiAxMzguNSwtMTkwLjc2IDE0NS40MSwtMTg5LjU5Ii8+CjwvZz4KPCEtLSBtb3JlJiM0NTsmZ3Q7c3RtdCAtLT4KPGcgaWQ9ImVkZ2UxMCIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+bW9yZSYjNDU7Jmd0O3N0bXQ8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00NTguNDQsLTI5Mi4xM0M0NjguNDUsLTMxMC4zOSA0ODAsLTMzNi45IDQ4MCwtMzYyIDQ4MCwtNTQwIDQ4MCwtNTQwIDQ4MCwtNTQwIDQ4MCwtNTcwLjI2IDQ1NC43NiwtNTkwLjE5IDQyNi42LC02MDMiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjQyNS4yMywtNTk5Ljc5IDQxNy4zOSwtNjA2LjkyIDQyNy45NiwtNjA2LjIzIDQyNS4yMywtNTk5Ljc5Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjQ4OCIgeT0iLTQ0OC41IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+eWVzPC90ZXh0Pgo8L2c+CjwhLS0gYW55dHJhcCAtLT4KPGcgaWQ9Im5vZGUxMCIgY2xhc3M9Im5vZGUiPgo8dGl0bGU+YW55dHJhcDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNlYWYyZjgiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTQ0Mi40LC0xOTYuOTNDNDQyLjQsLTE5Ni45MyAzMTQuNiwtMTYzLjA3IDMxNC42LC0xNjMuMDcgMzA4LjgsLTE2MS41NCAzMDguOCwtMTU4LjQ2IDMxNC42LC0xNTYuOTMgMzE0LjYsLTE1Ni45MyA0NDIuNCwtMTIzLjA3IDQ0Mi40LC0xMjMuMDcgNDQ4LjIsLTEyMS41NCA0NTkuOCwtMTIxLjU0IDQ2NS42LC0xMjMuMDcgNDY1LjYsLTEyMy4wNyA1OTMuNCwtMTU2LjkzIDU5My40LC0xNTYuOTMgNTk5LjIsLTE1OC40NiA1OTkuMiwtMTYxLjU0IDU5My40LC0xNjMuMDcgNTkzLjQsLTE2My4wNyA0NjUuNiwtMTk2LjkzIDQ2NS42LC0xOTYuOTMgNDU5LjgsLTE5OC40NiA0NDguMiwtMTk4LjQ2IDQ0Mi40LC0xOTYuOTMiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDU0IiB5PSItMTYzLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5kaWQgdGhlIGJvZHkgY29udGFpbiBhPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0NTQiIHk9Ii0xNTAuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmNvbmRpdGlvbmFsIHRyYXA/PC90ZXh0Pgo8L2c+CjwhLS0gbW9yZSYjNDU7Jmd0O2FueXRyYXAgLS0+CjxnIGlkPSJlZGdlMTEiIGNsYXNzPSJlZGdlIj4KPHRpdGxlPm1vcmUmIzQ1OyZndDthbnl0cmFwPC90aXRsZT4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNDQ2LjQyLC0yNDEuMzRDNDQ3LjMzLC0yMzEuNjggNDQ4LjQsLTIyMC4zNCA0NDkuNDQsLTIwOS4yOSIvPgo8cG9seWdvbiBmaWxsPSIjNDI2NDdiIiBzdHJva2U9IiM0MjY0N2IiIHBvaW50cz0iNDUyLjk0LC0yMDkuNTUgNDUwLjM5LC0xOTkuMjYgNDQ1Ljk3LC0yMDguODkgNDUyLjk0LC0yMDkuNTUiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNDkxLjUiIHk9Ii0yMTgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj5ubzogZmVsbCBvZmYgdGhlIGVuZDwvdGV4dD4KPC9nPgo8IS0tIHBsYWluIC0tPgo8ZyBpZD0ibm9kZTExIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5wbGFpbjwvdGl0bGU+CjxwYXRoIGZpbGw9IiNkZGYxZTkiIHN0cm9rZT0iIzQyNjQ3YiIgZD0iTTQwMS41LC01OS41QzQwMS41LC01OS41IDI2Ni41LC01OS41IDI2Ni41LC01OS41IDI2MC41LC01OS41IDI1NC41LC01My41IDI1NC41LC00Ny41IDI1NC41LC00Ny41IDI1NC41LC0zMS41IDI1NC41LC0zMS41IDI1NC41LC0yNS41IDI2MC41LC0xOS41IDI2Ni41LC0xOS41IDI2Ni41LC0xOS41IDQwMS41LC0xOS41IDQwMS41LC0xOS41IDQwNy41LC0xOS41IDQxMy41LC0yNS41IDQxMy41LC0zMS41IDQxMy41LC0zMS41IDQxMy41LC00Ny41IDQxMy41LC00Ny41IDQxMy41LC01My41IDQwNy41LC01OS41IDQwMS41LC01OS41Ii8+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjMzNCIgeT0iLTQyLjkiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5vcmRpbmFyeSBjYXRjaDogaGFuZGxlZDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iMzM0IiB5PSItMjkuOSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPih0b2RheSYjMzk7cyBiZWhhdmlvdXIpPC90ZXh0Pgo8L2c+CjwhLS0gYW55dHJhcCYjNDU7Jmd0O3BsYWluIC0tPgo8ZyBpZD0iZWRnZTEzIiBjbGFzcz0iZWRnZSI+Cjx0aXRsZT5hbnl0cmFwJiM0NTsmZ3Q7cGxhaW48L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00MjIuNzgsLTEyOC4xN0M0MDMuNTgsLTEwOS4yMSAzNzkuMjMsLTg1LjE2IDM2MC44OCwtNjcuMDUiLz4KPHBvbHlnb24gZmlsbD0iIzQyNjQ3YiIgc3Ryb2tlPSIjNDI2NDdiIiBwb2ludHM9IjM2MywtNjQuMjIgMzUzLjQyLC01OS42OCAzNTguMDgsLTY5LjIgMzYzLC02NC4yMiIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI0MDQuNSIgeT0iLTk3IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMC4wMCI+bm88L3RleHQ+CjwvZz4KPCEtLSByZXRocm93IC0tPgo8ZyBpZD0ibm9kZTEyIiBjbGFzcz0ibm9kZSI+Cjx0aXRsZT5yZXRocm93PC90aXRsZT4KPHBhdGggZmlsbD0iI2Y2ZGVkZSIgc3Ryb2tlPSIjNDI2NDdiIiBkPSJNNjkzLjUsLTc5QzY5My41LC03OSA0NTQuNSwtNzkgNDU0LjUsLTc5IDQ0OC41LC03OSA0NDIuNSwtNzMgNDQyLjUsLTY3IDQ0Mi41LC02NyA0NDIuNSwtMTIgNDQyLjUsLTEyIDQ0Mi41LC02IDQ0OC41LDAgNDU0LjUsMCA0NTQuNSwwIDY5My41LDAgNjkzLjUsMCA2OTkuNSwwIDcwNS41LC02IDcwNS41LC0xMiA3MDUuNSwtMTIgNzA1LjUsLTY3IDcwNS41LC02NyA3MDUuNSwtNzMgNjk5LjUsLTc5IDY5My41LC03OSIvPgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI1NzQiIHk9Ii02Mi40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+cmV0aHJvdyB0aGUgb3JpZ2luYWwgZXhjZXB0aW9uIHVuY2hhbmdlZDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTc0IiB5PSItNDkuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPnNhbWUgb2JqZWN0LCBzYW1lICRAIHByb2plY3Rpb24sPC90ZXh0Pgo8dGV4dCB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB4PSI1NzQiIHk9Ii0zNi40IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMi4wMCI+bm8gYWRkZWQgY29udGV4dCwgc3RhY2sgcHJlc2VydmVkLDwvdGV4dD4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTc0IiB5PSItMjMuNCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuMDAiPmhvb2tzIG5vdCBydW4gYWdhaW48L3RleHQ+Cjx0ZXh0IHRleHQtYW5jaG9yPSJtaWRkbGUiIHg9IjU3NCIgeT0iLTEwLjQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyLjAwIj5maW5hbGx5IChpZiBhbnkpIHJ1bnMgZmlyc3Q8L3RleHQ+CjwvZz4KPCEtLSBhbnl0cmFwJiM0NTsmZ3Q7cmV0aHJvdyAtLT4KPGcgaWQ9ImVkZ2UxMiIgY2xhc3M9ImVkZ2UiPgo8dGl0bGU+YW55dHJhcCYjNDU7Jmd0O3JldGhyb3c8L3RpdGxlPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM0MjY0N2IiIGQ9Ik00ODUuMjIsLTEyOC4xN0M0OTguMTEsLTExNS40NCA1MTMuMzIsLTEwMC40MiA1MjcuNDgsLTg2LjQ0Ii8+Cjxwb2x5Z29uIGZpbGw9IiM0MjY0N2IiIHN0cm9rZT0iIzQyNjQ3YiIgcG9pbnRzPSI1MzAuMTEsLTg4Ljc2IDUzNC43NywtNzkuMjQgNTI1LjIsLTgzLjc3IDUzMC4xMSwtODguNzYiLz4KPHRleHQgdGV4dC1hbmNob3I9Im1pZGRsZSIgeD0iNTI2IiB5PSItOTciIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwLjAwIj55ZXM8L3RleHQ+CjwvZz4KPC9nPgo8L3N2Zz4K" alt="How a catch body with traps runs" /></p>
@@ -1693,7 +1810,9 @@ needs a default <code>trap BLOCK</code> after the traps, or
 <li>If control falls off the end of a catch body that contains at least
 one conditional trap, and none matched, the original exception is
 rethrown. A catch with no traps keeps today&#39;s meaning. A catch whose
-only traps are defaults never rethrows.</li>
+only traps are defaults never rethrows an ordinary exception.</li>
+<li>A protected exception that no eligible trap matched is rethrown in
+the same way, whatever traps the catch has (6.4).</li>
 <li><code>finally</code> runs in every case, after the catch and before
 a rethrow leaves the construct.</li>
 </ul>
@@ -1710,7 +1829,8 @@ the example sees every failure, matched or not.</p>
 <p>The rule has one effect that is not local. Adding the first trap to a
 catch that used to swallow everything makes it rethrow what the trap
 does not match. That is the intent, and the documentation must say it
-next to the first example.</p>
+next to the first example. Adding any trap, even a default, also makes
+the catch pass on a protected exception that it used to swallow.</p>
 <p>Whether the rethrow on falling off the end should be implicit at all
 is E21. The alternative there makes the rethrow explicit and adds a
 warning for a catch that forgets it.</p>
@@ -1810,14 +1930,18 @@ other clauses may still be pending for other parts of the group.</p>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$e</span>) {</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> is ERROR_ASYNC_TASK_CANCELLED) { <span class="kw">return</span> }</span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
-<p>A user exception hierarchy, with codes and roles mixed:</p>
+<p>The code&#39;s class is in the protected <code>Interrupt</code> family,
+so this trap is eligible for a cancellation. An
+<code>isa XPerl::Diagnostic::Error</code> trap in its place would not
+match one.</p>
+<p>A user exception hierarchy, with classes and roles mixed:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>try { <span class="dt">$client</span>-&gt;<span class="dt">call</span>(<span class="dt">@args</span>) }</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$e</span>) {</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$err</span> isa <span class="fu">My::Client</span>::<span class="fu">Error</span>::<span class="fu">Auth</span>) {</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        reauthenticate();</span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> <span class="dt">$client</span>-&gt;<span class="dt">call</span>(<span class="dt">@args</span>);</span>
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> does <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Role</span>::<span class="fu">Timeout</span>) {</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    trap (<span class="dt">$d</span> does <span class="fu">XPerl::Kind</span>::<span class="fu">Timeout</span>) {</span>
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">warn</span> <span class="ot">&quot;</span><span class="st">timed out after </span><span class="ot">&quot;</span>, <span class="dt">$d</span>-&gt;<span class="dt">params_by_name</span>-&gt;{seconds}, <span class="ot">&quot;</span><span class="st">s</span><span class="ch">\n</span><span class="ot">&quot;</span>;</span>
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        <span class="fu">undef</span>;</span>
 <span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    }</span>
@@ -1936,6 +2060,10 @@ XBench need this today and call the private <code>_capture</code>).</li>
 <li>Severity, kind, class and roles come from the catalog. Callers
 cannot set them, which keeps <code>does</code> and <code>isa</code>
 trustworthy.</li>
+<li>The design says the <code>Interrupt</code> and <code>Panic</code>
+families are owned by the core, and that a module requests cancellation
+through the task API. Whether <code>new</code> and <code>throw</code>
+accept a core code in a protected family is not decided (E10).</li>
 <li>The <code>_from_code</code> allow-list goes. It protected nothing
 that parameter validation does not, and it already broke
 <code>XPerl::Fork</code>.</li>
@@ -2003,7 +2131,7 @@ parameter names, and it needed an annotation that holds an exception,
 which Note diagnostics cannot do through contents because they are
 leaves (E15).</p>
 <h3 id="75-split">7.5 <code>split</code></h3>
-<div class="sourceCode" id="cb15"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> (<span class="dt">$timeouts</span>, <span class="dt">$rest</span>) = <span class="dt">$e</span>-&gt;<span class="dt">split</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Diagnostic::Role::Timeout</span><span class="ot">&#39;</span>);</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> (<span class="dt">$timeouts</span>, <span class="dt">$rest</span>) = <span class="dt">$e</span>-&gt;<span class="dt">split</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Kind::Timeout</span><span class="ot">&#39;</span>);</span></code></pre></div>
 <p>Semantics follow PEP 654&#39;s <code>split</code>, adapted to
 relations:</p>
 <ul>
@@ -2057,10 +2185,11 @@ carrying the caught exception. Notes are leaves, so the note holds the
 exception in an <code>sv</code> parameter, the way
 <code>ERROR_USER_REFERENCE</code> holds a thrown object. Annotated
 rendering and JSON have to learn to descend into that parameter. The
-same shape serves <code>NOTE_SUPPRESSED_FAILURE</code> in 8.3. It is not
-a candidate, so handlers are unaffected. Legacy rendering does not show
-it, so existing output stays the same. An explicit cause is what
-<code>context</code> (7.4) is for (E11).</p>
+same shape serves <code>NOTE_SUPPRESSED_FAILURE</code> in 8.3, and the
+note that ties a collateral cancellation to the failure behind it. The
+note is not a candidate, so handlers are unaffected. Legacy rendering
+does not show it, so existing output stays the same. An explicit cause
+is what <code>context</code> (7.4) is for (E11).</p>
 <h3 id="78-neutral-rethrow">7.8 Neutral rethrow</h3>
 <div class="sourceCode" id="cb16"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>catch (<span class="dt">$value</span>, <span class="dt">$exception</span>) {</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    log_failure(<span class="dt">$exception</span>);</span>
@@ -2102,10 +2231,10 @@ dispatch guard syntax (6.8).</p>
 <h3 id="82-multisubs">8.2 Multisubs</h3>
 <p>A multisub that finds no candidate throws
 <code>ERROR_RUNTIME_MULTISUB_NO_MATCH</code> (class
-<code>Error::Dispatch::NoMatch</code>), which <code>trap</code> selects
-like any code. <code>XPerl::Diagnostic::_multisub_no_match</code> should
-move behind the public constructor once 7.1 exists. Nothing else
-changes.</p>
+<code>Error::Dispatch::NoMatch</code> today, <code>Error::Call</code> in
+the design&#39;s mapping), which <code>trap</code> selects like any code.
+<code>XPerl::Diagnostic::_multisub_no_match</code> should move behind
+the public constructor once 7.1 exists. Nothing else changes.</p>
 <h3 id="83-async">8.3 Async</h3>
 <ul>
 <li><strong>Await.</strong> <code>await</code> raises the task&#39;s stored
@@ -2136,13 +2265,32 @@ aggregates every failure into an <code>ExceptionGroup</code>, and Trio&#39;s
 experience with strict groups is that everyone then has to handle groups
 everywhere. First-failure semantics with suppressed annotations keep
 <code>trap</code> simple.</li>
+<li><strong>Collateral cancellation.</strong> When a member fails, the
+group cancels its unfinished members with that same exception. A probe
+on <code>a7eca9b923</code> showed that the joiner and a waiter on a
+terminated sibling both receive the one object, with no cancellation
+diagnostic in it. A supervisor that restarts a worker on any
+<code>Error</code> would then restart a worker the group has just
+stopped. Yves decided (F1) that the group keeps its first failure for
+its joiners, and <code>Task::Group::_cancel</code> passes each
+collateral victim a cancellation that refers to that failure through a
+note. This changes the identity of the sibling&#39;s exception. A direct
+<code>$task-&gt;cancel($reason)</code> still publishes the reason it was
+given, so a caller that passes an ordinary exception gets an ordinary
+outcome. The note needs a catalog code and a lifetime design (<a href="../exception-model/hierarchy-final/design.md#which-cancellation-reaches-a-waiter-f1">design
+Q1</a>).</li>
 <li><strong>Cancellation and timeouts.</strong>
-<code>ERROR_ASYNC_TASK_CANCELLED</code> gets the <code>Cancelled</code>
-role and the two timeout codes the <code>Timeout</code> role.
-<code>Task::Group::_shutdown</code> can then use
-<code>has_condition(does =&gt; ...)</code> or a <code>trap</code>
-instead of a code test. Cancellation is still an <code>Error</code>
-class, so a broad trap catches it. E17 asks whether it should be.</li>
+<code>ERROR_ASYNC_TASK_CANCELLED</code> moves to
+<code>Interrupt::Cancelled</code>, so a trap for <code>Error</code> and
+a default trap no longer handle it (6.4, E17). A cancelled task itself
+sees no exception: <code>XPerl::Task::cancel</code> closes the suspended
+fiber and its <code>defer</code> blocks run, so cleanup belongs in
+<code>defer</code>. The exception goes to the task&#39;s waiters. A missed
+deadline stays an <code>Error</code>. The two timeout codes get the
+<code>Timeout</code> kind, and <code>Task::Group::_shutdown</code>,
+which tests the timeout code with <code>has_diagnostic</code> today, can
+use <code>has_condition</code> instead. If closing the fiber fails, the
+waiter gets the cleanup failure in place of the cancellation.</li>
 <li><strong>Unobserved failures</strong> are reported from the stored
 exception; no change.</li>
 </ul>
@@ -2158,15 +2306,16 @@ original throw, and not again when an unmatched catch passes it on.
 <h3 id="85-user-thrown-objects">8.5 User-thrown objects</h3>
 <p>A thrown object is the first candidate. <code>isa</code> and
 <code>does</code> work on it as ordinary Perl operators. <code>is</code>
-never matches it, because it has no code. Many CPAN exception classes
-keep their own cause: Throwable&#39;s <code>previous_exception</code>,
-Mojo::Exception&#39;s chained errors, and others. <code>conditions</code>
-does not follow them. Calling arbitrary methods during matching would
-run user code in the middle of exception handling, and the conventions
-differ. If there is demand, the Go way is a declared protocol, a role
-such as <code>XPerl::Exception::Role::Wraps</code> with a
-<code>wrapped</code> method that <code>conditions</code> calls
-(E12).</p>
+never matches it, because it has no code. Its package cannot make an
+exception protected: the protected rule of 6.4 looks at registered
+diagnostics only. Many CPAN exception classes keep their own cause:
+Throwable&#39;s <code>previous_exception</code>, Mojo::Exception&#39;s chained
+errors, and others. <code>conditions</code> does not follow them.
+Calling arbitrary methods during matching would run user code in the
+middle of exception handling, and the conventions differ. If there is
+demand, the Go way is a declared protocol, a role such as
+<code>XPerl::Exception::Role::Wraps</code> with a <code>wrapped</code>
+method that <code>conditions</code> calls (E12).</p>
 <p>Exception::Class users have <code>caught(&#39;Class&#39;)</code>; Throwable
 users have <code>$e-&gt;isa(...)</code>. Both keep working, and
 <code>trap ($e isa Class)</code> is the native spelling of the same
@@ -2177,11 +2326,15 @@ test.</p>
 inside them. A warning-only exception never reaches a catch, so
 <code>trap</code> never sees one unless it was fatalized.</p>
 <h3 id="87-cost">8.7 Cost</h3>
-<p><code>conditions</code> is computed on demand. A trap with an
-<code>is CODE</code> test on a single-root exception compares one
+<p><code>conditions</code> is computed on demand. A catch with traps
+walks its exception once on entry (6.4), and that walk descends into
+closed contents to look for a protected diagnostic. A trap with an
+<code>is CODE</code> test on a single-root exception then compares one
 integer. The relation and role tables are generated constant data, a
 byte per code for the relation and a small bitset or index list for
-roles.</p>
+roles. None of this has been measured. The design asks for measurements
+of role lookup, late registration by modules and interpreter cloning
+before any claim about speed.</p>
 <h2 id="9-open-decisions">9. Open decisions</h2>
 <p>E1. <strong>Keyword and feature.</strong> Options: <code>trap</code>;
 <code>when</code> (Raku, but Perl&#39;s <code>given</code>/<code>when</code>
@@ -2244,24 +2397,31 @@ same test written against a caught exception would fail.</p>
 <code>add_note</code> mutates (Python), or returns a new exception.
 <em>Recommendation:</em> mutate, matching <code>append</code> and
 Python, with <code>derive</code> for shared exceptions.</p>
-<p>E8. <strong>Role vocabulary, and where roles attach.</strong> The
-table in 5.4, and in particular <code>Transient</code> instead of
-<code>Retryable</code>. Options for attachment: (a) per code, with
-<code>does</code> special-cased for diagnostic instances; (b) per
-diagnostic class, inherited by subclasses. <em>Recommendation:</em> (b),
-and start with <code>Timeout</code>, <code>Cancelled</code> and
-<code>Internal</code>, which have unambiguous seed classes. Add the rest
-with producer review. Changed in review; the first draft recommended
-(a). See 5.4 for the reasons. The cost of (b) is that some broad classes
-must be split before their codes can take different roles. That split is
-wanted anyway.</p>
-<p>E9. <strong>Parameter-dependent roles</strong> such as errno-derived
-<code>Transient</code>. <em>Recommendation:</em> later, and by choosing
-a subclass at construction as PEP 3151 did, so that roles stay a
-property of the class.</p>
+<p>E8. <strong>Role vocabulary, and where roles attach.</strong> Options
+for attachment: (a) per code, with <code>does</code> special-cased for
+diagnostic instances; (b) per diagnostic class, inherited by subclasses.
+The review chose (b), where the first draft had (a), and proposed a
+vocabulary of eight roles. <em>Settled by the hierarchy design.</em>
+Roles attach to registered classes. Where two codes of one subject need
+different roles, the class that combines subject and kind is generated
+by rule, not split off by hand (<a href="../exception-model/hierarchy-final/design.md#q3-classes-or-roles">Q3</a>).
+One kind ships, <code>Timeout</code>, and each later kind needs a
+written contract and a producer review (<a href="../exception-model/hierarchy-final/design.md#q2-axes">Q2</a>).
+<code>Cancelled</code> and <code>Internal</code> became families (E17),
+and <code>Transient</code> was dropped. Section 5.4 has the outline.</p>
+<p>E9. <strong>Parameter-dependent roles</strong> such as an
+errno-derived kind. <em>Settled by the hierarchy design:</em> deferred.
+<code>errno</code> stays a parameter. When a producer needs it, a
+reviewed table chooses a registered subclass of the code&#39;s class at
+capture, as PEP 3151 did, so that roles stay a property of the class (<a href="../exception-model/hierarchy-final/design.md#q3-classes-or-roles">Q3</a>).</p>
 <p>E10. <strong>May user code construct core codes?</strong>
 <em>Recommendation:</em> yes, with parameter validation, as Python
-allows raising built-in exceptions.</p>
+allows raising built-in exceptions. The hierarchy design adds a case
+this answer does not cover. It says <code>Interrupt</code> and
+<code>Panic</code> are owned by the core and that a module requests
+cancellation through the task API. It does not say whether user code may
+construct a core code whose class is in one of those families. That
+needs a decision with this item.</p>
 <p>E11. <strong>Recording the exception a handler was handling.</strong>
 Options: (a) annotation as in 7.7; (b) nothing; (c) a candidate cause.
 <em>Recommendation:</em> (a).</p>
@@ -2296,7 +2456,13 @@ nothing. The remaining risk of transparency is a handler such as
 <code>does Timeout</code> firing on a timeout that happened while a
 module was being loaded far below it. Exceptions are dynamically scoped,
 so that handler would have seen the same timeout had the code been
-called directly. The context does not widen what reaches it.</p>
+called directly. The context does not widen what reaches it. The
+hierarchy design keeps the closed default and adds one exception to it.
+The walk that decides whether an exception is protected descends into
+closed contents, so a module that wraps a cancellation or a panic in a
+closed condition cannot hide it (6.4). The cancelled
+<code>require</code> above is then protected whatever the relation of
+the load code.</p>
 <p>E16. <strong>Typed <code>catch</code> heads.</strong> Added in
 review. Syntax::Keyword::Try has <code>catch ($e isa Class)</code>, and
 Perl 5 may adopt it. XPerl follows blead and would then have two
@@ -2309,8 +2475,8 @@ nothing now and keeps the two forms from diverging.</p>
 <code>ERROR_ASYNC_TASK_CANCELLED</code> is in
 <code>Error::Async::Cancelled</code>, so
 <code>trap ($d isa XPerl::Diagnostic::Error)</code> and a default
-<code>trap BLOCK</code> catch it. Python had the same arrangement and
-changed it in 3.8, moving <code>CancelledError</code> under
+<code>trap BLOCK</code> would catch it. Python had the same arrangement
+and changed it in 3.8, moving <code>CancelledError</code> under
 <code>BaseException</code>, because broad handlers kept swallowing
 cancellation. Options: (a) leave it; a plain <code>catch</code> swallows
 everything already; (b) move cancellation, and perhaps
@@ -2318,12 +2484,20 @@ everything already; (b) move cancellation, and perhaps
 <code>XPerl::Diagnostic::Error</code> into a sibling family that broad
 <code>Error</code> traps do not match; (c) keep the classes and warn
 when a default or <code>isa XPerl::Diagnostic::Error</code> trap appears
-in an <code>async</code> sub. <em>Recommendation:</em> decide before
-<code>trap</code> ships, because moving a class afterwards breaks
-handlers. I lean to (b) for cancellation only. It needs a fourth
-top-level family beside Error, Warning and Note, which is a real cost,
-and I have not checked what in the async code relies on the current
-class.</p>
+in an <code>async</code> sub. <em>Settled by the hierarchy design:</em>
+(b), with two sibling families and a dispatch rule (<a href="../exception-model/hierarchy-final/design.md#q1-top-level-families">Q1</a>).
+Cancellation moves to <code>Interrupt::Cancelled</code>. Interpreter
+faults that can unwind move to <code>Panic</code>. Both families are
+protected: only a trap that names the family, a subclass or one of its
+codes can handle an exception that carries one outside its annotations
+(6.4). A plain <code>catch</code> and <code>eval</code> catch everything
+as before. Yves decided two points that the designers left open. A
+waiter on a sibling that a group terminated receives a protected
+cancellation with a note (<a href="../exception-model/hierarchy-final/design.md#f1-what-should-a-cancelled-siblings-waiter-receive">F1</a>,
+8.3). All 283 codes of today&#39;s <code>Error::Internal</code> branch are
+audited before <code>trap</code> ships, and a code moves to
+<code>Panic</code> only when the interpreter&#39;s own invariant is at risk
+and the failure can unwind (<a href="../exception-model/hierarchy-final/design.md#f2-what-should-move-to-panic">F2</a>).</p>
 <p>E18. <strong>Hooks on a neutral rethrow.</strong> Added in review.
 Today <code>die $exception</code> runs <code>$SIG{__DIE__}</code> again,
 and <code>await</code> on a task that has already failed re-raises
@@ -2339,16 +2513,20 @@ from the diagnostic to the exception for code that does this today. Such
 code can only have obtained the diagnostic from a caught exception or
 from the experimental catalog API, so there should be very little of
 it.</p>
-<p>E20. <strong>Role names.</strong> Added in review.
-<code>XPerl::Diagnostic::Role::Timeout</code> is long for the most
-common trap. Options: (a) full names only; (b) a shorter home such as
-<code>XPerl::Role::Timeout</code>; (c) let a <code>does</code> or
-<code>isa</code> target in a trap that starts with <code>::</code>
-resolve under <code>XPerl::Diagnostic</code>, so
+<p>E20. <strong>Role names.</strong> Added in review. The first role
+names, such as <code>XPerl::Diagnostic::Role::Timeout</code>, were long
+for the most common trap. Options: (a) full names only; (b) a shorter
+home such as <code>XPerl::Role::Timeout</code>; (c) let a
+<code>does</code> or <code>isa</code> target in a trap that starts with
+<code>::</code> resolve under <code>XPerl::Diagnostic</code>, so
 <code>does ::Role::Timeout</code> and <code>isa ::Error::IO</code>.
-<em>Recommendation:</em> (a) for the first branch, and revisit with real
-code. (c) reads well, but a leading <code>::</code> means the main
-package everywhere else in Perl.</p>
+<em>Settled by the hierarchy design:</em> roles live under
+<code>XPerl::Kind::</code>, as in <code>XPerl::Kind::Timeout</code>, and
+the class roots stay as they are, as in
+<code>XPerl::Diagnostic::Error::IO</code>. Flattening the tree shortens
+the class names. (c) is rejected, and so is a one-letter root. If real
+handlers need shorter names, lexical package aliases are planned as a
+separate language feature (<a href="../exception-model/hierarchy-final/design.md#q8-naming">Q8</a>, <a href="../exception-model/hierarchy-final/design.md#f4-should-the-roots-be-shorter">F4</a>).</p>
 <p>E21. <strong>Falling off the end with unmatched traps.</strong> Added
 after review. Options:</p>
 <ul>
@@ -2369,6 +2547,12 @@ warning covers the risk that (a) exists to prevent: forgetting the
 rethrow and swallowing every error nobody listed. With either option,
 <code>last CATCH</code> (E22) is the plain way to finish a catch
 early.</p>
+<p>The hierarchy design&#39;s protected rule was written against (a). It
+says a protected exception that no eligible trap matched is rethrown,
+&quot;as the proposal already does for an unmatched exception&quot;, and that the
+rule governs falling off the end. Under (b) an ordinary exception would
+be swallowed there and a protected one rethrown. Choosing (b) means
+stating that difference, or extending the warning to it.</p>
 <p>E22. <strong>Implied <code>TRY</code> and <code>CATCH</code>
 labels.</strong> Added after review. Options:</p>
 <ul>
@@ -2460,10 +2644,10 @@ table, <code>get_diagnostic_data</code></td>
 </tr>
 <tr class="odd">
 <td><code>xperl/diag-roles</code></td>
-<td>role packages, class <code>roles</code> in the registry,
-<code>does</code> and <code>DOES</code> on diagnostics, seed
-<code>Timeout</code>, <code>Cancelled</code>, <code>Internal</code></td>
-<td>none</td>
+<td><code>XPerl::Kind::Timeout</code>, catalog
+<code>failure_kind</code>, role sets in the registry, <code>does</code>
+and <code>DOES</code> on diagnostics, the warning category queries</td>
+<td>audit of the timeout producers</td>
 </tr>
 <tr class="even">
 <td><code>xperl/exception-rethrow</code></td>
@@ -2472,6 +2656,29 @@ table, <code>get_diagnostic_data</code></td>
 </tr>
 </tbody>
 </table>
+<p>The class tree itself changes by the stages of the design&#39;s <a href="../exception-model/hierarchy-final/design.md#5-migration-plan">migration
+plan</a>, which overlap this phase. Its stage 1 adds the catalog fields
+<code>relation</code>, <code>subject</code>, <code>platform</code> and
+<code>failure_kind</code> with no class change, and its stage 2 is the
+roles branch above. Its stage 3, the protected boundary, is one
+milestone that lands before <code>trap</code> is exposed:</p>
+<ul>
+<li>add <code>Interrupt</code> and <code>Panic</code>, and move the
+cancellation code to <code>Interrupt::Cancelled</code>;</li>
+<li>the protected rule and its reachability check, which
+<code>xperl/trap</code> implements;</li>
+<li>the context producers of 5.5, and the group change of 5.5 item
+6;</li>
+<li>the audit of the 283 internal codes, after which
+<code>Error::Internal</code> is retired;</li>
+<li>the documented remedy for code that relied on <code>isa Error</code>
+matching a cancellation.</li>
+</ul>
+<p>Stages 4 to 6 collapse the ordinary branches subject by subject, move
+the hint codes that are leaves into <code>Note</code> classes, and
+accept <code>does</code> on module classes. The design requires the
+subject list to be settled before <code>trap</code> ships. It does not
+say whether the collapse itself has to finish first.</p>
 <h3 id="phase-2-syntax">Phase 2: syntax</h3>
 <table>
 <thead>
@@ -2491,23 +2698,30 @@ try and catch contexts, perlsyn docs</td>
 <tr class="even">
 <td><code>xperl/trap</code></td>
 <td><code>trap</code> with <code>is</code>, <code>isa</code>,
-<code>does</code>, default trap, compile-time checks, rethrow rule
-(E21), reachability warning, perlsyn and perlexcept docs</td>
-<td>conditions, roles, rethrow, implied labels, and every context
-producer in 5.5</td>
+<code>does</code>, default trap, the entry snapshot and the protected
+rule (6.4), compile-time checks, rethrow rule (E21), reachability
+warning, perlsyn and perlexcept docs</td>
+<td>conditions, roles, rethrow, implied labels, every context producer
+in 5.5, and the protected boundary</td>
 </tr>
 </tbody>
 </table>
 <p><code>trap</code> waits for the context producers because the
-candidate order a broad clause sees depends on them (5.2). E17 must be
-settled first too.</p>
+candidate order a broad clause sees depends on them (5.2). It also waits
+for the protected boundary, because the family moves and the dispatch
+rule change what <code>isa XPerl::Diagnostic::Error</code> and the
+default trap mean (E17).</p>
 <p>TODO tests to write first: each operator against a core code, a
 class, a thrown object and a fatalized warning; a trap outside a catch;
 an unknown code; unmatched rethrow keeps identity, <code>$@</code> and
 stack and runs no hook; <code>return</code> from the catch body does not
 rethrow; <code>finally</code> ordering; the catch value; one-variable
 <code>catch</code>; a shadowed trap warning; a closed condition&#39;s
-contents do not match.</p>
+contents do not match; a catch that edits its exception before the first
+trap and between two traps, checking which diagnostic each trap binds;
+and the deliveries in the design&#39;s <a href="../exception-model/hierarchy-final/design.md#8-checks-for-an-implementation">section
+8</a>, each against an ordinary trap, a default and an explicit
+protected trap.</p>
 <p>TODO tests for <code>xperl/try-labels</code>, written first:</p>
 <ul>
 <li><code>last CATCH</code> and <code>last TRY</code> leave the right
@@ -2544,7 +2758,8 @@ and without the feature.</li>
 </tr>
 <tr class="odd">
 <td><code>xperl/async-shared-failures</code></td>
-<td>8.3: suppressed annotations, role-based shutdown</td>
+<td>8.3: suppressed annotations, shutdown through
+<code>has_condition</code></td>
 <td>derive, roles</td>
 </tr>
 <tr class="even">
@@ -2561,22 +2776,20 @@ and without the feature.</li>
 </table>
 <h3 id="phase-4-later">Phase 4: later</h3>
 <p>Guards, alternation and a head without a variable (E4), typed catch
-heads (E16), parameter-dependent roles (E9), user cause protocol (E12),
-partial handling (E5), and column ranges in locations (section 4.1, PEP
-657).</p>
+heads (E16), a class chosen from a parameter (E9), more kinds, each with
+a contract and a producer review, lexical package aliases (E20), user
+cause protocol (E12), partial handling (E5), and column ranges in
+locations (section 4.1, PEP 657).</p>
 <h2 id="11-review-notes">11. Review notes</h2>
 <p>An independent review checked the draft against the source, the
 probes and the survey&#39;s citations, and revised it in place. The full
 critique, with the probe scripts and rendered diagrams, is kept with the
 research notes in the workspace <code>tmp/exception-review/</code>
 directory.</p>
-<h3 id="independent-hierarchy-designs">Independent hierarchy
-designs</h3>
-<p>The <a href="../exception-model/hierarchy-codex/design.md">Codex
-design</a> proposes an explicit trap target for cancellation even when
-an ordinary load error wraps it (E17). It also covers roles (E8, E9),
-visibility of causes (E15) and target names (E20). Its <a href="../exception-model/hierarchy-codex/mapping.txt">class map</a> shows
-which existing <code>isa</code> checks would need review.</p>
+<h3 id="the-hierarchy-redesign">The hierarchy redesign</h3>
+<p>The class tree was redesigned after this review. Section 12 records
+the outcome. It settles E8, E9, E17 and E20, and it amends 6.4 so that a
+catch fixes its candidates on entry.</p>
 <h3 id="what-the-review-changed">What the review changed</h3>
 <ol type="1">
 <li><strong><code>is</code> matches codes only</strong> (E2, 6.4, 6.5).
@@ -2590,7 +2803,8 @@ to matching. The separate opaque-cause form,
 covers both cases through the code&#39;s relation.</li>
 <li><strong>Roles attach to classes, not codes</strong> (5.4, E8), and
 <code>DOES</code> must agree with <code>does</code>. The seed codes
-already have classes of their own.</li>
+already have classes of their own. The hierarchy design later kept this
+and generates the class where a subject and a kind combine (5.4).</li>
 <li><strong><code>rethrow</code> is a method</strong> (7.8), and the
 implicit rethrow is defined as that call. Hooks do not run again
 (E18).</li>
@@ -2629,6 +2843,8 @@ exceptions. The result holds when compared with
 contents (7.7).</li>
 </ul>
 <h3 id="for-yves-to-decide">For Yves to decide</h3>
+<p>E8, E17 and E20 were in this table. The hierarchy design settled
+them, and Yves confirmed its four open points (section 12).</p>
 <table>
 <thead>
 <tr class="header">
@@ -2650,21 +2866,10 @@ contents (7.7).</li>
 <td>It decides how much core context handlers can see</td>
 </tr>
 <tr class="odd">
-<td>E8</td>
-<td>Roles per class, not per code?</td>
-<td>It forces some class splits</td>
-</tr>
-<tr class="even">
 <td>E6</td>
 <td>Copy on rethrow?</td>
 <td>It changes exception identity across
 <code>die $exception</code></td>
-</tr>
-<tr class="odd">
-<td>E17</td>
-<td>Should broad traps catch cancellation?</td>
-<td>It may need a fourth diagnostic family, and must be settled before
-<code>trap</code> ships</td>
 </tr>
 <tr class="even">
 <td>E18</td>
@@ -2682,16 +2887,11 @@ contents (7.7).</li>
 <td>It changes <code>$@</code> for that case</td>
 </tr>
 <tr class="odd">
-<td>E20</td>
-<td>Shorter role names?</td>
-<td>Taste</td>
-</tr>
-<tr class="even">
 <td>E21</td>
 <td>Implicit or explicit rethrow on falling off the end?</td>
 <td>It decides whether adding a trap changes the rest of a catch</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>E22</td>
 <td>Implied <code>TRY</code>/<code>CATCH</code> labels?</td>
 <td>Raised by you; this records the design and its limits</td>
@@ -2707,127 +2907,174 @@ table of 4.2, and in the survey the Elm page, RT #123918, the C#
 scheduler for code that relies on cancellation being an
 <code>Error</code> (E17), and I did not build anything: every
 behavioural claim about the proposed design is unimplemented and
-untested.</p>
-<h2 id="12-the-class-hierarchy-two-independent-redesigns">12. The class
-hierarchy: two independent redesigns</h2>
-<p>Sections 2 to 9 take today&#39;s class tree as given. It is not given. It
-grew during the migration to structured diagnostics, and Yves asked for
-it to be redesigned from scratch, with parts turned into roles where
-that makes sense. Two agents did this independently from one brief:
-Claude Fable and Astra, run in Codex. Neither saw the other&#39;s work.
-Their designs are kept unedited in <a href="../exception-model/hierarchy-common/README.md">exception-model/hierarchy-common/</a>:</p>
+untested. The hierarchy design later read
+<code>XPerl::Task::cancel</code> and <code>Task::Group::_cancel</code>
+and probed four cancellation paths. Its <a href="../exception-model/hierarchy-final/design.md#9-what-could-not-be-verified">section
+9</a> lists what it left unread.</p>
+<h2 id="12-the-class-hierarchy-the-reconciled-design">12. The class
+hierarchy: the reconciled design</h2>
+<p>Sections 2 and 3 describe today&#39;s class tree. It grew during the
+migration to structured diagnostics, and Yves asked for it to be
+redesigned from scratch, with parts turned into roles where that makes
+sense. Two agents each wrote a design from one brief without seeing the
+other&#39;s work: Claude Fable and Astra, run in Codex. Each then reviewed
+the other&#39;s design, and the two reconciled them over six turns into one
+design. Yves confirmed its four open points, F1 to F4, on
+2026-12-15.</p>
 <ul>
-<li><a href="../exception-model/hierarchy-fable/design.md">Fable&#39;s
+<li><a href="../exception-model/hierarchy-final/design.md">The reconciled
 design</a></li>
-<li><a href="../exception-model/hierarchy-codex/design.md">Astra&#39;s
-design</a></li>
-<li><a href="../exception-model/hierarchy-codex/response-to-fable.md">Astra&#39;s
-response to Fable</a></li>
-<li><a href="../exception-model/hierarchy-common/BRIEF.md">the common
-brief</a></li>
+<li><a href="../exception-model/hierarchy-final/log.md">The reconciliation
+log</a>, which records for each point which input was taken and why</li>
+<li><a href="../exception-model/hierarchy-final/mapping.txt">The class
+mapping</a>, the <a href="../exception-model/hierarchy-final/mapping-codes.tsv">per-code
+table</a> and the <a href="../exception-model/hierarchy-final/map-classes.pl">script</a> that
+produced them</li>
 </ul>
-<p>Each designer then reviews the other&#39;s design and writes a response,
-kept beside its own design. A reconciliation, written by an agent that
-worked on neither, will compare them in detail, recommend a merged
-design, and revise the sections of this proposal that assumed today&#39;s
-tree, chiefly 2.2, 3.1, 5.4, 6.4, E8, E9, E17 and E20. Until then, this
-section records where the two designs stand.</p>
-<h3 id="where-they-agree">Where they agree</h3>
+<p>Nothing in the design is implemented. Its figures are projections
+made before the producer audits, and its <a href="../exception-model/hierarchy-final/design.md#9-what-could-not-be-verified">section
+9</a> lists what was not verified.</p>
+<h3 id="what-was-decided">What was decided</h3>
 <ul>
-<li><strong>Error, Warning and Note stay, with two new sibling
-families.</strong> <code>Interrupt</code> takes task cancellation, so
-<code>isa ...::Error</code> no longer catches it. This settles E17 in
-favour of moving cancellation out from under <code>Error</code>.
-<code>Panic</code> holds interpreter failures that can still
-unwind.</li>
-<li><strong>A missed deadline stays an <code>Error</code>.</strong> It
-does not become an <code>Interrupt</code>, even when the operation
-stopped work to enforce it.</li>
-<li><strong>Codes are the exact identity, and classes are kept for
-families a handler responds to.</strong> The deep topic classes go.</li>
-<li><strong>Facts that cut across families are nominal roles on
-classes,</strong> not per-code roles, and <code>Timeout</code> is the
-first of them.</li>
-<li><strong>Fatalization preserves the warning.</strong> The original
-warning keeps its class and severity inside the fatal wrapper.</li>
-<li><strong><code>relation</code> stays a per-code field,</strong> and a
-diagnostic&#39;s contents are closed unless its code declares
-otherwise.</li>
-<li><strong>Codes and numbers stay stable,</strong> and the producer and
-metadata work lands before <code>trap</code> ships.</li>
+<li><strong>Five families.</strong> <code>Error</code>,
+<code>Warning</code> and <code>Note</code> stay. <code>Interrupt</code>
+and <code>Panic</code> are new siblings.
+<code>Interrupt::Cancelled</code> takes the cancellation diagnostic, and
+<code>Panic</code> takes interpreter faults, confirmed or suspected,
+that can unwind. A missed deadline is still an <code>Error</code> (<a href="../exception-model/hierarchy-final/design.md#q1-top-level-families">Q1</a>).</li>
+<li><strong><code>Interrupt</code> and <code>Panic</code> are
+protected.</strong> When an exception carries one outside its
+annotations, only a trap that names the family, a subclass or one of its
+codes can handle it, and a panic takes precedence over a cancellation.
+The default trap cannot handle either. A <code>catch</code> with no
+trap, and <code>eval</code>, catch everything as before (<a href="../exception-model/hierarchy-final/design.md#the-protected-rule">the
+protected rule</a>, 6.4).</li>
+<li><strong>A catch fixes its candidates on entry.</strong> This amends
+6.4.</li>
+<li><strong>A group cancels collateral members with a cancellation
+(F1).</strong> The group&#39;s joiners keep its first failure. A waiter on a
+sibling that the group terminated receives a protected cancellation that
+refers to that failure through a note (8.3).</li>
+<li><strong>All 283 internal codes are audited before <code>trap</code>
+ships (F2).</strong> A code moves to <code>Panic</code> when the failed
+invariant is the interpreter&#39;s own and the producer throws. An ordinary
+failure moves to its subject. <code>Error::Internal</code> is a holding
+class during the audit and is then retired (<a href="../exception-model/hierarchy-final/design.md#f2-what-should-move-to-panic">F2</a>).</li>
+<li><strong>Codes are the identity.</strong> There is no class per code
+and no topic class. Nineteen subjects sit under <code>Error</code>, with
+two carrier classes, <code>Error::User</code> and
+<code>Error::FatalizedWarning</code>. A short closed list of classes
+below a subject stays by name, and the async I/O classes that define
+accessor methods stay as they are (<a href="../exception-model/hierarchy-final/design.md#q4-granularity">Q4</a>).</li>
+<li><strong>One kind ships, <code>Timeout</code>.</strong> A kind is a
+marker role under <code>XPerl::Kind::</code> with a written contract and
+reviewed producers. A class that combines a subject and a kind is
+generated by rule (<a href="../exception-model/hierarchy-final/design.md#q2-axes">Q2</a>, <a href="../exception-model/hierarchy-final/design.md#q3-classes-or-roles">Q3</a>,
+5.4).</li>
+<li><strong>Warning classes mirror the built-in <code>warnings::</code>
+tree (F3).</strong> They are permanent ancestry tests. Exact and
+ancestor category queries are added beside them, because one class
+cannot stand for a warning in two categories (<a href="../exception-model/hierarchy-final/design.md#q5-warnings">Q5</a>).</li>
+<li><strong><code>relation</code> stays a per-code field.</strong> Every
+<code>Note</code> is an annotation. An annotation is not always a
+<code>Note</code>, and a context never is (<a href="../exception-model/hierarchy-final/design.md#q6-notes-hints-and-context">Q6</a>,
+5.1).</li>
+<li><strong>Module catalogs declare kinds with <code>does</code> on a
+class.</strong> Module classes stay in the module&#39;s
+<code>::Diagnostic::</code> namespace under a core family or subject.
+<code>Interrupt</code> and <code>Panic</code> are owned by the core (<a href="../exception-model/hierarchy-final/design.md#q7-user-and-module-exceptions">Q7</a>).</li>
+<li><strong>The class roots keep their names (F4).</strong> Retired
+class names are a compile error in a trap head, and a retired narrow
+name is never an alias for a broader class (<a href="../exception-model/hierarchy-final/design.md#q8-naming">Q8</a>).</li>
+<li><strong>Platform, phase and topic are catalog metadata,</strong> not
+classes.</li>
 </ul>
-<h3 id="where-they-differ">Where they differ</h3>
+<p>The mapping projects 126 classes where the design counts 541 today.
+85 of the 126 are warning categories. Codes, numbers, templates,
+language packs, <code>diagnostics</code>, <code>find_diagnostic</code>
+and the JSON document do not change. The design&#39;s <a href="../exception-model/hierarchy-final/design.md#5-migration-plan">migration
+plan</a> stages the work, and section 10 says where those stages meet
+this proposal&#39;s branches.</p>
+<h3 id="what-it-changed-here">What it changed here</h3>
 <table>
 <thead>
 <tr class="header">
-<th>Question</th>
-<th>Fable</th>
-<th>Astra</th>
+<th>Section</th>
+<th>Change</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>What <code>Panic</code> holds</td>
-<td>All of today&#39;s <code>Error::Internal</code></td>
-<td>Only audited interpreter failures; the rest stays in
-<code>Error::Internal</code> until reviewed</td>
+<td>2.2, 3.1</td>
+<td>Today&#39;s tree stays as the record of the current state, with the
+design&#39;s answer beside it</td>
 </tr>
 <tr class="even">
-<td>What a default <code>trap</code> catches</td>
-<td>Everything except <code>Interrupt</code>, panics included</td>
-<td>Ordinary unwinds only. An active interruption or panic requires an
-explicit target, even through a context. A suppressed diagnostic in an
-annotation has no effect.</td>
+<td>4.1, 4.2, 4.3</td>
+<td>Cancellation and roles follow the design. XPerl rows and columns
+come first, then Python</td>
 </tr>
 <tr class="odd">
-<td>Warning categories</td>
-<td>Mirror the category tree in classes</td>
-<td>Use category queries and retire the mirror in stages</td>
+<td>5.1, 5.5</td>
+<td><code>Note</code> invariants, the rule for moving hint codes, and
+the group producer change</td>
 </tr>
 <tr class="even">
-<td>Kinds</td>
-<td>Eight kind roles (<code>NotFound</code>, <code>Exists</code>,
-<code>Denied</code>, <code>Invalid</code>, <code>Unsupported</code>,
-<code>Exhausted</code>, <code>Timeout</code>, <code>Unavailable</code>),
-with a generated <code>Subject::Kind</code> class for each pairing a
-code declares</td>
-<td>Start with <code>Timeout</code> only, and add others when a producer
-needs them</td>
+<td>5.2, 5.3</td>
+<td><code>conditions</code> and the condition queries inspect and do not
+dispatch. Category queries are added</td>
 </tr>
 <tr class="odd">
-<td>Class shape</td>
-<td>Fixed <code>Family::Subject::Kind</code>; topic classes become
-<code>subject:*</code> tags; 182 classes in place of 541, at most three
-levels</td>
-<td>A small set of ordinary families such as <code>Error::IO</code> and
-<code>Error::Load</code>, keeping narrower ones where callers respond
-differently</td>
+<td>5.4</td>
+<td>Rewritten around kinds</td>
 </tr>
 <tr class="even">
-<td><code>Transient</code></td>
-<td>Dropped for <code>Unavailable</code>, after Go deprecated
-<code>Temporary()</code></td>
-<td>The handler decides whether a retry is safe; no transience role
-yet</td>
+<td>6.4, 6.5, 6.6</td>
+<td>The entry snapshot, the protected rule, and their effect on
+reachability and the rethrow</td>
 </tr>
 <tr class="odd">
-<td>Names</td>
-<td>Short roots: <code>XPerl::Error</code>, <code>XPerl::Panic</code>,
-roles under <code>XPerl::Kind::</code></td>
-<td>Qualified targets and module-owned catalogs; package names left open
-(H8)</td>
+<td>8.3</td>
+<td>Cancellation as a family, and collateral cancellation</td>
+</tr>
+<tr class="even">
+<td>E8, E9, E17, E20</td>
+<td>Settled</td>
+</tr>
+<tr class="odd">
+<td>Section 10</td>
+<td>The protected boundary lands before <code>trap</code></td>
 </tr>
 </tbody>
 </table>
-<p>The largest difference is the second row. Fable keeps the trap rule
-simple and puts the protection in the class tree. Astra argues that the
-class tree alone cannot protect cancellation, because one exception can
-hold both an ordinary context and the cancellation that caused it: a
-<code>require</code> interrupted by a cancelled task is both a load
-failure and a cancellation. Its answer is a dispatch rule, which this
-proposal&#39;s <code>trap</code> semantics (section 6) do not yet have.</p>
-<p>Each design lists its own open decisions, H1 to H14 for Fable and H1
-to H8 for Astra. The reconciliation will merge them into E-numbered
-decisions here.</p>
+<h3 id="what-is-still-open-here">What is still open here</h3>
+<ul>
+<li>E21 recommends an explicit rethrow, and the protected rule assumes
+an implicit one.</li>
+<li>E10 does not say whether user code may construct a core code in a
+protected family.</li>
+<li>The <code>class-hierarchy</code> diagram in 2.2 and the
+<code>trap-flow</code> diagram in 6.6 show the state before the
+design.</li>
+<li>The design does not say whether its stages 4 to 6 have to finish
+before <code>trap</code> ships.</li>
+</ul>
+<h3 id="background">Background</h3>
+<p>The two original designs and the two responses are kept unedited.
+Where they differ from the reconciled design, the reconciled design
+holds.</p>
+<ul>
+<li><a href="../exception-model/hierarchy-common/BRIEF.md">The common
+brief</a> and the <a href="../exception-model/hierarchy-common/README.md">notes on the shared
+inputs</a></li>
+<li><a href="../exception-model/hierarchy-fable/design.md">Fable&#39;s
+design</a></li>
+<li><a href="../exception-model/hierarchy-codex/design.md">Astra&#39;s
+design</a></li>
+<li><a href="../exception-model/hierarchy-fable/response-to-codex.md">Fable&#39;s
+response to Astra</a></li>
+<li><a href="../exception-model/hierarchy-codex/response-to-fable.md">Astra&#39;s
+response to Fable</a></li>
+</ul>
 </body>
 </html>
