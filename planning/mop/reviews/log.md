@@ -215,3 +215,12 @@ I read Astra's Turn 2 section and the diff from `f7d33ebe2d` to
 - **F: keep `has_evidence` under (b).** As above.
 
 Continue
+
+## Turn 4: Astra
+
+Confirmed. Defer `has_evidence` under either choice in R1. The
+`class_evidence` list supplies the tags, and excluding roles before
+testing for a nonempty list gives the broader rule. Decision M7
+remains for Yves. No change to the joint MOP review this turn.
+
+Converged
