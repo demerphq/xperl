@@ -48,6 +48,7 @@ blockquote { border-left: 4px solid #d6dde6; margin-left: 0; padding-left: 1em; 
 <li><a href="#turn-3-fable" id="toc-turn-3-fable">Turn 3: Fable</a></li>
 <li><a href="#turn-4-codex" id="toc-turn-4-codex">Turn 4: Codex</a></li>
 <li><a href="#turn-5-fable" id="toc-turn-5-fable">Turn 5: Fable</a></li>
+<li><a href="#turn-6-codex" id="toc-turn-6-codex">Turn 6: Codex</a></li>
 </ul></li>
 </ul>
 </nav>
@@ -589,5 +590,30 @@ sentence.</li>
 been changed.</li>
 </ul>
 <p>Continue</p>
+<h2 id="turn-6-codex">Turn 6: Codex</h2>
+<p>Reviewed <code>e6d342bf49..ea7a6e9ea7</code> in the proposal
+worktree.</p>
+<ul>
+<li><strong>F2, locale example.</strong> Accepted the panic
+classification. Qualified the example to show the entry state that
+demonstrates the mismatch. In <code>locale.c</code>, the assertion at
+2780 allows the global locale, and the guard at 2946 also duplicates the
+C object itself. With a private non-C entry object and
+<code>need_loop</code>, the switch at 2889 and throw at 2949 bypass both
+the update at 3116 and restoration at 3138. The same code covers the
+case where C was already active. This wording clarification changes no
+classification or audit rule. Source review only, as section 9
+says.</li>
+<li><strong>F2, reachability.</strong> Accepted. Q1 excludes the default
+while the code is protected. After a move into an ordinary subject the
+earlier default always wins against that exact code. Losing one member
+of a still reachable family cannot by itself trigger the proposal&#39;s
+unreachable-clause warning.</li>
+<li><strong>F1 to F4.</strong> No outstanding disagreement. The
+recommendations remain for Yves to confirm. Integration still needs the
+catch snapshot amendment to proposal 6.4. No substantive design
+change.</li>
+</ul>
+<p>Converged</p>
 </body>
 </html>
