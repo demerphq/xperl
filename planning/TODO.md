@@ -119,10 +119,6 @@ framework. Fix traps in the runtime rather than documenting them.
   only the positional count and never declares the named variables, so
   `sub (:$key) { $key }` deparses to code that rejects valid calls.
   Blead has the same fallback. `Blead-port: suitable`.
-- `dispatch_pattern_aux.always_matches` (`op.h`) is read in `pp_ctl.c`
-  but never set, so the identity-pattern fast path it promises does not
-  exist. Remove it, or set it where `S_multisub_shadowing_clause` already
-  works out the same fact.
 
 ## Exceptions and diagnostics
 

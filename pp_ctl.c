@@ -13701,7 +13701,7 @@ PP(pp_dispatch_on)
     else if (aux->kind == DISPATCH_PATTERN_SIMPLE_STR)
         matched = S_dispatch_pattern_streq(aTHX_ subject,
             cSVOPx_sv(pattern->op), SV_GMAGIC);
-    else if (aux->always_matches || S_dispatch_pattern_is_wildcard(aTHX_ aux))
+    else if (S_dispatch_pattern_is_wildcard(aTHX_ aux))
         matched = TRUE;
     else
         matched = S_dispatch_pattern_match(aTHX_

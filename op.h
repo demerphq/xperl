@@ -290,7 +290,6 @@ struct dispatch_pattern_aux {
     U32 dispatch_clause;
     size_t binding_capacity; /* upper bound for one tentative match */
     size_t dispatch_capture_capacity; /* reservation across the enclosing dispatch */
-    bool always_matches; /* wildcard or identity pattern */
 };
 
 #define DISPATCH_PATTERN_AUX_MAGIC ((U32)0x43504154) /* "CPAT" */
