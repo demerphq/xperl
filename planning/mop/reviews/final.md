@@ -633,3 +633,33 @@ decision numbers refer to the [revised plan](../../mop-plan.md).
 The evidence, internals, layers, mirrors and phases diagrams have
 matching Graphviz sources and SVGs. This applies the review to the
 plan only. The proposed interfaces still need implementation tests.
+
+### Fixes from Fable's check
+
+The numbers below refer to [the check of 1e7495f001](apply-check-fable.md).
+All thirteen points are accepted.
+
+1. **M8.** The field example and surface table expose `viewing_class`
+   and `storage_owner` alongside `origin`. Branch 5 tests all three.
+2. **M1, M7.** Static resolution and When the program changes specify
+   a diagnostic for MRO and reverse index queries on stale or unnamed
+   stashes. Test both before branch 1. Local reads remain available.
+3. **M13.** Branch 3 tests `is_sealed` on a plain package.
+4. **M19.** Errors identifies the proposed hierarchy and its branch.
+5. **Decision M7.** Restored Yves's condition, the case for relying
+   on interpreter-maintained relationships, the broader test under
+   (b) and the reason for dropping (c).
+6. **M9.** Signatures and branch 6 leave both slurpy maxima open.
+   On threaded 5.45.6 at `a7eca9b923`, `sh(1, k => 1, k2 => 2)`
+   bound both pairs in `sub sh ($a, %rest)`. An even tail is still
+   required.
+7. **Not verified.** Restored the limits of the prior-art search.
+8. **M15.** The brief points to the optional editor and decision M13.
+   Editing stays outside the delivery order.
+9. **Review notes.** Restored the reasons for omitting an extra
+   method origin field and `Field->sigil`.
+
+The four smaller corrections mark the IO and FORMAT spellings as
+provisional, restore the evidence diagram's label, fix the MOP
+comparison's opening transition and identify the specific change
+on main in the status paragraph.

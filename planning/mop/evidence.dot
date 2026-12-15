@@ -6,7 +6,7 @@ digraph evidence {
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
 
   subgraph cluster_facts {
-    label="Evidence from existing bindings"; color="#cbd5df";
+    label="Facts read without changing anything"; color="#cbd5df";
     f_decl  [label="HvSTASH_IS_CLASS\nset by class"];
     f_isa   [label="@ISA has elements"];
     f_rev   [label="PL_isarev entry\nkept current by @ISA magic"];
