@@ -24,6 +24,10 @@ the diagnostic is constructed. That choice survives later changes to the
 default language or replacement of the registered pack. An explicit render
 language overrides it.
 
+C<text> is another name for C<render> and takes the same arguments. It
+renders the message from the current code and parameters on every call;
+no rendered text is stored in the diagnostic.
+
 Plural selectors retain their unsigned numeric sources in C<params>, even
 when the count is not displayed. Their bytes in the compatibility
 C<selector_key> value are zero.
@@ -60,6 +64,12 @@ generic Warning base. Uncategorized diagnostics retain subject classes.
 An explicit catalog class overrides runtime class inference. Warning categories
 control enablement and fatalization independently of that override.
 Compatibility hint records include C<is_hint> and C<has_following_hint>.
+The C<light> and C<context_follows_index> accessors read an older link
+from a diagnostic to a later context record in the same exception's list.
+Only the private constructor and core code set them, and the JSON
+form includes them only when they are set. They are internal compatibility
+fields, not a supported interface, and may be removed; see
+L<perlexceptguts/Diagnostic representation>.
 A fatalized warning is contained in an C<Error::FatalizedWarning> diagnostic
 with code C<ERROR_FATALIZED_WARNING_WRAPPER>, number 2719, and fatal severity.
 The original warning keeps its own identity and severity in the wrapper's

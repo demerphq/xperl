@@ -126,9 +126,10 @@ shows it as C<[C file.c:line]>. JSON includes the same file and line under
 each diagnostic's C<c_source> key.
 English annotated syntax errors use sentence capitalization and put nearby
 source before the file and line. Legacy wording and ordering are preserved.
-Diagnostic objects do not retain rendered C<text>
-fields or copies of templates. The class methods are compiled into Perl and
-miniperl, so they work before this file is loaded. Parser compile
+Diagnostic objects do not retain rendered text fields or copies of
+templates. Their C<text> method is another name for C<render> and renders
+on each call. The class methods are compiled into Perl and miniperl, so
+they work before this file is loaded. Parser compile
 failures, catalogued C<croak> and C<DIE> failures, and
 catalogued warnings deliver objects by default. Plain C<die "text"> and
 C<warn "text"> get C<ERROR_USER_TEXT> and C<WARNING_USER_TEXT> diagnostics
