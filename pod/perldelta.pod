@@ -721,6 +721,12 @@ against C<$q> fail an assertion or use freed memory.  The same happened
 when a match assigned to the C<qr//> object that a C<(??{ ... })> block
 had returned for it to match.  [GH #16878]
 
+=item *
+
+Setting C<$REGERROR> or C<$REGMARK> from the name of a verb in a pattern
+that C<(??{...})> built at run time no longer reads freed memory, which
+could panic with "attempt to copy freed scalar".
+
 =back
 
 =head1 Known Problems
