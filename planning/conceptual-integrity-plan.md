@@ -324,7 +324,7 @@ while there. Size: tiny.
   with an attribute such as `sub Between :predicate ($value, $low, $high)`?
   I recommend the attribute, with the name convention kept for one release
   and a warning. A parameter name should not change what a call site
-  means. Decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+  means. Decided 2026-12-14 and landed 2026-12-15.
 
 ## 3. Sequences and tasks
 
@@ -343,7 +343,7 @@ All observations reproduce.
 
 ### D9. Async calling context
 
-Implemented on `xperl/async-return-context` at `0019b9c78c`. The async
+Landed on `xperl/main` on 2026-12-15 (`ee78a338af`). The async
 call fixes the body's scalar, list or void context for its lifetime.
 Direct `await` and `run` pass context through. A saved task executes once
 and each waiter reads the saved result in its own context. Positional
@@ -604,7 +604,7 @@ field tests. If the serialization checks expose a format limitation,
 evaluate any proposed change against the restore API and existing
 snapshot readers.
 
-Decided 2026-12-14 (D13) and done on `xperl/dispatch-decisions`. The
+Decided 2026-12-14 (D13) and landed 2026-12-15. The
 visibility rule is lexical. A `:private` field is visible to a
 class-qualified shape only when the pattern is compiled within the
 lexical scope of the field's declaration, in the package that declared
@@ -707,7 +707,7 @@ after the fix in section 1.
 ### Decision
 
 - D14. The predicate's name, and whether it also accepts a diagnostic
-  class. Decided 2026-12-14 and done on `xperl/dispatch-decisions`:
+  class. Decided 2026-12-14 and landed 2026-12-15:
   `Diagnostic('CODE')` matches codes only. A class test would need
   either a second predicate or an argument that is sometimes a code and
   sometimes a class, and `isa` over the exception's `diagnostics` already answers it.
@@ -826,7 +826,7 @@ item that needs a performance check, on an unthreaded `-O3` build.
 - A declared public shape for classes, and what `:private` means for
   patterns and serialization (D13). The note is in section 4, and private
   fields are hidden on `xperl/dispatch-decisions`.
-- Predicate opt-in (D6), done on `xperl/dispatch-decisions`.
+- Predicate opt-in (D6), landed 2026-12-15.
 - How binding and matching compose, starting from `$x = 42`. This comes
   before more type syntax.
 - `__SUB__` inside async bodies.
@@ -850,20 +850,22 @@ Phase 1 can begin without any of these. The first two only tune branch A.
    explicit `detach` to opt out.
 4. D10: a role requirement is satisfied by whatever method resolution
    finds with a body. This landed in F.
-5. D11: `SUPER::` in a role method. Recommended: resolve from the
-   consuming class's parent.
-6. D12: decided 2026-12-14 and done on `xperl/dispatch-decisions`. A
+5. D11: decided 2026-12-14, landed 2026-12-15. `SUPER::` in a composed
+   role method resolves from the parent of the composing class.
+6. D12: decided 2026-12-14 and landed 2026-12-15. A
    role name tests membership as `does` does, and a role-qualified hash
    shape sees the fields the role supplies, including roles it composes.
-7. D13: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+7. D13: decided 2026-12-14 and landed 2026-12-15.
    Private fields are hidden from patterns outside the lexical scope of
    their declaration. The public-shape design note is in section 4.
-8. D6: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+8. D6: decided 2026-12-14 and landed 2026-12-15.
    Predicates opt in with `:predicate`. A `$subject` first parameter
    still works for one release and warns in
    `deprecated::dispatch_subject_predicate`.
-9. D14: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+9. D14: decided 2026-12-14 and landed 2026-12-15.
    `Diagnostic('CODE')` in `dispatch::Predicates`, matching codes only.
-10. D8 and D5: a shared `finished` query and an unreachable-clause warning
-    remain optional.
+10. D8 and D5: decided 2026-12-15 and landed. Tasks, iterators and
+    generators answer `finished`. A clause that an earlier unguarded
+    catch-all always beats draws a default-on `syntax` warning, in multis
+    and in `dispatch`.
 11. D3: decided 2026-12-12: the `use xperl` import list stays.
