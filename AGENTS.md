@@ -164,6 +164,11 @@ Port an XPerl fix to Perl5 in a separate worktree started from the commit
 `yves/<topic>`. Adapt the change there as described below, and push it only
 to the Perl5 destination intended for review.
 
+Write the topic in lower case with hyphens between words, starting with the
+area where that helps, as in `yves/regex-split-gofs`. Do not use
+underscores. Leave existing branches with other names as they are, since
+renaming the branch behind an open pull request disrupts it.
+
 ### Rules for each project
 
 Shared rules, including Perl tooling, readable code, and explanatory commit
