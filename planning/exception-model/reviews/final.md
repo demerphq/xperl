@@ -798,3 +798,74 @@ and with fatal `syntax` warnings.
   were not compared with the text.
 - The probe build is `a7eca9b923`, which predates `72d1af6b01`. The
   Fork allow-list failure both probes show is fixed on `xperl/main`.
+
+## Applied
+
+Applied by Fable on 2026-12-15 to `planning/exception-model-proposal.md`
+and two diagrams in `planning/exception-model/`. Section numbers are
+the proposal's. Section 13 there summarises the changes for a reader of
+the proposal.
+
+| Finding | Sections changed |
+| --- | --- |
+| X1 | 2.4 (`pp_catch` clears both globals; the projection is computed at each delivery), 6.3 (two hidden slots, cleared on every exit, tests), 6.6 (rethrow from the saved values), 7.8 (the `${^ERROR_OBJ}->rethrow` sentence removed, two-variable catch for every explicit rethrow, which form reprojects), 8.4, E21, section 10 (settled before `exception-rethrow`) |
+| X2 | 5.5 item 6 and its closing paragraph, 8.3 "Collateral cancellation" (the whole F1 rule, both paths, tests), 7.7 and section 10 (`xperl/exception-note-link`, `xperl/group-collateral-cancel`), section 12, E17 |
+| X3 | Summary item 1, 6.1 (example comment), 6.6 (new "E21: the two rules side by side", with the three inputs, the wording of the protected rule for each option and the count of affected examples), 6.7 (lead paragraph), E21, `trap-flow.dot` and `.svg` redrawn with both variants, 6.4 (pointer to the diagram) |
+| X4 | 2.4 (three kinds of delivery, the hook counts), 7.2 (private copy primitive), 7.8 (table of the three kinds, completed-delivery test, `PROPAGATE` copy and the argumentless path), 8.3 "Await", E6, E18, section 10 (`xperl/exception-copy` ahead of `exception-rethrow`), `delivery-catch.dot` and `.svg` |
+| X5 | 6.5 item 3, section 10 (`xperl/trap-internals`, the rule after the stages, the `trap` row and the paragraph below it), section 12 "still open" |
+| X6 | 6.5 item 2 |
+| X7 | 5.3 (matching by route), 6.1, 6.4 (table, registry against operators, ordering advice), 6.5 (reachability rewritten, with the tests), 8.5 |
+| X8 | 5.1 (table cell), 5.2 (pseudocode, "fatal", severity on contexts and wrappers, the wrapper flag, separate visited sets, the payload that is also a node, the empty list), 6.3 (references kept across suspension), 6.4 (one entry decision, default trap and an empty list, root-removal tests), 7.4 (closed panic example), 8.7 |
+| X9 | 7.7 (rules and tests), 8.3 "Task groups", E11, section 10 |
+| X10 | Summary item 3, 5.3 (new "`is_protected`"), 6.4, 6.7 (example), 8.4, 8.6, 4.2 (second table), E17, section 10 |
+| X11 | 5.4 (builtin name, bootstrap path, one enumeration, `dispatch` hash shapes, no parameter promised), 6.7 (second example), section 10 (`diag-roles`), E8, section 12 "still open" |
+| X12 | 5.1 (regen describes parameter types and legal roots), 5.5 item 4, 7.1 (constructing against raising; protected codes refused), E10, section 10 |
+| X13 | Summary item 1, 6.6 ("Implied `TRY` and `CATCH` labels" replaced by "Leaving a catch early"), E22, section 10 (labels branch and its tests removed, phase 4) |
+| X14 | Summary item 6, 4.1, 4.2, 6.4 (snapshot example), 7.2, 7.3, 7.4, E7 |
+| X15 | 7.1 (signature and test), 7.4 (example) |
+| X16 | 6.9, 7.5, E5, section 10 |
+| X17 | 3.3, 5.1 |
+| X18 | 2.2, 3.1, section 12 (the JSON claim) |
+| X19 | Header, summary items 6 and 7, 3.5, 3.7, 3.10, 7.1, 7.6, 8.1, E14, phase 0 |
+| X20 | 8.1 |
+| X21 | 3.9 |
+| X22 | 7.4 (`MyApp::CONFIG_LOAD`), 5.2 (terms table), 5.3 (one selector), 6.1 (bareword target, query for a variable), 6.3 (clearing, suspension tests), E1, 4.2 and 4.3 (Dart), 8.3 (`Task::Group::shutdown`), 5.5 item 1 |
+
+| Decision row | Sections changed |
+| --- | --- |
+| E1 | E1 |
+| E2, E3, E4, E9, E12, E13, E15, E16, E20 | None. The proposal already says this |
+| E5 | E5, 6.9, 7.5 |
+| E6 | E6, 7.2, 8.3, section 10 |
+| E7 | E7, 7.3 |
+| E8 | E8, 5.4 |
+| E10 | E10, 7.1, section 12 "still open" |
+| E11 | E11, 7.7 |
+| E14 | E14, 8.1, phase 0 |
+| E17 | E17 |
+| E18 | E18, 2.4, 7.8 |
+| E19, R1 | E19, 7.1 (new "`die $diagnostic`"), section 10, section 11 |
+| E21, R2 | E21 stays open, with both reviewers' advice. 6.6, section 11, section 12 |
+| E22 | E22, 6.6, section 10 |
+| R3 | 6.5 |
+
+Three points for the check:
+
+- **X1.** The finding asks the proposal to state whether a later
+  `rethrow` reprojects. 7.8 says the unmatched exit of a catch uses the
+  saved first value, and an explicit `rethrow` projects from the
+  current roots. That follows from 6.4, which records nothing on the
+  exception, but the review did not choose it in so many words.
+- **X8.** Of the two alternatives the finding offers, the proposal
+  applies the severity test to contexts and wrappers.
+- **X22.** The `has_diagnostic` test is in `_shutdown`, the private
+  helper of `Task::Group::shutdown` (`Group.pm:165-178`). 8.3 now names
+  the public method and says its helper holds the test.
+
+New factual claims were checked on the probe build at `a7eca9b923` or
+against the source. The catalog counts for X17 and X18 were recounted
+with the generator's model. `fable-probe-await-hooks.pl` and
+`fable-probe-dispatch.pl` were rerun. `$@` and `${^ERROR_OBJ}` are both
+empty inside a catch body. The `on (_)` fallback of the 8.1 example
+runs, and the hash shape matches a blessed hash. The Dart wording in
+4.2 is quoted from the page it links. Nothing proposed is built.
