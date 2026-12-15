@@ -7,16 +7,17 @@ digraph phases {
 
   d  [label="Decisions M1 to M17", shape=note, fillcolor="#fff0d9"];
   p1 [label="1 meta-package\nnamespace walk\nREPL completes names"];
-  p2 [label="2 meta-sub\nsub facts\nREPL describes a sub"];
+  p2 [label="2 meta-sub\nsub, subs and Sub facts\nREPL describes a sub"];
   p3 [label="3 meta-class-evidence\nsuperclasses, mro, evidence"];
   p4 [label="4 meta-methods\nmethod bindings\nREPL completes methods"];
   p5 [label="5 meta-fields-roles\nfields, roles, ADJUST\nREPL describes a class"];
   p6 [label="6 meta-signature\nparameters"];
-  p7 [label="7 meta-clauses\nmultisub clauses"];
+  p7 [label="7 meta-clauses\ncopied clause facts"];
   p8 [label="8 meta-clients\ndiagnostic tools, perlmeta"];
-  p9 [label="9 meta-edit\nmutation, optional", style="rounded,filled,dashed"];
 
-  d -> p1;
+  check [label="Test static lookup,\nidentity and lifetime", fillcolor="#fff0d9"];
+  d -> check;
+  check -> p1;
   p1 -> p2;
   p1 -> p3;
   p2 -> p4;
@@ -27,5 +28,4 @@ digraph phases {
   p5 -> p8;
   p6 -> p8;
   p7 -> p8;
-  p5 -> p9 [style=dashed];
 }
