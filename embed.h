@@ -1650,6 +1650,7 @@
 #   endif
 #   if defined(PERL_IN_PP_C) || defined(PERL_IN_PP_HOT_C)
 #     define lossless_NV_to_IV                  S_lossless_NV_to_IV
+#     define pin_match_subject(a,b,c)           Perl_pin_match_subject(aTHX_ a,b,c)
 #   endif
 #   if defined(PERL_IN_PP_C) || defined(PERL_IN_UTF8_C)
 #     define to_upper_title_latin1_(a,b,c,d)    Perl_to_upper_title_latin1_(aTHX_ a,b,c,d)
@@ -1686,6 +1687,7 @@
 #   if defined(PERL_IN_PP_HOT_C)
 #     define cv_shares_code                     S_cv_shares_code
 #     define do_oddball(a,b)                    S_do_oddball(aTHX_ a,b)
+#     define make_subject_cowable(a)            S_make_subject_cowable(aTHX_ a)
 #     define opmethod_stash(a)                  S_opmethod_stash(aTHX_ a)
 #     define pm_compiled_elsewhere(a,b)         S_pm_compiled_elsewhere(aTHX_ a,b)
 #     define resolve_empty_pattern(a)           S_resolve_empty_pattern(aTHX_ a)

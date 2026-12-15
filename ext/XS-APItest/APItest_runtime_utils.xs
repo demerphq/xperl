@@ -109,6 +109,21 @@ svrx(SV *sv)
         }
     }
 
+ # fetch capture group 'paren' of the last match run on 'prog', as
+ # $& (0), $1 (1) and so on
+
+SV *
+regcapture(SV *prog, I32 paren)
+CODE:
+    {
+        if (SvROK(prog))
+            prog = SvRV(prog);
+        RETVAL = newSV(0);
+        CALLREG_NUMBUF_FETCH((REGEXP *)prog, paren, RETVAL);
+    }
+OUTPUT:
+    RETVAL
+
 void
 lexical_import(SV *name, CV *cv)
     CODE:
