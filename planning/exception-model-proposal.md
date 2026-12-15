@@ -252,9 +252,17 @@ the catch variables and then clears both globals. Inside a catch body
 thrown object has no way to reach the exception.
 
 The compatibility value is computed at each delivery from the roots the
-exception has then. It is not a fixed property of the exception: if a
-handler appends a reference carrier to a caught exception, the next
-`die` of that exception projects the new object.
+exception has then. It is the payload of the first top-level reference
+carrier, or the exception itself when there is none
+(`Perl_diag_exception_compat_value` in `pp_ctl.c`). So it is not a
+fixed property of the exception. If a handler catches a text failure,
+which has no carrier, and appends a reference carrier to it, the next
+`die` of that exception projects the carrier's object. A carrier
+appended to an exception that already has one changes nothing, because
+the first carrier still wins. A probe confirmed both: with Second's
+carrier appended, a caught `die "text\n"` was next delivered as the
+`Second` object, and a caught `die $first` was still delivered as
+`First`.
 
 An exception can be raised in three ways, and the rest of this proposal
 keeps them apart:
@@ -272,13 +280,24 @@ keeps them apart:
   always the same object.
 
 Which of the first two an `await` performs depends on the stored
-exception, not on `await`. A task whose body died stores an exception
-that was already delivered, and awaiting it runs no hook. A task that
-was rejected or cancelled stores an exception that was never delivered,
-so the first `await` is its first delivery and runs the hooks, and later
-awaits forward it. A probe counted `__DIE__` calls: none for either
-await of a task whose body died, and one for the first await only of a
-rejected task and of a cancelled one.
+exception, not on `await` and not on how the task came to hold it. A
+task whose body died stores an exception that was already delivered,
+and awaiting it runs no hook. A task rejected or cancelled with a fresh
+exception, one that was never delivered, makes the first `await` its
+first delivery. That await runs the hooks, and later awaits forward it.
+`rejected` and `cancel` also accept an exception that was already
+delivered, and then every `await` forwards it. A probe counted
+`__DIE__` calls:
+
+| Stored exception | First await | Second await |
+| --- | --- | --- |
+| from a task whose body died | 0 | 0 |
+| fresh, passed to `rejected` | 1 | 0 |
+| the default reason of `cancel` | 1 | 0 |
+| already caught, then passed to `rejected` | 0 | 0 |
+| already caught, then passed to `cancel` on a delayed task | 0 | 0 |
+
+In the last two rows both awaits received the caught exception itself.
 
 ## 3. Problems, with evidence
 
@@ -602,8 +621,8 @@ treats it and its contents. Four values cover every producer in the audit:
 | Relation | Meaning | Examples | Candidate? |
 | --- | --- | --- | --- |
 | `condition` (default) | A failure or warning in its own right | most codes | yes, if fatal (5.2) or under a wrapper. Its contents are not searched |
-| `wrapper` | Adds no meaning of its own; the payload is the real condition. The payload is either the contents or, with `payload => 'NAME'`, a parameter | `ERROR_FATALIZED_WARNING_WRAPPER`; `ERROR_USER_REFERENCE` with `payload => 'object'` | the payload first, then the wrapper |
-| `context` | A higher-level failure that explains how its contents propagated | `ERROR_LOAD_REQUIRE_COMPILATION_FAILED`, `ERROR_PHASE_BEGIN_FAILED`, `ERROR_OBJECT_COMPOSITION_FAILED`, `ERROR_COMPILATION_EXECUTION_ABORTED` | itself first, then its contents |
+| `wrapper` | Adds no meaning of its own; the payload is the real condition. The payload is either the contents or, with `payload => 'NAME'`, a parameter | `ERROR_FATALIZED_WARNING_WRAPPER`; `ERROR_USER_REFERENCE` with `payload => 'object'` | if the wrapper is eligible (5.2): the payload first, then the wrapper. Otherwise neither, and its contents are walked as free-standing |
+| `context` | A higher-level failure that explains how its contents propagated | `ERROR_LOAD_REQUIRE_COMPILATION_FAILED`, `ERROR_PHASE_BEGIN_FAILED`, `ERROR_OBJECT_COMPOSITION_FAILED`, `ERROR_COMPILATION_EXECUTION_ABORTED` | itself first if it is eligible (5.2), then its contents, each on its own eligibility |
 | `annotation` | Explains or locates something else. Never selected on | `Note::*`, load hints, `ERROR_PROPAGATION_RETHROW_CONTEXT`, `NOTE_ASYNC_IO_OPERATION` | never |
 
 Why per code and not per edge: in every case found, the relation is a
@@ -660,7 +679,7 @@ code can be a `wrapper` by contents but not by parameter.
 
 ### 5.2 The conditions view
 
-"Condition" is used for three things in this proposal, and the text
+"Condition" is used for four things in this proposal, and the text
 keeps them apart as follows.
 
 | Term | Meaning |
@@ -668,6 +687,7 @@ keeps them apart as follows.
 | the `condition` relation | The default value of a catalog entry's `relation` field (5.1) |
 | `conditions` | The ordinary view: the method, and the list it returns |
 | candidate | One member of a list that traps test. The ordinary candidates are the members of `conditions`. The protected candidates of 6.4 come from a different walk and can differ |
+| `conditions =>` | The argument of `XPerl::Diagnostic::Catalog->define` that lists a module's codes (6.5). It is today's name for the catalog entries, whatever relation each one declares |
 
 `$exception->conditions` returns the ordered list of things a handler can
 select on. It is computed, not stored, from the current contents:
@@ -677,8 +697,9 @@ visit(node, under_wrapper):
     relation = relation of node's code
     eligible = node is fatal or under_wrapper
     annotation       -> skip node and its contents
-    wrapper          -> if payload parameter: emit payload object
-                        visit contents with under_wrapper = true
+    wrapper          -> if eligible and payload parameter:
+                            emit payload object
+                        visit contents with under_wrapper = eligible
                         emit node if eligible
     context          -> emit node if eligible
                         visit contents with under_wrapper unchanged
@@ -694,7 +715,12 @@ instance with NOTE severity is an annotation whatever its code's
 relation is. The severity test applies to contexts and wrappers as well
 as to leaves, so a context with warning severity that stands beside an
 error is not a candidate. The wrapper flag passes through a context
-unchanged and is set on descent through a fatalizing wrapper.
+unchanged. It is set only on descent through a fatalizing wrapper,
+which is a wrapper that is itself eligible, and a flag that is already
+true stays true. A wrapper of warning severity that stands free beside
+an unrelated fatal error fatalized nothing. It is not eligible, so
+neither its payload nor its contents are promoted, and a warning inside
+it stays a free-standing warning.
 
 `append` permits a shared node, so the walk needs visited state, and
 the two walks of this proposal need it separately:
@@ -710,8 +736,9 @@ the two walks of this proposal need it separately:
   occurrence.
 - One reference can occur both as a carrier's payload and as a
   diagnostic node. It is listed once and keeps both ways of matching
-  (6.4), so an earlier payload occurrence cannot hide a real diagnostic
-  from `is CODE` or from protection. The case can be built today. After
+  for ordinary traps (6.4), so an earlier payload occurrence cannot
+  hide a real diagnostic from `is CODE`. Protection looks at the
+  diagnostic occurrence alone. The case can be built today. After
   `die $d` with a caught timeout record, `append($d)` on the new
   exception succeeds. Its roots are then `ERROR_USER_REFERENCE` and
   `ERROR_ASYNC_TASK_TIMEOUT`, and `$d` is both the thrown value and the
@@ -876,8 +903,9 @@ In outline:
   on a registered diagnostic keeps its answers for the class and its
   ancestors and adds the nominal roles. It does not fall back to `isa`
   for a role target, and roles are never added to `@ISA`. So `does`,
-  `builtin::package_does`, class shapes in `dispatch` and `->DOES` all
-  agree.
+  `builtin::package_does`, `->DOES` and the MOP's role lists are
+  required to agree. Class shapes in `dispatch` are not part of that
+  requirement yet (below).
 - `sv_does_role_sv` requires a real role stash, so each kind must be a
   `role` that exists at bootstrap. The existing C setup for a role
   depends on parser state. The roles branch factors out a path that
@@ -888,14 +916,18 @@ In outline:
   role can be created and sealed from C without parser state is
   untested.
 - `does`, `builtin::package_does` and the MOP share one enumeration.
-  Membership lives in the generated registry, and the MOP plan reads
-  roles from the class aux structure, so without this `does` would be
-  true while the mirror lists no roles. `roles` gives the direct
-  registered memberships and the native compositions, and `all_roles`
-  gives their closure.
-- `dispatch` sends a role target down its native field path, and a
-  diagnostic is a plain hash. The branch says which role-qualified hash
-  shapes are supported and tests one.
+  Membership lives in the generated registry. The MOP plan as first
+  written read roles from the class aux structure alone, so `does`
+  would have been true while the mirror listed no roles. Its revision
+  at `1e7495f001` shares one private iterator over the direct native
+  compositions and the direct registry assignments. `roles` gives the
+  direct registered memberships and the native compositions, and
+  `all_roles` gives their closure.
+- `dispatch` is a separate question, and it is still open. It sends a
+  role target down its native field path, and a diagnostic is a plain
+  hash. The branch says which role-qualified hash shapes are supported
+  and tests one. Until it does, no class shape in `dispatch` is
+  promised to agree with `does` for a diagnostic.
 - `Timeout` promises no parameter. `ERROR_ASYNC_TASK_TIMEOUT` has
   `seconds`. `ERROR_ASYNC_IO_TIMEOUT` has five other parameters, and a
   user object that does the role may have no parameter method at all. A
@@ -990,17 +1022,20 @@ present spelling (E20).
    failure, so a waiter on a sibling cannot tell it from a failure of
    the sibling. `Task::Group::_cancel` passes each one a cancellation
    instead, with a note that refers to the failure. It does so only for
-   an ordinary winning primary. A primary that is already protected, an
-   interrupt or a panic, is reused as it is, so that a panic in one
-   member stays a panic for the waiters of its siblings (8.3).
+   an ordinary winning primary. A primary that is already protected is
+   reused as it is, so that a panic in one member stays a panic for the
+   waiters of its siblings (8.3). "Protected" is the whole rule of 6.4
+   and not a test of the root's class, so it includes an interrupt or a
+   panic inside the closed contents of a subgroup's failure.
 
 Items 1 to 5 interact with the compatibility projection, which looks
 only at top-level roots. For those producers `$@` does not change:
 none of them has a top-level thrown reference today, because `BEGIN`
 flattens it. Item 5 keeps that true, since the carrier sits under the
 context and `$@` stays the exception, which stringifies as before.
-Item 6 is outside this promise. It changes the exception a sibling's
-waiter receives, and so that waiter's `$@`. The
+Item 6 is outside this promise. When the winning primary is ordinary,
+it changes the exception a sibling's waiter receives, and so that
+waiter's `$@`. With a protected winner nothing changes. The
 projection rule itself should stay top-level only. A thrown object
 inside a context was wrapped by someone, and `$@` should show the
 wrapping.
@@ -1041,14 +1076,26 @@ and other functions of that name are unaffected. For a thrown object
 `isa` and `does` are the existing infix operators. For a registered
 diagnostic the registry answers the same question (6.4).
 
-A target is a bareword, resolved when the trap compiles (6.5). A
-handler that holds a name in a variable uses the query instead:
+A target is written as a bareword. That is a rule of syntax, and it
+does not mean every name is resolved when the trap compiles (6.5). A
+core code and a class under `XPerl::Diagnostic::` are checked then. A
+module code can be deferred until its namespace registers. A user
+class after `isa`, and a user role after `does`, are tested at run
+time, as the operators always test them.
+
+A handler that holds a name in a variable uses the queries instead.
+`find_condition` returns the match, which is what a trap would bind,
+and `has_condition` returns only a boolean:
 
 ```perl
 catch ($value, $exception) {
-    if ($exception->has_condition(isa => $class)) { ... }
+    my $d = $exception->find_condition(isa => $class);
+    if (defined $d) { ... }
 }
 ```
+
+The test is `defined`, because a thrown object can overload `bool`
+(5.3).
 
 The head `($NAME OP TARGET)` is specified on its own so that it can be
 reused. If Perl 5 adopts typed catch clauses in the style of
@@ -1081,21 +1128,24 @@ value, and the traps still see the full exception.
 The saved first value is what an unmatched exit rethrows with (6.6). A
 snapshot of the candidates could not reproduce it. The compatibility
 value is computed from the roots at each delivery, so an edit made in
-the catch body, such as an appended reference carrier, would change it
-(2.4).
+the catch body can change it. Appending a reference carrier to an
+exception that had none is such an edit (2.4).
 
-The catch also holds references to its candidates (6.4). The hidden
-subject and the candidate references are cleared on every exit from the
+The catch also holds references to its candidates (6.4). Both saved
+values and the candidate references are cleared on every exit from the
 catch: after a matched trap, on falling off the end, on a control
-transfer and on an exception. They stay alive across a suspension, so a
-catch that awaits between two traps, or inside a matched block, resumes
-with the same subject and the same candidates.
+transfer, on an exception, and when a cancellation closes the fiber
+while the catch is suspended. Until then they stay alive across a
+suspension, so a catch that awaits between two traps, or inside a
+matched block, resumes with the same subject and the same candidates.
 
 The tests for the slots are reassignment of the catch variable, a
-nested `eval`, a carrier appended in the body, and two waiters on one
-failure. The tests for suspension cover an `await` between traps and
-one inside a matched block, each with a cancellation that arrives while
-the catch is suspended and with a nested handler.
+nested `eval`, a carrier appended in the body to an exception that had
+none, and two waiters on one failure. The tests for suspension cover an
+`await` between traps and one inside a matched block, each with a
+cancellation that arrives while the catch is suspended and with a
+nested handler. Each exit is also tested for the release of both saved
+values and of the candidates.
 
 ### 6.4 Matching
 
@@ -1131,7 +1181,9 @@ For a thrown object the trap applies the infix operators, and they can
 run user code:
 
 - Infix `does` calls no `DOES` method, so an old-style blessed object
-  does no role.
+  of a user package does no role. A registered diagnostic thrown as a
+  payload is the exception. Its class is registered, so `does` answers
+  from its nominal roles (5.4).
 - Infix `isa` calls an overridden `isa` method, which can answer
   anything, or die. On the probe build an object whose `isa` method
   recognises only the registered async timeout class tested true for
@@ -1142,14 +1194,17 @@ run user code:
   It does not fix the answers their methods give later. A statement
   between two traps can rebless a payload, and the second trap then
   sees the new class.
-- `is CODE` never matches a thrown object. A registered diagnostic
-  passed to `die` as a bare reference is a payload too, so its code is
-  invisible to `is` (7.1).
+- `is CODE` never matches a thrown object. The reason is the route and
+  not the object. A registered diagnostic passed to `die` as a bare
+  reference still has its code, but it was reached as a payload, and
+  `is` does not test a payload occurrence (7.1).
 - Protection always comes from registry metadata, never from a
   payload's answers.
 
-One reference can be reached both ways. It is listed once and each trap
-tests it both ways (5.2).
+One reference can be reached both ways. It is listed once, and each
+trap of an ordinary exception tests it both ways (5.2). Protected
+matching never uses the payload route. An object that is both a payload
+and a diagnostic node counts there through its node occurrence only.
 
 A thrown object arrives with its `ERROR_USER_REFERENCE` carrier, whose
 class is under `Error`. A trap for `Error` placed first therefore takes
@@ -1220,7 +1275,9 @@ a rule about the exception. The design's
 - The entry walk also looks for `Panic` and `Interrupt` diagnostics. It
   follows the order of 5.2 with one change: it descends into closed
   contents too. It skips annotations and their subtrees, and it inspects
-  registered diagnostics only, never payload objects or parameters.
+  registered diagnostics only, never payload objects or parameters. A
+  protected record that occurs only as a payload is not found. One that
+  is also a diagnostic node is found through that occurrence.
 - If it finds a panic, the panics are the candidates. Otherwise the
   interrupts are. If it finds neither, the exception is ordinary and
   the traps test the `conditions` list as described above. That list
@@ -1275,7 +1332,9 @@ how the name is spelled:
      their namespace is registered.
    - If a target is still unresolved when its trap is reached, the trap
      is not treated as an ordinary miss, because a default trap below
-     it would then consume the failure. The catch forwards the original
+     it would then consume the failure. The check comes before the
+     eligibility test, so it is made for a protected exception as well
+     as an ordinary one. The catch forwards the original
      exception neutrally (7.8) and reports the bad target, with its
      source location, as a separate diagnostic. It does not raise an
      error from the handler. That would replace the exception being
@@ -1300,15 +1359,17 @@ how the name is spelled:
 3. After `isa`, the name is a package, resolved at run time like any
    `isa`. A name under `XPerl::Diagnostic::` that is not in the class
    registry is a compile error, since the registry is complete at build
-   time. From the first public release a trap head accepts only classes
-   of the projected tree (section 12). A class name the redesign
-   retires is rejected even while the class still exists, and the error
-   names the old contract and the replacement
-   ([design Q8][design-q8]). Otherwise each of the roughly 400 classes
-   due to go would be a promise, and a trap written against one would
-   become a compile error a release later. The runtime registry and the
-   regen inputs are authoritative for this check. The planning mapping
-   is a comparison fixture.
+   time. From the first public release a trap head accepts, among core
+   diagnostic names, only classes of the projected tree (section 12).
+   A core class name the redesign retires is rejected even while the
+   class still exists, and the error names the old contract and the
+   replacement ([design Q8][design-q8]). Otherwise each of the roughly
+   400 classes due to go would be a promise, and a trap written against
+   one would become a compile error a release later. The runtime
+   registry and the regen inputs are authoritative for this check. The
+   planning mapping is a comparison fixture. The rule covers names
+   under `XPerl::Diagnostic::` only. Classes of a module catalog and
+   user classes are outside it and stay usable.
 4. After `does`, the name is a role. Targets under `XPerl::Kind::` must
    be known kinds.
 
@@ -1326,14 +1387,25 @@ ancestry and the eligibility rules of 6.4, never from spelling alone. A
 package name prefix implies no inheritance, so `isa A` before
 `isa A::B` proves nothing about two user classes. A trap gets at most
 one of the two warnings below, and neither is a reason to remove the
-later arm.
+later arm. The unreachable proof takes precedence: a pair that has it
+gets that warning, whatever the ancestry of the two targets.
+
+Both checks ask about eligibility before they look at ancestry. An
+earlier trap covers nothing for a selection it is not eligible for. So
+`isa XPerl::Diagnostic` before `isa XPerl::Diagnostic::Interrupt` draws
+neither warning, although the registry has the first as an ancestor of
+the second. The root trap is not eligible for a protected selection,
+and an interrupt node is a candidate only in one.
 
 **Unreachable.** A trap is reported as unreachable when the registry
 and the eligibility rules show that an earlier trap covers every
 candidate it could match, payloads included. No assumption is needed
 for these cases:
 
-- a default `trap BLOCK` before an ordinary trap;
+- a default `trap BLOCK` before an ordinary trap. A `does` trap and a
+  trap for a user class are ordinary traps here. Neither can take a
+  protected exception, and the default matches every ordinary one,
+  whatever a payload's methods answer;
 - `isa` on a diagnostic class before `is` on a code of that class or a
   subclass, since `is` never matches a payload;
 - any other pair where the proof covers every candidate. A protected
@@ -1364,7 +1436,10 @@ because putting a parent first can silently divert every diagnostic
 meant for the child, and an author who expects the most specific arm to
 win has little reason to enable an optional check.
 
-**No warning.** Role and user-class targets stay out of both warnings.
+**No coverage warning.** Role and user-class targets stay out of the
+coverage warning, as earlier arm and as later arm. They are not out of
+the unreachable warning: a default before either is reported, as
+above.
 
 - A trap whose target is a user class never covers a different target,
   and a repeated user class gives no proof.
@@ -1380,8 +1455,9 @@ win has little reason to enable an optional check.
 The tests are unrelated classes `A` and `A::B`, an `isa` override that
 throws, a payload reblessed between two traps with lexical suppression
 and with fatal `syntax` warnings, an ancestry change at import time, an
-old-style subclass of a registered `Timeout` class, and a protected
-trap after a default.
+old-style subclass of a registered `Timeout` class, a protected trap
+after a default, a `does` trap and a user-class trap after a default,
+and the root class before a protected family.
 
 ### 6.6 End of the catch, and the rethrow rule
 
@@ -1455,8 +1531,8 @@ catch ($value, $exception) {
 
 The explicit form needs the two-variable catch. The first catch
 variable can be a thrown object, and `rethrow` is a method of the
-exception (7.8). The third column is the (b) handler with its last
-statement left out.
+exception (7.8). The last column of the table is the (b) handler with
+its `rethrow` statement left out.
 
 | Input | (a) | (b) as written | (b) without the `rethrow` |
 | --- | --- | --- | --- |
@@ -1472,16 +1548,19 @@ The protected rule reads differently under each option.
   traps the catch has. The two cases agree.
 - **(b).** Falling off the end handles an ordinary exception. A
   protected exception that no eligible trap handled is still rethrown
-  there. One fall-through then has two outcomes, and the documentation
-  has to state the difference.
+  there, from the saved values of 6.3, as under (a). One fall-through
+  then has two outcomes, and the documentation has to state the
+  difference.
 
 The examples in this proposal are counted by what changes on a miss.
-The five handlers in 6.1 and 6.7 all fall off the end when no trap
-matches. Under (b) each swallows the ordinary failures it does not name
-unless it takes the two-variable catch and ends with
+Five handlers in 6.1 and 6.7 have traps, and all five fall off the end
+when no trap matches. Under (b) each swallows the ordinary failures it
+does not name unless it takes the two-variable catch and ends with
 `$exception->rethrow`. Their matched paths do not change: a trap block
 that returns, or yields a value, leaves the catch the same way under
-both rules.
+both rules. The two plain catches, the query in 6.1 and the
+`is_protected` handler in 6.7, have no trap. They keep the exits they
+have today under either rule.
 
 The flow chart at the head of this section draws both variants, and
 they differ only at the exit for an ordinary exception.
@@ -1536,9 +1615,10 @@ other clauses may still be pending for other parts of the group.
 
 ### 6.7 Examples
 
-Each example relies on E21 (a) for the failures it does not name. Under
-(b) each needs the two-variable catch and `$exception->rethrow` as its
-last statement (6.6).
+Each example with a trap relies on E21 (a) for the ordinary failures it
+does not name. Under (b) each needs the two-variable catch and
+`$exception->rethrow` as its last statement (6.6). The last example is
+a plain catch and is the same under both rules.
 
 The `perlasync` idiom becomes:
 
@@ -1763,8 +1843,10 @@ a one-variable `catch ($e)` and `$@` the diagnostic itself, so
 would change that value. It would also have no answer for a Note or a
 lone warning, which cannot be a fatal root.
 
-The consequence for matching is that the record's code is invisible to
-`is CODE`. `isa` still matches the payload through the operator, and
+The consequence for matching is that `is CODE` cannot see the record.
+It still has its code, but it is reached as a payload, and `is` does
+not test a payload occurrence. `isa` still matches the payload through
+the operator, and
 `does` through its nominal role (6.4). A protected record passed as a
 bare payload does not make its carrier protected. So this never
 matches, and nothing at run time says so:
@@ -1919,20 +2001,22 @@ Semantics follow PEP 654's `split`, adapted to relations:
   654, where "a match causes the whole subtree rooted at this node to be
   included".
 - Roots that are not candidates, such as root-level annotations and
-  free-standing warnings, describe the exception as a whole. They go to
-  both results, as Python copies the traceback, cause and notes to both.
-  PEP 654 has no equivalent case, because a Python group holds nothing
-  but exceptions.
+  free-standing warnings, describe the exception as a whole. They are
+  copied to each result that holds a selected occurrence, as Python
+  copies the traceback, cause and notes to both. A side with no
+  selected occurrence gets none of them and is undef. PEP 654 has no
+  equivalent case, because a Python group holds nothing but exceptions.
 - Shared subtrees appear in each result where they occur. Nothing is
   deep-copied.
 - Either result can be undef when it would be empty.
 
 The gaps, and what the rules have to say before `split` ships:
 
-- If every candidate matches and root annotations are copied to both
-  sides, the remainder holds only notes. Each side is built from the
-  selected occurrences, and annotations attach only to a side that is
-  not empty.
+- The draft copied root annotations and free-standing warnings to both
+  sides. If every candidate matched, the remainder then held only notes
+  and warnings, which is not a legal failure (7.1). The rule above now
+  builds each side from its selected occurrences and copies those roots
+  only to a side that has one. What is still to be written is the test.
 - A wrapper can match after its payload failed the selector. Wrapper
   selection has to be specified.
 - A shared node can sit under a matched context and under an unmatched
@@ -2033,9 +2117,15 @@ proposal keeps the three apart:
 
 | Delivery | Spelling | Hooks | Added to the exception | Stack |
 | --- | --- | --- | --- | --- |
-| First delivery | `die`, `throw`, or the first `await` of an exception never delivered | run | nothing | captured |
-| Forwarding a caught failure | `$exception->rethrow`, the unmatched exit of a catch (6.6), `await` of a delivered failure | do not run | nothing | kept |
-| A deliberate new throw | `die $exception` | run again | a rethrow note, on a copy (E6) | kept on the copy |
+| First delivery | `die` or `throw` of an exception never delivered, which includes a fresh derivative, or the first `await` of a stored exception never delivered | run | nothing | captured |
+| Forwarding a caught failure | `$exception->rethrow`, the unmatched exit of a catch (6.6), `await` of a stored exception already delivered | do not run | nothing | kept |
+| A deliberate new throw | `die $exception` with an exception already delivered | run again | a rethrow note, on a copy (E6) | kept on the copy |
+
+The last row and the first can both be spelled `die $x`. What differs
+is the delivery state of `$x`. Throwing a caught exception again is a
+new throw of an old failure, and it is recorded. Throwing the result of
+`derive`, `context` or `with_note` is the first delivery of a new
+exception, and nothing is added to it.
 
 `rethrow` tests the completed-delivery state of the exception. Calling
 it on an exception that was never delivered is an error. A derivative
@@ -2052,12 +2142,17 @@ today (3.8), rethrowing without leaving a mark.
 The second, rethrowing from a handler that has only a thrown object in
 its catch variable, needs more than the method. `${^ERROR_OBJ}` is
 empty inside a catch (2.4), and `$e->rethrow` on a first catch variable
-that holds a thrown object dispatches to that object's own class. So
-every explicit rethrow uses the two-variable catch and calls the method
-on the second variable, as above. A one-variable catch can forward its
+that holds a thrown object dispatches to that object's own class. The
+limitation is on a projection that is not the canonical exception. A
+text failure projects the exception itself, and there `$e->rethrow`
+works in a one-variable catch. A handler seldom knows which it will
+receive, so every explicit rethrow in this proposal uses the
+two-variable catch and calls the method on the second variable, as
+above. A one-variable catch that holds a thrown object can forward its
 exception only through the unmatched exit of a catch with traps, which
-rethrows from the hidden slots (6.3). That is available under E21 (a)
-and not under (b).
+rethrows from the hidden slots (6.3). For an ordinary exception that
+exit is available under E21 (a) and not under (b). A protected
+exception that no eligible trap handled leaves by it under both.
 
 The two forms can give the next handler different compatibility
 values:
@@ -2069,7 +2164,9 @@ values:
   has no saved value. It projects from the exception's current roots,
   as every delivery does. That is the same value unless a handler
   changed the top-level roots in between. If one appended a reference
-  carrier, the next handler's `$@` is the new object.
+  carrier to an exception that had none, the next handler's `$@` is
+  the carrier's object. A carrier appended after an existing one
+  changes nothing (2.4).
 
 `die $exception` keeps its meaning: a deliberate new throw of an old
 exception, recorded with a rethrow note. `PROPAGATE` makes the copy
@@ -2088,8 +2185,14 @@ the compatibility value. A special predicate for exceptions duplicates
 wants exception shapes, they should be built on `conditions`, not on
 `has_diagnostic`. Guards can call `has_condition`.
 
-This is the migration example for code that used the predicate on a
-thrown object:
+The predicate has two replacements, and neither is a shape. It took an
+`XPerl::Exception` and called `has_diagnostic(CODE)` on it. Code that
+wants exactly those semantics calls the raw query itself, and ordinary
+handling of a diagnostic uses a trap (6.1).
+
+The example below is a different case, and it is here for the shape.
+The predicate could never select an object such as `My::Error`
+directly. A class-qualified shape on the compatibility value can:
 
 ```perl
 class My::Error { field $code :param :reader; }
@@ -2124,9 +2227,13 @@ constructor once 7.1 exists. Nothing else changes.
 ### 8.3 Async
 
 - **Await.** `await` raises the task's stored exception, the same object
-  for every awaiter. With `trap`, the common "handle this, rethrow the
-  rest" case no longer calls `die $e`, so it no longer mutates the shared
-  object. Today an explicit `die $e` mutates it. Three fixes are
+  for every awaiter. Which of the three kinds of delivery that is
+  depends on the stored exception (2.4, 7.8). It is a first delivery
+  for a fresh rejection or cancellation, and forwarding for an
+  exception that was already delivered. An `await` is never the
+  deliberate new throw. With `trap`, the common "handle this, rethrow
+  the rest" case no longer calls `die $e`, so it no longer mutates the
+  shared object. Today an explicit `die $e` mutates it. Three fixes are
   possible. Each
   `await` of a failed task can hand out `$stored->derive`. Rethrows can
   stop being diagnostics and become a propagation trace beside the
@@ -2166,6 +2273,10 @@ constructor once 7.1 exists. Nothing else changes.
   - Only an ordinary winning primary is converted. `Task::Group::_cancel`
     then passes each collateral victim a cancellation that refers to
     the primary through a note.
+  - "Ordinary" is decided by the whole protected rule of 6.4, the walk
+    behind `is_protected`. A test for an `Interrupt` root or for the
+    note link is not enough. Neither finds an interrupt or a panic
+    inside the closed contents of a subgroup's failure.
   - A primary that is already protected is reused as it is, including
     when a subgroup is terminated. This avoids nesting cancellations
     and keeps a panic visible. Both walks skip the note, so a panic
@@ -2177,7 +2288,9 @@ constructor once 7.1 exists. Nothing else changes.
   - A note never promotes the failure it links to into the victim's
     protected set.
 
-  This changes the identity of the sibling's exception. A direct
+  For an ordinary winner this changes the identity of the sibling's
+  exception. For a protected winner the sibling's waiter keeps
+  receiving the primary itself, as today. A direct
   `$task->cancel($reason)` still publishes the reason it was given, so
   a caller that passes an ordinary exception gets an ordinary outcome.
   The note is the shape of 7.7 and is built by the phase 1 branch named
@@ -2219,7 +2332,11 @@ before another `eval` clears it.
 
 A thrown object is the first candidate. `isa` and `does` work on it as
 ordinary Perl operators, so an `isa` override of its class runs during
-matching (6.4). `is` never matches it, because it has no code.
+matching (6.4). `is` never matches it. An object of a user package has
+no code. A registered diagnostic thrown as a reference has one, but it
+is reached as a payload, and `is` does not test a payload occurrence.
+That diagnostic does its nominal roles all the same, where an
+old-style object of a user package does no role.
 Its package cannot make an exception protected: the protected rule of
 6.4 looks at registered diagnostics only.
 Many CPAN exception classes keep their own cause: Throwable's
@@ -2248,9 +2365,12 @@ observes a failure does not consume it, so it has no need of
 `conditions` is computed on demand. A catch with traps makes one entry
 decision (6.4). That can take two passes over the exception, since the
 protected walk descends into closed contents and keeps its own visited
-state (5.2). A shared subgraph is visited once per pass and not once
-per path. A trap with an `is CODE`
-test on a single-root exception then compares one integer. The relation
+state (5.2). Neither pass visits a shared subgraph once per path. The
+protected pass visits a node once, and the ordinary pass once for each
+value of the wrapper flag it is reached under, so at most twice. An
+`is` test of a core code against one candidate compares one integer. A
+single root can yield many candidates, so a trap makes at most one
+comparison for each. The relation
 and role tables are generated constant data, a byte per code for the
 relation and a small bitset or index list for roles. None of this has
 been measured. The design asks for measurements of role lookup, late
@@ -2382,8 +2502,8 @@ broad clause sees will change between releases (5.2).
 
 E14. **What happens to D14.**
 *Done.* `b6682bd7a3` on `xperl/main` withdrew the predicate with its
-docs, its test and its perldelta entry. Section 8.1 has the migration
-example.
+docs, its test and its perldelta entry. Section 8.1 says what replaces
+it, and shows the shape form for a thrown object.
 
 E15. **Transparent and opaque causes.**
 Options: (a) contents are candidates by default and an opaque cause is a
@@ -2435,9 +2555,11 @@ dispatch rule ([Q1][design-q1]). Cancellation moves to
 family, a subclass or one of its codes can handle an exception that
 carries one outside its annotations (6.4). A plain `catch` and `eval`
 catch everything as before. Yves decided two points that the designers
-left open. A waiter on a sibling that a group terminated receives a
-protected cancellation with a note
-([F1][design-f1], 8.3).
+left open. When a group's winning primary is ordinary, a waiter on a
+sibling that the group terminated receives a protected cancellation
+with a note. A winning primary that is already protected is reused as
+it is on both paths, including an interrupt or a panic inside a closed
+subgroup failure ([F1][design-f1], 5.5 item 6, 8.3).
 All 283 codes of today's `Error::Internal` branch are audited before
 `trap` ships, and a code moves to `Panic` only when the interpreter's
 own invariant is at risk and the failure can unwind
@@ -2454,8 +2576,11 @@ Options: (a) `rethrow` and the implicit rethrow run no hooks; (b) they
 run `__DIE__` again, as `die` does.
 *Recommendation:* (a), for the neutral forwarding of a completed
 delivery. The exception was announced when it was first delivered, and
-nothing new has happened. A first delivery still runs the hooks,
-including the first `await` of a rejected or cancelled task (2.4).
+nothing new has happened. A first delivery still runs the hooks. That
+includes the first `await` of a task rejected or cancelled with an
+exception that was never delivered. A task that stores an exception
+already delivered forwards it on every `await`, the first included
+(2.4).
 
 E19. **`die $diagnostic`.** Added in review.
 Options: (a) keep wrapping a diagnostic as a thrown reference; (b) build
@@ -2576,7 +2701,7 @@ Phase 0 is done on `xperl/main`, except for 3.10 item 5.
 | Branch | Item | Depends on |
 | --- | --- | --- |
 | `xperl/diag-relations` | catalog `relation` and `payload`, generated table, `get_diagnostic_data` | none |
-| `xperl/exception-conditions` | `conditions`, `find_condition`, `has_condition`, `payload`, `params_by_name`, with the walk rules of 5.2. `is_protected` joins it once the protected families exist | relations |
+| `xperl/exception-conditions` | `conditions`, `find_condition`, `has_condition`, `payload`, `params_by_name`, with the walk rules of 5.2. The protected walk and `is_protected` join it once both protected families exist | relations |
 | `xperl/require-keeps-cause` | 5.5 item 1, legacy text unchanged | relations |
 | `xperl/diag-annotations` | 5.5 items 2 and 3, one producer family per commit | relations |
 | `xperl/named-parameter-peers` | 5.5 item 4, as sibling roots | none |
@@ -2585,8 +2710,8 @@ Phase 0 is done on `xperl/main`, except for 3.10 item 5.
 | `xperl/exception-copy` | the private copy primitive (7.2) | none |
 | `xperl/exception-rethrow` | 7.8: the saved delivery of 6.3, the completed-delivery test, and copy on rethrow in `PROPAGATE` (E6) | exception-copy |
 | `xperl/exception-note-link` | a note that carries an exception: catalog code, ownership, cloning, cycles, annotated text and JSON (7.7) | relations |
-| `xperl/group-collateral-cancel` | 5.5 item 6, the whole F1 rule on both paths in `Task::Group::_cancel` | exception-note-link, the `Interrupt` family |
-| `xperl/trap-internals` | eligibility, the entry snapshot, the protected walk and neutral forwarding, as internal pieces with no parser exposure | conditions, roles, rethrow |
+| `xperl/group-collateral-cancel` | 5.5 item 6, the whole F1 rule on both paths in `Task::Group::_cancel` | exception-note-link, both protected families, and the protected walk of exception-conditions |
+| `xperl/trap-internals` | eligibility, the entry snapshot and neutral forwarding, as internal pieces with no parser exposure. It uses the same protected walk as group-collateral-cancel and does not write a second one | conditions with the protected walk, roles, rethrow |
 
 The saved delivery (6.3, 7.8) is settled before `xperl/exception-rethrow`
 is written. E21 (b) depends on it more than (a) does, because under (b)
@@ -2615,14 +2740,18 @@ on module classes. The design requires the subject list to be settled
 before `trap` ships. It does not say whether the collapse itself has to
 finish first, and this proposal adds the rule.
 
-From its first public release a trap head accepts only classes of the
-projected tree, and rejects a retired name with migration advice (6.5).
+From its first public release a trap head accepts, among core
+diagnostic names, only classes of the projected tree, and rejects a
+retired core name with migration advice (6.5). Module catalog classes
+and user classes are not restricted.
 A parent in the projected tree must also already catch every code that
 will be assigned to it. So the projected ancestry, the role memberships
 and the producer ordering are delivered ahead of the physical collapse.
 If they cannot be, the collapse finishes before the feature is enabled.
-Parser work can start earlier. The F2 audit is complete, F3's category
-queries are kept, and F4's roots are used. The same cases are tested
+Parser work can start earlier. Three more conditions hold before the
+release. The F2 audit is finished, which it is not yet (section 13).
+F3's category queries are kept, and F4's roots are used. The same
+cases are tested
 through `isa`, code matching and reachability.
 
 ### Phase 2: syntax
@@ -2909,14 +3038,14 @@ order of implementation in need of work.
 | Section | Change |
 | --- | --- |
 | 2.2, 3.1, 5.1 | Counts are over the ordinary entries, with their denominators. The hint review list is 30 codes |
-| 2.4, 7.8, 8.3 | First delivery, forwarding and a deliberate new throw are kept apart. A rejected or cancelled task's first `await` runs the hooks |
+| 2.4, 7.8, 8.3 | First delivery, forwarding and a deliberate new throw are kept apart. The first `await` of a task rejected or cancelled with a fresh exception runs the hooks |
 | 3.x, phase 0 | D14 is withdrawn, the Fork code is on the allow-list, and three documentation items are fixed |
 | 5.2 | Separate visited state for the two walks, the severity test on every emitted node, and the terms defined side by side |
 | 5.3 | One selector per call, and `is_protected` |
 | 5.4 | The bootstrap path for a role, one enumeration with the MOP, and no parameter promised by `Timeout` |
 | 5.5 | Named-parameter peers become sibling roots. The whole F1 rule |
 | 6.3, 6.6 | The catch saves the exception and the first catch value, and an unmatched exit rethrows from them |
-| 6.4, 6.5 | A registered node is matched from the registry and a thrown object by the operators, which can run user code. Two reachability warnings, each limited to what the registry proves. Deferred module codes. Only classes of the projected tree in a trap head |
+| 6.4, 6.5 | A registered node is matched from the registry and a thrown object by the operators, which can run user code. Two reachability warnings, each limited to what the registry proves. Deferred module codes. Among core names, only classes of the projected tree in a trap head |
 | 6.6 | One handler under both E21 rules, and the flow chart redrawn. The implied labels are gone |
 | 6.7, 8.1 | The timeout example reads `seconds` from the exact code. The dispatch example names the field with its sigil and has a fallback |
 | 7.1 | A parameter bag, construction separate from raising, protected codes refused, and `die $diagnostic` kept as a reference with a compile-time warning |
