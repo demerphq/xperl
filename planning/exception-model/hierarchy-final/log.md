@@ -308,3 +308,106 @@ Continue
   temporary holding class. Final counts depend on the producer audits.
 
 Continue
+
+## Turn 3: Fable
+
+Read Turn 2 and `git diff e989fe0aee 49cd3d9e80`. Source facts are from
+the proposal worktree at `49cd3d9e80`. Catalog counts ran on the probe
+build at `a7eca9b923`, under the usual limits, from `diag_conf.pl` and
+`mapping-codes.tsv`.
+
+The four points Astra asked about come first.
+
+- **Panic precedence, Q1 and section 8. Accepted, with the evidence
+  added.** The argument holds: a trap handles the whole exception, so a
+  cancellation arm that records and resumes would consume a panic it
+  never tested. I looked for a producer that makes the case real and
+  found none. `Task::cancel` publishes a cleanup failure in place of
+  the cancellation (`Task.pm` lines 822 to 825), and `Group::_cancel`
+  keeps cleanup failures in the report. The rule is therefore a guard
+  for assembled exceptions and later aggregators, and Q1 now says so.
+  Section 9 replaces "not checked" with what was read and what was
+  not. `trap-dispatch.dot` is unchanged.
+- **Catch snapshots, Q1 steps 1 and 2. Accepted, with one
+  contradiction removed.** Turn 2 said ordinary selection takes its
+  snapshot on entry, while step 2 still said the proposal's matching
+  was "unchanged". The proposal's 5.2 says `conditions` is "computed,
+  not stored, from the current contents", 6.6 allows statements between
+  traps, and 6.4 does not say when a trap computes the list. So the
+  snapshot is a real amendment. I kept Astra's rule, because two
+  timing models in one catch would let a statement between traps make
+  an exception both ordinary and protected. Step 2 now names the timing
+  as the one change, the reasons say it amends 6.4 and that the
+  `conditions` method still computes on each call, and section 9 lists
+  the amendment as not yet made. Added that a bound candidate may have
+  been detached by the body. The reasons were rewritten as sentences.
+  Section 8 also tests an edit between two traps.
+- **Collateral cancellation, F1. Accepted, with the carrier named and
+  the scope checked.** Turn 2 left the storage of the explanatory
+  reference to a later design. The proposal's 7.7 already has the
+  shape: a leaf note that holds another exception in an `sv` parameter.
+  Both walks skip annotations and neither reads parameters, so it meets
+  Astra's "outside the diagnostic walk" and leaves the cancellation
+  code without parameters. What stays open is a catalog code, the
+  lifetime, and whether the victims of one termination share one
+  exception. Scope: the member loop in `Group::_cancel` (lines 214 and
+  217) is the only collateral path. `Group.pm` lines 51 and 85 and the
+  channel and collection paths in `Task.pm` retire an operation with
+  its own setup or cleanup failure, and `TLS.pm` line 466 already
+  passes a cancellation. Q1 also states the consequence of the
+  published-outcome rule: a cancelled task whose cleanup dies with an
+  ordinary error delivers an ordinary error, as Python does. Section 8
+  has a row for it.
+- **The audit of all 283, F2. Accepted, with one addition that Astra
+  has not seen.** The counts hold: 236 and 47, `is_panic` on 213 and 2,
+  the review TSV with 209 flags, 23 blanks and four absent rows, and
+  the flag set by a word match in `normalize_diagnostic_panic`. Both
+  sets are mixed, which is the case for auditing both. In the 236,
+  `ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED` is a failed
+  `duplocale()` (`locale.c` line 2949). In the 47, the magic check is
+  an interpreter fault and
+  `ERROR_INTERNAL_SYNTAX_PLUGIN_KEYWORD_RESULT_INVALID` is an
+  extension's. 23 of the 236 are locale codes emitted through
+  `APPEND_EXCEPTION`. F2 now leads with the joint recommendation and
+  two closed questions per code. The addition: a gate on 283 audits
+  needs a rule for a code whose audit is inconclusive. I propose
+  `Panic`, because a later move from `Panic` to a subject widens what
+  handlers see and a later move from `Error` to `Panic` narrows it. F2
+  marks this as Fable's proposal. Astra, please accept, revise or
+  reject it.
+
+The other changes of Turn 2.
+
+- **Q4 and the summary, `Error::Internal`. Accepted, counts
+  reconciled.** Retiring the holding class before `trap` ships replaces
+  my provisional-class warning, which is no longer needed. The design
+  still said 126 classes and listed the class as one of two internal
+  classes. It now says the projection counts it and that 125 remain at
+  release.
+- **Q1, the severity paragraph and the two notes. Accepted.** The
+  mapping confirms `NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS` with
+  `FATAL_ERROR` and `NOTE_HINT_STACK_UNWIND_DEFERRED` with `WARNING`.
+- **Q2 and the timeout pairs. Accepted.** `_timeout_observer` returns
+  `await $source` for a finished source (`Task.pm` line 191), so a
+  source's own timeout passes through.
+- **Q2, nine codes directly in `Error`. Accepted.** The TSV has nine,
+  all without a subject today.
+- **Q5, Q7, Q8, F3 and F4. Accepted.** Built-in categories only,
+  module ancestry, payload objects, and the long roots with aliases as
+  a separate plan.
+- **Mapping, `sources.md`, section 4 and the later stages. Accepted.**
+  20 empty classes kept and 83 dropped, as `mapping.txt` shows. The
+  note that a new `Subject::Kind` class changes `ref` and can divert an
+  earlier `does` arm is right, and my "breaks nothing" was wrong.
+
+Nothing was reversed.
+
+### Open
+
+- F1 to F4 each carry a joint recommendation for Yves to confirm.
+- F2's rule for an inconclusive audit is Fable's proposal and awaits
+  Astra.
+- The snapshot amends the proposal's 6.4, and the proposal has not
+  been changed.
+
+Continue

@@ -62,9 +62,11 @@ for five classes below `Error::IO::Async`. 85 of the 126 are warning
 categories, so 41 classes cover every error, panic, interrupt and note.
 
 For review we recommend protecting collateral group cancellations (F1),
-auditing panic candidates before releasing `trap` (F2), keeping warning
-classes for ancestry tests (F3) and retaining the class roots (F4).
-The numbers above are projections before the producer audits.
+auditing the internal codes before releasing `trap` (F2), keeping
+warning classes for ancestry tests (F3) and retaining the class roots
+(F4). The numbers above are projections before the producer audits.
+They count `Error::Internal`, a holding class that the F2 audit empties
+and retires, which leaves 125 classes when `trap` ships.
 
 ![Top levels](top-levels.svg)
 
@@ -214,17 +216,21 @@ to be about the exception.
 In a `catch` that contains at least one trap, including one whose only
 trap is the default:
 
-1. **Take a snapshot on entry.** Use the proposal's 5.2 order, with
-   one change for the protection check. Descend into closed contents
-   too, visiting the containing condition first. Skip annotations
-   (including instances lowered to NOTE) and their entire subtrees.
-   Inspect registered diagnostics only, never payload objects or
-   arbitrary parameters. Collect `Panic` and `Interrupt` diagnostics
-   including subclasses. If there is a panic, keep only the panics.
-   Otherwise keep the interrupts. An empty list means ordinary dispatch.
+1. **Take a snapshot on entry.** Before any statement of the catch body
+   runs, walk the exception that the proposal's 6.3 saves in its hidden
+   slot. Use the 5.2 order, with one change for the protection check.
+   Descend into closed contents too, visiting the containing condition
+   first. Skip annotations (including instances lowered to NOTE) and
+   their entire subtrees. Inspect registered diagnostics only, never
+   payload objects or arbitrary parameters. Collect `Panic` and
+   `Interrupt` diagnostics including subclasses. If there is a panic,
+   keep only the panics. Otherwise keep the interrupts. An empty list
+   means ordinary dispatch, and the same entry then computes the
+   `conditions` list that the traps will test.
 2. **An ordinary exception** uses the proposal's `conditions` view and
-   source-order matching, unchanged. The default trap handles whatever
-   reaches it.
+   source-order matching. The one change is the timing: every trap of
+   the catch tests the list as it was on entry. The default trap
+   handles whatever reaches it.
 3. **A protected exception** offers only its protected candidates. An
    arm is eligible if its `isa` target is the selected family or a
    registered subclass of it, or if its `is` target is a code whose class is
@@ -237,23 +243,36 @@ trap is the default:
 
 The reasons for the details:
 
-- Walk iteratively and keep the first occurrence by identity. Skipping
-  an annotation must not mark its descendants visited. A shared node
-  may still be a cause on another path. Hold references to the selected
-  candidates through the catch. Ordinary selection also takes its
-  snapshot on entry, respecting 5.2's under-wrapper flag when visiting
-  shared nodes. The two walks need separate visit records.
-- There is no disposition to forward. Each new catch sees the current
-  data. Storing or rethrowing unchanged data preserves the decision.
-  An edit during this catch can affect the next catch.
-- The walk skips annotations because a cancellation attached to a later
-  failure for debugging, or a panic suppressed during cleanup, did not
-  cause this unwind.
-- It looks inside closed contents so that a module wrapping a cancellation
-  in a closed condition cannot hide it, and producers do not have to
-  cooperate.
-- The decision is made once so that a handler editing the diagnostic
-  list cannot change which arms are eligible halfway through.
+- **One snapshot for the whole catch.** The proposal lets statements
+  sit before and between traps (6.6), and its `conditions` list is
+  computed from the current contents (5.2). It does not say when a trap
+  computes it (6.4). If each trap computed it afresh, a statement
+  between two traps that edits the exception could change whether the
+  exception is protected, which family won, or which diagnostic a later
+  arm binds. So the protection decision, the winning family and both
+  candidate lists are fixed on entry. The `conditions` method itself
+  still computes its answer on every call. This is an amendment to the
+  proposal's 6.4.
+- **The catch holds references to its candidates.** An arm can bind a
+  diagnostic that the body has since detached from the exception. The
+  binding is what was thrown, and the exception shows the edit.
+- **There is no disposition to forward.** The snapshot belongs to one
+  catch. Each later catch walks the data it receives. Storing an
+  exception, rethrowing it unchanged or delivering it to a second
+  waiter gives the same decision, and an edit made in this catch can
+  change the decision of the next one.
+- **The walk is iterative and keeps the first occurrence by identity.**
+  Skipping an annotation must not mark its descendants as visited,
+  because a shared node may still be a cause on another path. The
+  protection walk and the `conditions` walk keep separate visit
+  records, and the second respects 5.2's under-wrapper flag when it
+  reaches a shared node again.
+- **The walk skips annotations** because a cancellation attached to a
+  later failure for debugging, or a panic suppressed during cleanup,
+  did not cause this unwind.
+- **It looks inside closed contents** so that a module wrapping a
+  cancellation in a closed condition cannot hide it, and producers do
+  not have to cooperate.
 
 Consequences to document:
 
@@ -263,10 +282,19 @@ Consequences to document:
   code depends on it.
 - A handler that wants everything writes three arms: `isa Interrupt`,
   `isa Panic` and the default.
-- An interrupt handler may resume work. It must never consume a panic
-  alongside a cancellation, even when it comes first in source order.
-  Within the winning family a match still handles the whole exception.
-  A producer should distinguish suppressed failures with annotations.
+- A panic takes precedence over a cancellation. A handler for a
+  cancellation may record it and resume work, and a trap handles the
+  whole exception, so an `isa Interrupt` arm placed first would
+  otherwise consume a panic it never looked at. With a panic present,
+  only an arm for `Panic` or for a panic code is eligible. Within the
+  winning family a match still handles the whole exception, so a panic
+  arm also ends the cancellation.
+- No core producer was found that puts both in one exception outside
+  its annotations. `XPerl::Task::cancel` publishes a cleanup failure in
+  place of the cancellation, and a group keeps its members' cleanup
+  failures in its report. The precedence is for exceptions that modules
+  assemble and for producers that aggregate later. A producer that
+  records a suppressed failure should use an annotation.
 - Ordinary statements in a catch body can still consume the exception
   by leaving the catch. The rule governs trap selection and falling off
   the end.
@@ -291,17 +319,31 @@ request alone sets a token and decides no terminal outcome.
 Change `Task::Group::_cancel` where it terminates unfinished members.
 Keep the group's first failure for its joiners and preserve the first
 token request. Pass each collateral victim a cancellation instead of
-the ordinary primary, including on the private retirement path. Carry
-the primary by reference as explanatory data on the new exception,
-outside the diagnostic walk, without altering the zero-argument
-cancellation code. Reuse an already protected primary, including when
-terminating a subgroup. This avoids nesting cancellations and keeps a
-panic visible.
+the ordinary primary, including on the private retirement path. Reuse
+an already protected primary, including when terminating a subgroup.
+This avoids nesting cancellations and keeps a panic visible.
+
+The cancellation refers to the primary, so that a waiter can see why
+the sibling was stopped. The cancellation code keeps its empty
+parameter list. The reference travels in a note beside it, in the shape
+the proposal's 7.7 gives `NOTE_RAISED_DURING_HANDLING`: a leaf
+annotation that holds the other exception in an `sv` parameter. Both
+walks skip annotations and neither looks inside parameters, so the
+primary explains the cancellation without becoming a candidate.
+
+The change is limited to the members a group terminates. The other
+paths that pass a reason either supply a cancellation already, as
+`XPerl::Async::IO::TLS` does, or retire an operation with the failure
+that stopped its own setup or cleanup. That failure is the operation's
+own outcome and not a collateral one.
 
 Classify the outcome actually published. A member already finished
-keeps its result. If closing the fiber fails, `Task::cancel` can publish
-the cleanup failure instead. The group's primary still wins for the
-group, and `cleanup_failures` records the cleanup exception.
+keeps its result. If closing the fiber fails, `Task::cancel` publishes
+the cleanup failure in place of the cancellation. A waiter then sees
+what the cleanup threw: an ordinary error is ordinary to it, and a
+panic is a panic. Python does the same when a `finally` block raises
+during cancellation. The group's primary still wins for the group, and
+`cleanup_failures` records the cleanup exception.
 
 ### Q2. Axes
 
@@ -553,9 +595,10 @@ subjects stay in this draft because the review workflow already
 assigns them, and the list can still shrink before
 `trap` makes it a promise.
 
-The projection uses `Error::Internal` as a holding class for 47 codes.
-Finish the review before releasing traps so that no handler can depend
-on a temporary grouping. Retire the name under Q8.
+The projection uses `Error::Internal` as a holding class for the 47
+internal codes with severity `FATAL_ERROR`. The F2 audit moves each one
+to `Panic` or to a subject before `trap` ships, so no handler can
+depend on a temporary grouping, and the name is then retired under Q8.
 `Error::User` is the opposite case: a permanent class for `die` with
 text or a reference, as Raku's `X::AdHoc` is.
 
@@ -566,7 +609,7 @@ Results of the mapping:
 | Classes under the root | 541 | 126 |
 | Of which `warnings::` categories | 85 | 85 |
 | Classes under `Error` (including `Error`) | 384 | 34 |
-| Internal classes | 119 | 2 (`Panic`, `Error::Internal`) |
+| Internal classes | 119 | 2 (`Panic`, and `Error::Internal` until the F2 audit retires it) |
 | Maximum depth | 6 | 3, and 4 below `Error::IO::Async` |
 | Classes that hold no code | 103 | 3 parents (`Interrupt`, `Note`, `Error::Strict`) and the empty warning categories |
 
@@ -921,9 +964,10 @@ exposed:
 - apply the answer to F1, and audit `XPerl::Task`, `Task::Group`,
   `CleanupScope` and `XPerl::Async::IO::TLS`, which construct
   cancellations;
-- complete the F2 audit and move the confirmed panic codes before
-  enabling traps. Retire `Error::Internal` with a diagnostic under Q8
-  and keep today's roots (F4);
+- complete the F2 audit of the 283 internal codes before enabling
+  traps. Move the interpreter faults to `Panic` and the ordinary
+  failures to their subjects, send an unresolved code to `Panic`, and
+  retire `Error::Internal` under Q8. Keep today's roots (F4);
 - document the remedy for code that relied on `isa Error` matching a
   cancellation.
 
@@ -1097,9 +1141,9 @@ catch ($value, $exception) {
 **Recommendation from both designers.** Change the group producer as
 in Q1. Joining the failed group keeps the primary exception. A waiter
 on a sibling terminated because of that ordinary failure receives a
-protected cancellation referring to it. This deliberately changes the
-sibling's exception identity. A direct caller can still choose an
-ordinary reason.
+protected cancellation that refers to it through a note. This
+deliberately changes the sibling's exception identity. A direct caller
+can still choose an ordinary reason.
 
 Fable would let the reason decide everywhere. That preserves identity
 but allows an ordinary restart handler to consume collateral shutdown.
@@ -1113,26 +1157,56 @@ group's own failure and shutdown result.
 
 ### F2. What should move to `Panic`?
 
-Fable would move all 236 `INTERNAL_ERROR` codes now. Leaving a genuine
-panic in `Error` lets an ordinary fallback swallow it. Astra would
-allow an empty start while auditing producers. A mistaken move changes
-which handlers run. Neither a name nor the review flag `is_panic`
-(on 213 of the 236 in the live catalog) establishes the producer's
-behaviour. `regen/diag_lib.pm` can set that flag from wording alone.
-The older review TSV covers 232 of these codes and flags 209.
+**Recommendation from both designers.** Audit all 283 codes of today's
+`Error::Internal` branch in subject batches, and finish before `trap`
+ships. That is the 236 codes with severity `INTERNAL_ERROR` and the 47
+with `FATAL_ERROR`. The review asks two closed questions of each code.
+Is the failed invariant the interpreter's own? Does the producer throw,
+so that the failure can unwind? A code that passes both moves to
+`Panic`. An ordinary failure moves to its subject, with its severity
+corrected. Code names stay as they are. A non-unwinding abort stays
+outside dispatch. Regen reports a family that disagrees with its
+severity as a warning during the audit and as an error afterwards.
 
-**Both accept subject batches.** The proposed release gate covers the
-236 and the 47 `FATAL_ERROR` codes in the same internal branch together.
-For example, the latter include
-`ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_MAGIC_INVALID`, thrown when
-`regexec.c` finds the wrong magic byte in the compiled program.
-Severity alone would exclude it without checking the failed invariant.
-Move only interpreter faults that can unwind. Leave ordinary failures in their
-subjects, correct severity where necessary and keep code names stable.
-A non-unwinding abort stays outside dispatch. Make severity mismatches
-regen errors once the audit is complete. Confirm the wider audit.
-The mapping projects the severity split so reviewers can see the
-starting sets.
+Fable would have moved the 236 at once on their severity. A genuine
+panic left in `Error` lets an ordinary fallback swallow it. Astra would
+have allowed `Panic` to start empty while producers were audited. A
+mistaken move changes which handlers run. Both accept the audit as the
+gate, because neither the severity nor the class settles a code.
+
+- Among the 236, `ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED`
+  is raised in `locale.c` when `duplocale()` returns null. That is the
+  operating system refusing a request, and the catalog calls it a
+  panic.
+- Among the 47,
+  `ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_MAGIC_INVALID` is thrown when
+  `regexec.c` finds the wrong magic byte in a compiled program, which
+  is an interpreter fault that severity alone would leave in `Error`.
+  `ERROR_INTERNAL_SYNTAX_PLUGIN_KEYWORD_RESULT_INVALID` reports a
+  keyword plugin that returned a bad result, which is a fault in an
+  extension.
+- The review flag `is_panic` is on 213 of the 236 and on 2 of the 47 in
+  the live catalog. `regen/diag_lib.pm` sets it when the word "panic"
+  appears in the code, macro, description or template, so it is
+  evidence about wording only. The older review TSV covers 232 of the
+  236 and flags 209.
+- 23 of the 236, all of them locale codes, are appended to an exception
+  that the caller then throws. The second question has to be answered
+  at that caller.
+
+The gate needs a rule for a code whose audit does not reach a
+conclusion, such as a producer in platform code that nobody can run.
+Fable proposes that such a code goes to `Panic`, and Astra has not yet
+reviewed that rule. The two possible corrections after `trap`
+ships are not equal. Moving a code from `Panic` to a subject lets
+ordinary handlers see a failure that used to pass them by. Moving a
+code from `Error` to `Panic` takes a failure away from handlers that
+were written to catch it, which is the break this design accepts once
+for cancellation and should not repeat.
+
+Confirm the wider audit as a condition for releasing `trap`. The
+mapping projects the severity split so reviewers can see the starting
+sets.
 
 ### F3. Are warning classes permanent trap targets?
 
@@ -1170,6 +1244,7 @@ Run these against any implementation of the protected rule.
 | Join after an ordinary member failure | handles the identical primary | no protected candidate |
 | Sibling terminated by that failure | no match, rethrown | binds the cancellation |
 | Both panic and cancellation, in either order | no match, rethrown | only a panic arm can match |
+| A cancelled task's cleanup dies with an ordinary error | handles the cleanup failure | no protected candidate |
 | Shared cancellation under an annotation first and a context later | no match, rethrown | binds the cancellation once |
 | The same reason thrown directly as a failure | handles the reason | no protected candidate |
 
@@ -1179,7 +1254,8 @@ malformed `@INC` hook against an absent optional module, and a missing
 nested dependency. Test a cleanup failure during cancellation, a
 nested group, a first request different from the primary, a source
 already failed with a timeout, and a catch that edits its exception
-before the first trap. Check binding identity as well as which arm ran.
+before the first trap or between two traps. Check binding identity as
+well as which arm ran.
 
 ## 9. What could not be verified
 
@@ -1195,11 +1271,17 @@ before the first trap. Check binding identity as well as which arm ran.
   task that cancels itself, a caller-supplied reason and a group
   member's failure. Channel operations, collections and deferred tasks
   take other paths through `XPerl::Task::cancel` and were not probed.
-- Whether any producer can raise an `Interrupt` and a `Panic` in one
-  exception was not checked.
-- F1 changes the sibling result observed on the probe build. The new
-  reference needs a storage and lifetime design, including tests for
-  cycles and cloning. No modified group implementation was tested.
+- No producer was found that raises an `Interrupt` and a `Panic` in one
+  exception. `XPerl::Task::cancel` and `Task::Group::_cancel` were
+  read. The compile-phase producers that record a cause as a sibling
+  root were not, and they change under the proposal's 5.5.
+- The snapshot fixes the timing that the proposal's 6.4 leaves open.
+  The proposal has not been amended to match.
+- F1 changes the sibling result observed on the probe build. The note
+  that carries the primary needs a catalog code and a lifetime design,
+  including tests for reference cycles and cloning, and a decision on
+  whether the victims of one termination share one cancellation
+  exception. No modified group implementation was tested.
 - External users of class names, `ref` comparisons and XS stash lookups
   cannot be counted from the repository.
 - The cost of role lookup and of 126 against 541 stashes at startup was
