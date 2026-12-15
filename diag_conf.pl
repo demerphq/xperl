@@ -30826,7 +30826,9 @@ $CONF = {
           "kind" => "CORE_RUNTIME",
           "code" => "ERROR_FORK_SUB_RESULT_IO",
           "macro" => "PERL_THROW_ERROR_FORK_SUB_RESULT_IO",
-          "source_files" => [],
+          "source_files" => [
+            "pp_ctl.c"
+          ],
           "tags" => [
             "subject:io_handles_filesystem"
           ],

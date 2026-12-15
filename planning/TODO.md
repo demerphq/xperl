@@ -105,12 +105,6 @@ framework. Fix traps in the runtime rather than documenting them.
   20 of its 50 threads and then crashes, at `ee78a338af` and later. It
   passes with 4 GiB. Running out of memory there should give an error,
   not a crash. Check whether blead behaves the same.
-- `XPerl::Fork`'s `_result_failed` (`lib/XPerl/Fork.pm`) raises
-  `ERROR_FORK_SUB_RESULT_IO` through `XPerl::Exception->_from_code`, but
-  that code is not on the allow-list in `pp_ctl.c`. A failure reading a
-  forked sub's result therefore dies with `_from_code`'s usage message
-  instead of the real I/O error. Reproduced at `a7eca9b923`. Fix with a
-  TODO test first; the exception proposal would drop the allow-list.
 
 ## Exceptions and diagnostics
 
