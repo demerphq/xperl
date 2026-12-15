@@ -357,10 +357,7 @@ sub classification_row {
           . 'preserve the existing five-name summary limit.';
     }
     if ( $diag->{code} eq 'NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS' ) {
-        $grouping  = 'omitted-count child under named-parameter root';
-        $status    = 'producer-specific NOTE severity override';
-        $rationale = 'The catalog assigns Note::Omission; pp.c retains the NOTE severity override '
-          . 'when nesting this omitted-count child.';
+        $grouping = 'omitted-count child under named-parameter root';
     }
     if ( defined $diag->{class} ) {
         $class = $diag->{class};

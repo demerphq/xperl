@@ -5155,7 +5155,6 @@ Perl_diag_reclassify_last(pTHX_ SV **exception_slot, const char *class_name)
     HV *diagnostic_hv;
     HV *class_stash;
     const char *code;
-    SV **severity_slot;
 
     PERL_ARGS_ASSERT_DIAG_RECLASSIFY_LAST;
 
@@ -5174,18 +5173,8 @@ Perl_diag_reclassify_last(pTHX_ SV **exception_slot, const char *class_name)
     if (!code_slot || !SvPOK(*code_slot))
         return;
     code = SvPV_nolen(*code_slot);
-    if (strEQ(code, "ERROR_STRICT_VARS_GLOBAL_SYMBOL_REQUIRES_EXPLICIT_PACKAGE_NAME")) {
-        if (!strEQ(class_name, "XPerl::Diagnostic::Error::Strict::Vars"))
-            return;
-    }
-    else if (strEQ(code, "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS")) {
-        if (!strEQ(class_name, "XPerl::Diagnostic::Note::Omission"))
-            return;
-        severity_slot = hv_fetchs(diagnostic_hv, "severity", FALSE);
-        if (severity_slot)
-            sv_setpv(*severity_slot, "NOTE");
-    }
-    else
+    if (!strEQ(code, "ERROR_STRICT_VARS_GLOBAL_SYMBOL_REQUIRES_EXPLICIT_PACKAGE_NAME")
+        || !strEQ(class_name, "XPerl::Diagnostic::Error::Strict::Vars"))
         return;
     class_stash = Perl_xperl_core_class_stash(aTHX_ class_name);
     sv_bless(*diagnostic_slot, class_stash);

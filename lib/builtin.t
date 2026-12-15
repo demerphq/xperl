@@ -1094,7 +1094,6 @@ EOS
 
         ok( ( grep { $_ eq 'NOTE_HINT_OPERATOR_EXPECTED_PREDECLARE' } @checked ),
             'the Note severity check sees the catalogued Note records' );
-        local $::TODO = 'two Note records still use an error or warning severity';
         is( join( q{, }, @wrong ), q{}, 'every Note record has NOTE severity' );
     }
 
