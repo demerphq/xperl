@@ -602,3 +602,34 @@ which gives (a). Yves wrote it.
   confirmed, nor every historical MOP attribution.
 - The `internals` and `layers` diagrams were not compared with the
   text.
+
+## Applied
+
+The following IDs are findings in this review. Section names and
+decision numbers refer to the [revised plan](../../mop-plan.md).
+
+| Finding | Sections changed |
+| --- | --- |
+| M1 | Principles 5–6, What exists today, Static resolution, Mapping onto internals, gap 4 and tests before branch 1 |
+| M2 | Principle 3, Mirror identity, When the program changes, Mapping onto internals and lifetime tests |
+| M3 | Packages and namespaces, Subs, When the program changes, gap 4 and decisions M5 and M15 |
+| M4 | Static resolution, Classes, roles, methods and fields, decision M5 and branch 4 |
+| M5 | Principles 5–6, Packages and namespaces, Subs, Multisub clauses, The whole surface and Layers |
+| M6 | Classes, roles, methods and fields, gap 5, Interplay with the exception work and branch 5 |
+| M7 | Packages and namespaces, Is it a class?, When the program changes, decisions M4 and M14 and branches 1 and 3 |
+| M8 | Classes, roles, methods and fields, Mirror identity, The whole surface and branch 5 |
+| M9 | Signatures, Multisub clauses, Subs, gaps 1–3 and branches 6–7 |
+| M10 | What exists today, Subs, Mirror identity and branch 2 |
+| M11 | Is it a class?, decisions M6 and M7, branch 3 and the evidence diagram. M7 follows Yves's preference for (a) and keeps (b) for discussion |
+| M12 | The whole surface, Mirror identity, decisions M8 and M10 and Review notes |
+| M13 | Principle 9, Packages and namespaces, Classes, roles, methods and fields and branches 1, 3 and 5 |
+| M14 | Subs, Multisub clauses, Mapping onto internals, gap 6 and branch 2 |
+| M15 | Multisub clauses, Plan of attack and the mirrors and phases diagrams |
+| M16 | Comparison with precedent and Sources |
+| M17 | Subs and Packages and namespaces |
+| M18 | The proposal in brief, API sketch, Layers, decisions M1 and M12 and branch 1 |
+| M19 | Status, Principles, Errors, Interplay with the exception work, decision M12 and Review notes |
+
+The evidence, internals, layers, mirrors and phases diagrams have
+matching Graphviz sources and SVGs. This applies the review to the
+plan only. The proposed interfaces still need implementation tests.

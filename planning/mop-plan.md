@@ -1,10 +1,10 @@
 # A meta-object protocol for XPerl: plan
 
-Status: proposal, written 2026-12-15 on `xperl/mop` from `xperl/main` at
-`9e398b8e72` and revised the same day after a review. Nothing here is
-implemented. The decisions near the end need answers before the first
-branch starts, and [Review notes](#review-notes) lists what the review
-changed.
+Proposal dated 2026-12-15 on `xperl/mop`, based on `9e398b8e72`.
+The [joint review](mop/reviews/final.md) covers the earlier draft.
+This revision accounts for changes on `xperl/main` through
+`4e51f0f0c6`. The mirrors are unimplemented. M1 to M17 below are
+plan decisions. The review numbers its findings separately.
 
 ## What was asked for
 
@@ -25,18 +25,16 @@ the feature was added.
 ## The proposal in brief
 
 Two builtins, `builtin::meta_package` and `builtin::meta_sub`, return
-small read-only objects that we call mirrors. `use xperl` imports both
-lexically, as it does every builtin. There are seven mirror classes
-under `XPerl::Meta`. A mirror holds references to the things it
-describes and nothing else. Every answer is read from the interpreter's
-own structures when the question is asked, so there is no second copy of
-the symbol table to keep in step.
+objects called mirrors. Start with experimental builtins and explicit
+lexical imports. The seven mirror classes live under `XPerl::Meta`.
+A package mirror reads a live stash. A method remembers a binding.
+A Sub follows the code it was given. Fields, parameters, signatures
+and clauses keep descriptions copied when requested.
 
 One mirror class, `XPerl::Meta::Package`, covers a plain package, a
 `class` and a `role`, because in Perl all three are a stash. Whether a
 package is a class is reported as evidence, with one defined predicate on
-top. Mutation is a separate, experimental class that comes last, if it
-comes at all.
+top. Editing is outside this plan.
 
 ![The mirror classes and how to get from one to another](mop/mirrors.svg)
 
@@ -51,24 +49,21 @@ comes at all.
    one mirror covers both. A method is a name bound in a package, which
    is what `class.h` already calls a method slot. Where the language has
    no concept, such as a metaclass, the API has none either.
-3. **Mirrors are views.** A mirror is a few SV references and at most
-   one small index. It is created when asked for and thrown away
-   afterwards. It caches no answers. It does pin the stash or CV it was
-   made for, and the program can replace either, so
-   [When the program changes](#when-the-program-changes) says what each
-   mirror then reports.
+3. **State what each mirror keeps.** Hold the stash or code behind a
+   live view. Copy a declaration that could disappear while its owner
+   survives. See [When the program changes](#when-the-program-changes).
 4. **Report facts. Name any judgement.** `kind` reports what was
    declared. `class_evidence` lists what the interpreter knows.
    `looks_like_class` is the one judgement and its rule is one sentence.
-5. **Looking changes nothing.** No call creates a stash, a variable or
-   a method-cache entry, runs `AUTOLOAD`, an overridden `can` or a
-   default expression, or builds an overload table. The one exception
-   is stated where it applies: asking for a `Sub` mirror of a constant
-   or a forward declaration turns its compact stash entry into a glob,
-   as `\&name` does.
-6. **Inspection first.** The read-only layer has no way to change the
-   program. Changing it needs a different object from a different entry
-   point, with its own experimental warning.
+5. **Inspection is passive.** Enumeration and static metadata never
+   call user code. Leave the inspected stash's keys, slot types,
+   method caches and iterator alone. Skip `AUTOLOAD`, overridden
+   `can`, attribute hooks, defaults and overload table construction.
+   The interpreter can cache a private MRO. Explicitly requesting a
+   code reference can materialise a compact entry (see Subs).
+6. **Keep editing separate.** A mirror has no editing operations.
+   References returned by `symbol` and `code` retain their usual
+   powers. Assigning through a variable reference changes the variable.
 7. **One naming scheme.** A bare plural is what the package itself
    holds (`methods`, `fields`, `roles`). An `all_` prefix adds what is
    inherited (`all_methods`). A singular with a name looks one up and
@@ -81,20 +76,20 @@ comes at all.
    handle in Perl comes back as a mirror.
 9. **Deterministic order.** Lists that come from a hash are sorted by
    name. Clauses and parameters come in declaration order, and fields in
-   layout order.
+   layout order for `all_fields`. List queries return a count in
+   scalar context.
 10. **Errors are structured diagnostics.** Misuse throws a canonical
    `XPerl::Exception` with a catalog entry. Asking about something that
    is absent is not misuse and returns `undef` or an empty list.
 
 ## What exists today
 
-Probed on the built tree at `a7eca9b923`
-(`topic/multi-unreachable-clause`), which has the same code as the base
-of this branch.
+The [probes](mop/reviews/astra.md#verification-and-limits) ran on
+threaded 5.45.6 at `a7eca9b923`. They exercise current behaviour.
 
 | Need | Reachable from Perl today | Missing |
 | --- | --- | --- |
-| Symbols in a package | `%Pkg::` and glob slots, under `no strict 'refs'` | A safe walk that does not autovivify and that skips method-cache entries |
+| Symbols in a package | `%Pkg::` and glob slots, under `no strict 'refs'` | A passive walk that ignores cached code slots |
 | Nested packages | Stash keys ending in `::` | Nothing but convenience |
 | Linear `@ISA` | `mro::get_linear_isa` | |
 | Subclasses | `mro::get_isarev`, all descendants, after `use mro` | Direct subclasses only |
@@ -105,7 +100,7 @@ of this branch.
 | Required methods | Composition errors only | The list |
 | ADJUST blocks | Nothing | The list |
 | Sub name, prototype | `Sub::Util::subname`, `prototype` | |
-| Sub file and line | `B::svref_2object($cv)->FILE`, `->START->line` | A line for async subs, declared-only subs, multisubs, and methods without a signature, whose first op is not a COP |
+| Sub file and line | `B::svref_2object($cv)->FILE`, `->START->line` | A declaration line even for a plain sub. The first statement can be later |
 | Sub kind | `B` and `CvFLAGS` bit tests. `attributes::get` reports `predicate`, `lvalue`, `method` | Named accessors for async, multi, method, lexical |
 | Signature | The `B` op walk finds `multiparam`, and `->string` prints `$a,$b,:n,:m,%rest` | Structured parameters and defaults |
 | Multisub clauses | `B::Deparse` prints them. `B::CV::MULTISUB_SCOPES` and `aux_list` are marked unstable | Clause records |
@@ -121,7 +116,8 @@ Some things the probes showed that shape the design:
   and not the line of the first clause. Clauses cannot be added
   afterwards. A later `multi sub` of the same name is refused.
 - An async sub is an XS factory CV with `PERL_CVf_ASYNC`. The Perl body
-  is a second CV that only `B::CV::ASYNC_BODY` reaches. A mirror has to
+  is a second CV reached by `B::CV::ASYNC_BODY` and by `__SUB__`
+  inside the body. A mirror has to
   look through the factory, or every async sub would report as XS with
   no line number and no signature.
 - A class's `new` is the same CV as its `CONSTRUCT`, and
@@ -140,15 +136,21 @@ Some things the probes showed that shape the design:
 - Method resolution writes into stashes. After `Kid->can('hello')` and
   `Kid->new`, `keys %Kid::` has gained `AUTOLOAD`, `can` and `new`.
   These are cache globs with `GvCVGEN` set and no sub of their own. A
-  stash walk has to skip them, and an inspection call must not add more.
-  `gv_fetchmeth` with level -1 looks up without caching.
+  cache glob can still hold a real scalar. Skip only its cached code
+  slot. At level -1, `gv_fetchmeth` avoids creating a missing top glob
+  but can upgrade compact entries, cache a hit or miss in an existing
+  glob, discard stale entries and warn about a missing parent. A hit
+  can return the cache glob in the child, losing the owner's identity
+  (`gv.c:889–1050`).
 - `use overload` stores its handlers in the stash as subs named `((`,
   `(""`, `(+` and so on.
 - A `use constant` entry is a scalar or array reference in the stash,
   and `sub name;` leaves the string `-1`. Neither has a CV until
   something asks for one. `K->can('PI')` turns the entry into a glob.
-- Redefining a sub at run time makes a new CV. A reference taken before
-  still calls the old one.
+- Rebinding a name can leave the old CV callable. In contrast,
+  `undef &held` clears the body even with another reference to that
+  CV (`pp.c:1099`). A failed class definition clears storage too
+  (`class.c:2432–2464`).
 - There are no generator subs. `gen BLOCK` is an expression, and a sub
   that returns one is an ordinary sub. The mirror has no `is_generator`
   for that reason.
@@ -169,19 +171,20 @@ Some things the probes showed that shape the design:
 
 ## API sketch
 
-All of this is proposed. The names are the subject of M1 to M5.
+All examples assume the proposed experimental imports below and
+`use xperl` for the language features.
 
 ### Packages and namespaces
 
 ```perl
-use xperl;      # the builtins are imported lexically
+use xperl;
+use builtin qw(meta_package meta_sub);
 
 my $pkg = meta_package('My::App');      # undef when there is no stash
 my $cls = meta_package($object);        # the package the object is blessed into
 
 say $pkg->name;                         # My::App
 say $pkg->kind;                         # 'package', 'class' or 'role'
-say $pkg->version // 'none';            # $My::App::VERSION
 
 say for $pkg->symbols;                  # '$VERSION', '%CONFIG', '&run', '@ISA'
 say for $pkg->symbols('&');             # code symbols only
@@ -190,28 +193,37 @@ my $ref = $pkg->symbol('%CONFIG');      # \%My::App::CONFIG, or undef
 say for $pkg->overloads;                # '""', '+': operators overloaded here
 
 say for $pkg->packages;                 # 'My::App::Model', 'My::App::View'
-say for $pkg->all_packages;             # the whole tree below, depth first
 
 for my $sub ($pkg->subs) {              # XPerl::Meta::Sub, every code symbol
-    printf "%s at %s line %d\n", $sub->name, $sub->file, $sub->line;
+    say $sub->name, ' at ', $sub->file // '?', ':', $sub->line // '?';
 }
 my $run = $pkg->sub('run');             # or undef
 ```
 
-Symbol names carry their sigil, as in Package::Stash and Paul Evans's
+Where a slot has a sigil, its name carries it, as in Package::Stash and Paul Evans's
 `meta`. A symbol's value is an ordinary reference. We add no mirror class
 for variables, because a reference already says everything about one.
 
-`symbols` lists the slots that are filled. It leaves out three kinds of
-stash entry that are not symbols of the package: nested stashes, which
-`packages` lists, method-cache globs, and overload handlers, which
-`overloads` lists by operator. `overload::Method` returns the handler
-for one operator, and `meta_sub` describes it. `subs` follows `symbols`,
-so it has neither cache entries nor overload handlers.
+List filled slots only. For IO and FORMAT use the slot kind and
+glob name (for example `IO::OUT` and `FORMAT::REPORT`). A glob with
+`GvCVGEN` set can contribute a variable even when its code is cached.
+Omit nested stashes, overload handlers and compiler bookkeeping
+such as an anonymous sub's internal `__ANON__` slot. Keep real slots
+sharing those names. `packages` gives immediate children. A recursive
+client starts at `main`, visits each stash once by identity and
+records aliases without following them again, including `main::main::`.
 
-`meta_package` takes a package name, a blessed reference or a stash
-reference. It never creates a stash. A nested walk starts at
-`meta_package('main')`, and `all_packages` skips the `main::main::` cycle.
+`overloads` lists locally installed operators. Use `overload::Method`
+for one handler. `subs` follows the code names in `symbols('&')`,
+including imports, aliases, constants and forward declarations.
+Enumeration preserves an active `each %Pkg::` iterator. Save and restore
+it as in `hv.c:1990–2001` or walk the buckets directly.
+
+`meta_package` accepts a name, a blessed reference or a stash
+reference. An absent name returns `undef` without creating a stash.
+An identifiable unnamed stash can be inspected by identity. Its
+`name` is undefined and `is_current` false. Reject other unblessed
+references.
 
 ### Is it a class?
 
@@ -219,9 +231,9 @@ reference. It never creates a stash. A nested walk starts at
 my $pkg = meta_package('XPerl::Diagnostic::Error');
 
 say $pkg->kind;                         # 'package': not declared with class
-say join ' ', $pkg->class_evidence;     # isa subclassed blessed
+say join ' ', $pkg->class_evidence;     # includes isa and subclassed
 say $pkg->looks_like_class ? 'yes' : 'no';   # yes
-say $pkg->has_evidence('blessed');      # true
+say 'has children' if grep { $_ eq 'subclassed' } $pkg->class_evidence;
 
 say for $pkg->superclasses;             # 'XPerl::Diagnostic'  (its @ISA)
 say for $pkg->mro;                      # itself first, as mro::get_linear_isa
@@ -231,26 +243,22 @@ say for $pkg->all_subclasses;           # every descendant
 
 `class_evidence` returns tags in a fixed order. Each tag is a fact the
 interpreter holds or can find with a lookup that changes nothing.
-`blessed` is the one tag that needs new bookkeeping.
 
 | Tag | Meaning | Source | Cost |
 | --- | --- | --- | --- |
 | `declared` | Declared with `class` | `HvSTASH_IS_CLASS` | Flag test |
 | `isa` | Its `@ISA` has elements | The array | One glob lookup |
 | `subclassed` | Named in a live `@ISA` elsewhere | `PL_isarev` | One hash lookup |
-| `blessed` | Something was blessed into it | New flag, see M6 | Flag test |
-| `constructor` | Method resolution finds `new` | `gv_fetchmeth`, level -1 | A walk of `mro` |
-| `overload` | Method resolution finds `((` | `gv_fetchmeth`, level -1 | A walk of `mro` |
-| `destructor` | Method resolution finds `DESTROY` | `gv_fetchmeth`, level -1 | A walk of `mro` |
+| `constructor` | Finds `new` | Static resolver | MRO walk |
+| `overload` | Finds `((` | Static resolver | MRO walk |
+| `destructor` | Finds `DESTROY` | Static resolver | MRO walk |
 
 ![Where the evidence comes from](mop/evidence.svg)
 
-The three method lookups use level -1 so that they leave no cache entry
-behind. The `overload` test is the one `overload::Overloaded` makes. We
-do not use `HvAMAGIC`, which only means that the overload table may need
-rebuilding and is set by every `@ISA` or method change. We do not use
-`Gv_AMG` either. It rebuilds the table, attaches magic to the stash, and
-can throw when an overload entry does not resolve.
+The three lookups share the [static resolver](#static-resolution).
+Looking for `((` avoids rebuilding the overload table. `HvAMAGIC`
+can indicate an invalidated table, and `Gv_AMG` can rebuild it,
+attach magic or throw.
 
 `looks_like_class` is false for a role. For anything else it is true
 when `class_evidence` is not empty. That is the whole rule. A role is
@@ -258,11 +266,10 @@ left out because it cannot be instantiated or inherited from, whatever
 methods it has. `kind` already says that it is a role, so there is no
 tag for that.
 
-The rule is generous, as the request was. `Carp` has `@ISA =
-('Exporter')`, so it answers yes with `isa`, and `Exporter` answers yes
-with `subclassed`. Both are true statements about inheritance. A caller
-who wants "something makes instances of this" asks for
-`has_evidence('declared')` or `has_evidence('blessed')`.
+A hand-written class with only a `new` method qualifies. So does
+a utility that exports a function named `new`. Both `Carp` and
+`Exporter` qualify through inheritance. M7 explains the alternative
+and asks for Stevan's view.
 
 What is knowable about "the target of another `@ISA`" deserves a precise
 answer. The interpreter keeps a reverse index, `PL_isarev`, so that it
@@ -279,10 +286,41 @@ the probes show a deleted or emptied child leaving the index at once.
 implicitly. And the index is keyed by name, so the parent need not
 exist. The last point means
 `subclassed` can only be asked of a package that has a stash, because
-`meta_package` returns `undef` otherwise. `mro::get_isarev` stays
-available for the name-only case.
+`meta_package` returns `undef` otherwise. For a missing name the
+reverse index still answers the question without creating the parent.
+
+```perl
+use mro ();
+my $name = 'Ghost::Parent';
+my $parent = meta_package($name);
+say 'has descendants' if !$parent && @{mro::get_isarev($name)};
+```
+
+### Static resolution
+
+Walk `mro_get_linear_isa`, then `UNIVERSAL` and its ancestors. Read
+existing entries in place. Skip missing ancestors without warning.
+Ignore a cached code slot, recognise a CV reference, constant or
+declaration in compact form, and return the defining stash, key and
+slot for the first binding. Never use a cache glob as the owner.
+`find_method`, `all_methods`, evidence and completion share this walk.
+
+Only existing bindings count. A synthetic `CORE::` sub that would
+have to be created and a name supplied solely by `AUTOLOAD` are
+outside the walk. An installed `AUTOLOAD` itself can be found.
+An overridden `can` cannot affect the result.
 
 ### Subs
+
+Taking `\&No::Such::f` can create both a stash and a stub before
+`meta_sub` runs. For a lookup by name, guard both steps.
+
+```perl
+my $pkg = meta_package('My::App');
+my $found = $pkg && $pkg->sub('fetch');
+```
+
+For a known sub or a reference already in hand, use `meta_sub`.
 
 ```perl
 my $sub = meta_sub(\&My::App::fetch);
@@ -290,7 +328,7 @@ my $sub = meta_sub(\&My::App::fetch);
 say $sub->name;             # 'fetch'
 say $sub->package;          # 'My::App'
 say $sub->fullname;         # 'My::App::fetch'
-say $sub->file, ':', $sub->line;
+say $sub->file // '?', ':', $sub->line // '?';
 my $code = $sub->code;      # the code reference
 
 $sub->is_async;             # declared with async
@@ -305,7 +343,7 @@ $sub->is_lvalue;
 $sub->has_body;             # false for a forward declaration
 
 say $sub->prototype // 'none';
-say for $sub->attributes;   # 'predicate', 'lvalue', ...
+say for $sub->attributes;   # core attributes only
 ```
 
 `name` and `package` are the sub's own, the ones `caller` and
@@ -314,19 +352,33 @@ somewhere else. For `sub Other::f { }` written in package `main`,
 `package` is `Other`, where the name lives, and not `main`, where the
 code was compiled. An anonymous sub is named `__ANON__`.
 
-For an async sub, `file`, `line` and `signature` describe the Perl body
-and `is_xs` is false, although the CV that callers hold is an XS
-factory. `is_xs` is true for a generated accessor, which really is C.
-`line` is the line of the declaration. For a multisub that is the line
-of its first clause. It is `undef` for XS.
+For an async factory, follow the body CV for source, signature and
+declaration flags. `is_xs` describes the implementation of the sub,
+so it is false here and true for a generated XS accessor. `code`
+returns the supplied CV. Inside the body, `meta_sub(__SUB__)` describes
+the body itself. Compare its `code` by reference identity with the
+public factory to tell them apart. They share a name and compare
+unequal as mirrors. Calling the body reference does not give the
+factory's interface. The factory owns the body (`run.c:1502–1517`).
+A strong reverse link would cycle, and resolving by name can find
+a replacement or miss an anonymous sub.
 
-`is_lexical` reports how the sub was declared. A package sub that
-`builtin::export_lexically` made visible in some scope is still a
-package sub, and its mirror cannot know about the scope.
+`line` reports the first executable statement when available, otherwise
+`undef`. A sub declared on line 43 in the probe had its first COP on
+line 45. A multisub's generated body can point to the end of the
+enclosing scope. Individual clauses have their own locations.
 
-`attributes` lists what `attributes::get` lists. The core keeps only its
-own attributes on a CV. A module that defines custom attributes has to
-publish them through `FETCH_CODE_ATTRIBUTES`, as today.
+`is_lexical` describes the declaration. Exporting a package sub
+lexically leaves it a package sub. `is_predicate` tests the declaration
+flag. The legacy implicit `$subject` convention recognised by dispatch
+does not set that flag. `attributes` reports core attributes only.
+`attributes::get` can invoke `FETCH_CODE_ATTRIBUTES`
+(`ext/attributes/attributes.pm:94–105`).
+
+A compact entry supplies its name, package, prototype, constant
+status and body status without conversion. Only an explicit request
+for a handle (`code` or `symbol('&PI')`) may upgrade it to a glob.
+Even ordinary `prototype("K::PI")` can force this upgrade today.
 
 ### Signatures
 
@@ -336,7 +388,7 @@ sub resize ($self, $width, $height = $width, :$unit = 'px', %rest) { ... }
 my $sig = meta_sub(\&resize)->signature;    # undef when there is none
 
 say $sig->min_args;                 # 2
-say $sig->max_args // 'unbounded';  # unbounded, because of %rest
+say $sig->max_args;                 # 3 positional slots before named pairs
 say $sig->text;                     # ($self, $width, $height = ..., :$unit = ..., %rest)
 
 for my $p ($sig->params) {
@@ -347,6 +399,14 @@ for my $p ($sig->params) {
 }
 say +($sig->params)[2]->default_mode;  # '=', '//=', '||=' or undef
 ```
+
+Bounds count caller-supplied positional arguments. Exclude the implicit
+method invocant. A slurpy array leaves the maximum open. Named
+arguments and the remaining pairs for a slurpy hash do not add
+positional slots. For `sub named (:$key)`, both bounds are zero, yet
+`named()` fails. A named parameter with `is_required` needs a pair.
+`named(key => 1, key => 2)` succeeds with the last value and an odd
+tail fails. Describe named requirements separately from the bounds.
 
 A default is code, not a value, so the mirror reports that a default
 exists and which operator introduced it. It does not run the default and
@@ -368,31 +428,26 @@ my $sub = meta_sub(\&area);
 say $sub->is_multi;                 # true
 
 for my $c ($sub->clauses) {
-    printf "%d line %d: %s%s binds %s\n",
-        $c->index,                  # 0, 1, 2 in source order
-        $c->line,
-        $c->pattern_text,           # (['rect', $w, $h] if $w > 0)
+    my ($min, $max) = ($c->min_args, $c->max_args);
+    my $range = !defined $min ? 'unknown'
+              : defined $max ? "$min..$max" : "$min or more";
+    printf "%d line %s: %s%s binds %s\n",
+        $c->index, $c->line // '?', $range,
         $c->has_guard ? ' guarded' : '',
-        join ', ', $c->bindings;    # '$w', '$h'
+        join ', ', $c->bindings;
 }
-$c->min_args; $c->max_args;         # argument counts the clause accepts
 ```
 
-The first version describes a clause with a few facts and its text. A
-mirror for the pattern tree is a larger piece of work and is M8. The
-generated no-match clause is not listed. A multisub is closed when its
-scope ends, so the list of clauses never changes.
+List source clauses in declaration order, indexed from zero. Omit
+the generated no-match clause. The bounds describe the head's
+structural arity, excluding the method invocant. They cannot say
+whether a guard succeeds. An unknown head has undefined bounds.
+A known minimum and undefined maximum mean an open upper bound.
 
-`pattern_text` is for people to read. A pattern is a retained op tree
-that can hold any expression, and the only code that prints one is
-`B::Deparse`. The method loads `B::Deparse` on first use and asks it for
-the clause header. Its exact spelling is not promised. A second
-deparser in C is not worth writing for this.
-
-Whether a clause can ever be chosen is not here. The compiler works
-that out in order to warn, and then discards it with the rest of its
-per-group state. If a client wants `is_reachable`, the compiler can
-keep one bit for each clause.
+Keep the structured facts. A tool wanting text can load `B::Deparse`
+itself. A header COP locates code but cannot recover the original
+tokens after source filtering. Keeping source would cost space for
+every clause. See M8 and the [review notes](#review-notes).
 
 ### Classes, roles, methods and fields
 
@@ -460,7 +515,7 @@ say for map { $_->name } meta_package('Named')->required_methods;   # speak
 say scalar meta_package('Animal')->adjust_blocks;                   # 1
 ```
 
-A `Method` is a binding, and it has five facts. `name` is the name it is
+A `Method` describes a binding. `name` is the key it is
 found under. `owner` is the package whose stash holds it. `origin` is the
 class or role that declared it. `sub` is the mirror for its code.
 `field` is set for a generated accessor. Keeping the binding apart from
@@ -476,30 +531,59 @@ method and one a field attribute generated its provenance. That is
 `is_generated` and `field`. `origin` reads what composition reads: the
 stash a method was compiled in, or for a generated accessor the stash
 its glob lives in. For a plain package it is the sub's own package, so
-`origin ne owner` marks an import.
+a different origin can suggest an import. It can also indicate a
+mixin or composition. For generated accessors, report whether the
+binding reads, writes or does both through `accessor_kind`. Other
+bindings return `undef` for this query.
 
-For a `class` or `role`, `methods` lists the declared, composed and
-generated methods. For a plain package it lists the code symbols whose
-own package is this one, which leaves out imported functions. That is
-the rule Class::MOP and Stevan's later MOP use, and it is M5. `subs`
-lists every code symbol, imports included. Lexical methods
-(`my method`) are not bound in the stash and are not listed.
+For native classes and roles, `methods` lists declared, composed
+and generated methods, including requirements. `required_methods`
+lists the requirements. A plain package's `methods` uses the sub's
+own package as a heuristic for ownership. Count a local constant or
+forward declaration before and after a glob upgrade. The heuristic
+can miss a genuine method installed by glob assignment, Role::Tiny
+or Moo. `method($name)` uses the same local rule. Lexical methods
+have no stash binding.
 
-`all_methods` walks `mro` and keeps the first binding of each name.
-`find_method` follows real method resolution, so it also finds
-`UNIVERSAL` methods and imported functions.
+`find_method` uses [static resolution](#static-resolution).
+`all_methods` collects visible names, including imports and
+`UNIVERSAL`, and resolves each with the same rule. A requirement
+remains visible as a binding with a bodyless stub. Both lookups
+preserve the key under which a sub was found. For example, suppose
+`Kid` installs `Source::f` over an inherited `Parent::f`.
 
-Three things about `find_method` need saying, because `can` gets them
-wrong today. It does not call `AUTOLOAD` or an overridden `can`, so a
-method that only `AUTOLOAD` provides is not found.
-`find_method('AUTOLOAD')` says whether the class has one. It finds a
-role's requirement and reports it with `is_required`, where `can`
-returns a code reference that dies when called. And it leaves no cache
-entry in the stash.
+```perl
+my $kid = meta_package('Kid');
+my $winner = $kid->find_method('f');
+say $winner->owner;                     # Kid
+say $winner->origin;                    # Source
+my @names = $kid->symbols('&');         # includes &f
+my $code = $kid->sub('f');              # Sub for Source::f
+```
 
-`roles` and `all_roles` are the declared relationship, the one the
-`does` operator and `builtin::package_does` test. A user's own `DOES`
-method can claim anything, and the mirror does not ask it.
+Filtering imports first would incorrectly expose `Parent::f`.
+Completion must show the winner that `find_method` reports.
+
+`roles` lists direct native compositions and direct diagnostic
+registry assignments. `all_roles` gives the nominal closure through
+composition and inheritance, using the same rules as infix `does`
+and `builtin::package_does`. Neither query invokes a user's `DOES`.
+See [Interplay with the exception work](#interplay-with-the-exception-work).
+
+`adjust_blocks` gives Sub mirrors for this class's ADJUST blocks
+in declaration order, including blocks installed by composition in
+their installation order. Parent blocks belong to the parent.
+A plain package answers false to `is_sealed`.
+
+A Field description distinguishes the viewing class, the declaring
+class or role (`origin`) and the storage owner. `fields` includes a
+local `:inherited` declaration as an alias with its local accessors.
+`is_inherited` marks that explicit alias. `field($name)` looks up the
+local declaration, including composed fields. `all_fields` lists
+each storage slot once in the viewed layout, with the original
+declaration for an aliased slot. Two distinct private fields of the
+same name stay separate. An inherited alias allocates no new index
+(`class.c:3658–3678`).
 
 The mirror reports that a private field exists. `perlclass` already says
 `:private` does not hide a field from debugging interfaces. A field
@@ -514,56 +598,73 @@ must ask the same C function which fields an outside pattern may see.
 Wrong arguments throw. A missing answer does not.
 
 ```perl
-meta_package('No::Such')            # undef
-meta_package(undef)                 # throws ERROR_META_PACKAGE_NAME_REQUIRED
-meta_sub('not code')                # throws ERROR_META_CODE_REFERENCE_REQUIRED
-$pkg->symbol('CONFIG')              # throws ERROR_META_SYMBOL_SIGIL_REQUIRED
-$pkg->symbol('%CONFIG')             # undef when there is no such hash
+meta_package('No::Such');           # undef
+meta_package(undef);                # throws ERROR_META_PACKAGE_NAME_REQUIRED
+meta_sub('not code');               # throws ERROR_META_CODE_REFERENCE_REQUIRED
+$pkg->symbol('CONFIG');             # throws ERROR_META_SYMBOL_SIGIL_REQUIRED
+$pkg->symbol('%CONFIG');            # undef when there is no such hash
 ```
 
-The codes are placeholders. Each gets a `diag_conf.pl` entry with named,
-typed parameters, and its class and tags are chosen with the
-`xperl-diagnostic-classification` skill. A caller tests for them with
-`find_diagnostic`. We add no exception classes outside
-`XPerl::Diagnostic`.
+The codes are placeholders. Give each a `diag_conf.pl` entry with
+typed parameters and a subject from the closed list in the agreed
+diagnostic hierarchy.
+Use `find_diagnostic` today and `has_condition` for the proposed
+ordinary condition test. A stale binding and a malformed request
+need distinct diagnostics. A missing lookup returns `undef`.
 
 ### Mirror identity
 
-Two mirrors for the same thing are different objects. `==` is overloaded
-to compare what they reflect, so `meta_sub($a) == meta_sub($b)` asks
-whether both are the same sub. Mirrors stringify to a short description
-for debugging, such as `XPerl::Meta::Sub(My::App::fetch)`.
+`==` compares what the mirrors describe. Different mirror kinds
+compare unequal. `!=` negates that comparison. `eq` compares the
+short descriptions, such as `XPerl::Meta::Sub(My::App::fetch)`.
+Two anonymous subs can print alike.
 
-`eq` is not overloaded. It compares the descriptions, and two anonymous
-subs have the same one, so use `==`. To key a hash by a sub, use
-`refaddr $sub->code`.
+| Mirror | Identity for `==` |
+| --- | --- |
+| Package | Stash identity, even after deletion |
+| Sub | CV identity or the same retained compact binding (M15) |
+| Method | Owner stash, binding key and bound Sub. Dog's `new` and `CONSTRUCT` are distinct bindings |
+| Signature | Same Sub and same copied signature description |
+| Parameter | Same signature and parameter index |
+| Clause | Same Sub, clause index and copied clause description |
+| Field | Same viewing stash, declaring stash, declaration and storage slot where assigned |
+
+Compare copied facts, including names and locations, without asking
+the current body. A replacement with different facts compares unequal
+even at the same index. Identical descriptions of the same subject
+compare equal. A copy does not identify a compilation event.
 
 ### When the program changes
 
-A mirror holds what it found, and Perl lets a program replace any of
-it. Every other MOP has the same property. A Ruby `Method`, a Java
-`Method` and a `Class::MOP::Method` all keep describing the code they
-were made from.
+A Package pins the stash. Read its own slots afresh on each call,
+including a binding temporarily installed by `local`. After deletion
+or replacement, `is_current` is false. Reject live queries by name,
+including descendant queries and evidence using the reverse index,
+on a stale or unnamed stash. Otherwise the old mirror could report
+the new package's children.
 
-| Mirror | Holds | What can change | Then |
-| --- | --- | --- | --- |
-| `Package` | The stash | The package is deleted, or deleted and declared again | It describes the old stash. `is_current` is false |
-| `Sub` | The CV | The name is given a new sub. A forward declaration gets its body | It describes the old sub, which old references still call. A stub that is filled in is the same CV, and the mirror shows the body |
-| `Method` | The stash, the name and the CV | The name is rebound or deleted | It describes the binding it found. `is_current` is false |
-| `Field` | The declaring stash and the field's name | Nothing, once the class is sealed | |
-| `Signature`, `Parameter` | The CV, and an index | Nothing. A body is not replaced while a reference to its CV exists | |
-| `Clause` | The CV and an index | Nothing. A multisub is closed at the end of its scope | |
+A Sub pins its CV. Rebinding the name leaves the mirror with the
+old CV. Filling in a stub on that CV makes its body visible, and
+`undef &name` can clear the body in place. A Method keeps the
+binding and its origin. Replacing the binding makes `is_current`
+false. Its Sub continues to describe the retained CV.
 
-A `Package` mirror holds the stash, not the name (M14). The class
-storage code already treats a same-named replacement as a different
-class, and the mirror agrees with it. A `Method` holds the CV it found
-(M15), so its `sub`, `origin` and `is_required` cannot change between
-two calls. The contents of a live package are read fresh each time.
-`methods` called twice returns two lists, and the second shows whatever
-was added in between, including anything a `local` has in force.
+For a compact entry retain the stash, key, value and declaration
+facts. `code` may materialise the original binding only if its
+identity can still be established. An intervening upgrade of a
+scalar constant preserves the value SV (`gv.c:549–551` and the
+[identity probe](mop/reviews/fable-probe-constant-identity.pl)).
+Check the binding as well as the value. A placeholder such as
+`sub later;` has no comparable value identity after replacement.
+Report a stale binding whenever continuity cannot be established.
+Never hand out the replacement by looking up the name again.
 
-A mirror of an unsealed class, taken from a `BEGIN` block inside the
-class body, shows what has been declared so far.
+Signature, Parameter, Clause and Field mirrors own copies of their
+descriptions, including strings and locations. A retained index into
+a freed pad or op tree would be unsafe. `Clause->sub` still returns
+a live Sub. A Field taken during a class-body `BEGIN` describes what
+was known then, even if sealing fails and the class data is cleared.
+A future live child would need a generation check on every access.
 
 ### Other object systems
 
@@ -581,26 +682,27 @@ does not include it.
 | Class | Methods |
 | --- | --- |
 | builtins | `meta_package`, `meta_sub` |
-| `Package`, namespace | `name` `kind` `version` `is_current` `symbols` `symbol` `overloads` `packages` `all_packages` `subs` `sub` |
-| `Package`, class view | `class_evidence` `has_evidence` `looks_like_class` `is_sealed` `superclasses` `mro` `subclasses` `all_subclasses` `roles` `all_roles` `methods` `all_methods` `method` `find_method` `required_methods` `fields` `all_fields` `field` `adjust_blocks` |
+| `Package`, namespace | `name` `kind` `is_current` `symbols` `symbol` `overloads` `packages` `subs` `sub` |
+| `Package`, class view | `class_evidence` `looks_like_class` `is_sealed` `superclasses` `mro` `subclasses` `all_subclasses` `roles` `all_roles` `methods` `all_methods` `method` `find_method` `required_methods` `fields` `all_fields` `field` `adjust_blocks` |
 | `Sub` | `name` `package` `fullname` `file` `line` `code` `prototype` `attributes` `signature` `clauses` `is_async` `is_multi` `is_method` `is_predicate` `is_lexical` `is_anon` `is_xs` `is_constant` `is_lvalue` `has_body` |
-| `Method` | `name` `owner` `origin` `sub` `field` `is_required` `is_generated` `is_current` |
+| `Method` | `name` `owner` `origin` `sub` `field` `accessor_kind` `is_required` `is_generated` `is_current` |
 | `Field` | `name` `origin` `param_name` `is_private` `is_inherited` `has_default` `default_mode` `accessors` |
 | `Signature` | `params` `min_args` `max_args` `text` |
 | `Parameter` | `name` `sigil` `kind` `index` `is_required` `default_mode` |
-| `Clause` | `index` `sub` `file` `line` `pattern_text` `bindings` `has_guard` `min_args` `max_args` |
+| `Clause` | `index` `sub` `file` `line` `bindings` `has_guard` `min_args` `max_args` |
 | every mirror | `==`, `!=` and a description when used as a string |
 
-The class view answers for any package. A plain package has no fields,
-roles, requirements or ADJUST blocks, so those lists are empty. Its
-`superclasses` is its `@ISA`.
+The class view works on any package. Plain packages have no native
+fields, requirements or ADJUST blocks. Their `superclasses` come
+from `@ISA`. Registered diagnostics can have nominal roles.
 
-Left out on purpose, because something else already does the job:
-`can`, `isa`, `DOES` and the `does` operator for yes-or-no questions,
-`builtin::package_does`, `mro::get_mro` and `set_mro`,
-`overload::Method` for the handler of one operator,
-`Sub::Util::set_subname` and `set_prototype`, `B` for op trees, and
-`builtin::class_object_to_hash` for field values.
+Keep links between mirrors and facts whose existing equivalents
+would run user code, change representation or lose binding identity.
+Keep `prototype`, clause location and `Clause->sub` on those grounds.
+Defer `version` (a tied `$VERSION` could run `FETCH`), general
+attributes, `has_evidence`, `all_packages` and `pattern_text`.
+Use the existing operations for invocation, MRO selection, setting
+names and prototypes, inspecting op trees and reading field values.
 
 ## Mapping onto internals
 
@@ -610,45 +712,40 @@ Amber boxes hold data with no stable route to Perl today.
 
 | Mirror call | Reads |
 | --- | --- |
-| `Package->symbols`, `symbol`, `packages` | Stash entries and glob slots. Entries that are not full globs (constants, sub references and `sub name;` placeholders) are read without upgrading them. Globs with `GvCVGEN` set are method-cache entries and are skipped |
-| `Package->sub`, `subs` | The same entries. A constant or placeholder is turned into a glob to get a CV for the mirror |
+| `Package->symbols`, `symbol`, `packages` | Stash entries and glob slots. Entries that are not full globs (constants, sub references and `sub name;` placeholders) are read without upgrading them. For `GvCVGEN`, skip only the cached code slot |
+| `Package->sub`, `subs` | Retain the compact binding until an explicit handle request |
 | `overloads` | Stash keys that begin with `(`, less the `((` and `()` markers |
 | `kind`, `is_sealed` | `HvAUXf_IS_CLASS`, `HvAUXf_IS_ROLE`, `HvAUXf_IS_CLASS_SEALED` |
 | `superclasses`, `mro` | `@ISA` and `mro_get_linear_isa`. For a `class`, `@ISA` already mirrors `xhv_class_superclass` |
 | `subclasses`, `all_subclasses` | `PL_isarev` |
-| `roles`, `all_roles` | `xhv_class_pending_roles` holds the roles named in `:does`, and `xhv_class_roles` the closure. Parents' roles come from walking `mro`. See gap 5 |
+| `roles`, `all_roles` | Shared direct-role iterator over `xhv_class_pending_roles` and registered assignments. Use `xhv_class_roles` and nominal inheritance rules for the closure (gap 5) |
 | `methods` on a class or role | The stash. `origin` is `CvSTASH`, or the glob's stash for an accessor. `field` comes from the origin's `proto_role` |
-| `methods` on a plain package | Stash code slots, filtered by the stash of each CV's name |
-| `find_method`, evidence lookups | `gv_fetchmeth` at level -1, which neither caches nor autoloads |
+| `methods` on a plain package | Local compact declarations and code slots filtered by the sub's own package |
+| `find_method`, `all_methods`, evidence | Static resolver over existing entries and the linear MRO, including `UNIVERSAL` |
 | `fields` | `xhv_class_fields`, a `PADNAMELIST`, and each `padname_fieldinfo` |
 | `adjust_blocks` | `xhv_class_adjust_blocks` |
 | `Sub` flags | `CvFLAGS`: `CVf_IsMETHOD`, `PERL_CVf_ASYNC`, `PERL_CVf_MULTISUB`, `PERL_CVf_PREDICATE`, `PERL_CVf_FORWARD_DECL`, `CVf_LEXICAL`, `CVf_ANON`, `CVf_ISXSUB`, `CVf_CONST`, `CVf_LVALUE` |
 | `Sub->name`, `package` | `CvGV` or the name HEK |
-| `Sub->file`, `line` | `CvFILE` and the first COP in the body. For async, the body CV. For a multisub, the first clause's `header_cop` |
+| `Sub->file`, `line` | `CvFILE` and the first executable statement's COP when available. Follow the async body. Use the clause header COP for `Clause->line` |
 | `Signature`, `Parameter` | `struct op_multiparam_aux`: `min_args`, `n_positional`, `n_named`, `slurpy`, pad offsets, and the named entries with `is_required`. Names come from the pad. Default modes come from the `paramtest` ops |
 | `Clause` | The multisub body's `dispatch_on_aux`, and each clause's `dispatch_pattern_aux` with its `header_cop` and retained `pattern` |
 
-How mirrors are stored follows from principle 3, and the table under
-[When the program changes](#when-the-program-changes) lists what each
-one holds. No mirror holds a raw pointer into a pad or an op tree.
-Normal SV cloning therefore carries mirrors across threads, and a mirror
-keeps what it describes alive. Each interpreter has its own stashes, so
-a mirror cloned into a thread describes that thread's copy.
-
-Making a mirror allocates one small blessed SV. `methods` on a class
-with a hundred methods makes a hundred of them. A caller that only wants
-names should ask for `symbols('&')`, which returns strings.
+[When the program changes](#when-the-program-changes) lists the
+retained identities and the copied descriptions. Hold no raw pointer
+into a pad or op tree. Check that interpreter cloning carries both
+kinds of mirror to the child's own data. Measure the cost of copying
+descriptions. Callers wanting only names can ask for `symbols('&')`.
 
 ## Gaps in the core
 
-These have to be filled. Each is a small C accessor, written once and
-shared with whatever else needs the answer.
+The first six items affect the read layer. The rest can wait.
 
-1. **Signature records.** Nothing finds a CV's `OP_MULTIPARAM` except an
-   op walk. Add an internal function that returns the aux structure for a
-   CV, looks through the async factory and skips the method prologue. The
-   same function can fix `B::Deparse`, which today prints named
-   parameters of the probe sub as if they were not there.
+1. **Signature records.** Factor the signature walk in
+   `pp_ctl.c:11448–11465` into a private accessor. Test method
+   prologues and following an async factory to its body. The
+   predicate check nearby distinguishes declared predicates from
+   the implicit convention. Share the parameter facts with
+   `B::Deparse`, which drops named parameters in the probe.
 2. **Default modes.** Whether a positional default came from `=`, `//=`
    or `||=` lives in the `paramtest` ops. The accessor above should
    return it for each parameter.
@@ -657,34 +754,33 @@ shared with whatever else needs the answer.
    and for each clause's header COP, pattern aux, guard presence and
    bindings. A clause's argument counts are worked out by
    `S_multisub_head_arity` for the unreachable-clause warning and then
-   dropped. The accessor can call it again on the retained pattern. It
-   gives up on a head it does not understand, and `min_args` is `undef`
-   then.
-4. **Pattern text.** `B::Deparse` rebuilds it from the retained pattern
-   ops. Give `B::Deparse` a documented call that returns one clause's
-   header, and have `pattern_text` use it.
-5. **Direct roles.** `xhv_class_pending_roles` is the only record of
-   which roles a class named in `:does`. Sealing leaves it in place, but
+   dropped. Verify that it works on a retained pattern before
+   reusing it. Preserve the difference between unknown and open
+   bounds.
+4. **Static resolver and compact bindings.** Share the walk described
+   above. Verify which compact forms can be recognised after an
+   upgrade. A placeholder's spelling alone cannot prove identity.
+5. **Direct roles.** `xhv_class_pending_roles` records the roles named
+   in `:does`. Verify that it survives sealing. Today
    `sv.c` sets it to NULL when the stash is cloned for a thread, under a
-   comment that says sealing consumes it. `roles` would be empty in
-   every child thread. Rename the member to say what it now is, and
+   comment that says sealing consumes it. The child would lose the direct native
+   assignments. Rename the member to say what it now is, and
    duplicate it. Method origin needs nothing new. Composition already
    takes `CvSTASH`, or the glob's stash for an accessor, as the
    provider, and the mirror should call the same helper.
-6. **Lines.** The first op of a method without a signature is
-   `methstart`, not a COP. A forward declaration and an async factory
-   have no ops. A multisub's first `nextstate` carries the line where
-   its scope ended, because `S_multisub_finish_scope` builds the body
-   there. One accessor should return the declaration line for each of
-   these: the first COP for a method, the body CV's for async, the first
-   clause's `header_cop` for a multisub, and `undef` when there is no
-   body.
-7. **Blessed-into flag**, if M6 says yes.
-8. **Role consumers.** Nothing records which classes consume a role.
+   Include the registry iterator when the exception work supplies
+   it. Keep role and field metadata valid in child interpreters.
+6. **Lines.** Skip a method's `methstart` prologue and inspect the
+   async body. Return the first executable statement's line or
+   `undef`. Check individual clause header COPs separately.
+   Cost exact declaration locations together for subs, clauses,
+   classes and fields. A package can reopen across many files.
+   An ADJUST block uses its Sub's location.
+7. **Role consumers.** Nothing records which classes consume a role.
    There is no `PL_isarev` for roles. M10 decides whether to add one.
-9. **Lexical scope.** Lexical subs and lexical imports live in pads.
+8. **Lexical scope.** Lexical subs and lexical imports live in pads.
    Nothing lists what a scope can see. M11.
-10. **Class-level attributes.** `:accept_blessed` is a field of the aux
+9. **Class-level attributes.** `:accept_blessed` is a field of the aux
     structure with no reader. It is not in the first API. Add
     `referent_type` to `Package` when someone needs it.
 
@@ -692,10 +788,10 @@ shared with whatever else needs the answer.
 
 ![Layers of the proposal and their clients](mop/layers.svg)
 
-The C accessors are the real interface to the internals. The mirrors are
-thin XS over them. `B`, `B::Deparse`, the dispatch matcher and the REPL
-should move to the same accessors over time, so that there is one answer
-to "what are this sub's parameters" in the tree.
+The builtins and mirror methods live in core C over private
+accessors. Share those accessors with `B`, `B::Deparse` and the
+dispatch matcher where they need the same answer. The REPL uses
+the mirrors. Inspection never loads a deparser.
 
 `XPerl::REPL::Complete` is the first client. It walks stashes under
 `no strict 'refs'` today to complete package, sub and method names, and
@@ -709,9 +805,9 @@ without it. If we build it, it is an `XPerl::Meta::Editor` with
 `add_sub`, `remove_sub`, `add_symbol` and `set_superclasses`, behind an
 experimental warning.
 
-It is a separate class with a separate way in, so that holding a mirror
-never gives the power to change anything. It starts with plain packages,
-where it replaces glob assignment under `no strict 'refs'` and nothing
+The editor would have its own entry point. References obtained from
+mirrors would retain their usual powers. The editor would start
+with plain packages, where it replaces glob assignment under `no strict 'refs'` and nothing
 more. A sealed `class` refuses every edit with a diagnostic. Building a
 `class` at run time would need the composition pipeline to accept
 programmatic input, which is a project of its own and is not planned
@@ -720,8 +816,22 @@ construction.
 
 ## Comparison with precedent
 
-Sources are listed at the end. Each paragraph says what we take and where
-we differ.
+| System | Discovery | Ownership | Passive inspection |
+| --- | --- | --- | --- |
+| XPerl today | Stash keys and `mro::get_isarev` | `Sub::Util::subname` gives the sub's name | `can` can upgrade entries and cache a result |
+| XPerl proposed | `packages`, `subclasses`, `class_evidence` | Method records key, owner and origin | Resolve existing slots without dispatch |
+| Python | [`inspect.getmembers_static`](https://docs.python.org/3/library/inspect.html#inspect.getmembers_static) | Inspect each class namespace along the MRO | Skips dynamic attribute lookup and can return a different set of members |
+| Ruby | `instance_methods(false)` for local methods | [`Method#owner` and `original_name`](https://docs.ruby-lang.org/en/master/Method.html) distinguish owner and original spelling | Listing method names needs no call to their bodies |
+
+Static discovery can miss a dynamic member and reveal a binding
+that ordinary lookup hides. The same qualification applies here.
+
+**Plain Perl packages.** [Class::Load](https://metacpan.org/pod/Class::Load#is_class_loaded)
+asks whether a package looks loaded. A versioned utility package can
+pass that test without inheritance or a constructor.
+[Class::Inspector](https://metacpan.org/pod/Class::Inspector#subclasses)
+offers discovery of loaded subclasses and methods. The evidence
+list exposes which facts led to a class judgement.
 
 **Class::MOP and Moose (Stevan Little).** Class::MOP's documentation says
 it "makes no attempt to change the behavior or characteristics of the
@@ -733,8 +843,9 @@ method of a package when `get_code_info` says its own package is that
 package. Its documentation is candid that this "requires some heuristics
 (aka guessing)", which is why we also offer `subs`, which does not guess.
 We differ in three ways. Class::MOP keeps a metaclass instance for each
-class in a global cache, and our mirrors are created on demand and hold
-no state. Class::MOP is a "class builder builder" with four sub-protocols
+class in a global cache, and our mirrors retain only their subject or
+copied descriptions. Class::MOP is a "class builder builder" with
+four sub-protocols
 meant to be subclassed, and we have no intercession because `class`
 fixes the semantics in core. And its `subclasses` includes indirect
 ones, where ours is direct and `all_subclasses` is the complete list, to
@@ -747,9 +858,9 @@ a proto-role, a method slot is Required, Defined or Conflicted, and two
 things are the same when they have the same origin stash. We take its
 vocabulary for `Method` and `Field` unchanged, so that the mirror
 describes composition in the words its author uses. `origin`,
-`is_required`, and provenance as `is_generated` and `field` are his.
-His section on queries separates the declared relationship, `does`,
-from the structural one, `DOES`. `roles` and `all_roles` are the
+`is_required`, and provenance as `is_generated` and `field` come
+from that model. The section on queries separates the declared
+relationship, `does`, from the structural one, `DOES`. `roles` and `all_roles` are the
 declared one. The algebra's aliasing and exclusion transforms are not
 implemented in XPerl. When they are, a `Method` already has what it
 needs, a `name` that can differ from its sub's name.
@@ -761,7 +872,7 @@ on existing Perl conventions", with `mop::role` as the base and
 `MOP` distribution is the closest precedent for this plan. Its
 metaobjects are stateless wrappers over ordinary packages,
 `MOP::Method` wraps the code reference, and all state stays in the
-package. We take that model whole. We also take `methods`, `roles`,
+package. Our child mirrors keep copied descriptions. We also take `methods`, `roles`,
 `required_methods`, `is_required` and the idea that a method records
 where it came from (`origin_stash`, our `origin`). We differ in five
 places. MOP's `all_methods` is every code slot in the stash, which we
@@ -868,20 +979,23 @@ operations "coexist side-by-side", which is what `->meta` would be.
 
 ## Interplay with the exception work
 
-The diagnostic class hierarchy is a likely first client. Its classes are
-plain packages with `@ISA`, so `all_subclasses`, `mro` and
-`class_evidence` apply to them as they stand. A tool that checks a
-`catch` type or a `Diagnostic(...)` predicate against the known classes
-could use `meta_package('XPerl::Diagnostic')->all_subclasses` in place of
-the generated registry.
+Diagnostic classes are plain packages with `@ISA`. A descendant
+scan answers an inheritance question. It cannot validate a trap
+target or establish catalog membership. D14's `Diagnostic(...)`
+predicate was withdrawn on main in `b6682bd7a3`.
 
-A separate proposal on exceptions is being written on another branch,
-and D14 in [TODO.md](TODO.md) is open. This plan does not design that
-interface. Two constraints run between the two. The MOP's own errors go
-through the diagnostic catalog. And if the exception proposal turns
-diagnostic classes into `class` declarations or roles, the mirrors
-already describe them, so it should not add an introspection interface
-of its own.
+The exception proposal keeps code and kind validation in the
+registry. A shared private iterator enumerates direct native
+compositions and direct registry assignments. Build `all_roles`
+with the same nominal rules used by `does` and `builtin::package_does`.
+`XPerl::Kind::Timeout` has kind `role`. A registered timeout
+diagnostic still has kind `package` and gains no native layout.
+
+Test a core timeout, a registered module diagnostic and an
+unregistered plain subclass that inherits from a timeout class
+without acquiring its registry membership. Phase 1 needs only
+ordinary package inspection. Integrate with the registry when the
+exception work provides it.
 
 ## Open decisions
 
@@ -894,9 +1008,9 @@ Recommend (a). Option (b) would clash with the CPAN module, mixes
 mutation into the same objects, and AGENTS.md says not to patch CPAN
 modules in core. Option (c) breaks principle 1. The names `XPerl::Meta`
 and `XPerl::MOP` are both free. `Meta` reads better in class names. The
-builtins live in `builtin::` and `use xperl` imports them lexically. As
-with every builtin, a file that has its own `sub meta_sub` and says
-`use xperl` gets the builtin inside that scope.
+builtins start experimental with explicit lexical opt-in. Test
+a file's own `sub meta_sub` for shadowing before considering automatic
+imports in `use xperl`.
 
 **M2. One package mirror or three.**
 (a) One `Package` class for packages, classes and roles.
@@ -919,52 +1033,57 @@ nothing to mirror. Names also match `mro` and Class::MOP, and
 (a) One lookup that returns `undef`.
 (b) `get_x` throws and `try_get_x` returns `undef`, as in `meta`.
 Recommend (a). It halves the lookup surface, and in an inspection API
-absence is an ordinary answer.
+absence is an ordinary answer. Reject malformed requests and stale
+name-dependent queries separately.
 
 **M5. Which subs of a plain package are methods.**
 (a) Code symbols whose own package is this package, the Class::MOP and
 MOP rule.
 (b) Every code symbol, since method resolution would find them all.
-Recommend (a) for `methods`, with `subs` giving (b). `find_method` always
-follows real resolution, so it can return an imported function. That
-difference has to be documented. Under either option, overload handlers
-and method-cache entries are not methods.
+Recommend (a) locally, counting compact declarations as local.
+`subs` gives (b). `all_methods` and `find_method` resolve effective
+names together, including imports and `UNIVERSAL`. Omit overload
+handlers and cached code slots.
 
 **M6. Evidence of blessing.**
 (a) A sticky flag on the stash, set by `bless`.
 (b) No tracking, and no `blessed` tag.
 (c) A live instance count.
-Recommend (a). It costs one flag write in `sv_bless`. XS code that sets
-`SvSTASH` directly would not set it, and the flag says "was blessed
-into", not "has instances now". Option (c) would touch every object
-free. Without (a), a hand-written base class with no `@ISA` and no
-children shows only the `constructor` tag. This is the only state the
-plan adds to the interpreter for the sake of reflection, and it is
-history, not a view, so it deserves a deliberate yes. It is also what
-separates `Carp` from a class that makes objects.
+Recommend (b). A sticky bit depends on execution history, adds a
+write to `sv_bless` and misses XS that sets `SvSTASH` directly.
+Counting live instances also touches destruction. Marking the
+package that compiles a `bless` would credit a factory in A for
+objects it creates in B, even for an op that never runs.
 
 **M7. The `looks_like_class` rule.**
-In every option a role answers no.
-(a) Any evidence at all.
-(b) Only `declared`, `isa`, `subclassed` and `blessed`, so that a `new`
-or `DESTROY` alone does not count.
-(c) Only `declared` and `blessed`, which asks whether anything makes
-instances.
-Recommend (a). The request named `@ISA` and being the target of an
-`@ISA` as the examples, which rules out (c) as the meaning of this
-method. A class that is loaded and not yet used has only `constructor`
-to show, which (b) would miss. The cost of (a) is that every module
-that inherits from Exporter answers yes. `has_evidence` gives (c) to
-the caller who wants it.
+Roles answer no under either rule. Yves favours (a) subject to the
+static lookup tests and welcomes Stevan's view.
+
+(a) Count any evidence. A hand-written class need never have a
+parent or child, and a tool may inspect it before the first call.
+
+```perl
+package Counter;
+sub new { bless { n => 0 }, shift }
+sub inc { $_[0]{n}++ }
+```
+
+Here `constructor` alone is enough. An overload marker or destructor
+also qualifies. A utility function called `new` can give a false
+positive.
+
+(b) Count only `declared`, `isa` and `subclassed`. This takes the
+inheritance criterion literally and avoids guessing from a method
+name. It misses Counter until another package inherits from it.
+Both rules count packages that inherit only to import from Exporter.
+Either judgement can be reconstructed from `kind` and the evidence
+list. No blessing history or extra predicate is needed.
 
 **M8. Clause patterns.**
-(a) Text and summary facts now. A pattern tree mirror later, if a client
-needs one.
-(b) A `Pattern` mirror in the first version, shared with `dispatch`
-statements.
-Recommend (a). The pattern language is still changing, and D14 is one
-open example. A tree API would freeze it early. The text comes from
-`B::Deparse`, loaded on first use.
+(a) Structural summaries only.
+(b) A pattern tree mirror shared with `dispatch`.
+Recommend (a). Defer the tree API. Tools can request deparsing
+separately without running a module loader inside a mirror call.
 
 **M9. Field values.**
 (a) Field mirrors describe declarations only. Values come from
@@ -978,7 +1097,7 @@ the snapshot function already handles shadowed and inherited fields.
 (b) Keep a reverse index for roles, as `PL_isarev` does for classes.
 Recommend (a) for now. Nothing in core needs it for cache invalidation,
 so it would be bookkeeping for reflection alone. A tool can find
-consumers by walking `all_packages`.
+consumers by walking `packages` and checking `all_roles`.
 
 **M11. Lexical scopes.**
 (a) Defer. A lexical sub can be inspected when you have a reference to
@@ -993,9 +1112,11 @@ PPC 0022 also left PadWalker-style access out. The cost is that
 (a) In core C, with the two builtins registered at startup and the
 mirror methods registered on first use.
 (b) An XS module under `ext/`.
-Recommend (a). The accessors need static internals from `class.c`,
-`op.c` and `pp_ctl.c`, and lazy registration keeps startup cost at two
-`newXS` calls. The documentation goes in a new `pod/perlmeta.pod`.
+Recommend (a). Factor private helpers in `class.c`, `op.c` and
+`pp_ctl.c`. A fully qualified builtin must work before imports
+without consulting `@INC`. A static XS bootstrap can be preinstalled
+but a dynamic build cannot assume one. Document in `perlmeta` that
+mirror methods become visible to `can` only at first registration.
 
 **M13. Mutation.**
 (a) Not now. Revisit when a client needs it.
@@ -1008,16 +1129,14 @@ this plan.
 (a) The stash, so that a mirror describes one generation of a package.
 (b) The name, resolved again on every call.
 Recommend (a). It agrees with the class storage code about same-named
-replacements, and it costs one `is_current` method.
+replacements. Check `is_current` before live name queries.
 
 **M15. What a method mirror holds.**
-(a) The stash, the name and the CV found there, so that a mirror is one
-binding as it was.
-(b) The stash and the name, read again on every call.
-Recommend (a). With (b), `sub` and `origin` can change between two
-calls, and there is no good answer once the name is deleted. Every
-method metaobject we looked at holds its code. The cost is `is_current`
-on `Method`.
+(a) Pin the owner, key and CV or compact binding.
+(b) Resolve the name again on each call.
+Recommend (a). Rebinding under (b) would silently replace the
+method being inspected. See [When the program changes](#when-the-program-changes)
+for the stale case and copied children.
 
 **M16. Overloading.**
 (a) `overloads` lists the operators a package overloads. Handlers are
@@ -1050,60 +1169,61 @@ entries and tests canonical delivery through `${^ERROR_OBJ}`.
 The order puts classes before signatures and clauses. Listing a class's
 roles, fields and methods is the gap the language review named, and
 nothing else in the tree can answer it today. Signatures and clauses
-can already be had from `B`, badly. Each branch also moves a client
-onto what it adds, so that the surface is tested by use from the start.
+are partly visible through `B`. Move clients over as the operations
+and their tests become available.
 
-1. **`meta-package`.** `meta_package` and the namespace half of
-   `Package`, with `overloads`. TODO tests: listing symbols by sigil in
-   a package with every kind of slot, constants and `sub name;`
-   placeholders, nested packages, the `main` cycle, a missing package
-   returning `undef`, a stash that method resolution has left cache
-   entries in, and a check that no call adds a key to any stash. This
-   branch also adds the lazy registration and the first diagnostics.
-   Client: `XPerl::REPL::Complete` completes package and symbol names
-   through the mirror.
-2. **`meta-sub`.** `meta_sub` and the `Sub` facts. TODO tests: one sub
-   of each kind from the probe (plain, method, async, multi, predicate,
-   lexical, anonymous, constant, XS, forward declaration, requirement,
-   generated accessor, imported, defined under another package's name),
-   with name, package, file and line checked for each, and a redefined
-   sub seen through an old mirror. Fills gap 6. Client: a REPL command
-   that describes a sub.
-3. **`meta-class-evidence`.** `kind`, `superclasses`, `mro`, the two
-   subclass lists, `class_evidence`, `has_evidence` and
-   `looks_like_class`, with the blessed flag if M6 is accepted. TODO
-   tests: a plain package, a hand-written class, a `class`, a `role`
-   with a `DESTROY`, a package with `use overload`, a module that
-   inherits from Exporter, the `XPerl::Diagnostic` classes, evidence
-   appearing and disappearing as `@ISA` changes, and a package deleted
-   and declared again.
-4. **`meta-methods`.** `Method`, `methods`, `all_methods`, `method` and
-   `find_method`, for plain packages and classes. TODO tests: imports
-   left out of `methods` and present in `subs`, `new` and `CONSTRUCT` as
-   two bindings of one sub, an overridden method's `owner`, a class
-   with `AUTOLOAD`, a rebound method seen through an old mirror, and
-   `find_method` against `can` over a class tree. Client: the REPL
-   completes method names through `all_methods`.
-5. **`meta-fields-roles`.** `Field`, `fields`, `roles`,
-   `required_methods`, `adjust_blocks`, and `origin`, `field` and
-   `is_generated` on `Method`. Fills gap 5. TODO tests: the role example
-   above, a diamond of roles, a role that consumes a role, a role's
-   field in a consumer, private and inherited fields, generated
-   accessors pointing back at their field, and `roles` read in a child
-   thread. Client: a REPL command that describes a class.
-6. **`meta-signature`.** Gaps 1 and 2, then `Signature` and `Parameter`.
-   TODO tests: positional, optional with each default operator, named
-   required and optional, both slurpy kinds, unnamed placeholders,
-   method and async signatures, and `undef` for XS and multisubs. The
-   same branch makes `B::Deparse` print named parameters.
-7. **`meta-clauses`.** Gaps 3 and 4, then `Clause`. TODO tests: literal,
-   array, hash and class-shape patterns, guards, a clause whose head
-   the arity code does not understand, an async multi method, and
-   `pattern_text` compared with what `B::Deparse` prints.
-8. **`meta-clients`.** Whatever is left: the diagnostic tooling the
-   exception proposal wants, and `perlmeta.pod` read through as a whole
-   against the finished surface.
-9. **`meta-edit`.** Only if M13 says so.
+Before branch 1 and any client changes, test the static resolver on cold,
+warm and stale globs. Compare keys, slot types, owners, `GvCVGEN`
+and warnings before and after each query. Cover `our $new` across
+a hit, a miss and a parent change, a compact constructor, a missing
+ancestor under fatal warnings and a live stash iterator. Before
+choosing storage, exercise CV undefinition, stub refill, failed
+sealing, binding replacement and cloning with retained descriptions.
+
+1. **`meta-package`.** Implement `meta_package`, namespace queries
+   and local `overloads`. Leave `sub` and `subs` to phase 2. Test
+   lazy registration with a dying `@INC` hook before any import,
+   lexical name collisions, malformed and unnamed references,
+   `__ANON__`, IO and format slots, cached globs sharing variables,
+   nested packages, aliases, a cycle and a diamond. Check named,
+   inherited and fallback overloads. Move REPL symbol and package
+   completion after these tests.
+2. **`meta-sub`.** Add `meta_sub`, `sub`, `subs` and Sub facts.
+   Cover plain, method, async, multi, predicate, lexical, anonymous,
+   constant, XS, stub, requirement, generated and imported code.
+   Check the body against its async factory after rebinding, compact
+   upgrade against replacement and absence of custom attribute calls.
+   Test multiline declarations, empty subs and `#line` (gap 6).
+   Add a REPL command describing a sub.
+3. **`meta-class-evidence`.** Add `kind`, `is_sealed`, `superclasses`,
+   `mro`, both subclass lists, `class_evidence` and `looks_like_class`.
+   Test Counter, a utility exporting `new`, a native class, a role
+   with `DESTROY`, overload, Exporter, diagnostics, live changes to
+   `@ISA`, a missing parent and a deleted then recreated package.
+4. **`meta-methods`.** Add Method and local and effective lookups.
+   Check imports hiding parents, mixins, aliases, requirements,
+   `UNIVERSAL`, `AUTOLOAD`, a custom `can`, `new` and `CONSTRUCT`,
+   and retained bindings after replacement. Compare static winners
+   with ordinary dispatch where applicable. Move REPL method
+   completion to `all_methods`.
+5. **`meta-fields-roles`.** Add Field, field and role lists,
+   requirements, ADJUST blocks and accessor metadata. Test direct
+   and composed roles, a role diamond in a child thread, field
+   aliases with local accessors, distinct private slots, layout,
+   composed blocks and scalar counts. Check the registry cases
+   when available (gap 5). Let the REPL describe a class.
+6. **`meta-signature`.** Add Signature and Parameter over gaps
+   1 and 2. Cover required named pairs, duplicates, odd tails, both
+   slurpy kinds, placeholders, defaults, method invocants, a consumed
+   role method and async bodies. Test XS and multi absence. Share
+   named parameter handling with `B::Deparse`.
+7. **`meta-clauses`.** Add Clause over gap 3. Test literal, array,
+   hash and class patterns, guards, bindings, unknown and open
+   bounds, and an async multi method through its binding and factory.
+   Check copied metadata and equality across body changes without
+   loading `B::Deparse`.
+8. **`meta-clients`.** Check the diagnostic tooling against the
+   registry and review `perlmeta.pod` against the whole surface.
 
 Before 1 starts, M1 to M5, M12 and M14 to M17 must be settled, because
 they fix names and the storage model. M6 and M7 are needed by 3, M9 and
@@ -1123,86 +1243,32 @@ record the date, revision and configuration in the work report.
 - The `meta` POD names only `meta::package` and `meta::glob` as classes.
   Its other metaobjects are described under headings and given no class
   names.
-- No recent talk or article by Stevan on a core MOP was found. Of his
-  2026 repositories, `ROLE_ALGEBRA.md` in `p5-Roles-Algebra` was read.
-  `p5-mop-again-seriously-wtf` and the MOP in `grey-static`, which
-  presents a package's symbols and MRO as streams, were seen by
-  description only. He should review this plan directly.
-- `xhv_class_pending_roles` and the class's own `proto_role` survive
-  sealing. Every use in `class.c`, `hv.c` and `sv.c` was read. They are
-  freed only when a definition fails and when the stash dies. No test
-  can show it from Perl until the accessor exists.
-- The cost of the blessed flag in `sv_bless` is an estimate. Measure it
-  before M6 is final.
-- Nothing was built. What the plan says about `gv_fetchmeth` at level
-  -1, `S_multisub_head_arity` on a retained pattern, and turning a
-  constant's stash entry into a glob comes from reading the code and
-  from probes of today's behaviour.
-- Field-level `:shape` is a design note and is not implemented, so
-  `in_shape` is a placeholder.
+- The probe build predates this plan. No mirrors were built.
+  Level -1 lookup was checked in C. The probes called normal
+  lookup. Test the new resolver directly before moving clients.
+- Verify retention of direct role storage after sealing, field
+  layout, child-interpreter ownership and failed definitions.
+  `sv.c:16442` clears the direct role array on cloning today.
+- Measure copying costs. Validate compact binding identity for
+  placeholders and list constants, retained clause arity and the
+  registry bootstrap path. Field-level `:shape` remains a design note.
+- The [joint review](mop/reviews/final.md#not-verified) records
+  the limits of the prior-art checks.
 
 ## Review notes
 
-A second pass on 2026-12-15 checked the plan against the code and the
-sources, with probes on the tree at `a7eca9b923`. It changed these
-things.
+The [joint review](mop/reviews/final.md) and its
+[decision log](mop/reviews/log.md) record the probes, alternatives
+and rationale. The main changes are the static resolver, copied
+declarations, explicit lifetime rules and the shared role query.
+M7 retains both readings of the evidence rule.
 
-- **Stevan's role algebra is now the first precedent.** `class.h` is his
-  model and the first draft described his thinking from the 2017 `MOP`
-  alone. `Method` and `Field` use the algebra's words, and
-  `Field->package` became `origin` to match.
-- **Looking changes nothing** is a new principle. Method resolution at
-  the default level leaves cache globs in the stash it was asked about,
-  which the first draft's evidence lookups and `find_method` would have
-  done. They now use level -1, and `symbols` skips cache entries.
-- **The `overload` evidence** no longer reads `HvAMAGIC`, which is set
-  by every `@ISA` or method change, or calls `Gv_AMG`, which rebuilds a
-  table and can throw. It looks up `((`.
-- **`looks_like_class`** answered yes for a role with a `DESTROY`. A
-  role now answers no, and the `role` tag is gone because `kind` says
-  the same. `has_evidence` was added. The Exporter case is written
-  down.
-- **Overloading** had no answer, and handlers would have appeared as
-  subs named `(+`. `overloads` is new (M16).
-- **"Nothing can go stale" was not true.** The plan now says what each
-  mirror holds and what it reports after a change. A `Method` holds the
-  CV it found (M15), as every other method metaobject does.
-- **Roles in threads.** The only record of a class's direct roles is
-  not cloned into a new interpreter. This is gap 5. The old gap 5, an
-  origin field in the method slot, was dropped, because composition
-  already has a record of origin and the mirror can read the same one.
-- **Clauses were cut back.** `always_matches` and `is_reachable` relied
-  on an answer the compiler does not keep. `pattern_text` now comes from
-  `B::Deparse`, because a pattern is a general op tree and the plan
-  itself says printing source is `B::Deparse`'s job.
-- **Lines.** The late line of a multisub is explained, and gap 6 covers
-  methods and multisubs as well.
-- **The order of the branches.** Classes, roles and fields moved ahead
-  of signatures and clauses, and each branch moves a client over.
-  `XPerl::REPL::Complete` is the first.
-- **Smaller corrections.** The example method list lacked `CONSTRUCT`.
-  `all_fields` is in layout order, with role fields before the class's
-  own. `Field->sigil` was dropped as a repeat of the first character of
-  `name`. The reason PPC 0022 gives for leaving out lexicals was
-  misquoted. MOP's `all_methods` is not inherited methods. The mutation
-  sketch was shortened.
-
-Left for Yves, beyond M1 to M17:
-
-- **`eq` on mirrors.** `==` compares what two mirrors reflect, and `eq`
-  compares their descriptions. Overloading `eq` to match would be
-  consistent, but a mirror would then be equal to no string, which
-  surprises in a different way. The plan leaves `eq` alone.
-- **`sub` and `method` as method names.** `$pkg->sub('run')` is legal
-  and reads oddly. `meta` avoids it with `get_symbol('&run')`. The plan
-  keeps the short names for the sake of the naming scheme.
-- **Whether `Method->sub` for a requirement is worth the uniformity.** The
-  first draft returned `undef` for a required method's `sub`. A
-  requirement is a real stub CV, so the plan now returns its mirror with
-  a false `has_body`. Code that calls `$m->sub->code->()` without
-  checking `is_required` dies either way.
-- **`is_reachable`.** It costs one stored bit for each clause if a
-  client wants it. No client does yet.
+Keep the short names `sub` and `method`, textual `eq`, and the Sub
+mirror of a requirement's real stub. Defer reachability queries.
+`dispatch_pattern_aux` declares `always_matches` (`op.h:293`), but
+the source has a read at `pp_ctl.c:13715` and no writer. The compiler
+uses `S_multisub_shadowing_clause` to check arity coverage and guards
+and retains no general reachability answer.
 
 ## Sources
 
@@ -1216,6 +1282,8 @@ notes [review-language-features.md](review-language-features.md) and
 
 Outside, fetched 2026-12-15:
 
+- [Class::Load](https://metacpan.org/pod/Class::Load#is_class_loaded)
+  and [Class::Inspector](https://metacpan.org/pod/Class::Inspector#subclasses).
 - Class::MOP and its `Package`, `Module`, `Class`, `Method` and
   `Attribute` documentation, <https://metacpan.org/pod/Class::MOP>, and
   `Class/MOP/Mixin/HasMethods.pm` in <https://github.com/moose/Moose>.

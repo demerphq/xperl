@@ -9,15 +9,17 @@ digraph internals {
   subgraph cluster_mirrors {
     label="Mirrors"; color="#cbd5df";
     pkg    [label="Package\nholds the stash"];
-    method [label="Method\nholds the stash, the name, the CV"];
-    field  [label="Field\nholds the declaring stash and a name"];
-    sub    [label="Sub\nholds the CV"];
-    sig    [label="Signature, Parameter\nhold the CV and an index"];
-    clause [label="Clause\nholds the CV and an index"];
+    method [label="Method\nowner, key and retained binding"];
+    field  [label="Field\ncopied declaration and slot\nin the viewing class"];
+    sub    [label="Sub\nlive CV or compact binding"];
+    sig    [label="Signature, Parameter\ncopied parameter descriptions"];
+    clause [label="Clause\ncopied clause facts and link to Sub"];
   }
 
   subgraph cluster_core {
     label="Interpreter structures"; color="#cbd5df";
+    resolve [label="Static resolver\nowner, key and slot", fillcolor="#ddf1e9"];
+    registry [label="Direct role iterator\nnative and registry assignments", fillcolor="#fff0d9"];
     mro     [label="mro_meta, PL_isarev\nlinear @ISA and its reverse"];
     stash   [label="stash HV\nglobs, compact entries, nested stashes"];
     aux     [label="xpvhv_aux class members\nIS_CLASS, IS_ROLE, sealed, superclass,\ndirect roles, role closure, ADJUST CVs", fillcolor="#fff0d9"];
@@ -32,12 +34,19 @@ digraph internals {
   pkg -> mro;
   pkg -> stash;
   pkg -> aux;
-  method -> stash  [label="binding"];
+  pkg -> registry [label="roles"];
+  registry -> aux;
+  pkg -> resolve [label="evidence and lookup"];
+  resolve -> stash;
+  resolve -> mro;
+  method -> resolve [label="binding"];
+  sub -> stash [label="compact entry"];
   method -> proto  [label="field, is_required"];
   method -> cv     [label="origin"];
-  field -> padname;
+  field -> padname [label="copy"];
+  field -> aux [label="view and layout"];
   sub -> cv;
   sub -> abody     [label="async"];
-  sig -> mparam;
-  clause -> don;
+  sig -> mparam [label="copy"];
+  clause -> don [label="copy"];
 }

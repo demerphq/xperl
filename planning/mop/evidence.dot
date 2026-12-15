@@ -6,24 +6,22 @@ digraph evidence {
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
 
   subgraph cluster_facts {
-    label="Facts read without changing anything"; color="#cbd5df";
-    f_decl  [label="HvAUXf_IS_CLASS\nset by class"];
+    label="Evidence from existing bindings"; color="#cbd5df";
+    f_decl  [label="HvSTASH_IS_CLASS\nset by class"];
     f_isa   [label="@ISA has elements"];
     f_rev   [label="PL_isarev entry\nkept current by @ISA magic"];
-    f_bless [label="blessed-into bit (new, M6)\nset by bless, never cleared", fillcolor="#fff0d9"];
-    f_new   [label="uncached lookup finds new"];
-    f_ovl   [label="uncached lookup finds ((\nthe overload marker"];
-    f_dtor  [label="uncached lookup finds DESTROY"];
+    f_new   [label="static resolver finds new"];
+    f_ovl   [label="static resolver finds ((\nthe overload marker"];
+    f_dtor  [label="static resolver finds DESTROY"];
   }
 
-  f_role [label="HvAUXf_IS_ROLE\nset by role"];
+  f_role [label="HvSTASH_IS_ROLE\nset by role"];
 
   ev [label="class_evidence\nlist of tags, fixed order", fillcolor="#ddf1e9"];
 
   f_decl  -> ev [label="declared"];
   f_isa   -> ev [label="isa"];
   f_rev   -> ev [label="subclassed"];
-  f_bless -> ev [label="blessed"];
   f_new   -> ev [label="constructor"];
   f_ovl   -> ev [label="overload"];
   f_dtor  -> ev [label="destructor"];

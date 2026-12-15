@@ -5,9 +5,9 @@ digraph layers {
   node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.10"];
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
 
-  internals [label="Interpreter internals\nstashes, CVs, pads, class.c, op trees"];
-  capi      [label="C accessors (new)\nsignature, clause, field, role and line queries", fillcolor="#fff0d9"];
-  mirrors   [label="Read-only mirrors\nXPerl::Meta::Package, Sub, Method, Field,\nSignature, Parameter, Clause", fillcolor="#ddf1e9"];
+  internals [label="Interpreter internals\nstashes, CVs, pads, op trees and role registry"];
+  capi      [label="Private core accessors\nsignature, clause, field, role and line queries", fillcolor="#fff0d9"];
+  mirrors   [label="Core mirrors (experimental)\nXPerl::Meta::Package, Sub, Method, Field,\nSignature, Parameter, Clause", fillcolor="#ddf1e9"];
   editor    [label="XPerl::Meta::Editor\nmutation, experimental, not planned", style="rounded,filled,dashed"];
 
   subgraph cluster_clients {
@@ -32,5 +32,4 @@ digraph layers {
   mirrors -> repl;
   mirrors -> diag;
   mirrors -> user;
-  bmod -> mirrors [label="pattern_text", style=dotted, constraint=false];
 }

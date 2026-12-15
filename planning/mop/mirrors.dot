@@ -7,17 +7,17 @@ digraph mirrors {
 
   subgraph cluster_entry {
     label="Entry points (builtins)"; color="#cbd5df";
-    mp [label="builtin::meta_package(NAME or OBJECT)", fillcolor="#ddf1e9"];
+    mp [label="builtin::meta_package(NAME, OBJECT or STASHREF)", fillcolor="#ddf1e9"];
     ms [label="builtin::meta_sub(CODEREF)", fillcolor="#ddf1e9"];
   }
 
   pkg    [label="XPerl::Meta::Package\na stash, seen as a namespace\nand as a class or role"];
-  sub    [label="XPerl::Meta::Sub\na CV"];
+  sub    [label="XPerl::Meta::Sub\nlive CV or compact entry"];
   method [label="XPerl::Meta::Method\na name bound in a package\n(defined or required)"];
-  field  [label="XPerl::Meta::Field\na declared field"];
+  field  [label="XPerl::Meta::Field\na copied field declaration"];
   sig    [label="XPerl::Meta::Signature"];
   param  [label="XPerl::Meta::Parameter"];
-  clause [label="XPerl::Meta::Clause\none multisub clause"];
+  clause [label="XPerl::Meta::Clause\ncopied multisub clause"];
 
   names  [label="names\n(plain strings)", shape=note, fillcolor="#fff0d9"];
   refs   [label="references to\nvariables and code", shape=note, fillcolor="#fff0d9"];
@@ -25,11 +25,11 @@ digraph mirrors {
   mp -> pkg;
   ms -> sub;
 
-  pkg -> names  [label="symbols, overloads, packages,\nsuperclasses, mro, subclasses, roles"];
+  pkg -> names  [label="symbols, overloads, packages,\nsuperclasses, mro, subclasses,\nall_subclasses, roles, all_roles"];
   names -> pkg  [label="meta_package", style=dashed];
   pkg -> refs   [label="symbol"];
   pkg -> sub    [label="subs, sub,\nadjust_blocks"];
-  pkg -> method [label="methods, all_methods,\nmethod, find_method"];
+  pkg -> method [label="methods, all_methods,\nmethod, find_method, required_methods"];
   pkg -> field  [label="fields, all_fields, field"];
 
   method -> sub   [label="sub"];
@@ -40,5 +40,5 @@ digraph mirrors {
   sig -> param  [label="params"];
   sub -> clause [label="clauses"];
   sub -> refs   [label="code"];
-  clause -> sub [label="sub", style=dashed];
+  clause -> sub [label="live Sub", style=dashed];
 }
