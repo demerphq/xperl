@@ -509,23 +509,6 @@ C<dispatch>/C<on> pattern, whatever its parameters are called:
 The standard predicates in C<dispatch::Predicates> use it. See
 L<perldispatchon/Predicate calls>.
 
-=head2 C<Diagnostic()> matches caught exceptions in data shapes
-
-L<dispatch::Predicates>, and so C<use xperl>, now provides a C<Diagnostic>
-predicate. C<Diagnostic('ERROR_CODE')> accepts an C<XPerl::Exception> whose
-diagnostics include that code and rejects every other value:
-
-    catch ($error) {
-        dispatch ($error) {
-            on (Diagnostic('ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO')) {
-                ...
-            }
-            on (_) { die $error }
-        }
-    }
-
-See L<perldispatchon/Shared predicates>.
-
 =head2 Localizable random number generators
 
 The new C<${^RNG}> variable can be localized to select a user-supplied random
@@ -1339,7 +1322,7 @@ C<:predicate> subroutine attribute.
 =item *
 
 L<dispatch::Predicates> has been upgraded from version 0.01 to 0.02. Its
-predicates are declared with C<:predicate>, and it adds C<Diagnostic>.
+predicates are declared with C<:predicate>.
 
 =item *
 

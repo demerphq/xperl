@@ -707,11 +707,14 @@ after the fix in section 1.
 ### Decision
 
 - D14. The predicate's name, and whether it also accepts a diagnostic
-  class. Landed 2026-12-15 as a provisional choice, reopened for
-  follow-up because Yves is not sure about it. `Diagnostic('CODE')`
-  matches codes only. A class test would need either a second predicate
-  or an argument that is sometimes a code and sometimes a class, and
-  `isa` over the exception's `diagnostics` already answers it.
+  class. Withdrawn 2026-12-15. `Diagnostic('CODE')` landed in
+  `f4ea1c2d88` and was removed again, because it put error matching in
+  the wrong layer. Dispatch matches the shape of data, and a thrown
+  object can already be matched there by class and fields. Selecting
+  errors by diagnostic belongs in `catch`, where the exception model
+  proposal on `xperl/exception-proposal` adds a selective `trap` clause
+  (its decision E14). Further work on matching caught errors follows
+  that proposal.
 
 ## Plan of attack
 
@@ -863,10 +866,9 @@ Phase 1 can begin without any of these. The first two only tune branch A.
    Predicates opt in with `:predicate`. A `$subject` first parameter
    still works for one release and warns in
    `deprecated::dispatch_subject_predicate`.
-9. D14: landed 2026-12-15 but reopened for follow-up. The agent chose
-   `Diagnostic('CODE')` in `dispatch::Predicates`, matching codes only,
-   since the plan made no recommendation. Revisit the name and whether
-   it should accept a diagnostic class before anything depends on it.
+9. D14: withdrawn 2026-12-15. The `Diagnostic('CODE')` predicate was
+   removed from `dispatch::Predicates`. The `trap` clause in the
+   exception model proposal on `xperl/exception-proposal` replaces it.
 10. D8 and D5: decided 2026-12-15 and landed. Tasks, iterators and
     generators answer `finished`. A clause that an earlier unguarded
     catch-all always beats draws a default-on `syntax` warning, in multis
