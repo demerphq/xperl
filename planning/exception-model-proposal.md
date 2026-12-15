@@ -1839,6 +1839,9 @@ rule governs falling off the end. Under (b) an ordinary exception would
 be swallowed there and a protected one rethrown. Choosing (b) means
 stating that difference, or extending the warning to it.
 
+Yves has left E21 open for Stevan Little's review. Both options and
+their interaction with the protected rule stand as written here.
+
 E22. **Implied `TRY` and `CATCH` labels.** Added after review.
 Options:
 - (a) Implied labels on every `try` and `catch` block under the `trap`
@@ -2020,7 +2023,7 @@ and Yves confirmed its four open points (section 12).
 | E18 | No hooks on a neutral rethrow? | It changes what `__DIE__` handlers observe |
 | E16 | Reserve the typed `catch` head? | It depends on where you expect blead to go |
 | E19 | `die $diagnostic` builds an exception? | It changes `$@` for that case |
-| E21 | Implicit or explicit rethrow on falling off the end? | It decides whether adding a trap changes the rest of a catch |
+| E21 | Implicit or explicit rethrow on falling off the end? | Left open for Stevan's review. It decides whether adding a trap changes the rest of a catch |
 | E22 | Implied `TRY`/`CATCH` labels? | Raised by you; this records the design and its limits |
 
 ### Not verified
@@ -2134,7 +2137,7 @@ proposal's branches.
 ### What is still open here
 
 - E21 recommends an explicit rethrow, and the protected rule assumes
-  an implicit one.
+  an implicit one. Yves has left this open for Stevan's review.
 - E10 does not say whether user code may construct a core code in a
   protected family.
 - The `class-hierarchy` diagram in 2.2 and the `trap-flow` diagram in
