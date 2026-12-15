@@ -62,16 +62,12 @@ framework. Fix traps in the runtime rather than documenting them.
    perlasync now says so. The native PerlIO contract allows one descriptor
    with a read/write mask; several descriptors or an external completion
    source need an extended contract.
-9. Move disk, DNS and async file I/O onto libuv's thread pool, decided
-   2026-12-05. Today each interpreter has one disk thread, shared by Disk
-   requests and async opens, one DNS thread, and a thread per open async
-   file, so a slow call holds up everything queued behind it. The pool runs
-   several jobs at once, works on Windows, and needs no thread per file. The
-   [plan](libuv-threadpool.md) covers the conditions: per-interpreter limits
-   and fair admission, a shutdown that never waits for a stuck syscall, and
-   a new transport for async files. All four stages are implemented on
-   xperl/libuv-threadpool-2 (2026-12-15) for Unix builds with the libuv
-   backend; Windows needs the pool table built there.
+9. Disk, DNS and async file I/O run on libuv's thread pool. All four
+   stages of the [plan](libuv-threadpool.md) landed on 2026-12-15
+   (`86be2da982`) for Unix builds with the libuv backend, and those builds
+   start no thread per service or per file. Left: the pool table on
+   Windows, where native disk and DNS wait on it (item 2), and an ASan and
+   leak-checking run of the pool tests.
 
 ## Generators and tasks
 
@@ -93,15 +89,19 @@ framework. Fix traps in the runtime rather than documenting them.
 ## Language consistency
 
 - Conceptual-integrity review ([plan](conceptual-integrity-plan.md),
-  [review](conceptual-integrity.md)). Phase 1 and the role requirement
-  and unobserved-failure fixes landed by `ff3ae4a218`. Left, each
-  waiting on a decision from Yves: `SUPER::` in role methods (D11),
-  role names as shapes (D12), the diagnostic predicate for `dispatch`
-  (D14), and optionally a shared `finished` query (D8) and an
-  unreachable-clause warning (D5). Design notes come before code for a
-  public class shape and `:private` fields (D13), predicate opt-in by
-  attribute (D6), how binding and matching compose, and `__SUB__` in
-  async bodies.
+  [review](conceptual-integrity.md)). Every decided item has landed, the
+  last on 2026-12-15 (`a7eca9b923`). Left are design notes before any
+  code: a declared public class shape (the plan's section 4 proposes a
+  field-level `:shape`), how binding and matching compose, and
+  `__SUB__` in async bodies.
+
+## Core bugs
+
+- `dist/threads-shared/t/stress.t` segfaults when thread creation runs
+  out of address space. Under the agents' 1.5 GiB `ulimit -v` it starts
+  20 of its 50 threads and then crashes, at `ee78a338af` and later. It
+  passes with 4 GiB. Running out of memory there should give an error,
+  not a crash. Check whether blead behaves the same.
 
 ## Exceptions and diagnostics
 
