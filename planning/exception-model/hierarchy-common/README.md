@@ -17,7 +17,9 @@ before any reconciliation. These are their unedited outputs, written on
 Each design directory has the design, its sources, Graphviz diagrams with
 rendered SVGs, and a Perl script that maps today's classes onto the
 proposed tree. Section 12 of the
-[exception model proposal](../../exception-model-proposal.md) compares
-the two. Each designer also reviews the other's design, and its
-response sits beside its own design. A reconciliation, written by an
-agent that worked on neither design, will follow.
+[exception model proposal](../../exception-model-proposal.md) presents
+the outcome. Each designer also reviewed the other's design, and its
+response sits beside its own design. The two designers then reconciled
+them by taking turns into
+[the final design](../hierarchy-final/design.md), which Yves has
+confirmed.

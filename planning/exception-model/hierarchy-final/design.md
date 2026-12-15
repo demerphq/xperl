@@ -1328,7 +1328,7 @@ well as which arm ran.
   `PL_cur_locale_obj` was not observed at run time. The other locale
   producers were not read for the state they leave.
 - The snapshot fixes the timing that the proposal's 6.4 leaves open.
-  The proposal has not been amended to match.
+  The proposal's 6.4 now states it.
 - F1 changes the sibling result observed on the probe build. The note
   that carries the primary needs a catalog code and a lifetime design,
   including tests for reference cycles and cloning, and a decision on
