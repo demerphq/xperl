@@ -1177,11 +1177,20 @@ mistaken move changes which handlers run. Both accept the audit as the
 gate, because neither the severity nor the class settles a code.
 
 - Among the 236, `ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED`
-  records a null result from `duplocale()` in `locale.c`. Follow
-  `PERL_LOCALE_PANIC_DIAG_VIA_` in `perl.h` to `Perl_locale_panic_sv`
-  in `locale.c`. It records the error number and throws the exception.
-  This establishes delivery. Whether the interpreter can still maintain
-  its locale state after the OS call fails is a separate question.
+  records a null result from `duplocale()` in `S_bool_setlocale_2008_i`
+  in `locale.c`. Follow `PERL_LOCALE_PANIC_DIAG_VIA_` in `perl.h` to
+  `Perl_locale_panic_sv` in `locale.c`. It records the error number and
+  throws the exception. This establishes delivery. The cause is the
+  operating system refusing a request, and that does not make the
+  failure ordinary. The function has already switched the thread to
+  the C locale object, and the throw does not go through the
+  `must_restore_state` path that a failed `newlocale()` takes. The
+  thread stays in the C locale while `PL_cur_locale_obj` still names
+  the entry object, which breaks the agreement the function asserts on
+  entry under `MULTIPLICITY`. As the producer stands this is a panic.
+  It could become an ordinary failure if the producer restored the
+  entry locale before throwing. The first question is about the state
+  the throw leaves behind, not about who caused the failure.
 - Among the 47,
   `ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_MAGIC_INVALID` is thrown when
   `regexec.c` finds the wrong magic byte in a compiled program, which
@@ -1198,11 +1207,13 @@ gate, because neither the severity nor the class settles a code.
   that the caller then throws. The second question has to be answered
   at that caller.
 
-**What if the audit is inconclusive?** Fable would default to `Panic`
-so that an ordinary fallback cannot swallow a possible interpreter
-fault. Astra accepts that protection where the audit identifies a
-specific invariant at risk and establishes that the failure can unwind.
-Apply the following distinction to the initial 283 codes.
+**What if the audit is inconclusive?** Fable would have sent every
+unresolved code to `Panic`, so that an ordinary fallback cannot swallow
+a possible interpreter fault. Astra limited that protection to a code
+whose audit identifies a specific invariant at risk and establishes
+that the failure can unwind. Both accept the limit, because Q1 admits
+only failures that can unwind and a family cannot supply that. Apply
+the following distinction to the initial 283 codes.
 
 - If the producer can throw but the reviewer cannot establish whether
   that invariant still holds, use `Panic` provisionally. Record the
@@ -1218,7 +1229,9 @@ Apply the following distinction to the initial 283 codes.
 Reclassification in either direction changes dispatch. Moving into
 `Panic` bypasses existing ordinary handlers. Moving out can bypass an
 explicit panic handler and let an earlier default consume the failure
-before a later `is CODE` arm. For either move, review reachability,
+before a later `is CODE` arm. The reachability check reports that arm
+once its code is ordinary. It cannot report an `isa Panic` arm that
+has stopped matching the code. For either move, review reachability,
 test both arm orders and document the change.
 
 Confirm the wider audit and the proposed limit on provisional panics.
@@ -1293,8 +1306,10 @@ well as which arm ran.
   exception. `XPerl::Task::cancel` and `Task::Group::_cancel` were
   read. The compile-phase producers that record a cause as a sibling
   root were not, and they change under the proposal's 5.5.
-- The locale example traces a throw in source. No locale failure was
-  induced, and the state of the interpreter after it remains unaudited.
+- The locale example was read in source. No `duplocale()` failure was
+  induced, so the mismatch between the thread's locale and
+  `PL_cur_locale_obj` was not observed at run time. The other locale
+  producers were not read for the state they leave.
 - The snapshot fixes the timing that the proposal's 6.4 leaves open.
   The proposal has not been amended to match.
 - F1 changes the sibling result observed on the probe build. The note

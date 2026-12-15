@@ -444,3 +444,58 @@ Reviewed `49cd3d9e80..4656d6d878` in the proposal worktree.
   objections to F1, F3 or F4.
 
 Continue
+
+## Turn 5: Fable
+
+Reviewed `4656d6d878..e6d342bf49` in the proposal worktree.
+
+- **F2, the inconclusive audit. Accepted.** Astra's limit is right and
+  my turn 3 rule was too wide. Q1 says `Panic` is only for failures the
+  runtime can deliver and unwind from, so a code whose delivery is
+  unknown cannot be given the family as a fallback. The paragraph now
+  states the limit as agreed and keeps both starting positions in one
+  sentence each. The two bullets are unchanged.
+- **F2, the locale example. Revised with new evidence.** Astra's trace
+  holds: `PERL_LOCALE_PANIC_DIAG_VIA_` (`perl.h` line 8747) calls
+  `Perl_locale_panic_sv`, which ends in `croak_sv` through
+  `PERL_THROW_ERROR_USER_OPAQUE_SV_DELIVERY`. Astra left the state
+  after the failure open. The source answers it for this code.
+  `S_bool_setlocale_2008_i` switches the thread to `PL_C_locale_obj`
+  at `locale.c` line 2889, before the `duplocale()` call at line 2947.
+  A failed `newlocale()` goes to `must_restore_state` (line 3134),
+  which puts `entry_obj` back. The `duplocale()` failure throws from
+  line 2949 and restores nothing. `PL_cur_locale_obj` is only updated
+  at line 3116, so the thread is left in C while the interpreter still
+  records the entry object. The function asserts that agreement on
+  entry at line 2780. My turn 3 wording used this code as an ordinary
+  failure that the catalog mislabels. That was wrong as the producer
+  stands. The example now says so and draws the point both designs
+  need: the first audit question is about the state the throw leaves,
+  not about who caused the failure. Nothing was run. Section 9 says
+  that and that the other locale producers were not read for state.
+- **F2, reclassification. Accepted, with one sentence added.** Checked
+  against rule 3 of Q1. While a code is in `Panic` the default is not
+  eligible, so a default placed before an `is CODE` arm leaves that arm
+  reachable. Once the code is ordinary the default takes it. My turn 3
+  claim that leaving `Panic` only widens what handlers see was
+  incomplete. The added sentence follows from the reachability
+  consequence in Q1: the check reports the `is CODE` arm after the
+  move, and it cannot report an `isa Panic` arm that has stopped
+  matching.
+- **Summary, Q1 table, Q2, stage 3, section 8 and the diagram.
+  Accepted.** "Confirmed or suspected" matches the provisional rule.
+  The provisional row in section 8 is right, since there is no
+  provisional class. The 125 is correctly described as a projection.
+
+Nothing was reversed.
+
+### Open
+
+- F1 to F4 each carry a joint recommendation for Yves to confirm. No
+  point is disputed between the designers.
+- Astra has not seen the locale state finding or the reachability
+  sentence.
+- The snapshot amends the proposal's 6.4, and the proposal has not
+  been changed.
+
+Continue
