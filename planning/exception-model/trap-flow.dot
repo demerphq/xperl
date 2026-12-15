@@ -4,6 +4,7 @@ digraph trap_flow {
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
   enter [label="catch ($value) entered\nhidden slot := canonical exception\n(fixed for the whole catch body)", fillcolor="#ddf1e9"];
   stmt [label="run the next statement of the catch body"];
+  left [label="return, last, next, goto or die\nleaves the catch: no rethrow", fillcolor="#ddf1e9"];
   istrap [label="is it a trap?", shape=diamond];
   search [label="for each candidate in $exception->conditions:\ntest  is / isa / does  NAME"];
   matched [label="matched?", shape=diamond];
@@ -12,8 +13,9 @@ digraph trap_flow {
   more [label="more statements?", shape=diamond];
   anytrap [label="did the body contain a\nconditional trap?", shape=diamond];
   plain [label="ordinary catch: handled\n(today's behaviour)", fillcolor="#ddf1e9"];
-  rethrow [label="rethrow the original exception unchanged\nsame object, same $@ projection,\nno added context, stack preserved\nfinally (if any) runs first", fillcolor="#f6dede"];
+  rethrow [label="rethrow the original exception unchanged\nsame object, same $@ projection,\nno added context, stack preserved,\nhooks not run again\nfinally (if any) runs first", fillcolor="#f6dede"];
   enter -> stmt -> istrap;
+  stmt -> left [label="statement exits", style=dashed];
   istrap -> search [label="yes"];
   istrap -> more [label="no"];
   search -> matched;
