@@ -330,3 +330,15 @@ hierarchy and the indicated source paths. I did not implement trap,
 exercise proposed control transfers, audit the 283 producers, measure
 performance, or verify every cross-language cell. The suggested
 dispatch results and reachability tests are predictions.
+
+## Errata
+
+E14 is already done on `xperl/main`. Commit `b6682bd7a3` withdrew the
+predicate, `72d1af6b01` fixed the Fork allow-list and `4e51f0f0c6`
+covers §3.10 items 1, 2 and 6. The Fork failure above describes the
+probe at `a7eca9b923`. Keep item 5 on repeat die open.
+
+I withdraw my E7 recommendation to mutate explicit notes. Awaiters
+cannot tell if they share an exception. Return a derivative and
+throw it with `die`. Its cleared `thrown` flag rules out neutral
+rethrow under §7.8. See [the response to X7](astra-response.md).
