@@ -1,0 +1,51 @@
+// Which interpreter structure each mirror reads. Amber marks data that has
+// no route to Perl code today.
+digraph internals {
+  rankdir=LR;
+  graph [bgcolor="#fafcfe", pad="0.2", nodesep="0.4", ranksep="0.6", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.10"];
+  edge [fontname="sans-serif", fontsize=10, color="#42647b"];
+
+  subgraph cluster_mirrors {
+    label="Mirrors: one SV reference plus at most one index"; color="#cbd5df";
+    pkg    [label="Package"];
+    method [label="Method"];
+    field  [label="Field"];
+    sub    [label="Sub"];
+    sig    [label="Signature\nParameter"];
+    clause [label="Clause"];
+  }
+
+  subgraph cluster_core {
+    label="Interpreter structures"; color="#cbd5df";
+    stash   [label="stash HV\nGVs, nested stashes"];
+    mro     [label="mro_meta, PL_isarev\nlinear @ISA and its reverse"];
+    aux     [label="xpvhv_aux class members\nIS_CLASS, IS_ROLE, sealed,\nsuperclass, roles, ADJUST CVs", fillcolor="#fff0d9"];
+    proto   [label="proto_role\nmethod_slot, field_slot", fillcolor="#fff0d9"];
+    padname [label="field PADNAME\npadname_fieldinfo", fillcolor="#fff0d9"];
+    cv      [label="CV\nCvFLAGS, CvGV or name HEK,\nCvFILE, prototype"];
+    abody   [label="async body CV\nbehind the XS factory"];
+    mparam  [label="OP_MULTIPARAM aux\ncounts, pad offsets, named list", fillcolor="#fff0d9"];
+    don     [label="dispatch_on aux\ndispatch_pattern_aux per clause", fillcolor="#fff0d9"];
+  }
+
+  pkg -> stash;
+  pkg -> mro;
+  pkg -> aux;
+  method -> stash  [label="plain package"];
+  method -> proto  [label="class or role"];
+  field -> padname;
+  field -> proto;
+  sub -> cv;
+  sub -> abody     [label="async"];
+  sig -> mparam;
+  clause -> don;
+
+  aux -> proto;
+  aux -> padname   [label="xhv_class_fields"];
+  proto -> cv      [label="slot cv"];
+  stash -> cv      [label="GvCV"];
+  cv -> mparam     [label="first ops"];
+  cv -> don        [label="multisub body"];
+  cv -> abody;
+}
