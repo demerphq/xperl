@@ -1,0 +1,19 @@
+digraph delivery_catch {
+  graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.4", ranksep="0.45", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.12"];
+  edge [fontname="sans-serif", fontsize=10, color="#42647b"];
+  die [label="die TEXT | die REF | die $exception\ncore croak / DIE / parser abort"];
+  acc [label="Pending XPerl::Exception\n(PL_pending_exception)\nnew diagnostic appended;\nrethrow appends RETHROW_CONTEXT to the same object"];
+  stack [label="first delivery captures stack_trace\nthrough the innermost eval / try"];
+  hook [label="__EXCEPT__ once, then __DIE__ per group", fillcolor="#fff0d9"];
+  unwind [label="die_unwind to the innermost eval / try"];
+  proj [label="compat value = first top-level\nERROR_USER_REFERENCE payload, else the exception"];
+  vars [label="$@ = compat value\n${^ERROR_OBJ} = exception", fillcolor="#ddf1e9"];
+  catch [label="catch ($value, $exception) { ... }\none clause, catches everything", fillcolor="#ddf1e9"];
+  re [label="handler rethrows with die $exception\n(appends context, mutates shared object)", fillcolor="#f6dede"];
+  await [label="await $task\nraises the task's stored exception\n(same object for every awaiter)"];
+  die -> acc -> stack -> hook -> unwind -> proj -> vars -> catch;
+  catch -> re [label="not mine"];
+  re -> acc [style=dashed];
+  await -> acc [label="rethrow", style=dashed];
+}

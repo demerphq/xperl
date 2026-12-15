@@ -25,6 +25,7 @@ history keeps the rest.
 | [async-database-drivers.md](async-database-drivers.md) | Deferred design for async database access |
 | [dispatch_on_todo.md](dispatch_on_todo.md) | Open and deferred dispatch/on work |
 | [perl-core-structured-errors.md](perl-core-structured-errors.md) | Remaining structured-error work |
+| [exception-model-proposal.md](exception-model-proposal.md) | Proposal: catalog relations and roles, `trap` in `catch`, exception API extensions (replaces D14) |
 | [diagnostic-language-queue.md](diagnostic-language-queue.md) | Translation packs still to produce or review |
 | [diagnostic-translation-review.md](diagnostic-translation-review.md) | Proposed translation review tooling |
 | [serialization-integration.md](serialization-integration.md) | Sereal and Protobuf integration |

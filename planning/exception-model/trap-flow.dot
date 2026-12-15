@@ -1,0 +1,27 @@
+digraph trap_flow {
+  graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.4", ranksep="0.42", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.10"];
+  edge [fontname="sans-serif", fontsize=10, color="#42647b"];
+  enter [label="catch ($value) entered\nhidden slot := canonical exception\n(fixed for the whole catch body)", fillcolor="#ddf1e9"];
+  stmt [label="run the next statement of the catch body"];
+  istrap [label="is it a trap?", shape=diamond];
+  search [label="for each candidate in $exception->conditions:\ntest  is / isa / does  NAME"];
+  matched [label="matched?", shape=diamond];
+  bind [label="bind $d to the first matching candidate\nrun the trap block", fillcolor="#fff0d9"];
+  done [label="catch ends; its value is the trap block's value\nfinally (if any) runs", fillcolor="#ddf1e9"];
+  more [label="more statements?", shape=diamond];
+  anytrap [label="did the body contain a\nconditional trap?", shape=diamond];
+  plain [label="ordinary catch: handled\n(today's behaviour)", fillcolor="#ddf1e9"];
+  rethrow [label="rethrow the original exception unchanged\nsame object, same $@ projection,\nno added context, stack preserved\nfinally (if any) runs first", fillcolor="#f6dede"];
+  enter -> stmt -> istrap;
+  istrap -> search [label="yes"];
+  istrap -> more [label="no"];
+  search -> matched;
+  matched -> bind [label="yes"];
+  matched -> more [label="no"];
+  bind -> done;
+  more -> stmt [label="yes"];
+  more -> anytrap [label="no: fell off the end"];
+  anytrap -> rethrow [label="yes"];
+  anytrap -> plain [label="no"];
+}

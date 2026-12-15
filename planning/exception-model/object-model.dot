@@ -1,0 +1,26 @@
+digraph object_model {
+  graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.45", ranksep="0.55", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.12"];
+  edge [fontname="sans-serif", fontsize=10, color="#42647b"];
+
+  subgraph cluster_vars {
+    label="What a handler sees"; color="#cbd5df";
+    compat [label="$@ / first catch variable\ncompatibility projection", fillcolor="#fff0d9"];
+    canon [label="${^ERROR_OBJ} / second catch variable\ncanonical object", fillcolor="#fff0d9"];
+  }
+
+  ex [label="XPerl::Exception\ncontents: ordered roots\nstack_trace, origin\nprivate: error_count, thrown, _delivery", fillcolor="#ddf1e9"];
+  d1 [label="Diagnostic\ncode, number, kind, severity\nparams [name, type, value]\nlocation {file, line, c_source}\ncontents (lazy)"];
+  d2 [label="Diagnostic\nERROR_USER_REFERENCE\nparam object = thrown ref"];
+  note [label="Note diagnostic\nleaf only", fillcolor="#fff0d9"];
+  user [label="thrown object\n(any reference)", shape=box, style="rounded,dashed"];
+
+  canon -> ex;
+  compat -> ex [label="text error:\nsame object", style=dashed];
+  compat -> user [label="die REF:\nthe reference", style=dashed];
+  ex -> d1 [label="contents[0]"];
+  ex -> d2 [label="contents[1]"];
+  d1 -> note [label="contents[0]"];
+  d2 -> user [label="params[0].value", style=dashed];
+  d1 -> d1 [label="derive(): new\nobject, same class", style=dotted];
+}

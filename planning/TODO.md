@@ -119,6 +119,11 @@ framework. Fix traps in the runtime rather than documenting them.
 
 ## Exceptions and diagnostics
 
+- Exception model proposal ([proposal](exception-model-proposal.md)):
+  container relations and diagnostic roles in the catalog, a
+  `conditions` view, `trap` clauses inside `catch`, and public
+  construction, `derive`, notes and `split`. Its open decisions E1-E15
+  need answers before phase 1 starts. It replaces D14.
 - Make structured errors easy for extensions and libraries, then convert
   the remaining plain-string error sites
   ([remaining work](perl-core-structured-errors.md)).
