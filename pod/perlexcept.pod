@@ -234,8 +234,9 @@ in depth-first encounter order, visiting shared objects once.
 C<find_diagnostic($code, %params)> returns the first diagnostic matching a
 symbolic code and any supplied named parameter values. C<has_diagnostic>
 returns a boolean for the same query. A diagnostic receiver includes itself
-in the search. These graph queries are implemented in Perl; the direct
-content and identity methods above are available without loading a module.
+in the search. These graph queries, like the direct content and identity
+methods above, are compiled into XPerl and available without loading a
+module.
 
 C<derive($contents)> on a diagnostic creates a distinct diagnostic of the
 same class with replacement contents and shallowly retained own metadata.
