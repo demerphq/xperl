@@ -187,6 +187,10 @@ A synonym for c<L</CvHasNAME>>
 #define PERL_CVf_MULTISUB    0x1000000 /* clauses share one dispatching CV */
 #define PERL_CVf_FORWARD_DECL 0x2000000 /* explicit bodyless sub declaration */
 #define PERL_CVf_ASYNC 0x4000000 /* async body or its task factory */
+#define PERL_CVf_PREDICATE 0x8000000 /* :predicate - a dispatch predicate */
+#define CvPREDICATE(cv)         (CvFLAGS(cv) & PERL_CVf_PREDICATE)
+#define CvPREDICATE_on(cv)      (CvFLAGS(cv) |= PERL_CVf_PREDICATE)
+#define CvPREDICATE_off(cv)     (CvFLAGS(cv) &= ~PERL_CVf_PREDICATE)
 #define CvASYNC(cv)             (CvFLAGS(cv) & PERL_CVf_ASYNC)
 #define CvASYNC_on(cv)          (CvFLAGS(cv) |= PERL_CVf_ASYNC)
 
@@ -197,7 +201,8 @@ A synonym for c<L</CvHasNAME>>
 #define CvFORWARD_DECL_on(cv) (CvFLAGS(cv) |= PERL_CVf_FORWARD_DECL)
 
 /* This symbol for optimised communication between toke.c and op.c: */
-#define CVf_BUILTIN_ATTRS	(CVf_NOWARN_AMBIGUOUS|CVf_LVALUE|CVf_ANONCONST)
+#define CVf_BUILTIN_ATTRS	(CVf_NOWARN_AMBIGUOUS|CVf_LVALUE|CVf_ANONCONST \
+                                 |PERL_CVf_PREDICATE)
 
 #define CvCLONE(cv)		(CvFLAGS(cv) & CVf_CLONE)
 #define CvCLONE_on(cv)		(CvFLAGS(cv) |= CVf_CLONE)

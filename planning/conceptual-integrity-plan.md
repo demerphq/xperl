@@ -300,6 +300,12 @@ while there. Size: tiny.
   silently becomes a computed scalar pattern. With one required parameter
   it dies at run time with `Too few arguments`. This is a design choice,
   documented in perldispatchon. See decision D6.
+  Done on `xperl/dispatch-decisions`: a sub declared `:predicate` is a
+  predicate whatever its parameters are called. The `$subject` name still
+  works for one release, and the pattern that relies on it warns in
+  `deprecated::dispatch_subject_predicate` when it is compiled. A
+  predicate defined after the pattern that calls it is found only at run
+  time, so that call site does not warn.
 - **Clause order**: reproduced. `multi sub choose($x)` before `multi sub
   choose(42)` returns the first. Ordered dispatch is right. A compile-time
   warning when a clause is added after an unguarded catch-all with the
@@ -318,7 +324,7 @@ while there. Size: tiny.
   with an attribute such as `sub Between :predicate ($value, $low, $high)`?
   I recommend the attribute, with the name convention kept for one release
   and a warning. A parameter name should not change what a call site
-  means.
+  means. Decided 2026-12-14 and done on `xperl/dispatch-decisions`.
 
 ## 3. Sequences and tasks
 
@@ -817,7 +823,7 @@ item that needs a performance check, on an unthreaded `-O3` build.
 - A declared public shape for classes, and what `:private` means for
   patterns and serialization (D13). The note is in section 4, and private
   fields are hidden on `xperl/dispatch-decisions`.
-- Predicate opt-in (D6), `xperl/predicate-attribute` once agreed.
+- Predicate opt-in (D6), done on `xperl/dispatch-decisions`.
 - How binding and matching compose, starting from `$x = 42`. This comes
   before more type syntax.
 - `__SUB__` inside async bodies.
@@ -849,8 +855,10 @@ Phase 1 can begin without any of these. The first two only tune branch A.
 7. D13: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
    Private fields are hidden from patterns outside the lexical scope of
    their declaration. The public-shape design note is in section 4.
-8. D6: predicates opt in by attribute, not by a parameter named
-   `$subject`. Recommended: yes, with a transition.
+8. D6: decided 2026-12-14 and done on `xperl/dispatch-decisions`.
+   Predicates opt in with `:predicate`. A `$subject` first parameter
+   still works for one release and warns in
+   `deprecated::dispatch_subject_predicate`.
 9. D14: name and scope of the diagnostic predicate.
 10. D8 and D5: a shared `finished` query and an unreachable-clause warning
     remain optional.

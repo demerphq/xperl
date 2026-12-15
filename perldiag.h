@@ -1393,6 +1393,7 @@ enum perl_diag_index {
     perl_diag_warning_deprecated_component_removal_scheduled_idx,
     perl_diag_warning_deprecated_component_used_idx,
     perl_diag_warning_deprecated_delimiter_will_be_paired_unpaired_delimiter_used_idx,
+    perl_diag_warning_deprecated_dispatch_subject_predicate_idx,
     perl_diag_warning_deprecated_dot_in_inc_relative_do_file_not_in_inc_idx,
     perl_diag_warning_deprecated_regexp_char_class_literal_vertical_space_idx,
     perl_diag_warning_deprecated_regexp_char_class_unescaped_hash_idx,
@@ -3147,6 +3148,7 @@ enum perl_diag_number {
     perl_diag_warning_deprecated_component_removal_scheduled_number                            = 2416,
     perl_diag_warning_deprecated_component_used_number                                         = 2415,
     perl_diag_warning_deprecated_delimiter_will_be_paired_unpaired_delimiter_used_number       = 2300,
+    perl_diag_warning_deprecated_dispatch_subject_predicate_number                             = 2962,
     perl_diag_warning_deprecated_dot_in_inc_relative_do_file_not_in_inc_number                 = 2197,
     perl_diag_warning_deprecated_regexp_char_class_literal_vertical_space_number               = 2403,
     perl_diag_warning_deprecated_regexp_char_class_unescaped_hash_number                       = 2404,
@@ -5408,7 +5410,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1750
+#define PERL_DIAG_METADATA_COUNT 1751
 
 #endif
 
@@ -22111,6 +22113,15 @@ enum perl_diag_selector_domain_id {
         (const char *)(ma_after_text) \
     )
 
+#define PERL_DEPRECATE_WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE(ma_name) \
+    Perl_throw_ck_warner_d_1_2083( \
+        aTHX_ perl_diag_warning_deprecated_dispatch_subject_predicate_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_name), \
+        packWARN(WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -22792,6 +22803,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_DEPRECATE_WARNING_DEPRECATED_COMPONENT_REMOVAL_SCHEDULED => WARNING_DEPRECATED_COMPONENT_REMOVAL_SCHEDULED */
 /* PERL_DEPRECATE_WARNING_DEPRECATED_COMPONENT_USED => WARNING_DEPRECATED_COMPONENT_USED */
 /* PERL_DEPRECATE_WARNING_DEPRECATED_DELIMITER_WILL_BE_PAIRED_UNPAIRED_DELIMITER_USED => WARNING_DEPRECATED_DELIMITER_WILL_BE_PAIRED_UNPAIRED_DELIMITER_USED */
+/* PERL_DEPRECATE_WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE => WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE */
 /* PERL_DEPRECATE_WARNING_DEPRECATED_DOT_IN_INC_RELATIVE_DO_FILE_NOT_IN_INC => WARNING_DEPRECATED_DOT_IN_INC_RELATIVE_DO_FILE_NOT_IN_INC */
 /* PERL_DEPRECATE_WARNING_DEPRECATED_REGEXP_CHAR_CLASS_LITERAL_VERTICAL_SPACE => WARNING_DEPRECATED_REGEXP_CHAR_CLASS_LITERAL_VERTICAL_SPACE */
 /* PERL_DEPRECATE_WARNING_DEPRECATED_REGEXP_CHAR_CLASS_UNESCAPED_HASH => WARNING_DEPRECATED_REGEXP_CHAR_CLASS_UNESCAPED_HASH */
@@ -24556,7 +24568,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 9272c78259582d282dcf1e20452e0050231dd66abfe56c67b078dc608079627b diag_conf.pl
+ * 947ab5797f909aec773a07795981be5f838fe193ab3513ae854fc19a79ef60eb diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

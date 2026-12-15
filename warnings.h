@@ -168,7 +168,8 @@
 /* Warnings Categories added in Perl 5.045 */
 
 #define WARN_ASYNC			 82
-#define WARN_EXPERIMENTAL__MULTISUB	 83
+#define WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE 83
+#define WARN_EXPERIMENTAL__MULTISUB	 84
 
 #define PERL_WARNING_CATEGORY_NAMES \
     "WARN_ALL", \
@@ -254,11 +255,12 @@
     "WARN_EXPERIMENTAL__SIGNATURE_NAMED_PARAMETERS", \
     "WARN_MISSING_IMPORT", \
     "WARN_ASYNC", \
+    "WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE", \
     "WARN_EXPERIMENTAL__MULTISUB",
-#define WARNsize			 21
-#define WARN_ALLstring			 "\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125"
-#define WARN_NONEstring			 "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-#define WARN_DEFAULTstring		 "\x10\x01\x00\x00\x00\x50\x04\x00\x00\x00\x00\x00\x01\x40\x05\x45\x55\x15\x55\x55\x55"
+#define WARNsize			 22
+#define WARN_ALLstring			 "\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125\125"
+#define WARN_NONEstring			 "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+#define WARN_DEFAULTstring		 "\x10\x01\x00\x00\x00\x50\x04\x00\x00\x00\x00\x00\x01\x40\x05\x45\x55\x15\x55\x55\x55\x01"
 
 #define isLEXWARN_on \
         cBOOL(PL_curcop && PL_curcop->cop_warnings != pWARN_STD)
@@ -453,6 +455,7 @@ category parameters passed.
 =for apidoc Amnh||WARN_EXPERIMENTAL__SIGNATURE_NAMED_PARAMETERS
 =for apidoc Amnh||WARN_MISSING_IMPORT
 =for apidoc Amnh||WARN_ASYNC
+=for apidoc Amnh||WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE
 =for apidoc Amnh||WARN_EXPERIMENTAL__MULTISUB
 
 =cut

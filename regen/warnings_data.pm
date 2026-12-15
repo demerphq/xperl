@@ -60,6 +60,7 @@ sub tree {
                         'deprecated::version_downgrade'        => [ 5.035009, DEFAULT_ON ],
                         'deprecated::delimiter_will_be_paired' => [ 5.035010, DEFAULT_ON ],
                         'deprecated::subsequent_use_version'   => [ 5.039008, DEFAULT_ON ],
+                        'deprecated::dispatch_subject_predicate' => [ 5.045, DEFAULT_ON ],
                     }
                 ],
                 'void'          => [ 5.008, DEFAULT_OFF ],

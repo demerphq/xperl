@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: f81074139ee294b61645b642dc2b04e94dd273602542b2caee4593893b0f7c08 */
+/* Language-scoped rendered data SHA-256: c81c202e6542ad51b1fbb76f2763c9b84e3d819b27adb6361e6961a72f2e17b2 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -2857,6 +2857,7 @@ static const char perl_diag_template_text_bc77d66f[] = "Trailing \\ in regex m/%
 static const char perl_diag_template_text_808fde8d[] = "transliteration (tr///)";
 static const char perl_diag_template_text_138bbe26[] = "Transliteration pattern not terminated";
 static const char perl_diag_template_text_e50fa5ca[] = "Transliteration replacement not terminated";
+static const char perl_diag_template_text_e0410e4d[] = "Treating %1$s as a dispatch predicate because its first parameter is named $subject is deprecated; declare it with :predicate";
 static const char perl_diag_template_text_5e06396a[] = "Treating %1$s::INIT block as BEGIN block as workaround";
 static const char perl_diag_template_text_f496b342[] = "try {block} exit";
 static const char perl_diag_template_text_869dd6d6[] = "try/catch/finally is experimental";
@@ -5632,6 +5633,7 @@ enum {
     perl_diag_template_start_en_2959,
     perl_diag_template_start_en_2960,
     perl_diag_template_start_en_2961,
+    perl_diag_template_start_en_2962,
     perl_diag_template_end_en,
 };
 
@@ -7709,6 +7711,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_object_definition_blessed_type_unknown_number,                              UINT64_C(         0), perl_diag_template_text_9461f873,  1,   1 },
     { perl_diag_error_object_field_self_reserved_number,                                          UINT64_C(         0), perl_diag_template_text_dcf4971d,  0,   0 },
     { perl_diag_error_regexp_verb_accept_in_script_run_number,                                    UINT64_C(         0), perl_diag_template_text_17224316,  2,   1 },
+    { perl_diag_warning_deprecated_dispatch_subject_predicate_number,                             UINT64_C(         0), perl_diag_template_text_e0410e4d,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9461,6 +9464,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2959, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2960, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2961, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2962, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18639,6 +18643,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2961 = {
     perl_diagpack_param_schema_ids + 130, 2
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2962 = {
+    2962, "WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19223,6 +19232,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2953, &perl_diagpack_schema_2954, &perl_diagpack_schema_2955,
     &perl_diagpack_schema_2956, &perl_diagpack_schema_2957, &perl_diagpack_schema_2958,
     &perl_diagpack_schema_2959, &perl_diagpack_schema_2960, &perl_diagpack_schema_2961,
+    &perl_diagpack_schema_2962,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

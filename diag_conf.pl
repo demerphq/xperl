@@ -3533,6 +3533,39 @@ $CONF = {
             ]
           }
         },
+        "WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE" => {
+          "number" => 2962,
+          "severity" => "DEPRECATION",
+          "kind" => "CORE_RUNTIME",
+          "code" => "WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE",
+          "macro" => "PERL_DEPRECATE_WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE",
+          "source_files" => [
+            "pp_ctl.c"
+          ],
+          "tags" => [
+            "subject:dispatch_pattern_matching"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Treating %{name} as a dispatch predicate because its first parameter is named \$subject is deprecated; declare it with :predicate"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 0,
+          "emit" => {
+            "api" => "CK_WARNER_D",
+            "warning_categories" => [
+              "WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE"
+            ]
+          }
+        },
         "WARNING_DEPRECATED_DOT_IN_INC_RELATIVE_DO_FILE_NOT_IN_INC" => {
           "number" => 2197,
           "severity" => "DEPRECATION",
@@ -124723,6 +124756,13 @@ $CONF = {
           "Transliteration replacement not terminated\n\n"
         ],
         "text" => "(F) The lexer couldn't find the final delimiter of a tr///, tr[][],\ny/// or y[][] construct.\n\n"
+      },
+      {
+        "code" => "PERLDIAG_1235",
+        "headings" => [
+          "Treating %s as a dispatch predicate because its first parameter is named \$subject is deprecated; declare it with :predicate\n\n"
+        ],
+        "text" => "(D deprecated::dispatch_subject_predicate) A call in a C<dispatch>/C<on>\npattern named a subroutine without the C<:predicate> attribute whose\nfirst signature parameter is C<\$subject>. Perl still treats such a\nsubroutine as a predicate, but the convention is deprecated because\nrenaming a parameter should not change what a pattern means. Add\nC<:predicate> to the declaration, as in\nC<sub Between :predicate (\$value, \$low, \$high) { ... }>. See\nL<perldispatchon/Predicate calls>.\n\n"
       },
       {
         "code" => "PERLDIAG_1026",
