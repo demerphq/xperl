@@ -7574,6 +7574,8 @@ ext/XS-APItest/t/labelconst_utf8.aux		auxiliary file for label test in UTF-8
 ext/XS-APItest/t/lexsub.t			Test XS registration of lexical subs
 ext/XS-APItest/t/load-module.t			test load_module()
 ext/XS-APItest/t/locale.t			test locale-related things
+ext/XS-APItest/t/locale_dup_failure.c		Inject a locale duplication failure
+ext/XS-APItest/t/locale_dup_failure.t		Test restoration after locale duplication fails
 ext/XS-APItest/t/loopblock.t			test recursive descent block parsing
 ext/XS-APItest/t/looprest.t			test recursive descent statement-sequence parsing
 ext/XS-APItest/t/lvalue.t			Test XS lvalue functions

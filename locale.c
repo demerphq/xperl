@@ -2946,6 +2946,12 @@ S_bool_setlocale_2008_i(pTHX_
         if (entry_obj_is_special || need_loop) {
             basis_obj = duplocale(basis_obj);
             if (! basis_obj) {
+                dSAVE_ERRNO;
+                if (! uselocale(entry_obj)) {
+                    setlocale_failure_panic_i(index, "switching back to",
+                                              locale_on_entry, __LINE__, caller_line);
+                }
+                RESTORE_ERRNO;
                 PERL_LOCALE_PANIC_DIAG_VIA_(PERL_APPEND_ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED(
                     &locale_exception), __FILE__, caller_line);
                 NOT_REACHED; /* NOTREACHED */
