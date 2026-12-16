@@ -64989,6 +64989,31 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Type::Glob"
         },
+        "ERROR_TYPE_META_METHOD_MIRROR_REQUIRED" => {
+          "number" => 2977,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_METHOD_MIRROR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_METHOD_MIRROR_REQUIRED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Method mirror function requires a method mirror"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
         "ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID" => {
           "number" => 2965,
           "severity" => "FATAL_ERROR",
@@ -68449,6 +68474,31 @@ $CONF = {
                 "pass" => "SVfARG"
               }
             ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
+        },
+        "ERROR_VALUE_META_METHOD_NAME_INVALID" => {
+          "number" => 2978,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_METHOD_NAME_INVALID",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_METHOD_NAME_INVALID",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid method name"
+            },
+            "args" => []
           },
           "counts_as_error" => 1,
           "emit" => {

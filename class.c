@@ -1875,13 +1875,38 @@ XS(class_writer_sv_xsub)
 }
 
 static bool
-S_is_field_accessor(CV *cv)
+S_is_field_accessor(const CV *cv)
 {
     if (!CvISXSUB(cv))
         return FALSE;
     XSUBADDR_t xsub = CvXSUB(cv);
     return xsub == class_reader_sv_xsub || xsub == class_reader_av_xsub ||
            xsub == class_reader_hv_xsub || xsub == class_writer_sv_xsub;
+}
+
+U8
+Perl_class_method_flags(pTHX_ HV *owner, SV *name, const CV *cv)
+{
+    PERL_ARGS_ASSERT_CLASS_METHOD_FLAGS;
+    if (CvISXSUB(cv)) {
+        XSUBADDR_t xsub = CvXSUB(cv);
+        if (S_is_field_accessor(cv))
+            return CLASS_METHOD_GENERATED | (xsub == class_writer_sv_xsub
+                                             ? CLASS_METHOD_WRITER : CLASS_METHOD_READER);
+        if (xsub == injected_constructor || xsub == class_does)
+            return CLASS_METHOD_GENERATED;
+    }
+    else if (HvSTASH_IS_ROLE(owner) && CvIsMETHOD(cv) && !CvROOT(cv)) {
+        const proto_role_t *proto = HvAUX(owner)->xhv_class_proto_role;
+        if (proto) {
+            for (UV i = 0; i < proto->method_count; i++)
+                if (sv_eq(name, proto->method_slots[i].name))
+                    return proto->method_slots[i].cv ? 0 : CLASS_METHOD_REQUIRED;
+        }
+        if (CvFORWARD_DECL(cv))
+            return CLASS_METHOD_REQUIRED;
+    }
+    return 0;
 }
 
 

@@ -23,6 +23,7 @@
 #include "perl.h"
 
 #include "XSUB.h"
+#include "class.h"
 #include "overload.inc"
 
 /* copied from op.c */
@@ -1101,6 +1102,15 @@ S_meta_compact_code(SV *entry)
     return SvPOK(entry) || (SvIOK(entry) && SvIVX(entry) == -1);
 }
 
+static CV *
+S_meta_binding_cv(SV *entry)
+{
+    SV *code = S_meta_symbol_slot(entry, META_CODE);
+    if (!code && entry && SvROK(entry) && SvTYPE(SvRV(entry)) == SVt_PVCV)
+        code = SvRV(entry);
+    return code ? MUTABLE_CV(code) : NULL;
+}
+
 static bool
 S_meta_symbol_hidden(pTHX_ SV *entry, const char *key, STRLEN len, int slot)
 {
@@ -1291,6 +1301,18 @@ S_meta_sub_body(CV *cv)
     return cv;
 }
 
+static HV *
+S_meta_cv_package(pTHX_ CV *cv)
+{
+    if (!CvHasNAME_HEK(cv) && CvHasNAME(cv)) {
+        const GV *gv = CvGV(cv);
+        /* A fully qualified declaration can have a different compiling stash. */
+        if (gv)
+            return GvSTASH(gv);
+    }
+    return CvSTASH(cv);
+}
+
 static SV *
 S_meta_sub_name(pTHX_ SV *record, bool package)
 {
@@ -1301,20 +1323,17 @@ S_meta_sub_name(pTHX_ SV *record, bool package)
 
     CV *cv = MUTABLE_CV(record);
     const HEK *name = NULL;
-    HV *stash = CvSTASH(cv);
-    if (CvHasNAME_HEK(cv))
+    if (package) {
+        HV *stash = S_meta_cv_package(aTHX_ cv);
+        name = stash ? HvNAME_HEK(stash) : NULL;
+    }
+    else if (CvHasNAME_HEK(cv))
         name = CvNAME_HEK(cv);
     else if (CvHasNAME(cv)) {
         const GV *gv = CvGV(cv);
-        if (gv) {
-            /* The GV owns the name of a fully qualified declaration even
-             * when its compiling stash (CvSTASH) is a different package. */
-            stash = GvSTASH(gv);
+        if (gv)
             name = GvNAME_HEK(gv);
-        }
     }
-    if (package)
-        name = stash ? HvNAME_HEK(stash) : NULL;
     if (name)
         return newSVhek_mortal(name);
     return package ? &PL_sv_undef : newSVpvs_flags("__ANON__", SVs_TEMP);
@@ -1347,35 +1366,44 @@ S_meta_sub_same_text(pTHX_ SV *left, SV *right)
         && (!SvOK(left) || sv_eq(left, right));
 }
 
+static bool
+S_meta_sub_compact_matches(pTHX_ AV *record, SV *entry)
+{
+    SV **facts = AvARRAY(record);
+    SV *value = facts[SUB_VALUE];
+
+    if (entry != facts[SUB_ENTRY])
+        return FALSE;
+    if (isGV_with_GP(entry)) {
+        CV *cv = GvCVu(MUTABLE_GV(entry));
+        /* A constant retains its value SV during an ordinary upgrade.
+         * A placeholder carries no comparable value into its new CV. */
+        return SvOK(value) && cv && cv_const_sv_or_av(cv) == SvRV(value);
+    }
+    if (!S_meta_compact_code(entry))
+        return FALSE;
+    if (SvOK(value))
+        return SvROK(entry) && SvRV(entry) == SvRV(value);
+    return !SvROK(entry)
+        && cBOOL(SvPOK(entry)) == cBOOL(SvOK(facts[SUB_PROTOTYPE]))
+        && (!SvPOK(entry) || sv_eq(entry, facts[SUB_PROTOTYPE]));
+}
+
 static CV *
 S_meta_sub_compact_cv(pTHX_ AV *record, bool materialize)
 {
     SV **facts = AvARRAY(record);
     HV *stash = MUTABLE_HV(facts[SUB_OWNER]);
     SV *key = facts[SUB_KEY];
-    SV *value = facts[SUB_VALUE];
     const STRLEN len = SvCUR(key);
     const bool utf8 = SvUTF8(key);
     SV *entry = S_meta_stash_slot(aTHX_ stash, SvPVX(key), len, utf8);
 
-    if (entry != facts[SUB_ENTRY])
+    if (!S_meta_sub_compact_matches(aTHX_ record, entry))
         return NULL;
-    if (isGV_with_GP(entry)) {
-        CV *cv = GvCVu(MUTABLE_GV(entry));
-        /* A constant retains its value SV during an ordinary upgrade.
-         * A placeholder carries no comparable value into its new CV. */
-        return SvOK(value) && cv && cv_const_sv_or_av(cv) == SvRV(value)
-            ? cv : NULL;
-    }
-    if (!materialize || !S_meta_compact_code(entry))
-        return NULL;
-    if (SvOK(value)) {
-        if (!SvROK(entry) || SvRV(entry) != SvRV(value))
-            return NULL;
-    }
-    else if (SvROK(entry)
-             || cBOOL(SvPOK(entry)) != cBOOL(SvOK(facts[SUB_PROTOTYPE]))
-             || (SvPOK(entry) && !sv_eq(entry, facts[SUB_PROTOTYPE])))
+    if (isGV_with_GP(entry))
+        return GvCVu(MUTABLE_GV(entry));
+    if (!materialize)
         return NULL;
 
     gv_init_pvn(MUTABLE_GV(entry), stash, SvPVX(key), len,
@@ -1497,6 +1525,28 @@ XS_INTERNAL(XS_meta_sub_attributes)
     XSRETURN(S_meta_names_finish(aTHX_ &ST(0), count));
 }
 
+static bool
+S_meta_sub_records_equal(pTHX_ SV *left, SV *right)
+{
+    CV *left_cv = S_meta_sub_retained_cv(left);
+    CV *right_cv = S_meta_sub_retained_cv(right);
+    if (!left_cv)
+        left_cv = S_meta_sub_compact_cv(aTHX_ MUTABLE_AV(left), FALSE);
+    if (!right_cv)
+        right_cv = S_meta_sub_compact_cv(aTHX_ MUTABLE_AV(right), FALSE);
+    if (left_cv && right_cv)
+        return left_cv == right_cv;
+    if (SvTYPE(left) != SVt_PVAV || SvTYPE(right) != SVt_PVAV)
+        return FALSE;
+    SV **a = AvARRAY(MUTABLE_AV(left));
+    SV **b = AvARRAY(MUTABLE_AV(right));
+    return a[SUB_OWNER] == b[SUB_OWNER] && a[SUB_ENTRY] == b[SUB_ENTRY]
+        && S_meta_sub_same_text(aTHX_ a[SUB_KEY], b[SUB_KEY])
+        && S_meta_sub_same_text(aTHX_ a[SUB_PROTOTYPE], b[SUB_PROTOTYPE])
+        && cBOOL(SvROK(a[SUB_VALUE])) == cBOOL(SvROK(b[SUB_VALUE]))
+        && (!SvROK(a[SUB_VALUE]) || SvRV(a[SUB_VALUE]) == SvRV(b[SUB_VALUE]));
+}
+
 XS_INTERNAL(XS_meta_sub_equal)
 {
     dXSARGS;
@@ -1504,28 +1554,7 @@ XS_INTERNAL(XS_meta_sub_equal)
         croak_xs_usage(cv, "self, other, swapped");
     SV *left = S_meta_sub_invocant(aTHX_ ST(0));
     SV *right = S_meta_sub_record(aTHX_ ST(1));
-    bool equal = FALSE;
-
-    if (right) {
-        CV *left_cv = S_meta_sub_retained_cv(left);
-        CV *right_cv = S_meta_sub_retained_cv(right);
-        if (!left_cv)
-            left_cv = S_meta_sub_compact_cv(aTHX_ MUTABLE_AV(left), FALSE);
-        if (!right_cv)
-            right_cv = S_meta_sub_compact_cv(aTHX_ MUTABLE_AV(right), FALSE);
-        if (left_cv && right_cv)
-            equal = left_cv == right_cv;
-        else if (SvTYPE(left) == SVt_PVAV && SvTYPE(right) == SVt_PVAV) {
-            SV **a = AvARRAY(MUTABLE_AV(left));
-            SV **b = AvARRAY(MUTABLE_AV(right));
-            equal = a[SUB_OWNER] == b[SUB_OWNER] && a[SUB_ENTRY] == b[SUB_ENTRY]
-                 && S_meta_sub_same_text(aTHX_ a[SUB_KEY], b[SUB_KEY])
-                 && S_meta_sub_same_text(aTHX_ a[SUB_PROTOTYPE], b[SUB_PROTOTYPE])
-                 && cBOOL(SvROK(a[SUB_VALUE])) == cBOOL(SvROK(b[SUB_VALUE]))
-                 && (!SvROK(a[SUB_VALUE]) || SvRV(a[SUB_VALUE]) == SvRV(b[SUB_VALUE]));
-        }
-    }
-
+    const bool equal = right && S_meta_sub_records_equal(aTHX_ left, right);
     ST(0) = boolSV(equal != cBOOL(XSANY.any_i32));
     XSRETURN(1);
 }
@@ -1605,11 +1634,9 @@ S_meta_sub_binding(pTHX_ SV *entry, const char *key, STRLEN len)
 static SV *
 S_meta_sub_for_binding(pTHX_ HV *owner, SV *key, SV *entry)
 {
-    SV *cv = S_meta_symbol_slot(entry, META_CODE);
-    if (!cv && SvROK(entry) && SvTYPE(SvRV(entry)) == SVt_PVCV)
-        cv = SvRV(entry);
+    CV *cv = S_meta_binding_cv(entry);
     if (cv)
-        return S_meta_sub_wrap(aTHX_ cv);
+        return S_meta_sub_wrap(aTHX_ MUTABLE_SV(cv));
 
     const HEK *package = HvNAME_HEK(owner);
     AV *facts = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
@@ -1902,27 +1929,39 @@ struct meta_binding {
     SV *entry;
 };
 
-static struct meta_binding
-S_meta_resolve(pTHX_ HV *root, AV *order, HV *universal, AV *universal_order,
-               const char *key, STRLEN len, bool utf8)
+static AV *
+S_meta_method_order(pTHX_ HV *root, bool include_universal)
 {
-    HV *const roots[] = { root, universal };
-    AV *const orders[] = { order, universal_order };
-    struct meta_binding found = { NULL, NULL };
-
-    for (size_t r = 0; r < C_ARRAY_LENGTH(orders); r++) {
-        if (!orders[r])
+    AV *owners = newAV_mortal();
+    HV *universal = include_universal
+        ? S_meta_package_lookup(aTHX_ STR_WITH_LEN("UNIVERSAL"), FALSE) : NULL;
+    HV *const roots[] = { root, universal == root ? NULL : universal };
+    for (size_t r = 0; r < C_ARRAY_LENGTH(roots); r++) {
+        if (!roots[r])
             continue;
-        for (SSize_t i = 0; i <= AvFILLp(orders[r]); i++) {
-            HV *owner = i ? S_meta_stash_for_name(aTHX_ AvARRAY(orders[r])[i]) : roots[r];
-            if (!owner)
-                continue;
-            SV *entry = S_meta_stash_slot(aTHX_ owner, key, len, utf8);
-            if (S_meta_symbol_slot(entry, META_CODE) || S_meta_compact_code(entry)) {
-                found.owner = owner;
-                found.entry = entry;
-                return found;
-            }
+        AV *order = S_meta_mro_order(aTHX_ roots[r]);
+        for (SSize_t i = 0; i <= AvFILLp(order); i++) {
+            HV *owner = i ? S_meta_stash_for_name(aTHX_ AvARRAY(order)[i]) : roots[r];
+            if (owner)
+                av_push_simple(owners, SvREFCNT_inc_simple_NN(MUTABLE_SV(owner)));
+        }
+    }
+    return owners;
+}
+
+static struct meta_binding
+S_meta_resolve(pTHX_ AV *order, const char *key, STRLEN len, bool utf8,
+               bool include_overload)
+{
+    struct meta_binding found = { NULL, NULL };
+    for (SSize_t i = 0; i <= AvFILLp(order); i++) {
+        HV *owner = MUTABLE_HV(AvARRAY(order)[i]);
+        SV *entry = S_meta_stash_slot(aTHX_ owner, key, len, utf8);
+        if ((S_meta_symbol_slot(entry, META_CODE) || S_meta_compact_code(entry))
+            && (include_overload || !S_meta_symbol_hidden(aTHX_ entry, key, len, META_CODE))) {
+            found.owner = owner;
+            found.entry = entry;
+            break;
         }
     }
     return found;
@@ -1995,10 +2034,7 @@ S_meta_subclass_names(pTHX_ HV *stash, HV *descendants, bool direct)
 static U32
 S_meta_class_evidence(pTHX_ HV *stash, const HEK *canonical)
 {
-    AV *order = S_meta_mro_order(aTHX_ stash);
-    HV *universal = S_meta_package_lookup(aTHX_ STR_WITH_LEN("UNIVERSAL"), FALSE);
-    AV *universal_order = universal && universal != stash
-        ? S_meta_mro_order(aTHX_ universal) : NULL;
+    AV *order = S_meta_method_order(aTHX_ stash, TRUE);
     AV *isa = S_meta_isa(aTHX_ stash);
     HV *descendants = S_meta_reverse_isa(aTHX_ stash, canonical);
     U32 evidence = 0;
@@ -2020,8 +2056,7 @@ S_meta_class_evidence(pTHX_ HV *stash, const HEK *canonical)
         { STR_WITH_LEN("DESTROY"), META_DESTRUCTOR },
     };
     for (size_t i = 0; i < C_ARRAY_LENGTH(bindings); i++)
-        if (S_meta_resolve(aTHX_ stash, order, universal, universal_order,
-                           bindings[i].key, bindings[i].len, FALSE).owner)
+        if (S_meta_resolve(aTHX_ order, bindings[i].key, bindings[i].len, FALSE, TRUE).owner)
             evidence |= 1U << bindings[i].tag;
     return evidence;
 }
@@ -2045,7 +2080,7 @@ XS_INTERNAL(XS_meta_class_query)
     if (items != 1)
         croak_xs_usage(cv, "self");
     HV *stash = S_meta_package_invocant(aTHX_ ST(0));
-    const enum meta_class_query query = XSANY.any_i32;
+    const enum meta_class_query query = (enum meta_class_query)XSANY.any_i32;
     AV *names;
     bool sort = FALSE;
 
@@ -2102,6 +2137,331 @@ XS_INTERNAL(XS_meta_class_query)
 }
 
 
+#define META_METHOD_CLASS "XPerl::Meta::Method"
+
+static const MGVTBL S_meta_method_vtbl = { 0 };
+
+enum meta_method_fact {
+    METHOD_OWNER, METHOD_KEY, METHOD_SUB, METHOD_ORIGIN, METHOD_FLAGS
+};
+
+enum meta_method_query {
+    METHOD_NAME, METHOD_OWNER_NAME, METHOD_ORIGIN_NAME, METHOD_SUB_MIRROR,
+    METHOD_CURRENT, METHOD_GENERATED, METHOD_REQUIRED, METHOD_ACCESSOR_KIND
+};
+
+static AV *
+S_meta_method_record(pTHX_ SV *mirror)
+{
+    if (!SvROK(mirror) || SvTYPE(SvRV(mirror)) != SVt_PVMG)
+        return NULL;
+    const MAGIC *magic = mg_findext(SvRV(mirror), PERL_MAGIC_ext, &S_meta_method_vtbl);
+    return magic ? MUTABLE_AV(magic->mg_obj) : NULL;
+}
+
+static AV *
+S_meta_method_invocant(pTHX_ SV *mirror)
+{
+    AV *record = S_meta_method_record(aTHX_ mirror);
+    if (!record)
+        PERL_THROW_ERROR_TYPE_META_METHOD_MIRROR_REQUIRED();
+    return record;
+}
+
+static SV *
+S_meta_method_description(pTHX_ SV **facts)
+{
+    HV *owner = MUTABLE_HV(facts[METHOD_OWNER]);
+    HEK *const package = HvNAME_HEK(owner);
+    SV *text = newSVpvs_flags(META_METHOD_CLASS "(", SVs_TEMP);
+    if (package)
+        sv_cathek(text, package);
+    else
+        sv_catpvs(text, "__ANON__");
+    sv_catpvs(text, "::");
+    sv_catsv_nomg(text, facts[METHOD_KEY]);
+    sv_catpvs(text, ")");
+    return text;
+}
+
+static bool
+S_meta_method_is_current(pTHX_ SV **facts)
+{
+    HV *owner = MUTABLE_HV(facts[METHOD_OWNER]);
+    const HEK *package = HvNAME_HEK(owner);
+    if (!package
+        || S_meta_package_lookup(aTHX_ HEK_KEY(package), HEK_LEN(package), HEK_UTF8(package))
+           != owner)
+        return FALSE;
+
+    SV *key = facts[METHOD_KEY];
+    SV *entry = S_meta_stash_slot(aTHX_ owner, SvPVX(key), SvCUR(key), SvUTF8(key));
+    if (!entry)
+        return FALSE;
+
+    SV *record = S_meta_sub_record(aTHX_ facts[METHOD_SUB]);
+    CV *retained = S_meta_sub_retained_cv(record);
+    return retained ? retained == S_meta_binding_cv(entry)
+                    : S_meta_sub_compact_matches(aTHX_ MUTABLE_AV(record), entry);
+}
+
+XS_INTERNAL(XS_meta_method_property)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    AV *record = S_meta_method_invocant(aTHX_ ST(0));
+    SV **facts = AvARRAY(record);
+    const U8 flags = (U8)SvUVX(facts[METHOD_FLAGS]);
+    SV *value;
+
+    switch (XSANY.any_i32) {
+    case METHOD_NAME:
+        value = sv_mortalcopy(facts[METHOD_KEY]);
+        break;
+    case METHOD_OWNER_NAME: {
+        HV *owner = MUTABLE_HV(facts[METHOD_OWNER]);
+        const HEK *package = HvNAME_HEK(owner);
+        value = package ? newSVhek_mortal(package) : &PL_sv_undef;
+        break;
+    }
+    case METHOD_ORIGIN_NAME:
+        value = sv_mortalcopy(facts[METHOD_ORIGIN]);
+        break;
+    case METHOD_SUB_MIRROR:
+        value = sv_mortalcopy(facts[METHOD_SUB]);
+        break;
+    case METHOD_CURRENT:
+        value = boolSV(S_meta_method_is_current(aTHX_ facts));
+        break;
+    case METHOD_GENERATED:
+        value = boolSV(flags & CLASS_METHOD_GENERATED);
+        break;
+    case METHOD_REQUIRED:
+        value = boolSV(flags & CLASS_METHOD_REQUIRED);
+        break;
+    case METHOD_ACCESSOR_KIND:
+        value = flags & CLASS_METHOD_READER ? newSVpvs_flags("reader", SVs_TEMP)
+               : flags & CLASS_METHOD_WRITER ? newSVpvs_flags("writer", SVs_TEMP)
+               : &PL_sv_undef;
+        break;
+    default:
+        NOT_REACHED;
+        value = &PL_sv_undef;
+    }
+    ST(0) = value;
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_method_equal)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    SV **left = AvARRAY(S_meta_method_invocant(aTHX_ ST(0)));
+    AV *other = S_meta_method_record(aTHX_ ST(1));
+    bool equal = FALSE;
+
+    if (other) {
+        SV **right = AvARRAY(other);
+        equal = left[METHOD_OWNER] == right[METHOD_OWNER]
+             && sv_eq(left[METHOD_KEY], right[METHOD_KEY])
+             && S_meta_sub_records_equal(aTHX_ S_meta_sub_record(aTHX_ left[METHOD_SUB]),
+                                       S_meta_sub_record(aTHX_ right[METHOD_SUB]));
+    }
+    ST(0) = boolSV(equal != cBOOL(XSANY.any_i32));
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_method_stringify)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    AV *record = S_meta_method_invocant(aTHX_ ST(0));
+    ST(0) = S_meta_method_description(aTHX_ AvARRAY(record));
+    XSRETURN(1);
+}
+
+static HV *
+S_meta_method_class(pTHX)
+{
+    CV *method = get_cvs(META_METHOD_CLASS "::name", 0);
+    if (!method || !CvISXSUB(method) || CvXSUB(method) != XS_meta_method_property) {
+        static const struct {
+            const char *name;
+            enum meta_method_query query;
+        } queries[] = {
+            { META_METHOD_CLASS "::name", METHOD_NAME },
+            { META_METHOD_CLASS "::owner", METHOD_OWNER_NAME },
+            { META_METHOD_CLASS "::origin", METHOD_ORIGIN_NAME },
+            { META_METHOD_CLASS "::sub", METHOD_SUB_MIRROR },
+            { META_METHOD_CLASS "::is_current", METHOD_CURRENT },
+            { META_METHOD_CLASS "::is_generated", METHOD_GENERATED },
+            { META_METHOD_CLASS "::is_required", METHOD_REQUIRED },
+            { META_METHOD_CLASS "::accessor_kind", METHOD_ACCESSOR_KIND },
+        };
+        for (size_t i = 0; i < C_ARRAY_LENGTH(queries); i++) {
+            method = newXS(queries[i].name, XS_meta_method_property, __FILE__);
+            CvXSUBANY(method).any_i32 = queries[i].query;
+        }
+        newXS(META_METHOD_CLASS "::(\"\"", XS_meta_method_stringify, __FILE__);
+        newXS(META_METHOD_CLASS "::(==", XS_meta_method_equal, __FILE__);
+        method = newXS(META_METHOD_CLASS "::(!=", XS_meta_method_equal, __FILE__);
+        CvXSUBANY(method).any_i32 = 1;
+        method = newXS(META_METHOD_CLASS "::()", XS_meta_method_equal, __FILE__);
+        sv_setiv(GvSVn(CvGV(method)), 1);
+    }
+    return gv_stashpvs(META_METHOD_CLASS, 0);
+}
+
+static SV *
+S_meta_method_wrap(pTHX_ HV *owner, SV *key, SV *entry)
+{
+    CV *code = S_meta_binding_cv(entry);
+    const U8 flags = code ? Perl_class_method_flags(aTHX_ owner, key, code) : 0;
+    CV *body = S_meta_sub_body(code);
+
+    /* A composed accessor runs against the consumer's layout. Its
+     * original glob names the role that generated it. */
+    HV *origin = !body ? owner
+        : CvIsMETHOD(body) && !(flags & (CLASS_METHOD_READER | CLASS_METHOD_WRITER))
+          ? CvSTASH(body) : S_meta_cv_package(aTHX_ body);
+    const HEK *package = origin ? HvNAME_HEK(origin) : NULL;
+    SV *sub = S_meta_sub_for_binding(aTHX_ owner, key, entry);
+    AV *facts = newAV_mortal();
+    av_extend(facts, METHOD_FLAGS);
+    av_push_simple(facts, SvREFCNT_inc_simple_NN(MUTABLE_SV(owner)));
+    av_push_simple(facts, newSVsv_nomg(key));
+    av_push_simple(facts, SvREFCNT_inc_simple_NN(sub));
+    av_push_simple(facts, package ? newSVhek(package) : newSV(0));
+    av_push_simple(facts, newSVuv(flags));
+
+    SV *wrapped = newSV(0);
+    SV *mirror = sv_2mortal(newRV_noinc(wrapped));
+    sv_magicext(wrapped, MUTABLE_SV(facts), PERL_MAGIC_ext, &S_meta_method_vtbl, NULL, 0);
+    sv_bless(mirror, S_meta_method_class(aTHX));
+    SvREADONLY_on(wrapped);
+    return mirror;
+}
+
+static bool
+S_meta_local_method(pTHX_ HV *owner, SV *key, SV *entry)
+{
+    CV *code = S_meta_binding_cv(entry);
+    if (HvSTASH_IS_CLASS_OR_ROLE(owner))
+        return code && (CvIsMETHOD(code) || (Perl_class_method_flags(aTHX_ owner, key, code)
+                                             & CLASS_METHOD_GENERATED));
+    return code ? S_meta_cv_package(aTHX_ code) == owner : !SvPCS_IMPORTED(entry);
+}
+
+static void
+S_meta_collect_methods(pTHX_ HV *bindings, HV *owner, bool local)
+{
+    for (STRLEN i = 0; i < HvENTRY_LIMIT(owner); i++) {
+        HE *entry = HvENTRY_FIRST(owner, i);
+        if (!entry || HeKLEN(entry) < 0 || HeVAL(entry) == &PL_sv_placeholder)
+            continue;
+        if (!S_meta_sub_binding(aTHX_ HeVAL(entry), HeKEY(entry), HeKLEN(entry)))
+            continue;
+        SV *key = hv_iterkeysv(entry);
+        if (local && !S_meta_local_method(aTHX_ owner, key, HeVAL(entry)))
+            continue;
+        if (!hv_exists_ent(bindings, key, 0))
+            (void)hv_store_ent(bindings, key, SvREFCNT_inc_simple_NN(MUTABLE_SV(owner)), 0);
+    }
+}
+
+XS_INTERNAL(XS_meta_package_method)
+{
+    dXSARGS;
+    if (items != 2)
+        croak_xs_usage(cv, "self, name");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    SV *name = ST(1);
+    SvGETMAGIC(name);
+    STRLEN len;
+    if (!SvOK(name) || SvROK(name))
+        PERL_THROW_ERROR_VALUE_META_METHOD_NAME_INVALID();
+    const char *key = SvPV_nomg(name, len);
+    if (!len || len > I32_MAX)
+        PERL_THROW_ERROR_VALUE_META_METHOD_NAME_INVALID();
+    SV *entry = S_meta_stash_slot(aTHX_ stash, key, len, SvUTF8(name));
+
+    if (XSANY.any_i32) {
+        (void)S_meta_require_current(aTHX_ stash);
+        if (!S_meta_sub_binding(aTHX_ entry, key, len)) {
+            AV *order = S_meta_method_order(aTHX_ stash, FALSE);
+            struct meta_binding found = S_meta_resolve(aTHX_ order, key, len, SvUTF8(name), FALSE);
+            if (!found.owner) {
+                HV *universal = S_meta_package_lookup(aTHX_ STR_WITH_LEN("UNIVERSAL"), FALSE);
+                if (universal && universal != stash) {
+                    order = S_meta_method_order(aTHX_ universal, FALSE);
+                    found = S_meta_resolve(aTHX_ order, key, len, SvUTF8(name), FALSE);
+                }
+            }
+            if (!found.owner)
+                XSRETURN_UNDEF;
+            stash = found.owner;
+            entry = found.entry;
+        }
+    }
+    else if (!S_meta_sub_binding(aTHX_ entry, key, len)
+             || !S_meta_local_method(aTHX_ stash, name, entry))
+        XSRETURN_UNDEF;
+    SV *mirror = S_meta_method_wrap(aTHX_ stash, name, entry);
+    SPAGAIN;
+    ST(0) = mirror;
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_package_methods)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    HV *bindings = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+
+    if (XSANY.any_i32) {
+        (void)S_meta_require_current(aTHX_ stash);
+        AV *order = S_meta_method_order(aTHX_ stash, TRUE);
+        for (SSize_t i = 0; i <= AvFILLp(order); i++)
+            S_meta_collect_methods(aTHX_ bindings, MUTABLE_HV(AvARRAY(order)[i]), FALSE);
+    }
+    else
+        S_meta_collect_methods(aTHX_ bindings, stash, TRUE);
+
+    if (GIMME_V != G_LIST)
+        XSRETURN_UV(HvUSEDKEYS(bindings));
+    SSize_t count = 0;
+    for (STRLEN i = 0; i < HvENTRY_LIMIT(bindings); i++) {
+        HE *entry = HvENTRY_FIRST(bindings, i);
+        if (entry) {
+            EXTEND(SP, count + 1);
+            ST(count++) = hv_iterkeysv(entry);
+        }
+    }
+    if (count > 1)
+        sortsv(&ST(0), count, Perl_sv_cmp);
+
+    SSize_t filled = 0;
+    for (SSize_t i = 0; i < count; i++) {
+        SV *key = ST(i);
+        HE *binding = hv_fetch_ent(bindings, key, 0, 0);
+        HV *owner = MUTABLE_HV(HeVAL(binding));
+        SV *entry = S_meta_stash_slot(aTHX_ owner, SvPVX(key), SvCUR(key), SvUTF8(key));
+        if (entry && S_meta_sub_binding(aTHX_ entry, SvPVX(key), SvCUR(key))) {
+            SV *mirror = S_meta_method_wrap(aTHX_ owner, key, entry);
+            SPAGAIN;
+            ST(filled++) = mirror;
+        }
+    }
+    XSRETURN(filled);
+}
+
+#undef META_METHOD_CLASS
+
 static HV *
 S_meta_package_class(pTHX)
 {
@@ -2115,6 +2475,12 @@ S_meta_package_class(pTHX)
         newXS(META_PACKAGE_CLASS "::overloads", XS_meta_package_overloads, __FILE__);
         newXS(META_PACKAGE_CLASS "::sub", XS_meta_package_sub, __FILE__);
         newXS(META_PACKAGE_CLASS "::subs", XS_meta_package_subs, __FILE__);
+        newXS(META_PACKAGE_CLASS "::method", XS_meta_package_method, __FILE__);
+        method = newXS(META_PACKAGE_CLASS "::find_method", XS_meta_package_method, __FILE__);
+        CvXSUBANY(method).any_i32 = 1;
+        newXS(META_PACKAGE_CLASS "::methods", XS_meta_package_methods, __FILE__);
+        method = newXS(META_PACKAGE_CLASS "::all_methods", XS_meta_package_methods, __FILE__);
+        CvXSUBANY(method).any_i32 = 1;
         static const struct {
             const char *name;
             enum meta_class_query query;
