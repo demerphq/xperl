@@ -106,8 +106,8 @@ class XPerl::REPL::Evaluator {
     }
 
     # every "my" and "our" scalar/array/hash in $cv's pad, in pad
-    # (declaration) order, as [name, ref, is_our, scope_end]. lexical subs
-    # ("&name") and "state" variables are skipped. scope_end is the
+    # (declaration) order, as [name, ref, is_our, scope_end]. lexical subs,
+    # state variables and native fields are skipped. scope_end is the
     # COP_SEQ_RANGE_HIGH of the name: names declared in the same block end
     # with it. refs must be taken before $cv runs: the pad SVs are cleared
     # when the call returns, but a ref taken beforehand keeps the value.
@@ -120,7 +120,7 @@ class XPerl::REPL::Evaluator {
             next unless $pn->can('PV');
             my $name = $pn->PV;
             next unless defined $name && $name =~ /^[\$\@%]\w+\z/;
-            next if $pn->FLAGS & B::PADNAMEf_STATE();
+            next if $pn->FLAGS & (B::PADNAMEf_STATE() | B::PADNAMEf_FIELD());
             my $is_our = ref($pn->OURSTASH) ne 'B::SPECIAL';
             push @entries, [ $name, $is_our ? undef : $values->[$i]->object_2svref,
                              $is_our, $pn->COP_SEQ_RANGE_HIGH ];
