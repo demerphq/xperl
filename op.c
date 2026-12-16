@@ -4814,12 +4814,18 @@ Perl_op_unscope(pTHX_ OP *o)
 /* The constant tests below look only at strings, so they never stringify a
  * numeric pattern. */
 static bool
-S_clause_pattern_is_ellipsis(pTHX_ const OP *op)
+S_clause_pattern_is_ellipsis(const OP *op, SV *const *pad)
 {
-    return op->op_type == OP_CONST
-        && (op->op_flags & OPf_SPECIAL)
-        && SvPOK(cSVOPx_sv(op))
-        && strEQ(SvPV_nolen_const(cSVOPx_sv(op)), "...");
+    if (op->op_type != OP_CONST || !(op->op_flags & OPf_SPECIAL))
+        return FALSE;
+    SV *value = cSVOPx(op)->op_sv;
+#ifdef USE_ITHREADS
+    if (!value && pad && op->op_targ)
+        value = pad[op->op_targ];
+#else
+    PERL_UNUSED_VAR(pad);
+#endif
+    return value && SvPOK(value) && memEQs(SvPVX_const(value), SvCUR(value), "...");
 }
 
 /* A final @rest or %rest capture, which takes whatever is left of the list.
@@ -4858,17 +4864,18 @@ S_clause_pattern_matches_any(pTHX_ const OP *op)
 
 /* Describe the argument counts which a multisub head, an array pattern,
  * can accept.  Sets *min and *open, where an open head also accepts any
- * longer list.  Sets *any when the head matches every list of those
- * lengths.  Returns false for a head this code does not understand. */
+ * longer list.  If requested, sets *any when the head matches every
+ * list of those lengths.  Returns false for an unrecognized head. */
 static bool
-S_multisub_head_arity(pTHX_ const OP *pattern, SSize_t *min, bool *open,
-                      bool *any)
+S_multisub_head_arity(pTHX_ const OP *pattern, SV *const *pad, SSize_t *min,
+                      bool *open, bool *any)
 {
     const OP *kid;
 
     *min = 0;
     *open = FALSE;
-    *any = TRUE;
+    if (any)
+        *any = TRUE;
     if (pattern->op_type == OP_EMPTYAVHV)
         return TRUE;
     if (pattern->op_type != OP_ANONLIST)
@@ -4877,17 +4884,87 @@ S_multisub_head_arity(pTHX_ const OP *pattern, SSize_t *min, bool *open,
     for (kid = cLISTOPx(pattern)->op_first; kid; kid = OpSIBLING(kid)) {
         if (kid->op_type == OP_PUSHMARK)
             continue;
-        if (S_clause_pattern_is_ellipsis(aTHX_ kid))
+        if (S_clause_pattern_is_ellipsis(kid, pad))
             *open = TRUE;
         else if (S_clause_pattern_is_slurp(kid))
             *open = TRUE;
         else {
             (*min)++;
-            if (!S_clause_pattern_matches_any(aTHX_ kid))
+            if (any && *any && !S_clause_pattern_matches_any(aTHX_ kid))
                 *any = FALSE;
         }
     }
     return TRUE;
+}
+
+bool
+Perl_multisub_clause_arity(pTHX_ const CV *cv, const struct dispatch_pattern_aux *pattern,
+                          SSize_t *min, SSize_t *max)
+{
+    PERL_ARGS_ASSERT_MULTISUB_CLAUSE_ARITY;
+    SV **pad = NULL;
+#ifdef USE_ITHREADS
+    if (CvPADLIST(cv))
+        pad = PadARRAY(PadlistARRAY(CvPADLIST(cv))[1]);
+#else
+    PERL_UNUSED_VAR(cv);
+#endif
+    bool open;
+    if (!pattern->pattern || !S_multisub_head_arity(aTHX_ pattern->pattern, pad, min, &open, NULL))
+        return FALSE;
+    *max = open ? -1 : *min;
+    return TRUE;
+}
+
+/* Multisubs always assemble one dispatch at the top level, after any
+ * method prologue. Its scope holds the source clauses in order. */
+const OP *
+Perl_cv_multisub_first_clause(const CV *cv)
+{
+    PERL_ARGS_ASSERT_CV_MULTISUB_FIRST_CLAUSE;
+    if (!CvMULTISUB(cv) || CvISXSUB(cv) || !CvROOT(cv))
+        return NULL;
+    const OP *op = cUNOPx(CvROOT(cv))->op_first;
+    if (op && op->op_type == OP_LINESEQ)
+        op = cUNOPx(op)->op_first;
+    for (; op; op = OpSIBLING(op)) {
+        if (op->op_type != OP_LEAVEDISPATCH)
+            continue;
+        const OP *enter = cUNOPx(op)->op_first;
+        const OP *subject = cUNOPx(enter)->op_first;
+        const OP *scope = OpSIBLING(subject);
+        return scope && (scope->op_flags & OPf_KIDS) ? cUNOPx(scope)->op_first : NULL;
+    }
+    return NULL;
+}
+
+bool
+Perl_op_multisub_next(const OP **cursor, struct op_multisub_clause *clause)
+{
+    PERL_ARGS_ASSERT_OP_MULTISUB_NEXT;
+    for (const OP *op = *cursor; op; op = OpSIBLING(op)) {
+        if (op->op_type != OP_LEAVEDISPATCHON || (op->op_flags & OPf_SPECIAL))
+            continue;
+        const OP *enter = cUNOPx(op)->op_first;
+        const OP *condition = cUNOPx(enter)->op_first;
+        while (condition->op_type == OP_NULL && (condition->op_flags & OPf_KIDS))
+            condition = cUNOPx(condition)->op_first;
+        const bool guarded = condition->op_type == OP_AND;
+        if (guarded)
+            condition = cLOGOPx(condition)->op_first;
+        if (condition->op_type != OP_DISPATCH_ON)
+            continue;
+        const struct dispatch_pattern_aux *pattern =
+            (const struct dispatch_pattern_aux *)cUNOP_AUXx(condition)->op_aux;
+        if (!pattern || pattern->magic != DISPATCH_PATTERN_AUX_MAGIC)
+            continue;
+        clause->pattern = pattern;
+        clause->has_guard = guarded;
+        *cursor = OpSIBLING(op);
+        return TRUE;
+    }
+    *cursor = NULL;
+    return FALSE;
 }
 
 void
@@ -5172,7 +5249,7 @@ S_multisub_shadowing_clause(pTHX_ struct multisub_group *group,
     bool any;
     line_t shadow = NOLINE;
 
-    if (!S_multisub_head_arity(aTHX_ pattern, &min, &open, &any))
+    if (!S_multisub_head_arity(aTHX_ pattern, PL_curpad, &min, &open, &any))
         return NOLINE;
 
     /* An open catch-all covers this clause when its own minimum length is no

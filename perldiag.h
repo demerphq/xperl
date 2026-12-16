@@ -1284,6 +1284,7 @@ enum perl_diag_index {
     perl_diag_error_taint_regexp_eval_forbidden_idx,
     perl_diag_error_taint_unclassified_format_idx,
     perl_diag_error_type_glob_constant_conversion_unsupported_idx,
+    perl_diag_error_type_meta_clause_mirror_required_idx,
     perl_diag_error_type_meta_field_mirror_required_idx,
     perl_diag_error_type_meta_method_mirror_required_idx,
     perl_diag_error_type_meta_package_argument_invalid_idx,
@@ -3059,6 +3060,7 @@ enum perl_diag_number {
     perl_diag_error_taint_regexp_eval_forbidden_number                                         = 1063,
     perl_diag_error_taint_unclassified_format_number                                           = 1809,
     perl_diag_error_type_glob_constant_conversion_unsupported_number                           = 1201,
+    perl_diag_error_type_meta_clause_mirror_required_number                                    = 2983,
     perl_diag_error_type_meta_field_mirror_required_number                                     = 2979,
     perl_diag_error_type_meta_method_mirror_required_number                                    = 2977,
     perl_diag_error_type_meta_package_argument_invalid_number                                  = 2965,
@@ -5450,7 +5452,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1771
+#define PERL_DIAG_METADATA_COUNT 1772
 
 #endif
 
@@ -22311,6 +22313,13 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_type_meta_clause_mirror_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24230,6 +24239,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_SYSTEM_SYSCALL_TOO_MANY_ARGUMENTS => ERROR_SYSTEM_SYSCALL_TOO_MANY_ARGUMENTS */
 /* PERL_THROW_ERROR_TAINT_REGEXP_EVAL_FORBIDDEN => ERROR_TAINT_REGEXP_EVAL_FORBIDDEN */
 /* PERL_THROW_ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED => ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED */
+/* PERL_THROW_ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED => ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_FIELD_MIRROR_REQUIRED => ERROR_TYPE_META_FIELD_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_METHOD_MIRROR_REQUIRED => ERROR_TYPE_META_METHOD_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID => ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID */
@@ -24777,7 +24787,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 17250bd2147933d3f8e528634ac095b7546d8fd37fee0867695688c35bce5315 diag_conf.pl
+ * 72e66f4dffa46bec09ffdd77dd31b560c18bee0873f25526fdcff5aac466523a diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

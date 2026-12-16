@@ -1,3 +1,14 @@
+bool
+multisub_clause_arity_unknown()
+  PREINIT:
+    OP unsupported = { .op_type = OP_UNDEF };
+    const struct dispatch_pattern_aux pattern = { .pattern = &unsupported };
+    SSize_t min, max;
+  CODE:
+    RETVAL = !Perl_multisub_clause_arity(aTHX_ PL_main_cv, &pattern, &min, &max);
+  OUTPUT:
+    RETVAL
+
 void
 test_op_list()
     PREINIT:

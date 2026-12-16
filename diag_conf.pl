@@ -64989,6 +64989,31 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Type::Glob"
         },
+        "ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED" => {
+          "number" => 2983,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Clause mirror function requires a clause mirror"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
         "ERROR_TYPE_META_FIELD_MIRROR_REQUIRED" => {
           "number" => 2979,
           "severity" => "FATAL_ERROR",

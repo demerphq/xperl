@@ -11995,6 +11995,56 @@ S_dispatch_schedule_constraints(struct dispatch_pattern_node *node,
         S_dispatch_schedule_constraints(node->child[i], root);
 }
 
+static void
+S_multisub_binding_name(pTHX_ HV *seen, AV *names, const PADNAMELIST *pad, PADOFFSET ix)
+{
+    if (ix <= 0 || ix > PadnamelistMAX(pad))
+        return;
+    const PADNAME *name = PadnamelistARRAY(pad)[ix];
+    if (!name || !PadnameLEN(name))
+        return;
+    const char *key = (const char *)&ix;
+    if (hv_exists(seen, key, sizeof(ix)))
+        return;
+    (void)hv_store(seen, key, sizeof(ix), &PL_sv_undef, 0);
+    av_push_simple(names, newSVpvn_flags(PadnamePV(name), PadnameLEN(name),
+                                        PadnameUTF8(name) ? SVf_UTF8 : 0));
+}
+
+static void
+S_multisub_binding_names(pTHX_ const struct dispatch_pattern_node *node,
+                        HV *seen, AV *names, const PADNAMELIST *pad)
+{
+    if (!node)
+        return;
+    const OP *op = node->op;
+    if (op->op_type == OP_DISPATCHCOERCE
+        && (op->op_private & DISPATCH_PATTERN_CRITERION_MASK) == DISPATCH_PATTERN_CRITERION_PIN)
+        return;
+    if (node->binding_local || op->op_type == OP_PADHV)
+        S_multisub_binding_name(aTHX_ seen, names, pad,
+            op->op_type == OP_PADHV ? op->op_targ : node->binding_padix);
+    AV *captures = node->regex_padixes;
+    for (SSize_t i = 0; captures && i <= AvFILLp(captures); i++)
+        S_multisub_binding_name(aTHX_ seen, names, pad, (PADOFFSET)SvUV(AvARRAY(captures)[i]));
+    S_multisub_binding_names(aTHX_ node->object_shape, seen, names, pad);
+    if (op->op_type != OP_ENTERSUB)
+        for (U32 i = 0; i < node->nchild; i++)
+            S_multisub_binding_names(aTHX_ node->child[i], seen, names, pad);
+}
+
+AV *
+Perl_multisub_binding_names(pTHX_ const CV *cv, const struct dispatch_pattern_aux *pattern)
+{
+    PERL_ARGS_ASSERT_MULTISUB_BINDING_NAMES;
+    HV *seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+    AV *names = newAV_mortal();
+    S_multisub_binding_names(aTHX_ pattern->root, seen, names, PadlistNAMES(CvPADLIST(cv)));
+    if (AvFILLp(names) > 0)
+        sortsv(AvARRAY(names), av_count(names), Perl_sv_cmp);
+    return names;
+}
+
 UNOP_AUX_item *
 Perl_dispatch_pattern_compile(pTHX_ const OP *pattern)
 {

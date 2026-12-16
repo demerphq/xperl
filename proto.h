@@ -1555,6 +1555,12 @@ Perl_cv_get_call_checker_flags(pTHX_ CV *cv, U32 gflags, Perl_call_checker *ckfu
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
+PERL_CALLCONV const OP *
+Perl_cv_multisub_first_clause(const CV *cv)
+        Perl_attribute_nonnull(1);
+#define PERL_ARGS_ASSERT_CV_MULTISUB_FIRST_CLAUSE \
+    STMT_START { assert(cv); } STMT_END
+
 PERL_CALLCONV SV *
 Perl_cv_name(pTHX_ CV *cv, SV *sv, U32 flags)
         Perl_attribute_nonnull_aTHX
@@ -6587,6 +6593,28 @@ Perl_multisub_begin(pTHX_ OP *nameop, bool is_method, bool is_async)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV AV *
+Perl_multisub_binding_names(pTHX_ const CV *cv, const struct dispatch_pattern_aux *pattern)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+#define PERL_ARGS_ASSERT_MULTISUB_BINDING_NAMES \
+    STMT_START { Perl_assert_aTHX; assert(cv); assert(pattern);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
+    } STMT_END
+
+PERL_CALLCONV bool
+Perl_multisub_clause_arity(pTHX_ const CV *cv, const struct dispatch_pattern_aux *pattern, SSize_t *min, SSize_t *max)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4);
+#define PERL_ARGS_ASSERT_MULTISUB_CLAUSE_ARITY  \
+    STMT_START { Perl_assert_aTHX; assert(cv); assert(pattern); assert(min);  \
+                 assert(max); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
+    } STMT_END
+
 PERL_CALLCONV_NO_RET void
 Perl_multisub_fail(pTHX_ SV *name, bool is_method)
         Perl_attribute_nonnull_aTHX
@@ -7817,6 +7845,13 @@ Perl_op_lvalue_flags(pTHX_ OP *o, I32 type, U32 flags)
 #define PERL_ARGS_ASSERT_OP_LVALUE_FLAGS        \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
+
+PERL_CALLCONV bool
+Perl_op_multisub_next(const OP **cursor, struct op_multisub_clause *clause)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2);
+#define PERL_ARGS_ASSERT_OP_MULTISUB_NEXT       \
+    STMT_START { assert(cursor); assert(clause); } STMT_END
 
 PERL_CALLCONV void
 Perl_op_null(pTHX_ OP *o)

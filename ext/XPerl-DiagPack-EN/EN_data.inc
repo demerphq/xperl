@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 675b1b42af009b24320b07d65edd2780ccf2d8462a5a054e41aa33e7c75a0377 */
+/* Language-scoped rendered data SHA-256: ff329ad996e0bd89bb12c4ecf724e875691120568155f51e14eb7540e979f67b */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1544,6 +1544,7 @@ static const char perl_diag_template_text_23fefcbd[] = "Class storage was releas
 static const char perl_diag_template_text_937dd9da[] = "class_object_from_hash expects a hash reference";
 static const char perl_diag_template_text_c11ff25d[] = "class_object_from_hash expects the name of a class";
 static const char perl_diag_template_text_6bb555c4[] = "class_object_to_hash expects a class object";
+static const char perl_diag_template_text_4ddfe431[] = "Clause mirror function requires a clause mirror";
 static const char perl_diag_template_text_e55574cb[] = "Cloning substitution context is unimplemented";
 static const char perl_diag_template_text_d7793e3d[] = "Closing an event backend with live registrations";
 static const char perl_diag_template_text_c87453fe[] = "Closure prototype called";
@@ -5674,6 +5675,7 @@ enum {
     perl_diag_template_start_en_2980,
     perl_diag_template_start_en_2981,
     perl_diag_template_start_en_2982,
+    perl_diag_template_start_en_2983,
     perl_diag_template_end_en,
 };
 
@@ -7772,6 +7774,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_value_meta_field_name_invalid_number,                                       UINT64_C(         0), perl_diag_template_text_75d87162,  0,   0 },
     { perl_diag_error_type_meta_parameter_mirror_required_number,                                 UINT64_C(         0), perl_diag_template_text_6b76a642,  0,   0 },
     { perl_diag_error_type_meta_signature_mirror_required_number,                                 UINT64_C(         0), perl_diag_template_text_d7ae9a72,  0,   0 },
+    { perl_diag_error_type_meta_clause_mirror_required_number,                                    UINT64_C(         0), perl_diag_template_text_4ddfe431,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9545,6 +9548,7 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2980, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2981, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2982, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2983, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18828,6 +18832,11 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2982 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2983 = {
+    2983, "ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19419,6 +19428,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2974, &perl_diagpack_schema_2975, &perl_diagpack_schema_2976,
     &perl_diagpack_schema_2977, &perl_diagpack_schema_2978, &perl_diagpack_schema_2979,
     &perl_diagpack_schema_2980, &perl_diagpack_schema_2981, &perl_diagpack_schema_2982,
+    &perl_diagpack_schema_2983,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

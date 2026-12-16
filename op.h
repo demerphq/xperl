@@ -293,6 +293,11 @@ struct dispatch_pattern_aux {
     bool always_matches; /* wildcard or identity pattern */
 };
 
+struct op_multisub_clause {
+    const struct dispatch_pattern_aux *pattern;
+    bool has_guard;
+};
+
 #define DISPATCH_PATTERN_AUX_MAGIC ((U32)0x43504154) /* "CPAT" */
 enum {
     DISPATCH_PATTERN_INVALID,

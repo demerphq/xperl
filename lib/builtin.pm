@@ -1138,6 +1138,31 @@ expressions without evaluating them. Signature mirrors compare equal
 when they describe the same Sub and have the same copied facts.
 Parameter equality includes the signature and the parameter index.
 
+=head3 Clause mirrors
+
+C<< $sub->clauses >> returns C<XPerl::Meta::Clause> mirrors for the
+multisub's source clauses in declaration order. It returns their count
+in scalar context. For an async multisub, the factory describes the
+body's clauses. Other subs have an empty clause list.
+
+Each Clause reports its zero-based C<index>, the retained C<sub>, and
+the clause header's C<file> and C<line> when available. C<has_guard>
+reports whether a guard was declared. C<bindings> lists capture names
+with their sigils, sorted by name, or returns their count in scalar
+context. Pins and lexicals introduced by the body are outside this
+list.
+
+C<min_args> and C<max_args> describe the structural arity of the
+head without a method's invocant. For an open head such as C<($item,
+...)>, the minimum is known and the maximum is undefined. When the
+arity is unknown, both bounds are undefined. Patterns and guards can
+narrow which arguments a clause accepts. Inspecting a clause leaves
+such expressions unevaluated. L<B::Deparse> can reconstruct code when
+a tool needs text.
+
+A Clause keeps a copy of these facts even when the Sub's body changes.
+C<==> tests Sub identity, clause index and the copied description.
+
 =head2 is_class_object
 
     is_class_object($value)
