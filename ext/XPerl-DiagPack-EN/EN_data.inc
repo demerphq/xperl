@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 27d5327aacc92c7c14a57731b47a3e13dbbf1fbee0ecf0b59b8878f1d145d746 */
+/* Language-scoped rendered data SHA-256: 3d7e779bd9ebb403aa2233958ed4c298c7ff9a7271a0ec6a4670a43576d5a61d */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1116,6 +1116,7 @@ static const char perl_diag_template_text_513e8c0b[] = "a list slice";
 static const char perl_diag_template_text_3fdbd962[] = "A multi declaration requires sub or method, a name, and a parenthesized pattern list";
 static const char perl_diag_template_text_c28905d7[] = "A named signature parameter must start with '$'";
 static const char perl_diag_template_text_ea295e0a[] = "A numeric heap key cannot be NaN";
+static const char perl_diag_template_text_20fa7a6f[] = "A parent name in @ISA for %1$s requires overloaded stringification";
 static const char perl_diag_template_text_7516781d[] = "A queued writer requires an active run";
 static const char perl_diag_template_text_33731be3[] = "a reference constructor";
 static const char perl_diag_template_text_c5d50af2[] = "A reference was thrown as an exception";
@@ -1476,6 +1477,7 @@ static const char perl_diag_template_text_f5476699[] = "Cannot create role %1$s 
 static const char perl_diag_template_text_be154fff[] = "Cannot declare package subroutine %1$s beside lexical subroutine &%1$s; rename one, or use \"our sub %1$s\"";
 static const char perl_diag_template_text_add25050[] = "Cannot define role %1$s as it is already a class";
 static const char perl_diag_template_text_e77143ef[] = "Cannot fork while fork %1$s hooks are running";
+static const char perl_diag_template_text_07476814[] = "Cannot inspect MRO algorithm %1$s";
 static const char perl_diag_template_text_daa318c3[] = "Cannot invoke a method of %1$s on an instance of %2$s";
 static const char perl_diag_template_text_41c860bf[] = "Cannot invoke a modern method without initialized class storage";
 static const char perl_diag_template_text_903c8019[] = "Cannot invoke method %1$s on a non-instance";
@@ -2830,6 +2832,7 @@ static const char perl_diag_template_text_aec9f11e[] = "The native libuv backend
 static const char perl_diag_template_text_ed6ba4a4[] = "The native object has no initialized legacy self";
 static const char perl_diag_template_text_ae4062d7[] = "The private_use feature is experimental";
 static const char perl_diag_template_text_8527a4f8[] = "the reference-type operator";
+static const char perl_diag_template_text_ab9be56d[] = "The retained package %1$s no longer owns its canonical name";
 static const char perl_diag_template_text_381fad63[] = "The retained sub binding %1$s is stale";
 static const char perl_diag_template_text_9ab97d18[] = "the standard locale (\"%1$s\")\n";
 static const char perl_diag_template_text_719ce588[] = "The stat preceding -l _ wasn't an lstat";
@@ -2839,6 +2842,7 @@ static const char perl_diag_template_text_acbd2de0[] = "the system default local
 static const char perl_diag_template_text_efb70b38[] = "The task driver is not running";
 static const char perl_diag_template_text_cce12942[] = "The task group no longer accepts new members";
 static const char perl_diag_template_text_95a31eff[] = "The Unicode property wildcards feature is experimental";
+static const char perl_diag_template_text_eabada77[] = "This package query requires a named symbol table";
 static const char perl_diag_template_text_8172eca8[] = "This Perl has not been built with support for randomized hash key traversal but something called Perl_hv_rand_set().";
 static const char perl_diag_template_text_c7f37f13[] = "This perl was compiled without taint support. Cowardly refusing to run with -t or -T flags";
 static const char perl_diag_template_text_4cfb3043[] = "This use of my() in false conditional is no longer allowed";
@@ -5654,6 +5658,10 @@ enum {
     perl_diag_template_start_en_2970,
     perl_diag_template_start_en_2971,
     perl_diag_template_start_en_2972,
+    perl_diag_template_start_en_2973,
+    perl_diag_template_start_en_2974,
+    perl_diag_template_start_en_2975,
+    perl_diag_template_start_en_2976,
     perl_diag_template_end_en,
 };
 
@@ -7742,6 +7750,10 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_type_meta_sub_mirror_required_number,                                       UINT64_C(         0), perl_diag_template_text_4528f7f2,  0,   0 },
     { perl_diag_error_value_meta_sub_name_invalid_number,                                         UINT64_C(         0), perl_diag_template_text_6f71dc1f,  0,   0 },
     { perl_diag_error_value_meta_sub_stale_binding_number,                                        UINT64_C(         0), perl_diag_template_text_381fad63,  1,   1 },
+    { perl_diag_error_value_meta_mro_unsupported_number,                                          UINT64_C(         0), perl_diag_template_text_07476814,  1,   1 },
+    { perl_diag_error_value_meta_package_unnamed_number,                                          UINT64_C(         0), perl_diag_template_text_eabada77,  0,   0 },
+    { perl_diag_error_value_meta_package_stale_number,                                            UINT64_C(         0), perl_diag_template_text_ab9be56d,  1,   1 },
+    { perl_diag_error_value_meta_isa_overloaded_name_number,                                      UINT64_C(         0), perl_diag_template_text_20fa7a6f,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9505,6 +9517,10 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2970, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2971, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2972, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2973, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2974, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2975, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2976, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18738,6 +18754,26 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2972 = {
     perl_diagpack_param_schema_ids + 1, 1
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2973 = {
+    2973, "ERROR_VALUE_META_MRO_UNSUPPORTED",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2974 = {
+    2974, "ERROR_VALUE_META_PACKAGE_UNNAMED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2975 = {
+    2975, "ERROR_VALUE_META_PACKAGE_STALE",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2976 = {
+    2976, "ERROR_VALUE_META_ISA_OVERLOADED_NAME",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19325,7 +19361,8 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2962, &perl_diagpack_schema_2963, &perl_diagpack_schema_2964,
     &perl_diagpack_schema_2965, &perl_diagpack_schema_2966, &perl_diagpack_schema_2967,
     &perl_diagpack_schema_2968, &perl_diagpack_schema_2969, &perl_diagpack_schema_2970,
-    &perl_diagpack_schema_2971, &perl_diagpack_schema_2972,
+    &perl_diagpack_schema_2971, &perl_diagpack_schema_2972, &perl_diagpack_schema_2973,
+    &perl_diagpack_schema_2974, &perl_diagpack_schema_2975, &perl_diagpack_schema_2976,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

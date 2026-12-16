@@ -171,6 +171,10 @@ C<builtin::meta_package> returns a mirror of an existing package. It
 provides access to local symbol slots, immediate child packages, and
 locally installed overload operators. See L<builtin/meta_package>.
 
+Package mirrors report native declarations, inheritance and the
+evidence used by the C<looks_like_class> heuristic. These queries
+can inspect DFS and C3 inheritance without materializing ancestors.
+
 C<builtin::meta_sub> describes a code reference, including its
 declaration flags and source location. Package mirrors can also
 inspect a named sub without taking its code reference.

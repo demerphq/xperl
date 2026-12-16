@@ -895,6 +895,59 @@ C<subs> returns mirrors sorted by binding name, or their count in
 scalar context. Local bindings include imports, constants and
 forward declarations. See L</meta_sub> for the mirror methods.
 
+=item C<< $pkg->kind >>, C<< $pkg->is_sealed >>
+
+C<kind> returns C<class>, C<role>, or C<package> according to its
+declaration. C<is_sealed> reports whether a native definition has
+sealed. It returns false for a plain package.
+
+=item C<< $pkg->superclasses >>, C<< $pkg->mro >>
+
+C<superclasses> returns the names in the package's C<@ISA>, in their
+declared order. C<mro> returns the DFS or C3 linearization with
+the package itself first. A missing ancestor can appear by name
+without creating its package. Inspection of an MRO supplied by a
+third-party algorithm throws a structured diagnostic.
+Queries that read parent names do not run tied array hooks. They
+throw a structured diagnostic if getting a parent name would
+require invoking overloaded stringification.
+
+=item C<< $pkg->subclasses >>, C<< $pkg->all_subclasses >>
+
+Returns the names of direct subclasses or all descendants recorded
+in the interpreter's reverse inheritance index. The index covers
+loaded inheritance relationships. Implicit inheritance from
+C<UNIVERSAL> does not create an entry.
+
+=item C<< $pkg->class_evidence >>, C<< $pkg->looks_like_class >>
+
+Returns the tags that apply, in this order. C<declared> means a
+native class declaration. C<isa> means there are entries in C<@ISA>.
+C<subclassed> means the reverse index records descendants. The
+C<constructor>, C<overload>, and C<destructor> tags report whether
+passive resolution finds C<new>, the overload marker C<((>, or
+C<DESTROY>. The lookup uses installed bindings and skips method
+cache entries.
+
+C<looks_like_class> is true for a non-role package with any evidence.
+It is a heuristic. Both of these packages qualify because they
+provide C<new>:
+
+    package Counter {
+        sub new { bless { n => 0 }, shift }
+        sub inc { $_[0]{n}++ }
+    }
+
+    package Utility {
+        use Exporter 'import';
+        our @EXPORT = qw(new);
+        sub new { 'new utility value' }
+    }
+
+The test can recognize a hand-written class before it has instances.
+A utility can give the same answer. The interpreter keeps no blessing
+history for this query.
+
 =back
 
 C<==> and C<!=> compare symbol table identity. C<eq> compares the
@@ -902,6 +955,10 @@ string description, such as C<XPerl::Meta::Package(My::App)>.
 
 C<packages>, C<symbols>, and C<overloads> sort their results by name
 in list context and return the number of results in scalar context.
+The inheritance queries and C<class_evidence> also return counts in
+scalar context. Subclass names are sorted. C<mro>, C<subclasses>,
+C<all_subclasses>, and C<class_evidence> require a current canonical
+package name, as does C<looks_like_class> when it checks evidence.
 
 =head2 meta_sub
 

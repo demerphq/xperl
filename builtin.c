@@ -1706,6 +1706,402 @@ XS_INTERNAL(XS_builtin_meta_sub)
 
 #undef META_SUB_CLASS
 
+static AV *
+S_meta_isa(pTHX_ HV *stash)
+{
+    SV *isa = S_meta_stash_slot(aTHX_ stash, STR_WITH_LEN("ISA"), FALSE);
+    return isa && isGV_with_GP(isa) ? GvAV(MUTABLE_GV(isa)) : NULL;
+}
+
+static HV *
+S_meta_stash_for_name(pTHX_ SV *name)
+{
+    STRLEN len;
+    const char *key = SvPV_nomg_const(name, len);
+    return S_meta_package_lookup(aTHX_ key, len, SvUTF8(name));
+}
+
+static AV *
+S_meta_isa_names(pTHX_ HV *stash)
+{
+    AV *const names = newAV_mortal();
+    const AV *isa = S_meta_isa(aTHX_ stash);
+    if (!isa)
+        return names;
+
+    for (SSize_t i = 0; i <= AvFILLp(isa); i++) {
+        SV *entry = AvARRAY(isa)[i];
+        SV *name;
+        if (entry && SvOK(entry)) {
+            STRLEN len;
+            SV *copy = sv_2mortal(newSVsv_nomg(entry));
+            const char *pv = SvPV_flags_const(copy, len, SV_SKIP_OVERLOAD);
+            if (!pv) {
+                const HEK *package = HvNAME_HEK(stash);
+                SV *owner = package ? newSVhek_mortal(package)
+                    : newSVpvs_flags("__ANON__", SVs_TEMP);
+                PERL_THROW_ERROR_VALUE_META_ISA_OVERLOADED_NAME(owner);
+            }
+            name = newSVpvn_flags(pv, len, SvUTF8(copy) ? SVf_UTF8 : 0);
+        }
+        else
+            name = newSVpvs("");
+        av_push_simple(names, name);
+    }
+    return names;
+}
+
+static void
+S_meta_append_dfs(pTHX_ AV *result, AV *parents)
+{
+    HV *seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+    for (SSize_t i = 0; i <= AvFILLp(parents); i++) {
+        AV *sequence = MUTABLE_AV(AvARRAY(parents)[i]);
+        for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
+            SV *name = AvARRAY(sequence)[j];
+            if (!hv_exists_ent(seen, name, 0)) {
+                av_push_simple(result, SvREFCNT_inc_simple_NN(name));
+                (void)hv_store_ent(seen, name, &PL_sv_undef, 0);
+            }
+        }
+        /* The first parent's DFS membership includes implicit UNIVERSAL. */
+        if (!i)
+            (void)hv_stores(seen, "UNIVERSAL", &PL_sv_undef);
+    }
+}
+
+static void
+S_meta_append_c3(pTHX_ const HEK *stash_name, AV *result, AV *sequences)
+{
+    const SSize_t count = av_count(sequences);
+    HV *tails = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+    SSize_t *heads;
+    SSize_t active = count;
+
+    ENTER;
+    Newxz(heads, count, SSize_t);
+    SAVEFREEPV((char *)heads);
+    for (SSize_t i = 0; i < count; i++) {
+        AV *sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+        for (SSize_t j = 1; j <= AvFILLp(sequence); j++) {
+            HE *tail = hv_fetch_ent(tails, AvARRAY(sequence)[j], 1, 0);
+            sv_inc_nomg(HeVAL(tail));
+        }
+    }
+
+    while (active) {
+        SV *winner = NULL;
+        SV *candidate = NULL;
+        for (SSize_t i = 0; i < count; i++) {
+            AV *sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+            if (heads[i] > AvFILLp(sequence))
+                continue;
+            candidate = AvARRAY(sequence)[heads[i]];
+            HE *tail = hv_fetch_ent(tails, candidate, 0, 0);
+            if (!tail || !SvIVX(HeVAL(tail))) {
+                winner = candidate;
+                break;
+            }
+        }
+        if (!winner) {
+            SV *exception = NULL;
+            PERL_APPEND_ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_HIERARCHY_INCONSISTENT(&exception, stash_name);
+            for (SSize_t i = 0; i <= AvFILLp(result); i++)
+                PERL_APPEND_ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_MERGE_RESULT_CONTEXT(&exception, AvARRAY(result)[i]);
+            PERL_APPEND_ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT(&exception, candidate);
+            Perl_diag_throw_exception_slot(aTHX_ &exception);
+        }
+
+        av_push_simple(result, SvREFCNT_inc_simple_NN(winner));
+        for (SSize_t i = 0; i < count; i++) {
+            AV *sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+            if (heads[i] > AvFILLp(sequence) || !sv_eq(AvARRAY(sequence)[heads[i]], winner))
+                continue;
+            if (++heads[i] > AvFILLp(sequence)) {
+                active--;
+                continue;
+            }
+            HE *tail = hv_fetch_ent(tails, AvARRAY(sequence)[heads[i]], 0, 0);
+            sv_dec(HeVAL(tail));
+        }
+    }
+    LEAVE;
+}
+
+static AV *
+S_meta_linearize(pTHX_ HV *stash, HV *memo, bool c3, U32 depth)
+{
+    const HEK *name = HvENAME_HEK(stash);
+    if (!name)
+        name = HvNAME_HEK(stash);
+    if (!name)
+        PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_ANONYMOUS_STASH();
+
+    SV **saved = hv_fetch(memo, (const char *)&stash, sizeof(stash), 0);
+    if (depth > 100 || (saved && *saved == &PL_sv_undef))
+        PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_DEPTH_EXCEEDED(name);
+    if (saved)
+        return MUTABLE_AV(*saved);
+    (void)hv_store(memo, (const char *)&stash, sizeof(stash), &PL_sv_undef, 0);
+
+    AV *result = newAV_mortal();
+    av_push_simple(result, newSVhek(name));
+    AV *parents = S_meta_isa_names(aTHX_ stash);
+    if (AvFILLp(parents) >= 0) {
+        AV *sequences = newAV_mortal();
+        for (SSize_t i = 0; i <= AvFILLp(parents); i++) {
+            SV *parent = AvARRAY(parents)[i];
+            HV *parent_stash = S_meta_stash_for_name(aTHX_ parent);
+            AV *sequence;
+            if (parent_stash)
+                sequence = S_meta_linearize(aTHX_ parent_stash, memo, c3, depth + 1);
+            else {
+                sequence = newAV_mortal();
+                av_push_simple(sequence, SvREFCNT_inc_simple_NN(parent));
+            }
+            av_push_simple(sequences, SvREFCNT_inc_simple_NN(MUTABLE_SV(sequence)));
+        }
+        if (c3 && AvFILLp(parents) > 0) {
+            av_push_simple(sequences, SvREFCNT_inc_simple_NN(MUTABLE_SV(parents)));
+            S_meta_append_c3(aTHX_ name, result, sequences);
+        }
+        else
+            S_meta_append_dfs(aTHX_ result, sequences);
+    }
+    (void)hv_store(memo, (const char *)&stash, sizeof(stash),
+                   SvREFCNT_inc_simple_NN(MUTABLE_SV(result)), 0);
+    return result;
+}
+
+static const struct mro_alg *
+S_meta_mro_algorithm(HV *stash)
+{
+    return HvHasAUX(stash) && HvAUX(stash)->xhv_mro_meta
+        ? HvAUX(stash)->xhv_mro_meta->mro_which : NULL;
+}
+
+static AV *
+S_meta_mro_order(pTHX_ HV *stash)
+{
+    const struct mro_alg *algorithm = S_meta_mro_algorithm(stash);
+    const bool c3 = algorithm && memEQs(algorithm->name, algorithm->length, "c3");
+    if (algorithm && !c3 && !memEQs(algorithm->name, algorithm->length, "dfs")) {
+        SV *name = newSVpvn_flags(algorithm->name, algorithm->length,
+                                 SVs_TEMP | (algorithm->kflags & HVhek_UTF8 ? SVf_UTF8 : 0));
+        PERL_THROW_ERROR_VALUE_META_MRO_UNSUPPORTED(name);
+    }
+
+    /* Use separate per-query storage. Runtime MRO caches were built with
+     * namespace lookup that can materialize stashes along the path. */
+    HV *memo = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+    return S_meta_linearize(aTHX_ stash, memo, c3, 0);
+}
+
+struct meta_binding {
+    HV *owner;
+    SV *entry;
+};
+
+static struct meta_binding
+S_meta_resolve(pTHX_ HV *root, AV *order, HV *universal, AV *universal_order,
+               const char *key, STRLEN len, bool utf8)
+{
+    HV *const roots[] = { root, universal };
+    AV *const orders[] = { order, universal_order };
+    struct meta_binding found = { NULL, NULL };
+
+    for (size_t r = 0; r < C_ARRAY_LENGTH(orders); r++) {
+        if (!orders[r])
+            continue;
+        for (SSize_t i = 0; i <= AvFILLp(orders[r]); i++) {
+            HV *owner = i ? S_meta_stash_for_name(aTHX_ AvARRAY(orders[r])[i]) : roots[r];
+            if (!owner)
+                continue;
+            SV *entry = S_meta_stash_slot(aTHX_ owner, key, len, utf8);
+            if (S_meta_symbol_slot(entry, META_CODE) || S_meta_compact_code(entry)) {
+                found.owner = owner;
+                found.entry = entry;
+                return found;
+            }
+        }
+    }
+    return found;
+}
+
+enum meta_class_query {
+    META_KIND, META_SEALED, META_PARENTS, META_MRO, META_CHILDREN,
+    META_DESCENDANTS, META_EVIDENCE, META_LOOKS_LIKE_CLASS
+};
+
+enum meta_evidence {
+    META_DECLARED, META_ISA, META_SUBCLASSED, META_CONSTRUCTOR,
+    META_OVERLOAD, META_DESTRUCTOR
+};
+
+static const HEK *
+S_meta_require_current(pTHX_ HV *stash)
+{
+    const HEK *name = HvNAME_HEK(stash);
+    if (!name)
+        PERL_THROW_ERROR_VALUE_META_PACKAGE_UNNAMED();
+    if (S_meta_package_lookup(aTHX_ HEK_KEY(name), HEK_LEN(name), HEK_UTF8(name))
+        != stash)
+        PERL_THROW_ERROR_VALUE_META_PACKAGE_STALE(newSVhek_mortal(name));
+    return name;
+}
+
+static HV *
+S_meta_reverse_isa(pTHX_ HV *stash, const HEK *canonical)
+{
+    const HEK *name = HvENAME_HEK(stash);
+    if (!name)
+        name = canonical;
+    SV **entry = PL_isarev ? hv_fetchhek(PL_isarev, name, 0) : NULL;
+    return entry ? MUTABLE_HV(*entry) : NULL;
+}
+
+static AV *
+S_meta_subclass_names(pTHX_ HV *stash, HV *descendants, bool direct)
+{
+    AV *names = newAV_mortal();
+    if (!descendants)
+        return names;
+
+    for (STRLEN i = 0; i < HvENTRY_LIMIT(descendants); i++) {
+        HE *entry = HvENTRY_FIRST(descendants, i);
+        if (!entry || HeKLEN(entry) < 0 || HeVAL(entry) == &PL_sv_placeholder)
+            continue;
+        SV *name = hv_iterkeysv(entry);
+        HV *child = S_meta_stash_for_name(aTHX_ name);
+        if (!child)
+            continue;
+        if (direct) {
+            AV *parents = S_meta_isa_names(aTHX_ child);
+            bool matches = FALSE;
+            for (SSize_t j = 0; j <= AvFILLp(parents); j++) {
+                if (S_meta_stash_for_name(aTHX_ AvARRAY(parents)[j]) == stash) {
+                    matches = TRUE;
+                    break;
+                }
+            }
+            if (!matches)
+                continue;
+        }
+        av_push_simple(names, SvREFCNT_inc_simple_NN(name));
+    }
+    return names;
+}
+
+static U32
+S_meta_class_evidence(pTHX_ HV *stash, const HEK *canonical)
+{
+    AV *order = S_meta_mro_order(aTHX_ stash);
+    HV *universal = S_meta_package_lookup(aTHX_ STR_WITH_LEN("UNIVERSAL"), FALSE);
+    AV *universal_order = universal && universal != stash
+        ? S_meta_mro_order(aTHX_ universal) : NULL;
+    AV *isa = S_meta_isa(aTHX_ stash);
+    HV *descendants = S_meta_reverse_isa(aTHX_ stash, canonical);
+    U32 evidence = 0;
+
+    if (HvSTASH_IS_CLASS(stash))
+        evidence |= 1U << META_DECLARED;
+    if (isa && AvFILLp(isa) >= 0)
+        evidence |= 1U << META_ISA;
+    if (descendants && HvUSEDKEYS(descendants))
+        evidence |= 1U << META_SUBCLASSED;
+
+    static const struct {
+        const char *key;
+        STRLEN len;
+        enum meta_evidence tag;
+    } bindings[] = {
+        { STR_WITH_LEN("new"), META_CONSTRUCTOR },
+        { STR_WITH_LEN("(("), META_OVERLOAD },
+        { STR_WITH_LEN("DESTROY"), META_DESTRUCTOR },
+    };
+    for (size_t i = 0; i < C_ARRAY_LENGTH(bindings); i++)
+        if (S_meta_resolve(aTHX_ stash, order, universal, universal_order,
+                           bindings[i].key, bindings[i].len, FALSE).owner)
+            evidence |= 1U << bindings[i].tag;
+    return evidence;
+}
+
+static AV *
+S_meta_evidence_names(pTHX_ U32 evidence)
+{
+    static const char *const tags[] = {
+        "declared", "isa", "subclassed", "constructor", "overload", "destructor"
+    };
+    AV *names = newAV_mortal();
+    for (size_t i = 0; i < C_ARRAY_LENGTH(tags); i++)
+        if (evidence & (1U << i))
+            av_push_simple(names, newSVpv(tags[i], 0));
+    return names;
+}
+
+XS_INTERNAL(XS_meta_class_query)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    const enum meta_class_query query = XSANY.any_i32;
+    AV *names;
+    bool sort = FALSE;
+
+    switch (query) {
+    case META_KIND:
+        ST(0) = HvSTASH_IS_ROLE(stash) ? newSVpvs_flags("role", SVs_TEMP)
+               : HvSTASH_IS_CLASS(stash) ? newSVpvs_flags("class", SVs_TEMP)
+               : newSVpvs_flags("package", SVs_TEMP);
+        XSRETURN(1);
+    case META_SEALED:
+        ST(0) = boolSV(HvSTASH_IS_CLASS_SEALED(stash));
+        XSRETURN(1);
+    case META_PARENTS:
+        names = S_meta_isa_names(aTHX_ stash);
+        break;
+    case META_MRO:
+        (void)S_meta_require_current(aTHX_ stash);
+        names = S_meta_mro_order(aTHX_ stash);
+        break;
+    case META_CHILDREN:
+    case META_DESCENDANTS: {
+        const HEK *name = S_meta_require_current(aTHX_ stash);
+        names = S_meta_subclass_names(aTHX_ stash, S_meta_reverse_isa(aTHX_ stash, name),
+                                      query == META_CHILDREN);
+        sort = TRUE;
+        break;
+    }
+    case META_LOOKS_LIKE_CLASS:
+        if (HvSTASH_IS_ROLE(stash))
+            XSRETURN_NO;
+        /* FALLTHROUGH */
+    case META_EVIDENCE: {
+        const HEK *name = S_meta_require_current(aTHX_ stash);
+        const U32 evidence = S_meta_class_evidence(aTHX_ stash, name);
+        if (query == META_LOOKS_LIKE_CLASS) {
+            ST(0) = boolSV(evidence != 0);
+            XSRETURN(1);
+        }
+        names = S_meta_evidence_names(aTHX_ evidence);
+        break;
+    }
+    default:
+        NOT_REACHED;
+        XSRETURN_EMPTY;
+    }
+
+    const SSize_t count = AvFILLp(names) + 1;
+    if (GIMME_V != G_LIST)
+        XSRETURN_IV(count);
+    EXTEND(SP, count);
+    for (SSize_t i = 0; i < count; i++)
+        ST(i) = AvARRAY(names)[i];
+    XSRETURN(sort ? S_meta_names_finish(aTHX_ &ST(0), count) : count);
+}
+
+
 static HV *
 S_meta_package_class(pTHX)
 {
@@ -1719,6 +2115,23 @@ S_meta_package_class(pTHX)
         newXS(META_PACKAGE_CLASS "::overloads", XS_meta_package_overloads, __FILE__);
         newXS(META_PACKAGE_CLASS "::sub", XS_meta_package_sub, __FILE__);
         newXS(META_PACKAGE_CLASS "::subs", XS_meta_package_subs, __FILE__);
+        static const struct {
+            const char *name;
+            enum meta_class_query query;
+        } class_queries[] = {
+            { META_PACKAGE_CLASS "::kind", META_KIND },
+            { META_PACKAGE_CLASS "::is_sealed", META_SEALED },
+            { META_PACKAGE_CLASS "::superclasses", META_PARENTS },
+            { META_PACKAGE_CLASS "::mro", META_MRO },
+            { META_PACKAGE_CLASS "::subclasses", META_CHILDREN },
+            { META_PACKAGE_CLASS "::all_subclasses", META_DESCENDANTS },
+            { META_PACKAGE_CLASS "::class_evidence", META_EVIDENCE },
+            { META_PACKAGE_CLASS "::looks_like_class", META_LOOKS_LIKE_CLASS },
+        };
+        for (size_t i = 0; i < C_ARRAY_LENGTH(class_queries); i++) {
+            method = newXS(class_queries[i].name, XS_meta_class_query, __FILE__);
+            CvXSUBANY(method).any_i32 = class_queries[i].query;
+        }
         newXS(META_PACKAGE_CLASS "::(\"\"", XS_meta_package_stringify, __FILE__);
         newXS(META_PACKAGE_CLASS "::(==", XS_meta_package_equal, __FILE__);
         method = newXS(META_PACKAGE_CLASS "::(!=", XS_meta_package_equal, __FILE__);
