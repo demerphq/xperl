@@ -179,6 +179,10 @@ Package mirrors can also inspect local and effective method bindings.
 A Method mirror records the owner and declaration origin separately
 and keeps its Sub when the binding moves.
 
+Package mirrors report field declarations, native role composition,
+method requirements and installed ADJUST blocks. A generated accessor's
+Method mirror links to its Field.
+
 C<builtin::meta_sub> describes a code reference, including its
 declaration flags and source location. Package mirrors can also
 inspect a named sub without taking its code reference.

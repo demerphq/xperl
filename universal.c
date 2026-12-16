@@ -482,17 +482,10 @@ Perl_sv_does_role_sv(pTHX_ SV *sv, SV *namesv)
     if (!target_stash || !HvSTASH_IS_ROLE(target_stash))
         return FALSE;
 
-    HV *walk = objstash;
-    while (walk && HvSTASH_IS_CLASS_OR_ROLE(walk)) {
-        struct xpvhv_aux *waux = HvAUX(walk);
-        if (waux->xhv_class_roles) {
-            for (SSize_t i = 0; i <= AvFILL(waux->xhv_class_roles); i++) {
-                if ((HV *)AvARRAY(waux->xhv_class_roles)[i] == target_stash)
-                    return TRUE;
-            }
-        }
-        walk = waux->xhv_class_superclass;
-    }
+    struct class_role_iterator iterator = { objstash, 0 };
+    for (HV *role; (role = S_class_next_nominal_role(&iterator)); )
+        if (role == target_stash)
+            return TRUE;
 
     return FALSE;
 }

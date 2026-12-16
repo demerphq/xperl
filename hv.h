@@ -146,7 +146,7 @@ struct xpvhv_aux {
     struct suspended_compcv
                 *xhv_class_suspended_initfields_compcv;
 
-    AV          *xhv_class_pending_roles;      /* roles awaiting composition */
+    AV          *xhv_class_direct_roles;       /* roles named in :does */
     AV          *xhv_class_roles;              /* direct and transitive roles */
     struct proto_role *xhv_class_proto_role;   /* declared composition slots */
 };

@@ -2667,7 +2667,7 @@ Perl_hv_undef_flags(pTHX_ HV *hv, U32 flags)
             PadnamelistREFCNT_dec(aux->xhv_class_fields);
           SvREFCNT_dec(aux->xhv_class_param_map);
           SvREFCNT_dec(aux->xhv_class_pending_method_cvs);
-          SvREFCNT_dec(aux->xhv_class_pending_roles);
+          SvREFCNT_dec(aux->xhv_class_direct_roles);
           SvREFCNT_dec(aux->xhv_class_roles);
           proto_role_free(aux->xhv_class_proto_role);
           aux->xhv_class_proto_role = NULL;

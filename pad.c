@@ -3342,6 +3342,7 @@ Perl_padname_dup(pTHX_ PADNAME *src, CLONE_PARAMS *param)
             dinfo->relative_fieldix = sinfo->relative_fieldix;
             dinfo->is_inherited = sinfo->is_inherited;
             dinfo->is_private = sinfo->is_private;
+            dinfo->has_default = sinfo->has_default;
             dinfo->def_if_undef = sinfo->def_if_undef;
             dinfo->def_if_false = sinfo->def_if_false;
             /* Default optrees belong to compiled CVs, not cloned field info. */
