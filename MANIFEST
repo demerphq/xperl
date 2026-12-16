@@ -8333,6 +8333,7 @@ pod/perliterator.pod			Callable iterators and their lifecycle
 pod/perllexwarn.pod			Perl warnings and their control
 pod/perllocale.pod			Perl locale support
 pod/perllol.pod				Perl data structures: arrays of arrays
+pod/perlmeta.pod			Inspect packages and declarations
 pod/perlmod.pod				Perl modules: how they work
 pod/perlmodinstall.pod			Perl modules: how to install from CPAN
 pod/perlmodlib.PL			Generate pod/perlmodlib.pod

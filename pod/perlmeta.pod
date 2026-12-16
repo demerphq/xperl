@@ -1,0 +1,166 @@
+=head1 NAME
+
+perlmeta - Inspect packages and declarations
+
+=head1 SYNOPSIS
+
+    use xperl;
+    use builtin qw(meta_package meta_sub);
+    no warnings 'experimental::builtin';
+
+    role Sized { field $size :param :reader = undef }
+    class Box :does(Sized) { }
+
+    my $pkg = meta_package('Box');
+    say $pkg->kind;                          # class
+    say for $pkg->all_roles;                # Sized
+    my $field = $pkg->find_method('size')->field;
+    say $field->origin;                     # Sized
+    say $field->storage_owner;              # Box
+
+    sub scale ($value, $factor = 2) { $value * $factor }
+    say meta_sub(\&scale)->signature->text;  # ($value, $factor = ...)
+
+=head1 DESCRIPTION
+
+A mirror lets a debugger, shell or other tool examine what the interpreter
+knows about a package or declaration. The experimental builtins
+C<meta_package> and C<meta_sub> return mirrors. See L<builtin/meta_package>
+and L<builtin/meta_sub> for the method reference.
+
+Inspection works on already loaded packages. It preserves active symbol
+table iterators and avoids running methods, accessors, guards or default
+expressions. It also leaves missing package names unmaterialized. The
+results of list queries are counts in scalar context. List queries over
+names are sorted unless their order carries meaning, as in an inheritance
+walk, argument list or field layout.
+
+=head2 Package mirrors
+
+Pass a package name, a blessed reference, or a reference to a symbol table
+such as C<\%Box::> to C<meta_package>. A lookup by an existing alias returns
+a mirror whose C<name> is the canonical stash name. C<==> tests whether two
+Package mirrors retain the same stash. C<is_current> tests whether the
+canonical name still resolves to that stash. A retained mirror still reads
+its own symbols after the package is removed or replaced.
+
+C<packages> lists immediate children. C<symbols> lists named slots and can
+filter by C<$>, C<@>, C<%>, C<&>, C<IO::>, or C<FORMAT::>. Use the whole
+slot name when requesting a reference, for example C<symbol('%config')>
+or C<symbol('IO::LOG')>. An explicit C<symbol('&PI')> may materialize an
+existing compact sub binding to return its code reference. References
+returned by C<symbol> have the normal powers of references in Perl.
+C<overloads> lists the operators with locally installed handlers.
+
+=head2 Inheritance and method bindings
+
+C<kind> reports C<class>, C<role> or C<package>. C<is_sealed> reports
+whether a native declaration has sealed. C<looks_like_class> also
+recognizes ordinary packages with class-like traits. Inspect
+C<class_evidence> for the specific traits. For example, a hand-written
+class and a utility package can both qualify by defining C<new>.
+
+C<superclasses> reads the declared C<@ISA>. C<mro> computes DFS or C3
+without warming the method cache. Queries that need a third-party MRO
+algorithm throw a structured diagnostic. The same applies to a parent name
+whose stringification needs user code. The local view remains available.
+C<subclasses> and C<all_subclasses> read the interpreter's reverse
+inheritance index. Inheritance queries that depend on the canonical name
+require a current mirror.
+
+C<sub> and C<subs> look at local code bindings, including imported subs.
+C<method> and C<methods> describe local method bindings. C<find_method>
+and C<all_methods> describe the installed bindings selected by effective
+lookup. They include imports and use C<UNIVERSAL> when ordinary lookup
+would fall through to it. An installed C<AUTOLOAD> can be found by that
+name. An arbitrary name supplied through C<AUTOLOAD> has no binding.
+
+A Method mirror keeps its binding C<name>, C<owner> and C<sub>. If
+C<Foreign::work> is imported into C<App>, the selected Method can have
+owner C<App> and origin C<Foreign>. C<is_current> checks that a Method's
+owner and binding still resolve to its retained Sub. A change to the
+viewing class's inheritance can make a fresh C<find_method> select a
+different owner while the previous Method remains current at its owner.
+For native declarations, C<is_generated>, C<accessor_kind> and
+C<is_required> give the binding's provenance and role requirement status.
+
+=head2 Native roles and fields
+
+C<roles> lists the roles composed directly with C<:does>. C<all_roles>
+also follows composition and inheritance, using the nominal rules of
+infix C<does>. C<required_methods> describes outstanding role requirements.
+C<adjust_blocks> describes the locally installed ADJUST blocks in
+installation order, including blocks installed by role composition.
+
+C<field('$size')> looks up the local field declaration, including those
+provided by roles. C<fields> lists local declarations. An explicit
+C<:inherited> alias can have its own accessors and still share its slot
+with the original declaration. C<all_fields> describes each slot by its
+original declaration and includes inherited storage. A Field reports its
+C<viewing_class>, C<origin> and C<storage_owner> separately. A role
+view in isolation has no storage owner.
+
+A Field describes the declaration, including C<name>, C<is_private>,
+C<is_inherited>, C<param_name>, C<default_mode> and C<accessors>. Use
+C<has_default> to distinguish an explicit default of C<undef> from an
+absent initializer. A generated accessor's Method links back to a Field
+through C<field>. To read values from a native object, use
+L<builtin/class_object_to_hash>. In L<XPerl::REPL>, C<:class Box> shows the
+class, roles and field origins.
+
+=head2 Subs, signatures and clauses
+
+C<meta_sub> describes a code reference. Its name and package describe the
+CV, including when a package binding imports it under another name.
+C<fullname> combines the package and name. A Sub retains its CV and
+reports C<file>, C<line>, C<prototype> and core C<attributes>. Its
+declaration flags include C<is_anon>, C<is_lexical>, C<is_method>,
+C<is_predicate>, C<is_async>, C<is_multi>, C<is_xs>, C<is_constant> and
+C<is_lvalue>. C<has_body> reports whether the Sub has a body. C<code> gives
+a callable reference. Calling C<code> on a compact
+binding can materialize it if the original binding is still available.
+
+A Sub's C<signature> gives C<params> in declaration order, with a
+zero-based C<index> and the C<name>, C<sigil> and C<kind> of each
+parameter. C<min_args> and C<max_args> count positional arguments supplied
+by the caller and omit a method's implicit invocant. Either slurpy kind
+leaves C<max_args> undefined. A required named parameter still needs its
+name and value pair even when the positional minimum is zero.
+C<is_required> identifies such parameters. C<default_mode> gives the
+operator used by a default, and C<text> describes the default expression
+as C<...>. Async factories describe the signature of their body. A sub
+without a declared signature, an XS sub and a multisub return C<undef>.
+
+C<clauses> describes the source clauses of a multisub, in declaration
+order. Each Clause reports its C<index>, the retained C<sub>, the
+location C<file> and C<line>, C<min_args>, C<max_args>, C<has_guard> and
+C<bindings>. Binding names are sorted. A known minimum and undefined
+maximum denote an open head. Undefined bounds mean the
+structural arity is unknown. Use L<B::Deparse> for reconstructed code.
+
+Use C<==> or C<!=> to compare mirror identities and C<eq> to compare
+short descriptions. A Sub's identity follows its CV, even if the body
+changes. Signature, Parameter, Clause and Field mirrors own copies of
+their facts so the descriptions are available after a definition changes.
+
+=head2 Missing answers and diagnostics
+
+A missing package, slot, sub or field returns C<undef>. An ordinary
+unblessed hash reference is also an unsuccessful package lookup. Malformed
+arguments and queries that require a current package name on a stale
+mirror throw structured diagnostics. After a failed C<eval>, read the
+exception from C<${^ERROR_OBJ}>. Inside C<catch>, use its second lexical
+because the exception globals are cleared. Use C<has_diagnostic> or
+C<find_diagnostic> on the exception to inspect the diagnostic code.
+
+L<builtin/get_diagnostic_data> looks up core catalog codes. Module-owned
+conditions are declared by L<XPerl::Diagnostic::Catalog>. A diagnostic's
+package mirror describes its inheritance and installed methods. Use the
+exception and catalog APIs for information about specific conditions.
+
+=head1 SEE ALSO
+
+L<builtin>, L<perlclass>, L<perlobj>, L<mro>, L<B::Deparse>,
+L<XPerl::REPL>, L<XPerl::Diagnostic>
+
+=cut
