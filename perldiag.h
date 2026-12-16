@@ -1286,6 +1286,8 @@ enum perl_diag_index {
     perl_diag_error_type_glob_constant_conversion_unsupported_idx,
     perl_diag_error_type_meta_package_argument_invalid_idx,
     perl_diag_error_type_meta_package_mirror_required_idx,
+    perl_diag_error_type_meta_sub_argument_invalid_idx,
+    perl_diag_error_type_meta_sub_mirror_required_idx,
     perl_diag_error_type_reference_code_required_idx,
     perl_diag_error_type_reference_glob_or_io_required_idx,
     perl_diag_error_type_reference_referent_type_mismatch_idx,
@@ -1350,6 +1352,8 @@ enum perl_diag_index {
     perl_diag_error_value_jumphash_input_byte_string_required_idx,
     perl_diag_error_value_jumphash_key_invalid_idx,
     perl_diag_error_value_jumphash_key_too_large_idx,
+    perl_diag_error_value_meta_sub_name_invalid_idx,
+    perl_diag_error_value_meta_sub_stale_binding_idx,
     perl_diag_error_value_meta_symbol_name_invalid_idx,
     perl_diag_error_value_meta_symbol_slot_invalid_idx,
     perl_diag_error_value_restricted_hash_key_access_disallowed_idx,
@@ -3047,6 +3051,8 @@ enum perl_diag_number {
     perl_diag_error_type_glob_constant_conversion_unsupported_number                           = 1201,
     perl_diag_error_type_meta_package_argument_invalid_number                                  = 2965,
     perl_diag_error_type_meta_package_mirror_required_number                                   = 2966,
+    perl_diag_error_type_meta_sub_argument_invalid_number                                      = 2969,
+    perl_diag_error_type_meta_sub_mirror_required_number                                       = 2970,
     perl_diag_error_type_reference_code_required_number                                        = 1081,
     perl_diag_error_type_reference_glob_or_io_required_number                                  = 2424,
     perl_diag_error_type_reference_referent_type_mismatch_number                               = 2036,
@@ -3111,6 +3117,8 @@ enum perl_diag_number {
     perl_diag_error_value_jumphash_input_byte_string_required_number                           = 2781,
     perl_diag_error_value_jumphash_key_invalid_number                                          = 2782,
     perl_diag_error_value_jumphash_key_too_large_number                                        = 2783,
+    perl_diag_error_value_meta_sub_name_invalid_number                                         = 2971,
+    perl_diag_error_value_meta_sub_stale_binding_number                                        = 2972,
     perl_diag_error_value_meta_symbol_name_invalid_number                                      = 2967,
     perl_diag_error_value_meta_symbol_slot_invalid_number                                      = 2968,
     perl_diag_error_value_restricted_hash_key_access_disallowed_number                         = 1801,
@@ -5422,7 +5430,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1757
+#define PERL_DIAG_METADATA_COUNT 1761
 
 #endif
 
@@ -22181,6 +22189,35 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_TYPE_META_SUB_ARGUMENT_INVALID() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_type_meta_sub_argument_invalid_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_TYPE_META_SUB_MIRROR_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_type_meta_sub_mirror_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_VALUE_META_SUB_NAME_INVALID() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_value_meta_sub_name_invalid_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_VALUE_META_SUB_STALE_BINDING(ma_name) \
+    Perl_throw_croak_1_1453( \
+        aTHX_ perl_diag_error_value_meta_sub_stale_binding_idx, \
+        __FILE__, \
+        __LINE__, \
+        (SV *)(ma_name) \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24102,6 +24139,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED => ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID => ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED => ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED */
+/* PERL_THROW_ERROR_TYPE_META_SUB_ARGUMENT_INVALID => ERROR_TYPE_META_SUB_ARGUMENT_INVALID */
+/* PERL_THROW_ERROR_TYPE_META_SUB_MIRROR_REQUIRED => ERROR_TYPE_META_SUB_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_REFERENCE_ARRAY_REQUIRED => ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH */
 /* PERL_THROW_ERROR_TYPE_REFERENCE_CODE_REQUIRED => ERROR_TYPE_REFERENCE_CODE_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_REFERENCE_EXPECTED_CODE => ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH */
@@ -24155,6 +24194,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_VALUE_JUMPHASH_INPUT_BYTE_STRING_REQUIRED => ERROR_VALUE_JUMPHASH_INPUT_BYTE_STRING_REQUIRED */
 /* PERL_THROW_ERROR_VALUE_JUMPHASH_KEY_INVALID => ERROR_VALUE_JUMPHASH_KEY_INVALID */
 /* PERL_THROW_ERROR_VALUE_JUMPHASH_KEY_TOO_LARGE => ERROR_VALUE_JUMPHASH_KEY_TOO_LARGE */
+/* PERL_THROW_ERROR_VALUE_META_SUB_NAME_INVALID => ERROR_VALUE_META_SUB_NAME_INVALID */
+/* PERL_THROW_ERROR_VALUE_META_SUB_STALE_BINDING => ERROR_VALUE_META_SUB_STALE_BINDING */
 /* PERL_THROW_ERROR_VALUE_META_SYMBOL_NAME_INVALID => ERROR_VALUE_META_SYMBOL_NAME_INVALID */
 /* PERL_THROW_ERROR_VALUE_META_SYMBOL_SLOT_INVALID => ERROR_VALUE_META_SYMBOL_SLOT_INVALID */
 /* PERL_THROW_ERROR_VALUE_RESTRICTED_HASH_KEY_ACCESS_DISALLOWED => ERROR_VALUE_RESTRICTED_HASH_KEY_ACCESS_DISALLOWED */
@@ -24633,7 +24674,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 542526555a4769d800536af7477f8909aa2ad07fe59e034dcfc642fe50af8452 diag_conf.pl
+ * c35219b7b6fe72a3b666f24139262c3cd682ff803d9f9adf93ad7a9d05360a4e diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

@@ -65034,6 +65034,56 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Type"
         },
+        "ERROR_TYPE_META_SUB_ARGUMENT_INVALID" => {
+          "number" => 2969,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_SUB_ARGUMENT_INVALID",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_SUB_ARGUMENT_INVALID",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "meta_sub expects a code reference"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
+        "ERROR_TYPE_META_SUB_MIRROR_REQUIRED" => {
+          "number" => 2970,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_SUB_MIRROR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_SUB_MIRROR_REQUIRED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Sub mirror method requires a sub mirror"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
         "ERROR_TYPE_REFERENCE_CODE_REQUIRED" => {
           "number" => 1081,
           "severity" => "FATAL_ERROR",
@@ -68368,6 +68418,63 @@ $CONF = {
             "api" => "CROAK"
           },
           "class" => "XPerl::Diagnostic::Error::Value::JumpHash"
+        },
+        "ERROR_VALUE_META_SUB_NAME_INVALID" => {
+          "number" => 2971,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_SUB_NAME_INVALID",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_SUB_NAME_INVALID",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid local sub name"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
+        },
+        "ERROR_VALUE_META_SUB_STALE_BINDING" => {
+          "number" => 2972,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_SUB_STALE_BINDING",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_SUB_STALE_BINDING",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The retained sub binding %{name} is stale"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
         },
         "ERROR_VALUE_META_SYMBOL_NAME_INVALID" => {
           "number" => 2967,

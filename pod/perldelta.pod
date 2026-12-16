@@ -171,6 +171,11 @@ C<builtin::meta_package> returns a mirror of an existing package. It
 provides access to local symbol slots, immediate child packages, and
 locally installed overload operators. See L<builtin/meta_package>.
 
+C<builtin::meta_sub> describes a code reference, including its
+declaration flags and source location. Package mirrors can also
+inspect a named sub without taking its code reference.
+See L<builtin/meta_sub>.
+
 =head2 Custom constructors for native classes
 
 Native classes expose their generated constructor as C<CONSTRUCT>. A class without
