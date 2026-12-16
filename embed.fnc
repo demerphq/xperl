@@ -1324,6 +1324,8 @@ AMdip	|GV *	|CvGV		|NN CV *sv
 Xop	|GV *	|cvgv_from_hek	|NN CV *cv
 Xp	|void	|cvgv_set	|NN CV *cv				\
 				|NULLOK GV *gv
+Teop	|const OP *|cv_multisub_first_clause				\
+				|NN const CV *cv
 Adp	|SV *	|cv_name	|NN NOCHECK CV *cv			\
 				|NULLOK SV *sv				\
 				|U32 flags
@@ -2972,6 +2974,14 @@ p	|void	|multisub_add_clause					\
 p	|I32	|multisub_begin |NN OP *nameop				\
 				|bool is_method 			\
 				|bool is_async
+eop	|AV *	|multisub_binding_names 					\
+				|NN const CV *cv				\
+				|NN const struct dispatch_pattern_aux *pattern
+EXop	|bool	|multisub_clause_arity						\
+				|NN const CV *cv				\
+				|NN const struct dispatch_pattern_aux *pattern	\
+				|NN SSize_t *min				\
+				|NN SSize_t *max
 opr	|void	|multisub_fail	|NN SV *name				\
 				|bool is_method
 Adp	|NV	|my_atof	|NN const char *s
@@ -3333,6 +3343,9 @@ Admpx	|OP *	|op_lvalue	|NULLOK OP *o				\
 Xdop	|OP *	|op_lvalue_flags|NULLOK OP *o				\
 				|I32 type				\
 				|U32 flags
+Teop	|bool	|op_multisub_next					\
+				|NN const OP **cursor			\
+				|NN struct op_multisub_clause *clause
 : Used in various files
 Adp	|void	|op_null	|NN OP *o
 ATdp	|OP *	|op_parent	|NN OP *o

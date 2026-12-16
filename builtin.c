@@ -1872,6 +1872,8 @@ XS_INTERNAL(XS_meta_sub_signature)
 #undef META_SIGNATURE_CLASS
 #undef META_PARAMETER_CLASS
 
+XS_INTERNAL(XS_meta_sub_clauses);
+
 static HV *
 S_meta_sub_class(pTHX)
 {
@@ -1905,6 +1907,7 @@ S_meta_sub_class(pTHX)
         }
         newXS(META_SUB_CLASS "::attributes", XS_meta_sub_attributes, __FILE__);
         newXS(META_SUB_CLASS "::signature", XS_meta_sub_signature, __FILE__);
+        newXS(META_SUB_CLASS "::clauses", XS_meta_sub_clauses, __FILE__);
         newXS(META_SUB_CLASS "::(\"\"", XS_meta_sub_stringify, __FILE__);
         newXS(META_SUB_CLASS "::(==", XS_meta_sub_equal, __FILE__);
         method = newXS(META_SUB_CLASS "::(!=", XS_meta_sub_equal, __FILE__);
@@ -1925,6 +1928,208 @@ S_meta_sub_wrap(pTHX_ SV *record)
     SvREADONLY_on(wrapped);
     return mirror;
 }
+
+#define META_CLAUSE_CLASS "XPerl::Meta::Clause"
+static const MGVTBL S_meta_clause_vtbl = { 0 };
+
+enum meta_clause_member { CLAUSE_SUB, CLAUSE_INDEX, CLAUSE_FILE, CLAUSE_LINE,
+                          CLAUSE_GUARD, CLAUSE_MIN, CLAUSE_MAX, CLAUSE_BINDINGS };
+
+static AV *
+S_meta_clause_record(pTHX_ SV *mirror)
+{
+    const MAGIC *magic = SvROK(mirror)
+        ? mg_findext(SvRV(mirror), PERL_MAGIC_ext, &S_meta_clause_vtbl) : NULL;
+    return magic ? MUTABLE_AV(magic->mg_obj) : NULL;
+}
+
+static AV *
+S_meta_clause_invocant(pTHX_ SV *mirror)
+{
+    AV *record = S_meta_clause_record(aTHX_ mirror);
+    if (!record)
+        PERL_THROW_ERROR_TYPE_META_CLAUSE_MIRROR_REQUIRED();
+    return record;
+}
+
+XS_INTERNAL(XS_meta_clause_property)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    AV *record = S_meta_clause_invocant(aTHX_ ST(0));
+    const I32 member = XSANY.any_i32;
+    SV *value = AvARRAY(record)[member];
+    if (member == CLAUSE_SUB) {
+        value = S_meta_sub_wrap(aTHX_ value);
+        SPAGAIN;
+    }
+    else
+        value = sv_mortalcopy(value);
+    ST(0) = value;
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_clause_bindings)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    AV *record = S_meta_clause_invocant(aTHX_ ST(0));
+    AV *names = MUTABLE_AV(AvARRAY(record)[CLAUSE_BINDINGS]);
+    const SSize_t count = av_count(names);
+    if (GIMME_V != G_LIST)
+        XSRETURN_IV(count);
+    EXTEND(SP, count);
+    for (SSize_t i = 0; i < count; i++)
+        ST(i) = sv_mortalcopy(AvARRAY(names)[i]);
+    XSRETURN(count);
+}
+
+static bool
+S_meta_clause_equal(pTHX_ AV *left, AV *right)
+{
+    if (left == right)
+        return TRUE;
+    SV **a = AvARRAY(left);
+    SV **b = AvARRAY(right);
+    if (a[CLAUSE_SUB] != b[CLAUSE_SUB])
+        return FALSE;
+    for (size_t i = CLAUSE_INDEX; i <= CLAUSE_MAX; i++)
+        if (!S_meta_sub_same_text(aTHX_ a[i], b[i]))
+            return FALSE;
+    AV *an = MUTABLE_AV(a[CLAUSE_BINDINGS]);
+    AV *bn = MUTABLE_AV(b[CLAUSE_BINDINGS]);
+    if (AvFILLp(an) != AvFILLp(bn))
+        return FALSE;
+    for (SSize_t i = 0; i <= AvFILLp(an); i++)
+        if (!sv_eq(AvARRAY(an)[i], AvARRAY(bn)[i]))
+            return FALSE;
+    return TRUE;
+}
+
+XS_INTERNAL(XS_meta_clause_equal)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    AV *left = S_meta_clause_invocant(aTHX_ ST(0));
+    AV *right = S_meta_clause_record(aTHX_ ST(1));
+    const bool equal = right && S_meta_clause_equal(aTHX_ left, right);
+    ST(0) = boolSV(equal != cBOOL(XSANY.any_i32));
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_clause_stringify)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    AV *record = S_meta_clause_invocant(aTHX_ ST(0));
+    SV **facts = AvARRAY(record);
+    SV *text = newSVpvs_flags(META_CLAUSE_CLASS "(", SVs_TEMP);
+    sv_catsv_nomg(text, facts[CLAUSE_INDEX]);
+    if (SvOK(facts[CLAUSE_FILE])) {
+        sv_catpvs(text, ", ");
+        sv_catsv_nomg(text, facts[CLAUSE_FILE]);
+        if (SvOK(facts[CLAUSE_LINE])) {
+            sv_catpvs(text, ":");
+            sv_catsv_nomg(text, facts[CLAUSE_LINE]);
+        }
+    }
+    sv_catpvs(text, ")");
+    ST(0) = text;
+    XSRETURN(1);
+}
+
+static HV *
+S_meta_clause_class(pTHX)
+{
+    CV *method = get_cvs(META_CLAUSE_CLASS "::index", 0);
+    if (!method || !CvISXSUB(method) || CvXSUB(method) != XS_meta_clause_property) {
+        static const struct {
+            const char *name;
+            int member;
+        } members[] = {
+            { META_CLAUSE_CLASS "::sub", CLAUSE_SUB },
+            { META_CLAUSE_CLASS "::index", CLAUSE_INDEX },
+            { META_CLAUSE_CLASS "::file", CLAUSE_FILE },
+            { META_CLAUSE_CLASS "::line", CLAUSE_LINE },
+            { META_CLAUSE_CLASS "::has_guard", CLAUSE_GUARD },
+            { META_CLAUSE_CLASS "::min_args", CLAUSE_MIN },
+            { META_CLAUSE_CLASS "::max_args", CLAUSE_MAX },
+        };
+        for (size_t i = 0; i < C_ARRAY_LENGTH(members); i++) {
+            method = newXS(members[i].name, XS_meta_clause_property, __FILE__);
+            CvXSUBANY(method).any_i32 = members[i].member;
+        }
+        newXS(META_CLAUSE_CLASS "::bindings", XS_meta_clause_bindings, __FILE__);
+        newXS(META_CLAUSE_CLASS "::(\"\"", XS_meta_clause_stringify, __FILE__);
+        newXS(META_CLAUSE_CLASS "::(==", XS_meta_clause_equal, __FILE__);
+        method = newXS(META_CLAUSE_CLASS "::(!=", XS_meta_clause_equal, __FILE__);
+        CvXSUBANY(method).any_i32 = 1;
+        method = newXS(META_CLAUSE_CLASS "::()", XS_meta_clause_equal, __FILE__);
+        sv_setiv(GvSVn(CvGV(method)), 1);
+    }
+    return gv_stashpvs(META_CLAUSE_CLASS, 0);
+}
+
+static SV *
+S_meta_op_clause(pTHX_ CV *bound, CV *body, const struct op_multisub_clause *clause,
+                 SSize_t index)
+{
+    const struct dispatch_pattern_aux *pattern = clause->pattern;
+    const OP *header = pattern->header_cop;
+    const COP *cop = header && OP_TYPE_IS_COP_NN(header) ? cCOPx(header) : NULL;
+    const char *file = cop ? CopFILE(cop) : NULL;
+    SSize_t min, max;
+    const bool known = Perl_multisub_clause_arity(aTHX_ body, pattern, &min, &max);
+    AV *names = Perl_multisub_binding_names(aTHX_ body, pattern);
+    AV *record = newAV_mortal();
+    av_extend(record, CLAUSE_BINDINGS);
+    av_push_simple(record, SvREFCNT_inc_simple_NN(MUTABLE_SV(bound)));
+    av_push_simple(record, newSVuv(index));
+    av_push_simple(record, file ? newSVpv(file, 0) : &PL_sv_undef);
+    av_push_simple(record, cop && CopLINE(cop) != NOLINE ? newSVuv(CopLINE(cop)) : &PL_sv_undef);
+    av_push_simple(record, boolSV(clause->has_guard));
+    av_push_simple(record, known ? newSViv(min) : &PL_sv_undef);
+    av_push_simple(record, known && max >= 0 ? newSViv(max) : &PL_sv_undef);
+    av_push_simple(record, SvREFCNT_inc_simple_NN(MUTABLE_SV(names)));
+
+    SV *wrapped = newSV(0);
+    SV *mirror = sv_2mortal(newRV_noinc(wrapped));
+    sv_magicext(wrapped, MUTABLE_SV(record), PERL_MAGIC_ext, &S_meta_clause_vtbl, NULL, 0);
+    sv_bless(mirror, S_meta_clause_class(aTHX));
+    SvREADONLY_on(wrapped);
+    return mirror;
+}
+
+XS_INTERNAL(XS_meta_sub_clauses)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    CV *bound = S_meta_sub_retained_cv(S_meta_sub_invocant(aTHX_ ST(0)));
+    CV *body = S_meta_sub_body(bound);
+    const OP *cursor = body ? Perl_cv_multisub_first_clause(body) : NULL;
+    const bool list = GIMME_V == G_LIST;
+    SSize_t count = 0;
+    struct op_multisub_clause clause;
+    while (Perl_op_multisub_next(&cursor, &clause)) {
+        if (list) {
+            SV *mirror = S_meta_op_clause(aTHX_ bound, body, &clause, count);
+            SPAGAIN;
+            EXTEND(SP, count + 1);
+            ST(count) = mirror;
+        }
+        count++;
+    }
+    if (list)
+        XSRETURN(count);
+    XSRETURN_IV(count);
+}
+
+#undef META_CLAUSE_CLASS
 
 static bool
 S_meta_sub_binding(pTHX_ SV *entry, const char *key, STRLEN len)
