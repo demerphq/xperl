@@ -1571,6 +1571,307 @@ XS_INTERNAL(XS_meta_sub_stringify)
     XSRETURN(1);
 }
 
+#define META_SIGNATURE_CLASS "XPerl::Meta::Signature"
+#define META_PARAMETER_CLASS "XPerl::Meta::Parameter"
+
+static const MGVTBL S_meta_signature_vtbl = { 0 };
+static const MGVTBL S_meta_parameter_vtbl = { 0 };
+
+enum meta_signature_member { SIGNATURE_SUB, SIGNATURE_PARAMS, SIGNATURE_MIN,
+                             SIGNATURE_MAX, SIGNATURE_TEXT };
+enum meta_parameter_member { PARAMETER_NAME, PARAMETER_SIGIL, PARAMETER_KIND,
+                             PARAMETER_REQUIRED, PARAMETER_MODE, PARAMETER_INDEX };
+
+enum meta_parameter_reference { PARAMETER_SIGNATURE, PARAMETER_POSITION };
+
+enum meta_snapshot_kind { META_PARAMETER = 1, META_NOT_EQUAL = 2 };
+
+static AV *
+S_meta_signature_record(pTHX_ SV *mirror, bool parameter)
+{
+    if (!SvROK(mirror))
+        return NULL;
+    const MGVTBL *vtbl = parameter ? &S_meta_parameter_vtbl : &S_meta_signature_vtbl;
+    const MAGIC *magic = mg_findext(SvRV(mirror), PERL_MAGIC_ext, vtbl);
+    return magic ? MUTABLE_AV(magic->mg_obj) : NULL;
+}
+
+static AV *
+S_meta_signature_invocant(pTHX_ SV *mirror, bool parameter)
+{
+    AV *record = S_meta_signature_record(aTHX_ mirror, parameter);
+    if (!record) {
+        if (parameter)
+            PERL_THROW_ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED();
+        PERL_THROW_ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED();
+    }
+    return record;
+}
+
+static AV *
+S_meta_signature_params(AV *signature)
+{
+    return MUTABLE_AV(AvARRAY(signature)[SIGNATURE_PARAMS]);
+}
+
+static AV *
+S_meta_parameter_facts(AV *reference)
+{
+    AV *params = S_meta_signature_params(MUTABLE_AV(AvARRAY(reference)[PARAMETER_SIGNATURE]));
+    return MUTABLE_AV(AvARRAY(params)[SvUVX(AvARRAY(reference)[PARAMETER_POSITION])]);
+}
+
+XS_INTERNAL(XS_meta_signature_property)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    AV *record = S_meta_signature_invocant(aTHX_ ST(0), FALSE);
+    ST(0) = sv_mortalcopy(AvARRAY(record)[XSANY.any_i32]);
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_parameter_property)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    AV *reference = S_meta_signature_invocant(aTHX_ ST(0), TRUE);
+    const I32 member = XSANY.any_i32;
+    ST(0) = sv_mortalcopy(member == PARAMETER_INDEX ? AvARRAY(reference)[PARAMETER_POSITION]
+                         : AvARRAY(S_meta_parameter_facts(reference))[member]);
+    XSRETURN(1);
+}
+
+static bool
+S_meta_signatures_equal(pTHX_ AV *left, AV *right)
+{
+    SV **a = AvARRAY(left);
+    SV **b = AvARRAY(right);
+    if (left == right)
+        return TRUE;
+    if (a[SIGNATURE_SUB] != b[SIGNATURE_SUB]
+        || !S_meta_sub_same_text(aTHX_ a[SIGNATURE_MIN], b[SIGNATURE_MIN])
+        || !S_meta_sub_same_text(aTHX_ a[SIGNATURE_MAX], b[SIGNATURE_MAX])
+        || !sv_eq(a[SIGNATURE_TEXT], b[SIGNATURE_TEXT]))
+        return FALSE;
+    AV *ap = S_meta_signature_params(left);
+    AV *bp = S_meta_signature_params(right);
+    if (AvFILLp(ap) != AvFILLp(bp))
+        return FALSE;
+    for (SSize_t i = 0; i <= AvFILLp(ap); i++) {
+        SV **af = AvARRAY(MUTABLE_AV(AvARRAY(ap)[i]));
+        SV **bf = AvARRAY(MUTABLE_AV(AvARRAY(bp)[i]));
+        for (size_t j = PARAMETER_NAME; j <= PARAMETER_MODE; j++)
+            if (!S_meta_sub_same_text(aTHX_ af[j], bf[j]))
+                return FALSE;
+    }
+    return TRUE;
+}
+
+XS_INTERNAL(XS_meta_signature_equal)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    const bool parameter = cBOOL(XSANY.any_i32 & META_PARAMETER);
+    AV *left = S_meta_signature_invocant(aTHX_ ST(0), parameter);
+    AV *right = S_meta_signature_record(aTHX_ ST(1), parameter);
+    bool equal = FALSE;
+    if (right) {
+        if (parameter)
+            equal = SvUVX(AvARRAY(left)[PARAMETER_POSITION])
+                    == SvUVX(AvARRAY(right)[PARAMETER_POSITION])
+                && S_meta_signatures_equal(aTHX_ MUTABLE_AV(AvARRAY(left)[PARAMETER_SIGNATURE]),
+                                           MUTABLE_AV(AvARRAY(right)[PARAMETER_SIGNATURE]));
+        else
+            equal = S_meta_signatures_equal(aTHX_ left, right);
+    }
+    ST(0) = boolSV(equal != cBOOL(XSANY.any_i32 & META_NOT_EQUAL));
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_signature_stringify)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    const bool parameter = cBOOL(XSANY.any_i32 & META_PARAMETER);
+    AV *record = S_meta_signature_invocant(aTHX_ ST(0), parameter);
+    SV *text;
+    if (parameter) {
+        SV **facts = AvARRAY(S_meta_parameter_facts(record));
+        text = newSVpvs_flags(META_PARAMETER_CLASS "(", SVs_TEMP);
+        sv_catsv_nomg(text, SvOK(facts[PARAMETER_NAME]) ? facts[PARAMETER_NAME]
+                        : facts[PARAMETER_SIGIL]);
+        sv_catpvs(text, ")");
+    }
+    else {
+        text = newSVpvs_flags(META_SIGNATURE_CLASS, SVs_TEMP);
+        sv_catsv_nomg(text, AvARRAY(record)[SIGNATURE_TEXT]);
+    }
+    ST(0) = text;
+    XSRETURN(1);
+}
+
+static SV *S_meta_signature_wrap(pTHX_ AV *record, bool parameter);
+
+XS_INTERNAL(XS_meta_signature_params)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    AV *record = S_meta_signature_invocant(aTHX_ ST(0), FALSE);
+    const SSize_t count = av_count(S_meta_signature_params(record));
+    if (GIMME_V != G_LIST)
+        XSRETURN_IV(count);
+
+    EXTEND(SP, count);
+    for (SSize_t i = 0; i < count; i++) {
+        AV *reference = newAV_mortal();
+        av_extend(reference, PARAMETER_POSITION);
+        av_push_simple(reference, SvREFCNT_inc_simple_NN(MUTABLE_SV(record)));
+        av_push_simple(reference, newSVuv(i));
+        SV *mirror = S_meta_signature_wrap(aTHX_ reference, TRUE);
+        SPAGAIN;
+        ST(i) = mirror;
+    }
+    XSRETURN(count);
+}
+
+static HV *
+S_meta_signature_class(pTHX_ bool parameter)
+{
+    const char *name = parameter ? META_PARAMETER_CLASS : META_SIGNATURE_CLASS;
+    CV *method = parameter ? get_cvs(META_PARAMETER_CLASS "::name", 0)
+                           : get_cvs(META_SIGNATURE_CLASS "::text", 0);
+    XSUBADDR_t property = parameter ? XS_meta_parameter_property : XS_meta_signature_property;
+    if (!method || !CvISXSUB(method) || CvXSUB(method) != property) {
+        static const struct {
+            const char *name;
+            int member;
+        } signature_members[] = {
+            { META_SIGNATURE_CLASS "::min_args", SIGNATURE_MIN },
+            { META_SIGNATURE_CLASS "::max_args", SIGNATURE_MAX },
+            { META_SIGNATURE_CLASS "::text", SIGNATURE_TEXT },
+        }, parameter_members[] = {
+            { META_PARAMETER_CLASS "::name", PARAMETER_NAME },
+            { META_PARAMETER_CLASS "::sigil", PARAMETER_SIGIL },
+            { META_PARAMETER_CLASS "::kind", PARAMETER_KIND },
+            { META_PARAMETER_CLASS "::index", PARAMETER_INDEX },
+            { META_PARAMETER_CLASS "::is_required", PARAMETER_REQUIRED },
+            { META_PARAMETER_CLASS "::default_mode", PARAMETER_MODE },
+        };
+        const size_t count = parameter ? C_ARRAY_LENGTH(parameter_members)
+                                       : C_ARRAY_LENGTH(signature_members);
+        for (size_t i = 0; i < count; i++) {
+            method = newXS(parameter ? parameter_members[i].name : signature_members[i].name,
+                           property, __FILE__);
+            CvXSUBANY(method).any_i32 = parameter ? parameter_members[i].member
+                                                 : signature_members[i].member;
+        }
+        if (!parameter)
+            newXS(META_SIGNATURE_CLASS "::params", XS_meta_signature_params, __FILE__);
+        method = newXS(parameter ? META_PARAMETER_CLASS "::(\"\"" : META_SIGNATURE_CLASS "::(\"\"",
+                       XS_meta_signature_stringify, __FILE__);
+        CvXSUBANY(method).any_i32 = parameter ? META_PARAMETER : 0;
+        method = newXS(parameter ? META_PARAMETER_CLASS "::(==" : META_SIGNATURE_CLASS "::(==",
+                       XS_meta_signature_equal, __FILE__);
+        CvXSUBANY(method).any_i32 = parameter ? META_PARAMETER : 0;
+        method = newXS(parameter ? META_PARAMETER_CLASS "::(!=" : META_SIGNATURE_CLASS "::(!=",
+                       XS_meta_signature_equal, __FILE__);
+        CvXSUBANY(method).any_i32 = parameter ? META_PARAMETER | META_NOT_EQUAL : META_NOT_EQUAL;
+        method = newXS(parameter ? META_PARAMETER_CLASS "::()" : META_SIGNATURE_CLASS "::()",
+                       XS_meta_signature_equal, __FILE__);
+        sv_setiv(GvSVn(CvGV(method)), 1);
+    }
+    return gv_stashpv(name, 0);
+}
+
+static SV *
+S_meta_signature_wrap(pTHX_ AV *record, bool parameter)
+{
+    SV *wrapped = newSV(0);
+    SV *mirror = sv_2mortal(newRV_noinc(wrapped));
+    const MGVTBL *vtbl = parameter ? &S_meta_parameter_vtbl : &S_meta_signature_vtbl;
+    sv_magicext(wrapped, MUTABLE_SV(record), PERL_MAGIC_ext, vtbl, NULL, 0);
+    sv_bless(mirror, S_meta_signature_class(aTHX_ parameter));
+    SvREADONLY_on(wrapped);
+    return mirror;
+}
+
+static AV *
+S_meta_snapshot_signature(pTHX_ CV *bound, CV *body, const OP *binder)
+{
+    const struct op_multiparam_aux *aux = (const struct op_multiparam_aux *)cUNOP_AUXx(binder)->op_aux;
+    struct op_signature_iterator it = { aux, OpSIBLING(binder), 0 };
+    const Size_t count = aux->n_positional + aux->n_named + cBOOL(aux->slurpy);
+    const bool invocant = CvIsMETHOD(body) && aux->n_positional;
+    const PADNAMELIST *pad = PadlistNAMES(CvPADLIST(body));
+    AV *params = newAV_mortal();
+    SV *text = newSVpvs_flags("(", SVs_TEMP);
+
+    for (Size_t i = 0; i < count; i++) {
+        struct op_signature_parameter param;
+        Perl_op_signature_next(&it, &param);
+        if (i == 0 && invocant)
+            continue;
+        const PADNAME *pn = param.padix ? PadnamelistARRAY(pad)[param.padix] : NULL;
+        SV *name = pn && PadnameLEN(pn) > 1
+            ? newSVpvn_flags(PadnamePV(pn), PadnameLEN(pn), SVs_TEMP | (PadnameUTF8(pn) ? SVf_UTF8 : 0))
+            : &PL_sv_undef;
+        const char *mode = Perl_op_signature_default_mode(param.paramtest);
+        AV *facts = newAV_mortal();
+        av_extend(facts, PARAMETER_MODE);
+        av_push_simple(facts, SvOK(name) ? SvREFCNT_inc_simple_NN(name) : &PL_sv_undef);
+        av_push_simple(facts, newSVpvn(&param.sigil, 1));
+        av_push_simple(facts, param.named ? newSVpvs("named")
+                        : param.sigil == '$' ? newSVpvs("positional") : newSVpvs("slurpy"));
+        av_push_simple(facts, boolSV(param.required));
+        av_push_simple(facts, mode ? newSVpv(mode, 0) : &PL_sv_undef);
+        if (AvFILLp(params) >= 0)
+            sv_catpvs(text, ", ");
+        if (param.named)
+            sv_catpvs(text, ":");
+        sv_catsv_nomg(text, SvOK(name) ? name : AvARRAY(facts)[PARAMETER_SIGIL]);
+        if (mode)
+            Perl_sv_catpvf(aTHX_ text, " %s ...", mode);
+        av_push_simple(params, SvREFCNT_inc_simple_NN(MUTABLE_SV(facts)));
+    }
+    sv_catpvs(text, ")");
+
+    AV *record = newAV_mortal();
+    av_extend(record, SIGNATURE_TEXT);
+    av_push_simple(record, SvREFCNT_inc_simple_NN(MUTABLE_SV(bound)));
+    av_push_simple(record, SvREFCNT_inc_simple_NN(MUTABLE_SV(params)));
+    av_push_simple(record, newSVuv(aux->min_args - invocant));
+    av_push_simple(record, aux->slurpy ? &PL_sv_undef : newSVuv(aux->n_positional - invocant));
+    av_push_simple(record, SvREFCNT_inc_simple_NN(text));
+    return record;
+}
+
+XS_INTERNAL(XS_meta_sub_signature)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    CV *bound = S_meta_sub_retained_cv(S_meta_sub_invocant(aTHX_ ST(0)));
+    CV *body = S_meta_sub_body(bound);
+    if (!body || CvMULTISUB(body))
+        XSRETURN_UNDEF;
+    const OP *binder = Perl_cv_signature_op(body);
+    if (!binder)
+        XSRETURN_UNDEF;
+    AV *record = S_meta_snapshot_signature(aTHX_ bound, body, binder);
+    SV *mirror = S_meta_signature_wrap(aTHX_ record, FALSE);
+    SPAGAIN;
+    ST(0) = mirror;
+    XSRETURN(1);
+}
+
+#undef META_SIGNATURE_CLASS
+#undef META_PARAMETER_CLASS
+
 static HV *
 S_meta_sub_class(pTHX)
 {
@@ -1603,6 +1904,7 @@ S_meta_sub_class(pTHX)
             CvXSUBANY(method).any_i32 = members[i].member;
         }
         newXS(META_SUB_CLASS "::attributes", XS_meta_sub_attributes, __FILE__);
+        newXS(META_SUB_CLASS "::signature", XS_meta_sub_signature, __FILE__);
         newXS(META_SUB_CLASS "::(\"\"", XS_meta_sub_stringify, __FILE__);
         newXS(META_SUB_CLASS "::(==", XS_meta_sub_equal, __FILE__);
         method = newXS(META_SUB_CLASS "::(!=", XS_meta_sub_equal, __FILE__);

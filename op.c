@@ -19272,6 +19272,97 @@ S_subsignature_build_defop(pTHX_ struct yy_parser_signature_param *param)
     return o;
 }
 
+/* The signature prologue is separate from the body even when it has
+ * no parameters.  Do not inspect other subtrees for parameter ops. */
+const OP *
+Perl_cv_signature_op(const CV *cv)
+{
+    PERL_ARGS_ASSERT_CV_SIGNATURE_OP;
+    if (CvISXSUB(cv) || !CvROOT(cv))
+        return NULL;
+
+    const OP *op = cUNOPx(CvROOT(cv))->op_first;
+    if (op && op->op_type == OP_LINESEQ)
+        op = cUNOPx(op)->op_first;
+    if (!op || op->op_type != OP_NULL || op->op_targ != OP_ARGCHECK
+        || !(op->op_flags & OPf_KIDS))
+        return NULL;
+
+    const OP *seq = cUNOPx(op)->op_first;
+    if (seq->op_type != OP_LINESEQ || !(seq->op_flags & OPf_KIDS))
+        return NULL;
+    const OP *binder = OpSIBLING(cUNOPx(seq)->op_first);
+    return binder && binder->op_type == OP_MULTIPARAM ? binder : NULL;
+}
+
+/* The parser emits defaults in declaration order after the binder.
+ * Fence ops and the default expressions themselves are not parameters. */
+static const OP *
+S_signature_paramtest(const OP **cursor, PADOFFSET padix)
+{
+    for (const OP *op = *cursor; op; op = OpSIBLING(op)) {
+        if (op->op_type != OP_NULL || !(op->op_flags & OPf_KIDS))
+            continue;
+        const OP *test = cUNOPx(op)->op_first;
+        if (test->op_type != OP_PARAMTEST || !(test->op_flags & OPf_KIDS))
+            continue;
+        const OP *store = cLOGOPx(test)->op_first;
+        if (store->op_type != OP_PARAMSTORE || !(store->op_flags & OPf_KIDS))
+            continue;
+        if (test->op_targ != padix) {
+            *cursor = op;
+            return NULL;
+        }
+        *cursor = OpSIBLING(op);
+        return test;
+    }
+    *cursor = NULL;
+    return NULL;
+}
+
+void
+Perl_op_signature_next(struct op_signature_iterator *it,
+                       struct op_signature_parameter *param)
+{
+    PERL_ARGS_ASSERT_OP_SIGNATURE_NEXT;
+    const struct op_multiparam_aux *aux = it->aux;
+    const Size_t index = it->index++;
+    param->sigil = '$';
+    param->paramtest = NULL;
+    param->named = NULL;
+    if (index < aux->n_positional) {
+        param->padix = aux->param_padix[index];
+        param->required = index < aux->min_args;
+    }
+    else if (index - aux->n_positional < aux->n_named) {
+        param->named = aux->named + (index - aux->n_positional);
+        param->padix = param->named->padix;
+        param->required = param->named->is_required;
+    }
+    else {
+        assert(aux->slurpy && index == aux->n_positional + aux->n_named);
+        param->sigil = aux->slurpy;
+        param->padix = aux->slurpy_padix;
+        param->required = FALSE;
+        return;
+    }
+    if (!param->required)
+        param->paramtest = S_signature_paramtest(&it->cursor, param->padix);
+}
+
+const char *
+Perl_op_signature_default_mode(const OP *paramtest)
+{
+    PERL_ARGS_ASSERT_OP_SIGNATURE_DEFAULT_MODE;
+    if (!paramtest)
+        return NULL;
+    if (paramtest->op_private & OPpPARAM_IF_UNDEF)
+        return "//=";
+    if (paramtest->op_private & OPpPARAM_IF_FALSE)
+        return "||=";
+    return "=";
+}
+
 /* Called from perly.y on encountering the closing `)` of a subroutine
  * signature. This creates the optree fragment responsible for processing all
  * the accumulated subroutine params, to be inserted at the start of the

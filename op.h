@@ -1481,6 +1481,20 @@ struct op_multiparam_aux {
     struct op_multiparam_named_aux *named;
 };
 
+struct op_signature_iterator {
+    const struct op_multiparam_aux *aux;
+    const OP *cursor;
+    Size_t index;
+};
+
+struct op_signature_parameter {
+    const struct op_multiparam_named_aux *named;
+    const OP *paramtest;
+    PADOFFSET padix;
+    char sigil;
+    bool required;
+};
+
 #define MI_INIT_WORKAROUND_PACK "Module::Install::DSL"
 
 

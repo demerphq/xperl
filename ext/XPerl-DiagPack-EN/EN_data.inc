@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 8aa2495da843ec9c36009e00653313ebb3bab524bb6e4bfcafb368bc3dcf13da */
+/* Language-scoped rendered data SHA-256: 675b1b42af009b24320b07d65edd2780ccf2d8462a5a054e41aa33e7c75a0377 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -2543,6 +2543,7 @@ static const char perl_diag_template_text_fd7ba508[] = "panic: utf16_to_utf8%1$s
 static const char perl_diag_template_text_0f0faeb3[] = "panic: wrong pid in sysinfo";
 static const char perl_diag_template_text_00efa2a3[] = "panic: XSUB %1$s::%2$s (%3$s) failed to extend arg stack: base=%4$s, sp=%5$s, hwm=%6$s\n";
 static const char perl_diag_template_text_ecd20937[] = "panic: yylex, *s=%1$s";
+static const char perl_diag_template_text_6b76a642[] = "Parameter mirror function requires a parameter mirror";
 static const char perl_diag_template_text_df1077db[] = "Parentheses missing around \"%1$s\" list";
 static const char perl_diag_template_text_65837ce7[] = "Parse error";
 static const char perl_diag_template_text_4833e9fe[] = "Parsing code internal error (%1$s)";
@@ -2716,6 +2717,7 @@ static const char perl_diag_template_text_ed7ec00d[] = "SIG%1$s handler \"%2$s\"
 static const char perl_diag_template_text_a034ad3f[] = "SIG%1$s handler \"__ANON__\" not defined.\n";
 static const char perl_diag_template_text_db80eb09[] = "Signal SIG%1$s received, but no signal handler set.\n";
 static const char perl_diag_template_text_f944d52a[] = "signature argument value test";
+static const char perl_diag_template_text_d7ae9a72[] = "Signature mirror function requires a signature mirror";
 static const char perl_diag_template_text_465abd9a[] = "signature parameter default expression";
 static const char perl_diag_template_text_31402f31[] = "signature processing";
 static const char perl_diag_template_text_2e299593[] = "single ref constructor";
@@ -5670,6 +5672,8 @@ enum {
     perl_diag_template_start_en_2978,
     perl_diag_template_start_en_2979,
     perl_diag_template_start_en_2980,
+    perl_diag_template_start_en_2981,
+    perl_diag_template_start_en_2982,
     perl_diag_template_end_en,
 };
 
@@ -7766,6 +7770,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_value_meta_method_name_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_eee5de2f,  0,   0 },
     { perl_diag_error_type_meta_field_mirror_required_number,                                     UINT64_C(         0), perl_diag_template_text_0fb27375,  0,   0 },
     { perl_diag_error_value_meta_field_name_invalid_number,                                       UINT64_C(         0), perl_diag_template_text_75d87162,  0,   0 },
+    { perl_diag_error_type_meta_parameter_mirror_required_number,                                 UINT64_C(         0), perl_diag_template_text_6b76a642,  0,   0 },
+    { perl_diag_error_type_meta_signature_mirror_required_number,                                 UINT64_C(         0), perl_diag_template_text_d7ae9a72,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9537,6 +9543,8 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2978, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2979, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2980, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2981, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2982, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18810,6 +18818,16 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2980 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2981 = {
+    2981, "ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2982 = {
+    2982, "ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19400,7 +19418,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2971, &perl_diagpack_schema_2972, &perl_diagpack_schema_2973,
     &perl_diagpack_schema_2974, &perl_diagpack_schema_2975, &perl_diagpack_schema_2976,
     &perl_diagpack_schema_2977, &perl_diagpack_schema_2978, &perl_diagpack_schema_2979,
-    &perl_diagpack_schema_2980,
+    &perl_diagpack_schema_2980, &perl_diagpack_schema_2981, &perl_diagpack_schema_2982,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

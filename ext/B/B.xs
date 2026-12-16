@@ -1275,6 +1275,46 @@ string(o, cv)
 	XSRETURN(1);
 
 
+# Shared with the signature mirrors. Keep aux_list's existing shape.
+void
+_signature_parameters(o)
+    B::OP o
+    PPCODE:
+        if (o->op_type != OP_MULTIPARAM)
+            XSRETURN_EMPTY;
+        const struct op_multiparam_aux *aux = (const struct op_multiparam_aux *)cUNOP_AUXx(o)->op_aux;
+        struct op_signature_iterator it = { aux, OpSIBLING(o), 0 };
+        const Size_t count = aux->n_positional + aux->n_named + cBOOL(aux->slurpy);
+        AV *params = newAV_mortal();
+        for (Size_t i = 0; i < count; i++) {
+            struct op_signature_parameter param;
+            Perl_op_signature_next(&it, &param);
+            AV *facts = newAV_mortal();
+            av_extend(facts, 4);
+            av_push_simple(facts, newSVuv(param.padix));
+            av_push_simple(facts, param.named
+                ? newSVpvn_flags(param.named->namepv, param.named->namelen, SVf_UTF8)
+                : &PL_sv_undef);
+            av_push_simple(facts, boolSV(param.required));
+            const char *mode = Perl_op_signature_default_mode(param.paramtest);
+            av_push_simple(facts, mode ? newSVpv(mode, 0) : &PL_sv_undef);
+            if (param.paramtest) {
+                const OP *expr = cUNOPx(cLOGOPx(param.paramtest)->op_first)->op_first;
+                SV *object = make_op_object(aTHX_ expr);
+                av_push_simple(facts, SvREFCNT_inc_simple_NN(object));
+            }
+            else
+                av_push_simple(facts, &PL_sv_undef);
+            av_push_simple(params, newRV_inc(MUTABLE_SV(facts)));
+        }
+        EXTEND(SP, 4);
+        mPUSHu(aux->min_args);
+        mPUSHu(aux->n_positional);
+        PUSHs(aux->slurpy ? newSVpvn_flags(&aux->slurpy, 1, SVs_TEMP) : &PL_sv_no);
+        mPUSHs(newRV_inc(MUTABLE_SV(params)));
+        XSRETURN(4);
+
+
 # Return the contents of the op_aux array as a list of IV/GV/etc objects.
 # How to interpret each array element is op-dependent. The op's CV is
 # needed as an extra arg to allow GVs and SVs which have been moved into
