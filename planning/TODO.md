@@ -106,14 +106,6 @@ framework. Fix traps in the runtime rather than documenting them.
   20 of its 50 threads and then crashes, at `ee78a338af` and later. It
   passes with 4 GiB. Running out of memory there should give an error,
   not a crash. Check whether blead behaves the same.
-- `locale.c` `S_bool_setlocale_2008_i` switches the thread to the C
-  locale object, then throws a catchable panic if `duplocale()` fails
-  without restoring the entry locale. The thread stays in C while
-  `PL_cur_locale_obj` still names the entry object, so the program goes on
-  with the two out of step. A failed `newlocale()` takes the
-  `must_restore_state` path, and this one should too, or duplicate before
-  the switch. Blead has the same code. Testing it needs a way to make
-  `duplocale()` fail. `Blead-port: suitable`.
 - `B::Deparse` drops named parameters when signatures are not in its
   ambient pragmas. The plain-perl fallback in `deparse_multiparam` checks
   only the positional count and never declares the named variables, so
