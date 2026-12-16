@@ -38,11 +38,23 @@ is_deeply($c, ['$alist', '$alpha'], 'lexicals, sorted'); is($s, 4);
 ($c) = checked($repl, '@al', 3); is_deeply($c, ['@alist'], 'array sigil');
 ($c) = checked($repl, 'Zoo::K', 6); is_deeply($c, ['Zoo::Keeper']);
 ($c) = checked($repl, 'Zoo::Keeper::f', 14); is_deeply($c, ['Zoo::Keeper::feed']);
+{
+    no warnings 'once';
+    *Zoo::Alias:: = *Zoo::Keeper::;
+}
+($c) = checked($repl, 'Zoo::Alias::f', 13);
+is_deeply($c, ['Zoo::Alias::feed'], 'completion keeps the typed alias');
 ($c) = checked($repl, '$Zoo::Keeper::c', 15); is_deeply($c, ['$Zoo::Keeper::count'], 'package variable');
 ($c) = checked($repl, 'Zoo::Keeper->fe', 15); is_deeply($c, ['feed'], 'methods on class');
 ($c) = checked($repl, 'Zoo::Head->', 11); is_deeply($c, ['feed', 'hire'], 'inherited methods');
 $repl->step("my \$zk = bless {}, 'Zoo::Keeper'\n");
 ($c) = checked($repl, '$zk->fe', 7); is_deeply($c, ['feed'], 'methods on object lexical');
+$repl->step(q{package Zoo::Catalog; use constant fare => 4; sub fallback; package main; 1} . "\n");
+my ($constant_type, $declaration_type) = (ref \$Zoo::Catalog::{fare}, ref \$Zoo::Catalog::{fallback});
+($c) = checked($repl, 'Zoo::Catalog::fa', 16);
+is_deeply($c, ['Zoo::Catalog::fallback', 'Zoo::Catalog::fare'], 'complete compact code names');
+is(ref \$Zoo::Catalog::{fare}, $constant_type, 'completion leaves the constant compact');
+is(ref \$Zoo::Catalog::{fallback}, $declaration_type, 'completion leaves the forward declaration compact');
 ($c) = checked($repl, 'whil', 4); is_deeply($c, ['while'], 'keyword');
 ($c) = checked($repl, 'ref', 3); ok((grep { $_ eq 'refaddr' } @$c), 'builtin');
 ($c) = checked($repl, 'xyzzy', 5); is_deeply($c, [], 'nothing');

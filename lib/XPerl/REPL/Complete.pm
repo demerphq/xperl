@@ -4,6 +4,8 @@ use v5.36;
 no strict 'refs';    # stash walks
 
 use mro ();
+no warnings 'experimental::builtin';
+use builtin 'meta_package';
 
 our $VERSION = '0.01';
 
@@ -31,8 +33,8 @@ our @KEYWORDS = qw(
     gmtime goto grep gt hex if does index indexed inf INIT int Int
     IntStr ioctl is_bool is_class_object is_tainted is_weak isa join
     jumphash_integer jumphash_string keys kill last lc lcfirst le length
-    link listen load_module local localtime lock log lstat lt m map method
-    mkdir msgctl msgget msgrcv msgsnd my nan ne neu next no not
+    link listen load_module local localtime lock log lstat lt m map meta_package
+    method mkdir msgctl msgget msgrcv msgsnd my nan ne neu next no not
     Num NumEq NumStr ObjectVal oct on open opendir or ord
     ordinal_plural_form our pack package package_does pipe pop pos
     print printf prototype push q qq qr quotemeta qw qx rand rand_bytes read
@@ -86,37 +88,33 @@ sub _stash_names ($pkg) {
 
 sub _qualify ($pkg, $name) { return $pkg eq '' ? "main::$name" : "${pkg}::$name" }
 
-# package variables with $sigil, subs (no sigil) and package names under
-# the stash that $word names: "Foo::B" walks %Foo:: for names starting "B"
+# Complete within the selected stash, but keep the caller's spelling of
+# the package when they type an alias.
 sub _from_stash ($sigil, $word, $current) {
     my ($pkg, $part) = $word =~ /\A(?:(.*)::)?(\w*)\z/ or return;
-    my $root = $pkg // ($sigil eq '' ? '' : $current);
-    $root = '' if $root eq 'main' && !defined $pkg;
+    my $root = $pkg // ($sigil eq '' ? 'main' : $current);
+    my $mirror = meta_package(length $root ? $root : 'main') // return;
     my @found;
-    for my $name (sort grep { index($_, $part) == 0 } _stash_names($root)) {
-        if ($name =~ /\A(\w+)::\z/) {
-            next unless $sigil eq '' && $1 ne 'main';
-            my $package = defined $pkg ? "${pkg}::$1" : $1;
-            # a package name typed in full descends into it
-            push @found, [ $package eq $word ? "${package}::" : $package, 'package' ];
-            next;
+    my $kind = $sigil eq '' ? 'sub' : $SIGIL_KIND{$sigil};
+    for my $symbol ($mirror->symbols($sigil || '&')) {
+        my ($name) = $symbol =~ /\A.(\w+)\z/ or next;
+        next unless index($name, $part) == 0;
+        if ($sigil eq '$') {
+            my $slot = $mirror->symbol($symbol);
+            next if !defined($slot) || defined(tied($$slot)) || !defined($$slot);
         }
-        my $full = _qualify($root, $name);
         my $shown = defined $pkg ? "${pkg}::$name" : $name;
-        if ($sigil eq '') {
-            push @found, [ $shown, 'sub' ] if defined &{$full};
-        }
-        elsif ($sigil eq '$') {
-            push @found, [ "\$$shown", 'scalar' ] if defined ${*{$full}{SCALAR}};
-        }
-        elsif ($sigil eq '@') {
-            push @found, [ "\@$shown", 'array' ] if *{$full}{ARRAY};
-        }
-        else {
-            push @found, [ "%$shown", 'hash' ] if *{$full}{HASH};
+        push @found, ["$sigil$shown", $kind];
+    }
+    if ($sigil eq '') {
+        for my $child ($mirror->packages) {
+            my ($leaf) = $child =~ /(?:\A|::)(\w+)\z/ or next;
+            next if $leaf eq 'main' || index($leaf, $part) != 0;
+            my $name = defined $pkg ? "${pkg}::$leaf" : $leaf;
+            push @found, [ $name eq $word ? "${name}::" : $name, 'package' ];
         }
     }
-    return @found;
+    return sort { $a->[0] cmp $b->[0] } @found;
 }
 
 # lexicals matching a sigil and prefix. after "$", arrays and hashes keep
@@ -143,15 +141,13 @@ sub _methods ($class, $part) {
     return sort grep { !$seen{$_}++ } @found;
 }
 
-# a package variable's container, by stash walk so nothing is autovivified:
-# HASH, ARRAY or SCALAR slot of the glob that $name (maybe qualified) names
+# A package variable's container, by stash inspection without autovivifying.
 sub _package_var ($slot, $name, $current) {
     $name = _qualify($current, $name) unless $name =~ /::/;
     my ($pkg, $leaf) = $name =~ /\A(.*)::(\w+)\z/ or return;
-    my $stash = _stash($pkg) or return;
-    my $glob = $stash->{$leaf};
-    return unless ref \$glob eq 'GLOB';
-    return *{$glob}{$slot};
+    my $mirror = meta_package($pkg) // return;
+    my $sigil = { SCALAR => '$', ARRAY => '@', HASH => '%' }->{$slot};
+    return $mirror->symbol("$sigil$leaf");
 }
 
 # one subscript in a chain: optional arrow, then {bareword}, {'literal'},
