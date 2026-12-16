@@ -7,6 +7,7 @@ BEGIN {
 }
 
 use v5.36;
+use mro ();
 use XPerl::REPL;
 use XPerl::REPL::Input;
 use XPerl::REPL::Complete;
@@ -46,7 +47,9 @@ is_deeply($c, ['$alist', '$alpha'], 'lexicals, sorted'); is($s, 4);
 is_deeply($c, ['Zoo::Alias::feed'], 'completion keeps the typed alias');
 ($c) = checked($repl, '$Zoo::Keeper::c', 15); is_deeply($c, ['$Zoo::Keeper::count'], 'package variable');
 ($c) = checked($repl, 'Zoo::Keeper->fe', 15); is_deeply($c, ['feed'], 'methods on class');
-($c) = checked($repl, 'Zoo::Head->', 11); is_deeply($c, ['feed', 'hire'], 'inherited methods');
+($c) = checked($repl, 'Zoo::Head->', 11);
+is_deeply($c, [sort qw(DOES VERSION can feed hire import isa unimport)],
+          'inherited methods include UNIVERSAL bindings');
 $repl->step("my \$zk = bless {}, 'Zoo::Keeper'\n");
 ($c) = checked($repl, '$zk->fe', 7); is_deeply($c, ['feed'], 'methods on object lexical');
 $repl->step(q{package Zoo::Catalog; use constant fare => 4; sub fallback; package main; 1} . "\n");
@@ -55,6 +58,26 @@ my ($constant_type, $declaration_type) = (ref \$Zoo::Catalog::{fare}, ref \$Zoo:
 is_deeply($c, ['Zoo::Catalog::fallback', 'Zoo::Catalog::fare'], 'complete compact code names');
 is(ref \$Zoo::Catalog::{fare}, $constant_type, 'completion leaves the constant compact');
 is(ref \$Zoo::Catalog::{fallback}, $declaration_type, 'completion leaves the forward declaration compact');
+
+package ZooCompletionPath { sub source { 1 } }
+$repl->step(q{package ZooCold; our @ISA = ('ZooCompletionPath::Phantom', 'Zoo::Keeper'); package main; 1} . "\n");
+$ZooCompletionPath::{'Phantom::'} = *ZooCompletionPath::source;
+mro::set_mro('ZooCold', 'c3');
+my $cold_query = 'ZooCold->fe';
+($c) = checked($repl, $cold_query, length $cold_query);
+is_deeply($c, ['feed'], 'cold C3 completion finds the existing ancestor method');
+ok(!defined builtin::meta_package('ZooCompletionPath::Phantom'),
+   'completion does not materialize a missing ancestor');
+package ZooCompletionTie {
+    sub TIESCALAR { bless {}, shift }
+    sub FETCH { die 'unexpected tied lexical fetch' }
+}
+tie my $tied_method_receiver, 'ZooCompletionTie';
+$repl->evaluator->env->{'$ztied'} = \$tied_method_receiver;
+my $tied_query = '$ztied->';
+($c) = checked($repl, $tied_query, length $tied_query);
+is_deeply($c, [], 'method completion does not fetch a tied lexical receiver');
+delete $repl->evaluator->env->{'$ztied'};
 ($c) = checked($repl, 'whil', 4); is_deeply($c, ['while'], 'keyword');
 ($c) = checked($repl, 'ref', 3); ok((grep { $_ eq 'refaddr' } @$c), 'builtin');
 ($c) = checked($repl, 'xyzzy', 5); is_deeply($c, [], 'nothing');

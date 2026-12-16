@@ -1,9 +1,8 @@
 package XPerl::REPL::Complete;
 
 use v5.36;
-no strict 'refs';    # stash walks
+no strict 'refs';
 
-use mro ();
 no warnings 'experimental::builtin';
 use builtin 'meta_package';
 
@@ -68,24 +67,6 @@ sub _result ($pairs, $start) {
     return ([ map { $_->[0] } @$pairs ], $start, [ map { $_->[1] } @$pairs ]);
 }
 
-# the stash of package $pkg ('' is main), or undef when there is none.
-# walked level by level: \%{"Foo::"} would create the package.
-sub _stash ($pkg) {
-    my $stash = \%main::;
-    for my $part (grep { length } split /::/, $pkg) {
-        my $glob = $stash->{"${part}::"} or return undef;
-        $stash = *{$glob}{HASH} or return undef;
-    }
-    return $stash;
-}
-
-# names in a stash ("Foo::" style), without the noise of file entries,
-# nested-stash self references and punctuation variables
-sub _stash_names ($pkg) {
-    my $stash = _stash($pkg) or return;
-    return grep { !/\A(?:_<|::)/ && /\A\w/ } keys %$stash;
-}
-
 sub _qualify ($pkg, $name) { return $pkg eq '' ? "main::$name" : "${pkg}::$name" }
 
 # Complete within the selected stash, but keep the caller's spelling of
@@ -133,12 +114,12 @@ sub _from_lexicals ($repl, $sigil, $part) {
 
 sub _methods ($class, $part) {
     return unless length $class;
-    my @found;
-    for my $c (@{ mro::get_linear_isa($class) }) {
-        push @found, grep { index($_, $part) == 0 && defined &{"${c}::$_"} } _stash_names($c);
-    }
-    my %seen;
-    return sort grep { !$seen{$_}++ } @found;
+    my $mirror = meta_package($class) // return;
+    # An uninspectable hierarchy has no passive completion candidates.
+    local $@;
+    local ${^ERROR_OBJ};
+    my @methods = eval { $mirror->all_methods };
+    return grep { /\A\w+\z/ && index($_, $part) == 0 } map { $_->name } @methods;
 }
 
 # A package variable's container, by stash inspection without autovivifying.
@@ -251,7 +232,8 @@ sub complete ($repl, $buffer, $cursor) {
         my ($var, $class, $part) = ($1, $2, $3);
         if (defined $var) {
             my $ref = $repl->evaluator->env->{$var};
-            $class = $ref && builtin::blessed($$ref) ? builtin::blessed($$ref) : '';
+            $class = defined($ref) && !defined(tied($$ref))
+                ? (builtin::blessed($$ref) // '') : '';
         }
         return _result([ map { [ $_, 'method' ] } _methods($class, $part) ], $cursor - length $part);
     }
@@ -295,5 +277,8 @@ range, which the editor lists but does not insert. Sources, in order: hash keys 
 index ranges from live data (C<$h{>, C<< $r->{a}{ >>, C<$h{b}[>), C<:commands>, lexicals, package
 variables, subs and package names, methods after C<< -> >>, and keywords
 and builtin functions.
+
+Method candidates come from the passive package mirror and include
+effective bindings in C<UNIVERSAL>.
 
 =cut
