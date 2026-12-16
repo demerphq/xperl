@@ -43275,6 +43275,7 @@ $CONF = {
           "code" => "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_HIERARCHY_INCONSISTENT",
           "macro" => "PERL_APPEND_ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_HIERARCHY_INCONSISTENT",
           "source_files" => [
+            "builtin.c",
             "ext/mro/mro.xs"
           ],
           "tags" => [
@@ -43333,6 +43334,7 @@ $CONF = {
           "code" => "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_MERGE_RESULT_CONTEXT",
           "macro" => "PERL_APPEND_ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_MERGE_RESULT_CONTEXT",
           "source_files" => [
+            "builtin.c",
             "ext/mro/mro.xs"
           ],
           "tags" => [
@@ -43391,6 +43393,7 @@ $CONF = {
           "code" => "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT",
           "macro" => "PERL_APPEND_ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT",
           "source_files" => [
+            "builtin.c",
             "ext/mro/mro.xs"
           ],
           "tags" => [
@@ -43546,6 +43549,7 @@ $CONF = {
           "code" => "ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_ANONYMOUS_STASH",
           "macro" => "PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_ANONYMOUS_STASH",
           "source_files" => [
+            "builtin.c",
             "ext/mro/mro.xs",
             "mro_core.c"
           ],
@@ -43592,6 +43596,7 @@ $CONF = {
           "code" => "ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_DEPTH_EXCEEDED",
           "macro" => "PERL_THROW_ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_DEPTH_EXCEEDED",
           "source_files" => [
+            "builtin.c",
             "ext/mro/mro.xs",
             "mro_core.c"
           ],
@@ -68418,6 +68423,127 @@ $CONF = {
             "api" => "CROAK"
           },
           "class" => "XPerl::Diagnostic::Error::Value::JumpHash"
+        },
+        "ERROR_VALUE_META_ISA_OVERLOADED_NAME" => {
+          "number" => 2976,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_ISA_OVERLOADED_NAME",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_ISA_OVERLOADED_NAME",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "A parent name in \@ISA for %{name} requires overloaded stringification"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
+        },
+        "ERROR_VALUE_META_MRO_UNSUPPORTED" => {
+          "number" => 2973,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_MRO_UNSUPPORTED",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_MRO_UNSUPPORTED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Cannot inspect MRO algorithm %{name}"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
+        },
+        "ERROR_VALUE_META_PACKAGE_STALE" => {
+          "number" => 2975,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_PACKAGE_STALE",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_PACKAGE_STALE",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "The retained package %{name} no longer owns its canonical name"
+            },
+            "args" => [
+              {
+                "name" => "name",
+                "type" => "text",
+                "format_str" => "SVf",
+                "pass" => "SVfARG"
+              }
+            ]
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
+        },
+        "ERROR_VALUE_META_PACKAGE_UNNAMED" => {
+          "number" => 2974,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_PACKAGE_UNNAMED",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_PACKAGE_UNNAMED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:invalid_syntax_value_state",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "This package query requires a named symbol table"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
         },
         "ERROR_VALUE_META_SUB_NAME_INVALID" => {
           "number" => 2971,
