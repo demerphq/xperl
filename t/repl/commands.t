@@ -50,7 +50,8 @@ like($out, qr/^sub SubDescription::visible at .+ line \d+$/m, 'describe sub in c
 like($out, qr/^sub SubDescription::forward \(forward declaration\)$/m, 'describe qualified forward declaration');
 like($err, qr/^no local sub SubDescription::missing$/m, 'describe missing binding without autovivifying');
 ok(!exists $SubDescription::{missing}, ':sub does not create missing code');
-($out, $err) = session('role DescribeRole { field $x :private; method run; }',
+($out, $err) = session(q{no warnings 'experimental::class';},
+                       'role DescribeRole { field $x :private; method run; }',
                        'class DescribeClass :does(DescribeRole) { method run {} }',
                        ':package DescribeClass', ':class', ':class DescribeRole',
                        ':class DescribeMissing');
@@ -58,7 +59,7 @@ like($out, qr/^class DescribeClass\n  does DescribeRole\n  field \$x from Descri
      'describe a class in the current package');
 like($out, qr/^role DescribeRole\n  field \$x from DescribeRole \(private\)\n  requires run$/m,
      'describe a named role');
-like($err, qr/^no package DescribeMissing$/m, 'describe missing package');
+is($err, "no package DescribeMissing\n", 'describe a declared class and role without evaluation errors');
 ok(!exists $main::{'DescribeMissing::'}, ':class does not create missing package');
 ($out) = session('1', '2', ':history 1'); like($out, qr/^2> 2$/m, 'history shows input number and text');
 unlike($out, qr/^1> 1$/m, 'history n limits the count');
