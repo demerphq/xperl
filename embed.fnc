@@ -1336,6 +1336,8 @@ Adp	|void	|cv_set_call_checker_flags				\
 				|NN Perl_call_checker ckfun		\
 				|NN SV *ckobj				\
 				|U32 ckflags
+Teop	|const OP *|cv_signature_op					\
+				|NN const CV *cv
 Xp	|void	|cvstash_set	|NN CV *cv				\
 				|NULLOK HV *stash
 Adp	|void	|cv_undef	|NN CV *cv
@@ -3345,6 +3347,11 @@ Adp	|OP *	|op_sibling_splice					\
 				|NULLOK OP *start			\
 				|int del_count				\
 				|NULLOK OP *insert
+ETXop	|const char *|op_signature_default_mode 			\
+				|NULLOK const OP *paramtest
+ETXop	|void	|op_signature_next						\
+				|NN struct op_signature_iterator *it		\
+				|NN struct op_signature_parameter *param
 Qp	|U8	|optimize_invariant_class				\
 				|NN SV *cp_list 			\
 				|NN regnode *node

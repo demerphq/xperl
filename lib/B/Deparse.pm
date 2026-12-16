@@ -1276,67 +1276,36 @@ sub deparse_multiparam {
     $o = $o->sibling;
     return unless $$o and $o->name eq 'multiparam';
 
-    my ($min_args, $max_args, $slurpy, $param_padixes, $named_param_details, $slurpy_padix) =
-        $o->aux_list($cv);
-    my $npositional = $max_args;
-    my $nnamed      = $named_param_details ? scalar @$named_param_details : 0;
+    my ($min_args, $npositional, $slurpy, $params) = $o->_signature_parameters;
+    my $slurpy_padix = $slurpy ? pop(@$params)->[0] : 0;
+    my $slurpy_padname = $slurpy_padix ? $self->padname($slurpy_padix) : $slurpy;
+    my @param_padixes = map { $_->[0] } @$params[0 .. $npositional - 1];
+    my @param_padname = map { $_ ? $self->padname($_) : '$' } @param_padixes;
+    my @named_params = @$params[$npositional .. $#$params];
+    my $nnamed = @named_params;
 
-    my @param_padname    = map { $_ ? $self->padname($_) : '$' } @$param_padixes;
-    my ($slurpy_padname) = map { $_ ? $self->padname($_) : $slurpy } $slurpy_padix;
-
-    my %parami_for_padix;
-
-    # Initial scalars
-    foreach my $parami ( 0 .. $max_args-1 ) {
-        my $padix = $param_padixes->[$parami];
-        $parami_for_padix{$padix} = $parami;
-    }
-
-    foreach my $i ( 0 .. $nnamed-1 ) {
-        my $parami = $npositional + $i;
-        my $pnamed = $named_param_details->[$i];
-
-        $parami_for_padix{$pnamed->[1]} = $parami;
-    }
-
-    my @param_defmode;
-    my @param_defexpr;
-
-    $o = $o->sibling;
-    for (; $o and !null $o; $o = $o->sibling) {
-        # Look for OP_NULL[OP_PARAMTEST[OP_PARAMSTORE]]
-        my $ofirst;
-        if ($o->name eq 'null' and $o->flags & OPf_KIDS and
-                ($ofirst = $o->first)->name eq 'paramtest' and
-                $ofirst->first->name eq 'paramstore') {
-            # A defaulting expression
-
-            my $parami = $parami_for_padix{$ofirst->targ};
-
-            my $defmode = "=";
-            $defmode = "//=" if $ofirst->private == OPpPARAM_IF_UNDEF;
-            $defmode = "||=" if $ofirst->private == OPpPARAM_IF_FALSE;
-            $param_defmode[$parami] = $defmode;
-
-            my $defop = $ofirst->first->first;
-            if ($defop->name ne "stub") {
-                my $expr = $self->deparse($defop, 7);
-                $expr = "($expr)" if $defop->flags & OPf_PARENS;
-
-                $param_defexpr[$parami] = $expr;
-            }
+    my (@param_defmode, @param_defexpr);
+    for my $i (0 .. $#$params) {
+        my ($mode, $expr) = @{$params->[$i]}[3, 4];
+        $param_defmode[$i] = $mode;
+        if (defined $expr && $expr->name ne 'stub') {
+            my $text = $self->deparse($expr, 7);
+            $param_defexpr[$i] = $expr->flags & OPf_PARENS ? "($text)" : $text;
         }
     }
 
     if ($cv->CvFLAGS & CVf_IsMETHOD) {
-        # Remove the implied `$self` argument
+        # Remove the implied `$self` argument and keep the named indices
+        # relative to the remaining positional parameters.
         warn "Expected first signature argument to be named \$self"
             unless @param_padname and $param_padname[0] eq '$self';
 
-        shift @$param_padixes;
+        shift @param_padixes;
         shift @param_padname;
         shift @param_defmode;
         shift @param_defexpr;
+        $min_args--;
+        $npositional--;
     }
 
     if ($use_feature_sig) {
@@ -1355,7 +1324,7 @@ sub deparse_multiparam {
             }
         }
 
-        foreach my $parami ( 0 .. $#$param_padixes ) {
+        foreach my $parami ( 0 .. $#param_padixes ) {
             my $param_sig = $param_padname[$parami];
             if ($param_defmode[$parami]) {
                 length $param_sig > 1 ?
@@ -1370,13 +1339,13 @@ sub deparse_multiparam {
 
         foreach my $i ( 0 .. $nnamed-1 ) {
             my $parami = $npositional + $i;
-            my $pnamed = $named_param_details->[$i];
+            my $pnamed = $named_params[$i];
 
             # TODO(leonerd): This won't work if we ever support renaming params; e.g.
             #    (:$foo_bar :name(foo-bar))
             # we'd have to look it up by padix and insert a :name attribute in
             # that case
-            my $param_sig = ':$' . $pnamed->[0];
+            my $param_sig = ':$' . $pnamed->[1];
             if ($param_defmode[$parami]) {
                 $param_sig .= ' ' . $defexpr_for_parami[$parami];
             }
@@ -1392,7 +1361,7 @@ sub deparse_multiparam {
     # Approximate the behaviour using plain perl code
     my $code = "";
 
-    $code .= <<"EOF" if !$slurpy_padix;
+    $code .= <<"EOF" if !$slurpy && !$nnamed;
 die sprintf("Too many arguments for subroutine at %s line %d.\\n", (caller)[1, 2]) unless \@_ <= $npositional;
 EOF
 
@@ -1400,11 +1369,43 @@ EOF
 die sprintf("Too few arguments for subroutine at %s line %d.\\n", (caller)[1, 2]) unless \@_ >= $min_args;
 EOF
 
-    $code .= <<EOF if $slurpy and $slurpy eq '%';
+    $code .= <<EOF if $slurpy eq '%' || (!$slurpy && $nnamed);
 die sprintf("Odd name/value argument for subroutine at %s line %d.\\n", (caller)[1, 2]) if \@_ > $npositional && ((\@_ - $npositional) & 1);
 EOF
 
-    foreach my $parami ( 0 .. $#$param_padixes ) {
+    my $named_store;
+    if ($nnamed) {
+        my %names = map { class($_) eq "SPECIAL" ? () : ($_->PVX // "", 1) } $cv->PADLIST->ARRAYelt(0)->ARRAY;
+        $named_store = '$__deparse_named_args';
+        $named_store .= '_' while exists $names{$named_store};
+        my @keys = map { perlstring($_->[1]) } @named_params;
+        my $match = join ' || ', map { "\$key eq $_" } @keys;
+        $code .= <<"EOF";
+my $named_store = do {
+    my (%given, \@rest);
+    for (my \$i = $npositional; \$i < \@_; \$i += 2) {
+        my \$key = \$_[\$i];
+        if ($match) { \$given{\$key} = \$_[\$i + 1]; }
+EOF
+        if ($slurpy) {
+            $code .= <<'EOF' if $slurpy_padix;
+        else { push @rest, @_[$i .. ($i + 1 <= $#_ ? $i + 1 : $#_)]; }
+EOF
+        }
+        else {
+            $code .= <<'EOF';
+        else { die "Unrecognized named parameter $key"; }
+EOF
+        }
+        $code .= "    }\n";
+        for my $i (0 .. $#keys) {
+            next unless $named_params[$i][2];
+            $code .= "    die 'Missing named parameter ' . $keys[$i] unless exists \$given{$keys[$i]};\n";
+        }
+        $code .= '    [\%given, \@rest];' . "\n};\n";
+    }
+
+    foreach my $parami ( 0 .. $#param_padixes ) {
         my $argix = $parami;
 
         my $stmt = "my $param_padname[$parami] = ";
@@ -1430,6 +1431,7 @@ EOF
                 my $cond = ( $defmode eq "//=" ) ? "defined \$_[$argix]" :
                            ( $defmode eq "||=" ) ? "\$_[$argix]" :
                                                    "\@_ > $argix";
+                next unless defined $defexpr;
                 $stmt = "$defexpr unless $cond";
             }
         }
@@ -1438,7 +1440,7 @@ EOF
 
             # Anonymous mandatory params can be entirely ignored. Their pad
             # index will be zero.
-            $param_padixes->[$parami] or next;
+            $param_padixes[$parami] or next;
 
             $stmt .= "\$_[$argix]";
         }
@@ -1446,8 +1448,24 @@ EOF
         $code .= "$stmt;\n";
     }
 
-    if ($slurpy) {
-        $code .= "my $slurpy_padname = \@_[$npositional..\$#_];\n";
+    for my $i (0 .. $nnamed - 1) {
+        my ($padix, $key) = @{$named_params[$i]};
+        my $name = $self->padname($padix);
+        my $value = $named_store . '->[0]{' . perlstring($key) . '}';
+        my $mode = $param_defmode[$npositional + $i];
+        my $expr = $param_defexpr[$npositional + $i];
+        if ($mode && $mode eq '=') {
+            $value = "exists $value ? $value : $expr";
+        }
+        elsif ($mode) {
+            $value .= ' ' . substr($mode, 0, -1) . " $expr";
+        }
+        $code .= "my $name = $value;\n";
+    }
+
+    if ($slurpy_padix) {
+        my $rest = $nnamed ? '@{' . $named_store . '->[1]}' : "\@_[$npositional..\$#_]";
+        $code .= "my $slurpy_padname = $rest;\n";
     }
 
     $code =~ s/;\n\z//;

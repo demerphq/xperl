@@ -187,7 +187,9 @@ class or role metadata.
 C<builtin::meta_sub> describes a code reference, including its
 declaration flags and source location. Package mirrors can also
 inspect a named sub without taking its code reference.
-See L<builtin/meta_sub>.
+See L<builtin/meta_sub>. Sub mirrors can describe signatures and their
+parameters, including named requirements, slurpy bounds and default
+operators.
 
 =head2 Custom constructors for native classes
 

@@ -65089,6 +65089,56 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Type"
         },
+        "ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED" => {
+          "number" => 2981,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Parameter mirror function requires a parameter mirror"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
+        "ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED" => {
+          "number" => 2982,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Signature mirror function requires a signature mirror"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
         "ERROR_TYPE_META_SUB_ARGUMENT_INVALID" => {
           "number" => 2969,
           "severity" => "FATAL_ERROR",

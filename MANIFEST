@@ -9136,6 +9136,7 @@ t/op/meta_class_evidence.t		Class evidence and passive MRO tests
 t/op/meta_fields_roles.t		Native field and role mirror tests
 t/op/meta_method.t			Method mirror and passive lookup tests
 t/op/meta_package.t			Package mirror tests
+t/op/meta_signature.t			Signature and parameter mirror tests
 t/op/meta_sub.t				Sub mirror tests
 t/op/method.t				See if method calls work
 t/op/mkdir.t				See if mkdir works

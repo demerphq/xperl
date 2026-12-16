@@ -1288,6 +1288,8 @@ enum perl_diag_index {
     perl_diag_error_type_meta_method_mirror_required_idx,
     perl_diag_error_type_meta_package_argument_invalid_idx,
     perl_diag_error_type_meta_package_mirror_required_idx,
+    perl_diag_error_type_meta_parameter_mirror_required_idx,
+    perl_diag_error_type_meta_signature_mirror_required_idx,
     perl_diag_error_type_meta_sub_argument_invalid_idx,
     perl_diag_error_type_meta_sub_mirror_required_idx,
     perl_diag_error_type_reference_code_required_idx,
@@ -3061,6 +3063,8 @@ enum perl_diag_number {
     perl_diag_error_type_meta_method_mirror_required_number                                    = 2977,
     perl_diag_error_type_meta_package_argument_invalid_number                                  = 2965,
     perl_diag_error_type_meta_package_mirror_required_number                                   = 2966,
+    perl_diag_error_type_meta_parameter_mirror_required_number                                 = 2981,
+    perl_diag_error_type_meta_signature_mirror_required_number                                 = 2982,
     perl_diag_error_type_meta_sub_argument_invalid_number                                      = 2969,
     perl_diag_error_type_meta_sub_mirror_required_number                                       = 2970,
     perl_diag_error_type_reference_code_required_number                                        = 1081,
@@ -5446,7 +5450,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1769
+#define PERL_DIAG_METADATA_COUNT 1771
 
 #endif
 
@@ -22293,6 +22297,20 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_type_meta_parameter_mirror_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_type_meta_signature_mirror_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24216,6 +24234,8 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_TYPE_META_METHOD_MIRROR_REQUIRED => ERROR_TYPE_META_METHOD_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID => ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED => ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED */
+/* PERL_THROW_ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED => ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED */
+/* PERL_THROW_ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED => ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_SUB_ARGUMENT_INVALID => ERROR_TYPE_META_SUB_ARGUMENT_INVALID */
 /* PERL_THROW_ERROR_TYPE_META_SUB_MIRROR_REQUIRED => ERROR_TYPE_META_SUB_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_REFERENCE_ARRAY_REQUIRED => ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH */
@@ -24757,7 +24777,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * 5b6c5c61d7135fe9a36c4598ef32fac89bfbfeed30dbfe9c26257ee98ea65a7e diag_conf.pl
+ * 17250bd2147933d3f8e528634ac095b7546d8fd37fee0867695688c35bce5315 diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

@@ -1590,6 +1590,12 @@ Perl_cv_set_call_checker_flags(pTHX_ CV *cv, Perl_call_checker ckfun, SV *ckobj,
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
+PERL_CALLCONV const OP *
+Perl_cv_signature_op(const CV *cv)
+        Perl_attribute_nonnull(1);
+#define PERL_ARGS_ASSERT_CV_SIGNATURE_OP        \
+    STMT_START { assert(cv); } STMT_END
+
 PERL_CALLCONV void
 Perl_cv_undef(pTHX_ CV *cv)
         Perl_attribute_nonnull_aTHX
@@ -7861,6 +7867,17 @@ Perl_op_sibling_splice(pTHX_ OP *parent, OP *start, int del_count, OP *insert)
 #define PERL_ARGS_ASSERT_OP_SIBLING_SPLICE      \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
+
+PERL_CALLCONV const char *
+Perl_op_signature_default_mode(const OP *paramtest);
+#define PERL_ARGS_ASSERT_OP_SIGNATURE_DEFAULT_MODE
+
+PERL_CALLCONV void
+Perl_op_signature_next(struct op_signature_iterator *it, struct op_signature_parameter *param)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2);
+#define PERL_ARGS_ASSERT_OP_SIGNATURE_NEXT      \
+    STMT_START { assert(it); assert(param); } STMT_END
 
 PERL_CALLCONV OP *
 Perl_op_unscope(pTHX_ OP *o)

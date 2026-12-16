@@ -3683,6 +3683,8 @@ static const perl_diag_metadata_t perl_diag_metadata[] = {
     { "ERROR_TYPE_META_METHOD_MIRROR_REQUIRED",                                    2977,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID",                                  2965,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED",                                   2966,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED",                                 2981,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
+    { "ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED",                                 2982,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_TYPE_META_SUB_ARGUMENT_INVALID",                                      2969,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_TYPE_META_SUB_MIRROR_REQUIRED",                                       2970,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type",                                            "XPerl::Diagnostic::Error::Type",                                            "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
     { "ERROR_TYPE_REFERENCE_CODE_REQUIRED",                                        1081,  "CORE_RUNTIME", "FATAL_ERROR",    TRUE,    0,   0,    0,  FALSE, FALSE, "XPerl::Diagnostic::Error::Type::Reference",                                 "XPerl::Diagnostic::Error::Type::Reference",                                 "not applicable",                                       "diagnostic",         "ordinary diagnostic; container-capable",                           "explicit catalog class",                FALSE, FALSE },
@@ -13550,6 +13552,16 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2980 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2981 = {
+    2981, "ERROR_TYPE_META_PARAMETER_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2982 = {
+    2982, "ERROR_TYPE_META_SIGNATURE_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const char perl_diag_template_text_02bf4c82[] = "\t%1$s = \"%2$s\"%3$s\n";
 static const char perl_diag_template_text_a852440d[] = "\t%1$s = (unset)%2$s\n";
 static const char perl_diag_template_text_3f70ea97[] = "\t(Are you trying to call %1$s() on dirhandle %2$s?)\n";
@@ -15187,6 +15199,7 @@ static const char perl_diag_template_text_fd7ba508[] = "panic: utf16_to_utf8%1$s
 static const char perl_diag_template_text_0f0faeb3[] = "panic: wrong pid in sysinfo";
 static const char perl_diag_template_text_00efa2a3[] = "panic: XSUB %1$s::%2$s (%3$s) failed to extend arg stack: base=%4$s, sp=%5$s, hwm=%6$s\n";
 static const char perl_diag_template_text_ecd20937[] = "panic: yylex, *s=%1$s";
+static const char perl_diag_template_text_6b76a642[] = "Parameter mirror function requires a parameter mirror";
 static const char perl_diag_template_text_df1077db[] = "Parentheses missing around \"%1$s\" list";
 static const char perl_diag_template_text_65837ce7[] = "Parse error";
 static const char perl_diag_template_text_4833e9fe[] = "Parsing code internal error (%1$s)";
@@ -15360,6 +15373,7 @@ static const char perl_diag_template_text_ed7ec00d[] = "SIG%1$s handler \"%2$s\"
 static const char perl_diag_template_text_a034ad3f[] = "SIG%1$s handler \"__ANON__\" not defined.\n";
 static const char perl_diag_template_text_db80eb09[] = "Signal SIG%1$s received, but no signal handler set.\n";
 static const char perl_diag_template_text_f944d52a[] = "signature argument value test";
+static const char perl_diag_template_text_d7ae9a72[] = "Signature mirror function requires a signature mirror";
 static const char perl_diag_template_text_465abd9a[] = "signature parameter default expression";
 static const char perl_diag_template_text_31402f31[] = "signature processing";
 static const char perl_diag_template_text_2e299593[] = "single ref constructor";
@@ -19072,6 +19086,8 @@ enum {
     perl_diag_template_start_en_2978,
     perl_diag_template_start_en_2979,
     perl_diag_template_start_en_2980,
+    perl_diag_template_start_en_2981,
+    perl_diag_template_start_en_2982,
     perl_diag_template_end_en,
 };
 
@@ -21168,6 +21184,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_value_meta_method_name_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_eee5de2f,  0,   0 },
     { perl_diag_error_type_meta_field_mirror_required_number,                                     UINT64_C(         0), perl_diag_template_text_0fb27375,  0,   0 },
     { perl_diag_error_value_meta_field_name_invalid_number,                                       UINT64_C(         0), perl_diag_template_text_75d87162,  0,   0 },
+    { perl_diag_error_type_meta_parameter_mirror_required_number,                                 UINT64_C(         0), perl_diag_template_text_6b76a642,  0,   0 },
+    { perl_diag_error_type_meta_signature_mirror_required_number,                                 UINT64_C(         0), perl_diag_template_text_d7ae9a72,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -22939,6 +22957,8 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2978, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2979, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2980, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2981, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2982, NULL                        },
 };
 
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
@@ -23531,7 +23551,7 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2971, &perl_diagpack_schema_2972, &perl_diagpack_schema_2973,
     &perl_diagpack_schema_2974, &perl_diagpack_schema_2975, &perl_diagpack_schema_2976,
     &perl_diagpack_schema_2977, &perl_diagpack_schema_2978, &perl_diagpack_schema_2979,
-    &perl_diagpack_schema_2980,
+    &perl_diagpack_schema_2980, &perl_diagpack_schema_2981, &perl_diagpack_schema_2982,
 };
 
 static const perl_diagpack_catalog perl_diagpack_builtin_catalog_en = {
@@ -23662,7 +23682,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * 5b6c5c61d7135fe9a36c4598ef32fac89bfbfeed30dbfe9c26257ee98ea65a7e diag_conf.pl
+ * 17250bd2147933d3f8e528634ac095b7546d8fd37fee0867695688c35bce5315 diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

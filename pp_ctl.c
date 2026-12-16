@@ -11444,35 +11444,14 @@ S_dispatch_pattern_check_predicate_convention(pTHX_ const OP *op)
             cv_name(cv, NULL, 0));
 }
 
-static const struct op_multiparam_aux *
-S_dispatch_pattern_find_multiparam(const OP *op)
-{
-    const OP *kid;
-    const struct op_multiparam_aux *found;
-
-    if (!op)
-        return NULL;
-    if (op->op_type == OP_MULTIPARAM)
-        return (const struct op_multiparam_aux *)cUNOP_AUXx(op)->op_aux;
-    if (!(op->op_flags & OPf_KIDS))
-        return NULL;
-    for (kid = cUNOPx(op)->op_first; kid; kid = OpSIBLING(kid)) {
-        found = S_dispatch_pattern_find_multiparam(kid);
-        if (found)
-            return found;
-    }
-    return NULL;
-}
-
 static bool
 S_dispatch_pattern_predicate_arity_ok(CV *cv, U32 explicit_args)
 {
-    const struct op_multiparam_aux *arity =
-        S_dispatch_pattern_find_multiparam(CvROOT(cv));
-    const UV total_args = (UV)explicit_args + 1; /* implicit subject */
-
-    if (!arity)
+    const OP *binder = Perl_cv_signature_op(cv);
+    if (!binder)
         return TRUE;
+    const struct op_multiparam_aux *arity = (const struct op_multiparam_aux *)cUNOP_AUXx(binder)->op_aux;
+    const UV total_args = (UV)explicit_args + 1; /* implicit subject */
     /* Named parameters have their own name/value calling convention. Let
      * Perl's signature binder check those at the point of the call. */
     if (arity->n_named)

@@ -1110,6 +1110,34 @@ C<==> and C<!=> compare CV or retained compact binding identity.
 C<eq> compares the string description, such as
 C<XPerl::Meta::Sub(My::App::run)>.
 
+=head3 Signature and Parameter mirrors
+
+C<< $sub->signature >> returns an C<XPerl::Meta::Signature> for a
+sub's declared signature, including an explicit C<()>. It follows an
+async factory to its body. A multisub or XS sub, or a sub declared
+without a signature, returns C<undef>.
+
+C<min_args> and C<max_args> count positional arguments supplied by the
+caller, excluding a method's implicit invocant. Either kind of slurpy
+parameter leaves C<max_args> undefined. A slurpy hash also requires an
+even tail. Named parameters have separate requirements. For example,
+C<sub fetch (:$key)> has positional bounds of zero and requires a
+C<key> pair.
+
+C<params> returns C<XPerl::Meta::Parameter> mirrors in declaration
+order, or their count in scalar context. Each Parameter has a zero-based
+C<index>, a C<sigil> and a C<kind> of C<positional>, C<named> or
+C<slurpy>. C<name> includes the sigil and is C<undef> for an unnamed
+placeholder. C<is_required> reports a required positional or named
+parameter. C<default_mode> returns C<'='>, C<'//='> or C<'||='> for a
+declared default, and C<undef> when absent.
+
+C<text> describes a signature as C<($item, :$mode = ...)>.
+Inspection copies the metadata and substitutes C<...> for default
+expressions without evaluating them. Signature mirrors compare equal
+when they describe the same Sub and have the same copied facts.
+Parameter equality includes the signature and the parameter index.
+
 =head2 is_class_object
 
     is_class_object($value)
