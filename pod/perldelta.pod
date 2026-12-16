@@ -165,6 +165,12 @@ C<builtin::jumphash_string> first hashes a byte string with a fixed-key
 SipHash-2-4, then performs the same mapping. Adding one bucket only moves keys
 to the new bucket. See L<builtin/jumphash_integer>.
 
+=head2 Experimental package inspection
+
+C<builtin::meta_package> returns a mirror of an existing package. It
+provides access to local symbol slots, immediate child packages, and
+locally installed overload operators. See L<builtin/meta_package>.
+
 =head2 Custom constructors for native classes
 
 Native classes expose their generated constructor as C<CONSTRUCT>. A class without

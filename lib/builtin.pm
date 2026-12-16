@@ -32,7 +32,7 @@ builtin - Perl pragma to import built-in utility functions
         load_module
         cardinal_plural_form ordinal_plural_form
         get_diagnostic_data
-        package_does
+        package_does meta_package
         is_class_object class_object_to_hash class_object_from_hash
     );
 
@@ -829,6 +829,69 @@ This experimental builtin performs the core role-composition check without
 dispatching the object's C<does> or C<DOES> methods.  It is the
 authoritative implementation used by the default C<does> method of
 classes and roles declared with the class feature.
+
+=head2 meta_package
+
+    use builtin 'meta_package';
+    no warnings 'experimental::builtin';
+
+    my $pkg = meta_package('My::App');
+    say $pkg->name;
+    say for $pkg->symbols('&');
+    my $config = $pkg->symbol('%CONFIG');
+
+I<Since XPerl 5.45.6. Experimental.>
+
+Returns an C<XPerl::Meta::Package> mirror for a package name, a blessed
+reference, or a reference to a named symbol table such as C<\%My::App::>.
+An absent package or an ordinary unblessed hash reference returns
+C<undef>. A lookup by name does not create a package. You can call
+C<builtin::meta_package> before loading C<builtin>. The mirror methods
+become available when the first mirror is created.
+
+=over 4
+
+=item C<< $pkg->name >>
+
+Returns the symbol table's canonical name, even if you obtained the
+mirror through an alias.
+
+=item C<< $pkg->is_current >>
+
+Returns true if looking up the canonical name still finds the same
+symbol table. A mirror keeps its original table and can read its local
+slots after deletion or replacement. A surviving alias does not keep
+the canonical name current.
+
+=item C<< $pkg->packages >>
+
+Returns the names of immediate child packages, including aliases. A
+recursive walk can compare mirrors with C<==> to detect revisits.
+
+=item C<< $pkg->symbols >>, C<< $pkg->symbols($slot) >>
+
+Returns the names of local symbol slots. Pass C<$>, C<@>, C<%>, C<&>,
+C<IO::>, or C<FORMAT::> to list just one kind. Symbol names include
+their slot prefix, such as C<$OUT>, C<IO::OUT>, and C<FORMAT::REPORT>.
+Inherited code cached in a local glob does not count as a local code
+slot. Enumeration preserves an active C<each> on the symbol table.
+
+=item C<< $pkg->symbol($name) >>
+
+Returns an ordinary reference to the named local slot, or C<undef> if
+it is absent. An explicit code lookup can materialize an existing
+compact constant or forward declaration to return its code reference.
+
+=item C<< $pkg->overloads >>
+
+Returns the operators for which the package installs a local handler.
+A handler specified by method name counts. Inherited handlers and the
+C<fallback> setting are outside the list.
+
+=back
+
+C<==> and C<!=> compare symbol table identity. C<eq> compares the
+string description, such as C<XPerl::Meta::Package(My::App)>.
 
 =head2 is_class_object
 

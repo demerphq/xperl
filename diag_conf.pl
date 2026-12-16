@@ -64984,6 +64984,56 @@ $CONF = {
           },
           "class" => "XPerl::Diagnostic::Error::Type::Glob"
         },
+        "ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID" => {
+          "number" => 2965,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "meta_package expects a package name, stash reference or blessed reference"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
+        "ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED" => {
+          "number" => 2966,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED",
+          "macro" => "PERL_THROW_ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Package mirror method requires a package mirror"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Type"
+        },
         "ERROR_TYPE_REFERENCE_CODE_REQUIRED" => {
           "number" => 1081,
           "severity" => "FATAL_ERROR",
@@ -68318,6 +68368,56 @@ $CONF = {
             "api" => "CROAK"
           },
           "class" => "XPerl::Diagnostic::Error::Value::JumpHash"
+        },
+        "ERROR_VALUE_META_SYMBOL_NAME_INVALID" => {
+          "number" => 2967,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_SYMBOL_NAME_INVALID",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_SYMBOL_NAME_INVALID",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid package symbol name"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
+        },
+        "ERROR_VALUE_META_SYMBOL_SLOT_INVALID" => {
+          "number" => 2968,
+          "severity" => "FATAL_ERROR",
+          "kind" => "CORE_RUNTIME",
+          "code" => "ERROR_VALUE_META_SYMBOL_SLOT_INVALID",
+          "macro" => "PERL_THROW_ERROR_VALUE_META_SYMBOL_SLOT_INVALID",
+          "source_files" => [
+            "builtin.c"
+          ],
+          "tags" => [
+            "condition:type_mismatch",
+            "subject:builtins_operators"
+          ],
+          "message" => {
+            "templates" => {
+              "en" => "Invalid package symbol slot"
+            },
+            "args" => []
+          },
+          "counts_as_error" => 1,
+          "emit" => {
+            "api" => "CROAK"
+          },
+          "class" => "XPerl::Diagnostic::Error::Value"
         },
         "ERROR_VALUE_RESTRICTED_HASH_KEY_ACCESS_DISALLOWED" => {
           "number" => 1801,
