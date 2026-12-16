@@ -50,6 +50,16 @@ like($out, qr/^sub SubDescription::visible at .+ line \d+$/m, 'describe sub in c
 like($out, qr/^sub SubDescription::forward \(forward declaration\)$/m, 'describe qualified forward declaration');
 like($err, qr/^no local sub SubDescription::missing$/m, 'describe missing binding without autovivifying');
 ok(!exists $SubDescription::{missing}, ':sub does not create missing code');
+($out, $err) = session('role DescribeRole { field $x :private; method run; }',
+                       'class DescribeClass :does(DescribeRole) { method run {} }',
+                       ':package DescribeClass', ':class', ':class DescribeRole',
+                       ':class DescribeMissing');
+like($out, qr/^class DescribeClass\n  does DescribeRole\n  field \$x from DescribeRole \(private\)$/m,
+     'describe a class in the current package');
+like($out, qr/^role DescribeRole\n  field \$x from DescribeRole \(private\)\n  requires run$/m,
+     'describe a named role');
+like($err, qr/^no package DescribeMissing$/m, 'describe missing package');
+ok(!exists $main::{'DescribeMissing::'}, ':class does not create missing package');
 ($out) = session('1', '2', ':history 1'); like($out, qr/^2> 2$/m, 'history shows input number and text');
 unlike($out, qr/^1> 1$/m, 'history n limits the count');
 {
@@ -76,7 +86,7 @@ like($err, qr/Global symbol "\$x"/, 'reset clears lexicals');
 ($out, $err) = session(':edit'); like($err, qr/:edit needs a terminal/);
 
 my $cmds = XPerl::REPL::Commands->new(repl => $repl);
-is_deeply([$cmds->names], [qw(continuation edit help history out package prompt quit render reset stack sub vars)], 'commands sorted');
+is_deeply([$cmds->names], [qw(class continuation edit help history out package prompt quit render reset stack sub vars)], 'commands sorted');
 ok(!$cmds->dispatch('1 + 1'), 'perl is not a command');
 ok(!$cmds->dispatch('::foo()'), ':: is not a command');
 like($cmds->describe('stack'), qr/last error/, 'describe');
