@@ -1284,6 +1284,7 @@ enum perl_diag_index {
     perl_diag_error_taint_regexp_eval_forbidden_idx,
     perl_diag_error_taint_unclassified_format_idx,
     perl_diag_error_type_glob_constant_conversion_unsupported_idx,
+    perl_diag_error_type_meta_field_mirror_required_idx,
     perl_diag_error_type_meta_method_mirror_required_idx,
     perl_diag_error_type_meta_package_argument_invalid_idx,
     perl_diag_error_type_meta_package_mirror_required_idx,
@@ -1353,6 +1354,7 @@ enum perl_diag_index {
     perl_diag_error_value_jumphash_input_byte_string_required_idx,
     perl_diag_error_value_jumphash_key_invalid_idx,
     perl_diag_error_value_jumphash_key_too_large_idx,
+    perl_diag_error_value_meta_field_name_invalid_idx,
     perl_diag_error_value_meta_isa_overloaded_name_idx,
     perl_diag_error_value_meta_method_name_invalid_idx,
     perl_diag_error_value_meta_mro_unsupported_idx,
@@ -3055,6 +3057,7 @@ enum perl_diag_number {
     perl_diag_error_taint_regexp_eval_forbidden_number                                         = 1063,
     perl_diag_error_taint_unclassified_format_number                                           = 1809,
     perl_diag_error_type_glob_constant_conversion_unsupported_number                           = 1201,
+    perl_diag_error_type_meta_field_mirror_required_number                                     = 2979,
     perl_diag_error_type_meta_method_mirror_required_number                                    = 2977,
     perl_diag_error_type_meta_package_argument_invalid_number                                  = 2965,
     perl_diag_error_type_meta_package_mirror_required_number                                   = 2966,
@@ -3124,6 +3127,7 @@ enum perl_diag_number {
     perl_diag_error_value_jumphash_input_byte_string_required_number                           = 2781,
     perl_diag_error_value_jumphash_key_invalid_number                                          = 2782,
     perl_diag_error_value_jumphash_key_too_large_number                                        = 2783,
+    perl_diag_error_value_meta_field_name_invalid_number                                       = 2980,
     perl_diag_error_value_meta_isa_overloaded_name_number                                      = 2976,
     perl_diag_error_value_meta_method_name_invalid_number                                      = 2978,
     perl_diag_error_value_meta_mro_unsupported_number                                          = 2973,
@@ -5442,7 +5446,7 @@ enum perl_diag_selector_domain_id {
 
 
 #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
-#define PERL_DIAG_METADATA_COUNT 1767
+#define PERL_DIAG_METADATA_COUNT 1769
 
 #endif
 
@@ -22275,6 +22279,20 @@ enum perl_diag_selector_domain_id {
         __LINE__ \
     )
 
+#define PERL_THROW_ERROR_TYPE_META_FIELD_MIRROR_REQUIRED() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_type_meta_field_mirror_required_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
+#define PERL_THROW_ERROR_VALUE_META_FIELD_NAME_INVALID() \
+    Perl_throw_croak_0_1006( \
+        aTHX_ perl_diag_error_value_meta_field_name_invalid_idx, \
+        __FILE__, \
+        __LINE__ \
+    )
+
 #define PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT() \
     STMT_START { \
         PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID(); \
@@ -24194,6 +24212,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_SYSTEM_SYSCALL_TOO_MANY_ARGUMENTS => ERROR_SYSTEM_SYSCALL_TOO_MANY_ARGUMENTS */
 /* PERL_THROW_ERROR_TAINT_REGEXP_EVAL_FORBIDDEN => ERROR_TAINT_REGEXP_EVAL_FORBIDDEN */
 /* PERL_THROW_ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED => ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED */
+/* PERL_THROW_ERROR_TYPE_META_FIELD_MIRROR_REQUIRED => ERROR_TYPE_META_FIELD_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_METHOD_MIRROR_REQUIRED => ERROR_TYPE_META_METHOD_MIRROR_REQUIRED */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID => ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID */
 /* PERL_THROW_ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED => ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED */
@@ -24252,6 +24271,7 @@ enum perl_diag_selector_domain_id {
 /* PERL_THROW_ERROR_VALUE_JUMPHASH_INPUT_BYTE_STRING_REQUIRED => ERROR_VALUE_JUMPHASH_INPUT_BYTE_STRING_REQUIRED */
 /* PERL_THROW_ERROR_VALUE_JUMPHASH_KEY_INVALID => ERROR_VALUE_JUMPHASH_KEY_INVALID */
 /* PERL_THROW_ERROR_VALUE_JUMPHASH_KEY_TOO_LARGE => ERROR_VALUE_JUMPHASH_KEY_TOO_LARGE */
+/* PERL_THROW_ERROR_VALUE_META_FIELD_NAME_INVALID => ERROR_VALUE_META_FIELD_NAME_INVALID */
 /* PERL_THROW_ERROR_VALUE_META_ISA_OVERLOADED_NAME => ERROR_VALUE_META_ISA_OVERLOADED_NAME */
 /* PERL_THROW_ERROR_VALUE_META_METHOD_NAME_INVALID => ERROR_VALUE_META_METHOD_NAME_INVALID */
 /* PERL_THROW_ERROR_VALUE_META_MRO_UNSUPPORTED => ERROR_VALUE_META_MRO_UNSUPPORTED */
@@ -24737,7 +24757,7 @@ enum perl_diag_selector_domain_id {
 #endif /* PERL_DIAG_H */
 
 /* Generated from:
- * a99ec4622aee2707bbc6628813f772d638bf841dfe6f828779658ab42b830a94 diag_conf.pl
+ * 5b6c5c61d7135fe9a36c4598ef32fac89bfbfeed30dbfe9c26257ee98ea65a7e diag_conf.pl
  * 0ef80307ec8c4ec0cedca1d099cc5f0b0aa7f4bc8e3c0b3ccca2c05b6d2e677d diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

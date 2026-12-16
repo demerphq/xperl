@@ -1909,6 +1909,79 @@ Perl_class_method_flags(pTHX_ HV *owner, SV *name, const CV *cv)
     return 0;
 }
 
+static void
+S_class_index_field(pTHX_ HV *index, PADOFFSET slot, PADNAME *field)
+{
+    const char *key = (const char *)&slot;
+    if (!hv_exists(index, key, sizeof(slot)))
+        (void)hv_store(index, key, sizeof(slot), newSVuv(PTR2UV(field)), 0);
+}
+
+static HV *
+S_class_accessor_index(pTHX_ HV *stash)
+{
+    const struct xpvhv_aux *aux = HvAUX(stash);
+    const bool relative = HvSTASH_IS_ROLE(stash);
+    HV *index = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+    PADNAMELIST *fields = aux->xhv_class_fields;
+
+    for (SSize_t i = 0; fields && i <= PadnamelistMAX(fields); i++) {
+        PADNAME *field = PadnamelistARRAY(fields)[i];
+        if (!field || !PadnameIsFIELD(field))
+            continue;
+        const struct padname_fieldinfo *info = PadnameFIELDINFO(field);
+        if (info->is_inherited && info->fieldix != (PADOFFSET)-1)
+            S_class_index_field(aTHX_ index, -1 - info->relative_fieldix, field);
+        else
+            S_class_index_field(aTHX_ index,
+                relative || info->fieldix == (PADOFFSET)-1
+                ? info->relative_fieldix : info->fieldix, field);
+    }
+
+    /* A class copy of a role accessor stores its index in the
+     * consumer's layout rather than the role's own index. */
+    PADOFFSET base = aux->xhv_class_superclass
+        ? HvAUX(aux->xhv_class_superclass)->xhv_class_next_fieldix : 0;
+    AV *roles = aux->xhv_class_roles;
+    for (SSize_t ri = 0; roles && ri <= AvFILLp(roles); ri++) {
+        HV *role = MUTABLE_HV(AvARRAY(roles)[ri]);
+        fields = HvAUX(role)->xhv_class_fields;
+        for (SSize_t i = 0; fields && i <= PadnamelistMAX(fields); i++) {
+            PADNAME *field = PadnamelistARRAY(fields)[i];
+            if (field && PadnameIsFIELD(field))
+                S_class_index_field(aTHX_ index,
+                    base + PadnameFIELDINFO(field)->relative_fieldix, field);
+        }
+        base += class_own_field_count(role);
+    }
+    return index;
+}
+
+PADNAME *
+Perl_class_method_field(pTHX_ const CV *cv, HV *layouts)
+{
+    PERL_ARGS_ASSERT_CLASS_METHOD_FIELD;
+    if (!S_is_field_accessor(cv))
+        return NULL;
+    HV *stash = CvSTASH(cv);
+    if (!stash || !HvSTASH_IS_CLASS_OR_ROLE(stash))
+        return NULL;
+
+    const char *identity = (const char *)&stash;
+    SV **saved = hv_fetch(layouts, identity, sizeof(stash), 0);
+    HV *index;
+    if (saved)
+        index = MUTABLE_HV(*saved);
+    else {
+        index = S_class_accessor_index(aTHX_ stash);
+        (void)hv_store(layouts, identity, sizeof(stash),
+                       SvREFCNT_inc_simple_NN(MUTABLE_SV(index)), 0);
+    }
+
+    const PADOFFSET slot = CvXSUBANY(cv).any_ssize;
+    SV **field = hv_fetch(index, (const char *)&slot, sizeof(slot), 0);
+    return field ? INT2PTR(PADNAME *, SvUVX(*field)) : NULL;
+}
 
 static void
 invoke_class_seal(pTHX_ void *arg_)
@@ -1983,7 +2056,7 @@ Perl_class_setup_stash(pTHX_ HV *stash)
     aux->xhv_class_next_fieldix       = 0;
     aux->xhv_class_param_map          = NULL;
     aux->xhv_class_pending_method_cvs = NULL;
-    aux->xhv_class_pending_roles      = NULL;
+    aux->xhv_class_direct_roles      = NULL;
     aux->xhv_class_roles              = NULL;
     aux->xhv_class_proto_role         = proto_role_new(stash);
 
@@ -2220,10 +2293,10 @@ S_apply_one_role(pTHX_ struct xpvhv_aux *aux, SV *namesv)
     if(rolever && SvOK(rolever))
         ensure_module_version(rolename, rolever);
 
-    if(!aux->xhv_class_pending_roles)
-        aux->xhv_class_pending_roles = newAV();
+    if(!aux->xhv_class_direct_roles)
+        aux->xhv_class_direct_roles = newAV();
 
-    av_push(aux->xhv_class_pending_roles, SvREFCNT_inc((SV *)rolestash));
+    av_push(aux->xhv_class_direct_roles, SvREFCNT_inc((SV *)rolestash));
 }
 
 static void
@@ -2477,8 +2550,8 @@ S_class_cleanup_definition(pTHX_ HV *stash)
     aux->xhv_class_pending_method_cvs = NULL;
 
     /* pending roles */
-    SvREFCNT_dec(aux->xhv_class_pending_roles);
-    aux->xhv_class_pending_roles = NULL;
+    SvREFCNT_dec(aux->xhv_class_direct_roles);
+    aux->xhv_class_direct_roles = NULL;
 
     /* composed roles */
     SvREFCNT_dec(aux->xhv_class_roles);
@@ -3221,7 +3294,7 @@ S_proto_role_compose_and_install(pTHX_ HV *stash)
     bool is_role = HvSTASH_IS_ROLE(stash);
     proto_role_t *consumer_pr = aux->xhv_class_proto_role;
 
-    if (!aux->xhv_class_pending_roles || av_count(aux->xhv_class_pending_roles) == 0)
+    if (!aux->xhv_class_direct_roles || av_count(aux->xhv_class_direct_roles) == 0)
         return NULL;
 
     /* Method resolution operates on the roles named by the consumer.  Field
@@ -3231,14 +3304,14 @@ S_proto_role_compose_and_install(pTHX_ HV *stash)
     SAVEFREESV((SV *)direct_seen);
     AV *direct_roles = newAV();
     SAVEFREESV((SV *)direct_roles);
-    collect_unique_roles(aux->xhv_class_pending_roles,
+    collect_unique_roles(aux->xhv_class_direct_roles,
                          direct_seen, direct_roles);
 
     AV *field_seen = newAV();
     SAVEFREESV((SV *)field_seen);
     AV *field_roles = newAV();
     SAVEFREESV((SV *)field_roles);
-    collect_role_closure(aux->xhv_class_pending_roles,
+    collect_role_closure(aux->xhv_class_direct_roles,
                          field_seen, field_roles);
 
     /* The direct-role algebra cannot see fields hidden behind an
@@ -3984,7 +4057,7 @@ Perl_role_setup_stash(pTHX_ HV *stash)
     aux->xhv_class_next_fieldix       = 0;
     aux->xhv_class_param_map          = NULL;
     aux->xhv_class_pending_method_cvs = NULL;
-    aux->xhv_class_pending_roles      = NULL;
+    aux->xhv_class_direct_roles      = NULL;
     aux->xhv_class_roles              = NULL;
     aux->xhv_class_proto_role         = proto_role_new(stash);
 
@@ -4672,6 +4745,7 @@ Perl_class_set_field_defop(pTHX_ PADNAME *pn, OPCODE defmode, OP *defop)
 
     /* set here to ensure clean up if forbid_outofblock_ops() throws */
     PadnameFIELDINFO(pn)->defop = defop;
+    PadnameFIELDINFO(pn)->has_default = cBOOL(defop);
     if(PadnameFIELDINFO(pn)->is_inherited)
         PERL_THROW_ERROR_OBJECT_FIELD_ATTRIBUTE_INHERITED_INVALID(PadnameSV(pn));
 

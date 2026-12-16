@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 9bfbb9a4debf6b076334fa99dc4384950acc1db7a7423d95e9751f0ae5e257fc */
+/* Language-scoped rendered data SHA-256: 8aa2495da843ec9c36009e00653313ebb3bab524bb6e4bfcafb368bc3dcf13da */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1102,6 +1102,7 @@ static const char perl_diag_template_text_2efeb58a[] = "A class with a conventio
 static const char perl_diag_template_text_7d893ee4[] = "a constant array element";
 static const char perl_diag_template_text_8122bfbe[] = "a constant lexical array element";
 static const char perl_diag_template_text_1a61255b[] = "a fallback locale (\"%1$s\")\n";
+static const char perl_diag_template_text_75d87162[] = "A field name must include its sigil";
 static const char perl_diag_template_text_a2deb5f9[] = "a flip-flop range";
 static const char perl_diag_template_text_e6ba9b4f[] = "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback";
 static const char perl_diag_template_text_bb65edb2[] = "a glob value";
@@ -1731,6 +1732,7 @@ static const char perl_diag_template_text_c421fd67[] = "Field %1$s with :private
 static const char perl_diag_template_text_a7dc70d3[] = "Field '%1$s' conflicts between '%2$s' and '%3$s'\n";
 static const char perl_diag_template_text_77ef41fa[] = "Field already has a parameter name, cannot add another";
 static const char perl_diag_template_text_72fcd64f[] = "field is experimental";
+static const char perl_diag_template_text_0fb27375[] = "Field mirror function requires a field mirror";
 static const char perl_diag_template_text_db96b554[] = "Field too wide in 'u' format in pack";
 static const char perl_diag_template_text_6e66650d[] = "file_type not implemented on DOS";
 static const char perl_diag_template_text_8c99ba51[] = "Filehandle %1$s opened only for input";
@@ -5666,6 +5668,8 @@ enum {
     perl_diag_template_start_en_2976,
     perl_diag_template_start_en_2977,
     perl_diag_template_start_en_2978,
+    perl_diag_template_start_en_2979,
+    perl_diag_template_start_en_2980,
     perl_diag_template_end_en,
 };
 
@@ -7760,6 +7764,8 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_value_meta_isa_overloaded_name_number,                                      UINT64_C(         0), perl_diag_template_text_20fa7a6f,  1,   1 },
     { perl_diag_error_type_meta_method_mirror_required_number,                                    UINT64_C(         0), perl_diag_template_text_1018d356,  0,   0 },
     { perl_diag_error_value_meta_method_name_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_eee5de2f,  0,   0 },
+    { perl_diag_error_type_meta_field_mirror_required_number,                                     UINT64_C(         0), perl_diag_template_text_0fb27375,  0,   0 },
+    { perl_diag_error_value_meta_field_name_invalid_number,                                       UINT64_C(         0), perl_diag_template_text_75d87162,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9529,6 +9535,8 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2976, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2977, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2978, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2979, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2980, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18792,6 +18800,16 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2978 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2979 = {
+    2979, "ERROR_TYPE_META_FIELD_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2980 = {
+    2980, "ERROR_VALUE_META_FIELD_NAME_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19381,7 +19399,8 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2968, &perl_diagpack_schema_2969, &perl_diagpack_schema_2970,
     &perl_diagpack_schema_2971, &perl_diagpack_schema_2972, &perl_diagpack_schema_2973,
     &perl_diagpack_schema_2974, &perl_diagpack_schema_2975, &perl_diagpack_schema_2976,
-    &perl_diagpack_schema_2977, &perl_diagpack_schema_2978,
+    &perl_diagpack_schema_2977, &perl_diagpack_schema_2978, &perl_diagpack_schema_2979,
+    &perl_diagpack_schema_2980,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {

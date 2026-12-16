@@ -107,6 +107,7 @@ struct padname_fieldinfo {
     SV        *paramname;  /* name of the :param to look for in constructor */
     int        is_inherited : 1;
     int        is_private : 1;
+    int        has_default : 1; /* initializer declared, independent of optree ownership */
     int        def_if_undef : 1; /* default op uses //= */
     int        def_if_false : 1; /* default op uses ||= */
 };

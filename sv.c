@@ -16437,9 +16437,9 @@ S_sv_dup_hvaux(pTHX_ const SV *const ssv, SV *dsv, CLONE_PARAMS *const param)
         daux->xhv_class_fields        = padnamelist_dup_inc(saux->xhv_class_fields, param);
         daux->xhv_class_next_fieldix  = saux->xhv_class_next_fieldix;
         daux->xhv_class_param_map     = hv_dup_inc(saux->xhv_class_param_map,     param);
-        /* These two arrays are consumed when the class or role is sealed. */
+        /* Pending method fixups are consumed when the definition is sealed. */
         daux->xhv_class_pending_method_cvs = NULL;
-        daux->xhv_class_pending_roles      = NULL;
+        daux->xhv_class_direct_roles      = av_dup_inc(saux->xhv_class_direct_roles, param);
         daux->xhv_class_roles              = av_dup_inc(saux->xhv_class_roles, param);
         daux->xhv_class_proto_role         = saux->xhv_class_proto_role
             ? proto_role_dup(saux->xhv_class_proto_role, param) : NULL;

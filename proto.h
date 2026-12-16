@@ -1119,6 +1119,17 @@ Perl_class_field_name(pTHX_ SV *instance, PADOFFSET fieldix)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV PADNAME *
+Perl_class_method_field(pTHX_ const CV *cv, HV *layouts)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+#define PERL_ARGS_ASSERT_CLASS_METHOD_FIELD     \
+    STMT_START { Perl_assert_aTHX; assert(cv); assert(layouts);  \
+                 assert(SvTYPE(layouts) == SVt_PVHV);            \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
+    } STMT_END
+
 PERL_CALLCONV U8
 Perl_class_method_flags(pTHX_ HV *owner, SV *name, const CV *cv)
         Perl_attribute_nonnull_aTHX

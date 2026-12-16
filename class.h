@@ -74,6 +74,25 @@ enum class_method_flags {
     CLASS_METHOD_WRITER    = 1U << 3
 };
 
+struct class_role_iterator {
+    HV *stash;
+    SSize_t index;
+};
+
+PERL_STATIC_INLINE HV *
+S_class_next_nominal_role(struct class_role_iterator *iterator)
+{
+    while (iterator->stash && HvSTASH_IS_CLASS_OR_ROLE(iterator->stash)) {
+        const struct xpvhv_aux *aux = HvAUX(iterator->stash);
+        AV *roles = aux->xhv_class_roles;
+        if (roles && iterator->index <= AvFILLp(roles))
+            return MUTABLE_HV(AvARRAY(roles)[iterator->index++]);
+        iterator->stash = aux->xhv_class_superclass;
+        iterator->index = 0;
+    }
+    return NULL;
+}
+
 /* --- Field Slot ---------------------------------------------------------
  *
  * Reuses existing PADNAME infrastructure. The PADNAME carries the field's
