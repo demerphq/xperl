@@ -23,6 +23,7 @@
 #include "perl.h"
 
 #include "XSUB.h"
+#include "overload.inc"
 
 /* copied from op.c */
 #define SHORTVER(maj,min) (((maj) << 8) | (min))
@@ -861,6 +862,430 @@ XS(XS_builtin_package_does)
 
     XSRETURN_NO;
 }
+#define META_PACKAGE_CLASS "XPerl::Meta::Package"
+
+static const MGVTBL S_meta_package_vtbl = { 0 };
+
+static SV *
+S_meta_stash_slot(pTHX_ HV *stash, const char *key, STRLEN len, bool utf8)
+{
+    /* A tied symbol table can run arbitrary code on a fetch. Inspect
+     * only its own stash entries. */
+    if (SvRMAGICAL(stash))
+        return NULL;
+    assert(len <= I32_MAX);
+    SV **entry = hv_fetch(stash, key, utf8 ? -(I32)len : (I32)len, 0);
+    return entry && *entry != &PL_sv_placeholder ? *entry : NULL;
+}
+
+static HV *
+S_meta_package_lookup(pTHX_ const char *name, STRLEN len, bool utf8)
+{
+    HV *stash = PL_defstash;
+    const char *part = name;
+    const char *const end = name + len;
+
+    if (!len || len > I32_MAX - 2)
+        return NULL;
+    if (memEQs(name, len, "main"))
+        return stash;
+    if (len >= 2 && memEQ(name, "::", 2))
+        part += 2;
+
+    /* gv_stash* can install a hash slot in an existing namespace glob. */
+    while (part < end) {
+        const char *separator = part;
+        while (separator < end
+               && *separator != '\''
+               && !(*separator == ':' && end - separator > 1
+                    && separator[1] == ':'))
+            separator++;
+
+        const STRLEN part_len = separator - part;
+        if (!part_len)
+            return NULL;
+        const bool doubled_colon = end - separator >= 2 && separator[0] == ':';
+        const char *key = part;
+        if (!doubled_colon) {
+            SV *qualified = newSVpvn_flags(part, part_len, SVs_TEMP);
+            sv_catpvs(qualified, "::");
+            key = SvPVX(qualified);
+        }
+
+        SV *entry = S_meta_stash_slot(aTHX_ stash, key, part_len + 2, utf8);
+        if (!entry || !isGV_with_GP(entry) || !GvHV(MUTABLE_GV(entry)))
+            return NULL;
+        stash = GvHV(MUTABLE_GV(entry));
+
+        if (separator == end)
+            break;
+        part = separator + (doubled_colon ? 2 : 1);
+    }
+    return stash;
+}
+
+static HV *
+S_meta_package_referent(pTHX_ SV *mirror)
+{
+    if (!SvROK(mirror) || SvTYPE(SvRV(mirror)) != SVt_PVMG)
+        return NULL;
+    const MAGIC *magic = mg_findext(SvRV(mirror), PERL_MAGIC_ext,
+                                    &S_meta_package_vtbl);
+    return magic ? MUTABLE_HV(magic->mg_obj) : NULL;
+}
+
+static HV *
+S_meta_package_invocant(pTHX_ SV *mirror)
+{
+    HV *stash = S_meta_package_referent(aTHX_ mirror);
+    if (!stash)
+        PERL_THROW_ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED();
+    return stash;
+}
+
+XS_INTERNAL(XS_meta_package_name)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    const HEK *name = HvNAME_HEK(stash);
+    if (!name)
+        XSRETURN_UNDEF;
+    ST(0) = sv_2mortal(newSVhek(name));
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_package_is_current)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    const HEK *name = HvNAME_HEK(stash);
+    ST(0) = boolSV(name && S_meta_package_lookup(aTHX_ HEK_KEY(name),
+                                                HEK_LEN(name), HEK_UTF8(name))
+                           == stash);
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_package_equal)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    const bool equal = stash == S_meta_package_referent(aTHX_ ST(1));
+    ST(0) = boolSV(equal != cBOOL(XSANY.any_i32));
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_package_stringify)
+{
+    dXSARGS;
+    if (items != 3)
+        croak_xs_usage(cv, "self, other, swapped");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    const HEK *name = HvNAME_HEK(stash);
+    SV *text = newSVpvs_flags(META_PACKAGE_CLASS "(", SVs_TEMP);
+    if (name)
+        sv_catsv_nomg(text, sv_2mortal(newSVhek(name)));
+    sv_catpvs(text, ")");
+    ST(0) = text;
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_package_packages)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    const HEK *name = HvNAME_HEK(stash);
+    SSize_t count = 0;
+    for (STRLEN i = 0; i < HvENTRY_LIMIT(stash); i++) {
+        HE *entry = HvENTRY_FIRST(stash, i);
+        if (!entry || !isGV_with_GP(HeVAL(entry))
+            || !GvHV(MUTABLE_GV(HeVAL(entry))))
+            continue;
+        const I32 len = HeKLEN(entry);
+        if (len <= 2 || !memEQ(HeKEY(entry) + len - 2, "::", 2))
+            continue;
+
+        SV *child = newSVpvn_flags(HeKEY(entry), len - 2,
+                                    SVs_TEMP | (HeKUTF8(entry) ? SVf_UTF8 : 0));
+        if (name && !memEQs(HEK_KEY(name), HEK_LEN(name), "main")) {
+            SV *qualified = sv_2mortal(newSVhek(name));
+            sv_catpvs(qualified, "::");
+            sv_catsv_nomg(qualified, child);
+            child = qualified;
+        }
+        EXTEND(SP, count + 1);
+        ST(count++) = child;
+    }
+    XSRETURN(count);
+}
+
+static bool
+S_meta_overload_key(const char *key, STRLEN len)
+{
+    if (!len || key[0] != '(')
+        return FALSE;
+    if (memEQs(key, len, "(("))
+        return TRUE;
+    for (int i = 0; i < NofAMmeth; i++)
+        if (len == PL_AMG_namelens[i] && memEQ(key, PL_AMG_names[i], len))
+            return TRUE;
+    return FALSE;
+}
+
+enum meta_slot {
+    META_SCALAR, META_ARRAY, META_HASH, META_CODE, META_IO, META_FORMAT
+};
+
+static const struct {
+    const char *prefix;
+    STRLEN len;
+} S_meta_slot_names[] = {
+    { STR_WITH_LEN("$") }, { STR_WITH_LEN("@") }, { STR_WITH_LEN("%") },
+    { STR_WITH_LEN("&") }, { STR_WITH_LEN("IO::") }, { STR_WITH_LEN("FORMAT::") },
+};
+
+static SV *
+S_meta_symbol_slot(SV *entry, int slot)
+{
+    if (!entry || !isGV_with_GP(entry))
+        return NULL;
+    GV *gv = MUTABLE_GV(entry);
+    switch (slot) {
+    case META_SCALAR: return GvSV(gv);
+    case META_ARRAY: return MUTABLE_SV(GvAV(gv));
+    case META_HASH: return MUTABLE_SV(GvHV(gv));
+    case META_CODE: return MUTABLE_SV(GvCVu(gv));
+    case META_IO: return MUTABLE_SV(GvIOp(gv));
+    case META_FORMAT: return MUTABLE_SV(GvFORM(gv));
+    }
+    NOT_REACHED;
+    return NULL;
+}
+
+static bool
+S_meta_compact_code(SV *entry)
+{
+    if (!entry || SvTYPE(entry) >= SVt_PVGV)
+        return FALSE;
+    if (SvROK(entry)) {
+        const svtype type = SvTYPE(SvRV(entry));
+        return type != SVt_PVHV && type != SVt_PVFM && type != SVt_PVIO;
+    }
+    return SvPOK(entry) || (SvIOK(entry) && SvIVX(entry) == -1);
+}
+
+static bool
+S_meta_symbol_hidden(pTHX_ SV *entry, const char *key, STRLEN len, int slot)
+{
+    /* These globs own their namespace, overload or anonymous CV
+     * bookkeeping slots. User variables sharing the glob remain visible. */
+    if (slot == META_HASH && len >= 2 && memEQ(key + len - 2, "::", 2))
+        return TRUE;
+    if (S_meta_overload_key(key, len)) {
+        if (slot == META_CODE)
+            return TRUE;
+        if (slot == META_SCALAR) {
+            if (memEQs(key, len, "()"))
+                return TRUE;
+            HV *overload = S_meta_package_lookup(aTHX_ STR_WITH_LEN("overload"), FALSE);
+            SV *nil = overload ? S_meta_stash_slot(aTHX_ overload, STR_WITH_LEN("nil"), FALSE) : NULL;
+            SV *handler = S_meta_symbol_slot(entry, META_CODE);
+            if (handler && handler == S_meta_symbol_slot(nil, META_CODE))
+                return TRUE;
+        }
+    }
+    if (slot == META_CODE) {
+        if (memEQs(key, len, "__ANON__")) {
+            SV *cv = S_meta_symbol_slot(entry, slot);
+            return cv && CvANON(MUTABLE_CV(cv));
+        }
+    }
+    return FALSE;
+}
+
+static int
+S_meta_symbol_prefix(const char *value, STRLEN len)
+{
+    for (int i = 0; i < (int)C_ARRAY_LENGTH(S_meta_slot_names); i++) {
+        const STRLEN prefix_len = S_meta_slot_names[i].len;
+        if (prefix_len <= len && memEQ(value, S_meta_slot_names[i].prefix, prefix_len))
+            return i;
+    }
+    return -1;
+}
+
+XS_INTERNAL(XS_meta_package_symbols)
+{
+    dXSARGS;
+    if (items < 1 || items > 2)
+        croak_xs_usage(cv, "self, slot = undef");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    int filter = -1;
+    if (items == 2) {
+        STRLEN len;
+        const char *prefix;
+        SvGETMAGIC(ST(1));
+        if (!SvOK(ST(1)) || SvROK(ST(1)))
+            PERL_THROW_ERROR_VALUE_META_SYMBOL_SLOT_INVALID();
+        prefix = SvPV_nomg(ST(1), len);
+        filter = S_meta_symbol_prefix(prefix, len);
+        if (filter < 0 || S_meta_slot_names[filter].len != len)
+            PERL_THROW_ERROR_VALUE_META_SYMBOL_SLOT_INVALID();
+    }
+    SPAGAIN;
+
+    SSize_t count = 0;
+    for (STRLEN i = 0; i < HvENTRY_LIMIT(stash); i++) {
+        HE *entry = HvENTRY_FIRST(stash, i);
+        if (!entry || HeKLEN(entry) < 0 || HeVAL(entry) == &PL_sv_placeholder)
+            continue;
+        const char *key = HeKEY(entry);
+        const STRLEN len = HeKLEN(entry);
+        for (int slot = 0; slot < (int)C_ARRAY_LENGTH(S_meta_slot_names); slot++) {
+            if (filter >= 0 && filter != slot)
+                continue;
+            SV *value = HeVAL(entry);
+            if (S_meta_symbol_hidden(aTHX_ value, key, len, slot)
+                || (!S_meta_symbol_slot(value, slot)
+                    && !(slot == META_CODE && S_meta_compact_code(value))))
+                continue;
+            SV *symbol = newSVpvn_flags(S_meta_slot_names[slot].prefix,
+                                       S_meta_slot_names[slot].len, SVs_TEMP);
+            sv_catpvn_flags(symbol, key, len, HeKUTF8(entry) ? SV_CATUTF8 : SV_CATBYTES);
+            EXTEND(SP, count + 1);
+            ST(count++) = symbol;
+        }
+    }
+    XSRETURN(count);
+}
+
+XS_INTERNAL(XS_meta_package_symbol)
+{
+    dXSARGS;
+    if (items != 2)
+        croak_xs_usage(cv, "self, name");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    STRLEN len;
+    SvGETMAGIC(ST(1));
+    if (!SvOK(ST(1)) || SvROK(ST(1)))
+        PERL_THROW_ERROR_VALUE_META_SYMBOL_NAME_INVALID();
+    const char *key = SvPV_nomg(ST(1), len);
+    const int slot = S_meta_symbol_prefix(key, len);
+    if (slot < 0 || len <= S_meta_slot_names[slot].len || len > I32_MAX)
+        PERL_THROW_ERROR_VALUE_META_SYMBOL_NAME_INVALID();
+    const STRLEN prefix_len = S_meta_slot_names[slot].len;
+    key += prefix_len;
+    len -= prefix_len;
+    const bool utf8 = SvUTF8(ST(1));
+    SV *entry = S_meta_stash_slot(aTHX_ stash, key, len, utf8);
+    if (!entry || S_meta_symbol_hidden(aTHX_ entry, key, len, slot))
+        XSRETURN_UNDEF;
+    SV *value = S_meta_symbol_slot(entry, slot);
+    if (slot == META_CODE && S_meta_compact_code(entry)) {
+        if (SvROK(entry) && SvTYPE(SvRV(entry)) == SVt_PVCV)
+            value = SvRV(entry);
+        else {
+            gv_init_pvn(MUTABLE_GV(entry), stash, key, len,
+                        GV_ADDMULTI | (utf8 ? SVf_UTF8 : 0));
+            value = S_meta_symbol_slot(entry, slot);
+        }
+    }
+    SPAGAIN;
+    if (!value)
+        XSRETURN_UNDEF;
+    ST(0) = sv_2mortal(newRV_inc(value));
+    XSRETURN(1);
+}
+
+XS_INTERNAL(XS_meta_package_overloads)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "self");
+    HV *stash = S_meta_package_invocant(aTHX_ ST(0));
+    SSize_t count = 0;
+    for (int id = 1; id < NofAMmeth; id++) {
+        SV *entry = S_meta_stash_slot(aTHX_ stash, PL_AMG_names[id],
+                                     PL_AMG_namelens[id], FALSE);
+        if (S_meta_symbol_slot(entry, META_CODE) || S_meta_compact_code(entry)) {
+            EXTEND(SP, count + 1);
+            ST(count++) = newSVpvn_flags(AMG_id2name(id), AMG_id2namelen(id), SVs_TEMP);
+        }
+    }
+    XSRETURN(count);
+}
+
+static HV *
+S_meta_package_class(pTHX)
+{
+    CV *method = get_cvs(META_PACKAGE_CLASS "::name", 0);
+    if (!method || !CvISXSUB(method) || CvXSUB(method) != XS_meta_package_name) {
+        newXS(META_PACKAGE_CLASS "::name", XS_meta_package_name, __FILE__);
+        newXS(META_PACKAGE_CLASS "::is_current", XS_meta_package_is_current, __FILE__);
+        newXS(META_PACKAGE_CLASS "::packages", XS_meta_package_packages, __FILE__);
+        newXS(META_PACKAGE_CLASS "::symbols", XS_meta_package_symbols, __FILE__);
+        newXS(META_PACKAGE_CLASS "::symbol", XS_meta_package_symbol, __FILE__);
+        newXS(META_PACKAGE_CLASS "::overloads", XS_meta_package_overloads, __FILE__);
+        newXS(META_PACKAGE_CLASS "::(\"\"", XS_meta_package_stringify, __FILE__);
+        newXS(META_PACKAGE_CLASS "::(==", XS_meta_package_equal, __FILE__);
+        method = newXS(META_PACKAGE_CLASS "::(!=", XS_meta_package_equal, __FILE__);
+        CvXSUBANY(method).any_i32 = 1;
+        method = newXS(META_PACKAGE_CLASS "::()", XS_meta_package_equal, __FILE__);
+        sv_setiv(GvSVn(CvGV(method)), 1);
+    }
+    return gv_stashpvs(META_PACKAGE_CLASS, 0);
+}
+
+XS_INTERNAL(XS_builtin_meta_package)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "package");
+    SV *arg = ST(0);
+    SvGETMAGIC(arg);
+    HV *stash;
+    if (SvROK(arg)) {
+        SV *referent = SvRV(arg);
+        if (SvOBJECT(referent))
+            stash = SvSTASH(referent);
+        else if (SvTYPE(referent) == SVt_PVHV)
+            stash = HvHasNAME(MUTABLE_HV(referent)) || HvHasENAME(MUTABLE_HV(referent))
+                  ? MUTABLE_HV(referent) : NULL;
+        else
+            PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID();
+    }
+    else {
+        STRLEN len;
+        if (!SvOK(arg))
+            PERL_THROW_ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID();
+        const char *name = SvPV_nomg(arg, len);
+        stash = S_meta_package_lookup(aTHX_ name, len, SvUTF8(arg));
+    }
+    SPAGAIN;
+    if (!stash)
+        XSRETURN_UNDEF;
+
+    /* The refcounted magic object pins the stash and is copied by sv_dup. */
+    SV *wrapped = newSV(0);
+    SV *mirror = sv_2mortal(newRV_noinc(wrapped));
+    sv_magicext(wrapped, MUTABLE_SV(stash), PERL_MAGIC_ext,
+                &S_meta_package_vtbl, NULL, 0);
+    sv_bless(mirror, S_meta_package_class(aTHX));
+    SvREADONLY_on(wrapped);
+    SPAGAIN;
+    ST(0) = mirror;
+    XSRETURN(1);
+}
+
+#undef META_PACKAGE_CLASS
+
 XS(XS_builtin_is_class_object);
 XS(XS_builtin_is_class_object)
 {
@@ -1144,6 +1569,7 @@ static const struct BuiltinFuncDescriptor builtins[] = {
 
     { "load_module", NO_BUNDLE, true, &XS_builtin_load_module, &ck_builtin_func1, 0 },
 
+    { "meta_package", NO_BUNDLE, true, &XS_builtin_meta_package, NULL, 0 },
     { "package_does", NO_BUNDLE, true, &XS_builtin_package_does, NULL, 0 },
     { "is_class_object", NO_BUNDLE, true, &XS_builtin_is_class_object, NULL, 0 },
     { "class_object_to_hash", NO_BUNDLE, true, &XS_builtin_class_object_to_hash, NULL, 0 },

@@ -9132,6 +9132,7 @@ t/op/lvalue_catalog.t			Descriptive lvalue target catalog examples
 t/op/lvref.t				See if aliasing via references works
 t/op/magic.t				See if magic variables work
 t/op/magic-27839.t			Test for #27839, skipped for minitest
+t/op/meta_package.t			Package mirror tests
 t/op/method.t				See if method calls work
 t/op/mkdir.t				See if mkdir works
 t/op/multideref.t			See if "$a[0]{foo}[$i]{$k}" etc works

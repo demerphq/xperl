@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: d29c750f03d4e39fbdd8e2239ebe077c7fe19613cc0ccbf3526b01a064494c24 */
+/* Language-scoped rendered data SHA-256: 2178a24beead3c5dae8f7f56e9fae5343a3ebf2df47eb8b5466aeaa952f2e4a1 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1922,6 +1922,8 @@ static const char perl_diag_template_text_a696efda[] = "invalid numeric coercion
 static const char perl_diag_template_text_62eec5ec[] = "invalid object field pattern";
 static const char perl_diag_template_text_ce8809b8[] = "invalid object pattern";
 static const char perl_diag_template_text_68aed954[] = "invalid option -D%1$s, use -D'' to see choices\n";
+static const char perl_diag_template_text_d453f89d[] = "Invalid package symbol name";
+static const char perl_diag_template_text_13cd1e84[] = "Invalid package symbol slot";
 static const char perl_diag_template_text_a9f0ad4b[] = "Invalid parameter detected in function %1$s. File: %2$s, line: %3$s\n";
 static const char perl_diag_template_text_f4799e2b[] = "Invalid quantifier in {,} in regex; marked by <-- HERE in m/%1$s <-- HERE %2$s/";
 static const char perl_diag_template_text_e2236212[] = "Invalid range \"%1$s-%2$s\" in transliteration operator";
@@ -2068,6 +2070,7 @@ static const char perl_diag_template_text_c18009f2[] = "map iterator";
 static const char perl_diag_template_text_0db01ccf[] = "match position";
 static const char perl_diag_template_text_5f6bfd54[] = "Matched non-Unicode code point 0x%1$s against Unicode property; may not be portable";
 static const char perl_diag_template_text_b5177900[] = "Maximal count of pending signals (%1$s) exceeded";
+static const char perl_diag_template_text_ca26bc44[] = "meta_package expects a package name, stash reference or blessed reference";
 static const char perl_diag_template_text_f807778c[] = "Method %1$s redefined";
 static const char perl_diag_template_text_c0866eca[] = "Method '%1$s' conflicts between '%2$s' and '%3$s'\n";
 static const char perl_diag_template_text_d1a259f4[] = "Method '%1$s' is required but not provided by '%2$s'\n";
@@ -2301,6 +2304,7 @@ static const char perl_diag_template_text_c80c17a5[] = "Overloaded dereference d
 static const char perl_diag_template_text_f7ce73c1[] = "Overloaded qr did not return a REGEXP";
 static const char perl_diag_template_text_52eb99b2[] = "Pack template structure size is too large";
 static const char perl_diag_template_text_b406993d[] = "pack/unpack repeat count overflow";
+static const char perl_diag_template_text_1f7e6a5f[] = "Package mirror method requires a package mirror";
 static const char perl_diag_template_text_70456577[] = "padsv scalar assignment";
 static const char perl_diag_template_text_fad123bc[] = "page overflow";
 static const char perl_diag_template_text_0b53e430[] = "panic OS2::extLibpath parameter";
@@ -5638,6 +5642,10 @@ enum {
     perl_diag_template_start_en_2962,
     perl_diag_template_start_en_2963,
     perl_diag_template_start_en_2964,
+    perl_diag_template_start_en_2965,
+    perl_diag_template_start_en_2966,
+    perl_diag_template_start_en_2967,
+    perl_diag_template_start_en_2968,
     perl_diag_template_end_en,
 };
 
@@ -7718,6 +7726,10 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_warning_deprecated_dispatch_subject_predicate_number,                             UINT64_C(         0), perl_diag_template_text_e0410e4d,  1,   1 },
     { perl_diag_warning_syntax_dispatch_clause_unreachable_number,                                UINT64_C(         0), perl_diag_template_text_1d8b43ea,  1,   1 },
     { perl_diag_warning_syntax_multisub_clause_unreachable_number,                                UINT64_C(         0), perl_diag_template_text_0f80bcd6,  2,   1 },
+    { perl_diag_error_type_meta_package_argument_invalid_number,                                  UINT64_C(         0), perl_diag_template_text_ca26bc44,  0,   0 },
+    { perl_diag_error_type_meta_package_mirror_required_number,                                   UINT64_C(         0), perl_diag_template_text_1f7e6a5f,  0,   0 },
+    { perl_diag_error_value_meta_symbol_name_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_d453f89d,  0,   0 },
+    { perl_diag_error_value_meta_symbol_slot_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_13cd1e84,  0,   0 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9473,6 +9485,10 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2962, NULL                        },
     { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2963, NULL                        },
     { 0,   2,  perl_diag_word_group_none, perl_diag_template_start_en_2964, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2965, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2966, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2967, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2968, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18666,6 +18682,26 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2964 = {
     perl_diagpack_param_schema_ids + 745, 2
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2965 = {
+    2965, "ERROR_TYPE_META_PACKAGE_ARGUMENT_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2966 = {
+    2966, "ERROR_TYPE_META_PACKAGE_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2967 = {
+    2967, "ERROR_VALUE_META_SYMBOL_NAME_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2968 = {
+    2968, "ERROR_VALUE_META_SYMBOL_SLOT_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19251,6 +19287,8 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2956, &perl_diagpack_schema_2957, &perl_diagpack_schema_2958,
     &perl_diagpack_schema_2959, &perl_diagpack_schema_2960, &perl_diagpack_schema_2961,
     &perl_diagpack_schema_2962, &perl_diagpack_schema_2963, &perl_diagpack_schema_2964,
+    &perl_diagpack_schema_2965, &perl_diagpack_schema_2966, &perl_diagpack_schema_2967,
+    &perl_diagpack_schema_2968,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
