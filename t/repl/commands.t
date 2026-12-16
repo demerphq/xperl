@@ -43,6 +43,13 @@ like($out, qr/^\@a = \[1\]$/m, 'vars always use the dumper');
 ($out) = session(':package'); like($out, qr/^main$/m);
 ($out) = session(':package Foo', '__PACKAGE__'); like($out, qr/^"Foo"$/m);
 ($out, $err) = session(':package 1;die'); like($err, qr/^invalid package name "1;die"/, 'bad package name refused');
+($out, $err) = session(':package SubDescription', 'sub visible { 3 }',
+                       'sub forward;', ':sub visible', ':sub SubDescription::forward',
+                       ':sub SubDescription::missing');
+like($out, qr/^sub SubDescription::visible at .+ line \d+$/m, 'describe sub in current package');
+like($out, qr/^sub SubDescription::forward \(forward declaration\)$/m, 'describe qualified forward declaration');
+like($err, qr/^no local sub SubDescription::missing$/m, 'describe missing binding without autovivifying');
+ok(!exists $SubDescription::{missing}, ':sub does not create missing code');
 ($out) = session('1', '2', ':history 1'); like($out, qr/^2> 2$/m, 'history shows input number and text');
 unlike($out, qr/^1> 1$/m, 'history n limits the count');
 {
@@ -69,7 +76,7 @@ like($err, qr/Global symbol "\$x"/, 'reset clears lexicals');
 ($out, $err) = session(':edit'); like($err, qr/:edit needs a terminal/);
 
 my $cmds = XPerl::REPL::Commands->new(repl => $repl);
-is_deeply([$cmds->names], [qw(continuation edit help history out package prompt quit render reset stack vars)], 'twelve commands, sorted');
+is_deeply([$cmds->names], [qw(continuation edit help history out package prompt quit render reset stack sub vars)], 'commands sorted');
 ok(!$cmds->dispatch('1 + 1'), 'perl is not a command');
 ok(!$cmds->dispatch('::foo()'), ':: is not a command');
 like($cmds->describe('stack'), qr/last error/, 'describe');

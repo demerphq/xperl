@@ -3,6 +3,8 @@ package XPerl::REPL::Commands;
 use v5.36;
 use feature qw(class try);
 no warnings qw(experimental::class experimental::try);
+no warnings 'experimental::builtin';
+use builtin 'meta_package';
 
 use XPerl::REPL::Complete ();
 
@@ -17,6 +19,7 @@ my %COMMANDS = (
     edit    => ['',                          'edit the last input in $VISUAL or $EDITOR, then run it'],
     history => ['[n]',                       'show the last n inputs (default 20)'],
     render  => ['[legacy|annotated|json]',   'show or set how errors and warnings are rendered'],
+    sub     => ['[Package::]name',           'describe a local sub binding'],
     out     => ['[dumper|json|plain]',       'show or set how results are printed'],
     prompt       => ['[format]',             'show or set the prompt format'],
     continuation => ['[format]',             'show or set the continuation prompt format'],
@@ -133,6 +136,28 @@ class XPerl::REPL::Commands {
     method cmd_package($args) {
         return $self->_print($repl->evaluator->package, "\n") unless length $args;
         $repl->evaluator->set_package($args);
+    }
+
+    method cmd_sub($args) {
+        my ($package, $name) = $args =~ /\A(?:(.*)::)?(\w+)\z/
+            or return $self->_error('usage: :sub [Package::]name');
+        $package //= $repl->evaluator->package;
+        my $mirror = meta_package(length($package) ? $package : 'main');
+        my $sub = $mirror ? $mirror->sub($name) : undef;
+        return $self->_error("no local sub $args") unless defined $sub;
+
+        my @kind;
+        push @kind, 'async' if $sub->is_async;
+        push @kind, 'multi' if $sub->is_multi;
+        push @kind, $sub->is_method ? 'method' : 'sub';
+        my $text = join(' ', @kind, $sub->fullname);
+        my $prototype = $sub->prototype;
+        $text .= " :prototype($prototype)" if defined $prototype;
+        $text .= ' (forward declaration)' unless $sub->has_body;
+        my ($file, $line) = ($sub->file, $sub->line);
+        $text .= " at $file" if defined $file;
+        $text .= " line $line" if defined $line;
+        $self->_print($text, "\n");
     }
 
     # from ":edit", the last input is edited and then run. from the

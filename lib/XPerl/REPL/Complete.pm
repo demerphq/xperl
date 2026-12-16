@@ -33,7 +33,7 @@ our @KEYWORDS = qw(
     gmtime goto grep gt hex if does index indexed inf INIT int Int
     IntStr ioctl is_bool is_class_object is_tainted is_weak isa join
     jumphash_integer jumphash_string keys kill last lc lcfirst le length
-    link listen load_module local localtime lock log lstat lt m map meta_package
+    link listen load_module local localtime lock log lstat lt m map meta_package meta_sub
     method mkdir msgctl msgget msgrcv msgsnd my nan ne neu next no not
     Num NumEq NumStr ObjectVal oct on open opendir or ord
     ordinal_plural_form our pack package package_does pipe pop pos

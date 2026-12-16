@@ -465,6 +465,12 @@ value.
 
 Show the current package, or switch to C<name>.
 
+=item :sub [Package::]name
+
+Describe an existing sub binding in a package. A bare name uses the
+current package. The description includes the declaration's name and
+its source location when available.
+
 =item :edit
 
 Open the last input in C<$VISUAL>, else C<$EDITOR>, else F<vi>, and run
