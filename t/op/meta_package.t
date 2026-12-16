@@ -35,10 +35,11 @@ package MOPExample {
     sub factory { return sub { 12 } }
     sub forward;
     use constant PI => 3.14;
-    use overload '+' => sub { 8 }, fallback => 1;
+    use overload '+' => sub { 8 }, bool => sub { 1 }, '*' => sub { 3 }, fallback => 1;
 }
 package MOPExample::Child { our $x = 0 }
 package MOPExample::Child::Grandchild { our $y = 0 }
+package MOPEmpty {}
 package MOPUnicode::Å { our $å = 3 }
 package MOPExample::Text {
     our $out;
@@ -84,14 +85,19 @@ is(builtin::meta_package('MOPExample::Phantom'), undef,
    'namespace lookup leaves a code-only namespace glob alone');
 ok($mirror == builtin::meta_package('MOPExample::Cycle::Cycle'),
    'cyclic aliases resolve in a finite path');
-is(join(' ', sort $mirror->packages),
+is(join(' ', $mirror->packages),
    'MOPExample::AliasChild MOPExample::Base MOPExample::Child MOPExample::Cycle MOPExample::Text',
-   'immediate namespace bindings include aliases and omit a glob without a stash');
+   'sorted immediate namespace bindings include aliases');
+is(scalar($mirror->packages), 5, 'scalar packages counts immediate child bindings');
 
 my @full = sort keys %MOPExample::;
 scalar each %MOPExample::;
 my $constant_type = ref \$MOPExample::{PI};
 my @names = $mirror->symbols;
+is(join(' ', @names), join(' ', sort @names), 'symbols are sorted by name');
+is(scalar($mirror->symbols), scalar(@names), 'scalar symbols counts slots');
+my @code_symbols = $mirror->symbols('&');
+is(scalar($mirror->symbols('&')), scalar(@code_symbols), 'scalar symbols respects filter');
 is(ref \$MOPExample::{PI}, $constant_type, "enumeration preserves compact constant slot");
 my $remaining = 0;
 $remaining++ while each %MOPExample::;
@@ -126,7 +132,9 @@ is($mirror->symbol('&inherited'), undef, 'cached code is not a local symbol');
 is($mirror->symbol('$inherited'), \$MOPExample::inherited, 'scalar survives cached code slot');
 ok(!grep($_ eq '&inherited', $mirror->symbols('&')), 'cached code is not enumerated');
 
-is(join(' ', sort $mirror->overloads), '+', 'overloads lists locally bound operators');
+my @operators = sort qw(+ bool *);
+is(join(' ', $mirror->overloads), join(' ', @operators), 'overloads are sorted and local');
+is(scalar($mirror->overloads), scalar(@operators), 'scalar overloads counts operators');
 my $base = builtin::meta_package("MOPExample::Base");
 is(join(" ", sort $base->overloads), q(""),
    'named handler counts and fallback does not');
@@ -136,6 +144,11 @@ is(join(' ', $text->symbols('FORMAT::')), 'FORMAT::report', 'format slot spellin
 is($text->symbol('IO::out'), *MOPExample::Text::out{IO}, 'IO slot lookup');
 is($text->symbol('FORMAT::report'), *MOPExample::Text::report{FORMAT}, 'format slot lookup');
 is($text->symbol('$out'), \$MOPExample::Text::out, 'same glob can have IO and scalar slots');
+
+my $empty = builtin::meta_package('MOPEmpty');
+is(scalar($empty->packages), 0, 'scalar packages returns zero for no children');
+is(scalar($empty->symbols('&')), 0, 'scalar symbols returns zero for no matching slot');
+is(scalar($empty->overloads), 0, 'scalar overloads returns zero for no local handler');
 
 package MOPOriginal { our $before = 54 }
 my $old = builtin::meta_package('MOPOriginal');

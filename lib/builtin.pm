@@ -893,6 +893,9 @@ C<fallback> setting are outside the list.
 C<==> and C<!=> compare symbol table identity. C<eq> compares the
 string description, such as C<XPerl::Meta::Package(My::App)>.
 
+C<packages>, C<symbols>, and C<overloads> sort their results by name
+in list context and return the number of results in scalar context.
+
 =head2 is_class_object
 
     is_class_object($value)

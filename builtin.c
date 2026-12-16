@@ -995,6 +995,18 @@ XS_INTERNAL(XS_meta_package_stringify)
     XSRETURN(1);
 }
 
+static SSize_t
+S_meta_names_finish(pTHX_ SV **results, SSize_t count)
+{
+    if (GIMME_V != G_LIST) {
+        results[0] = sv_2mortal(newSViv(count));
+        return 1;
+    }
+    if (count > 1)
+        sortsv(results, count, Perl_sv_cmp);
+    return count;
+}
+
 XS_INTERNAL(XS_meta_package_packages)
 {
     dXSARGS;
@@ -1023,7 +1035,7 @@ XS_INTERNAL(XS_meta_package_packages)
         EXTEND(SP, count + 1);
         ST(count++) = child;
     }
-    XSRETURN(count);
+    XSRETURN(S_meta_names_finish(aTHX_ &ST(0), count));
 }
 
 static bool
@@ -1163,7 +1175,7 @@ XS_INTERNAL(XS_meta_package_symbols)
             ST(count++) = symbol;
         }
     }
-    XSRETURN(count);
+    XSRETURN(S_meta_names_finish(aTHX_ &ST(0), count));
 }
 
 XS_INTERNAL(XS_meta_package_symbol)
@@ -1219,7 +1231,7 @@ XS_INTERNAL(XS_meta_package_overloads)
             ST(count++) = newSVpvn_flags(AMG_id2name(id), AMG_id2namelen(id), SVs_TEMP);
         }
     }
-    XSRETURN(count);
+    XSRETURN(S_meta_names_finish(aTHX_ &ST(0), count));
 }
 
 static HV *
