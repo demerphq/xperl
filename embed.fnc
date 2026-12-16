@@ -1175,6 +1175,10 @@ Cp	|CV *	|class_bind_context					\
 Cp	|PADNAME *|class_field_name					\
 				|NN SV *instance			\
 				|PADOFFSET fieldix
+eop	|U8	|class_method_flags					\
+				|NN HV *owner				\
+				|NN SV *name				\
+				|NN const CV *cv
 Adpx	|void	|class_method_parse_post_blockstart			\
 				|NN CV *cv
 Adp	|SV *	|class_object_from_hash 				\

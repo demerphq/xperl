@@ -67,6 +67,13 @@ typedef struct method_slot {
     PADNAME      *from_field; /* field which generated this accessor, if any */
 } method_slot_t;
 
+enum class_method_flags {
+    CLASS_METHOD_REQUIRED  = 1U << 0,
+    CLASS_METHOD_GENERATED = 1U << 1,
+    CLASS_METHOD_READER    = 1U << 2,
+    CLASS_METHOD_WRITER    = 1U << 3
+};
+
 /* --- Field Slot ---------------------------------------------------------
  *
  * Reuses existing PADNAME infrastructure. The PADNAME carries the field's
