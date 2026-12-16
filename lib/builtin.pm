@@ -32,7 +32,7 @@ builtin - Perl pragma to import built-in utility functions
         load_module
         cardinal_plural_form ordinal_plural_form
         get_diagnostic_data
-        package_does meta_package
+        package_does meta_package meta_sub
         is_class_object class_object_to_hash class_object_from_hash
     );
 
@@ -888,6 +888,13 @@ Returns the operators for which the package installs a local handler.
 A handler specified by method name counts. Inherited handlers and the
 C<fallback> setting are outside the list.
 
+=item C<< $pkg->sub($name) >>, C<< $pkg->subs >>
+
+Returns a mirror for the named local sub, or C<undef> when absent.
+C<subs> returns mirrors sorted by binding name, or their count in
+scalar context. Local bindings include imports, constants and
+forward declarations. See L</meta_sub> for the mirror methods.
+
 =back
 
 C<==> and C<!=> compare symbol table identity. C<eq> compares the
@@ -895,6 +902,60 @@ string description, such as C<XPerl::Meta::Package(My::App)>.
 
 C<packages>, C<symbols>, and C<overloads> sort their results by name
 in list context and return the number of results in scalar context.
+
+=head2 meta_sub
+
+    use builtin 'meta_sub';
+    no warnings 'experimental::builtin';
+
+    my $sub = meta_sub(\&My::App::run);
+    say $sub->fullname;
+    say $sub->line if defined $sub->line;
+
+I<Since XPerl 5.45.6. Experimental.>
+
+Returns an C<XPerl::Meta::Sub> mirror for a code reference. You can
+also find a mirror for an existing name with C<< $pkg->sub($name) >>.
+
+=over 4
+
+=item C<name>, C<package>, C<fullname>
+
+Returns the sub's own name and package. An import can have a local
+binding name that differs from the name of the sub it refers to.
+
+=item C<file>, C<line>
+
+Returns the first executable statement's source file and line when
+available. With no statement location, C<file> can still report
+the CV's file. Either value may be C<undef>.
+
+=item C<code>
+
+Returns the code reference. A mirror of a CV holds on to it across
+rebinding. Changes made to that same CV can change its body.
+For a compact constant or forward declaration, C<code> can materialize
+the original binding. It throws a stale-binding diagnostic when it
+cannot establish that the binding is still the original.
+
+=item C<prototype>, C<attributes>
+
+C<prototype> returns the prototype string, or C<undef> if there is
+none. C<attributes> returns the core attributes in list context and
+their count in scalar context. It does not call attribute hooks.
+
+=item C<is_async>, C<is_multi>, C<is_method>, C<is_predicate>, C<is_lexical>, C<is_anon>, C<is_xs>, C<is_constant>, C<is_lvalue>, C<has_body>
+
+Returns facts about the declaration and its body. A forward
+declaration has no body until filled. An async factory reports
+the implementation flags and source of its Perl body. C<code>
+returns the factory if that was the supplied reference.
+
+=back
+
+C<==> and C<!=> compare CV or retained compact binding identity.
+C<eq> compares the string description, such as
+C<XPerl::Meta::Sub(My::App::run)>.
 
 =head2 is_class_object
 

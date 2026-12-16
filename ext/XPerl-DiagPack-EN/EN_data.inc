@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 2178a24beead3c5dae8f7f56e9fae5343a3ebf2df47eb8b5466aeaa952f2e4a1 */
+/* Language-scoped rendered data SHA-256: 27d5327aacc92c7c14a57731b47a3e13dbbf1fbee0ecf0b59b8878f1d145d746 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1912,6 +1912,7 @@ static const char perl_diag_template_text_3a71665b[] = "Invalid hexadecimal numb
 static const char perl_diag_template_text_4a399251[] = "invalid iterator state";
 static const char perl_diag_template_text_3afcbbac[] = "Invalid libuv event wait duration";
 static const char perl_diag_template_text_0e10214b[] = "Invalid libuv operation deadline";
+static const char perl_diag_template_text_6f71dc1f[] = "Invalid local sub name";
 static const char perl_diag_template_text_1614362c[] = "Invalid locale category specification '%1$s'\n";
 static const char perl_diag_template_text_ab4219fa[] = "Invalid module diagnostic catalog: %1$s (%2$s)";
 static const char perl_diag_template_text_418c299c[] = "Invalid module name %1$s with -%2$s option: contains single ':'";
@@ -2071,6 +2072,7 @@ static const char perl_diag_template_text_0db01ccf[] = "match position";
 static const char perl_diag_template_text_5f6bfd54[] = "Matched non-Unicode code point 0x%1$s against Unicode property; may not be portable";
 static const char perl_diag_template_text_b5177900[] = "Maximal count of pending signals (%1$s) exceeded";
 static const char perl_diag_template_text_ca26bc44[] = "meta_package expects a package name, stash reference or blessed reference";
+static const char perl_diag_template_text_e5350e6e[] = "meta_sub expects a code reference";
 static const char perl_diag_template_text_f807778c[] = "Method %1$s redefined";
 static const char perl_diag_template_text_c0866eca[] = "Method '%1$s' conflicts between '%2$s' and '%3$s'\n";
 static const char perl_diag_template_text_d1a259f4[] = "Method '%1$s' is required but not provided by '%2$s'\n";
@@ -2763,6 +2765,7 @@ static const char perl_diag_template_text_bdec694e[] = "Sub %1$s is the FORK_CHI
 static const char perl_diag_template_text_e43b0c34[] = "Sub %1$s is the FORK_EXIT hook of both %2$s and %3$s and runs once per fork";
 static const char perl_diag_template_text_2b927c07[] = "Sub %1$s is the FORK_PARENT hook of both %2$s and %3$s and runs once per fork";
 static const char perl_diag_template_text_a8b8c72b[] = "Sub %1$s is the FORK_PREPARE hook of both %2$s and %3$s and runs once per fork";
+static const char perl_diag_template_text_4528f7f2[] = "Sub mirror method requires a sub mirror";
 static const char perl_diag_template_text_dc568004[] = "Subroutine \"%1$s\" is not available";
 static const char perl_diag_template_text_42ab7513[] = "Subroutine \"%1$s\" will not stay shared";
 static const char perl_diag_template_text_0f79e068[] = "Subroutine %1$s redefined";
@@ -2827,6 +2830,7 @@ static const char perl_diag_template_text_aec9f11e[] = "The native libuv backend
 static const char perl_diag_template_text_ed6ba4a4[] = "The native object has no initialized legacy self";
 static const char perl_diag_template_text_ae4062d7[] = "The private_use feature is experimental";
 static const char perl_diag_template_text_8527a4f8[] = "the reference-type operator";
+static const char perl_diag_template_text_381fad63[] = "The retained sub binding %1$s is stale";
 static const char perl_diag_template_text_9ab97d18[] = "the standard locale (\"%1$s\")\n";
 static const char perl_diag_template_text_719ce588[] = "The stat preceding -l _ wasn't an lstat";
 static const char perl_diag_template_text_51a0886f[] = "The stat preceding lstat() wasn't an lstat";
@@ -5646,6 +5650,10 @@ enum {
     perl_diag_template_start_en_2966,
     perl_diag_template_start_en_2967,
     perl_diag_template_start_en_2968,
+    perl_diag_template_start_en_2969,
+    perl_diag_template_start_en_2970,
+    perl_diag_template_start_en_2971,
+    perl_diag_template_start_en_2972,
     perl_diag_template_end_en,
 };
 
@@ -7730,6 +7738,10 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_type_meta_package_mirror_required_number,                                   UINT64_C(         0), perl_diag_template_text_1f7e6a5f,  0,   0 },
     { perl_diag_error_value_meta_symbol_name_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_d453f89d,  0,   0 },
     { perl_diag_error_value_meta_symbol_slot_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_13cd1e84,  0,   0 },
+    { perl_diag_error_type_meta_sub_argument_invalid_number,                                      UINT64_C(         0), perl_diag_template_text_e5350e6e,  0,   0 },
+    { perl_diag_error_type_meta_sub_mirror_required_number,                                       UINT64_C(         0), perl_diag_template_text_4528f7f2,  0,   0 },
+    { perl_diag_error_value_meta_sub_name_invalid_number,                                         UINT64_C(         0), perl_diag_template_text_6f71dc1f,  0,   0 },
+    { perl_diag_error_value_meta_sub_stale_binding_number,                                        UINT64_C(         0), perl_diag_template_text_381fad63,  1,   1 },
     { 0,                                                                                          UINT64_C(         0), NULL,                              0,   0 }, /* terminates the last diagnostic's rows */
 };
 
@@ -9489,6 +9501,10 @@ static const perl_diag_template_t perl_diag_templates_en[] = {
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2966, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2967, NULL                        },
     { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2968, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2969, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2970, NULL                        },
+    { 0,   0,  perl_diag_word_group_none, perl_diag_template_start_en_2971, NULL                        },
+    { 0,   1,  perl_diag_word_group_none, perl_diag_template_start_en_2972, NULL                        },
 };
 
 static const perl_diagpack_param_schema_t perl_diagpack_param_schema_table[] = {
@@ -18702,6 +18718,26 @@ static const perl_diagpack_schema_t perl_diagpack_schema_2968 = {
     perl_diagpack_param_schema_ids + 0, 0
 };
 
+static const perl_diagpack_schema_t perl_diagpack_schema_2969 = {
+    2969, "ERROR_TYPE_META_SUB_ARGUMENT_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2970 = {
+    2970, "ERROR_TYPE_META_SUB_MIRROR_REQUIRED",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2971 = {
+    2971, "ERROR_VALUE_META_SUB_NAME_INVALID",
+    perl_diagpack_param_schema_ids + 0, 0
+};
+
+static const perl_diagpack_schema_t perl_diagpack_schema_2972 = {
+    2972, "ERROR_VALUE_META_SUB_STALE_BINDING",
+    perl_diagpack_param_schema_ids + 1, 1
+};
+
 static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     /* local schema row zero is unused */
     NULL, &perl_diagpack_schema_1001, &perl_diagpack_schema_1002, &perl_diagpack_schema_1003,
@@ -19288,7 +19324,8 @@ static const perl_diagpack_schema_t * const perl_diagpack_schemas_en[] = {
     &perl_diagpack_schema_2959, &perl_diagpack_schema_2960, &perl_diagpack_schema_2961,
     &perl_diagpack_schema_2962, &perl_diagpack_schema_2963, &perl_diagpack_schema_2964,
     &perl_diagpack_schema_2965, &perl_diagpack_schema_2966, &perl_diagpack_schema_2967,
-    &perl_diagpack_schema_2968,
+    &perl_diagpack_schema_2968, &perl_diagpack_schema_2969, &perl_diagpack_schema_2970,
+    &perl_diagpack_schema_2971, &perl_diagpack_schema_2972,
 };
 
 static const perl_diag_selector_domain_t perl_diag_selector_domains[] = {
