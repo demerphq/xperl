@@ -181,7 +181,8 @@ and keeps its Sub when the binding moves.
 
 Package mirrors report field declarations, native role composition,
 method requirements and installed ADJUST blocks. A generated accessor's
-Method mirror links to its Field.
+Method mirror links to its Field. The REPL's C<:class> command displays
+class or role metadata.
 
 C<builtin::meta_sub> describes a code reference, including its
 declaration flags and source location. Package mirrors can also

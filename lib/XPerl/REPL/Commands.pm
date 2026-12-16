@@ -19,6 +19,7 @@ my %COMMANDS = (
     edit    => ['',                          'edit the last input in $VISUAL or $EDITOR, then run it'],
     history => ['[n]',                       'show the last n inputs (default 20)'],
     render  => ['[legacy|annotated|json]',   'show or set how errors and warnings are rendered'],
+    class   => ['[Package]',                 'describe a class or role'],
     sub     => ['[Package::]name',           'describe a local sub binding'],
     out     => ['[dumper|json|plain]',       'show or set how results are printed'],
     prompt       => ['[format]',             'show or set the prompt format'],
@@ -136,6 +137,26 @@ class XPerl::REPL::Commands {
     method cmd_package($args) {
         return $self->_print($repl->evaluator->package, "\n") unless length $args;
         $repl->evaluator->set_package($args);
+    }
+
+    method cmd_class($args) {
+        my $name = length($args) ? $args : $repl->evaluator->package;
+        my $package = meta_package($name);
+        return $self->_error("no package $name") unless defined $package;
+        my $kind = $package->kind;
+        $self->_print("$kind ", $package->name, "\n");
+
+        my @parents = $package->superclasses;
+        my @roles = $package->all_roles;
+        $self->_print("  inherits ", join(', ', @parents), "\n") if @parents;
+        $self->_print("  does ", join(', ', @roles), "\n") if @roles;
+        for my $field ($package->all_fields) {
+            $self->_print("  field ", $field->name,
+                          " from ", $field->origin,
+                          $field->is_private ? ' (private)' : '', "\n");
+        }
+        my @required = map { $_->name } $package->required_methods;
+        $self->_print("  requires ", join(', ', @required), "\n") if @required;
     }
 
     method cmd_sub($args) {

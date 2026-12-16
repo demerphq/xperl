@@ -465,6 +465,12 @@ value.
 
 Show the current package, or switch to C<name>.
 
+=item :class [Package]
+
+Describe an existing package using its class or role metadata, including
+parents, fulfilled roles, field declarations and method requirements
+where present. With no argument, describe the current package.
+
 =item :sub [Package::]name
 
 Describe an existing sub binding in a package. A bare name uses the
