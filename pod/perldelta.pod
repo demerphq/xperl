@@ -190,7 +190,8 @@ inspect a named sub without taking its code reference.
 See L<builtin/meta_sub>. Sub mirrors can describe signatures and their
 parameters, including named requirements, slurpy bounds and default
 operators. Multisub mirrors report their source clauses, including
-locations, bindings, guards and structural arity.
+locations, bindings, guards and structural arity. See L<perlmeta>
+for the inspection guide.
 
 =head2 Custom constructors for native classes
 

@@ -124,6 +124,7 @@ aux h2ph h2xs perlbug pl2pm pod2html pod2man splain xsubpp
     perltie             Perl objects hidden behind simple variables
     perldbmfilter       Perl DBM filters
     perlclass           Perl class syntax
+    perlmeta            Inspect packages and declarations
 
     perlipc             Perl interprocess communication
     perlfork            Perl fork() information

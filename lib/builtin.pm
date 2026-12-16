@@ -1054,7 +1054,9 @@ with viewing class C<LabelledBox>, origin C<Sized> and storage owner
 C<Box>. Its accessor is C<label_size> and it declares no default.
 C<all_fields> on C<LabelledBox> describes the original slot, with the
 C<size> accessor and an explicit default of C<undef>. The copied
-metadata remains available while a Field mirror is retained.
+metadata remains available while a Field mirror is retained. Field
+equality includes the viewing stash, declaring stash, declaration
+facts and the storage slot when allocated.
 
 =head2 meta_sub
 
@@ -1218,4 +1220,4 @@ blessing the supplied payload.
 
 =head1 SEE ALSO
 
-L<perlop>, L<perlfunc>, L<Scalar::Util>, L<builtin::compat>
+L<perlop>, L<perlfunc>, L<perlmeta>, L<Scalar::Util>, L<builtin::compat>
