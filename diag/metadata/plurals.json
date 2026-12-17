@@ -1,0 +1,146 @@
+{
+  "cardinal_rule_1": {
+    "expression": "(n) == 1 ? \"one\" : \"other\"",
+    "forms": [
+      "one",
+      "other"
+    ]
+  },
+  "cardinal_rule_10": {
+    "expression": "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : (n) % 10 >= 2 && (n) % 10 <= 4 && ((n) % 100 < 12 || (n) % 100 > 14) ? \"few\" : \"other\"",
+    "forms": [
+      "few",
+      "one",
+      "other"
+    ]
+  },
+  "cardinal_rule_11": {
+    "expression": "\"other\"",
+    "forms": [
+      "other"
+    ]
+  },
+  "cardinal_rule_12": {
+    "expression": "(n) == 1 ? \"one\" : (n) % 10 >= 2 && (n) % 10 <= 4 && ((n) % 100 < 12 || (n) % 100 > 14) ? \"few\" : \"many\"",
+    "forms": [
+      "few",
+      "many",
+      "one"
+    ]
+  },
+  "cardinal_rule_2": {
+    "expression": "(n) == 1 ? \"one\" : (n) && (n) % 1000000 == 0 ? \"many\" : \"other\"",
+    "forms": [
+      "many",
+      "one",
+      "other"
+    ]
+  },
+  "cardinal_rule_3": {
+    "expression": "(n) <= 1 ? \"one\" : (n) % 1000000 == 0 ? \"many\" : \"other\"",
+    "forms": [
+      "many",
+      "one",
+      "other"
+    ]
+  },
+  "cardinal_rule_4": {
+    "expression": "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : \"other\"",
+    "forms": [
+      "one",
+      "other"
+    ]
+  },
+  "cardinal_rule_5": {
+    "expression": "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : (n) % 10 >= 2 && (n) % 10 <= 4 && ((n) % 100 < 12 || (n) % 100 > 14) ? \"few\" : \"many\"",
+    "forms": [
+      "few",
+      "many",
+      "one"
+    ]
+  },
+  "cardinal_rule_6": {
+    "expression": "(n) == 0 ? \"zero\" : (n) == 1 ? \"one\" : (n) == 2 ? \"two\" : (n) == 3 ? \"few\" : (n) == 6 ? \"many\" : \"other\"",
+    "forms": [
+      "zero",
+      "one",
+      "two",
+      "few",
+      "many",
+      "other"
+    ]
+  },
+  "cardinal_rule_7": {
+    "expression": "n == 0 ? \"zero\" : n == 1 ? \"one\" : n == 2 ? \"two\" : n % 100 >= 3 && n % 100 <= 10 ? \"few\" : n % 100 >= 11 && n % 100 <= 99 ? \"many\" : \"other\"",
+    "forms": [
+      "zero",
+      "one",
+      "two",
+      "few",
+      "many",
+      "other"
+    ]
+  },
+  "cardinal_rule_8": {
+    "expression": "(n) == 1 ? \"one\" : (n) == 2 ? \"two\" : \"other\"",
+    "forms": [
+      "one",
+      "two",
+      "other"
+    ]
+  },
+  "cardinal_rule_9": {
+    "expression": "(n) <= 1 ? \"one\" : \"other\"",
+    "forms": [
+      "one",
+      "other"
+    ]
+  },
+  "ordinal_rule_1": {
+    "expression": "\"other\"",
+    "forms": [
+      "other"
+    ]
+  },
+  "ordinal_rule_2": {
+    "expression": "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : (n) % 10 == 2 && (n) % 100 != 12 ? \"two\" : (n) % 10 == 3 && (n) % 100 != 13 ? \"few\" : \"other\"",
+    "forms": [
+      "few",
+      "one",
+      "other",
+      "two"
+    ]
+  },
+  "ordinal_rule_3": {
+    "expression": "(n) == 1 ? \"one\" : \"other\"",
+    "forms": [
+      "one",
+      "other"
+    ]
+  },
+  "ordinal_rule_4": {
+    "expression": "(n) == 8 || (n) == 11 || (n) == 80 || (n) == 800 ? \"many\" : \"other\"",
+    "forms": [
+      "many",
+      "other"
+    ]
+  },
+  "ordinal_rule_5": {
+    "expression": "(n) == 0 || ((n) >= 7 && (n) <= 9) ? \"zero\" : (n) == 1 ? \"one\" : (n) == 2 ? \"two\" : (n) == 3 || (n) == 4 ? \"few\" : (n) == 5 || (n) == 6 ? \"many\" : \"other\"",
+    "forms": [
+      "zero",
+      "one",
+      "two",
+      "few",
+      "many",
+      "other"
+    ]
+  },
+  "ordinal_rule_6": {
+    "expression": "(n) == 1 || (n) == 5 ? \"one\" : \"other\"",
+    "forms": [
+      "one",
+      "other"
+    ]
+  }
+}

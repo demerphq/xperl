@@ -1,0 +1,1389 @@
+{
+  "ERROR_CALL_BINDING_ARITY_INVALID_ARGUMENT_COUNT": {
+    "number": 1500,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": {
+      "too_few": "Not enough arguments for %{function}",
+      "too_many": "Too many arguments for %{function}"
+    },
+    "args": [
+      {
+        "name": "argument_count_relation",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": {
+          "domain": "argument_count_relations"
+        }
+      },
+      { "name": "function", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_ARITY_ODD_SLURPY_HASH_ARGUMENT_COUNT": {
+    "number": 2432,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Odd name/value argument for subroutine '%{arg1}'",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CALLER"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH": {
+    "number": 1314,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Usage: %{signature}",
+    "args": [
+      { "name": "signature", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "CROAK_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_CALL_BINDING_ARITY_SIGNATURE_MISMATCH_NO_CONTEXT"
+        }
+      ]
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "CWD_CHANGE_DRIVE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_CHANGE_DRIVE_USAGE",
+        "values": {
+          "signature": "Cwd::change_drive(d)"
+        }
+      },
+      "CWD_CURRENT_DRIVE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_CURRENT_DRIVE_USAGE",
+        "values": {
+          "signature": "Cwd::current_drive()"
+        }
+      },
+      "CWD_CWD_USAGE": {
+        "macro": "PERL_THROW_CWD_CWD_USAGE",
+        "values": {
+          "signature": "Cwd::cwd()"
+        }
+      },
+      "CWD_SYS_ABSPATH_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_SYS_ABSPATH_USAGE",
+        "values": {
+          "signature": "Cwd::sys_abspath(path = '.', dir = NULL)"
+        }
+      },
+      "CWD_SYS_CHDIR_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_SYS_CHDIR_USAGE",
+        "values": {
+          "signature": "Cwd::sys_chdir(path)"
+        }
+      },
+      "CWD_SYS_CWD_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_SYS_CWD_USAGE",
+        "values": {
+          "signature": "Cwd::sys_cwd()"
+        }
+      },
+      "CWD_SYS_IS_ABSOLUTE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_SYS_IS_ABSOLUTE_USAGE",
+        "values": {
+          "signature": "Cwd::sys_is_absolute(path)"
+        }
+      },
+      "CWD_SYS_IS_RELATIVE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_SYS_IS_RELATIVE_USAGE",
+        "values": {
+          "signature": "Cwd::sys_is_relative(path)"
+        }
+      },
+      "CWD_SYS_IS_ROOTED_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_CWD_SYS_IS_ROOTED_USAGE",
+        "values": {
+          "signature": "Cwd::sys_is_rooted(path)"
+        }
+      },
+      "CYGWIN_IS_BINMOUNT_USAGE": {
+        "macro": "PERL_THROW_CYGWIN_IS_BINMOUNT_USAGE",
+        "values": {
+          "signature": "Cygwin::is_binmount(pathname)"
+        }
+      },
+      "CYGWIN_MOUNT_FLAGS_USAGE": {
+        "macro": "PERL_THROW_CYGWIN_MOUNT_FLAGS_USAGE",
+        "values": {
+          "signature": "Cygwin::mount_flags( mnt_dir | '/cygdrive' )"
+        }
+      },
+      "CYGWIN_PID_TO_WINPID_USAGE": {
+        "macro": "PERL_THROW_CYGWIN_PID_TO_WINPID_USAGE",
+        "values": {
+          "signature": "Cygwin::pid_to_winpid(pid)"
+        }
+      },
+      "CYGWIN_WINPID_TO_PID_USAGE": {
+        "macro": "PERL_THROW_CYGWIN_WINPID_TO_PID_USAGE",
+        "values": {
+          "signature": "Cygwin::winpid_to_pid(pid)"
+        }
+      },
+      "DYNALOADER_MOD2FNAME_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_DYNALOADER_MOD2FNAME_USAGE",
+        "values": {
+          "signature": "DynaLoader::mod2fname(sv)"
+        }
+      },
+      "FILE_COPY_RMSCOPY_USAGE": {
+        "macro": "PERL_THROW_FILE_COPY_RMSCOPY_USAGE",
+        "values": {
+          "signature": "File::Copy::rmscopy(from,to[,date_flag])"
+        }
+      },
+      "FILE_COPY_SYSCOPY_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_FILE_COPY_SYSCOPY_USAGE",
+        "values": {
+          "signature": "File::Copy::syscopy(src,dst,flag=0)"
+        }
+      },
+      "OS2_BEEP_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_BEEP_USAGE",
+        "values": {
+          "signature": "OS2::Beep(freq = 440, ms = 100)"
+        }
+      },
+      "OS2_BOOTDRIVE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_BOOTDRIVE_USAGE",
+        "values": {
+          "signature": "OS2::BootDrive()"
+        }
+      },
+      "OS2_DEVCAP_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_DEVCAP_USAGE",
+        "values": {
+          "signature": "OS2::DevCap()"
+        }
+      },
+      "OS2_DLLNAME_USAGE": {
+        "macro": "PERL_THROW_OS2_DLLNAME_USAGE",
+        "values": {
+          "signature": "OS2::DLLname( [ how, [\\&xsub] ] )"
+        }
+      },
+      "OS2_ERRORS2DRIVE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_ERRORS2DRIVE_USAGE",
+        "values": {
+          "signature": "OS2::Errors2Drive(drive)"
+        }
+      },
+      "OS2_ERROR_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_ERROR_USAGE",
+        "values": {
+          "signature": "OS2::Error(harderr, exception)"
+        }
+      },
+      "OS2_EXTLIBPATH_SET_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_EXTLIBPATH_SET_USAGE",
+        "values": {
+          "signature": "OS2::extLibpath_set(s, type = 0)"
+        }
+      },
+      "OS2_EXTLIBPATH_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_EXTLIBPATH_USAGE",
+        "values": {
+          "signature": "OS2::extLibpath(type = 0)"
+        }
+      },
+      "OS2_GET_CONTROL87_USAGE": {
+        "macro": "PERL_THROW_OS2_GET_CONTROL87_USAGE",
+        "values": {
+          "signature": "OS2::get_control87()"
+        }
+      },
+      "OS2_INCRMAXFHANDLES_USAGE": {
+        "macro": "PERL_THROW_OS2_INCRMAXFHANDLES_USAGE",
+        "values": {
+          "signature": "OS2::incrMaxFHandles(delta = 0)"
+        }
+      },
+      "OS2_LIBPATH_USAGE": {
+        "macro": "PERL_THROW_OS2_LIBPATH_USAGE",
+        "values": {
+          "signature": "OS2::libPath()"
+        }
+      },
+      "OS2_MORPHPM_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_MORPHPM_USAGE",
+        "values": {
+          "signature": "OS2::MorphPM(serve)"
+        }
+      },
+      "OS2_MSCOUNTER_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_MSCOUNTER_USAGE",
+        "values": {
+          "signature": "OS2::msCounter()"
+        }
+      },
+      "OS2_MS_SLEEP_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_MS_SLEEP_USAGE",
+        "values": {
+          "signature": "OS2::ms_sleep(wait_ms [, high_priority_limit])"
+        }
+      },
+      "OS2_MYTYPE_SET_USAGE": {
+        "macro": "PERL_THROW_OS2_MYTYPE_SET_USAGE",
+        "values": {
+          "signature": "OS2::mytype_set(type)"
+        }
+      },
+      "OS2_MYTYPE_USAGE": {
+        "macro": "PERL_THROW_OS2_MYTYPE_USAGE",
+        "values": {
+          "signature": "OS2::mytype([which])"
+        }
+      },
+      "OS2_OPEN_USAGE": {
+        "macro": "PERL_THROW_OS2_OPEN_USAGE",
+        "values": {
+          "signature": "OS2::open(pszFileName, ulOpenMode, ulOpenFlags= OPEN_ACTION_OPEN_IF_EXISTS | OPEN_ACTION_FAIL_IF_NEW, ulAttribute= FILE_NORMAL, ulFileSize= 0, pEABuf= NULL)"
+        }
+      },
+      "OS2_PERFSYSCALL_USAGE": {
+        "macro": "PERL_THROW_OS2_PERFSYSCALL_USAGE",
+        "values": {
+          "signature": "OS2::perfSysCall(ulCommand = CMD_KI_RDCNT, ulParm1= 0, ulParm2= 0, ulParm3= 0)"
+        }
+      },
+      "OS2_PIPECNTL_USAGE": {
+        "macro": "PERL_THROW_OS2_PIPECNTL_USAGE",
+        "values": {
+          "signature": "OS2::pipeCntl(pipe, op [, wait])"
+        }
+      },
+      "OS2_PIPE_USAGE": {
+        "macro": "PERL_THROW_OS2_PIPE_USAGE",
+        "values": {
+          "signature": "OS2::pipe(pszName, ulOpenMode, connect= 1, count= 1, ulInbufLength= 8192, ulOutbufLength= ulInbufLength, ulPipeMode= count | NP_NOWAIT | NP_TYPE_BYTE | NP_READMODE_BYTE, ulTimeout= 0)"
+        }
+      },
+      "OS2_PROCESS_MESSAGES_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_PROCESS_MESSAGES_USAGE",
+        "values": {
+          "signature": "OS2::Process_Messages(force [, cnt])"
+        }
+      },
+      "OS2_REPLACEMODULE_USAGE": {
+        "macro": "PERL_THROW_OS2_REPLACEMODULE_USAGE",
+        "values": {
+          "signature": "OS2::replaceModule(target [, source [, backup]])"
+        }
+      },
+      "OS2_SERVE_MESSAGES_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_SERVE_MESSAGES_USAGE",
+        "values": {
+          "signature": "OS2::Serve_Messages(force)"
+        }
+      },
+      "OS2_SET_CONTROL87_USAGE": {
+        "macro": "PERL_THROW_OS2_SET_CONTROL87_USAGE",
+        "values": {
+          "signature": "OS2::set_control87(new=MCW_EM, mask=MCW_EM)"
+        }
+      },
+      "OS2_SYSINFOFOR_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_SYSINFOFOR_USAGE",
+        "values": {
+          "signature": "OS2::SysInfoFor(id[,count])"
+        }
+      },
+      "OS2_SYSINFO_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_SYSINFO_USAGE",
+        "values": {
+          "signature": "OS2::SysInfo()"
+        }
+      },
+      "OS2_SYSVALUES_SET_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_SYSVALUES_SET_USAGE",
+        "values": {
+          "signature": "OS2::SysValues_set(which, val, hwndDesktop = HWND_DESKTOP)"
+        }
+      },
+      "OS2_SYSVALUES_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_SYSVALUES_USAGE",
+        "values": {
+          "signature": "OS2::SysValues(which = -1, hwndDesktop = HWND_DESKTOP)"
+        }
+      },
+      "OS2_TIMER_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_TIMER_USAGE",
+        "values": {
+          "signature": "OS2::Timer()"
+        }
+      },
+      "OS2_UNMORPHPM_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2_UNMORPHPM_USAGE",
+        "values": {
+          "signature": "OS2::UnMorphPM(serve)"
+        }
+      },
+      "OS2__CONTROL87_USAGE": {
+        "macro": "PERL_THROW_OS2__CONTROL87_USAGE",
+        "values": {
+          "signature": "OS2::_control87(new,mask)"
+        }
+      },
+      "OS2__HEADERINFO_USAGE": {
+        "macro": "PERL_THROW_OS2__HEADERINFO_USAGE",
+        "values": {
+          "signature": "OS2::_headerInfo(req,size[,handle,[offset]])"
+        }
+      },
+      "OS2__INFOTABLE_USAGE": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_OS2__INFOTABLE_USAGE",
+        "values": {
+          "signature": "OS2::_infoTable([isLocal])"
+        }
+      },
+      "USAGE_CYGWIN_MOUNT_TABLE": {
+        "macro": "PERL_THROW_USAGE_CYGWIN_MOUNT_TABLE",
+        "values": {
+          "signature": "Cygwin::mount_table"
+        }
+      },
+      "USAGE_INVOCANT_DOES_KIND": {
+        "macro": "PERL_THROW_USAGE_INVOCANT_DOES_KIND",
+        "values": {
+          "signature": "invocant->DOES(kind)"
+        }
+      },
+      "VMS_FILESPEC_CANDELETE_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_CANDELETE_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::candelete(spec)"
+        }
+      },
+      "VMS_FILESPEC_FILEIFY_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_FILEIFY_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::fileify(spec)"
+        }
+      },
+      "VMS_FILESPEC_PATHIFY_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_PATHIFY_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::pathify(spec)"
+        }
+      },
+      "VMS_FILESPEC_RMSEXPAND_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_RMSEXPAND_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::rmsexpand(spec[,defspec])"
+        }
+      },
+      "VMS_FILESPEC_UNIXIFY_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_UNIXIFY_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::unixify(spec)"
+        }
+      },
+      "VMS_FILESPEC_UNIXPATH_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_UNIXPATH_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::unixpath(spec)"
+        }
+      },
+      "VMS_FILESPEC_UNIXREALPATH_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_UNIXREALPATH_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::unixrealpath(spec)"
+        }
+      },
+      "VMS_FILESPEC_VMSIFY_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_VMSIFY_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::vmsify(spec)"
+        }
+      },
+      "VMS_FILESPEC_VMSPATH_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_VMSPATH_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::vmspath(spec)"
+        }
+      },
+      "VMS_FILESPEC_VMSREALPATH_USAGE": {
+        "macro": "PERL_THROW_VMS_FILESPEC_VMSREALPATH_USAGE",
+        "values": {
+          "signature": "VMS::Filespec::vmsrealpath(spec)"
+        }
+      },
+      "ZOS_FILESPEC_COPYTAGS_FD_USAGE": {
+        "macro": "PERL_THROW_ZOS_FILESPEC_COPYTAGS_FD_USAGE",
+        "values": {
+          "signature": "ZOS::Filespec::copytags_fd(f1, f2])"
+        }
+      }
+    }
+  },
+  "ERROR_CALL_BINDING_ARITY_SUBROUTINE_COUNT_MISMATCH": {
+    "number": 2431,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": {
+      "too_few": {
+        "exact": "Too few arguments for subroutine '%{name}' (got %{actual_count}; expected %{expected_count})",
+        "minimum": "Too few arguments for subroutine '%{name}' (got %{actual_count}; expected at least %{expected_count})"
+      },
+      "too_many": {
+        "exact": "Too many arguments for subroutine '%{name}' (got %{actual_count}; expected %{expected_count})",
+        "maximum": "Too many arguments for subroutine '%{name}' (got %{actual_count}; expected at most %{expected_count})"
+      }
+    },
+    "args": [
+      {
+        "name": "count_error",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "too_few",
+          "too_many"
+        ]
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "actual_count", "type": "uv", "format_str": "UVuf" },
+      {
+        "name": "expected_bound",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": {
+          "too_few": [
+            "exact",
+            "minimum"
+          ],
+          "too_many": [
+            "exact",
+            "maximum"
+          ]
+        }
+      },
+      { "name": "expected_count", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK_CALLER"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_ARITY_TOO_FEW_ARGUMENTS": {
+    "number": 1404,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Not enough arguments for %{name}",
+    "args": [
+      {
+        "name": "name_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "name": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "genitive",
+          "pt": "operation",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "name_operation"
+      }
+    }
+  },
+  "ERROR_CALL_BINDING_ARITY_TOO_MANY_ARGUMENTS": {
+    "number": 1405,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Too many arguments for %{name}",
+    "args": [
+      {
+        "name": "name_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "name": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "genitive",
+          "pt": "operation",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "name_operation"
+      }
+    }
+  },
+  "ERROR_CALL_BINDING_INVALID_ANONYMOUS_XSUB_CALL": {
+    "number": 1884,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "subject:call_callback_contracts"
+    ],
+    "message": "Usage: CODE(0x%{arg1})(%{arg2})",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_INVALID_QUALIFIED_XSUB_CALL": {
+    "number": 1882,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "subject:call_callback_contracts"
+    ],
+    "message": "Usage: %{arg1}::%{arg2}(%{arg3})",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_INVALID_XSUB_CALL": {
+    "number": 1883,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "subject:call_callback_contracts"
+    ],
+    "message": "Usage: %{arg1}(%{arg2})",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_NAMED_PARAMETER_REQUIRED_NAME_MISSING": {
+    "number": 2434,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::NamedParameter",
+    "tags": [
+      "condition:missing_absent",
+      "subject:signature_prototype"
+    ],
+    "message": "Missing required named parameter '%{parameter}' to subroutine '%{function}'",
+    "args": [
+      {
+        "name": "parameter",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_NAMED_PARAMETER_SUMMARY": {
+    "number": 2630,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::NamedParameter",
+    "tags": [
+      "delivery:format_only",
+      "role:summary_omission",
+      "subject:signature_prototype"
+    ],
+    "message": {
+      "*": {
+        "*": "Unrecognized named parameters %{names} to subroutine '%{function}'",
+        "missing": "Missing required named parameters %{names} to subroutine '%{function}'"
+      },
+      "one": {
+        "*": "Unrecognized named parameter %{names} to subroutine '%{function}'",
+        "missing": "Missing required named parameter %{names} to subroutine '%{function}'"
+      }
+    },
+    "args": [
+      { "name": "names", "type": "text", "format_str": "s" },
+      { "name": "function", "type": "text", "format_str": "s" },
+      {
+        "name": "requirement",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "missing",
+          "unknown"
+        ]
+      },
+      { "name": "count", "type": "uv", "format_str": "UVuf" }
+    ],
+    "selectors": [
+      {
+        "name": "count",
+        "plural": "cardinal"
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_CALL_BINDING_NAMED_PARAMETER_UNKNOWN_NAME": {
+    "number": 2433,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::NamedParameter",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signature_prototype"
+    ],
+    "message": "Unrecognized named parameter '%{parameter}' to subroutine '%{function}'",
+    "args": [
+      {
+        "name": "parameter",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_TYPE_ARRAY_REFERENCE_REQUIRED": {
+    "number": 2000,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": "Type of arg %{arg1} to &CORE::%{arg2} must be array reference",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_TYPE_EXPRESSION_TYPE_MISMATCH": {
+    "number": 1417,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": {
+      "array_ref": "Type of arg %{number} to %{function} must be array (not %{actual})",
+      "block_or_sub": "Type of arg %{number} to %{function} must be block or sub {} (not %{actual})",
+      "filehandle": "Type of arg %{number} to %{function} must be HANDLE (not %{actual})",
+      "hash_or_array_ref": "Type of arg %{number} to %{function} must be hash or array (not %{actual})",
+      "hash_ref": "Type of arg %{number} to %{function} must be hash (not %{actual})",
+      "scalar": "Type of arg %{number} to %{function} must be scalar (not %{actual})",
+      "sigil_set": "Type of arg %{number} to %{function} must be one of %{sigils} (not %{actual})",
+      "sub": "Type of arg %{number} to %{function} must be sub {} (not %{actual})",
+      "subroutine": "Type of arg %{number} to %{function} must be subroutine (not %{actual})",
+      "symbol": "Type of arg %{number} to %{function} must be symbol (not %{actual})"
+    },
+    "args": [
+      { "name": "number", "type": "iv", "format_str": "d" },
+      { "name": "function", "type": "text", "format_str": "s" },
+      {
+        "name": "function_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "expected_kind",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1,
+        "selector_assert_unknown": 1,
+        "selector_values": {
+          "domain": "invalid_argument_type_kind"
+        }
+      },
+      {
+        "name": "actual_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "sigils", "type": "text", "format_str": "s" },
+      { "name": "actual", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "actual": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "nominative",
+          "pt": "operation",
+          "ru": "nominative",
+          "sr": "nominative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "nominative",
+          "zh": "default"
+        },
+        "source": "actual_operation"
+      },
+      "function": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "genitive",
+          "pt": "operation",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "function_operation"
+      }
+    }
+  },
+  "ERROR_CALL_BINDING_TYPE_HASH_REFERENCE_REQUIRED": {
+    "number": 2001,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": {
+      "hash_only": "Type of arg %{argument_number} to &CORE::%{operation_description} must be hash reference",
+      "hash_or_array": "Type of arg %{argument_number} to &CORE::%{operation_description} must be hash or array reference"
+    },
+    "args": [
+      { "name": "argument_number", "type": "iv", "format_str": "d" },
+      { "name": "operation_description", "type": "text", "format_str": "s" },
+      {
+        "name": "accepted_reference_types",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "hash_only",
+          "hash_or_array"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_TYPE_REFERENCE_TYPE_UNSUPPORTED": {
+    "number": 2002,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": {
+      "reference_with_code": "Type of arg %{argument_number} to &CORE::%{operation_name} must be reference to one of [$@%%&*]",
+      "reference_without_code": "Type of arg %{argument_number} to &CORE::%{operation_name} must be reference to one of [$@%%*]",
+      "scalar_reference": "Type of arg %{argument_number} to &CORE::%{operation_name} must be scalar reference"
+    },
+    "args": [
+      { "name": "argument_number", "type": "iv", "format_str": "d" },
+      { "name": "operation_name", "type": "text", "format_str": "s" },
+      {
+        "name": "accepted_reference_types",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "reference_with_code",
+          "reference_without_code",
+          "scalar_reference"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_BINDING_TYPE_SCALAR_CONTAINER_ACCESS_FORBIDDEN": {
+    "number": 1407,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:parser_declarations"
+    ],
+    "message": "Experimental %{feature} on scalar is now forbidden",
+    "args": [
+      { "name": "feature", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_CLOSURE_PROTOTYPE_NOT_CALLABLE": {
+    "number": 2045,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Closure prototype called",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_CORE_KEYWORD_NOT_CALLABLE": {
+    "number": 1184,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:builtins_operators",
+      "subject:call_callback_contracts"
+    ],
+    "message": "&CORE::%{arg1} cannot be called directly",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_INHERITED_AUTOLOAD_FORBIDDEN": {
+    "number": 1774,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Use of inherited AUTOLOAD for non-method %{arg1}::%{arg2}() is no longer allowed",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SORT_SUBROUTINE": {
+    "number": 2048,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Undefined sort subroutine \"%{arg1}\" called",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_UNDEFINED_NAMED_SUBROUTINE": {
+    "number": 1453,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Undefined subroutine &%{name} called",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_UNDEFINED_SORT_SUBROUTINE": {
+    "number": 2049,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Undefined subroutine in sort",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_UNDEFINED_SUBROUTINE": {
+    "number": 1108,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Undefined subroutine called",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_UNDEFINED_SUBROUTINE_NEAR_LABEL": {
+    "number": 1454,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Undefined subroutine &%{name} called, close to label '%{label}'",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "label", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CALL_LOOKUP_UNKNOWN_CORE_KEYWORD": {
+    "number": 1994,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Lookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:builtins_operators",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Can't find an opnumber for \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_CALL_BINDING_CORE_ARGUMENT_CLASS_UNKNOWN": {
+    "number": 2003,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Call::Binding",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:call_callback_contracts"
+    ],
+    "message": "panic: unknown OA_*: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "x" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_CALL_BINDING_PROTOTYPE_PROTOTYPE_VALUE_REQUIRED": {
+    "number": 1665,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Call::Binding::Prototype",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:call_callback_contracts",
+      "subject:signature_prototype"
+    ],
+    "message": "panic: ck_entersub_args_proto CV with no proto, flags=%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "lx" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_CALL_CV_LOOKUP_FLAGS_INVALID": {
+    "number": 1480,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Call",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:call_callback_contracts"
+    ],
+    "message": "panic: rv2cv_op_cv bad flags %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "x" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

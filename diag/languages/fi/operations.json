@@ -1,0 +1,2004 @@
+{
+  "tags": {},
+  "base_form": "nominative",
+  "forms": [
+    "nominative",
+    "partitive",
+    "illative",
+    "void_nominative"
+  ],
+  "rules": {
+    "operation": {
+      "form": "nominative",
+      "select": {}
+    },
+    "operation_object": {
+      "form": "partitive",
+      "select": {}
+    },
+    "reference_target": {
+      "form": "illative",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_nominative",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "illative": "listasijoitukseen",
+        "nominative": "listasijoitus",
+        "partitive": "listasijoitusta"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "illative": "yhteenlaskuun (+)",
+        "nominative": "yhteenlasku (+)",
+        "partitive": "yhteenlaskua (+)",
+        "void_nominative": "yhteenlasku (+)"
+      },
+      "status": "reviewed"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukkoon kohdistuvaan each-operaatioon",
+        "nominative": "taulukkoon kohdistuva each-operaatio",
+        "partitive": "taulukkoon kohdistuvaa each-operaatiota"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukon alkioon",
+        "nominative": "taulukon alkio",
+        "partitive": "taulukon alkiota",
+        "void_nominative": "taulukon alkio"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukon vakioalkioon",
+        "nominative": "taulukon vakioalkio",
+        "partitive": "taulukon vakioalkiota",
+        "void_nominative": "taulukon vakioalkio"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "illative": "leksikaalisen taulukon vakioindeksiseen alkioon",
+        "nominative": "leksikaalisen taulukon vakioindeksinen alkio",
+        "partitive": "leksikaalisen taulukon vakioindeksistä alkiota",
+        "void_nominative": "leksikaalisen taulukon vakioindeksinen alkio"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "illative": "tallennukseen leksikaalisen taulukon vakioindeksiseen alkioon",
+        "nominative": "tallennus leksikaalisen taulukon vakioindeksiseen alkioon",
+        "partitive": "tallennusta leksikaalisen taulukon vakioindeksiseen alkioon"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukkoon kohdistuvaan keys-operaatioon",
+        "nominative": "taulukkoon kohdistuva keys-operaatio",
+        "partitive": "taulukkoon kohdistuvaa keys-operaatiota"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "illative": "loogiseen and-operaatioon (&&)",
+        "nominative": "looginen and-operaatio (&&)",
+        "partitive": "loogista and-operaatiota (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "illative": "loogiseen and-sijoitukseen (&&=)",
+        "nominative": "looginen and-sijoitus (&&=)",
+        "partitive": "loogista and-sijoitusta (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "illative": "anonyymiin aliohjelmaan",
+        "nominative": "anonyymi aliohjelma",
+        "partitive": "anonyymiä aliohjelmaa",
+        "void_nominative": "anonyymi aliohjelma"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "illative": "anonyymiin vakioon",
+        "nominative": "anonyymi vakio",
+        "partitive": "anonyymiä vakiota"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "illative": "anonyymiin hajautustauluun ({})",
+        "nominative": "anonyymi hajautustaulu ({})",
+        "partitive": "anonyymiä hajautustaulua ({})",
+        "void_nominative": "anonyymi hajautustaulu ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "illative": "anonyymiin taulukkoon ([])",
+        "nominative": "anonyymi taulukko ([])",
+        "partitive": "anonyymiä taulukkoa ([])",
+        "void_nominative": "anonyymi taulukko ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "illative": "any-iteraattoriin tai all-iteraattoriin",
+        "nominative": "any-iteraattori tai all-iteraattori",
+        "partitive": "any-iteraattoria tai all-iteraattoria"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelman argumenttien tarkistukseen",
+        "nominative": "aliohjelman argumenttien tarkistus",
+        "partitive": "aliohjelman argumenttien tarkistusta"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelman argumentin oletusarvoon",
+        "nominative": "aliohjelman argumentin oletusarvo",
+        "partitive": "aliohjelman argumentin oletusarvoa"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelman argumenttiin",
+        "nominative": "aliohjelman argumentti",
+        "partitive": "aliohjelman argumenttia"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukon viipaleeseen",
+        "nominative": "taulukon viipale",
+        "partitive": "taulukon viipaletta",
+        "void_nominative": "taulukon viipale"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukon pituuteen",
+        "nominative": "taulukon pituus",
+        "partitive": "taulukon pituutta",
+        "void_nominative": "taulukon pituus"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukkoon kohdistuvaan values-operaatioon",
+        "nominative": "taulukkoon kohdistuva values-operaatio",
+        "partitive": "taulukkoon kohdistuvaa values-operaatiota"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukon tai hajautustaulun valintaan",
+        "nominative": "taulukon tai hajautustaulun valinta",
+        "partitive": "taulukon tai hajautustaulun valintaa"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "illative": "lainatun komennon suoritukseen (``, qx)",
+        "nominative": "lainatun komennon suoritus (``, qx)",
+        "partitive": "lainatun komennon suoritusta (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "illative": "bittikohtaiseen AND-operaatioon (&)",
+        "nominative": "bittikohtainen AND-operaatio (&)",
+        "partitive": "bittikohtaista AND-operaatiota (&)",
+        "void_nominative": "bittikohtainen AND-operaatio (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "illative": "bittikohtaiseen OR-operaatioon (|)",
+        "nominative": "bittikohtainen OR-operaatio (|)",
+        "partitive": "bittikohtaista OR-operaatiota (|)",
+        "void_nominative": "bittikohtainen OR-operaatio (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "illative": "bittikohtaiseen XOR-operaatioon (^)",
+        "nominative": "bittikohtainen XOR-operaatio (^)",
+        "partitive": "bittikohtaista XOR-operaatiota (^)",
+        "void_nominative": "bittikohtainen XOR-operaatio (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "illative": "catch {} -lohkoon",
+        "nominative": "catch {} -lohko",
+        "partitive": "catch {} -lohkoa"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "illative": "luokan nimeen",
+        "nominative": "luokan nimi",
+        "partitive": "luokan nimeä"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "illative": "yksityiseen aliohjelmaan",
+        "nominative": "yksityinen aliohjelma",
+        "partitive": "yksityistä aliohjelmaa"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "illative": "vertailujen ketjutukseen",
+        "nominative": "vertailujen ketjutus",
+        "partitive": "vertailujen ketjutusta",
+        "void_nominative": "vertailujen ketjutus"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "illative": "vertailtavien arvojen uudelleenjärjestelyyn",
+        "nominative": "vertailtavien arvojen uudelleenjärjestely",
+        "partitive": "vertailtavien arvojen uudelleenjärjestelyä"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "illative": "ykköskomplementtiin (~)",
+        "nominative": "ykköskomplementti (~)",
+        "partitive": "ykköskomplementtia (~)",
+        "void_nominative": "ykköskomplementti (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "illative": "ketjutukseen (.) tai merkkijonoon",
+        "nominative": "ketjutus (.) tai merkkijono",
+        "partitive": "ketjutusta (.) tai merkkijonoa",
+        "void_nominative": "merkkijonojen ketjutus (.)"
+      },
+      "status": "reviewed"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "illative": "ehtolausekkeeseen",
+        "nominative": "ehtolauseke",
+        "partitive": "ehtolauseketta"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "illative": "vakioalkioon",
+        "nominative": "vakioalkio",
+        "partitive": "vakioalkiota",
+        "void_nominative": "vakioalkio"
+      },
+      "status": "reviewed"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "illative": "CORE::-aliohjelmaan",
+        "nominative": "CORE::-aliohjelma",
+        "partitive": "CORE::-aliohjelmaa"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "illative": "seuraavaan lauseeseen vianjäljitystilassa",
+        "nominative": "seuraava lause vianjäljitystilassa",
+        "partitive": "seuraavaa lausetta vianjäljitystilassa"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "illative": "defined-operaattoriin",
+        "nominative": "defined-operaattori",
+        "partitive": "defined-operaattoria",
+        "void_nominative": "defined-operaattori"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "illative": "dispatch-rakenteen vakiovalintaan",
+        "nominative": "dispatch-rakenteen vakiovalinta",
+        "partitive": "dispatch-rakenteen vakiovalintaa"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "illative": "dispatch-rakenteen hahmonsovitukseen",
+        "nominative": "dispatch-rakenteen hahmonsovitus",
+        "partitive": "dispatch-rakenteen hahmonsovitusta"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "illative": "dispatch-rakenteen hahmon merkitsimeen",
+        "nominative": "dispatch-rakenteen hahmon merkitsin",
+        "partitive": "dispatch-rakenteen hahmon merkitsintä"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "illative": "jakolaskuun (/)",
+        "nominative": "jakolasku (/)",
+        "partitive": "jakolaskua (/)",
+        "void_nominative": "jakolasku (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "illative": "do-lohkoon",
+        "nominative": "do-lohko",
+        "partitive": "do-lohkoa"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "illative": "roolikoostamisen testiin",
+        "nominative": "roolikoostamisen testi",
+        "partitive": "roolikoostamisen testiä"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "illative": "arvon määriteltyyteen perustuvaan or-operaatioon (//)",
+        "nominative": "arvon määriteltyyteen perustuva or-operaatio (//)",
+        "partitive": "arvon määriteltyyteen perustuvaa or-operaatiota (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "illative": "arvon määriteltyyteen perustuvaan or-sijoitukseen (//=)",
+        "nominative": "arvon määriteltyyteen perustuva or-sijoitus (//=)",
+        "partitive": "arvon määriteltyyteen perustuvaa or-sijoitusta (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "illative": "tyhjään anonyymiin hajautustauluun tai tyhjään anonyymiin taulukkoon",
+        "nominative": "tyhjä anonyymi hajautustaulu tai tyhjä anonyymi taulukko",
+        "partitive": "tyhjää anonyymiä hajautustaulua tai tyhjää anonyymiä taulukkoa"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "illative": "lohkoon siirtymiseen",
+        "nominative": "lohkoon siirtyminen",
+        "partitive": "lohkoon siirtymistä"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "illative": "dispatch-on-lauseeseen ()",
+        "nominative": "dispatch-on-lause ()",
+        "partitive": "dispatch-on-lausetta ()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "illative": "foreach-silmukkaan siirtymiseen",
+        "nominative": "foreach-silmukkaan siirtyminen",
+        "partitive": "foreach-silmukkaan siirtymistä"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "illative": "silmukkaan siirtymiseen",
+        "nominative": "silmukkaan siirtyminen",
+        "partitive": "silmukkaan siirtymistä"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelmaan siirtymiseen",
+        "nominative": "aliohjelmaan siirtyminen",
+        "partitive": "aliohjelmaan siirtymistä"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen eq-vertailuun (==)",
+        "nominative": "numeerinen eq-vertailu (==)",
+        "partitive": "numeerista eq-vertailua (==)",
+        "void_nominative": "numeerinen yhtäsuuruusvertailu (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-arvon huomioivaan numeeriseen eq-vertailuun (===)",
+        "nominative": "undef-arvon huomioiva numeerinen eq-vertailu (===)",
+        "partitive": "undef-arvon huomioivaa numeerista eq-vertailua (===)",
+        "void_nominative": "undef-arvon huomioiva numeerinen yhtäsuuruusvertailu (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "illative": "arvoalueeseen (tai flip-operaatioon)",
+        "nominative": "arvoalue (tai flip-operaatio)",
+        "partitive": "arvoaluetta (tai flip-operaatiota)",
+        "void_nominative": "flip-operaattori"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "illative": "arvoalueeseen (tai flop-operaatioon)",
+        "nominative": "arvoalue (tai flop-operaatio)",
+        "partitive": "arvoaluetta (tai flop-operaatiota)",
+        "void_nominative": "flop-operaattori"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen ge-vertailuun (>=)",
+        "nominative": "numeerinen ge-vertailu (>=)",
+        "partitive": "numeerista ge-vertailua (>=)",
+        "void_nominative": "numeerinen suurempi tai yhtä suuri -vertailu (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "illative": "glob-alkioon",
+        "nominative": "glob-alkio",
+        "partitive": "glob-alkiota"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "illative": "grep-iteraattoriin",
+        "nominative": "grep-iteraattori",
+        "partitive": "grep-iteraattoria"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen gt-vertailuun (>)",
+        "nominative": "numeerinen gt-vertailu (>)",
+        "partitive": "numeerista gt-vertailua (>)",
+        "void_nominative": "numeerinen suuremmuusvertailu (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "illative": "glob-arvoon",
+        "nominative": "glob-arvo",
+        "partitive": "glob-arvoa",
+        "void_nominative": "glob-arvo"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "illative": "skalaarimuuttujaan",
+        "nominative": "skalaarimuuttuja",
+        "partitive": "skalaarimuuttujaa",
+        "void_nominative": "skalaarimuuttuja"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "illative": "hajautustaulun alkioon",
+        "nominative": "hajautustaulun alkio",
+        "partitive": "hajautustaulun alkiota",
+        "void_nominative": "hajautustaulun alkio"
+      },
+      "status": "reviewed"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "illative": "hajautustaulun alkion exists-testiin perustuvaan or-operaatioon",
+        "nominative": "hajautustaulun alkion exists-testiin perustuva or-operaatio",
+        "partitive": "hajautustaulun alkion exists-testiin perustuvaa or-operaatiota"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "illative": "eval-vihjeisiin",
+        "nominative": "eval-vihjeet",
+        "partitive": "eval-vihjeitä"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "illative": "hajautustaulun viipaleeseen",
+        "nominative": "hajautustaulun viipale",
+        "partitive": "hajautustaulun viipaletta",
+        "void_nominative": "hajautustaulun viipale"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen yhteenlaskuun (+)",
+        "nominative": "kokonaislukujen yhteenlasku (+)",
+        "partitive": "kokonaislukujen yhteenlaskua (+)",
+        "void_nominative": "kokonaislukujen yhteenlasku (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujakoon (/)",
+        "nominative": "kokonaislukujako (/)",
+        "partitive": "kokonaislukujakoa (/)",
+        "void_nominative": "kokonaislukujako (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen eq-vertailuun (==)",
+        "nominative": "kokonaislukujen eq-vertailu (==)",
+        "partitive": "kokonaislukujen eq-vertailua (==)",
+        "void_nominative": "kokonaislukujen yhtäsuuruusvertailu (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-arvon huomioivaan kokonaislukujen eq-vertailuun (===)",
+        "nominative": "undef-arvon huomioiva kokonaislukujen eq-vertailu (===)",
+        "partitive": "undef-arvon huomioivaa kokonaislukujen eq-vertailua (===)",
+        "void_nominative": "undef-arvon huomioiva kokonaislukujen yhtäsuuruusvertailu (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen ge-vertailuun (>=)",
+        "nominative": "kokonaislukujen ge-vertailu (>=)",
+        "partitive": "kokonaislukujen ge-vertailua (>=)",
+        "void_nominative": "kokonaislukujen suurempi tai yhtä suuri -vertailu (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen gt-vertailuun (>)",
+        "nominative": "kokonaislukujen gt-vertailu (>)",
+        "partitive": "kokonaislukujen gt-vertailua (>)",
+        "void_nominative": "kokonaislukujen suuremmuusvertailu (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen le-vertailuun (<=)",
+        "nominative": "kokonaislukujen le-vertailu (<=)",
+        "partitive": "kokonaislukujen le-vertailua (<=)",
+        "void_nominative": "kokonaislukujen pienempi tai yhtä suuri -vertailu (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen lt-vertailuun (<)",
+        "nominative": "kokonaislukujen lt-vertailu (<)",
+        "partitive": "kokonaislukujen lt-vertailua (<)",
+        "void_nominative": "kokonaislukujen pienemmyysvertailu (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen jakojäännöslaskuun (%)",
+        "nominative": "kokonaislukujen jakojäännöslasku (%)",
+        "partitive": "kokonaislukujen jakojäännöslaskua (%)",
+        "void_nominative": "kokonaislukujen jakojäännöslasku (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen kertolaskuun (*)",
+        "nominative": "kokonaislukujen kertolasku (*)",
+        "partitive": "kokonaislukujen kertolaskua (*)",
+        "void_nominative": "kokonaislukujen kertolasku (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen vertailuun (<=>)",
+        "nominative": "kokonaislukujen vertailu (<=>)",
+        "partitive": "kokonaislukujen vertailua (<=>)",
+        "void_nominative": "kokonaislukujen vertailu (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen ne-vertailuun (!=)",
+        "nominative": "kokonaislukujen ne-vertailu (!=)",
+        "partitive": "kokonaislukujen ne-vertailua (!=)",
+        "void_nominative": "kokonaislukujen erisuuruusvertailu (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaisluvun etumerkin vaihtoon (-)",
+        "nominative": "kokonaisluvun etumerkin vaihto (-)",
+        "partitive": "kokonaisluvun etumerkin vaihtoa (-)",
+        "void_nominative": "kokonaisluvun etumerkin vaihto (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-arvon huomioivaan kokonaislukujen ne-vertailuun (!==)",
+        "nominative": "undef-arvon huomioiva kokonaislukujen ne-vertailu (!==)",
+        "partitive": "undef-arvon huomioivaa kokonaislukujen ne-vertailua (!==)",
+        "void_nominative": "undef-arvon huomioiva kokonaislukujen erisuuruusvertailu (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaisluvun pienennykseen arvon käytön jälkeen (--)",
+        "nominative": "kokonaisluvun pienennys arvon käytön jälkeen (--)",
+        "partitive": "kokonaisluvun pienennystä arvon käytön jälkeen (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaisluvun kasvatukseen arvon käytön jälkeen (++)",
+        "nominative": "kokonaisluvun kasvatus arvon käytön jälkeen (++)",
+        "partitive": "kokonaisluvun kasvatusta arvon käytön jälkeen (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaisluvun pienennykseen ennen arvon käyttöä (--)",
+        "nominative": "kokonaisluvun pienennys ennen arvon käyttöä (--)",
+        "partitive": "kokonaisluvun pienennystä ennen arvon käyttöä (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaisluvun kasvatukseen ennen arvon käyttöä (++)",
+        "nominative": "kokonaisluvun kasvatus ennen arvon käyttöä (++)",
+        "partitive": "kokonaisluvun kasvatusta ennen arvon käyttöä (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "illative": "kokonaislukujen vähennyslaskuun (-)",
+        "nominative": "kokonaislukujen vähennyslasku (-)",
+        "partitive": "kokonaislukujen vähennyslaskua (-)",
+        "void_nominative": "kokonaislukujen vähennyslasku (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "illative": "kentän alustukseen",
+        "nominative": "kentän alustus",
+        "partitive": "kentän alustusta"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "illative": "yksityiseen aliohjelmaan",
+        "nominative": "yksityinen aliohjelma",
+        "partitive": "yksityistä aliohjelmaa"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "illative": "totuusarvotyypin testiin",
+        "nominative": "totuusarvotyypin testi",
+        "partitive": "totuusarvotyypin testiä"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "illative": "heikon viittauksen tyyppitestiin",
+        "nominative": "heikon viittauksen tyyppitesti",
+        "partitive": "heikon viittauksen tyyppitestiä"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "illative": "johdetun luokan testiin",
+        "nominative": "johdetun luokan testi",
+        "partitive": "johdetun luokan testiä"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "illative": "foreach-silmukan iteraattoriin",
+        "nominative": "foreach-silmukan iteraattori",
+        "partitive": "foreach-silmukan iteraattoria"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "illative": "lähteen iterointiin listana",
+        "nominative": "lähteen iterointi listana",
+        "partitive": "lähteen iterointia listana"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "illative": "join-operaatioon tai merkkijonoon",
+        "nominative": "join-operaatio tai merkkijono",
+        "partitive": "join-operaatiota tai merkkijonoa",
+        "void_nominative": "join-operaatio"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "illative": "indeksit ja arvot sisältävään taulukon viipaleeseen",
+        "nominative": "indeksit ja arvot sisältävä taulukon viipale",
+        "partitive": "indeksit ja arvot sisältävää taulukon viipaletta",
+        "void_nominative": "indeksit ja arvot sisältävä taulukon viipale"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "illative": "avaimet ja arvot sisältävään hajautustaulun viipaleeseen",
+        "nominative": "avaimet ja arvot sisältävä hajautustaulun viipale",
+        "partitive": "avaimet ja arvot sisältävää hajautustaulun viipaletta",
+        "void_nominative": "avaimet ja arvot sisältävä hajautustaulun viipale"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen le-vertailuun (<=)",
+        "nominative": "numeerinen le-vertailu (<=)",
+        "partitive": "numeerista le-vertailua (<=)",
+        "void_nominative": "numeerinen pienempi tai yhtä suuri -vertailu (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "illative": "lohkosta poistumiseen",
+        "nominative": "lohkosta poistuminen",
+        "partitive": "lohkosta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "illative": "dispatch-lohkosta poistumiseen",
+        "nominative": "dispatch-lohkosta poistuminen",
+        "partitive": "dispatch-lohkosta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "illative": "dispatch-on-lauseesta poistumiseen",
+        "nominative": "dispatch-on-lauseesta poistuminen",
+        "partitive": "dispatch-on-lauseesta poistumista"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "illative": "eval \"string\" -rakenteesta poistumiseen",
+        "nominative": "eval \"string\" -rakenteesta poistuminen",
+        "partitive": "eval \"string\" -rakenteesta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "illative": "given-lohkosta poistumiseen",
+        "nominative": "given-lohkosta poistuminen",
+        "partitive": "given-lohkosta poistumista"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "illative": "silmukasta poistumiseen",
+        "nominative": "silmukasta poistuminen",
+        "partitive": "silmukasta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelmasta poistumiseen",
+        "nominative": "aliohjelmasta poistuminen",
+        "partitive": "aliohjelmasta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "illative": "lvalue-aliohjelmasta palaamiseen",
+        "nominative": "lvalue-aliohjelmasta palaaminen",
+        "partitive": "lvalue-aliohjelmasta palaamista"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "illative": "eval {block} -rakenteesta poistumiseen",
+        "nominative": "eval {block} -rakenteesta poistuminen",
+        "partitive": "eval {block} -rakenteesta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "illative": "try {block} -rakenteesta poistumiseen",
+        "nominative": "try {block} -rakenteesta poistuminen",
+        "partitive": "try {block} -rakenteesta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "illative": "when-lohkosta poistumiseen",
+        "nominative": "when-lohkosta poistuminen",
+        "partitive": "when-lohkosta poistumista"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "illative": "write-operaatiosta poistumiseen",
+        "nominative": "write-operaatiosta poistuminen",
+        "partitive": "write-operaatiosta poistumista"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "illative": "bittisiirtoon vasemmalle (<<)",
+        "nominative": "bittisiirto vasemmalle (<<)",
+        "partitive": "bittisiirtoa vasemmalle (<<)",
+        "void_nominative": "siirto vasemmalle (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "illative": "rivijonoon",
+        "nominative": "rivijono",
+        "partitive": "rivijonoa"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "illative": "listan viipaleeseen",
+        "nominative": "listan viipale",
+        "partitive": "listan viipaletta",
+        "void_nominative": "listan viipale"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen lt-vertailuun (<)",
+        "nominative": "numeerinen lt-vertailu (<)",
+        "partitive": "numeerista lt-vertailua (<)",
+        "void_nominative": "numeerinen pienemmyysvertailu (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "illative": "lvalue-taulukkoviittaukseen",
+        "nominative": "lvalue-taulukkoviittaus",
+        "partitive": "lvalue-taulukkoviittausta"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "illative": "lvalue-viittaussijoitukseen",
+        "nominative": "lvalue-viittaussijoitus",
+        "partitive": "lvalue-viittaussijoitusta"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "illative": "lvalue-viittaussijoitukseen",
+        "nominative": "lvalue-viittaussijoitus",
+        "partitive": "lvalue-viittaussijoitusta"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "illative": "map-iteraattoriin",
+        "nominative": "map-iteraattori",
+        "partitive": "map-iteraattoria"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "illative": "hahmon täsmäykseen (m//)",
+        "nominative": "hahmon täsmäys (m//)",
+        "partitive": "hahmon täsmäystä (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "illative": "metodin hakuun",
+        "nominative": "metodin haku",
+        "partitive": "metodin hakua"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "illative": "metodiin, jonka nimi tunnetaan",
+        "nominative": "metodi, jonka nimi tunnetaan",
+        "partitive": "metodia, jonka nimi tunnetaan"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "illative": "uudelleenohjattuun metodiin, jonka nimi tunnetaan",
+        "nominative": "uudelleenohjattu metodi, jonka nimi tunnetaan",
+        "partitive": "uudelleenohjattua metodia, jonka nimi tunnetaan"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "illative": "uudelleenohjattuun super-metodiin, jonka nimi tunnetaan",
+        "nominative": "uudelleenohjattu super-metodi, jonka nimi tunnetaan",
+        "partitive": "uudelleenohjattua super-metodia, jonka nimi tunnetaan"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "illative": "super-metodiin, jonka nimi tunnetaan",
+        "nominative": "super-metodi, jonka nimi tunnetaan",
+        "partitive": "super-metodia, jonka nimi tunnetaan"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "illative": "metodin aloitukseen",
+        "nominative": "metodin aloitus",
+        "partitive": "metodin aloitusta"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "illative": "jakojäännöslaskuun (%)",
+        "nominative": "jakojäännöslasku (%)",
+        "partitive": "jakojäännöslaskua (%)",
+        "void_nominative": "jakojäännöslasku (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "illative": "ketjutukseen (.) tai merkkijonoon",
+        "nominative": "ketjutus (.) tai merkkijono",
+        "partitive": "ketjutusta (.) tai merkkijonoa"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "illative": "hakuun taulukosta tai hajautustaulusta",
+        "nominative": "haku taulukosta tai hajautustaulusta",
+        "partitive": "hakua taulukosta tai hajautustaulusta"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "illative": "signatuurin käsittelyyn",
+        "nominative": "signatuurin käsittely",
+        "partitive": "signatuurin käsittelyä"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "illative": "kertolaskuun (*)",
+        "nominative": "kertolasku (*)",
+        "partitive": "kertolaskua (*)",
+        "void_nominative": "kertolasku (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen bittikohtaiseen AND-operaatioon (&)",
+        "nominative": "numeerinen bittikohtainen AND-operaatio (&)",
+        "partitive": "numeerista bittikohtaista AND-operaatiota (&)",
+        "void_nominative": "numeerinen bittikohtainen AND-operaatio (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen bittikohtaiseen OR-operaatioon (|)",
+        "nominative": "numeerinen bittikohtainen OR-operaatio (|)",
+        "partitive": "numeerista bittikohtaista OR-operaatiota (|)",
+        "void_nominative": "numeerinen bittikohtainen OR-operaatio (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen bittikohtaiseen XOR-operaatioon (^)",
+        "nominative": "numeerinen bittikohtainen XOR-operaatio (^)",
+        "partitive": "numeerista bittikohtaista XOR-operaatiota (^)",
+        "void_nominative": "numeerinen bittikohtainen XOR-operaatio (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen vertailuun (<=>)",
+        "nominative": "numeerinen vertailu (<=>)",
+        "partitive": "numeerista vertailua (<=>)",
+        "void_nominative": "numeerinen vertailu (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen ykköskomplementtiin (~)",
+        "nominative": "numeerinen ykköskomplementti (~)",
+        "partitive": "numeerista ykköskomplementtia (~)",
+        "void_nominative": "numeerinen ykköskomplementti (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "illative": "numeeriseen ne-vertailuun (!=)",
+        "nominative": "numeerinen ne-vertailu (!=)",
+        "partitive": "numeerista ne-vertailua (!=)",
+        "void_nominative": "numeerinen erisuuruusvertailu (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "illative": "etumerkin vaihtoon (-)",
+        "nominative": "etumerkin vaihto (-)",
+        "partitive": "etumerkin vaihtoa (-)",
+        "void_nominative": "etumerkin vaihto (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-arvon huomioivaan numeeriseen ne-vertailuun (!==)",
+        "nominative": "undef-arvon huomioiva numeerinen ne-vertailu (!==)",
+        "partitive": "undef-arvon huomioivaa numeerista ne-vertailua (!==)",
+        "void_nominative": "undef-arvon huomioiva numeerinen erisuuruusvertailu (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "illative": "seuraavaan lauseeseen",
+        "nominative": "seuraava lause",
+        "partitive": "seuraavaa lausetta"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "illative": "tyhjään operaatioon",
+        "nominative": "tyhjä operaatio",
+        "partitive": "tyhjää operaatiota"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "illative": "loogiseen or-operaatioon (||)",
+        "nominative": "looginen or-operaatio (||)",
+        "partitive": "loogista or-operaatiota (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "illative": "loogiseen or-sijoitukseen (||=)",
+        "nominative": "looginen or-sijoitus (||=)",
+        "partitive": "loogista or-sijoitusta (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "illative": "leksikaalisesti rajattuun arvoon",
+        "nominative": "leksikaalisesti rajattu arvo",
+        "partitive": "leksikaalisesti rajattua arvoa",
+        "void_nominative": "muuttuja"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "illative": "leksikaalisesti rajattuun taulukkoon",
+        "nominative": "leksikaalisesti rajattu taulukko",
+        "partitive": "leksikaalisesti rajattua taulukkoa",
+        "void_nominative": "taulukkomuuttuja"
+      },
+      "status": "reviewed"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "illative": "yksityiseen aliohjelmaan",
+        "nominative": "yksityinen aliohjelma",
+        "partitive": "yksityistä aliohjelmaa"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "illative": "leksikaalisesti rajattuun hajautustauluun",
+        "nominative": "leksikaalisesti rajattu hajautustaulu",
+        "partitive": "leksikaalisesti rajattua hajautustaulua",
+        "void_nominative": "hajautustaulumuuttuja"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "illative": "yksityisten muuttujien listaan",
+        "nominative": "yksityisten muuttujien lista",
+        "partitive": "yksityisten muuttujien listaa"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "illative": "leksikaalisesti rajattuun muuttujaan",
+        "nominative": "leksikaalisesti rajattu muuttuja",
+        "partitive": "leksikaalisesti rajattua muuttujaa",
+        "void_nominative": "skalaarimuuttuja"
+      },
+      "status": "reviewed"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "illative": "padsv-skalaarisijoitukseen",
+        "nominative": "padsv-skalaarisijoitus",
+        "partitive": "padsv-skalaarisijoitusta"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "illative": "signatuurin parametrin oletusarvolausekkeeseen",
+        "nominative": "signatuurin parametrin oletusarvolauseke",
+        "partitive": "signatuurin parametrin oletusarvolauseketta"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "illative": "signatuurin argumentin arvon testiin",
+        "nominative": "signatuurin argumentin arvon testi",
+        "partitive": "signatuurin argumentin arvon testiä"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "illative": "try-kontekstin poistoon pinosta",
+        "nominative": "try-kontekstin poisto pinosta",
+        "partitive": "try-kontekstin poistoa pinosta"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "illative": "täsmäyksen sijaintiin",
+        "nominative": "täsmäyksen sijainti",
+        "partitive": "täsmäyksen sijaintia"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "illative": "pienennykseen arvon käytön jälkeen (--)",
+        "nominative": "pienennys arvon käytön jälkeen (--)",
+        "partitive": "pienennystä arvon käytön jälkeen (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "illative": "kasvatukseen arvon käytön jälkeen (++)",
+        "nominative": "kasvatus arvon käytön jälkeen (++)",
+        "partitive": "kasvatusta arvon käytön jälkeen (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "illative": "potenssiin korotukseen (**)",
+        "nominative": "potenssiin korotus (**)",
+        "partitive": "potenssiin korotusta (**)",
+        "void_nominative": "potenssiin korotus (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "illative": "pienennykseen ennen arvon käyttöä (--)",
+        "nominative": "pienennys ennen arvon käyttöä (--)",
+        "partitive": "pienennystä ennen arvon käyttöä (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "illative": "kasvatukseen ennen arvon käyttöä (++)",
+        "nominative": "kasvatus ennen arvon käyttöä (++)",
+        "partitive": "kasvatusta ennen arvon käyttöä (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelman prototyyppiin",
+        "nominative": "aliohjelman prototyyppi",
+        "partitive": "aliohjelman prototyyppiä",
+        "void_nominative": "aliohjelman prototyyppi"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "illative": "defer {} -lohkon lisäämiseen pinoon",
+        "nominative": "defer {} -lohkon lisääminen pinoon",
+        "partitive": "defer {} -lohkon lisäämistä pinoon"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "illative": "hahmon lainaukseen (qr//)",
+        "nominative": "hahmon lainaus (qr//)",
+        "partitive": "hahmon lainausta (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "illative": "kiikkuoperaatioon",
+        "nominative": "kiikkuoperaatio",
+        "partitive": "kiikkuoperaatiota",
+        "void_nominative": "kiikkutoiminen arvoalue"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "illative": "loppuun lisäävään I/O-operaattoriin",
+        "nominative": "loppuun lisäävä I/O-operaattori",
+        "partitive": "loppuun lisäävää I/O-operaattoria"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "illative": "viittaustyyppioperaattoriin",
+        "nominative": "viittaustyyppioperaattori",
+        "partitive": "viittaustyyppioperaattoria",
+        "void_nominative": "viittaustyyppioperaattori"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "illative": "viittaustyypin vertailuun",
+        "nominative": "viittaustyypin vertailu",
+        "partitive": "viittaustyypin vertailua"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "illative": "lvalue-viittaussijoitukseen",
+        "nominative": "lvalue-viittaussijoitus",
+        "partitive": "lvalue-viittaussijoitusta"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "illative": "viittauksen muodostajaan",
+        "nominative": "viittauksen muodostaja",
+        "partitive": "viittauksen muodostajaa",
+        "void_nominative": "viittauksen muodostaja"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "illative": "säännöllisen lausekkeen sisäiseen suojaukseen",
+        "nominative": "säännöllisen lausekkeen sisäinen suojaus",
+        "partitive": "säännöllisen lausekkeen sisäistä suojausta"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "illative": "säännöllisen lausekkeen kääntämiseen",
+        "nominative": "säännöllisen lausekkeen kääntäminen",
+        "partitive": "säännöllisen lausekkeen kääntämistä"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "illative": "säännöllisen lausekkeen sisäiseen palautukseen alkutilaan",
+        "nominative": "säännöllisen lausekkeen sisäinen palautus alkutilaan",
+        "partitive": "säännöllisen lausekkeen sisäistä palautusta alkutilaan"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "illative": "toistoon (x)",
+        "nominative": "toisto (x)",
+        "partitive": "toistoa (x)",
+        "void_nominative": "toistaminen (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "illative": "symbolin nollaukseen",
+        "nominative": "symbolin nollaus",
+        "partitive": "symbolin nollausta"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "illative": "bittisiirtoon oikealle (>>)",
+        "nominative": "bittisiirto oikealle (>>)",
+        "partitive": "bittisiirtoa oikealle (>>)",
+        "void_nominative": "siirto oikealle (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "illative": "taulukkoviittauksen purkuun",
+        "nominative": "taulukkoviittauksen purku",
+        "partitive": "taulukkoviittauksen purkua"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "illative": "aliohjelmaviittauksen purkuun",
+        "nominative": "aliohjelmaviittauksen purku",
+        "partitive": "aliohjelmaviittauksen purkua"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "illative": "viittauksen tyyppimuunnokseen globiksi",
+        "nominative": "viittauksen tyyppimuunnos globiksi",
+        "partitive": "viittauksen tyyppimuunnosta globiksi"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "illative": "hajautustauluviittauksen purkuun",
+        "nominative": "hajautustauluviittauksen purku",
+        "partitive": "hajautustauluviittauksen purkua"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "illative": "skalaariviittauksen purkuun",
+        "nominative": "skalaariviittauksen purku",
+        "partitive": "skalaariviittauksen purkua"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "illative": "skalaarisijoitukseen",
+        "nominative": "skalaarisijoitus",
+        "partitive": "skalaarisijoitusta",
+        "void_nominative": "skalaarisijoitus"
+      },
+      "status": "reviewed"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen bittikohtaiseen AND-operaatioon (&.)",
+        "nominative": "merkkijonojen bittikohtainen AND-operaatio (&.)",
+        "partitive": "merkkijonojen bittikohtaista AND-operaatiota (&.)",
+        "void_nominative": "merkkijonojen bittikohtainen AND-operaatio (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen bittikohtaiseen OR-operaatioon (|.)",
+        "nominative": "merkkijonojen bittikohtainen OR-operaatio (|.)",
+        "partitive": "merkkijonojen bittikohtaista OR-operaatiota (|.)",
+        "void_nominative": "merkkijonojen bittikohtainen OR-operaatio (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen bittikohtaiseen XOR-operaatioon (^.)",
+        "nominative": "merkkijonojen bittikohtainen XOR-operaatio (^.)",
+        "partitive": "merkkijonojen bittikohtaista XOR-operaatiota (^.)",
+        "void_nominative": "merkkijonojen bittikohtainen XOR-operaatio (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "illative": "skalaarin chomp-operaatioon",
+        "nominative": "skalaarin chomp-operaatio",
+        "partitive": "skalaarin chomp-operaatiota"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "illative": "skalaariin kohdistuvaan chop-operaatioon",
+        "nominative": "skalaariin kohdistuva chop-operaatio",
+        "partitive": "skalaariin kohdistuvaa chop-operaatiota",
+        "void_nominative": "skalaariin kohdistuva chop-operaatio"
+      },
+      "status": "reviewed"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen vertailuun (cmp)",
+        "nominative": "merkkijonojen vertailu (cmp)",
+        "partitive": "merkkijonojen vertailua (cmp)",
+        "void_nominative": "merkkijonojen vertailu (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonon ykköskomplementtiin (~)",
+        "nominative": "merkkijonon ykköskomplementti (~)",
+        "partitive": "merkkijonon ykköskomplementtia (~)",
+        "void_nominative": "merkkijonon ykköskomplementti (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "illative": "lohkoon",
+        "nominative": "lohko",
+        "partitive": "lohkoa"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen eq-vertailuun",
+        "nominative": "merkkijonojen eq-vertailu",
+        "partitive": "merkkijonojen eq-vertailua",
+        "void_nominative": "merkkijonojen yhtäsuuruusvertailu"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-arvon huomioivaan merkkijonojen eq-vertailuun",
+        "nominative": "undef-arvon huomioiva merkkijonojen eq-vertailu",
+        "partitive": "undef-arvon huomioivaa merkkijonojen eq-vertailua",
+        "void_nominative": "undef-arvon huomioiva merkkijonojen yhtäsuuruusvertailu"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen ge-vertailuun",
+        "nominative": "merkkijonojen ge-vertailu",
+        "partitive": "merkkijonojen ge-vertailua",
+        "void_nominative": "merkkijonojen suurempi tai yhtä suuri -vertailu"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen gt-vertailuun",
+        "nominative": "merkkijonojen gt-vertailu",
+        "partitive": "merkkijonojen gt-vertailua",
+        "void_nominative": "merkkijonojen suuremmuusvertailu"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen le-vertailuun",
+        "nominative": "merkkijonojen le-vertailu",
+        "partitive": "merkkijonojen le-vertailua",
+        "void_nominative": "merkkijonojen pienempi tai yhtä suuri -vertailu"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen lt-vertailuun",
+        "nominative": "merkkijonojen lt-vertailu",
+        "partitive": "merkkijonojen lt-vertailua",
+        "void_nominative": "merkkijonojen pienemmyysvertailu"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "illative": "älykkääseen täsmäykseen",
+        "nominative": "älykäs täsmäys",
+        "partitive": "älykästä täsmäystä",
+        "void_nominative": "älykäs täsmäys"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonojen ne-vertailuun",
+        "nominative": "merkkijonojen ne-vertailu",
+        "partitive": "merkkijonojen ne-vertailua",
+        "void_nominative": "merkkijonojen erisuuruusvertailu"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-arvon huomioivaan merkkijonojen ne-vertailuun",
+        "nominative": "undef-arvon huomioiva merkkijonojen ne-vertailu",
+        "partitive": "undef-arvon huomioivaa merkkijonojen ne-vertailua",
+        "void_nominative": "undef-arvon huomioiva merkkijonojen erisuuruusvertailu"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "illative": "yksittäisen viittauksen muodostajaan",
+        "nominative": "yksittäisen viittauksen muodostaja",
+        "partitive": "yksittäisen viittauksen muodostajaa",
+        "void_nominative": "yksittäisen viittauksen muodostaja"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "illative": "select-järjestelmäkutsuun",
+        "nominative": "select-järjestelmäkutsu",
+        "partitive": "select-järjestelmäkutsua",
+        "void_nominative": "select-järjestelmäkutsu"
+      },
+      "status": "reviewed"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonoon",
+        "nominative": "merkkijono",
+        "partitive": "merkkijonoa",
+        "void_nominative": "merkkijonoksi muuntaminen"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "illative": "korvaukseen (s///)",
+        "nominative": "korvaus (s///)",
+        "partitive": "korvausta (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "illative": "korvauksen iteraattoriin",
+        "nominative": "korvauksen iteraattori",
+        "partitive": "korvauksen iteraattoria"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "illative": "merkkijonon alkuosaan kohdistuvaan substr-operaatioon",
+        "nominative": "merkkijonon alkuosaan kohdistuva substr-operaatio",
+        "partitive": "merkkijonon alkuosaan kohdistuvaa substr-operaatiota",
+        "void_nominative": "merkkijonon alkuosaan kohdistuva substr-operaatio"
+      },
+      "status": "reviewed"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "illative": "vähennyslaskuun (-)",
+        "nominative": "vähennyslasku (-)",
+        "partitive": "vähennyslaskua (-)",
+        "void_nominative": "vähennyslasku (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "illative": "translitterointiin (tr///)",
+        "nominative": "translitterointi (tr///)",
+        "partitive": "translitterointia (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "illative": "translitterointiin (tr///)",
+        "nominative": "translitterointi (tr///)",
+        "partitive": "translitterointia (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "illative": "undef-operaattoriin",
+        "nominative": "undef-operaattori",
+        "partitive": "undef-operaattoria"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "illative": "iteraation viimeistelijään",
+        "nominative": "iteraation viimeistelijä",
+        "partitive": "iteraation viimeistelijää"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "illative": "viittauksen heikennyksen kumoamiseen",
+        "nominative": "viittauksen heikennyksen kumoaminen",
+        "partitive": "viittauksen heikennyksen kumoamista"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "illative": "viittauksen heikennykseen",
+        "nominative": "viittauksen heikennys",
+        "partitive": "viittauksen heikennystä"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "illative": "loogiseen xor-operaatioon",
+        "nominative": "looginen xor-operaatio",
+        "partitive": "loogista xor-operaatiota",
+        "void_nominative": "looginen xor-operaatio"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "illative": "arvojen luovutukseen generaattorista yield-operaatiolla",
+        "nominative": "arvojen luovutus generaattorista yield-operaatiolla",
+        "partitive": "arvojen luovutusta generaattorista yield-operaatiolla"
+      },
+      "status": "draft"
+    }
+  }
+}

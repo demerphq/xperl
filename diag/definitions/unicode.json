@@ -1,0 +1,1333 @@
+{
+  "ERROR_INTERNAL_UNICODE_CASE_MAPPING_LATIN1_OUTLIER_UNEXPECTED": {
+    "number": 1552,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::CaseMapping",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: to_upper_title_latin1 did not expect '%{arg2}' to map to '%{arg3}'",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_CHARACTER_NAME_LOOSE_LOOKUP_FUNCTION_MISSING": {
+    "number": 1361,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::CharacterName",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: Can't find '_charnames::_loose_regcomp_lookup",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_CHARACTER_NAME_WILDCARD_INFO_FUNCTION_MISSING": {
+    "number": 1360,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::CharacterName",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: Can't find '_charnames::_get_names_info",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_INVERSION_LIST_APPEND_ORDER_INVALID": {
+    "number": 1726,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::InversionList",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: attempting to append to an inversion list, but wasn't at the end of the list, final = %{final}, start = %{start}, match = %{match}",
+    "args": [
+      { "name": "final", "type": "uv", "format_str": "UVuf" },
+      { "name": "start", "type": "uv", "format_str": "UVuf" },
+      { "name": "match", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_INVERSION_LIST_GENERATED_VERSION_MISMATCH": {
+    "number": 1362,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::InversionList",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: Incorrect version for previously generated inversion list",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF16_CONVERSION_BYTE_LENGTH_ODD": {
+    "number": 1737,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF16",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: utf16_to_utf8%{direction}: odd bytelen %{length}",
+    "args": [
+      { "name": "direction", "type": "text", "format_str": "s" },
+      { "name": "length", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF16_FILTER_BLOCK_MODE_FORBIDDEN": {
+    "number": 1550,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF16",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: utf16_textfilter called in block mode (maxlen=%{arg2})",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF16_FILTER_REENTERED_AFTER_ERROR": {
+    "number": 1639,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF16",
+    "tags": [
+      "condition:reentrant_operation",
+      "contract:panic_producer",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: utf16_textfilter called after error (status=%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF8_BYTE_OFFSET_OUT_OF_RANGE": {
+    "number": 1634,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF8",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: sv_pos_b2u: bad byte offset, blen=%{arg1}, byte=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg2", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF8_CACHED_POSITION_MISMATCH": {
+    "number": 1735,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF8",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: %{function} cache %{cached} real %{real} for %{value}",
+    "args": [
+      { "name": "function", "type": "text", "format_str": "s" },
+      { "name": "cached", "type": "uv", "format_str": "UVuf" },
+      { "name": "real", "type": "uv", "format_str": "UVuf" },
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF8_DECODER_PROBLEM_UNHANDLED": {
+    "number": 1738,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF8",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: Unexpected case value in utf8_to_uv_msgs() %{problem}",
+    "args": [
+      { "name": "problem", "type": "uv", "format_str": "U32uf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF8_FORWARD_HOP_START_OUT_OF_BOUNDS": {
+    "number": 1816,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF8",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "*": "panic: Start of forward hop (0x%{arg1}) is %{arg2} bytes beyond legal end position (0x%{arg3})",
+      "one": "panic: Start of forward hop (0x%{arg1}) is 1 byte beyond legal end position (0x%{arg3})"
+    },
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" }
+    ],
+    "selectors": [
+      {
+        "name": "arg2",
+        "plural": "cardinal"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_UNICODE_UTF8_MALFORMED_REPORT_WITHOUT_DECODER_ERROR": {
+    "number": 1656,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Unicode::UTF8",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: force_out_malformed_utf8_message_ should be called only when there are errors found",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_UNICODE_CHARACTER_NAME_CHARACTER_INVALID": {
+    "number": 2504,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CharacterName",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Invalid character in \\N{...}; marked by <-- HERE in %{context}",
+    "args": [
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CHARACTER_NAME_FAILURE_AT_PATTERN": {
+    "number": 2508,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CharacterName",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "role:composition_summary",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CHARACTER_NAME_HANDLER_UNAVAILABLE": {
+    "number": 1438,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CharacterName",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:unicode_encoding"
+    ],
+    "message": "Constant(charnames) unknown",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CHARACTER_NAME_REPEATED_SPACE": {
+    "number": 2505,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CharacterName",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "charnames alias definitions may not contain a sequence of multiple spaces; marked by <-- HERE in %{context}",
+    "args": [
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CHARACTER_NAME_UNKNOWN": {
+    "number": 2503,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CharacterName",
+    "tags": [
+      "condition:missing_absent",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unknown charname '%{name}'",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CODE_POINT_CHR_NONFINITE": {
+    "number": 1669,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::CodePoint",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Cannot chr %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "nv", "format_str": "NVgf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CODE_POINT_ENCODING_LIMIT_EXCEEDED": {
+    "number": 2509,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::CodePoint",
+    "tags": [
+      "condition:size_count_range",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of code point 0x%{code_point} is not allowed; the permissible max is 0x%{maximum}",
+    "args": [
+      {
+        "name": "code_point",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "uv" },
+          { "name": "digits", "type": "text" }
+        ]
+      },
+      { "name": "maximum", "type": "uv", "format_str": "UVXf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CODE_POINT_HEX_ESCAPE_OVERFLOW": {
+    "number": 1432,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CodePoint",
+    "tags": [
+      "condition:size_count_range",
+      "subject:quoted_source_escapes",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of code point 0x%{code_point} is not allowed; the permissible max is 0x%{maximum}",
+    "args": [
+      {
+        "name": "code_point",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "uv" },
+          { "name": "digits", "type": "text" }
+        ]
+      },
+      { "name": "maximum", "type": "uv", "format_str": "UVXf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CODE_POINT_OCTAL_ESCAPE_OVERFLOW": {
+    "number": 2499,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CodePoint",
+    "tags": [
+      "condition:size_count_range",
+      "subject:quoted_source_escapes",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of code point 0%{code_point} is not allowed; the permissible max is 0%{maximum}",
+    "args": [
+      {
+        "name": "code_point",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "uv" },
+          { "name": "digits", "type": "text" }
+        ]
+      },
+      { "name": "maximum", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_CODE_POINT_REGEXP_LIMIT_EXCEEDED": {
+    "number": 2510,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::CodePoint",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of code point 0x%{code_point} is not allowed; the permissible max is 0x%{maximum} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "code_point",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "uv" },
+          { "name": "digits", "type": "text" }
+        ]
+      },
+      { "name": "maximum", "type": "uv", "format_str": "UVXf" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_DECODING_CAT_API_INPUT_INVALID": {
+    "number": 1288,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Decoding",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:unicode_encoding"
+    ],
+    "message": "Invalid argument to sv_cat_decode",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_ENCODING_VARIABLE_UNSUPPORTED": {
+    "number": 1025,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:unicode_encoding"
+    ],
+    "message": "${^ENCODING} is no longer supported",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_PROPERTY_CONTEXT_EXPANSION": {
+    "number": 2464,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:unicode_encoding"
+    ],
+    "message": " in expansion of %{name}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_CONTEXT_INVALID_DEFINITION_AT_PATTERN": {
+    "number": 2478,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "role:composition_summary",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Invalid Unicode property definition in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_PROPERTY_CONTEXT_NAME": {
+    "number": 2469,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:unicode_encoding"
+    ],
+    "message": " \"%{name}\"",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_CONTEXT_RUNTIME_NAME": {
+    "number": 2473,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:unicode_encoding"
+    ],
+    "message": " \\p{%{name}}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_DEFINITION_CALLBACK_FAILED": {
+    "number": 2462,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Definition",
+    "tags": [
+      "condition:operation_failed",
+      "role:opaque_payload",
+      "subject:unicode_encoding"
+    ],
+    "message": "Error \"%{error}\"\n",
+    "args": [
+      {
+        "name": "error",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_DEFINITION_CODEPOINT_OVERFLOW": {
+    "number": 2470,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Definition",
+    "tags": [
+      "condition:size_count_range",
+      "subject:unicode_encoding"
+    ],
+    "message": "Code point too large in \"%{contents}\"\n",
+    "args": [
+      {
+        "name": "contents",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_DEFINITION_OTHER_THREAD_TIMEOUT": {
+    "number": 2474,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Definition",
+    "tags": [
+      "condition:operation_failed",
+      "subject:unicode_encoding"
+    ],
+    "message": "Timeout waiting for another thread to define\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_DEFINITION_PRIVATE_OVERRIDE_TAINTED": {
+    "number": 2471,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Definition",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy",
+      "subject:unicode_encoding"
+    ],
+    "message": "Insecure private-use override\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_DEFINITION_RANGE_REVERSED": {
+    "number": 2467,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Definition",
+    "tags": [
+      "condition:size_count_range",
+      "subject:unicode_encoding"
+    ],
+    "message": "Illegal range in \"%{contents}\"\n",
+    "args": [
+      {
+        "name": "contents",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_DEFINITION_TAINTED": {
+    "number": 2468,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Definition",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy",
+      "subject:unicode_encoding"
+    ],
+    "message": "Insecure user-defined property\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_NAME_DEFINITION_NOT_FOUND": {
+    "number": 2463,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Name",
+    "tags": [
+      "condition:missing_absent",
+      "subject:unicode_encoding"
+    ],
+    "message": "Can't find Unicode property definition\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_NAME_QUALIFIED_NAME_INVALID": {
+    "number": 2466,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Illegal user-defined property name\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_NAME_USER_DEFINITION_UNKNOWN": {
+    "number": 2475,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Name",
+    "tags": [
+      "condition:missing_absent",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unknown user-defined property name\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_RECURSION_DEFINITION_REENTERED": {
+    "number": 2472,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Recursion",
+    "tags": [
+      "condition:reentrant_operation",
+      "subject:unicode_encoding"
+    ],
+    "message": "Infinite recursion in user-defined property\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_WILDCARD_NO_VALUES_MATCH": {
+    "number": 2476,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Wildcard",
+    "tags": [
+      "condition:missing_absent",
+      "subject:unicode_encoding"
+    ],
+    "message": "No Unicode property value wildcard matches:\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_PROPERTY_WILDCARD_UNTERMINATED": {
+    "number": 2477,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::Property::Wildcard",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unicode property wildcard not terminated\n",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_UNICODE_UTF16_SCRIPT_ENCODING_UNSUPPORTED": {
+    "number": 1241,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF16",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unsupported script encoding %{encoding}",
+    "args": [
+      { "name": "encoding", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF16_SURROGATE_PAIR_INVALID": {
+    "number": 1074,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF16",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-16 surrogate",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF32_BIG_ENDIAN_SCRIPT_UNSUPPORTED": {
+    "number": 1311,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF32",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unsupported script encoding UTF-32BE",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF32_LITTLE_ENDIAN_SCRIPT_UNSUPPORTED": {
+    "number": 1312,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF32",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unsupported script encoding UTF-32LE",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF8_CHARACTER_MALFORMED": {
+    "number": 1290,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF8",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 character (fatal)",
+    "args": [],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "CROAK_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_UNICODE_UTF8_CHARACTER_MALFORMED_NO_CONTEXT"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF8_CHARNAME_RESULT_MALFORMED": {
+    "number": 2507,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF8",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 returned by %{escape} immediately after '%{value_prefix}'",
+    "args": [
+      {
+        "name": "escape",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "value_prefix",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF8_PACK_STRING_INVALID": {
+    "number": 1016,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF8",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 string in pack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF8_UNPACK_CHARACTER_INVALID": {
+    "number": 1210,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF8",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 string in '%{arg1}' format in unpack",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_UTF8_UNPACK_STRING_INVALID": {
+    "number": 1015,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::UTF8",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 string in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_WIDE_CHARACTER_BITWISE_STRING_NOT_BYTES": {
+    "number": 1681,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::WideCharacter",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "*": "Use of strings with code points over 0xFF as arguments to %{operator} operator is not allowed",
+      "bit_and": "Use of strings with code points over 0xFF as arguments to bitwise and (&) operator is not allowed",
+      "bit_or": "Use of strings with code points over 0xFF as arguments to bitwise or (|) operator is not allowed",
+      "bit_xor": "Use of strings with code points over 0xFF as arguments to bitwise xor (^) operator is not allowed",
+      "complement": "Use of strings with code points over 0xFF as arguments to 1's complement (~) operator is not allowed",
+      "ncomplement": "Use of strings with code points over 0xFF as arguments to numeric 1's complement (~) operator is not allowed",
+      "scomplement": "Use of strings with code points over 0xFF as arguments to string 1's complement (~) operator is not allowed"
+    },
+    "args": [
+      { "name": "operator", "type": "text", "format_str": "s" },
+      {
+        "name": "operation_name_selector",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1
+      }
+    ],
+    "selectors": [
+      {
+        "name": "operation_name",
+        "assert_unknown": 0,
+        "source": "operation_name_selector",
+        "values": [
+          "bit_and",
+          "bit_or",
+          "bit_xor",
+          "complement",
+          "ncomplement",
+          "scomplement"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_WIDE_CHARACTER_BYTE_CONVERSION_FAILED": {
+    "number": 1349,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::WideCharacter",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:unicode_encoding"
+    ],
+    "message": "Wide character",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_WIDE_CHARACTER_BYTE_CONVERSION_FAILED_IN_OPERATION": {
+    "number": 1223,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::WideCharacter",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:unicode_encoding"
+    ],
+    "message": "Wide character in %{arg1}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "ERROR_UNICODE_WIDE_CHARACTER_LEXER_BYTE_INPUT_REQUIRED": {
+    "number": 1652,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::WideCharacter",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "Lexing code attempted to stuff non-Latin-1 character into Latin-1 input",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_WIDE_CHARACTER_RECORD_SEPARATOR_NOT_BYTES": {
+    "number": 1350,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::WideCharacter",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem",
+      "subject:unicode_encoding"
+    ],
+    "message": "Wide character in $/",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNICODE_WIDE_CHARACTER_VEC_STRING_NOT_BYTES": {
+    "number": 1642,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unicode::WideCharacter",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of strings with code points over 0xFF as arguments to vec is forbidden",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  }
+}

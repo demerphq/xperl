@@ -1,0 +1,1559 @@
+{
+  "WARNING_UTF8_CHR_NEGATIVE_VALUE": {
+    "number": 2191,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic",
+      "subject:unicode_encoding"
+    ],
+    "message": "Invalid negative number (%{arg1}) in chr",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_CONTINUATION_WITHOUT_START": {
+    "number": 2619,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Malformed UTF-8 character: %{bytes} (unexpected continuation byte 0x%{byte}, with no preceding start byte)",
+      "operation": "Malformed UTF-8 character: %{bytes} (unexpected continuation byte 0x%{byte}, with no preceding start byte) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      { "name": "byte", "type": "uv", "format_str": "02x" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_CONTINUATION_WITHOUT_START"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete unexpected-continuation warning in all languages."
+  },
+  "WARNING_UTF8_EMPTY_SEQUENCE": {
+    "number": 2626,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Malformed UTF-8 character: (empty string)",
+      "operation": "Malformed UTF-8 character: (empty string) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_EMPTY_SEQUENCE"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the empty UTF-8 sequence warning in all languages."
+  },
+  "WARNING_UTF8_NONCHAR_NONCHARACTER_DECODED": {
+    "number": 2627,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Unicode non-character U+%{arg1} is not recommended for open interchange",
+      "operation": "Unicode non-character U+%{arg1} is not recommended for open interchange in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NONCHAR_NONCHARACTER_DECODED"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the UTF-8 noncharacter warning in all languages."
+  },
+  "WARNING_UTF8_NONCHAR_NONCHARACTER_ENCODED": {
+    "number": 2359,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": "Unicode non-character U+%{arg1} is not recommended for open interchange",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NONCHAR_NONCHARACTER_ENCODED",
+      "format_macro": "PERL_FORMAT_WARNING_UTF8_NONCHAR_NONCHARACTER_ENCODED",
+      "warning_categories": [
+        "WARN_NONCHAR"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_NON_UNICODE_ABOVE_UNICODE_SEQUENCE_PREFIX": {
+    "number": 2624,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Any UTF-8 sequence that starts with \"%{prefix}\" is for a non-Unicode code point, may not be portable",
+      "operation": "Any UTF-8 sequence that starts with \"%{prefix}\" is for a non-Unicode code point, may not be portable in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "prefix", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NON_UNICODE_ABOVE_UNICODE_SEQUENCE_PREFIX"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete non-Unicode UTF-8 prefix warning in all languages."
+  },
+  "WARNING_UTF8_NON_UNICODE_CASE_MAPPING_RETURNS_SUPER_UNCHANGED": {
+    "number": 2315,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": "Operation \"%{arg1}\" returns its argument for non-Unicode code point 0x%{arg2}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_NON_UNICODE"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "nominative",
+          "pt": "operation",
+          "ru": "nominative",
+          "sr": "nominative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "nominative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_UTF8_NON_UNICODE_CODEPOINT_ABOVE_UNICODE_MAX": {
+    "number": 2358,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Code point 0x%{arg1} is not Unicode, may not be portable",
+      "operation": "Code point 0x%{arg1} is not Unicode, may not be portable in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "uv", "format_str": "UVXf" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NON_UNICODE_CODEPOINT_ABOVE_UNICODE_MAX",
+      "format_macro": "PERL_FORMAT_WARNING_UTF8_NON_UNICODE_CODEPOINT_ABOVE_UNICODE_MAX"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    }
+  },
+  "WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_CODEPOINT": {
+    "number": 2357,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Code point 0x%{arg1} is not Unicode, requires a Perl extension, and so is not portable",
+      "operation": "Code point 0x%{arg1} is not Unicode, requires a Perl extension, and so is not portable in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "uv", "format_str": "UVXf" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_CODEPOINT",
+      "format_macro": "PERL_FORMAT_WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_CODEPOINT"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    }
+  },
+  "WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_SEQUENCE_PREFIX": {
+    "number": 2623,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Any UTF-8 sequence that starts with \"%{prefix}\" is a Perl extension, and so is not portable",
+      "operation": "Any UTF-8 sequence that starts with \"%{prefix}\" is a Perl extension, and so is not portable in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "prefix", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NON_UNICODE_PERL_EXTENDED_SEQUENCE_PREFIX"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete Perl-extended UTF-8 prefix warning in all languages."
+  },
+  "WARNING_UTF8_NON_UNICODE_PROPERTY_MATCH_ABOVE_UNICODE_MAX": {
+    "number": 2235,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Matched non-Unicode code point 0x%{arg1} against Unicode property; may not be portable",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_NON_UNICODE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_NON_UNICODE_SEQUENCE_VALUE_OVERFLOW": {
+    "number": 2625,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:size_count_range",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Malformed UTF-8 character: %{bytes} (overflows)",
+      "operation": "Malformed UTF-8 character: %{bytes} (overflows) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_NON_UNICODE_SEQUENCE_VALUE_OVERFLOW"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete UTF-8 sequence overflow warning in all languages."
+  },
+  "WARNING_UTF8_OVERLONG_PREFIX": {
+    "number": 2621,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Malformed UTF-8 character: %{bytes} (any UTF-8 sequence that starts with \"%{prefix}\" is overlong which can and should be represented with a different, shorter sequence)",
+      "operation": "Malformed UTF-8 character: %{bytes} (any UTF-8 sequence that starts with \"%{prefix}\" is overlong which can and should be represented with a different, shorter sequence) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      { "name": "prefix", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_OVERLONG_PREFIX"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete overlong UTF-8 warning in all languages."
+  },
+  "WARNING_UTF8_OVERLONG_VALUE": {
+    "number": 2622,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Malformed UTF-8 character: %{bytes} (overlong; instead use %{canonical_bytes} to represent %{codepoint})",
+      "operation": "Malformed UTF-8 character: %{bytes} (overlong; instead use %{canonical_bytes} to represent %{codepoint}) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      { "name": "canonical_bytes", "type": "text", "format_str": "s" },
+      { "name": "codepoint", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_OVERLONG_VALUE"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete overlong UTF-8 warning in all languages."
+  },
+  "WARNING_UTF8_READLINE_MALFORMED_SEQUENCE": {
+    "number": 2203,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem",
+      "subject:unicode_encoding"
+    ],
+    "message": "utf8 \"\\x%{arg1}\" does not map to Unicode",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "02X" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_SCALAR_HANDLE_STORAGE_NOT_BYTE_STRING": {
+    "number": 2350,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:perlio_layers",
+      "subject:unicode_encoding"
+    ],
+    "message": "Strings with code points over 0xFF may not be mapped into in-memory file handles\n",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_SEQUENCE_CONTINUATION_INVALID": {
+    "number": 2620,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "after_bytes": {
+        "none": "Malformed UTF-8 character: %{bytes} (unexpected non-continuation byte 0x%{unexpected_byte}; after a valid prefix of length %{available_bytes} starting with byte 0x%{start_byte}; required sequence length %{expected_bytes} bytes; valid prefix length %{available_bytes})",
+        "operation": "Malformed UTF-8 character: %{bytes} (unexpected non-continuation byte 0x%{unexpected_byte}; after a valid prefix of length %{available_bytes} starting with byte 0x%{start_byte}; required sequence length %{expected_bytes} bytes; valid prefix length %{available_bytes}) in %{operation}"
+      },
+      "immediate": {
+        "none": "Malformed UTF-8 character: %{bytes} (unexpected non-continuation byte 0x%{unexpected_byte}; immediately after start byte 0x%{start_byte}; required sequence length %{expected_bytes} bytes; valid prefix length %{available_bytes})",
+        "operation": "Malformed UTF-8 character: %{bytes} (unexpected non-continuation byte 0x%{unexpected_byte}; immediately after start byte 0x%{start_byte}; required sequence length %{expected_bytes} bytes; valid prefix length %{available_bytes}) in %{operation}"
+      }
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      { "name": "unexpected_byte", "type": "uv", "format_str": "02x" },
+      { "name": "start_byte", "type": "uv", "format_str": "02x" },
+      { "name": "expected_bytes", "type": "uv", "format_str": "lu" },
+      { "name": "available_bytes", "type": "uv", "format_str": "lu" },
+      {
+        "name": "position_form",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "after_bytes",
+          "immediate"
+        ]
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_SEQUENCE_CONTINUATION_INVALID"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete unexpected non-continuation warning in all languages."
+  },
+  "WARNING_UTF8_SEQUENCE_TOO_SHORT": {
+    "number": 2618,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "*": {
+        "none": "Malformed UTF-8 character: %{bytes} (too short; %{available_bytes} bytes available, need %{expected_bytes})",
+        "operation": "Malformed UTF-8 character: %{bytes} (too short; %{available_bytes} bytes available, need %{expected_bytes}) in %{operation}"
+      },
+      "one": {
+        "none": "Malformed UTF-8 character: %{bytes} (too short; 1 byte available, need %{expected_bytes})",
+        "operation": "Malformed UTF-8 character: %{bytes} (too short; 1 byte available, need %{expected_bytes}) in %{operation}"
+      }
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      { "name": "available_bytes", "type": "uv", "format_str": "UVuf" },
+      { "name": "expected_bytes", "type": "uv", "format_str": "lu" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "selectors": [
+      {
+        "name": "available_bytes",
+        "plural": "cardinal"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_SEQUENCE_TOO_SHORT"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete short-sequence warning, including its operation-context variant."
+  },
+  "WARNING_UTF8_SURROGATE_CASE_MAPPING_RETURNS_SURROGATE_UNCHANGED": {
+    "number": 2314,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": "Operation \"%{arg1}\" returns its argument for UTF-16 surrogate U+%{arg2}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SURROGATE"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "nominative",
+          "pt": "operation",
+          "ru": "nominative",
+          "sr": "nominative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "nominative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_UTF8_SURROGATE_SURROGATE_DECODED": {
+    "number": 2628,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "UTF-16 surrogate U+%{arg1}",
+      "operation": "UTF-16 surrogate U+%{arg1} in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_SURROGATE_SURROGATE_DECODED"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the UTF-8 surrogate warning in all languages."
+  },
+  "WARNING_UTF8_SURROGATE_SURROGATE_ENCODED": {
+    "number": 2360,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": "UTF-16 surrogate U+%{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_SURROGATE_SURROGATE_ENCODED",
+      "format_macro": "PERL_FORMAT_WARNING_UTF8_SURROGATE_SURROGATE_ENCODED",
+      "warning_categories": [
+        "WARN_SURROGATE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_SURROGATE_SURROGATE_IN_OUTPUT": {
+    "number": 2321,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unicode surrogate U+%{arg1} is illegal in UTF-8",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SURROGATE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UTF8_SURROGATE_SURROGATE_SEQUENCE_PREFIX": {
+    "number": 2629,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "UTF-16 surrogate (any UTF-8 sequence that starts with \"%{prefix}\" is for a surrogate)",
+      "operation": "UTF-16 surrogate (any UTF-8 sequence that starts with \"%{prefix}\" is for a surrogate) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "prefix", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "none",
+          "operation"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_UTF8_SURROGATE_SURROGATE_SEQUENCE_PREFIX"
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the UTF-8 surrogate-prefix warning in all languages."
+  },
+  "WARNING_UTF8_TRUNCATED_SEQUENCE_IN_OPERATION": {
+    "number": 2309,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 character (unexpected end of string) in %{operation}",
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    },
+    "translation_review": "Translate the complete message; this preserves the previous English lead-in."
+  },
+  "WARNING_UTF8_TRUNCATED_SEQUENCE_WITHOUT_OPERATION": {
+    "number": 2310,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": "Malformed UTF-8 character (unexpected end of string)",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Translate this message; it was English in every language before this change."
+  },
+  "WARNING_UTF8_TWO_BYTE_SEQUENCE_CONTINUATION_INVALID": {
+    "number": 2311,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "none": "Malformed UTF-8 character: %{bytes} (unexpected non-continuation byte 0x%{unexpected_byte}, immediately after start byte 0x%{start_byte}; need 2 bytes, got 1)",
+      "operation": "Malformed UTF-8 character: %{bytes} (unexpected non-continuation byte 0x%{unexpected_byte}, immediately after start byte 0x%{start_byte}; need 2 bytes, got 1) in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "bytes", "type": "text", "format_str": "s" },
+      { "name": "unexpected_byte", "type": "uv", "format_str": "02x" },
+      { "name": "start_byte", "type": "uv", "format_str": "02x" },
+      { "name": "context_selector", "type": "text", "format_str": "s" },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "selectors": [
+      {
+        "name": "context",
+        "source": "context_selector",
+        "values": [
+          "none",
+          "operation"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    }
+  },
+  "WARNING_UTF8_WIDE_CHARACTER_IN_BYTE_OPERATION": {
+    "number": 2088,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "print": "Wide character in print",
+      "program_name": "Wide character in $0",
+      "setenv": "Wide character in setenv",
+      "setenv_key_encoding": "Wide character in setenv key (encoding to utf8)",
+      "warn": "Wide character in warn"
+    },
+    "args": [
+      {
+        "name": "operation",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "print",
+          "program_name",
+          "setenv",
+          "setenv_key_encoding",
+          "warn"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_UTF8"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

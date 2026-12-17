@@ -1,0 +1,265 @@
+{
+  "ERROR_INTERNAL_OPCODE_BUILTIN_CONSTANT_ID_UNKNOWN": {
+    "number": 1990,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Builtin",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators"
+    ],
+    "message": "panic: unrecognised builtin_const value %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_BUILTIN_SCALAR_DISPATCH_OP_UNKNOWN": {
+    "number": 2418,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Builtin",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:call_callback_contracts"
+    ],
+    "message": "panic: unhandled opcode %{arg1} for xs_builtin_func1_scalar()",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_BUILTIN_VOID_DISPATCH_OP_UNKNOWN": {
+    "number": 2419,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Builtin",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:call_callback_contracts"
+    ],
+    "message": "panic: unhandled opcode %{arg1} for xs_builtin_func1_void()",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_CONSTANT_FOLD_LIST_JUMP_STATUS_INVALID": {
+    "number": 1473,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::ConstantFold",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: gen_constant_list JMPENV_PUSH returned %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_CONSTANT_FOLD_SCALAR_JUMP_STATUS_INVALID": {
+    "number": 1228,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::ConstantFold",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: fold_constants JMPENV_PUSH returned %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_CONTEXT_VALUE_INVALID": {
+    "number": 1664,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: op_contextualize bad context %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_CUSTOM_METADATA_FIELD_INVALID": {
+    "number": 1481,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Custom",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:builtins_operators"
+    ],
+    "message": "panic: custom_op_get_field(): invalid field %{arg2}\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_CUSTOM_REGISTRATION_FAILED": {
+    "number": 1482,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Custom",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:builtins_operators"
+    ],
+    "message": "panic: can't register custom OP %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_EXECUTION_FREED_OP_CALLED": {
+    "number": 1991,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Execution",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: freed op 0x%{arg1} called\n",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_EXECUTION_IMPLEMENTATION_MISSING": {
+    "number": 1999,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode::Execution",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "contract:panic_producer",
+      "subject:builtins_operators"
+    ],
+    "message": "panic: unimplemented op %{arg1} (#%{arg2}) called",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_LABEL_FLAGS_INVALID": {
+    "number": 1613,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: cop_store_label illegal flag bits 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OPCODE_SIBLING_SPLICE_PARENT_REQUIRED": {
+    "number": 1373,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Opcode",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators"
+    ],
+    "message": "panic: op_sibling_splice(): NULL parent",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "WARNING_INTERNAL_OPCODE_OP_STRUCTURE_CLASS_UNRECOGNIZED": {
+    "number": 1465,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Opcode",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:builtins_operators"
+    ],
+    "message": "Can't determine class of operator %{arg2}, assuming BASEOP\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  }
+}

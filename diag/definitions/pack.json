@@ -1,0 +1,824 @@
+{
+  "ERROR_INTERNAL_PACK_COMPRESSED_INTEGER_BUFFER_EXHAUSTED": {
+    "number": 1051,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pack",
+    "tags": [
+      "condition:corruption_invariant",
+      "condition:operation_failed",
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack"
+    ],
+    "message": "Cannot compress integer in pack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_PACK_INPUT_LENGTH_MISMATCH": {
+    "number": 1517,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pack",
+    "tags": [
+      "condition:corruption_invariant",
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:pack_unpack"
+    ],
+    "message": "panic: string is shorter than advertised, aptr=%{arg2}, aend=%{arg3}, buffer=%{arg4}, todo=%{arg5}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" },
+      { "name": "arg5", "type": "iv", "format_str": "zd" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PACK_MARK_OUTSIDE_BUFFER": {
+    "number": 1514,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pack",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:pack_unpack",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: marks beyond string end, m=%{arg2}, marks=%{arg3}, level=%{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PACK_UTF8_PREDICTED_INPUT_EXHAUSTED": {
+    "number": 1516,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pack",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: predicted utf8 length not available, for '%{arg2}', aptr=%{arg3} end=%{arg4} cur=%{arg5}, fromlen=%{arg6}",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" },
+      { "name": "arg5", "type": "ptr", "format_str": "p" },
+      { "name": "arg6", "type": "uv", "format_str": "zu" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_PACK_BOUNDS_PACK_POSITION_OUTSIDE_STRING": {
+    "number": 1450,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Bounds",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:string_sequence_container"
+    ],
+    "message": "'%{character}' outside of string in pack",
+    "args": [
+      { "name": "character", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_BOUNDS_UNPACK_BACKUP_OUTSIDE_STRING": {
+    "number": 1243,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Bounds",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:string_sequence_container"
+    ],
+    "message": "'X' outside of string in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_BOUNDS_UNPACK_POSITION_OUTSIDE_STRING": {
+    "number": 1028,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Bounds",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:string_sequence_container"
+    ],
+    "message": "'@' outside of string in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_BOUNDS_UNPACK_SKIP_OUTSIDE_STRING": {
+    "number": 1030,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Bounds",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:string_sequence_container"
+    ],
+    "message": "'x' outside of string in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_CHECKSUM_DIRECTIVE_IN_PACK": {
+    "number": 1242,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "'%%' may not be used in pack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_CONFLICTING_BYTE_ORDER_MODIFIERS": {
+    "number": 1198,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:pack_unpack"
+    ],
+    "message": "Can't use both '<' and '>' after type '%{arg1}' in %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_COUNT_AFTER_LENGTH_CODE": {
+    "number": 1060,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Count after length/code in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_GROUP_NESTING_TOO_DEEP": {
+    "number": 1511,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Too deeply nested ()-groups in %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_GROUP_STARTS_WITH_COUNT": {
+    "number": 1510,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "()-group starts with a count in %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_INHERITED_BYTE_ORDER_CONFLICT": {
+    "number": 1197,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:pack_unpack"
+    ],
+    "message": "Can't use '%{arg1}' in a group with different byte-order in %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_INVALID_DIRECTIVE": {
+    "number": 1507,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "Invalid type '%{arg2}' in %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_INVALID_LENGTH_DIRECTIVE": {
+    "number": 1508,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Within []-length '%{arg2}' not allowed in %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_INVALID_MODIFIER": {
+    "number": 1185,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "'%{arg1}' allowed only after types %{arg2} in %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_INVALID_PACK_DIRECTIVE": {
+    "number": 1515,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "Invalid type '%{arg2}' in pack",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_INVALID_UNPACK_DIRECTIVE": {
+    "number": 1513,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "Invalid type '%{arg2}' in unpack",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_LENGTH_CODE_REQUIRES_NUMERIC_TYPE": {
+    "number": 1027,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack"
+    ],
+    "message": "'/' must follow a numeric type in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_MALFORMED_LENGTH_INTEGER": {
+    "number": 1512,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "condition:size_count_range",
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack"
+    ],
+    "message": "Malformed integer in [] in %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_MISMATCHED_BRACKETS": {
+    "number": 1075,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:corruption_invariant",
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": "Mismatched brackets in template",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_MISSING_GROUP_TERMINATOR": {
+    "number": 1213,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:missing_absent",
+      "subject:pack_unpack"
+    ],
+    "message": "No group ending character '%{arg1}' found in template",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_MISSING_PACK_LENGTH_TARGET": {
+    "number": 1262,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:missing_absent",
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Code missing after '/' in pack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_MISSING_UNPACK_LENGTH_TARGET": {
+    "number": 1263,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:missing_absent",
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Code missing after '/' in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_POINTER_REQUIRES_EXPLICIT_SIZE": {
+    "number": 1029,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "'P' must have an explicit size in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_POSITION_BEFORE_START": {
+    "number": 1509,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "'X' outside of string in %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_REPEAT_COUNT_OVERFLOW": {
+    "number": 1133,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack"
+    ],
+    "message": "pack/unpack repeat count overflow",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_SLASH_REPEAT_COUNT_FORBIDDEN": {
+    "number": 1187,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "'/' does not take a repeat count in %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_STAR_IN_LENGTH": {
+    "number": 1506,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Within []-length '*' not allowed in %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_FORMAT_STRUCTURE_SIZE_OVERFLOW": {
+    "number": 1089,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Format",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Pack template structure size is too large",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_MISSING_LENGTH_VALUE": {
+    "number": 1132,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:string_sequence_container"
+    ],
+    "message": "length/code after end of string in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_NEGATIVE_COMPRESSED_INTEGER": {
+    "number": 1052,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:operation_failed",
+      "condition:size_count_range",
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack"
+    ],
+    "message": "Cannot compress negative numbers in pack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_NEGATIVE_LENGTH_COUNT": {
+    "number": 1079,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Negative '/' count in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_NONFINITE_COMPRESSED_INTEGER": {
+    "number": 1670,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:operation_failed",
+      "subject:pack_unpack"
+    ],
+    "message": "Cannot compress %{arg1} in pack",
+    "args": [
+      { "name": "arg1", "type": "nv", "format_str": "NVgf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_NONFINITE_VALUE": {
+    "number": 1724,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:operation_failed",
+      "subject:pack_unpack"
+    ],
+    "message": "Cannot pack %{value} with '%{format}'",
+    "args": [
+      { "name": "value", "type": "nv", "format_str": "NVgf" },
+      { "name": "format", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_NON_UNSIGNED_INTEGER": {
+    "number": 1037,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack"
+    ],
+    "message": "Can only compress unsigned integers in pack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_U0_REQUIRES_UTF8_INPUT": {
+    "number": 1309,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "U0 mode on a byte string",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PACK_INPUT_UNTERMINATED_COMPRESSED_INTEGER": {
+    "number": 1313,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Pack::Input",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:numeric_arithmetic",
+      "subject:pack_unpack",
+      "subject:parser_declarations"
+    ],
+    "message": "Unterminated compressed integer in unpack",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_PACK_POINTER_TARGET_TEMPORARY": {
+    "number": 2215,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:memory_allocation_lifetime",
+      "subject:pack_unpack"
+    ],
+    "message": "Attempt to pack pointer to temporary value",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PACK_SIGNED_BYTE_VALUE_WRAPPED": {
+    "number": 2212,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Character in 'c' format wrapped in pack",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PACK_UNPACK_BYTE_FORMAT_CHARACTER_WRAPPED": {
+    "number": 2209,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "Character(s) in '%{arg1}' format wrapped in %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "CK_WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_PACK_UNPACK_BYTE_FORMAT_CHARACTER_WRAPPED"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PACK_UNSIGNED_BYTE_VALUE_WRAPPED": {
+    "number": 2213,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Character in 'C' format wrapped in pack",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PACK_UUENCODE_LINE_WIDTH_EXCESSIVE": {
+    "number": 2216,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack"
+    ],
+    "message": "Field too wide in 'u' format in pack",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PACK_W_CHARACTER_WRAPPED": {
+    "number": 2214,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "Character in 'W' format wrapped in pack",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PACK"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

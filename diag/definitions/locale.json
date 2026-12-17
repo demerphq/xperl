@@ -1,0 +1,1099 @@
+{
+  "ERROR_INTERNAL_LOCALE_DATA_ALTERNATE_DIGITS_SEPARATOR_MISSING": {
+    "number": 2655,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:missing_absent",
+      "subject:locale"
+    ],
+    "message": "Can't find separator in ALT_DIGITS representation '%{digits}' for locale '%{locale}'",
+    "args": [
+      { "name": "digits", "type": "text", "format_str": "s" },
+      { "name": "locale", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_DATA_CHAR_CLASS_UNKNOWN": {
+    "number": 2647,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:locale"
+    ],
+    "message": "Unknown charclass %{class}",
+    "args": [
+      { "name": "class", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_DATA_CONVENTION_ITEM_UNKNOWN": {
+    "number": 2649,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:locale"
+    ],
+    "message": "Unexpected item passed to my_localeconv: %{item}",
+    "args": [
+      { "name": "item", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_DATA_CONVENTION_VALUE_MISSING": {
+    "number": 2645,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:missing_absent",
+      "subject:locale"
+    ],
+    "message": "my_localeconv() unexpectedly didn't return a value for %{key}",
+    "args": [
+      { "name": "key", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_DATA_LANGINFO_ITEM_UNHANDLED": {
+    "number": 1469,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:locale"
+    ],
+    "message": "panic: Unexpected nl_langinfo() item %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "jd" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_LOCALE_DATA_LANGINFO_VALUE_EMPTY": {
+    "number": 2657,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:missing_absent",
+      "subject:locale"
+    ],
+    "message": "nl_langinfo returned empty for %{item} in supposed locale \n'%{expected_locale}'; which really is\n'%{actual_locale}'\n codeset is '%{codeset}'; radix='%{radix}'; January='%{january}'; strtod(1,5)=%{comma_number}, strtod(1.5)=%{dot_number}\n",
+    "args": [
+      { "name": "item", "type": "iv", "format_str": "ld" },
+      { "name": "expected_locale", "type": "text", "format_str": "s" },
+      { "name": "actual_locale", "type": "text", "format_str": "s" },
+      { "name": "codeset", "type": "text", "format_str": "s" },
+      { "name": "radix", "type": "text", "format_str": "s" },
+      { "name": "january", "type": "text", "format_str": "s" },
+      { "name": "comma_number", "type": "nv", "format_str": "g" },
+      { "name": "dot_number", "type": "nv", "format_str": "g" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_DATA_REPLACEMENT_CHARACTER_UNEXPECTED": {
+    "number": 2654,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Data",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unexpected REPLACEMENT_CHARACTER in '%{value}'\n%{locale}",
+    "args": [
+      { "name": "value", "type": "text", "format_str": "s" },
+      { "name": "locale", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_NAME_CATEGORY_UNKNOWN": {
+    "number": 2646,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:locale"
+    ],
+    "message": "Unknown locale category %{category}",
+    "args": [
+      { "name": "category", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_NAME_COMPOSITE_BUFFER_CAPACITY_EXCEEDED": {
+    "number": 2656,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Name",
+    "tags": [
+      "condition:size_count_range",
+      "subject:locale"
+    ],
+    "message": "Internal length calculation wrong.\n\"%{entry}\" was not entirely added to \"%{constructed}\"; needed=%{needed}, had=%{capacity}",
+    "args": [
+      { "name": "entry", "type": "text", "format_str": "s" },
+      {
+        "name": "constructed",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "constructed_size1", "type": "iv" },
+          { "name": "constructed_value", "type": "text" }
+        ]
+      },
+      { "name": "needed", "type": "uv", "format_str": "zu" },
+      { "name": "capacity", "type": "uv", "format_str": "zu" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_NAME_COMPOSITE_SPECIFICATION_INVALID": {
+    "number": 2658,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:locale"
+    ],
+    "message": {
+      "*": "Invalid locale category specification '%{value}'\n",
+      "contains_lc_all": "'%{value}' has LC_ALL, which is illegal here\n",
+      "incomplete": "'%{value}' doesn't list every locale category\n",
+      "no_equals": "'%{value}' needs an '=' to split name=value\n",
+      "unknown_category": "'%{value}' is an unknown category\n"
+    },
+    "args": [
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "iv" },
+          { "name": "text", "type": "text" }
+        ]
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "contains_lc_all",
+          "incomplete",
+          "no_equals",
+          "unknown_category"
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_NAME_CURRENT_CATEGORY_NAME_MISSING": {
+    "number": 2648,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Name",
+    "tags": [
+      "condition:missing_absent",
+      "subject:locale"
+    ],
+    "message": "Could not find current %{category} locale",
+    "args": [
+      { "name": "category", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_NAME_IGNORED_CATEGORY_OVERRIDE_MISMATCH": {
+    "number": 2653,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Name",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:locale"
+    ],
+    "message": "%{category} expected to be '%{expected}', instead is '%{actual}'",
+    "args": [
+      { "name": "category", "type": "text", "format_str": "s" },
+      { "name": "expected", "type": "text", "format_str": "s" },
+      { "name": "actual", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_NAME_PARSE_RESULT_UNEXPECTED": {
+    "number": 2640,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Name",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:locale"
+    ],
+    "message": "Unexpected return from parse_LC_ALL_string",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_OPAQUE_FAILURE": {
+    "number": 1756,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale",
+    "tags": [
+      "condition:corruption_invariant",
+      "role:opaque_payload",
+      "subject:locale"
+    ],
+    "message": "%{message}",
+    "args": [
+      { "name": "message", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_INTERNAL_LOCALE_PANIC_CONTEXT": {
+    "number": 2637,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api",
+      "subject:locale"
+    ],
+    "message": {
+      "extended": {
+        "absent": "%{file}: %{line}: panic: %{message}; errno=%{errno}, $^E=%{extended_errno}\n",
+        "present": "%{file}: %{line}: panic: %{message}; errno=%{errno}, $^E=%{extended_errno}\nCalled by %{caller_file}: %{caller_line}\n"
+      },
+      "plain": {
+        "absent": "%{file}: %{line}: panic: %{message}; errno=%{errno}\n",
+        "present": "%{file}: %{line}: panic: %{message}; errno=%{errno}\nCalled by %{caller_file}: %{caller_line}\n"
+      }
+    },
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "message", "type": "text", "format_str": "s" },
+      { "name": "errno", "type": "iv", "format_str": "d" },
+      { "name": "extended_errno", "type": "iv", "format_str": "d" },
+      { "name": "caller_file", "type": "text", "format_str": "s" },
+      { "name": "caller_line", "type": "iv", "format_str": "LINE_Tf" },
+      {
+        "name": "errno_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "extended",
+          "plain"
+        ]
+      },
+      {
+        "name": "caller_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "absent",
+          "present"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 1,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_CATEGORY_CHANGE_FAILED": {
+    "number": 2659,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": {
+      "both": "Can't change locale for %{category} (%{category_number}) from '%{current}' to '%{failed}' \nCalled via %{file}: %{proxy_line}\nCalled via %{file}: %{immediate_line}",
+      "immediate": "Can't change locale for %{category} (%{category_number}) from '%{current}' to '%{failed}' \nCalled via %{file}: %{immediate_line}",
+      "none": "Can't change locale for %{category} (%{category_number}) from '%{current}' to '%{failed}' ",
+      "proxy": "Can't change locale for %{category} (%{category_number}) from '%{current}' to '%{failed}' \nCalled via %{file}: %{proxy_line}"
+    },
+    "args": [
+      { "name": "category", "type": "text", "format_str": "s" },
+      { "name": "category_number", "type": "iv", "format_str": "d" },
+      { "name": "current", "type": "text", "format_str": "s" },
+      { "name": "failed", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "proxy_line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "immediate_line", "type": "iv", "format_str": "LINE_Tf" },
+      {
+        "name": "via",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "both",
+          "immediate",
+          "none",
+          "proxy"
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_C_OBJECT_CREATION_FAILED": {
+    "number": 2643,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "Cannot create POSIX 2008 C locale object",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_FORK_RESTORE_FAILED": {
+    "number": 1972,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:locale"
+    ],
+    "message": "panic: cannot restore locale after fork",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_GLOBAL_OBJECT_ACTIVATION_FAILED": {
+    "number": 2642,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "Could not change to global locale",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_INITIALIZATION_TRIAL_INVALID": {
+    "number": 2644,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:locale"
+    ],
+    "message": "Unexpectedly got 'dummy_trial",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_NEW_OBJECT_ACTIVATION_FAILED": {
+    "number": 2652,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "(called from %{caller_line}): bool_setlocale_2008_i: switching into new locale failed",
+    "args": [
+      { "name": "caller_line", "type": "iv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_NUMERIC_TOGGLE_DEPTH_UNDERFLOW": {
+    "number": 2638,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:size_count_range",
+      "subject:locale"
+    ],
+    "message": "toggling down failed",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_ACTIVATION_FAILED": {
+    "number": 2651,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "Can't uselocale(0x%{object}), LC_ALL supposed to be '%{locale}'",
+    "args": [
+      { "name": "object", "type": "ptr", "format_str": "p" },
+      { "name": "locale", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_OBJECT_DUPLICATION_FAILED": {
+    "number": 2639,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "duplocale failed",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_SAVED_NAME_RESTORE_FAILED": {
+    "number": 2650,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "Can't setlocale(%{locale})",
+    "args": [
+      { "name": "locale", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_SWITCH_THREAD_CONFIGURATION_FAILED": {
+    "number": 2641,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Switch",
+    "tags": [
+      "condition:operation_failed",
+      "subject:locale"
+    ],
+    "message": "_configthreadlocale returned an error",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_LOCALE_TIME_STRFTIME_UNAVAILABLE": {
+    "number": 1371,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Locale::Time",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "contract:panic_producer",
+      "subject:locale"
+    ],
+    "message": "panic: no strftime",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "WARNING_LOCALE_CAPITAL_SHARP_S_FOLD_SUBSTITUTED": {
+    "number": 2317,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Can't do fc(\"\\x{1E9E}\") on non-UTF-8 locale; resolved to \"\\x{17F}\\x{17F}\".",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_CASE_MAPPING_CROSSES_BYTE_BOUNDARY": {
+    "number": 2316,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Can't do %{arg1}(\"\\x{%{arg2}}\") on non-UTF-8 locale; resolved to \"\\x{%{arg3}}\".",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "uv", "format_str": "UVXf" },
+      { "name": "arg3", "type": "uv", "format_str": "UVXf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "nominative",
+          "pt": "operation",
+          "ru": "nominative",
+          "sr": "nominative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "nominative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_LOCALE_CATEGORY_UNRECOGNIZED": {
+    "number": 2104,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:locale"
+    ],
+    "message": {
+      "specified": "Unknown locale category %{category}, can't set it to %{locale}",
+      "unspecified": "Unknown locale category %{category}"
+    },
+    "args": [
+      {
+        "name": "locale_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "specified",
+          "unspecified"
+        ]
+      },
+      { "name": "category", "type": "iv", "format_str": "d" },
+      { "name": "locale", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_CTYPE_CHARACTER_SEMANTICS_UNEXPECTED": {
+    "number": 2367,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale"
+    ],
+    "message": {
+      "single_byte": {
+        "absent": "The following characters may not have the meanings Perl expects: %{characters}.\n",
+        "present": "The following characters may not have the meanings Perl expects: %{characters}. Codeset: %{codeset}.\n"
+      },
+      "utf8": {
+        "absent": "Locale '%{locale}' contains characters with unexpected meanings: %{characters}. Perl will use the expected meanings.\n",
+        "present": "Locale '%{locale}' contains characters with unexpected meanings: %{characters}. Perl will use the expected meanings. Codeset: %{codeset}.\n"
+      }
+    },
+    "args": [
+      {
+        "name": "locale_type",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "single_byte",
+          "utf8"
+        ]
+      },
+      { "name": "locale", "type": "text", "format_str": "s" },
+      { "name": "characters", "type": "text", "format_str": "s" },
+      {
+        "name": "bad_count",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "codeset_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "absent",
+          "present"
+        ]
+      },
+      { "name": "codeset", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "compatibility": "The warning is appended to the locale warning exception accumulator in PL_warn_locale and emitted at the existing locale warning boundary.",
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_CTYPE_LOCALE_UNSUPPORTED": {
+    "number": 2103,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:locale"
+    ],
+    "message": "LC_CTYPE locale '%{locale}' is unsupported and may hang or crash the interpreter.\n",
+    "args": [
+      { "name": "locale", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_DESCENDER_S_LIGATURE_FOLD_SUBSTITUTED": {
+    "number": 2318,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Can't do fc(\"\\x{1DF95}\") on non-UTF-8 locale; resolved to \"\\x{17F}\\x{17F}\".",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_DOTTED_I_FOLD_SUBSTITUTED": {
+    "number": 2320,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Can't do fc(\"\\x{0130}\") on non-UTF-8 locale; resolved to \"\\x{0131}\".",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_LONG_ST_LIGATURE_FOLD_SUBSTITUTED": {
+    "number": 2319,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Can't do fc(\"\\x{FB05}\") on non-UTF-8 locale; resolved to \"\\x{FB06}\".",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_REGEXP_BOUNDARY_ASSUMES_UTF8": {
+    "number": 2351,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:regexp"
+    ],
+    "message": "Use of \\b{} or \\B{} for non-UTF-8 locale is wrong.  Assuming a UTF-8 locale",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_REGEXP_SET_ASSUMES_UTF8": {
+    "number": 2352,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Use of (?[ ]) for non-UTF-8 locale is wrong.  Assuming a UTF-8 locale",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_LOCALE_STARTUP_ENVIRONMENT_SETTINGS_UNSUPPORTED": {
+    "number": 2662,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Locale",
+    "tags": [
+      "delivery:format_only",
+      "subject:locale"
+    ],
+    "message": "perl: warning: Please check that your locale settings:\n%{settings}    are supported and installed on your system.\n",
+    "args": [
+      { "name": "settings", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_LOCALE_STARTUP_FALLBACKS_FAILED": {
+    "number": 2664,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Locale",
+    "tags": [
+      "condition:operation_failed",
+      "delivery:format_only",
+      "subject:locale"
+    ],
+    "message": {
+      "*": "perl: warning: Failed to fall back to any of:\n%{locales}",
+      "one": "perl: warning: Failed to fall back to %{locales}"
+    },
+    "args": [
+      { "name": "locales", "type": "text", "format_str": "s" },
+      { "name": "count", "type": "uv", "format_str": "UVuf" }
+    ],
+    "selectors": [
+      {
+        "name": "count",
+        "plural": "cardinal"
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_LOCALE_STARTUP_FALLBACK_SELECTED": {
+    "number": 2665,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Locale",
+    "tags": [
+      "delivery:format_only",
+      "subject:locale"
+    ],
+    "message": {
+      "fallback": "perl: warning: Falling back to a fallback locale (\"%{name}\").\n",
+      "standard": "perl: warning: Falling back to the standard locale (\"%{name}\").\n",
+      "system": "perl: warning: Falling back to the system default locale (\"%{name}\").\n",
+      "unknown": "perl: warning: Falling back to a fallback locale (\"locale name not determinable\").\n"
+    },
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "fallback",
+          "standard",
+          "system",
+          "unknown"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_LOCALE_STARTUP_SETUP_FAILED": {
+    "number": 2660,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Locale",
+    "tags": [
+      "condition:operation_failed",
+      "delivery:format_only",
+      "subject:locale"
+    ],
+    "message": "perl: warning: Setting locale failed.\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_LOCALE_WIDE_CHARACTER_UNDER_BYTE_CTYPE": {
+    "number": 2369,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:locale",
+      "subject:unicode_encoding"
+    ],
+    "message": "Wide character (U+%{arg1}) in %{arg2} under a non-UTF-8 locale",
+    "args": [
+      {
+        "name": "arg2_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "uv", "format_str": "UVXf" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER_CONTEXT",
+      "warning_categories": [
+        "WARN_LOCALE"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg2": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg2_operation"
+      }
+    }
+  }
+}

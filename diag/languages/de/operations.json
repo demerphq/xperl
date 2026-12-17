@@ -1,0 +1,2551 @@
+{
+  "tags": {
+    "gender": [
+      "masculine",
+      "feminine",
+      "neuter"
+    ]
+  },
+  "base_form": "default",
+  "forms": [
+    "default",
+    "indefinite",
+    "accusative",
+    "dative"
+  ],
+  "rules": {
+    "accusative": {
+      "form": "accusative",
+      "select": {}
+    },
+    "dative": {
+      "form": "dative",
+      "select": {}
+    },
+    "gender": {
+      "form": "default",
+      "select": {
+        "gender": {
+          "fallback": "*",
+          "tag": "gender"
+        }
+      }
+    },
+    "indefinite": {
+      "form": "indefinite",
+      "select": {}
+    },
+    "operation": {
+      "form": "default",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Listenzuweisung",
+        "dative": "einer Listenzuweisung",
+        "default": "Listenzuweisung",
+        "indefinite": "eine Listenzuweisung"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Addition (+)",
+        "dative": "einer Addition (+)",
+        "default": "Addition (+)",
+        "indefinite": "eine Addition (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine each-Iteration über ein Array",
+        "dative": "einer each-Iteration über ein Array",
+        "default": "each-Iteration über ein Array",
+        "indefinite": "eine each-Iteration über ein Array"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Arrayelement",
+        "dative": "einem Arrayelement",
+        "default": "Arrayelement",
+        "indefinite": "ein Arrayelement"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Arrayelement mit konstantem Index",
+        "dative": "einem Arrayelement mit konstantem Index",
+        "default": "Arrayelement mit konstantem Index",
+        "indefinite": "ein Arrayelement mit konstantem Index"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein lexikalisches Arrayelement mit konstantem Index",
+        "dative": "einem lexikalischen Arrayelement mit konstantem Index",
+        "default": "lexikalisches Arrayelement mit konstantem Index",
+        "indefinite": "ein lexikalisches Arrayelement mit konstantem Index"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Speicherung eines lexikalischen Arrayelements mit konstantem Index",
+        "dative": "einer Speicherung eines lexikalischen Arrayelements mit konstantem Index",
+        "default": "Speicherung eines lexikalischen Arrayelements mit konstantem Index",
+        "indefinite": "eine Speicherung eines lexikalischen Arrayelements mit konstantem Index"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine keys-Operation auf einem Array",
+        "dative": "einer keys-Operation auf einem Array",
+        "default": "keys-Operation auf einem Array",
+        "indefinite": "eine keys-Operation auf einem Array"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein logisches Und (&&)",
+        "dative": "einem logischen Und (&&)",
+        "default": "logisches Und (&&)",
+        "indefinite": "ein logisches Und (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zuweisung mit logischem Und (&&=)",
+        "dative": "einer Zuweisung mit logischem Und (&&=)",
+        "default": "Zuweisung mit logischem Und (&&=)",
+        "indefinite": "eine Zuweisung mit logischem Und (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein anonymes Unterprogramm",
+        "dative": "einem anonymen Unterprogramm",
+        "default": "anonymes Unterprogramm",
+        "indefinite": "ein anonymes Unterprogramm"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine anonyme Konstante",
+        "dative": "einer anonymen Konstante",
+        "default": "anonyme Konstante",
+        "indefinite": "eine anonyme Konstante"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine anonyme Hash-Tabelle ({})",
+        "dative": "einer anonymen Hash-Tabelle ({})",
+        "default": "anonyme Hash-Tabelle ({})",
+        "indefinite": "eine anonyme Hash-Tabelle ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein anonymes Array ([])",
+        "dative": "einem anonymen Array ([])",
+        "default": "anonymes Array ([])",
+        "indefinite": "ein anonymes Array ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen any/all-Iterator",
+        "dative": "einem any/all-Iterator",
+        "default": "any/all-Iterator",
+        "indefinite": "ein any/all-Iterator"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Prüfung der Unterprogrammargumente",
+        "dative": "einer Prüfung der Unterprogrammargumente",
+        "default": "Prüfung der Unterprogrammargumente",
+        "indefinite": "eine Prüfung der Unterprogrammargumente"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Standardwert eines Unterprogrammarguments",
+        "dative": "einem Standardwert eines Unterprogrammarguments",
+        "default": "Standardwert eines Unterprogrammarguments",
+        "indefinite": "ein Standardwert eines Unterprogrammarguments"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Unterprogrammargument",
+        "dative": "einem Unterprogrammargument",
+        "default": "Unterprogrammargument",
+        "indefinite": "ein Unterprogrammargument"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Array-Ausschnitt",
+        "dative": "einem Array-Ausschnitt",
+        "default": "Array-Ausschnitt",
+        "indefinite": "ein Array-Ausschnitt"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Arraylänge",
+        "dative": "einer Arraylänge",
+        "default": "Arraylänge",
+        "indefinite": "eine Arraylänge"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine values-Operation auf einem Array",
+        "dative": "einer values-Operation auf einem Array",
+        "default": "values-Operation auf einem Array",
+        "indefinite": "eine values-Operation auf einem Array"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Array-/Hash-Umschaltung",
+        "dative": "einer Array-/Hash-Umschaltung",
+        "default": "Array-/Hash-Umschaltung",
+        "indefinite": "eine Array-/Hash-Umschaltung"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine quotierte Befehlsausführung (``, qx)",
+        "dative": "einer quotierte Befehlsausführung (``, qx)",
+        "default": "quotierte Befehlsausführung (``, qx)",
+        "indefinite": "eine quotierte Befehlsausführung (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein bitweises Und (&)",
+        "dative": "einem bitweisen Und (&)",
+        "default": "bitweises Und (&)",
+        "indefinite": "ein bitweises Und (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein bitweises Oder (|)",
+        "dative": "einem bitweisen Oder (|)",
+        "default": "bitweises Oder (|)",
+        "indefinite": "ein bitweises Oder (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein bitweises exklusives Oder (^)",
+        "dative": "einem bitweisen exklusiven Oder (^)",
+        "default": "bitweises exklusives Oder (^)",
+        "indefinite": "ein bitweises exklusives Oder (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen catch-Block {}",
+        "dative": "einem catch-Block {}",
+        "default": "catch-Block {}",
+        "indefinite": "ein catch-Block {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Klassennamen",
+        "dative": "einem Klassennamen",
+        "default": "Klassenname",
+        "indefinite": "ein Klassenname"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein lexikalisches Unterprogramm",
+        "dative": "einem lexikalischen Unterprogramm",
+        "default": "lexikalisches Unterprogramm",
+        "indefinite": "ein lexikalisches Unterprogramm"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Vergleichsverkettung",
+        "dative": "einer Vergleichsverkettung",
+        "default": "Vergleichsverkettung",
+        "indefinite": "eine Vergleichsverkettung"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Umordnung von Vergleichsoperanden",
+        "dative": "einer Umordnung von Vergleichsoperanden",
+        "default": "Umordnung von Vergleichsoperanden",
+        "indefinite": "eine Umordnung von Vergleichsoperanden"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Einerkomplement (~)",
+        "dative": "einem Einerkomplement (~)",
+        "default": "Einerkomplement (~)",
+        "indefinite": "ein Einerkomplement (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Verkettung (.) oder eine interpolierte Zeichenkette",
+        "dative": "einer Verkettung (.) oder einer interpolierten Zeichenkette",
+        "default": "Verkettung (.) oder interpolierte Zeichenkette",
+        "indefinite": "eine Verkettung (.) oder eine interpolierte Zeichenkette"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen bedingten Ausdruck",
+        "dative": "einem bedingten Ausdruck",
+        "default": "bedingter Ausdruck",
+        "indefinite": "ein bedingter Ausdruck"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein konstantes Element",
+        "dative": "einem konstanten Element",
+        "default": "konstantes Element",
+        "indefinite": "ein konstantes Element"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein CORE::-Unterprogramm",
+        "dative": "einem CORE::-Unterprogramm",
+        "default": "CORE::-Unterprogramm",
+        "indefinite": "ein CORE::-Unterprogramm"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Debug-Markierung für die nächste Anweisung",
+        "dative": "einer Debug-Markierung für die nächste Anweisung",
+        "default": "Debug-Markierung für die nächste Anweisung",
+        "indefinite": "eine Debug-Markierung für die nächste Anweisung"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen defined-Operator",
+        "dative": "einem defined-Operator",
+        "default": "defined-Operator",
+        "indefinite": "ein defined-Operator"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Konstantenauswahl mit dispatch",
+        "dative": "einer Konstantenauswahl mit dispatch",
+        "default": "Konstantenauswahl mit dispatch",
+        "indefinite": "eine Konstantenauswahl mit dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Formabgleich mit dispatch",
+        "dative": "einem Formabgleich mit dispatch",
+        "default": "Formabgleich mit dispatch",
+        "indefinite": "ein Formabgleich mit dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Formmarkierung für dispatch",
+        "dative": "einer Formmarkierung für dispatch",
+        "default": "Formmarkierung für dispatch",
+        "indefinite": "eine Formmarkierung für dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Division (/)",
+        "dative": "einer Division (/)",
+        "default": "Division (/)",
+        "indefinite": "eine Division (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen do-Block",
+        "dative": "einem do-Block",
+        "default": "do-Block",
+        "indefinite": "ein do-Block"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Test der Rollenkomposition",
+        "dative": "einem Test der Rollenkomposition",
+        "default": "Test der Rollenkomposition",
+        "indefinite": "ein Test der Rollenkomposition"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Oder bei undefiniertem Wert (//)",
+        "dative": "einem Oder bei undefiniertem Wert (//)",
+        "default": "Oder bei undefiniertem Wert (//)",
+        "indefinite": "ein Oder bei undefiniertem Wert (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zuweisung mit Oder bei undefiniertem Wert (//=)",
+        "dative": "einer Zuweisung mit Oder bei undefiniertem Wert (//=)",
+        "default": "Zuweisung mit Oder bei undefiniertem Wert (//=)",
+        "indefinite": "eine Zuweisung mit Oder bei undefiniertem Wert (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine leere anonyme Datenstruktur (Hash/Array)",
+        "dative": "einer leeren anonymen Datenstruktur (Hash/Array)",
+        "default": "leere anonyme Datenstruktur (Hash/Array)",
+        "indefinite": "eine leere anonyme Datenstruktur (Hash/Array)"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Blockeintritt",
+        "dative": "einem Blockeintritt",
+        "default": "Blockeintritt",
+        "indefinite": "ein Blockeintritt"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine dispatch-on-Klausel()",
+        "dative": "einer dispatch-on-Klausel()",
+        "default": "dispatch-on-Klausel()",
+        "indefinite": "eine dispatch-on-Klausel()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Eintritt in eine foreach-Schleife",
+        "dative": "einem Eintritt in eine foreach-Schleife",
+        "default": "Eintritt in eine foreach-Schleife",
+        "indefinite": "ein Eintritt in eine foreach-Schleife"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Schleifeneintritt",
+        "dative": "einem Schleifeneintritt",
+        "default": "Schleifeneintritt",
+        "indefinite": "ein Schleifeneintritt"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Unterprogrammeintritt",
+        "dative": "einem Unterprogrammeintritt",
+        "default": "Unterprogrammeintritt",
+        "indefinite": "ein Unterprogrammeintritt"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine numerische Gleichheit (==)",
+        "dative": "einer numerischen Gleichheit (==)",
+        "default": "numerische Gleichheit (==)",
+        "indefinite": "eine numerische Gleichheit (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine undef-berücksichtigende numerische Gleichheit (===)",
+        "dative": "einer undef-berücksichtigenden numerischen Gleichheit (===)",
+        "default": "undef-berücksichtigende numerische Gleichheit (===)",
+        "indefinite": "eine undef-berücksichtigende numerische Gleichheit (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Bereich (oder flip)",
+        "dative": "einem Bereich (oder flip)",
+        "default": "Bereich (oder flip)",
+        "indefinite": "ein Bereich (oder flip)"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Bereich (oder flop)",
+        "dative": "einem Bereich (oder flop)",
+        "default": "Bereich (oder flop)",
+        "indefinite": "ein Bereich (oder flop)"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen numerischen Größer-oder-gleich-Vergleich (>=)",
+        "dative": "einem numerischen Größer-oder-gleich-Vergleich (>=)",
+        "default": "numerischer Größer-oder-gleich-Vergleich (>=)",
+        "indefinite": "ein numerischer Größer-oder-gleich-Vergleich (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein GLOB-Element",
+        "dative": "einem GLOB-Element",
+        "default": "GLOB-Element",
+        "indefinite": "ein GLOB-Element"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen grep-Iterator",
+        "dative": "einem grep-Iterator",
+        "default": "grep-Iterator",
+        "indefinite": "ein grep-Iterator"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen numerischen Größer-als-Vergleich (>)",
+        "dative": "einem numerischen Größer-als-Vergleich (>)",
+        "default": "numerischer Größer-als-Vergleich (>)",
+        "indefinite": "ein numerischer Größer-als-Vergleich (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen GLOB-Wert",
+        "dative": "einem GLOB-Wert",
+        "default": "GLOB-Wert",
+        "indefinite": "ein GLOB-Wert"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Skalarvariable",
+        "dative": "einer Skalarvariable",
+        "default": "Skalarvariable",
+        "indefinite": "eine Skalarvariable"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Hash-Element",
+        "dative": "einem Hash-Element",
+        "default": "Hash-Element",
+        "indefinite": "ein Hash-Element"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Hash-Element-exists-oder-Operation",
+        "dative": "einer Hash-Element-exists-oder-Operation",
+        "default": "Hash-Element-exists-oder-Operation",
+        "indefinite": "eine Hash-Element-exists-oder-Operation"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen eval-Hinweiszustand",
+        "dative": "einem eval-Hinweiszustand",
+        "default": "eval-Hinweiszustand",
+        "indefinite": "ein eval-Hinweiszustand"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Hash-Ausschnitt",
+        "dative": "einem Hash-Ausschnitt",
+        "default": "Hash-Ausschnitt",
+        "indefinite": "ein Hash-Ausschnitt"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Ganzzahl-Addition (+)",
+        "dative": "einer Ganzzahl-Addition (+)",
+        "default": "Ganzzahl-Addition (+)",
+        "indefinite": "eine Ganzzahl-Addition (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Ganzzahl-Division (/)",
+        "dative": "einer Ganzzahl-Division (/)",
+        "default": "Ganzzahl-Division (/)",
+        "indefinite": "eine Ganzzahl-Division (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine ganzzahlige Gleichheit (==)",
+        "dative": "einer ganzzahligen Gleichheit (==)",
+        "default": "ganzzahlige Gleichheit (==)",
+        "indefinite": "eine ganzzahlige Gleichheit (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine undef-berücksichtigende ganzzahlige Gleichheit (===)",
+        "dative": "einer undef-berücksichtigenden ganzzahligen Gleichheit (===)",
+        "default": "undef-berücksichtigende ganzzahlige Gleichheit (===)",
+        "indefinite": "eine undef-berücksichtigende ganzzahlige Gleichheit (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen ganzzahligen Größer-oder-gleich-Vergleich (>=)",
+        "dative": "einem ganzzahligen Größer-oder-gleich-Vergleich (>=)",
+        "default": "ganzzahliger Größer-oder-gleich-Vergleich (>=)",
+        "indefinite": "ein ganzzahliger Größer-oder-gleich-Vergleich (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen ganzzahligen Größer-als-Vergleich (>)",
+        "dative": "einem ganzzahligen Größer-als-Vergleich (>)",
+        "default": "ganzzahliger Größer-als-Vergleich (>)",
+        "indefinite": "ein ganzzahliger Größer-als-Vergleich (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen ganzzahligen Kleiner-oder-gleich-Vergleich (<=)",
+        "dative": "einem ganzzahligen Kleiner-oder-gleich-Vergleich (<=)",
+        "default": "ganzzahliger Kleiner-oder-gleich-Vergleich (<=)",
+        "indefinite": "ein ganzzahliger Kleiner-oder-gleich-Vergleich (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen ganzzahligen Kleiner-als-Vergleich (<)",
+        "dative": "einem ganzzahligen Kleiner-als-Vergleich (<)",
+        "default": "ganzzahliger Kleiner-als-Vergleich (<)",
+        "indefinite": "ein ganzzahliger Kleiner-als-Vergleich (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Ganzzahl-Modulo (%)",
+        "dative": "einem Ganzzahl-Modulo (%)",
+        "default": "Ganzzahl-Modulo (%)",
+        "indefinite": "ein Ganzzahl-Modulo (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Ganzzahl-Multiplikation (*)",
+        "dative": "einer Ganzzahl-Multiplikation (*)",
+        "default": "Ganzzahl-Multiplikation (*)",
+        "indefinite": "eine Ganzzahl-Multiplikation (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen ganzzahligen Vergleich (<=>)",
+        "dative": "einem ganzzahligen Vergleich (<=>)",
+        "default": "ganzzahliger Vergleich (<=>)",
+        "indefinite": "ein ganzzahliger Vergleich (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine ganzzahlige Ungleichheit (!=)",
+        "dative": "einer ganzzahligen Ungleichheit (!=)",
+        "default": "ganzzahlige Ungleichheit (!=)",
+        "indefinite": "eine ganzzahlige Ungleichheit (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Ganzzahl-Negation (-)",
+        "dative": "einer Ganzzahl-Negation (-)",
+        "default": "Ganzzahl-Negation (-)",
+        "indefinite": "eine Ganzzahl-Negation (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine undef-berücksichtigende ganzzahlige Ungleichheit (!==)",
+        "dative": "einer undef-berücksichtigenden ganzzahligen Ungleichheit (!==)",
+        "default": "undef-berücksichtigende ganzzahlige Ungleichheit (!==)",
+        "indefinite": "eine undef-berücksichtigende ganzzahlige Ungleichheit (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Ganzzahl-Postdekrement (--)",
+        "dative": "einem Ganzzahl-Postdekrement (--)",
+        "default": "Ganzzahl-Postdekrement (--)",
+        "indefinite": "ein Ganzzahl-Postdekrement (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Ganzzahl-Postinkrement (++)",
+        "dative": "einem Ganzzahl-Postinkrement (++)",
+        "default": "Ganzzahl-Postinkrement (++)",
+        "indefinite": "ein Ganzzahl-Postinkrement (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Ganzzahl-Prädekrement (--)",
+        "dative": "einem Ganzzahl-Prädekrement (--)",
+        "default": "Ganzzahl-Prädekrement (--)",
+        "indefinite": "ein Ganzzahl-Prädekrement (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Ganzzahl-Präinkrement (++)",
+        "dative": "einem Ganzzahl-Präinkrement (++)",
+        "default": "Ganzzahl-Präinkrement (++)",
+        "indefinite": "ein Ganzzahl-Präinkrement (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Ganzzahl-Subtraktion (-)",
+        "dative": "einer Ganzzahl-Subtraktion (-)",
+        "default": "Ganzzahl-Subtraktion (-)",
+        "indefinite": "eine Ganzzahl-Subtraktion (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Feldinitialisierung",
+        "dative": "einer Feldinitialisierung",
+        "default": "Feldinitialisierung",
+        "indefinite": "eine Feldinitialisierung"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein lexikalisches Unterprogramm",
+        "dative": "einem lexikalischen Unterprogramm",
+        "default": "lexikalisches Unterprogramm",
+        "indefinite": "ein lexikalisches Unterprogramm"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Test auf booleschen Typ",
+        "dative": "einem Test auf booleschen Typ",
+        "default": "Test auf booleschen Typ",
+        "indefinite": "ein Test auf booleschen Typ"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Test auf schwache Referenz",
+        "dative": "einem Test auf schwache Referenz",
+        "default": "Test auf schwache Referenz",
+        "indefinite": "ein Test auf schwache Referenz"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Test auf abgeleitete Klasse",
+        "dative": "einem Test auf abgeleitete Klasse",
+        "default": "Test auf abgeleitete Klasse",
+        "indefinite": "ein Test auf abgeleitete Klasse"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen foreach-Schleifeniterator",
+        "dative": "einem foreach-Schleifeniterator",
+        "default": "foreach-Schleifeniterator",
+        "indefinite": "ein foreach-Schleifeniterator"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Iteration einer Quelle als Liste",
+        "dative": "einer Iteration einer Quelle als Liste",
+        "default": "Iteration einer Quelle als Liste",
+        "indefinite": "eine Iteration einer Quelle als Liste"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "accusative": "join oder interpolierte Zeichenkette",
+        "dative": "join oder interpolierte Zeichenkette",
+        "default": "join oder interpolierte Zeichenkette",
+        "indefinite": "join oder interpolierte Zeichenkette"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Index-/Wert-Array-Ausschnitt",
+        "dative": "einem Index-/Wert-Array-Ausschnitt",
+        "default": "Index-/Wert-Array-Ausschnitt",
+        "indefinite": "ein Index-/Wert-Array-Ausschnitt"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Schlüssel-/Wert-Hash-Ausschnitt",
+        "dative": "einem Schlüssel-/Wert-Hash-Ausschnitt",
+        "default": "Schlüssel-/Wert-Hash-Ausschnitt",
+        "indefinite": "ein Schlüssel-/Wert-Hash-Ausschnitt"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen numerischen Kleiner-oder-gleich-Vergleich (<=)",
+        "dative": "einem numerischen Kleiner-oder-gleich-Vergleich (<=)",
+        "default": "numerischer Kleiner-oder-gleich-Vergleich (<=)",
+        "indefinite": "ein numerischer Kleiner-oder-gleich-Vergleich (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Blockaustritt",
+        "dative": "einem Blockaustritt",
+        "default": "Blockaustritt",
+        "indefinite": "ein Blockaustritt"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus einem dispatch-Block",
+        "dative": "einem Austritt aus einem dispatch-Block",
+        "default": "Austritt aus einem dispatch-Block",
+        "indefinite": "ein Austritt aus einem dispatch-Block"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus einer dispatch-on-Klausel",
+        "dative": "einem Austritt aus einer dispatch-on-Klausel",
+        "default": "Austritt aus einer dispatch-on-Klausel",
+        "indefinite": "ein Austritt aus einer dispatch-on-Klausel"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus eval \"string\"",
+        "dative": "einem Austritt aus eval \"string\"",
+        "default": "Austritt aus eval \"string\"",
+        "indefinite": "ein Austritt aus eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus einem given-Block",
+        "dative": "einem Austritt aus einem given-Block",
+        "default": "Austritt aus einem given-Block",
+        "indefinite": "ein Austritt aus einem given-Block"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Schleifenaustritt",
+        "dative": "einem Schleifenaustritt",
+        "default": "Schleifenaustritt",
+        "indefinite": "ein Schleifenaustritt"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Unterprogrammaustritt",
+        "dative": "einem Unterprogrammaustritt",
+        "default": "Unterprogrammaustritt",
+        "indefinite": "ein Unterprogrammaustritt"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Rückgabe eines Lvalue-Unterprogramms",
+        "dative": "einer Rückgabe eines Lvalue-Unterprogramms",
+        "default": "Rückgabe eines Lvalue-Unterprogramms",
+        "indefinite": "eine Rückgabe eines Lvalue-Unterprogramms"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus eval {block}",
+        "dative": "einem Austritt aus eval {block}",
+        "default": "Austritt aus eval {block}",
+        "indefinite": "ein Austritt aus eval {block}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus try {block}",
+        "dative": "einem Austritt aus try {block}",
+        "default": "Austritt aus try {block}",
+        "indefinite": "ein Austritt aus try {block}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus einem when-Block",
+        "dative": "einem Austritt aus einem when-Block",
+        "default": "Austritt aus einem when-Block",
+        "indefinite": "ein Austritt aus einem when-Block"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Austritt aus write",
+        "dative": "einem Austritt aus write",
+        "default": "Austritt aus write",
+        "indefinite": "ein Austritt aus write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Linksverschiebung (<<)",
+        "dative": "einer Linksverschiebung (<<)",
+        "default": "Linksverschiebung (<<)",
+        "indefinite": "eine Linksverschiebung (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zeilenfolge",
+        "dative": "einer Zeilenfolge",
+        "default": "Zeilenfolge",
+        "indefinite": "eine Zeilenfolge"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Listenausschnitt",
+        "dative": "einem Listenausschnitt",
+        "default": "Listenausschnitt",
+        "indefinite": "ein Listenausschnitt"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen numerischen Kleiner-als-Vergleich (<)",
+        "dative": "einem numerischen Kleiner-als-Vergleich (<)",
+        "default": "numerischer Kleiner-als-Vergleich (<)",
+        "indefinite": "ein numerischer Kleiner-als-Vergleich (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Lvalue-Arrayreferenz",
+        "dative": "einer Lvalue-Arrayreferenz",
+        "default": "Lvalue-Arrayreferenz",
+        "indefinite": "eine Lvalue-Arrayreferenz"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Lvalue-Referenzzuweisung",
+        "dative": "einer Lvalue-Referenzzuweisung",
+        "default": "Lvalue-Referenzzuweisung",
+        "indefinite": "eine Lvalue-Referenzzuweisung"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Lvalue-Referenzzuweisung",
+        "dative": "einer Lvalue-Referenzzuweisung",
+        "default": "Lvalue-Referenzzuweisung",
+        "indefinite": "eine Lvalue-Referenzzuweisung"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen map-Iterator",
+        "dative": "einem map-Iterator",
+        "default": "map-Iterator",
+        "indefinite": "ein map-Iterator"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Musterabgleich (m//)",
+        "dative": "einem Musterabgleich (m//)",
+        "default": "Musterabgleich (m//)",
+        "indefinite": "ein Musterabgleich (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Methodensuche",
+        "dative": "einer Methodensuche",
+        "default": "Methodensuche",
+        "indefinite": "eine Methodensuche"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Methode mit bekanntem Namen",
+        "dative": "einer Methode mit bekanntem Namen",
+        "default": "Methode mit bekanntem Namen",
+        "indefinite": "eine Methode mit bekanntem Namen"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Umleitung einer Methode mit bekanntem Namen",
+        "dative": "einer Umleitung einer Methode mit bekanntem Namen",
+        "default": "Umleitung einer Methode mit bekanntem Namen",
+        "indefinite": "eine Umleitung einer Methode mit bekanntem Namen"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Umleitung einer SUPER-Methode mit bekanntem Namen",
+        "dative": "einer Umleitung einer SUPER-Methode mit bekanntem Namen",
+        "default": "Umleitung einer SUPER-Methode mit bekanntem Namen",
+        "indefinite": "eine Umleitung einer SUPER-Methode mit bekanntem Namen"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine SUPER-Methode mit bekanntem Namen",
+        "dative": "einer SUPER-Methode mit bekanntem Namen",
+        "default": "SUPER-Methode mit bekanntem Namen",
+        "indefinite": "eine SUPER-Methode mit bekanntem Namen"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Methodenbeginn",
+        "dative": "einem Methodenbeginn",
+        "default": "Methodenbeginn",
+        "indefinite": "ein Methodenbeginn"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Modulo (%)",
+        "dative": "einem Modulo (%)",
+        "default": "Modulo (%)",
+        "indefinite": "ein Modulo (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Verkettung (.) oder eine interpolierte Zeichenkette",
+        "dative": "einer Verkettung (.) oder einer interpolierten Zeichenkette",
+        "default": "Verkettung (.) oder interpolierte Zeichenkette",
+        "indefinite": "eine Verkettung (.) oder eine interpolierte Zeichenkette"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Array- oder Hash-Zugriff",
+        "dative": "einem Array- oder Hash-Zugriff",
+        "default": "Array- oder Hash-Zugriff",
+        "indefinite": "ein Array- oder Hash-Zugriff"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Signaturverarbeitung",
+        "dative": "einer Signaturverarbeitung",
+        "default": "Signaturverarbeitung",
+        "indefinite": "eine Signaturverarbeitung"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Multiplikation (*)",
+        "dative": "einer Multiplikation (*)",
+        "default": "Multiplikation (*)",
+        "indefinite": "eine Multiplikation (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein numerisches bitweises Und (&)",
+        "dative": "einem numerischen bitweisen Und (&)",
+        "default": "numerisches bitweises Und (&)",
+        "indefinite": "ein numerisches bitweises Und (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein numerisches bitweises Oder (|)",
+        "dative": "einem numerischen bitweisen Oder (|)",
+        "default": "numerisches bitweises Oder (|)",
+        "indefinite": "ein numerisches bitweises Oder (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein numerisches bitweises exklusives Oder (^)",
+        "dative": "einem numerischen bitweisen exklusiven Oder (^)",
+        "default": "numerisches bitweises exklusives Oder (^)",
+        "indefinite": "ein numerisches bitweises exklusives Oder (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen numerischen Vergleich (<=>)",
+        "dative": "einem numerischen Vergleich (<=>)",
+        "default": "numerischer Vergleich (<=>)",
+        "indefinite": "ein numerischer Vergleich (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein numerisches Einerkomplement (~)",
+        "dative": "einem numerischen Einerkomplement (~)",
+        "default": "numerisches Einerkomplement (~)",
+        "indefinite": "ein numerisches Einerkomplement (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine numerische Ungleichheit (!=)",
+        "dative": "einer numerischen Ungleichheit (!=)",
+        "default": "numerische Ungleichheit (!=)",
+        "indefinite": "eine numerische Ungleichheit (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Negation (-)",
+        "dative": "einer Negation (-)",
+        "default": "Negation (-)",
+        "indefinite": "eine Negation (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine undef-berücksichtigende numerische Ungleichheit (!==)",
+        "dative": "einer undef-berücksichtigenden numerischen Ungleichheit (!==)",
+        "default": "undef-berücksichtigende numerische Ungleichheit (!==)",
+        "indefinite": "eine undef-berücksichtigende numerische Ungleichheit (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine nächste Anweisung",
+        "dative": "einer nächsten Anweisung",
+        "default": "nächste Anweisung",
+        "indefinite": "eine nächste Anweisung"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Nulloperation",
+        "dative": "einer Nulloperation",
+        "default": "Nulloperation",
+        "indefinite": "eine Nulloperation"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein logisches Oder (||)",
+        "dative": "einem logischen Oder (||)",
+        "default": "logisches Oder (||)",
+        "indefinite": "ein logisches Oder (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zuweisung mit logischem Oder (||=)",
+        "dative": "einer Zuweisung mit logischem Oder (||=)",
+        "default": "Zuweisung mit logischem Oder (||=)",
+        "indefinite": "eine Zuweisung mit logischem Oder (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen lexikalischen Wert",
+        "dative": "einem lexikalischen Wert",
+        "default": "lexikalischer Wert",
+        "indefinite": "ein lexikalischer Wert"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein lexikalisches Array",
+        "dative": "einem lexikalischen Array",
+        "default": "lexikalisches Array",
+        "indefinite": "ein lexikalisches Array"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein lexikalisches Unterprogramm",
+        "dative": "einem lexikalischen Unterprogramm",
+        "default": "lexikalisches Unterprogramm",
+        "indefinite": "ein lexikalisches Unterprogramm"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine lexikalische Hash-Tabelle",
+        "dative": "einer lexikalischen Hash-Tabelle",
+        "default": "lexikalische Hash-Tabelle",
+        "indefinite": "eine lexikalische Hash-Tabelle"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Liste lexikalischer Variablen",
+        "dative": "einer Liste lexikalischer Variablen",
+        "default": "Liste lexikalischer Variablen",
+        "indefinite": "eine Liste lexikalischer Variablen"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine lexikalische Variable",
+        "dative": "einer lexikalischen Variable",
+        "default": "lexikalische Variable",
+        "indefinite": "eine lexikalische Variable"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zuweisung an eine lexikalische Skalarvariable",
+        "dative": "einer Zuweisung an eine lexikalische Skalarvariable",
+        "default": "Zuweisung an eine lexikalische Skalarvariable",
+        "indefinite": "eine Zuweisung an eine lexikalische Skalarvariable"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Standardausdruck eines Signaturparameters",
+        "dative": "einem Standardausdruck eines Signaturparameters",
+        "default": "Standardausdruck eines Signaturparameters",
+        "indefinite": "ein Standardausdruck eines Signaturparameters"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Test eines Signaturargumentwerts",
+        "dative": "einem Test eines Signaturargumentwerts",
+        "default": "Test eines Signaturargumentwerts",
+        "indefinite": "ein Test eines Signaturargumentwerts"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Entfernen des try-Kontexts",
+        "dative": "einem Entfernen des try-Kontexts",
+        "default": "Entfernen des try-Kontexts",
+        "indefinite": "ein Entfernen des try-Kontexts"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Trefferposition",
+        "dative": "einer Trefferposition",
+        "default": "Trefferposition",
+        "indefinite": "eine Trefferposition"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Postdekrement (--)",
+        "dative": "einem Postdekrement (--)",
+        "default": "Postdekrement (--)",
+        "indefinite": "ein Postdekrement (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Postinkrement (++)",
+        "dative": "einem Postinkrement (++)",
+        "default": "Postinkrement (++)",
+        "indefinite": "ein Postinkrement (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Potenzierung (**)",
+        "dative": "einer Potenzierung (**)",
+        "default": "Potenzierung (**)",
+        "indefinite": "eine Potenzierung (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Prädekrement (--)",
+        "dative": "einem Prädekrement (--)",
+        "default": "Prädekrement (--)",
+        "indefinite": "ein Prädekrement (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Präinkrement (++)",
+        "dative": "einem Präinkrement (++)",
+        "default": "Präinkrement (++)",
+        "indefinite": "ein Präinkrement (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Unterprogrammprototyp",
+        "dative": "einem Unterprogrammprototyp",
+        "default": "Unterprogrammprototyp",
+        "indefinite": "ein Unterprogrammprototyp"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Einfügen eines defer-Blocks {}",
+        "dative": "einem Einfügen eines defer-Blocks {}",
+        "default": "Einfügen eines defer-Blocks {}",
+        "indefinite": "ein Einfügen eines defer-Blocks {}"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Musterquotierung (qr//)",
+        "dative": "einer Musterquotierung (qr//)",
+        "default": "Musterquotierung (qr//)",
+        "indefinite": "eine Musterquotierung (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Flipflop",
+        "dative": "einem Flipflop",
+        "default": "Flipflop",
+        "indefinite": "ein Flipflop"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen anhängenden E/A-Operator",
+        "dative": "einem anhängenden E/A-Operator",
+        "default": "anhängender E/A-Operator",
+        "indefinite": "ein anhängender E/A-Operator"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Referenztypoperator",
+        "dative": "einem Referenztypoperator",
+        "default": "Referenztypoperator",
+        "indefinite": "ein Referenztypoperator"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Referenztypvergleich",
+        "dative": "einem Referenztypvergleich",
+        "default": "Referenztypvergleich",
+        "indefinite": "ein Referenztypvergleich"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Lvalue-Referenzzuweisung",
+        "dative": "einer Lvalue-Referenzzuweisung",
+        "default": "Lvalue-Referenzzuweisung",
+        "indefinite": "eine Lvalue-Referenzzuweisung"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Referenzkonstruktor",
+        "dative": "einem Referenzkonstruktor",
+        "default": "Referenzkonstruktor",
+        "indefinite": "ein Referenzkonstruktor"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine interne Regexp-Schutzoperation",
+        "dative": "einer internen Regexp-Schutzoperation",
+        "default": "interne Regexp-Schutzoperation",
+        "indefinite": "eine interne Regexp-Schutzoperation"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Regexp-Kompilierung",
+        "dative": "einer Regexp-Kompilierung",
+        "default": "Regexp-Kompilierung",
+        "indefinite": "eine Regexp-Kompilierung"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine interne Regexp-Rücksetzung",
+        "dative": "einer internen Regexp-Rücksetzung",
+        "default": "interne Regexp-Rücksetzung",
+        "indefinite": "eine interne Regexp-Rücksetzung"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Wiederholung (x)",
+        "dative": "einer Wiederholung (x)",
+        "default": "Wiederholung (x)",
+        "indefinite": "eine Wiederholung (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Symbolrücksetzung",
+        "dative": "einer Symbolrücksetzung",
+        "default": "Symbolrücksetzung",
+        "indefinite": "eine Symbolrücksetzung"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Rechtsverschiebung (>>)",
+        "dative": "einer Rechtsverschiebung (>>)",
+        "default": "Rechtsverschiebung (>>)",
+        "indefinite": "eine Rechtsverschiebung (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Array-Dereferenzierung",
+        "dative": "einer Array-Dereferenzierung",
+        "default": "Array-Dereferenzierung",
+        "indefinite": "eine Array-Dereferenzierung"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Unterprogramm-Dereferenzierung",
+        "dative": "einer Unterprogramm-Dereferenzierung",
+        "default": "Unterprogramm-Dereferenzierung",
+        "indefinite": "eine Unterprogramm-Dereferenzierung"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Umwandlung einer Referenz in ein GLOB",
+        "dative": "einer Umwandlung einer Referenz in ein GLOB",
+        "default": "Umwandlung einer Referenz in ein GLOB",
+        "indefinite": "eine Umwandlung einer Referenz in ein GLOB"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Hash-Dereferenzierung",
+        "dative": "einer Hash-Dereferenzierung",
+        "default": "Hash-Dereferenzierung",
+        "indefinite": "eine Hash-Dereferenzierung"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Skalar-Dereferenzierung",
+        "dative": "einer Skalar-Dereferenzierung",
+        "default": "Skalar-Dereferenzierung",
+        "indefinite": "eine Skalar-Dereferenzierung"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Skalarzuweisung",
+        "dative": "einer Skalarzuweisung",
+        "default": "Skalarzuweisung",
+        "indefinite": "eine Skalarzuweisung"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Zeichenketten-Bit-Und (&.)",
+        "dative": "einem Zeichenketten-Bit-Und (&.)",
+        "default": "Zeichenketten-Bit-Und (&.)",
+        "indefinite": "ein Zeichenketten-Bit-Und (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Zeichenketten-Bit-Oder (|.)",
+        "dative": "einem Zeichenketten-Bit-Oder (|.)",
+        "default": "Zeichenketten-Bit-Oder (|.)",
+        "indefinite": "ein Zeichenketten-Bit-Oder (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Zeichenketten-Bit-Xor (^.)",
+        "dative": "einem Zeichenketten-Bit-Xor (^.)",
+        "default": "Zeichenketten-Bit-Xor (^.)",
+        "indefinite": "ein Zeichenketten-Bit-Xor (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine skalare chomp-Operation",
+        "dative": "einer skalaren chomp-Operation",
+        "default": "skalare chomp-Operation",
+        "indefinite": "eine skalare chomp-Operation"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine skalare chop-Operation",
+        "dative": "einer skalaren chop-Operation",
+        "default": "skalare chop-Operation",
+        "indefinite": "eine skalare chop-Operation"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Zeichenkettenvergleich (cmp)",
+        "dative": "einem Zeichenkettenvergleich (cmp)",
+        "default": "Zeichenkettenvergleich (cmp)",
+        "indefinite": "ein Zeichenkettenvergleich (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein Zeichenketten-Einerkomplement (~)",
+        "dative": "einem Zeichenketten-Einerkomplement (~)",
+        "default": "Zeichenketten-Einerkomplement (~)",
+        "indefinite": "ein Zeichenketten-Einerkomplement (~)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Block",
+        "dative": "einem Block",
+        "default": "Block",
+        "indefinite": "ein Block"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zeichenkettengleichheit (eq)",
+        "dative": "einer Zeichenkettengleichheit (eq)",
+        "default": "Zeichenkettengleichheit (eq)",
+        "indefinite": "eine Zeichenkettengleichheit (eq)"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine undef-berücksichtigende Zeichenkettengleichheit (equ)",
+        "dative": "einer undef-berücksichtigenden Zeichenkettengleichheit (equ)",
+        "default": "undef-berücksichtigende Zeichenkettengleichheit (equ)",
+        "indefinite": "eine undef-berücksichtigende Zeichenkettengleichheit (equ)"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Größer-oder-gleich-Zeichenkettenvergleich (ge)",
+        "dative": "einem Größer-oder-gleich-Zeichenkettenvergleich (ge)",
+        "default": "Größer-oder-gleich-Zeichenkettenvergleich (ge)",
+        "indefinite": "ein Größer-oder-gleich-Zeichenkettenvergleich (ge)"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Größer-als-Zeichenkettenvergleich (gt)",
+        "dative": "einem Größer-als-Zeichenkettenvergleich (gt)",
+        "default": "Größer-als-Zeichenkettenvergleich (gt)",
+        "indefinite": "ein Größer-als-Zeichenkettenvergleich (gt)"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Kleiner-oder-gleich-Zeichenkettenvergleich (le)",
+        "dative": "einem Kleiner-oder-gleich-Zeichenkettenvergleich (le)",
+        "default": "Kleiner-oder-gleich-Zeichenkettenvergleich (le)",
+        "indefinite": "ein Kleiner-oder-gleich-Zeichenkettenvergleich (le)"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Kleiner-als-Zeichenkettenvergleich (lt)",
+        "dative": "einem Kleiner-als-Zeichenkettenvergleich (lt)",
+        "default": "Kleiner-als-Zeichenkettenvergleich (lt)",
+        "indefinite": "ein Kleiner-als-Zeichenkettenvergleich (lt)"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen intelligenter Vergleich",
+        "dative": "einem intelligenter Vergleich",
+        "default": "intelligenter Vergleich",
+        "indefinite": "ein intelligenter Vergleich"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zeichenkettenungleichheit (ne)",
+        "dative": "einer Zeichenkettenungleichheit (ne)",
+        "default": "Zeichenkettenungleichheit (ne)",
+        "indefinite": "eine Zeichenkettenungleichheit (ne)"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine undef-berücksichtigende Zeichenkettenungleichheit (neu)",
+        "dative": "einer undef-berücksichtigenden Zeichenkettenungleichheit (neu)",
+        "default": "undef-berücksichtigende Zeichenkettenungleichheit (neu)",
+        "indefinite": "eine undef-berücksichtigende Zeichenkettenungleichheit (neu)"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Konstruktor einer einzelnen Referenz",
+        "dative": "einem Konstruktor einer einzelnen Referenz",
+        "default": "Konstruktor einer einzelnen Referenz",
+        "indefinite": "ein Konstruktor einer einzelnen Referenz"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen select-Systemaufruf",
+        "dative": "einem select-Systemaufruf",
+        "default": "select-Systemaufruf",
+        "indefinite": "ein select-Systemaufruf"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Zeichenkette",
+        "dative": "einer Zeichenkette",
+        "default": "Zeichenkette",
+        "indefinite": "eine Zeichenkette"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Ersetzung (s///)",
+        "dative": "einer Ersetzung (s///)",
+        "default": "Ersetzung (s///)",
+        "indefinite": "eine Ersetzung (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Ersetzungsiterator",
+        "dative": "einem Ersetzungsiterator",
+        "default": "Ersetzungsiterator",
+        "indefinite": "ein Ersetzungsiterator"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen linken substr-Teil",
+        "dative": "einem linken substr-Teil",
+        "default": "linker substr-Teil",
+        "indefinite": "ein linker substr-Teil"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Subtraktion (-)",
+        "dative": "einer Subtraktion (-)",
+        "default": "Subtraktion (-)",
+        "indefinite": "eine Subtraktion (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Transliteration (tr///)",
+        "dative": "einer Transliteration (tr///)",
+        "default": "Transliteration (tr///)",
+        "indefinite": "eine Transliteration (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Transliteration (tr///)",
+        "dative": "einer Transliteration (tr///)",
+        "default": "Transliteration (tr///)",
+        "indefinite": "eine Transliteration (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen undef-Operator",
+        "dative": "einem undef-Operator",
+        "default": "undef-Operator",
+        "indefinite": "ein undef-Operator"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "einen Iterationsabschluss",
+        "dative": "einem Iterationsabschluss",
+        "default": "Iterationsabschluss",
+        "indefinite": "ein Iterationsabschluss"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Aufhebung einer Referenzabschwächung",
+        "dative": "einer Aufhebung einer Referenzabschwächung",
+        "default": "Aufhebung einer Referenzabschwächung",
+        "indefinite": "eine Aufhebung einer Referenzabschwächung"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Referenzabschwächung",
+        "dative": "einer Referenzabschwächung",
+        "default": "Referenzabschwächung",
+        "indefinite": "eine Referenzabschwächung"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ein logisches exklusives Oder (xor)",
+        "dative": "einem logischen exklusiven Oder (xor)",
+        "default": "logisches exklusives Oder (xor)",
+        "indefinite": "ein logisches exklusives Oder (xor)"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eine Wertübergabe aus einem Generator",
+        "dative": "einer Wertübergabe aus einem Generator",
+        "default": "Wertübergabe aus einem Generator",
+        "indefinite": "eine Wertübergabe aus einem Generator"
+      },
+      "status": "draft"
+    }
+  }
+}

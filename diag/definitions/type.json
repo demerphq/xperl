@@ -1,0 +1,267 @@
+{
+  "ERROR_TYPE_GLOB_CONSTANT_CONVERSION_UNSUPPORTED": {
+    "number": 1201,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Glob",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type"
+    ],
+    "message": "Cannot convert a reference to %{arg1} to typeglob",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TYPE_REFERENCE_CODE_REQUIRED": {
+    "number": 1081,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Reference",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": "Not a subroutine reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TYPE_REFERENCE_GLOB_OR_IO_REQUIRED": {
+    "number": 2424,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Reference",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem",
+      "subject:reference_type"
+    ],
+    "message": "Not a GLOB reference",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH": {
+    "number": 2036,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Reference",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type"
+    ],
+    "message": {
+      "*": "Not a %{reference_type} reference",
+      "ARRAY": "Not an %{reference_type} reference",
+      "INVLIST": "Not an %{reference_type} reference",
+      "IO": "Not an %{reference_type} reference",
+      "OBJECT": "Not an %{reference_type} reference",
+      "UNKNOWN": "Not an %{reference_type} reference"
+    },
+    "args": [
+      {
+        "name": "reference_type",
+        "type": "text",
+        "format_str": "s",
+        "selector_unsorted": 1,
+        "selector_values": {
+          "domain": "reftype_name"
+        }
+      },
+      {
+        "name": "observed",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "ERROR_TYPE_REFERENCE_ARRAY_REQUIRED": {
+        "macro": "PERL_THROW_ERROR_TYPE_REFERENCE_ARRAY_REQUIRED",
+        "values": {
+          "reference_type": "ARRAY"
+        }
+      },
+      "ERROR_TYPE_REFERENCE_EXPECTED_CODE": {
+        "macro": "PERL_THROW_ERROR_TYPE_REFERENCE_EXPECTED_CODE",
+        "values": {
+          "reference_type": "CODE"
+        }
+      },
+      "ERROR_TYPE_REFERENCE_HASH_REQUIRED": {
+        "macro": "PERL_THROW_ERROR_TYPE_REFERENCE_HASH_REQUIRED",
+        "values": {
+          "reference_type": "HASH"
+        }
+      },
+      "ERROR_TYPE_REFERENCE_SCALAR_REQUIRED": {
+        "macro": "PERL_THROW_ERROR_TYPE_REFERENCE_SCALAR_REQUIRED",
+        "values": {
+          "reference_type": "SCALAR"
+        }
+      }
+    }
+  },
+  "ERROR_TYPE_REFERENCE_WEAK_UNWEAKEN_NONREFERENCE": {
+    "number": 1047,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Reference::Weak",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type"
+    ],
+    "message": "Can't unweaken a nonreference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TYPE_REFERENCE_WEAK_WEAKEN_NONREFERENCE": {
+    "number": 1049,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Reference::Weak",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type"
+    ],
+    "message": "Can't weaken a nonreference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TYPE_STRING_SCALAR_COERCION_UNSUPPORTED": {
+    "number": 1538,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::String",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't coerce %{arg2} to string in %{arg3}",
+    "args": [
+      {
+        "name": "arg3_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg3": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg3_operation"
+      }
+    }
+  },
+  "ERROR_TYPE_UNINITIALIZED_REFERENCE_VALUE_REQUIRED": {
+    "number": 1755,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Type::Uninitialized",
+    "tags": [
+      "condition:undefined_uninitialized",
+      "subject:reference_type"
+    ],
+    "message": {
+      "array": "Can't use an undefined value as an ARRAY reference",
+      "filehandle": "Can't use an undefined value as filehandle reference",
+      "hash": "Can't use an undefined value as a HASH reference",
+      "scalar": "Can't use an undefined value as a SCALAR reference",
+      "subroutine": "Can't use an undefined value as a subroutine reference",
+      "symbol": "Can't use an undefined value as a symbol reference"
+    },
+    "args": [
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "filehandle",
+          "hash",
+          "scalar",
+          "subroutine",
+          "symbol"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_TYPE_UNINITIALIZED_REFERENCE_VALUE_REQUIRED_DIE"
+        },
+        {
+          "api": "DIE_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_TYPE_UNINITIALIZED_REFERENCE_VALUE_REQUIRED_NO_CONTEXT"
+        }
+      ]
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "ERROR_TYPE_UNINITIALIZED_REFERENCE_VALUE_REQUIRED_SYMBOL_NO_CONTEXT": {
+        "emit": {
+          "api": "DIE_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_ERROR_TYPE_UNINITIALIZED_REFERENCE_VALUE_REQUIRED_SYMBOL_NO_CONTEXT",
+        "values": {
+          "kind": "symbol"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2333 @@
+{
+  "tags": {
+    "gender": [
+      "masculine",
+      "feminine",
+      "neuter"
+    ]
+  },
+  "base_form": "default",
+  "forms": [
+    "default",
+    "accusative",
+    "dative"
+  ],
+  "rules": {
+    "accusative": {
+      "form": "accusative",
+      "select": {}
+    },
+    "dative": {
+      "form": "dative",
+      "select": {}
+    },
+    "gender": {
+      "form": "default",
+      "select": {
+        "gender": {
+          "fallback": "*",
+          "tag": "gender"
+        }
+      }
+    },
+    "operation": {
+      "form": "default",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "listagildisgjöf",
+        "dative": "listagildisgjöf",
+        "default": "listagildisgjöf"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "samlagningu (+)",
+        "dative": "samlagningu (+)",
+        "default": "samlagning (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "each-ítrun á fylki",
+        "dative": "each-ítrun á fylki",
+        "default": "each-ítrun á fylki"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "fylkisstak",
+        "dative": "fylkisstaki",
+        "default": "fylkisstak"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "fylkisstak með föstum vísi",
+        "dative": "fylkisstaki með föstum vísi",
+        "default": "fylkisstak með föstum vísi"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "fylkisstak í staðværu fylki með föstum vísi",
+        "dative": "fylkisstaki í staðværu fylki með föstum vísi",
+        "default": "fylkisstak í staðværu fylki með föstum vísi"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "vistun fylkisstaks í staðværu fylki með föstum vísi",
+        "dative": "vistun fylkisstaks í staðværu fylki með föstum vísi",
+        "default": "vistun fylkisstaks í staðværu fylki með föstum vísi"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "keys-aðgerð á fylki",
+        "dative": "keys-aðgerð á fylki",
+        "default": "keys-aðgerð á fylki"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "rökaðgerð og (&&)",
+        "dative": "rökaðgerð og (&&)",
+        "default": "rökaðgerð og (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf með rökaðgerð og (&&=)",
+        "dative": "gildisgjöf með rökaðgerð og (&&=)",
+        "default": "gildisgjöf með rökaðgerð og (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "undirforrit án nafns",
+        "dative": "undirforriti án nafns",
+        "default": "undirforrit án nafns"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "fasta án nafns",
+        "dative": "fasta án nafns",
+        "default": "fasti án nafns"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "hash-töflu án nafns ({})",
+        "dative": "hash-töflu án nafns ({})",
+        "default": "hash-tafla án nafns ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "fylki án nafns ([])",
+        "dative": "fylki án nafns ([])",
+        "default": "fylki án nafns ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "any/all-ítrara",
+        "dative": "any/all-ítrara",
+        "default": "any/all-ítrari"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "athugun viðfanga undirforrits",
+        "dative": "athugun viðfanga undirforrits",
+        "default": "athugun viðfanga undirforrits"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "sjálfgefið gildi viðfangs undirforrits",
+        "dative": "sjálfgefnu gildi viðfangs undirforrits",
+        "default": "sjálfgefið gildi viðfangs undirforrits"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "viðfang undirforrits",
+        "dative": "viðfangi undirforrits",
+        "default": "viðfang undirforrits"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "fylkishluta",
+        "dative": "fylkishluta",
+        "default": "fylkishluti"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "lengd fylkis",
+        "dative": "lengd fylkis",
+        "default": "lengd fylkis"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "values-aðgerð á fylki",
+        "dative": "values-aðgerð á fylki",
+        "default": "values-aðgerð á fylki"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "skiptingu milli fylkis og hash-töflu",
+        "dative": "skiptingu milli fylkis og hash-töflu",
+        "default": "skipting milli fylkis og hash-töflu"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "framkvæmd skipunar innan gæsalappa (``, qx)",
+        "dative": "framkvæmd skipunar innan gæsalappa (``, qx)",
+        "default": "framkvæmd skipunar innan gæsalappa (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð og (&)",
+        "dative": "bitaaðgerð og (&)",
+        "default": "bitaaðgerð og (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð eða (|)",
+        "dative": "bitaaðgerð eða (|)",
+        "default": "bitaaðgerð eða (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð útilokandi eða (^)",
+        "dative": "bitaaðgerð útilokandi eða (^)",
+        "default": "bitaaðgerð útilokandi eða (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "catch-bálk {}",
+        "dative": "catch-bálki {}",
+        "default": "catch-bálkur {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "nafn klasa",
+        "dative": "nafni klasa",
+        "default": "nafn klasa"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "undirforrit á staðværu sviði",
+        "dative": "undirforriti á staðværu sviði",
+        "default": "undirforrit á staðværu sviði"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "keðjun samanburða",
+        "dative": "keðjun samanburða",
+        "default": "keðjun samanburða"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "endurröðun samanburðarstaka",
+        "dative": "endurröðun samanburðarstaka",
+        "default": "endurröðun samanburðarstaka"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "einingarfylli (~)",
+        "dative": "einingarfylli (~)",
+        "default": "einingarfylli (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "accusative": "samtengingu (.) eða innskotinn streng",
+        "dative": "samtengingu (.) eða innskotnum streng",
+        "default": "samtenging (.) eða innskotinn strengur"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "skilyrðissegð",
+        "dative": "skilyrðissegð",
+        "default": "skilyrðissegð"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "fasta",
+        "dative": "fasta",
+        "default": "fasti"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "CORE::-undirforrit",
+        "dative": "CORE::-undirforriti",
+        "default": "CORE::-undirforrit"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "aflúsunarmerkingu næstu setningar",
+        "dative": "aflúsunarmerkingu næstu setningar",
+        "default": "aflúsunarmerking næstu setningar"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "defined-virkja",
+        "dative": "defined-virkja",
+        "default": "defined-virki"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "val fasta í dispatch",
+        "dative": "vali fasta í dispatch",
+        "default": "val fasta í dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "samsvörun forms í dispatch",
+        "dative": "samsvörun forms í dispatch",
+        "default": "samsvörun forms í dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "merki forms í dispatch",
+        "dative": "merki forms í dispatch",
+        "default": "merki forms í dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "deilingu (/)",
+        "dative": "deilingu (/)",
+        "default": "deiling (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "do-bálk",
+        "dative": "do-bálki",
+        "default": "do-bálkur"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "próf á samsetningu hlutverka",
+        "dative": "prófi á samsetningu hlutverka",
+        "default": "próf á samsetningu hlutverka"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eða-aðgerð fyrir óskilgreint gildi (//)",
+        "dative": "eða-aðgerð fyrir óskilgreint gildi (//)",
+        "default": "eða-aðgerð fyrir óskilgreint gildi (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf með eða-aðgerð fyrir óskilgreint gildi (//=)",
+        "dative": "gildisgjöf með eða-aðgerð fyrir óskilgreint gildi (//=)",
+        "default": "gildisgjöf með eða-aðgerð fyrir óskilgreint gildi (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gagnaskipan án nafns og staka (hash/fylki)",
+        "dative": "gagnaskipan án nafns og staka (hash/fylki)",
+        "default": "gagnaskipan án nafns og staka (hash/fylki)"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "inngang í bálk",
+        "dative": "inngangi í bálk",
+        "default": "inngangur í bálk"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "dispatch-on-grein()",
+        "dative": "dispatch-on-grein()",
+        "default": "dispatch-on-grein()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "inngang í foreach-lykkju",
+        "dative": "inngangi í foreach-lykkju",
+        "default": "inngangur í foreach-lykkju"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "inngang í lykkju",
+        "dative": "inngangi í lykkju",
+        "default": "inngangur í lykkju"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "inngang í undirforrit",
+        "dative": "inngangi í undirforrit",
+        "default": "inngangur í undirforrit"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "jafngildi talna (==)",
+        "dative": "jafngildi talna (==)",
+        "default": "jafngildi talna (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "jafngildi talna með tilliti til undef (===)",
+        "dative": "jafngildi talna með tilliti til undef (===)",
+        "default": "jafngildi talna með tilliti til undef (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "bil (eða flip)",
+        "dative": "bili (eða flip)",
+        "default": "bil (eða flip)"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "bil (eða flop)",
+        "dative": "bili (eða flop)",
+        "default": "bil (eða flop)"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð talna stærra eða jafnt (>=)",
+        "dative": "samanburði talna stærra eða jafnt (>=)",
+        "default": "samanburður talna stærra eða jafnt (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "stak í GLOB",
+        "dative": "staki í GLOB",
+        "default": "stak í GLOB"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "grep-ítrara",
+        "dative": "grep-ítrara",
+        "default": "grep-ítrari"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð talna stærra en (>)",
+        "dative": "samanburði talna stærra en (>)",
+        "default": "samanburður talna stærra en (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "gildi GLOB",
+        "dative": "gildi GLOB",
+        "default": "gildi GLOB"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "skalarbreytu",
+        "dative": "skalarbreytu",
+        "default": "skalarbreyta"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "stak í hash-töflu",
+        "dative": "staki í hash-töflu",
+        "default": "stak í hash-töflu"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "exists-eða-aðgerð á hash-staki",
+        "dative": "exists-eða-aðgerð á hash-staki",
+        "default": "exists-eða-aðgerð á hash-staki"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "þýðingarvísbendingu fyrir eval",
+        "dative": "þýðingarvísbendingu fyrir eval",
+        "default": "þýðingarvísbending fyrir eval"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "hash-hluta",
+        "dative": "hash-hluta",
+        "default": "hash-hluti"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltölusamlagningu (+)",
+        "dative": "heiltölusamlagningu (+)",
+        "default": "heiltölusamlagning (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltöludeilingu (/)",
+        "dative": "heiltöludeilingu (/)",
+        "default": "heiltöludeiling (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "jafngildi heiltalna (==)",
+        "dative": "jafngildi heiltalna (==)",
+        "default": "jafngildi heiltalna (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "jafngildi heiltalna með tilliti til undef (===)",
+        "dative": "jafngildi heiltalna með tilliti til undef (===)",
+        "default": "jafngildi heiltalna með tilliti til undef (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð heiltalna stærra eða jafnt (>=)",
+        "dative": "samanburði heiltalna stærra eða jafnt (>=)",
+        "default": "samanburður heiltalna stærra eða jafnt (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð heiltalna stærra en (>)",
+        "dative": "samanburði heiltalna stærra en (>)",
+        "default": "samanburður heiltalna stærra en (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð heiltalna minna eða jafnt (<=)",
+        "dative": "samanburði heiltalna minna eða jafnt (<=)",
+        "default": "samanburður heiltalna minna eða jafnt (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð heiltalna minna en (<)",
+        "dative": "samanburði heiltalna minna en (<)",
+        "default": "samanburður heiltalna minna en (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltöluleif (%)",
+        "dative": "heiltöluleif (%)",
+        "default": "heiltöluleif (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltölumargföldun (*)",
+        "dative": "heiltölumargföldun (*)",
+        "default": "heiltölumargföldun (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð heiltalna (<=>)",
+        "dative": "samanburði heiltalna (<=>)",
+        "default": "samanburður heiltalna (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ójafngildi heiltalna (!=)",
+        "dative": "ójafngildi heiltalna (!=)",
+        "default": "ójafngildi heiltalna (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltöluneitun (-)",
+        "dative": "heiltöluneitun (-)",
+        "default": "heiltöluneitun (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ójafngildi heiltalna með tilliti til undef (!==)",
+        "dative": "ójafngildi heiltalna með tilliti til undef (!==)",
+        "default": "ójafngildi heiltalna með tilliti til undef (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltölueftirminnkun (--)",
+        "dative": "heiltölueftirminnkun (--)",
+        "default": "heiltölueftirminnkun (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltölueftiraukningu (++)",
+        "dative": "heiltölueftiraukningu (++)",
+        "default": "heiltölueftiraukning (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltöluforminnkun (--)",
+        "dative": "heiltöluforminnkun (--)",
+        "default": "heiltöluforminnkun (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "heiltöluforaukningu (++)",
+        "dative": "heiltöluforaukningu (++)",
+        "default": "heiltöluforaukning (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "heiltölufrádrátt (-)",
+        "dative": "heiltölufrádrætti (-)",
+        "default": "heiltölufrádráttur (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "frumstillingu sviðs",
+        "dative": "frumstillingu sviðs",
+        "default": "frumstilling sviðs"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "undirforrit á staðværu sviði",
+        "dative": "undirforriti á staðværu sviði",
+        "default": "undirforrit á staðværu sviði"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "próf á boole-gerð",
+        "dative": "prófi á boole-gerð",
+        "default": "próf á boole-gerð"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "próf á veikri tilvísun",
+        "dative": "prófi á veikri tilvísun",
+        "default": "próf á veikri tilvísun"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "próf á afleiddum klasa",
+        "dative": "prófi á afleiddum klasa",
+        "default": "próf á afleiddum klasa"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ítrara foreach-lykkju",
+        "dative": "ítrara foreach-lykkju",
+        "default": "ítrari foreach-lykkju"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ítrun uppsprettu sem lista",
+        "dative": "ítrun uppsprettu sem lista",
+        "default": "ítrun uppsprettu sem lista"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "accusative": "join eða innskotinn streng",
+        "dative": "join eða innskotnum streng",
+        "default": "join eða innskotinn strengur"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "fylkishluta með vísum og gildum",
+        "dative": "fylkishluta með vísum og gildum",
+        "default": "fylkishluti með vísum og gildum"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "hash-hluta með lyklum og gildum",
+        "dative": "hash-hluta með lyklum og gildum",
+        "default": "hash-hluti með lyklum og gildum"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð talna minna eða jafnt (<=)",
+        "dative": "samanburði talna minna eða jafnt (<=)",
+        "default": "samanburður talna minna eða jafnt (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr bálki",
+        "dative": "útgangi úr bálki",
+        "default": "útgangur úr bálki"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr dispatch-bálki",
+        "dative": "útgangi úr dispatch-bálki",
+        "default": "útgangur úr dispatch-bálki"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr dispatch-on-grein",
+        "dative": "útgangi úr dispatch-on-grein",
+        "default": "útgangur úr dispatch-on-grein"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr eval \"string\"",
+        "dative": "útgangi úr eval \"string\"",
+        "default": "útgangur úr eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr given-bálki",
+        "dative": "útgangi úr given-bálki",
+        "default": "útgangur úr given-bálki"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr lykkju",
+        "dative": "útgangi úr lykkju",
+        "default": "útgangur úr lykkju"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr undirforriti",
+        "dative": "útgangi úr undirforriti",
+        "default": "útgangur úr undirforriti"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "skil úr lvalue-undirforriti",
+        "dative": "skilum úr lvalue-undirforriti",
+        "default": "skil úr lvalue-undirforriti"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr eval {block}",
+        "dative": "útgangi úr eval {block}",
+        "default": "útgangur úr eval {block}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr try {block}",
+        "dative": "útgangi úr try {block}",
+        "default": "útgangur úr try {block}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr when-bálki",
+        "dative": "útgangi úr when-bálki",
+        "default": "útgangur úr when-bálki"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "útgang úr write",
+        "dative": "útgangi úr write",
+        "default": "útgangur úr write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitahliðrun til vinstri (<<)",
+        "dative": "bitahliðrun til vinstri (<<)",
+        "default": "bitahliðrun til vinstri (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "röð lína",
+        "dative": "röð lína",
+        "default": "röð lína"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "listahluta",
+        "dative": "listahluta",
+        "default": "listahluti"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð talna minna en (<)",
+        "dative": "samanburði talna minna en (<)",
+        "default": "samanburður talna minna en (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "lvalue-tilvísun í fylki",
+        "dative": "lvalue-tilvísun í fylki",
+        "default": "lvalue-tilvísun í fylki"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf lvalue-tilvísunar",
+        "dative": "gildisgjöf lvalue-tilvísunar",
+        "default": "gildisgjöf lvalue-tilvísunar"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf lvalue-tilvísunar",
+        "dative": "gildisgjöf lvalue-tilvísunar",
+        "default": "gildisgjöf lvalue-tilvísunar"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "map-ítrara",
+        "dative": "map-ítrara",
+        "default": "map-ítrari"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "mynstursamsvörun (m//)",
+        "dative": "mynstursamsvörun (m//)",
+        "default": "mynstursamsvörun (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "leit að aðferð",
+        "dative": "leit að aðferð",
+        "default": "leit að aðferð"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "aðferð með þekktu nafni",
+        "dative": "aðferð með þekktu nafni",
+        "default": "aðferð með þekktu nafni"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "beiningu aðferðar með þekktu nafni",
+        "dative": "beiningu aðferðar með þekktu nafni",
+        "default": "beining aðferðar með þekktu nafni"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "beiningu SUPER-aðferðar með þekktu nafni",
+        "dative": "beiningu SUPER-aðferðar með þekktu nafni",
+        "default": "beining SUPER-aðferðar með þekktu nafni"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "SUPER-aðferð með þekktu nafni",
+        "dative": "SUPER-aðferð með þekktu nafni",
+        "default": "SUPER-aðferð með þekktu nafni"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "upphaf aðferðar",
+        "dative": "upphafi aðferðar",
+        "default": "upphaf aðferðar"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "leif (%)",
+        "dative": "leif (%)",
+        "default": "leif (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "accusative": "samtengingu (.) eða innskotinn streng",
+        "dative": "samtengingu (.) eða innskotnum streng",
+        "default": "samtenging (.) eða innskotinn strengur"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "leit í fylki eða hash-töflu",
+        "dative": "leit í fylki eða hash-töflu",
+        "default": "leit í fylki eða hash-töflu"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "vinnslu undirskriftar",
+        "dative": "vinnslu undirskriftar",
+        "default": "vinnsla undirskriftar"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "margföldun (*)",
+        "dative": "margföldun (*)",
+        "default": "margföldun (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð og á tölum (&)",
+        "dative": "bitaaðgerð og á tölum (&)",
+        "default": "bitaaðgerð og á tölum (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð eða á tölum (|)",
+        "dative": "bitaaðgerð eða á tölum (|)",
+        "default": "bitaaðgerð eða á tölum (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð útilokandi eða á tölum (^)",
+        "dative": "bitaaðgerð útilokandi eða á tölum (^)",
+        "default": "bitaaðgerð útilokandi eða á tölum (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð talna (<=>)",
+        "dative": "samanburði talna (<=>)",
+        "default": "samanburður talna (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "einingarfylli talna (~)",
+        "dative": "einingarfylli talna (~)",
+        "default": "einingarfylli talna (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ójafngildi talna (!=)",
+        "dative": "ójafngildi talna (!=)",
+        "default": "ójafngildi talna (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "neitun (-)",
+        "dative": "neitun (-)",
+        "default": "neitun (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ójafngildi talna með tilliti til undef (!==)",
+        "dative": "ójafngildi talna með tilliti til undef (!==)",
+        "default": "ójafngildi talna með tilliti til undef (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "næstu setningu",
+        "dative": "næstu setningu",
+        "default": "næsta setning"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "tóma aðgerð",
+        "dative": "tómri aðgerð",
+        "default": "tóm aðgerð"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "rökaðgerð eða (||)",
+        "dative": "rökaðgerð eða (||)",
+        "default": "rökaðgerð eða (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf með rökaðgerð eða (||=)",
+        "dative": "gildisgjöf með rökaðgerð eða (||=)",
+        "default": "gildisgjöf með rökaðgerð eða (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "gildi á staðværu sviði",
+        "dative": "gildi á staðværu sviði",
+        "default": "gildi á staðværu sviði"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "fylki á staðværu sviði",
+        "dative": "fylki á staðværu sviði",
+        "default": "fylki á staðværu sviði"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "undirforrit á staðværu sviði",
+        "dative": "undirforriti á staðværu sviði",
+        "default": "undirforrit á staðværu sviði"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "hash-töflu á staðværu sviði",
+        "dative": "hash-töflu á staðværu sviði",
+        "default": "hash-tafla á staðværu sviði"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "lista staðværra breyta",
+        "dative": "lista staðværra breyta",
+        "default": "listi staðværra breyta"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "staðværa breytu",
+        "dative": "staðværri breytu",
+        "default": "staðvær breyta"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf til staðværrar skalarbreytu",
+        "dative": "gildisgjöf til staðværrar skalarbreytu",
+        "default": "gildisgjöf til staðværrar skalarbreytu"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "sjálfgefna segð viðfangs undirskriftar",
+        "dative": "sjálfgefinni segð viðfangs undirskriftar",
+        "default": "sjálfgefin segð viðfangs undirskriftar"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "próf á gildi viðfangs undirskriftar",
+        "dative": "prófi á gildi viðfangs undirskriftar",
+        "default": "próf á gildi viðfangs undirskriftar"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "fjarlægingu try-samhengis",
+        "dative": "fjarlægingu try-samhengis",
+        "default": "fjarlæging try-samhengis"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "staðsetningu samsvörunar",
+        "dative": "staðsetningu samsvörunar",
+        "default": "staðsetning samsvörunar"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eftirminnkun (--)",
+        "dative": "eftirminnkun (--)",
+        "default": "eftirminnkun (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "eftiraukningu (++)",
+        "dative": "eftiraukningu (++)",
+        "default": "eftiraukning (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "veldisreikning (**)",
+        "dative": "veldisreikningi (**)",
+        "default": "veldisreikningur (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "forminnkun (--)",
+        "dative": "forminnkun (--)",
+        "default": "forminnkun (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "foraukningu (++)",
+        "dative": "foraukningu (++)",
+        "default": "foraukning (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "frumgerð undirforrits",
+        "dative": "frumgerð undirforrits",
+        "default": "frumgerð undirforrits"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "viðbót defer-bálks {}",
+        "dative": "viðbót defer-bálks {}",
+        "default": "viðbót defer-bálks {}"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afmörkun mynsturs (qr//)",
+        "dative": "afmörkun mynsturs (qr//)",
+        "default": "afmörkun mynsturs (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "víxlun",
+        "dative": "víxlun",
+        "default": "víxlun"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "viðbótarvirkja fyrir inntak/úttak",
+        "dative": "viðbótarvirkja fyrir inntak/úttak",
+        "default": "viðbótarvirki fyrir inntak/úttak"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "virkja fyrir gerð tilvísunar",
+        "dative": "virkja fyrir gerð tilvísunar",
+        "default": "virki fyrir gerð tilvísunar"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð á gerðum tilvísana",
+        "dative": "samanburði á gerðum tilvísana",
+        "default": "samanburður á gerðum tilvísana"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "gildisgjöf lvalue-tilvísunar",
+        "dative": "gildisgjöf lvalue-tilvísunar",
+        "default": "gildisgjöf lvalue-tilvísunar"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "smið tilvísunar",
+        "dative": "smið tilvísunar",
+        "default": "smiður tilvísunar"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "innri varnaraðgerð reglulegrar segðar",
+        "dative": "innri varnaraðgerð reglulegrar segðar",
+        "default": "innri varnaraðgerð reglulegrar segðar"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "þýðingu reglulegrar segðar",
+        "dative": "þýðingu reglulegrar segðar",
+        "default": "þýðing reglulegrar segðar"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "innri endurstillingu reglulegrar segðar",
+        "dative": "innri endurstillingu reglulegrar segðar",
+        "default": "innri endurstilling reglulegrar segðar"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "endurtekningu (x)",
+        "dative": "endurtekningu (x)",
+        "default": "endurtekning (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "endurstillingu tákna",
+        "dative": "endurstillingu tákna",
+        "default": "endurstilling tákna"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitahliðrun til hægri (>>)",
+        "dative": "bitahliðrun til hægri (>>)",
+        "default": "bitahliðrun til hægri (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afvísun fylkis",
+        "dative": "afvísun fylkis",
+        "default": "afvísun fylkis"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afvísun undirforrits",
+        "dative": "afvísun undirforrits",
+        "default": "afvísun undirforrits"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "umbreytingu tilvísunar í GLOB",
+        "dative": "umbreytingu tilvísunar í GLOB",
+        "default": "umbreyting tilvísunar í GLOB"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afvísun hash-töflu",
+        "dative": "afvísun hash-töflu",
+        "default": "afvísun hash-töflu"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afvísun skalarbreytu",
+        "dative": "afvísun skalarbreytu",
+        "default": "afvísun skalarbreytu"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "skalargildisgjöf",
+        "dative": "skalargildisgjöf",
+        "default": "skalargildisgjöf"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð og á strengjum (&.)",
+        "dative": "bitaaðgerð og á strengjum (&.)",
+        "default": "bitaaðgerð og á strengjum (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð eða á strengjum (|.)",
+        "dative": "bitaaðgerð eða á strengjum (|.)",
+        "default": "bitaaðgerð eða á strengjum (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "bitaaðgerð útilokandi eða á strengjum (^.)",
+        "dative": "bitaaðgerð útilokandi eða á strengjum (^.)",
+        "default": "bitaaðgerð útilokandi eða á strengjum (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "chomp-aðgerð á skalarbreytu",
+        "dative": "chomp-aðgerð á skalarbreytu",
+        "default": "chomp-aðgerð á skalarbreytu"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "chop-aðgerð á skalarbreytu",
+        "dative": "chop-aðgerð á skalarbreytu",
+        "default": "chop-aðgerð á skalarbreytu"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð strengja (cmp)",
+        "dative": "samanburði strengja (cmp)",
+        "default": "samanburður strengja (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "einingarfylli strengja (~)",
+        "dative": "einingarfylli strengja (~)",
+        "default": "einingarfylli strengja (~)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "bálk",
+        "dative": "bálki",
+        "default": "bálkur"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "jafngildi strengja (eq)",
+        "dative": "jafngildi strengja (eq)",
+        "default": "jafngildi strengja (eq)"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "jafngildi strengja með tilliti til undef (equ)",
+        "dative": "jafngildi strengja með tilliti til undef (equ)",
+        "default": "jafngildi strengja með tilliti til undef (equ)"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð strengja stærra eða jafnt (ge)",
+        "dative": "samanburði strengja stærra eða jafnt (ge)",
+        "default": "samanburður strengja stærra eða jafnt (ge)"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð strengja stærra en (gt)",
+        "dative": "samanburði strengja stærra en (gt)",
+        "default": "samanburður strengja stærra en (gt)"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð strengja minna eða jafnt (le)",
+        "dative": "samanburði strengja minna eða jafnt (le)",
+        "default": "samanburður strengja minna eða jafnt (le)"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "samanburð strengja minna en (lt)",
+        "dative": "samanburði strengja minna en (lt)",
+        "default": "samanburður strengja minna en (lt)"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "snjalla samsvörun",
+        "dative": "snjallri samsvörun",
+        "default": "snjöll samsvörun"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ójafngildi strengja (ne)",
+        "dative": "ójafngildi strengja (ne)",
+        "default": "ójafngildi strengja (ne)"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ójafngildi strengja með tilliti til undef (neu)",
+        "dative": "ójafngildi strengja með tilliti til undef (neu)",
+        "default": "ójafngildi strengja með tilliti til undef (neu)"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "smið stakrar tilvísunar",
+        "dative": "smið stakrar tilvísunar",
+        "default": "smiður stakrar tilvísunar"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "select-kerfiskall",
+        "dative": "select-kerfiskalli",
+        "default": "select-kerfiskall"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "streng",
+        "dative": "streng",
+        "default": "strengur"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "skiptingu (s///)",
+        "dative": "skiptingu (s///)",
+        "default": "skipting (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ítrara skiptingar",
+        "dative": "ítrara skiptingar",
+        "default": "ítrari skiptingar"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "vinstri hluta substr",
+        "dative": "vinstri hluta substr",
+        "default": "vinstri hluti substr"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "frádrátt (-)",
+        "dative": "frádrætti (-)",
+        "default": "frádráttur (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "umritun (tr///)",
+        "dative": "umritun (tr///)",
+        "default": "umritun (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "umritun (tr///)",
+        "dative": "umritun (tr///)",
+        "default": "umritun (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "undef-virkja",
+        "dative": "undef-virkja",
+        "default": "undef-virki"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "lokun ítrunar",
+        "dative": "lokun ítrunar",
+        "default": "lokun ítrunar"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afléttingu veikingar tilvísunar",
+        "dative": "afléttingu veikingar tilvísunar",
+        "default": "aflétting veikingar tilvísunar"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "veikingu tilvísunar",
+        "dative": "veikingu tilvísunar",
+        "default": "veiking tilvísunar"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "rökaðgerð útilokandi eða (xor)",
+        "dative": "rökaðgerð útilokandi eða (xor)",
+        "default": "rökaðgerð útilokandi eða (xor)"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "afhendingu gilda úr rafli",
+        "dative": "afhendingu gilda úr rafli",
+        "default": "afhending gilda úr rafli"
+      },
+      "status": "draft"
+    }
+  }
+}

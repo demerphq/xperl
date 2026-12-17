@@ -1,0 +1,2270 @@
+{
+  "tags": {
+    "conjunction": [
+      "a",
+      "ac"
+    ],
+    "gender": [
+      "masculine",
+      "feminine"
+    ]
+  },
+  "base_form": "default",
+  "forms": [
+    "default",
+    "soft_mutation",
+    "after_and",
+    "void_expression_soft_mutation"
+  ],
+  "rules": {
+    "after_and": {
+      "form": "after_and",
+      "select": {
+        "conjunction": {
+          "fallback": "*",
+          "tag": "conjunction"
+        }
+      }
+    },
+    "operation": {
+      "form": "default",
+      "select": {}
+    },
+    "soft_mutation": {
+      "form": "soft_mutation",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_expression_soft_mutation",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad rhestr",
+        "soft_mutation": "aseiniad rhestr"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "adio (+)",
+        "soft_mutation": "adio (+)",
+        "void_expression_soft_mutation": "adio (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad each ar arae",
+        "soft_mutation": "weithrediad each ar arae"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "elfen arae",
+        "soft_mutation": "elfen arae",
+        "void_expression_soft_mutation": "elfen arae"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "elfen arae â mynegai cyson",
+        "soft_mutation": "elfen arae â mynegai cyson",
+        "void_expression_soft_mutation": "elfen arae â mynegai cyson"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "elfen â mynegai cyson mewn arae â chwmpas geiriol",
+        "soft_mutation": "elfen â mynegai cyson mewn arae â chwmpas geiriol",
+        "void_expression_soft_mutation": "elfen â mynegai cyson mewn arae â chwmpas geiriol"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "storio mewn elfen â mynegai cyson mewn arae â chwmpas geiriol",
+        "soft_mutation": "storio mewn elfen â mynegai cyson mewn arae â chwmpas geiriol"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad keys ar arae",
+        "soft_mutation": "weithrediad keys ar arae"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd and rhesymegol (&&)",
+        "soft_mutation": "weithredydd and rhesymegol (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad and rhesymegol (&&=)",
+        "soft_mutation": "aseiniad and rhesymegol (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "is-reolwaith dienw",
+        "soft_mutation": "is-reolwaith dienw",
+        "void_expression_soft_mutation": "is-reolwaith dienw"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cysonyn dienw",
+        "soft_mutation": "gysonyn dienw"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "hash dienw ({})",
+        "soft_mutation": "hash dienw ({})",
+        "void_expression_soft_mutation": "hash dienw ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "arae ddienw ([])",
+        "soft_mutation": "arae ddienw ([])",
+        "void_expression_soft_mutation": "arae ddienw ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ailadroddydd any/all",
+        "soft_mutation": "ailadroddydd any/all"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwirio dadleuon isreolwaith",
+        "soft_mutation": "wirio dadleuon isreolwaith"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwerth diofyn ar gyfer dadl isreolwaith",
+        "soft_mutation": "werth diofyn ar gyfer dadl isreolwaith"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "dadl isreolwaith",
+        "soft_mutation": "ddadl isreolwaith"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "tafell arae",
+        "soft_mutation": "dafell arae",
+        "void_expression_soft_mutation": "dafell arae"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "hyd arae",
+        "soft_mutation": "hyd arae",
+        "void_expression_soft_mutation": "hyd arae"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad values ar arae",
+        "soft_mutation": "weithrediad values ar arae"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "newid rhwng arae a hash",
+        "soft_mutation": "newid rhwng arae a hash"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "default": "gweithredu mewn dyfynodau (``, qx)",
+        "soft_mutation": "weithredu mewn dyfynodau (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd and fesul did (&)",
+        "soft_mutation": "weithredydd and fesul did (&)",
+        "void_expression_soft_mutation": "weithrediad AND fesul did (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd or fesul did (|)",
+        "soft_mutation": "weithredydd or fesul did (|)",
+        "void_expression_soft_mutation": "weithrediad OR fesul did (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd xor fesul did (^)",
+        "soft_mutation": "weithredydd xor fesul did (^)",
+        "void_expression_soft_mutation": "weithrediad XOR fesul did (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "bloc catch {}",
+        "soft_mutation": "floc catch {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "enw dosbarth",
+        "soft_mutation": "enw dosbarth"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "isreolwaith preifat",
+        "soft_mutation": "isreolwaith preifat"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cadwyno cymariaethau",
+        "soft_mutation": "gadwyno cymariaethau",
+        "void_expression_soft_mutation": "gadwyno cymariaethau"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aildrefnu'r gwerthoedd sy'n cael eu cymharu",
+        "soft_mutation": "aildrefnu'r gwerthoedd sy'n cael eu cymharu"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cyflenwad 1 (~)",
+        "soft_mutation": "gyflenwad 1 (~)",
+        "void_expression_soft_mutation": "gyflenwad 1 (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cydgadwynu (.) neu linyn",
+        "soft_mutation": "gydgadwynu (.) neu linyn",
+        "void_expression_soft_mutation": "gydgadwynu llinynnau (.)"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "mynegiad amodol",
+        "soft_mutation": "fynegiad amodol"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "eitem gyson",
+        "soft_mutation": "eitem gyson"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "isreolwaith CORE::",
+        "soft_mutation": "isreolwaith CORE::"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dadfygio'r datganiad nesaf",
+        "soft_mutation": "ddadfygio'r datganiad nesaf"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd defined",
+        "soft_mutation": "weithredydd defined",
+        "void_expression_soft_mutation": "y gweithredydd defined"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "default": "dewis cysonyn dispatch",
+        "soft_mutation": "ddewis cysonyn dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "default": "paru patrwm dispatch",
+        "soft_mutation": "baru patrwm dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "default": "marciwr patrwm dispatch",
+        "soft_mutation": "farciwr patrwm dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "rhannu (/)",
+        "soft_mutation": "rannu (/)",
+        "void_expression_soft_mutation": "rannu (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "bloc do",
+        "soft_mutation": "floc do"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "phrawf cyfansoddi rolau",
+        "default": "prawf cyfansoddi rolau",
+        "soft_mutation": "brawf cyfansoddi rolau"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd or sy'n dibynnu ar a yw gwerth wedi'i ddiffinio (//)",
+        "soft_mutation": "weithredydd or sy'n dibynnu ar a yw gwerth wedi'i ddiffinio (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad or sy'n dibynnu ar a yw gwerth wedi'i ddiffinio (//=)",
+        "soft_mutation": "aseiniad or sy'n dibynnu ar a yw gwerth wedi'i ddiffinio (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "default": "hash dienw gwag neu arae ddienw wag",
+        "soft_mutation": "hash dienw gwag neu arae ddienw wag"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "default": "mynediad i floc",
+        "soft_mutation": "fynediad i floc"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "cymal dispatch-on()",
+        "soft_mutation": "gymal dispatch-on()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "default": "mynediad i ddolen foreach",
+        "soft_mutation": "fynediad i ddolen foreach"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "default": "mynediad i ddolen",
+        "soft_mutation": "fynediad i ddolen"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "mynediad i isreolwaith",
+        "soft_mutation": "fynediad i isreolwaith"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth rifol eq (==)",
+        "default": "cymhariaeth rifol eq (==)",
+        "soft_mutation": "gymhariaeth rifol eq (==)",
+        "void_expression_soft_mutation": "gymhariaeth rifol 'hafal i' (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd eq rhifiadol sy'n ystyried undef (===)",
+        "default": "gweithredydd eq rhifiadol sy'n ystyried undef (===)",
+        "soft_mutation": "weithredydd eq rhifiadol sy'n ystyried undef (===)",
+        "void_expression_soft_mutation": "gydraddoldeb rhifiadol gan ystyried undef (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "amrediad (neu flip)",
+        "soft_mutation": "amrediad (neu flip)",
+        "void_expression_soft_mutation": "y gweithredydd flip"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "amrediad (neu flop)",
+        "soft_mutation": "amrediad (neu flop)",
+        "void_expression_soft_mutation": "y gweithredydd flop"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth rifol ge (>=)",
+        "default": "cymhariaeth rifol ge (>=)",
+        "soft_mutation": "gymhariaeth rifol ge (>=)",
+        "void_expression_soft_mutation": "gymhariaeth rifol 'mwy na neu'n hafal i' (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "elfen glob",
+        "soft_mutation": "elfen glob"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ailadroddydd grep",
+        "soft_mutation": "ailadroddydd grep"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth rifol gt (>)",
+        "default": "cymhariaeth rifol gt (>)",
+        "soft_mutation": "gymhariaeth rifol gt (>)",
+        "void_expression_soft_mutation": "gymhariaeth rifol 'mwy na' (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwerth glob",
+        "soft_mutation": "werth glob",
+        "void_expression_soft_mutation": "werth glob"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "newidyn sgalar",
+        "soft_mutation": "newidyn sgalar",
+        "void_expression_soft_mutation": "newidyn sgalar"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "elfen hash",
+        "soft_mutation": "elfen hash",
+        "void_expression_soft_mutation": "elfen hash"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad exists or ar elfen hash",
+        "soft_mutation": "weithrediad exists or ar elfen hash"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "default": "awgrymiadau eval",
+        "soft_mutation": "awgrymiadau eval"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "tafell hash",
+        "soft_mutation": "dafell hash",
+        "void_expression_soft_mutation": "dafell hash"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "adio cyfanrifol (+)",
+        "soft_mutation": "adio cyfanrifol (+)",
+        "void_expression_soft_mutation": "adio cyfanrifol (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "rhannu cyfanrifol (/)",
+        "soft_mutation": "rannu cyfanrifol (/)",
+        "void_expression_soft_mutation": "rannu cyfanrifol (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth gyfanrifol eq (==)",
+        "default": "cymhariaeth gyfanrifol eq (==)",
+        "soft_mutation": "gymhariaeth gyfanrifol eq (==)",
+        "void_expression_soft_mutation": "gymhariaeth gyfanrifol 'hafal i' (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd eq sy'n ystyried undef ar gyfer cyfanrifau (===)",
+        "default": "gweithredydd eq sy'n ystyried undef ar gyfer cyfanrifau (===)",
+        "soft_mutation": "weithredydd eq sy'n ystyried undef ar gyfer cyfanrifau (===)",
+        "void_expression_soft_mutation": "gydraddoldeb rhwng cyfanrifau gan ystyried undef (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth gyfanrifol ge (>=)",
+        "default": "cymhariaeth gyfanrifol ge (>=)",
+        "soft_mutation": "gymhariaeth gyfanrifol ge (>=)",
+        "void_expression_soft_mutation": "gymhariaeth gyfanrifol 'mwy na neu'n hafal i' (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth gyfanrifol gt (>)",
+        "default": "cymhariaeth gyfanrifol gt (>)",
+        "soft_mutation": "gymhariaeth gyfanrifol gt (>)",
+        "void_expression_soft_mutation": "gymhariaeth gyfanrifol 'mwy na' (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth gyfanrifol le (<=)",
+        "default": "cymhariaeth gyfanrifol le (<=)",
+        "soft_mutation": "gymhariaeth gyfanrifol le (<=)",
+        "void_expression_soft_mutation": "gymhariaeth gyfanrifol 'llai na neu'n hafal i' (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth gyfanrifol lt (<)",
+        "default": "cymhariaeth gyfanrifol lt (<)",
+        "soft_mutation": "gymhariaeth gyfanrifol lt (<)",
+        "void_expression_soft_mutation": "gymhariaeth gyfanrifol 'llai na' (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "modwlws cyfanrifol (%)",
+        "soft_mutation": "fodwlws cyfanrifol (%)",
+        "void_expression_soft_mutation": "fodwlws cyfanrifol (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "lluosi cyfanrifol (*)",
+        "soft_mutation": "luosi cyfanrifol (*)",
+        "void_expression_soft_mutation": "luosi cyfanrifol (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd cymharu cyfanrifau (<=>)",
+        "soft_mutation": "weithredydd cymharu cyfanrifau (<=>)",
+        "void_expression_soft_mutation": "gymhariaeth rhwng cyfanrifau (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth gyfanrifol ne (!=)",
+        "default": "cymhariaeth gyfanrifol ne (!=)",
+        "soft_mutation": "gymhariaeth gyfanrifol ne (!=)",
+        "void_expression_soft_mutation": "gymhariaeth gyfanrifol 'heb fod yn hafal i' (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "negyddiad cyfanrif (-)",
+        "soft_mutation": "negyddiad cyfanrif (-)",
+        "void_expression_soft_mutation": "negyddiad cyfanrif (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd ne sy'n ystyried undef ar gyfer cyfanrifau (!==)",
+        "default": "gweithredydd ne sy'n ystyried undef ar gyfer cyfanrifau (!==)",
+        "soft_mutation": "weithredydd ne sy'n ystyried undef ar gyfer cyfanrifau (!==)",
+        "void_expression_soft_mutation": "anghydraddoldeb rhwng cyfanrifau gan ystyried undef (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gostyngiad cyfanrifol ôl-ddodol (--)",
+        "soft_mutation": "ostyngiad cyfanrifol ôl-ddodol (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cynyddiad cyfanrifol ôl-ddodol (++)",
+        "soft_mutation": "gynyddiad cyfanrifol ôl-ddodol (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gostyngiad cyfanrifol rhagddodol (--)",
+        "soft_mutation": "ostyngiad cyfanrifol rhagddodol (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cynyddiad cyfanrifol rhagddodol (++)",
+        "soft_mutation": "gynyddiad cyfanrifol rhagddodol (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "tynnu cyfanrifol (-)",
+        "soft_mutation": "dynnu cyfanrifol (-)",
+        "void_expression_soft_mutation": "dynnu cyfanrifol (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ymgychwyn maes",
+        "soft_mutation": "ymgychwyn maes"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "isreolwaith preifat",
+        "soft_mutation": "isreolwaith preifat"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "prawf math Booleaidd",
+        "soft_mutation": "brawf math Booleaidd"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "prawf math cyfeirnod gwan",
+        "soft_mutation": "brawf math cyfeirnod gwan"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "phrawf dosbarth deilliedig",
+        "default": "prawf dosbarth deilliedig",
+        "soft_mutation": "brawf dosbarth deilliedig"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "default": "iteradur dolen foreach",
+        "soft_mutation": "iteradur dolen foreach"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "default": "iteru ffynhonnell fel rhestr",
+        "soft_mutation": "iteru ffynhonnell fel rhestr"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad join neu linyn",
+        "soft_mutation": "weithrediad join neu linyn",
+        "void_expression_soft_mutation": "weithrediad join"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "tafell mynegai/gwerth o arae",
+        "soft_mutation": "dafell mynegai/gwerth o arae",
+        "void_expression_soft_mutation": "dafell mynegai/gwerth o arae"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "tafell allwedd/gwerth o hash",
+        "soft_mutation": "dafell allwedd/gwerth o hash",
+        "void_expression_soft_mutation": "dafell allwedd/gwerth o hash"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth rifol le (<=)",
+        "default": "cymhariaeth rifol le (<=)",
+        "soft_mutation": "gymhariaeth rifol le (<=)",
+        "void_expression_soft_mutation": "gymhariaeth rifol 'llai na neu'n hafal i' (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "default": "gadael bloc",
+        "soft_mutation": "adael bloc"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "default": "gadael bloc dispatch",
+        "soft_mutation": "adael bloc dispatch"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "gadael cymal dispatch-on",
+        "soft_mutation": "adael cymal dispatch-on"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "default": "gadael eval \"string\"",
+        "soft_mutation": "adael eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "default": "gadael bloc given",
+        "soft_mutation": "adael bloc given"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "default": "gadael dolen",
+        "soft_mutation": "adael dolen"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ymadawiad o isreolwaith",
+        "soft_mutation": "ymadawiad o isreolwaith"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dychweliad o isreolwaith lvalue",
+        "soft_mutation": "ddychweliad o isreolwaith lvalue"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ymadael â bloc eval {block}",
+        "soft_mutation": "ymadael â bloc eval {block}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ymadael â bloc try {block}",
+        "soft_mutation": "ymadael â bloc try {block}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "default": "gadael bloc when",
+        "soft_mutation": "adael bloc when"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "default": "gadael write",
+        "soft_mutation": "adael write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "symud didau i'r chwith (<<)",
+        "soft_mutation": "symud didau i'r chwith (<<)",
+        "void_expression_soft_mutation": "symud i'r chwith (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dilyniant llinellau",
+        "soft_mutation": "ddilyniant llinellau"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "tafell rhestr",
+        "soft_mutation": "dafell rhestr",
+        "void_expression_soft_mutation": "dafell rhestr"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth rifol lt (<)",
+        "default": "cymhariaeth rifol lt (<)",
+        "soft_mutation": "gymhariaeth rifol lt (<)",
+        "void_expression_soft_mutation": "gymhariaeth rifol 'llai na' (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cyfeirnod arae lvalue",
+        "soft_mutation": "gyfeirnod arae lvalue"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad cyfeirnod lvalue",
+        "soft_mutation": "aseiniad cyfeirnod lvalue"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad cyfeirnod lvalue",
+        "soft_mutation": "aseiniad cyfeirnod lvalue"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ailadroddydd map",
+        "soft_mutation": "ailadroddydd map"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "chydweddiad patrwm (m//)",
+        "default": "cydweddiad patrwm (m//)",
+        "soft_mutation": "gydweddiad patrwm (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "default": "chwilio am ddull",
+        "soft_mutation": "chwilio am ddull"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "default": "dull ag enw hysbys",
+        "soft_mutation": "ddull ag enw hysbys"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "default": "ailgyfeirio dull ag enw hysbys",
+        "soft_mutation": "ailgyfeirio dull ag enw hysbys"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "default": "ailgyfeirio dull super ag enw hysbys",
+        "soft_mutation": "ailgyfeirio dull super ag enw hysbys"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "default": "dull super ag enw hysbys",
+        "soft_mutation": "ddull super ag enw hysbys"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dechrau dull",
+        "soft_mutation": "ddechrau dull"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "modwlws (%)",
+        "soft_mutation": "fodwlws (%)",
+        "void_expression_soft_mutation": "fodwlws (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cydgadwynu (.) neu linyn",
+        "soft_mutation": "gydgadwynu (.) neu linyn"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "chwiliad mewn arae neu hash",
+        "soft_mutation": "chwiliad mewn arae neu hash"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "prosesu llofnod",
+        "soft_mutation": "brosesu llofnod"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "lluosi (*)",
+        "soft_mutation": "luosi (*)",
+        "void_expression_soft_mutation": "luosi (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd and rhifiadol fesul did (&)",
+        "soft_mutation": "weithredydd and rhifiadol fesul did (&)",
+        "void_expression_soft_mutation": "weithrediad AND rhifiadol fesul did (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd or rhifiadol fesul did (|)",
+        "soft_mutation": "weithredydd or rhifiadol fesul did (|)",
+        "void_expression_soft_mutation": "weithrediad OR rhifiadol fesul did (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd xor rhifiadol fesul did (^)",
+        "soft_mutation": "weithredydd xor rhifiadol fesul did (^)",
+        "void_expression_soft_mutation": "weithrediad XOR rhifiadol fesul did (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd cymharu rhifiadol (<=>)",
+        "soft_mutation": "weithredydd cymharu rhifiadol (<=>)",
+        "void_expression_soft_mutation": "gymhariaeth rifiadol (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cyflenwad 1 rhifiadol (~)",
+        "soft_mutation": "gyflenwad 1 rhifiadol (~)",
+        "void_expression_soft_mutation": "gyflenwad 1 rhifiadol (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "feminine"
+      },
+      "forms": {
+        "after_and": "chymhariaeth rifol ne (!=)",
+        "default": "cymhariaeth rifol ne (!=)",
+        "soft_mutation": "gymhariaeth rifol ne (!=)",
+        "void_expression_soft_mutation": "gymhariaeth rifol 'heb fod yn hafal i' (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd negyddu (-)",
+        "soft_mutation": "weithredydd negyddu (-)",
+        "void_expression_soft_mutation": "negyddiad (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd ne rhifiadol sy'n ystyried undef (!==)",
+        "default": "gweithredydd ne rhifiadol sy'n ystyried undef (!==)",
+        "soft_mutation": "weithredydd ne rhifiadol sy'n ystyried undef (!==)",
+        "void_expression_soft_mutation": "anghydraddoldeb rhifiadol gan ystyried undef (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "y datganiad nesaf",
+        "soft_mutation": "y datganiad nesaf"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "gweithred nwl",
+        "soft_mutation": "weithred nwl"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd or rhesymegol (||)",
+        "soft_mutation": "weithredydd or rhesymegol (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad or rhesymegol (||=)",
+        "soft_mutation": "aseiniad or rhesymegol (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwerth â chwmpas geiriadurol",
+        "soft_mutation": "werth â chwmpas geiriadurol",
+        "void_expression_soft_mutation": "newidyn"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "arae â chwmpas geiriadurol",
+        "soft_mutation": "arae â chwmpas geiriadurol",
+        "void_expression_soft_mutation": "newidyn arae"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "isreolwaith preifat",
+        "soft_mutation": "isreolwaith preifat"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "default": "hash â chwmpas geiriadurol",
+        "soft_mutation": "hash â chwmpas geiriadurol",
+        "void_expression_soft_mutation": "newidyn hash"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "rhestr o newidynnau preifat",
+        "soft_mutation": "restr o newidynnau preifat"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "newidyn â chwmpas geiriadurol",
+        "soft_mutation": "newidyn â chwmpas geiriadurol",
+        "void_expression_soft_mutation": "newidyn sgalar"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad sgalar padsv",
+        "soft_mutation": "aseiniad sgalar padsv"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "mynegiad diofyn ar gyfer paramedr mewn llofnod",
+        "soft_mutation": "fynegiad diofyn ar gyfer paramedr mewn llofnod"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "prawf ar werth arg mewn llofnod",
+        "soft_mutation": "brawf ar werth arg mewn llofnod"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "tynnu try oddi ar y stac",
+        "soft_mutation": "dynnu try oddi ar y stac"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "safle cydweddiad",
+        "soft_mutation": "safle cydweddiad"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gostyngiad ôl-ddodol (--)",
+        "soft_mutation": "ostyngiad ôl-ddodol (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cynyddiad ôl-ddodol (++)",
+        "soft_mutation": "gynyddiad ôl-ddodol (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "codi i bŵer (**)",
+        "soft_mutation": "godi i bŵer (**)",
+        "void_expression_soft_mutation": "godi i bŵer (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gostyngiad rhagddodol (--)",
+        "soft_mutation": "ostyngiad rhagddodol (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cynyddiad rhagddodol (++)",
+        "soft_mutation": "gynyddiad rhagddodol (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "prototeip is-reolwaith",
+        "soft_mutation": "brototeip is-reolwaith",
+        "void_expression_soft_mutation": "brototeip is-reolwaith"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwthio bloc defer {} ar y stac",
+        "soft_mutation": "wthio bloc defer {} ar y stac"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dyfynnu patrwm (qr//)",
+        "soft_mutation": "ddyfynnu patrwm (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd flipflop",
+        "soft_mutation": "weithredydd flipflop",
+        "void_expression_soft_mutation": "amrediad flip-flop"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd mewnbwn/allbwn ar gyfer atodi",
+        "soft_mutation": "weithredydd mewnbwn/allbwn ar gyfer atodi"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd math cyfeirnod",
+        "soft_mutation": "weithredydd math cyfeirnod",
+        "void_expression_soft_mutation": "y gweithredydd math cyfeirnod"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "default": "cymhariaeth o fathau cyfeirnodau",
+        "soft_mutation": "gymhariaeth o fathau cyfeirnodau"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad cyfeirnod lvalue",
+        "soft_mutation": "aseiniad cyfeirnod lvalue"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "lluniwr cyfeirnodau",
+        "soft_mutation": "luniwr cyfeirnodau",
+        "void_expression_soft_mutation": "luniwr cyfeirnodau"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwarchodwr mewnol mynegiant rheolaidd",
+        "soft_mutation": "warchodwr mewnol mynegiant rheolaidd"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "default": "crynhoi mynegiant rheolaidd",
+        "soft_mutation": "grynhoi mynegiant rheolaidd"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "default": "ailosod mewnol mynegiant rheolaidd",
+        "soft_mutation": "ailosod mewnol mynegiant rheolaidd"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ailadrodd (x)",
+        "soft_mutation": "ailadrodd (x)",
+        "void_expression_soft_mutation": "ailadrodd (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ailosod symbol",
+        "soft_mutation": "ailosod symbol"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "symud didau i'r dde (>>)",
+        "soft_mutation": "symud didau i'r dde (>>)",
+        "void_expression_soft_mutation": "symud i'r dde (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dadgyfeirio arae",
+        "soft_mutation": "ddadgyfeirio arae"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "default": "dadgyfeirio is-reolwaith",
+        "soft_mutation": "ddadgyfeirio is-reolwaith"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "trosiad math o gyfeirnod i glob",
+        "soft_mutation": "drosiad math o gyfeirnod i glob"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "dadgyfeirio hash",
+        "soft_mutation": "ddadgyfeirio hash"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "default": "dadgyfeirio sgalar",
+        "soft_mutation": "ddadgyfeirio sgalar"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "aseiniad sgalar",
+        "soft_mutation": "aseiniad sgalar"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd and fesul did ar linynnau (&.)",
+        "soft_mutation": "weithredydd and fesul did ar linynnau (&.)",
+        "void_expression_soft_mutation": "weithrediad AND fesul did ar linynnau (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd or fesul did ar linynnau (|.)",
+        "soft_mutation": "weithredydd or fesul did ar linynnau (|.)",
+        "void_expression_soft_mutation": "weithrediad OR fesul did ar linynnau (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd xor fesul did ar linynnau (^.)",
+        "soft_mutation": "weithredydd xor fesul did ar linynnau (^.)",
+        "void_expression_soft_mutation": "weithrediad XOR fesul did ar linynnau (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad chomp ar sgalar",
+        "soft_mutation": "weithrediad chomp ar sgalar"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad chop ar sgalar",
+        "soft_mutation": "weithrediad chop ar sgalar"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd cymharu llinynnau (cmp)",
+        "soft_mutation": "weithredydd cymharu llinynnau (cmp)",
+        "void_expression_soft_mutation": "gymhariaeth rhwng llinynnau (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cyflenwad 1 llinyn (~)",
+        "soft_mutation": "gyflenwad 1 llinyn (~)",
+        "void_expression_soft_mutation": "gyflenwad 1 llinyn (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "default": "bloc",
+        "soft_mutation": "floc"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd eq ar gyfer llinynnau",
+        "default": "gweithredydd eq ar gyfer llinynnau",
+        "soft_mutation": "weithredydd eq ar gyfer llinynnau",
+        "void_expression_soft_mutation": "gydraddoldeb rhwng llinynnau"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd eq sy'n ystyried undef ar gyfer llinynnau",
+        "default": "gweithredydd eq sy'n ystyried undef ar gyfer llinynnau",
+        "soft_mutation": "weithredydd eq sy'n ystyried undef ar gyfer llinynnau",
+        "void_expression_soft_mutation": "gydraddoldeb rhwng llinynnau gan ystyried undef"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd ge ar gyfer llinynnau",
+        "default": "gweithredydd ge ar gyfer llinynnau",
+        "soft_mutation": "weithredydd ge ar gyfer llinynnau",
+        "void_expression_soft_mutation": "gymhariaeth 'mwy na neu'n hafal i' rhwng llinynnau (ge)"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd gt ar gyfer llinynnau",
+        "default": "gweithredydd gt ar gyfer llinynnau",
+        "soft_mutation": "weithredydd gt ar gyfer llinynnau",
+        "void_expression_soft_mutation": "gymhariaeth 'mwy na' rhwng llinynnau (gt)"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd le ar gyfer llinynnau",
+        "default": "gweithredydd le ar gyfer llinynnau",
+        "soft_mutation": "weithredydd le ar gyfer llinynnau",
+        "void_expression_soft_mutation": "gymhariaeth 'llai na neu'n hafal i' rhwng llinynnau (le)"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd lt ar gyfer llinynnau",
+        "default": "gweithredydd lt ar gyfer llinynnau",
+        "soft_mutation": "weithredydd lt ar gyfer llinynnau",
+        "void_expression_soft_mutation": "gymhariaeth 'llai na' rhwng llinynnau (lt)"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "paru clyfar",
+        "soft_mutation": "baru clyfar",
+        "void_expression_soft_mutation": "baru clyfar"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd ne ar gyfer llinynnau",
+        "default": "gweithredydd ne ar gyfer llinynnau",
+        "soft_mutation": "weithredydd ne ar gyfer llinynnau",
+        "void_expression_soft_mutation": "anghydraddoldeb rhwng llinynnau"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "gweithredydd ne sy'n ystyried undef ar gyfer llinynnau",
+        "default": "gweithredydd ne sy'n ystyried undef ar gyfer llinynnau",
+        "soft_mutation": "weithredydd ne sy'n ystyried undef ar gyfer llinynnau",
+        "void_expression_soft_mutation": "anghydraddoldeb rhwng llinynnau gan ystyried undef"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "lluniwr cyfeirnod unigol",
+        "soft_mutation": "luniwr cyfeirnod unigol",
+        "void_expression_soft_mutation": "luniwr cyfeirnod unigol"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "default": "galwad system select",
+        "soft_mutation": "alwad system select"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "llinyn",
+        "soft_mutation": "linyn",
+        "void_expression_soft_mutation": "drosi i linyn"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "amnewid (s///)",
+        "default": "amnewid (s///)",
+        "soft_mutation": "amnewid (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ailadroddydd amnewid",
+        "soft_mutation": "ailadroddydd amnewid"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithrediad substr ar ddechrau llinyn",
+        "soft_mutation": "weithrediad substr ar ddechrau llinyn"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "tynnu (-)",
+        "soft_mutation": "dynnu (-)",
+        "void_expression_soft_mutation": "dynnu (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "thrawslythrennu (tr///)",
+        "default": "trawslythrennu (tr///)",
+        "soft_mutation": "drawslythrennu (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "after_and": "thrawslythrennu (tr///)",
+        "default": "trawslythrennu (tr///)",
+        "soft_mutation": "drawslythrennu (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {
+        "conjunction": "a",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd undef",
+        "soft_mutation": "weithredydd undef"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "default": "cwblhawr iteriad",
+        "soft_mutation": "gwblhawr iteriad"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "cryfhau cyfeirnod",
+        "soft_mutation": "gryfhau cyfeirnod"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gwanhau cyfeirnod",
+        "soft_mutation": "wanhau cyfeirnod"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "gweithredydd xor rhesymegol",
+        "soft_mutation": "weithredydd xor rhesymegol",
+        "void_expression_soft_mutation": "weithredydd xor rhesymegol"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {
+        "conjunction": "ac",
+        "gender": "masculine"
+      },
+      "forms": {
+        "default": "ildio gwerthoedd o gynhyrchydd",
+        "soft_mutation": "ildio gwerthoedd o gynhyrchydd"
+      },
+      "status": "draft"
+    }
+  }
+}

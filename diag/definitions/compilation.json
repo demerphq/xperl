@@ -1,0 +1,215 @@
+{
+  "ERROR_COMPILATION_EXECUTION_ABORTED": {
+    "number": 1549,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Compilation",
+    "tags": [
+      "condition:operation_failed",
+      "role:compilation_summary",
+      "subject:parser_declarations"
+    ],
+    "message": "Execution of %{arg2} aborted due to compilation errors.\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      {
+        "name": "error_count",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_COMPILATION_FAILED": {
+    "number": 2453,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Compilation",
+    "tags": [
+      "condition:operation_failed",
+      "role:compilation_summary",
+      "subject:parser_declarations"
+    ],
+    "message": "Compilation error",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_COMPILATION_FILE_HAS_ERRORS": {
+    "number": 1548,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Compilation",
+    "tags": [
+      "condition:operation_failed",
+      "role:compilation_summary",
+      "subject:parser_declarations"
+    ],
+    "message": "%{arg2} had compilation errors.\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      {
+        "name": "error_count",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_COMPILATION_TOO_MANY_ERRORS": {
+    "number": 1502,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Compilation",
+    "tags": [
+      "condition:operation_failed",
+      "condition:size_count_range",
+      "role:compilation_summary",
+      "subject:parser_declarations"
+    ],
+    "message": "%{arg2} has too many errors.\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_COMPILATION_UNCLASSIFIED_ERROR": {
+    "number": 2452,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Compilation::Unclassified",
+    "tags": [
+      "role:opaque_payload",
+      "subject:parser_declarations"
+    ],
+    "message": "%{text}",
+    "args": [
+      {
+        "name": "text",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT": {
+    "number": 2501,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Compilation::Unclassified",
+    "tags": [
+      "role:context_hint",
+      "role:opaque_payload",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "end_of_line": "%{message} at %{file} line %{line}, at end of line\n",
+      "eof": "%{message} at %{file} line %{line}, at EOF\n",
+      "near": "%{message} at %{file} line %{line}, near \"%{context_value}\"\n",
+      "next_char": "%{message} at %{file} line %{line}, next char %{context_value}\n",
+      "next_token": "%{message} at %{file} line %{line}, next token ???\n",
+      "within_pattern": "%{message} at %{file} line %{line}, within pattern\n",
+      "within_string": "%{message} at %{file} line %{line}, within string\n"
+    },
+    "args": [
+      {
+        "name": "message",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "end_of_line",
+          "eof",
+          "near",
+          "next_char",
+          "next_token",
+          "within_pattern",
+          "within_string"
+        ]
+      },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" },
+      { "name": "context_value", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_COMPILATION_UNCLASSIFIED_PARSER_ERROR": {
+    "number": 2437,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Compilation::Unclassified",
+    "tags": [
+      "role:opaque_payload",
+      "subject:parser_declarations"
+    ],
+    "message": "%{message}",
+    "args": [
+      {
+        "name": "message",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_COMPILATION_UNCLASSIFIED_DEFERRED_MESSAGE": {
+    "number": 1594,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Compilation::Unclassified",
+    "tags": [
+      "role:opaque_payload",
+      "subject:parser_declarations"
+    ],
+    "message": "%{err}",
+    "args": [
+      {
+        "name": "err",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  }
+}

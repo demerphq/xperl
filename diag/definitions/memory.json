@@ -1,0 +1,666 @@
+{
+  "ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_EMERGENCY_BUFFER_MISALIGNED": {
+    "number": 2672,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Alignment",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Bad alignment of $^M!\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_EMERGENCY_BUFFER_MISALIGNED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_CHAIN_NEXT_POINTER_INVALID": {
+    "number": 2675,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Alignment",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Unaligned \"next\" pointer in the free chain 0x%{next} at 0x%{pointer}\n",
+    "args": [
+      { "name": "next", "type": "uv", "format_str": "UVxf" },
+      { "name": "pointer", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_CHAIN_NEXT_POINTER_INVALID"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_CHAIN_POINTER_INVALID": {
+    "number": 2674,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Alignment",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Unaligned pointer in the free chain 0x%{pointer}\n",
+    "args": [
+      { "name": "pointer", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_CHAIN_POINTER_INVALID"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_MEMORY_ALLOCATOR_ALIGNMENT_FREE_POINTER_MISALIGNED": {
+    "number": 1820,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Alignment",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "wrong alignment in free()",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_MEMORY_ALLOCATOR_ASSERTION_EARLY_FAILED": {
+    "number": 2710,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Assertion",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "assertion botched (%{reason}?): %{assertion} (%{file}:%{line})\n",
+    "args": [
+      { "name": "reason", "type": "text", "format_str": "s" },
+      { "name": "assertion", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_MEMORY_ALLOCATOR_ASSERTION_EARLY_FAILED",
+      "format_macro_chunks": 1
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_MEMORY_ALLOCATOR_ASSERTION_FAILED": {
+    "number": 2673,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Assertion",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "assertion botched (%{reason}?): %{assertion} %{file}:%{line}\n",
+    "args": [
+      { "name": "reason", "type": "text", "format_str": "s" },
+      { "name": "assertion", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_MEMORY_ALLOCATOR_ASSERTION_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_MEMORY_PAGE_SIZE_NONPOSITIVE": {
+    "number": 1622,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Page",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: bad pagesize %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_PAGE_SIZE_QUERY_FAILED": {
+    "number": 1483,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Page",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sysconf: %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_PAGE_SIZE_QUERY_UNKNOWN": {
+    "number": 2613,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Page",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sysconf: pagesize unknown",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "translation_review": "Translate this message; other languages currently fall back to English."
+  },
+  "ERROR_INTERNAL_MEMORY_POOL_FREE_DUPLICATE": {
+    "number": 1365,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Pool",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: duplicate free",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_POOL_FREE_LINKS_INCONSISTENT": {
+    "number": 1556,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Pool",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: bad free of %{arg2}, ->next->prev=%{arg3}, header=%{arg4}, ->prev->next=%{arg5}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" },
+      { "name": "arg5", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_POOL_FREE_NEXT_LINK_MISSING": {
+    "number": 1555,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Pool",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: bad free of %{arg2}, header->next==NULL",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_POOL_FREE_OWNER_MISMATCH": {
+    "number": 1554,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Pool",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: free %{arg2} from wrong pool, %{arg3}!=%{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_POOL_REALLOC_OWNER_MISMATCH": {
+    "number": 1553,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Pool",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: realloc %{arg2} from wrong pool, %{arg3}!=%{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_SIZE_BUCKET_MALLOC_REQUEST_OUT_OF_RANGE": {
+    "number": 1818,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: malloc",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_SIZE_BUCKET_REALLOC_REQUEST_OUT_OF_RANGE": {
+    "number": 1821,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: realloc",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_SIZE_CALLOC_REQUEST_OUT_OF_RANGE": {
+    "number": 1640,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: calloc, size=%{arg1}, count=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg2", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_SIZE_INTEGER_HASH_GROWTH_LIMIT": {
+    "number": 2949,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: inthash table cannot grow further",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_SIZE_MALLOC_REQUEST_OUT_OF_RANGE": {
+    "number": 1885,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: malloc, size=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MEMORY_SIZE_REALLOC_REQUEST_OUT_OF_RANGE": {
+    "number": 1736,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: realloc %{pointer} , size=%{size}",
+    "args": [
+      { "name": "pointer", "type": "ptr", "format_str": "p" },
+      { "name": "size", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_MEMORY_ALLOCATION_FAILED": {
+    "number": 2436,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Out of memory in perl:???",
+    "args": [],
+    "emit": {
+      "api": "NOPERL_DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_ALLOCATION_REQUEST_TOO_LARGE": {
+    "number": 1819,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Out of memory during ridiculously large request",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_ARRAY_EXTEND_OVERFLOW": {
+    "number": 1989,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "Out of memory during array extend",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_LIST_EXTEND_OVERFLOW": {
+    "number": 1239,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Out of memory during list extend",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_PACK_RESULT_OVERFLOW": {
+    "number": 1018,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime",
+      "subject:pack_unpack"
+    ],
+    "message": "Out of memory during pack()",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_STACK_EXTEND_OVERFLOW": {
+    "number": 1303,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Out of memory during stack extend",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW": {
+    "number": 1304,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "Out of memory during string extend",
+    "args": [],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "CROAK_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_MEMORY_SIZE_STRING_EXTEND_OVERFLOW_NO_CONTEXT"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MEMORY_SIZE_VEC_OFFSET_OUT_OF_RANGE": {
+    "number": 1086,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Memory::Size",
+    "tags": [
+      "condition:size_count_range",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "Out of memory during vec in lvalue context",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_INTERNAL_MEMORY_COW_READONLY_PROTECTION_FAILED": {
+    "number": 1673,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Memory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "mprotect for COW string %{arg2} %{arg3} failed with %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "uv", "format_str": "lu" },
+      { "name": "arg4", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_MEMORY_COW_READWRITE_PROTECTION_FAILED": {
+    "number": 1674,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Memory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "mprotect RW for COW string %{arg2} %{arg3} failed with %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "uv", "format_str": "lu" },
+      { "name": "arg4", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_MEMORY_CV_OP_SLAB_UNRELEASED": {
+    "number": 1236,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Memory",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Slab leaked from cv %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_MEMORY_OP_SLAB_READONLY_PROTECTION_FAILED": {
+    "number": 1661,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Memory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "mprotect for %{arg2} %{arg3} failed with %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "uv", "format_str": "lu" },
+      { "name": "arg4", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_MEMORY_OP_SLAB_READWRITE_PROTECTION_FAILED": {
+    "number": 1662,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Memory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "mprotect RW for %{arg2} %{arg3} failed with %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "uv", "format_str": "lu" },
+      { "name": "arg4", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_MEMORY_WINDOWS_FREE_TO_WRONG_POOL": {
+    "number": 2382,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::Memory",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:platform_specific"
+    ],
+    "message": "Free to wrong pool %{arg1} not %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  }
+}

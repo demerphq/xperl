@@ -1,0 +1,355 @@
+{
+  "ERROR_INTERNAL_VALUE_VERSION_RADIX_NOT_FOUND": {
+    "number": 1891,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Value::Version",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:locale",
+      "subject:module_version_loading"
+    ],
+    "message": "panic: Unexpectedly didn't find a dot radix character in '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_VALUE_HASH_CAPACITY_EXCEEDED": {
+    "number": 2756,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Hash",
+    "tags": [
+      "condition:size_count_range"
+    ],
+    "message": "Hash key count exceeds limit of %{limit}",
+    "args": [
+      { "name": "limit", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "NOPERL_DIE",
+          "macro": "PERL_THROW_ERROR_VALUE_HASH_CAPACITY_EXCEEDED_STRTAB"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_HASH_ITERATION_RANDOMIZATION_UNAVAILABLE": {
+    "number": 1105,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Hash",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:string_sequence_container"
+    ],
+    "message": "This Perl has not been built with support for randomized hash key traversal but something called Perl_hv_rand_set().",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_HASH_KEY_LENGTH_OUT_OF_RANGE": {
+    "number": 1023,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Hash",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "Sorry, hash keys must be smaller than 2**31 bytes",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_JUMPHASH_BUCKET_COUNT_INVALID": {
+    "number": 2779,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::JumpHash",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:builtins_operators"
+    ],
+    "message": "Jump hash bucket count must be a positive decimal integer",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_JUMPHASH_BUCKET_COUNT_TOO_LARGE": {
+    "number": 2780,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::JumpHash",
+    "tags": [
+      "condition:size_count_range",
+      "subject:builtins_operators"
+    ],
+    "message": "Jump hash bucket count is too large",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_JUMPHASH_INPUT_BYTE_STRING_REQUIRED": {
+    "number": 2781,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::JumpHash",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:builtins_operators"
+    ],
+    "message": "Jump hash string key must be a byte string",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_JUMPHASH_KEY_INVALID": {
+    "number": 2782,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::JumpHash",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:builtins_operators"
+    ],
+    "message": "Jump hash key must be an unsigned decimal integer",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_JUMPHASH_KEY_TOO_LARGE": {
+    "number": 2783,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::JumpHash",
+    "tags": [
+      "condition:size_count_range",
+      "subject:builtins_operators"
+    ],
+    "message": "Jump hash key is too large",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_RESTRICTED_HASH_KEY_ACCESS_DISALLOWED": {
+    "number": 1801,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::RestrictedHash",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:string_sequence_container"
+    ],
+    "message": "Attempt to access disallowed key '%{key}' in a restricted hash",
+    "args": [
+      {
+        "name": "key",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_RESTRICTED_HASH_KEY_DELETION_DISALLOWED": {
+    "number": 1802,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::RestrictedHash",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:string_sequence_container"
+    ],
+    "message": "Attempt to delete disallowed key '%{key}' from a restricted hash",
+    "args": [
+      {
+        "name": "key",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_SIPHASH_INPUT_BYTE_STRING_REQUIRED": {
+    "number": 2775,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::SipHash",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:builtins_operators"
+    ],
+    "message": "SipHash input must be a byte string",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_SIPHASH_ROUND_COUNT_INVALID": {
+    "number": 2776,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::SipHash",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:builtins_operators"
+    ],
+    "message": "SipHash round counts must be non-negative integers",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_SIPHASH_ROUND_COUNT_TOO_LARGE": {
+    "number": 2777,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::SipHash",
+    "tags": [
+      "condition:size_count_range",
+      "subject:builtins_operators"
+    ],
+    "message": "SipHash round count is too large",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_SIPHASH_SEED_LENGTH_INVALID": {
+    "number": 2778,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::SipHash",
+    "tags": [
+      "condition:size_count_range",
+      "subject:builtins_operators"
+    ],
+    "message": "SipHash seed must be exactly 16 bytes",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_VERSION_FORMAT_INVALID": {
+    "number": 2612,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Version",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": {
+      "alpha_without_decimal": "Invalid version format (alpha without decimal)",
+      "component_too_long": "Invalid version format (maximum 3 digits between decimals)",
+      "dotted_decimal_needs_v": "Invalid version format (dotted-decimal versions must begin with 'v')",
+      "dotted_decimal_parts": "Invalid version format (dotted-decimal versions require at least three parts)",
+      "fractional_part_required": "Invalid version format (fractional part required)",
+      "leading_zero": "Invalid version format (no leading zeros)",
+      "misplaced_underscore": "Invalid version format (misplaced underscore)",
+      "multiple_underscores": "Invalid version format (multiple underscores)",
+      "negative_version": "Invalid version format (negative version number)",
+      "non_numeric_data": "Invalid version format (non-numeric data)",
+      "trailing_decimal": "Invalid version format (trailing decimal)",
+      "underscore_before_decimal": "Invalid version format (underscores before decimal)",
+      "underscore_not_allowed": "Invalid version format (no underscores)",
+      "version_required": "Invalid version format (version required)",
+      "zero_before_decimal": "Invalid version format (0 before decimal required)"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "alpha_without_decimal",
+          "component_too_long",
+          "dotted_decimal_needs_v",
+          "dotted_decimal_parts",
+          "fractional_part_required",
+          "leading_zero",
+          "misplaced_underscore",
+          "multiple_underscores",
+          "negative_version",
+          "non_numeric_data",
+          "trailing_decimal",
+          "underscore_before_decimal",
+          "underscore_not_allowed",
+          "version_required",
+          "zero_before_decimal"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_VERSION_INPUT_NOT_NUMERIC": {
+    "number": 1892,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Version",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:module_version_loading"
+    ],
+    "message": "Invalid version format (non-numeric data)",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_VALUE_VERSION_OBJECT_INVALID": {
+    "number": 1893,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Version",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:module_version_loading"
+    ],
+    "message": "Invalid version object",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  }
+}

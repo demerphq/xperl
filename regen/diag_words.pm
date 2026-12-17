@@ -9,10 +9,8 @@ my $catalog;
 
 sub catalog {
     return $catalog if $catalog;
-    my $path = './diag_op_conf.pl';
-    my $data = do $path;
-    die "Cannot load $path: " . ( $@ || $! || 'file did not return a hash' ) . "\n"
-      unless ref($data) eq 'HASH';
+    require './regen/diag_catalog.pm';
+    my $data = Diag::Catalog::operations();
     validate($data);
     return $catalog = $data;
 }
@@ -656,7 +654,6 @@ sub coverage {
 }
 
 # Preserve config documentation while writing deterministic, executable Perl.
-# This writer is used only for imports; ordinary regeneration leaves it alone.
 sub render_catalog {
     my ($data) = @_;
     require Data::Dumper;

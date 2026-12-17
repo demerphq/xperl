@@ -1,0 +1,556 @@
+{
+  "WARNING_EXPERIMENTAL_ARGS_ARRAY_WITH_SIGNATURES_EXPLICIT_USE": {
+    "number": 2166,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:signature_prototype"
+    ],
+    "message": "Use of @_ in %{arg1} with signatured subroutine is experimental",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__ARGS_ARRAY_WITH_SIGNATURES"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_EXPERIMENTAL_ARGS_ARRAY_WITH_SIGNATURES_IMPLICIT_USE": {
+    "number": 2165,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:signature_prototype"
+    ],
+    "message": "Implicit use of @_ in %{arg1} with signatured subroutine is experimental",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__ARGS_ARRAY_WITH_SIGNATURES"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "assert_unknown": 1,
+        "operations": [
+          "entersub",
+          "goto",
+          "pop",
+          "shift"
+        ],
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_EXPERIMENTAL_BUILTIN_FUNCTION_USED": {
+    "number": 2071,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators"
+    ],
+    "message": "Built-in function 'builtin::%{arg1}' is experimental",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__BUILTIN"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_CLASS_ADJUST_BLOCK_USED": {
+    "number": 2277,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "ADJUST is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__CLASS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_CLASS_CURRENT_CLASS_CONSTANT_USED": {
+    "number": 2276,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "__CLASS__ is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__CLASS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_CLASS_DECLARATION_USED": {
+    "number": 2280,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "class is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__CLASS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_CLASS_FIELD_DECLARATION_USED": {
+    "number": 2283,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "field is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__CLASS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_CLASS_METHOD_DECLARATION_USED": {
+    "number": 2289,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "method is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__CLASS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_CLASS_ROLE_DECLARATION_USED": {
+    "number": 2288,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "role is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__CLASS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_DECLARED_REFS_REFERENCE_DECLARATION_USED": {
+    "number": 2121,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations",
+      "subject:reference_type"
+    ],
+    "message": "Declaring references is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__DECLARED_REFS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_DEFER_BLOCK_USED": {
+    "number": 2281,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:control_flow_scope"
+    ],
+    "message": "defer is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__DEFER"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_ENHANCED_XX_DOUBLE_EXTENDED_MODIFIER_USED": {
+    "number": 2297,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp"
+    ],
+    "message": "enhanced_xx is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__ENHANCED_XX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_EQU_UNDEF_AWARE_NUMERIC_EQUALITY_USED": {
+    "number": 2290,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "The '===' operator is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__EQU"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_EQU_UNDEF_AWARE_NUMERIC_INEQUALITY_USED": {
+    "number": 2269,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "The '!==' operator is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__EQU"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_EQU_UNDEF_AWARE_STRING_EQUALITY_USED": {
+    "number": 2282,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "The 'equ' operator is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__EQU"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_EQU_UNDEF_AWARE_STRING_INEQUALITY_USED": {
+    "number": 2286,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "The 'neu' operator is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__EQU"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_EXTRA_PAIRED_DELIMITERS_NON_ASCII_DELIMITER_USED": {
+    "number": 2299,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Use of '%{arg1}' is experimental as a string delimiter",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__EXTRA_PAIRED_DELIMITERS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_KEYWORD_ALL_BLOCK_OPERATOR_USED": {
+    "number": 2278,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators",
+      "subject:iteration"
+    ],
+    "message": "all is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__KEYWORD_ALL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_KEYWORD_ANY_BLOCK_OPERATOR_USED": {
+    "number": 2279,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators",
+      "subject:iteration"
+    ],
+    "message": "any is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__KEYWORD_ANY"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_MULTISUB_DECLARATION_USED": {
+    "number": 2790,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "message": "multi is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__MULTISUB"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_PRIVATE_USE_PROPERTY_OVERRIDE_APPLIED": {
+    "number": 2233,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": "The private_use feature is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__PRIVATE_USE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_REFALIASING_REFERENCE_ALIASING_USED": {
+    "number": 2120,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:reference_type"
+    ],
+    "message": "Aliasing via reference is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__REFALIASING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_SIGNATURE_NAMED_PARAMETERS_PARAMETER_DECLARED": {
+    "number": 2158,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:signature_prototype"
+    ],
+    "message": "Named parameters in signatures are experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__SIGNATURE_NAMED_PARAMETERS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_TRY_FINALLY_BLOCK_USED": {
+    "number": 2284,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:control_flow_scope"
+    ],
+    "message": "try/catch/finally is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__TRY"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_UNIPROP_WILDCARDS_PROPERTY_WILDCARD_USED": {
+    "number": 2231,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": "The Unicode property wildcards feature is experimental",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__UNIPROP_WILDCARDS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXPERIMENTAL_VLB_CAPTURING_LOOKBEHIND_USED": {
+    "number": 2414,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp"
+    ],
+    "message": "Variable length %{arg1} lookbehind with capturing is experimental",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_D_CONTEXT",
+      "regex_location": 1,
+      "warn_once": "WARN_EXPERIMENTAL__VLB",
+      "warning_categories": [
+        "WARN_EXPERIMENTAL__VLB"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

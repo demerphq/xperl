@@ -1503,8 +1503,8 @@ fingerprints. Import it through the ordinary entry point:
     LOAD_TRANS_TABLE=path/to/result.json perl regen/diag.pl
 
 Completed repairs import automatically, as sentence repairs do. Import
-writes F<diag_op_conf.pl>, preserving its documentation and UTF-8 text, then
-regenerates dependent tables. Normal regeneration leaves that config alone.
+writes the changed F<operations.json> profiles under F<diag/languages/>, then
+regenerates the assembled F<diag_op_conf.pl> and dependent tables.
 Audit and vocabulary-batch preparation may inspect incomplete forms. Every
 accepted word must itself be complete for its consumers, and final import
 still validates all dependencies strictly. Candidate validation does not

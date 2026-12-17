@@ -1,0 +1,5527 @@
+{
+  "ERROR_INTERNAL_SYNTAX_LEXER_API_CONTRACT_INVALID": {
+    "number": 1166,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::Lexer",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:call_callback_contracts",
+      "subject:parser_declarations"
+    ],
+    "message": "Lexing code internal error (%{operation})",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_NUMERIC_LITERAL_START_CHARACTER_UNEXPECTED": {
+    "number": 1547,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::NumericLiteral",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: scan_num, *s=%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_PARSER_FLAGS_INVALID": {
+    "number": 1167,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::Parser",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts",
+      "subject:parser_declarations"
+    ],
+    "message": "Parsing code internal error (%{operation})",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_PLUGIN_INFIX_PARTIAL_IDENTIFIER_MATCH": {
+    "number": 1546,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::Plugin",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Bad infix plugin result (%{arg2}) - did not consume entire identifier <%{arg3}>\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "zd" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_PLUGIN_KEYWORD_RESULT_INVALID": {
+    "number": 1188,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::Plugin",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Bad plugin affecting keyword '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_BUFFER_CAPACITY_EXCEEDED": {
+    "number": 1637,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: constant overflowed allocated space, %{arg1} >= %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg2", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_CASEMOD_ESCAPE_UNKNOWN": {
+    "number": 1545,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: yylex, *s=%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_CASEMOD_MARKER_EXPECTED": {
+    "number": 1544,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "panic: INTERPCASEMOD bufptr=%{arg2}, bufend=%{arg3}, *bufptr=%{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_CONCAT_BRACKETS_OPEN": {
+    "number": 1676,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: INTERPCONCAT, lex_brackets=%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_SUBSCRIPT_HEURISTIC_STATE_UNKNOWN": {
+    "number": 1750,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: Unexpected case %{value} in switch in %{file}, line %{line}",
+    "args": [
+      { "name": "value", "type": "uv", "format_str": "x" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYNTAX_QUOTED_STRING_TRANSLITERATION_FINAL_MARKER_INVALID": {
+    "number": 1475,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: Unexpected value %{arg2} in [%{arg3}]",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "x" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_SYNTAX_CALL_COMMA_AFTER_INDIRECT_NAME": {
+    "number": 1212,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Call",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "filehandle": "No comma allowed after filehandle",
+      "subroutine": "No comma allowed after subroutine name"
+    },
+    "args": [
+      {
+        "name": "target_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "filehandle",
+          "subroutine"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CALL_COMMA_MISSING": {
+    "number": 1406,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Call",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Missing comma after first argument to %{function} function",
+    "args": [
+      {
+        "name": "function_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "function", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "function": {
+        "selectors": {},
+        "assert_unknown": 1,
+        "operations": {
+          "domain": "missing_comma_word_operations"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "genitive",
+          "pt": "operation",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "function_operation"
+      }
+    }
+  },
+  "ERROR_SYNTAX_CALL_RETURN_COMMA_MISSING": {
+    "number": 1391,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Call",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Missing comma after first argument to return",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CONTAINER_DEFINED_ARRAY_FORBIDDEN": {
+    "number": 1646,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Container",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't use 'defined(@array)' (Maybe you should just omit the defined()?)",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CONTAINER_DEFINED_HASH_FORBIDDEN": {
+    "number": 1647,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Container",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't use 'defined(%%hash)' (Maybe you should just omit the defined()?)",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CONTAINER_DELETE_ELEMENT_OR_SLICE_REQUIRED": {
+    "number": 1644,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Container",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:string_sequence_container"
+    ],
+    "message": "delete argument is not a HASH or ARRAY element or slice",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CONTAINER_EXISTS_ELEMENT_OR_SUBROUTINE_REQUIRED": {
+    "number": 1645,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Container",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:string_sequence_container"
+    ],
+    "message": "exists argument is not a HASH or ARRAY element or a subroutine",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CONTAINER_EXISTS_SUBROUTINE_NAME_REQUIRED": {
+    "number": 1354,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Container",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts"
+    ],
+    "message": "exists argument is not a subroutine name",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_CONTAINER_MULTIDIMENSIONAL_HASH_LOOKUP_DISABLED": {
+    "number": 1392,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Container",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:string_sequence_container"
+    ],
+    "message": "Multidimensional hash lookup is disabled",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_ATTRIBUTE_EMPTY_LIST_ASSIGNMENT_FORBIDDEN": {
+    "number": 1347,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Attribute",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "Use of := for an empty attribute list is not allowed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_ATTRIBUTE_LIST_SUFFIX_INVALID": {
+    "number": 1439,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Attribute",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "invalid_separator": "Invalid attribute list separator: %{separator}",
+      "unterminated": "Unterminated attribute list"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "invalid_separator",
+          "unterminated"
+        ]
+      },
+      { "name": "separator", "type": "iv", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_ATTRIBUTE_PARAMETER_UNTERMINATED": {
+    "number": 1110,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Attribute",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Unterminated attribute parameter in attribute list",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_CATCH_DECLARATOR_REPEATED": {
+    "number": 1415,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Catch",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations"
+    ],
+    "message": "Can't redeclare catch variable as \"%{name}\"",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_CATCH_VARIABLE_MISSING": {
+    "number": 1160,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Catch",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "catch block requires a (VAR)",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "recover"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_DECLARATOR_REPEATED": {
+    "number": 1416,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations"
+    ],
+    "message": "Can't redeclare \"%{name}\" in \"%{scope}\"",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "scope", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_KEYWORD_ORDER": {
+    "number": 2951,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Declaration keywords out of order; expected [my|state|our] [async] [multi] sub|method NAME",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_LEXICAL_NAME_QUALIFIED": {
+    "number": 2500,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "field": {
+        "subroutine": "\"field\" subroutine %{name} can't be in a package",
+        "variable": "\"field\" variable %{name} can't be in a package"
+      },
+      "my": {
+        "subroutine": "\"my\" subroutine %{name} can't be in a package",
+        "variable": "\"my\" variable %{name} can't be in a package"
+      },
+      "state": {
+        "subroutine": "\"state\" subroutine %{name} can't be in a package",
+        "variable": "\"state\" variable %{name} can't be in a package"
+      }
+    },
+    "args": [
+      {
+        "name": "scope",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "field",
+          "my",
+          "state"
+        ]
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "subroutine",
+          "variable"
+        ]
+      },
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_OUR_NAME_QUALIFIED": {
+    "number": 1414,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "subroutine": "No package name allowed for subroutine %{name} in \"our\"",
+      "variable": "No package name allowed for variable %{name} in \"our\""
+    },
+    "args": [
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "subroutine",
+          "variable"
+        ]
+      },
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SPECIAL_CONTROL_NAME_FORBIDDEN": {
+    "number": 1426,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "catch": "Can't use global %{var_name} in \"catch\"",
+      "field": "Can't use global %{var_name} in \"field\"",
+      "my": "Can't use global %{var_name} in \"my\"",
+      "our": "Can't use global %{var_name} in \"our\"",
+      "state": "Can't use global %{var_name} in \"state\"",
+      "subroutine_signature": "Can't use global %{var_name} in subroutine signature",
+      "unknown": "Can't use global %{var_name} in ???"
+    },
+    "args": [
+      {
+        "name": "var_name",
+        "type": "text",
+        "format_str": "%c^%c%.*s",
+        "inputs": [
+          { "name": "sigil", "type": "char" },
+          { "name": "control", "type": "char" },
+          { "name": "length", "type": "iv" },
+          { "name": "name", "type": "text" },
+          { "name": "is_utf8", "type": "iv" }
+        ],
+        "pass": "sv_setpvf",
+        "utf8_input": "is_utf8"
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "catch",
+          "field",
+          "my",
+          "our",
+          "state",
+          "subroutine_signature",
+          "unknown"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SPECIAL_NAME_FORBIDDEN": {
+    "number": 1427,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "catch": "Can't use global %{var_name} in \"catch\"",
+      "field": "Can't use global %{var_name} in \"field\"",
+      "my": "Can't use global %{var_name} in \"my\"",
+      "our": "Can't use global %{var_name} in \"our\"",
+      "state": "Can't use global %{var_name} in \"state\"",
+      "subroutine_signature": "Can't use global %{var_name} in subroutine signature",
+      "unknown": "Can't use global %{var_name} in ???"
+    },
+    "args": [
+      {
+        "name": "var_name",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "iv" },
+          { "name": "name", "type": "text" }
+        ]
+      },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "catch",
+          "field",
+          "my",
+          "our",
+          "state",
+          "subroutine_signature",
+          "unknown"
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_ANONYMOUS_BODY_MISSING": {
+    "number": 1153,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Illegal declaration of anonymous subroutine",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "recover"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_CAPTURE_MODIFIABLE": {
+    "number": 1648,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine::Constant",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "Constants from lexical variables potentially modified elsewhere are no longer permitted",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_MAGICAL_LIST_UNSUPPORTED": {
+    "number": 1289,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine::Constant",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Magical list constants are not supported",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_CONSTANT_NAMED_DEFINITION_FORBIDDEN": {
+    "number": 1147,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine::Constant",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": ":const is not permitted on named subroutines",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_CONFLICT": {
+    "number": 2953,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Cannot declare package subroutine %{name} beside lexical subroutine &%{name}; rename one, or use \"our sub %{name}\"",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_LEXICAL_NAME_MISSING": {
+    "number": 1543,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Missing name in \"%{arg2}\"",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_SUBROUTINE_NAMED_SUFFIX_INVALID": {
+    "number": 1599,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Illegal declaration of subroutine %{PL_subname}",
+    "args": [
+      {
+        "name": "PL_subname",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_TARGET_NOT_DECLARABLE": {
+    "number": 1420,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "Can't declare %{target} in \"%{scope}\"",
+    "args": [
+      { "name": "target", "type": "text", "format_str": "s" },
+      {
+        "name": "target_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "scope", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "target": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_all"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "indefinite",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation_object",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "accusative",
+          "pt": "indefinite",
+          "ru": "accusative",
+          "sr": "accusative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "accusative",
+          "zh": "default"
+        },
+        "source": "target_operation"
+      }
+    }
+  },
+  "ERROR_SYNTAX_DECLARATION_USE_MODULE_NAME_NOT_CONSTANT": {
+    "number": 1294,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Use",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Module name must be constant",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_USE_NO_IN_EXPRESSION": {
+    "number": 1429,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "\"%{keyword}\" not allowed in expression",
+    "args": [
+      { "name": "keyword", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_VARIABLE_LOOP_SIGIL_MISSING": {
+    "number": 1076,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Variable",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Missing $ on loop variable",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_VARIABLE_MY_IN_FALSE_CONDITIONAL": {
+    "number": 1643,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Variable",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "This use of my() in false conditional is no longer allowed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_VARIABLE_REFERENCE_FEATURE_DISABLED": {
+    "number": 1307,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Variable",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations"
+    ],
+    "message": "The experimental declared_refs feature is not enabled",
+    "args": [],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "CROAK",
+          "macro": "PERL_THROW_DECLARED_REFS_FEATURE_DISABLED"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_VARIABLE_STATE_LIST_INITIALIZATION_FORBIDDEN": {
+    "number": 1418,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Variable",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "Initialization of state variables in list currently forbidden",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DECLARATION_VARIABLE_TYPE_PACKAGE_NOT_FOUND": {
+    "number": 1434,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Declaration::Variable",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field",
+      "subject:parser_declarations"
+    ],
+    "message": "No such class %{name}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "is_utf8", "type": "iv" },
+          { "name": "length", "type": "uv" },
+          { "name": "name_bytes", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DELIMITER_NOT_GRAPHEME": {
+    "number": 1430,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Delimiter",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of unassigned code point or non-standalone grapheme for a delimiter is not allowed",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DELIMITER_RIGHT_CURLY_UNMATCHED": {
+    "number": 1397,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Delimiter",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": "Unmatched right curly bracket",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DELIMITER_RIGHT_SQUARE_UNMATCHED": {
+    "number": 1398,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Delimiter",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": "Unmatched right square bracket",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DELIMITER_UNCLOSED_STRUCTURE": {
+    "number": 1440,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Delimiter",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "format_not_terminated": "Format not terminated",
+      "missing_right_bracket": "Missing right curly or square bracket"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "format_not_terminated",
+          "missing_right_bracket"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DEREFERENCE_ARRAY_USED_AS_REFERENCE": {
+    "number": 1256,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dereference",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't use an array as a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DEREFERENCE_HASH_USED_AS_REFERENCE": {
+    "number": 1255,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dereference",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't use a hash as a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_FORM_UNSUPPORTED": {
+    "number": 1847,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "unsupported dispatch pattern call",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_METHOD_FORM_UNSUPPORTED": {
+    "number": 1862,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "unsupported dispatch pattern method call",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_PREDICATE_ARGUMENT_INVALID": {
+    "number": 2444,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call::Predicate",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "invalid argument in dispatch predicate",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_PREDICATE_ARGUMENT_LAYOUT_UNSUPPORTED": {
+    "number": 2445,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call::Predicate",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "unsupported argument in dispatch predicate",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_PREDICATE_ARGUMENT_NOT_CONSTANT_OR_PIN": {
+    "number": 2442,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call::Predicate",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch predicate arguments must be constants or pinned values",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_PREDICATE_ARITY_MISMATCH": {
+    "number": 2443,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call::Predicate",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch predicate has the wrong number of arguments",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CALL_ZERO_ARGUMENT_CALL_REQUIRED": {
+    "number": 1845,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch pattern calls must have no arguments",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_CAPTURE_DUPLICATE_NAME": {
+    "number": 1881,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Capture",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "duplicate capture %{arg1} in a dispatch-on clause",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_NON_ON_STATEMENT": {
+    "number": 1162,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "only dispatch-on clauses are allowed directly in a dispatch",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "recover"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_ON_OUTSIDE_DISPATCH": {
+    "number": 1161,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch-on clauses are only allowed directly in a dispatch",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "recover"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_ARRAY_ELLIPSIS_COUNT_INVALID": {
+    "number": 1850,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Array",
+    "tags": [
+      "condition:size_count_range",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "array pattern has invalid ellipsis placement",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_ARRAY_ELLIPSIS_NOT_AT_EDGE": {
+    "number": 1852,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Array",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "array pattern ellipsis must be at an edge",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_ARRAY_MULTIPLE_SLURPS": {
+    "number": 1851,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Array",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "array pattern may contain only one slurp",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_ARRAY_SLURP_POSITION_CONFLICT": {
+    "number": 1853,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Array",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "array slurp must be the final pattern element and cannot use an ellipsis",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_ASSIGNMENT_TARGET_NOT_SCALAR": {
+    "number": 1834,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "pattern assignment requires a scalar capture target",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_CONCAT_ADJACENT_CAPTURES": {
+    "number": 1833,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "adjacent captures are not allowed in a dispatch pattern concatenation",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_CONCAT_CAPTURE_SEPARATOR_MISSING": {
+    "number": 1836,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat",
+    "tags": [
+      "condition:missing_absent",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch pattern captures must be separated by non-empty constant text",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_CONCAT_COMPONENT_UNSUPPORTED": {
+    "number": 1831,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "unsupported dispatch pattern concatenation component",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_CONCAT_DUPLICATE_CAPTURE": {
+    "number": 1832,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "repeated capture names are not allowed in a dispatch pattern concatenation",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_CONCAT_EXPRESSION_UNSUPPORTED": {
+    "number": 1830,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "unsupported dispatch pattern concatenation expression",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_EXPRESSION_UNSUPPORTED": {
+    "number": 1860,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "unsupported dispatch pattern expression",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_DUPLICATE_KEY": {
+    "number": 1837,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "duplicate key \"%{arg1}\" in a dispatch hash pattern",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_ELLIPSIS_NOT_LAST": {
+    "number": 1857,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "hash pattern ellipsis must be last",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_KEY_FORM_UNSUPPORTED": {
+    "number": 1859,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "hash pattern keys must be constants, pins, or zero-argument calls",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_KEY_VALUE_PAIR_REQUIRED": {
+    "number": 1856,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:missing_absent",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "hash pattern requires key/value pairs",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_MULTIPLE_ELLIPSES": {
+    "number": 1854,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "hash pattern may contain only one ellipsis",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_MULTIPLE_SLURPS": {
+    "number": 1855,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "hash pattern may contain only one slurp",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_HASH_SLURP_POSITION_CONFLICT": {
+    "number": 1858,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "hash slurp must be the final pattern element and cannot use an ellipsis",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_NESTING_TOO_DEEP": {
+    "number": 2785,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:size_count_range",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch pattern nested more than %{max} levels deep",
+    "args": [
+      { "name": "max", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_NUMEQ_LITERAL_REQUIRED": {
+    "number": 1848,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "NumEq() requires a literal argument in a dispatch-on pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_NUMERIC_COERCION_OPERAND_INVALID": {
+    "number": 1863,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "invalid numeric coercion in a dispatch pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_CLASS_AND_SHAPE_REQUIRED": {
+    "number": 1849,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:missing_absent",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "invalid object pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_ELLIPSIS_POSITION_INVALID": {
+    "number": 1839,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "object ellipsis must follow field pairs",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_FIELD_AFTER_ELLIPSIS": {
+    "number": 1842,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "object fields cannot follow an ellipsis",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_FIELD_LIST_INVALID": {
+    "number": 1838,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "invalid object field pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_FIELD_NAME_NOT_CONSTANT": {
+    "number": 1843,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "object field names must be constants",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_FIELD_VALUE_MISSING": {
+    "number": 1844,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:missing_absent",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "object field pattern requires key/value pairs",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_SLURP_CONFLICT": {
+    "number": 1840,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "object hash slurp must be the final pattern element and cannot use an ellipsis",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_OBJECT_SLURP_NOT_LAST": {
+    "number": 1841,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "object hash slurp must be the final pattern element",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_PIN_REQUIRES_EXISTING_SCALAR": {
+    "number": 1826,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "pinned pattern value must be an existing scalar lexical",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_REGEXP_CODE_BLOCK_FORBIDDEN": {
+    "number": 1835,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Regexp",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:dispatch_pattern_matching",
+      "subject:regexp"
+    ],
+    "message": "regex code blocks are not supported in dispatch patterns",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_REGEXP_DYNAMIC_PATTERN_FORBIDDEN": {
+    "number": 1846,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Regexp",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:dispatch_pattern_matching",
+      "subject:regexp"
+    ],
+    "message": "dynamic regexes are only allowed as a guard condition",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_DISPATCH_SHAPE_STRING_INTERPOLATION_FORBIDDEN": {
+    "number": 1880,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "interpolated variables are not allowed in double-quoted dispatch patterns",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_CHARACTER_NAME_BRACES_REQUIRED": {
+    "number": 1008,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::CharacterName",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Missing braces on \\N{}",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_CHARACTER_NAME_CLOSE_BRACE_MISSING": {
+    "number": 1156,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::CharacterName",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Missing right brace on \\N{}",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "abort"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_CONTROL_CHARACTER_MISSING": {
+    "number": 1155,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Control",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Missing control char name in \\c",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "abort"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_CONTROL_NONPRINTABLE_CHARACTER": {
+    "number": 2495,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Control",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Character following \"\\c\" must be printable ASCII",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_CONTROL_OPEN_BRACE_INVALID": {
+    "number": 2496,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Control",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Sequence \"\\c{\" invalid",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_CONTROL_OPEN_BRACE_PRINTABLE_RESULT": {
+    "number": 2497,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Control",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Use \"%{control}\" instead of \"\\c{\"",
+    "args": [
+      { "name": "control", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_HEX_BRACED_DIGITS_MISSING": {
+    "number": 2493,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Hex",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Empty \\x{}",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_HEX_BRACED_DIGIT_INVALID": {
+    "number": 2494,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Hex",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Non-hex character",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_HEX_CLOSE_BRACE_MISSING": {
+    "number": 2492,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Hex",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Missing right brace on \\x{}",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_HEX_DIGITS_MISSING": {
+    "number": 2489,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Hex",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Empty \\x",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_HEX_UNBRACED_DIGITS_EXCESS": {
+    "number": 2490,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Hex",
+    "tags": [
+      "condition:size_count_range",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Use \\x{...} for more than two hex characters",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_HEX_UNBRACED_DIGIT_INVALID": {
+    "number": 2491,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Hex",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Non-hex character",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_LEGACY_API_UNCALLABLE": {
+    "number": 2498,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "The %{api} interface is deprecated and cannot be called",
+    "args": [
+      { "name": "api", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_OCTAL_BRACES_REQUIRED": {
+    "number": 2485,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Octal",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Missing braces on \\o{}",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_OCTAL_CLOSE_BRACE_MISSING": {
+    "number": 2486,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Octal",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Missing right brace on \\o{}",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_OCTAL_DIGITS_MISSING": {
+    "number": 2487,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Octal",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Empty \\o{}",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_ESCAPE_OCTAL_DIGIT_INVALID": {
+    "number": 2488,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Escape::Octal",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Non-octal character",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_IDENTIFIER_CHARACTER_INVALID": {
+    "number": 2605,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Identifier",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "\\x{%{codepoint}} is a \\w char that isn't valid in a name; marked by <-- HERE after %{identifier_before}<-- HERE %{identifier_after}",
+    "args": [
+      { "name": "codepoint", "type": "uv", "format_str": "04X" },
+      {
+        "name": "identifier_before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "identifier_before_utf8", "type": "iv" },
+          { "name": "identifier_before_length", "type": "uv" },
+          { "name": "identifier_before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "identifier_after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "identifier_after_utf8", "type": "iv" },
+          { "name": "identifier_after_length", "type": "uv" },
+          { "name": "identifier_after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_IDENTIFIER_CORE_KEYWORD_UNKNOWN": {
+    "number": 1780,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Identifier",
+    "tags": [
+      "condition:missing_absent",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "CORE::%{arg1} is not a keyword",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_IDENTIFIER_LENGTH_EXCEEDED": {
+    "number": 1070,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Identifier",
+    "tags": [
+      "condition:size_count_range",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Identifier too long",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_IDENTIFIER_NUMERIC_NAME_LEADING_ZERO": {
+    "number": 2606,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Identifier",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Numeric variables with more than one digit may not start with '0'",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_IDENTIFIER_QUALIFIED_COMPONENT_MISSING": {
+    "number": 1779,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Identifier",
+    "tags": [
+      "condition:missing_absent",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Bad name after %{arg1}%{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_IDENTIFIER_SCALAR_NAME_INCOMPLETE": {
+    "number": 1151,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Identifier",
+    "tags": [
+      "condition:missing_absent",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Final $ should be \\$ or $name",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_INVALID": {
+    "number": 1164,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "syntax error",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "ERROR_SYNTAX_INVALID_ABORT": {
+        "emit": {
+          "parser_action": "abort"
+        },
+        "macro": "PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_ABORT",
+        "values": {}
+      },
+      "ERROR_SYNTAX_INVALID_RECOVER": {
+        "emit": {
+          "parser_action": "recover"
+        },
+        "macro": "PERL_ADD_COMPILE_ERR_ERROR_SYNTAX_INVALID_RECOVER",
+        "values": {}
+      }
+    }
+  },
+  "ERROR_SYNTAX_MULTISUB_LEXICAL_UNSUPPORTED": {
+    "number": 2950,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Lexical multi declarations are not supported",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_MULTISUB_MIXED_DECLARATION": {
+    "number": 2787,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Cannot mix declaration kinds for %{name}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_MULTISUB_NAMED_DEFINITION_REQUIRED": {
+    "number": 2792,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "A multi declaration requires sub or method, a name, and a parenthesized pattern list",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_MULTISUB_NAME_REPLACED": {
+    "number": 2794,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Name %{name} changed while its multi declaration was incomplete",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_MULTISUB_SCOPE_MISMATCH": {
+    "number": 2788,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Multisub definitions for %{name} must share a lexical scope",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_MULTISUB_SPECIAL_NAME": {
+    "number": 2791,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": "Multisub %{name} cannot be a phase block",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_NUMERIC_LITERAL_BASE_DIGITS_MISSING": {
+    "number": 1412,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::NumericLiteral",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "No digits found for %{base} literal",
+    "args": [
+      { "name": "base", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_NUMERIC_LITERAL_BINARY_DIGIT_INVALID": {
+    "number": 1411,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::NumericLiteral",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Illegal binary digit '%{digit}'",
+    "args": [
+      { "name": "digit", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_NUMERIC_LITERAL_OCTAL_DIGIT_INVALID": {
+    "number": 1410,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::NumericLiteral",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Illegal octal digit '%{digit}'",
+    "args": [
+      { "name": "digit", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_NUMERIC_LITERAL_TOO_LONG": {
+    "number": 1448,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::NumericLiteral",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic",
+      "subject:parser_declarations"
+    ],
+    "message": "Number too long",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_PARSE_FAILED": {
+    "number": 2614,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Parse error",
+    "args": [],
+    "emit": {
+      "api": "DEFER_ERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Translate this parser message; other languages currently fall back to English."
+  },
+  "ERROR_SYNTAX_PROTOTYPE_MALFORMED": {
+    "number": 1692,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Prototype",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Malformed prototype for %{arg1}: %{protosv}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "protosv",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_PROTOTYPE_UNTERMINATED": {
+    "number": 1090,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Prototype",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Prototype not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_ANGLE_GLOB_UNTERMINATED": {
+    "number": 1069,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Angle",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Glob not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_ANGLE_LENGTH_EXCEEDED": {
+    "number": 1064,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Angle",
+    "tags": [
+      "condition:size_count_range",
+      "subject:parser_declarations"
+    ],
+    "message": "Excessively long <> operator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_ANGLE_UNTERMINATED": {
+    "number": 1109,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Angle",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": "Unterminated <> operator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_HEREDOC_DELIMITER_LENGTH_EXCEEDED": {
+    "number": 1061,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Heredoc",
+    "tags": [
+      "condition:size_count_range",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Delimiter for here document is too long",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_HEREDOC_INDENTATION_MISMATCH": {
+    "number": 1208,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Heredoc",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Indentation on line %{arg1} of here-doc doesn't match delimiter",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_HEREDOC_QUOTED_DELIMITER_UNTERMINATED": {
+    "number": 1111,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Heredoc",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Unterminated delimiter for here document",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_HEREDOC_UNQUOTED_DELIMITER_MISSING": {
+    "number": 1113,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Heredoc",
+    "tags": [
+      "condition:missing_absent",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Use of bare << to mean <<\"\" is forbidden",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_REGEXP_UNTERMINATED": {
+    "number": 1099,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Regexp",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Search pattern not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_SUBSTITUTION_EVAL_TRAILING_INPUT": {
+    "number": 1036,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Substitution",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Bad evalled substitution pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_SUBSTITUTION_NEGATED_BINDING_FORBIDDEN": {
+    "number": 1399,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Substitution",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations",
+      "subject:regexp"
+    ],
+    "message": "Using !~ with s///r doesn't make sense",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_SUBSTITUTION_PATTERN_UNTERMINATED": {
+    "number": 1103,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Substitution",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Substitution pattern not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_SUBSTITUTION_REPLACEMENT_UNTERMINATED": {
+    "number": 1104,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Substitution",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Substitution replacement not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TERMINATOR_MISSING": {
+    "number": 1775,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Can't find string terminator %{arg1}%{arg2}%{arg3} anywhere before EOF",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_NAMED_SEQUENCE_TOO_LONG": {
+    "number": 1428,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "%{sequence} must not be a named sequence in transliteration operator",
+    "args": [
+      {
+        "name": "sequence",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "iv" },
+          { "name": "sequence", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_NEGATED_BINDING_FORBIDDEN": {
+    "number": 1400,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "Using !~ with tr///r doesn't make sense",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_CHAIN_AMBIGUOUS": {
+    "number": 1653,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Ambiguous range in transliteration operator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_REVERSED_HEX_ESCAPE": {
+    "number": 1749,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:size_count_range",
+      "subject:parser_declarations"
+    ],
+    "message": "Invalid range \"\\x{%{min}}-\\x{%{max}}\" in transliteration operator",
+    "args": [
+      {
+        "name": "min",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      },
+      {
+        "name": "max",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_REVERSED_NAMED_ESCAPE": {
+    "number": 1748,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:size_count_range",
+      "subject:parser_declarations"
+    ],
+    "message": "Invalid range \"\\N{U+%{min}}-\\N{U+%{max}}\" in transliteration operator",
+    "args": [
+      {
+        "name": "min",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      },
+      {
+        "name": "max",
+        "type": "uv",
+        "format_str": "UVXf",
+        "prefix": "04"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_RANGE_REVERSED_PRINTABLE": {
+    "number": 1542,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:size_count_range",
+      "subject:parser_declarations"
+    ],
+    "message": "Invalid range \"%{arg2}-%{arg3}\" in transliteration operator",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_REPLACEMENT_UNTERMINATED": {
+    "number": 1107,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": "Transliteration replacement not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_QUOTED_STRING_TRANSLITERATION_SEARCH_UNTERMINATED": {
+    "number": 1106,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:parser_declarations"
+    ],
+    "message": "Transliteration pattern not terminated",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_REQUIRE_NAME_ANGLE_BRACKETS_FORBIDDEN": {
+    "number": 1148,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::RequireName",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "<> at require-statement should be quotes",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_ATTRIBUTES_FOLLOW_SIGNATURE": {
+    "number": 1654,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Subroutine attributes must come before the signature",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_COMMENT_ADJACENT_TO_SIGIL": {
+    "number": 1146,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "'#' not allowed immediately following a sigil in a subroutine signature",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_FEATURE_DISABLED": {
+    "number": 1650,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations"
+    ],
+    "message": "Experimental subroutine signatures not enabled",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_MANDATORY_PARAMETER_AFTER_OPTIONAL": {
+    "number": 1022,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Mandatory parameter follows optional parameter",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_NAMED_PARAMETER_DUPLICATE": {
+    "number": 1389,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Duplicated subroutine parameter name",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_NAMED_PARAMETER_NAME_MISSING": {
+    "number": 1158,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Named parameters must actually have a name",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_NAMED_PARAMETER_SIGIL_INVALID": {
+    "number": 1149,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "A named signature parameter must start with '$'",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_OPTIONAL_DEFAULT_MISSING": {
+    "number": 1394,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Optional parameter lacks default expression",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_PARAMETER_AFTER_SLURPY": {
+    "number": 1021,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Slurpy parameter not last",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_PARAMETER_SIGIL_INVALID": {
+    "number": 1387,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "A signature parameter must start with '$', '@' or '%%'",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_PARAMETER_SUFFIX_INVALID": {
+    "number": 1154,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Illegal operator following parameter in a subroutine signature",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_POSITIONAL_PARAMETER_AFTER_NAMED": {
+    "number": 1395,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Positional parameter follows named parameter",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_PROTOTYPE_SYNTAX_AFTER_SIGIL": {
+    "number": 1152,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Illegal character following sigil in a subroutine signature",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_SLURPY_DEFAULT_FORBIDDEN": {
+    "number": 1150,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "A slurpy parameter may not have a default value",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SIGNATURE_SLURPY_PARAMETER_DUPLICATE": {
+    "number": 1393,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Signature",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations",
+      "subject:signature_prototype"
+    ],
+    "message": "Multiple slurpy parameters not allowed",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SOURCE_CHARACTER_UNRECOGNIZED": {
+    "number": 1778,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Source",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Unrecognized character %{arg1}; marked by <-- HERE after %{arg2}<-- HERE near column %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SOURCE_NON_ASCII_CHARACTER_FORBIDDEN": {
+    "number": 1408,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Source",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations",
+      "subject:unicode_encoding"
+    ],
+    "message": "Use of non-ASCII character 0x%{character} illegal when 'use source::encoding \"ascii\"' is in effect",
+    "args": [
+      { "name": "character", "type": "uv", "format_str": "02X" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_SOURCE_VERSION_CONTROL_CONFLICT_MARKER": {
+    "number": 1159,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Source",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Version control conflict marker",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_VERSION_CONFLICTING_DECLARATION": {
+    "number": 1261,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Version",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:module_version_loading"
+    ],
+    "message": "Changing use VERSION while another use VERSION is in scope is not permitted",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_VERSION_CONSTANT_NUMBER_REQUIRED": {
+    "number": 1348,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Version",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": "Version number must be a constant number",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_VERSION_DOWNGRADE_BELOW_5_11": {
+    "number": 1264,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Version",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:module_version_loading"
+    ],
+    "message": "Downgrading a use VERSION declaration to below v5.11 is not permitted",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_VERSION_INVALID_DECLARATION": {
+    "number": 1437,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Syntax::Version",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": {
+      "alpha_without_decimal": "Invalid version format (alpha without decimal)",
+      "component_too_long": "Invalid version format (maximum 3 digits between decimals)",
+      "dotted_decimal_needs_v": "Invalid version format (dotted-decimal versions must begin with 'v')",
+      "dotted_decimal_parts": "Invalid version format (dotted-decimal versions require at least three parts)",
+      "fractional_part_required": "Invalid version format (fractional part required)",
+      "leading_zero": "Invalid version format (no leading zeros)",
+      "misplaced_underscore": "Invalid version format (misplaced underscore)",
+      "multiple_underscores": "Invalid version format (multiple underscores)",
+      "negative_version": "Invalid version format (negative version number)",
+      "non_numeric_data": "Invalid version format (non-numeric data)",
+      "trailing_decimal": "Invalid version format (trailing decimal)",
+      "underscore_before_decimal": "Invalid version format (underscores before decimal)",
+      "underscore_not_allowed": "Invalid version format (no underscores)",
+      "version_required": "Invalid version format (version required)",
+      "zero_before_decimal": "Invalid version format (0 before decimal required)"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "alpha_without_decimal",
+          "component_too_long",
+          "dotted_decimal_needs_v",
+          "dotted_decimal_parts",
+          "fractional_part_required",
+          "leading_zero",
+          "misplaced_underscore",
+          "multiple_underscores",
+          "negative_version",
+          "non_numeric_data",
+          "trailing_decimal",
+          "underscore_before_decimal",
+          "underscore_not_allowed",
+          "version_required",
+          "zero_before_decimal"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_VERSION_LEGACY_AFTER_MODERN": {
+    "number": 1382,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Version",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:module_version_loading"
+    ],
+    "message": "use VERSION is not permitted while another use VERSION of 5.39 or above is in scope",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYNTAX_VERSION_MODERN_AFTER_LEGACY": {
+    "number": 1383,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Syntax::Version",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:module_version_loading"
+    ],
+    "message": "use VERSION of 5.39 or above is not permitted while another use VERSION is in scope",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_BRACED_NAME_DEREFERENCE_RESOLUTION": {
+    "number": 2295,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations",
+      "subject:reference_type"
+    ],
+    "message": "Ambiguous use of %{arg1}{%{arg2}} resolved to %{arg3}%{arg4}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg3", "type": "char", "format_str": "c" },
+      {
+        "name": "arg4",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_BRACKETED_KEYWORD_DEREFERENCE_RESOLUTION": {
+    "number": 2294,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations",
+      "subject:reference_type"
+    ],
+    "message": "Ambiguous use of %{arg1}{%{arg2}%{arg3}} resolved to %{arg4}%{arg5}%{arg6}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" },
+      { "name": "arg4", "type": "char", "format_str": "c" },
+      { "name": "arg5", "type": "text", "format_str": "s" },
+      { "name": "arg6", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_CORE_CALL_RESOLUTION": {
+    "number": 2263,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Ambiguous call resolved as CORE::%{arg1}(), qualify as such or use &",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_REGEXP_BACKSLASH_VARIABLE_INTERPOLATION": {
+    "number": 2257,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "Possible unintended interpolation of $\\ in regex",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_SYNTAX_AMBIGUOUS_REGEXP_BACKSLASH_VARIABLE_INTERPOLATION",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_SEPARATOR_MISSING_BEFORE_SIGILED_NAME": {
+    "number": 2271,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Operator or semicolon missing before %{arg1}%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_SIGIL_RESOLVED_AS_OPERATOR": {
+    "number": 2272,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": "Ambiguous use of %{arg1} resolved as operator %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_UNARY_CALL_WITHOUT_PARENTHESES": {
+    "number": 2256,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:parser_declarations"
+    ],
+    "message": "Warning: Use of \"%{arg1}\" without parentheses is ambiguous",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_AMBIGUOUS_UNDECLARED_AGGREGATE_INTERPOLATION": {
+    "number": 2292,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:names_symbols",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Possible unintended interpolation of %{arg1} in string",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_AMBIGUOUS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ARRAY_BASE_USED_IN_COMPARISON": {
+    "number": 2146,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators",
+      "subject:special_variables"
+    ],
+    "message": "$[ used in %{arg1} (did you mean $] ?)",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "assert_unknown": 1,
+        "operations": [
+          "equ",
+          "ge",
+          "gt",
+          "i_equ",
+          "i_ge",
+          "i_gt",
+          "i_le",
+          "i_lt",
+          "i_neu",
+          "le",
+          "lt",
+          "neu"
+        ],
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_SYNTAX_ARRAY_INSERTION_VALUES_MISSING": {
+    "number": 2149,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:no_effect",
+      "subject:string_sequence_container"
+    ],
+    "message": "Useless use of %{arg1} with no values",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ASSIGNMENT_OPERATOR_REVERSED": {
+    "number": 2291,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "Reversed %{arg1}= operator",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_BAREWORD_BAREWORD_IN_CONDITIONAL": {
+    "number": 2132,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword found in conditional",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_BAREWORD"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_BAREWORD_PACKAGE_BAREWORD_HAS_NO_STASH": {
+    "number": 2274,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword \"%{arg1}\" refers to nonexistent package",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_BAREWORD"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_BEGIN_ATTRIBUTES_IGNORED": {
+    "number": 2137,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:no_effect",
+      "subject:phase_blocks"
+    ],
+    "message": "Attribute on BEGIN block ignored",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_BEGIN_PROTOTYPE_IGNORED": {
+    "number": 2136,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:no_effect",
+      "subject:phase_blocks",
+      "subject:signature_prototype"
+    ],
+    "message": "Prototype on BEGIN block ignored",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_CONDITIONAL_CONSTANT_ASSIGNMENT": {
+    "number": 2118,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:control_flow_scope",
+      "subject:mutation_access"
+    ],
+    "message": "Found = in conditional, should be ==",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_CONTROL_ESCAPE_PRINTABLE_RESULT": {
+    "number": 2356,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "\"\\c%{arg1}\" is more clearly written simply as \"%{arg2}\"",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_CONTROL_TRANSFER_PRECEDENCE": {
+    "number": 2128,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:control_flow_scope"
+    ],
+    "message": "Possible precedence issue with control flow operator (%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_DIGIT_ESCAPE_TERMINATED_EARLY": {
+    "number": 2094,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes"
+    ],
+    "message": {
+      "hex": "Non-hex character %{character} terminates %{escape} early.  Resolved as \"%{resolved}\"",
+      "octal": "Non-octal character %{character} terminates %{escape} early.  Resolved as \"%{resolved}\""
+    },
+    "args": [
+      {
+        "name": "radix",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "hex",
+          "octal"
+        ]
+      },
+      {
+        "name": "character",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "character_utf8", "type": "iv" },
+          { "name": "character_length", "type": "uv" },
+          { "name": "character_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "escape", "type": "text", "format_str": "s" },
+      {
+        "name": "resolved",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "resolved_utf8", "type": "iv" },
+          { "name": "resolved_length", "type": "uv" },
+          { "name": "resolved_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_SYNTAX_DIGIT_ESCAPE_TERMINATED_EARLY",
+      "warning_categories": [
+        "WARN_DIGIT"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_DIGIT_INVALID_RADIX_DIGIT_IGNORED": {
+    "number": 2116,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic"
+    ],
+    "message": {
+      "binary": "Illegal binary digit '%{digit}' ignored",
+      "hexadecimal": "Illegal hexadecimal digit '%{digit}' ignored",
+      "octal": "Illegal octal digit '%{digit}' ignored"
+    },
+    "args": [
+      {
+        "name": "radix",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": {
+          "domain": "numeric_literal_radix_names"
+        }
+      },
+      { "name": "digit", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_DIGIT"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_DISPATCH_CLAUSE_UNREACHABLE": {
+    "number": 2963,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Syntax::Dispatch",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch clause is unreachable after the catch-all clause at line %{line}",
+    "args": [
+      { "name": "line", "type": "uv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_DISPATCH_CONSTANT_UNREACHABLE": {
+    "number": 2199,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Syntax::Dispatch",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "duplicate dispatch pattern constant %{constant} will never match; duplicate at %{duplicate_file} line %{duplicate_line}, first at %{first_file} line %{first_line}",
+    "args": [
+      { "name": "constant", "type": "text", "format_str": "s" },
+      { "name": "duplicate_file", "type": "text", "format_str": "s" },
+      { "name": "duplicate_line", "type": "uv", "format_str": "LINE_Tf" },
+      { "name": "first_file", "type": "text", "format_str": "s" },
+      { "name": "first_line", "type": "uv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_DISPATCH_REGEXP_CAPTURE_SHADOWED": {
+    "number": 2198,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Syntax::Dispatch",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching",
+      "subject:regexp"
+    ],
+    "message": "Named capture '%{arg1}' occurs in multiple regexes in a dispatch-on clause; only the first regex maps to its lexical variable; later captures are not visible through that variable",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_EACH_ANONYMOUS_ARRAY_ITERATOR_RESTARTS": {
+    "number": 2154,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:iteration",
+      "subject:string_sequence_container"
+    ],
+    "message": "each on anonymous array will always start from the beginning",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_EACH_ANONYMOUS_HASH_ITERATOR_RESTARTS": {
+    "number": 2153,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:iteration",
+      "subject:string_sequence_container"
+    ],
+    "message": "each on anonymous hash will always start from the beginning",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ELSEIF_SPELLING_UNRECOGNIZED": {
+    "number": 2102,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations"
+    ],
+    "message": "elseif should be elsif",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_FILE_TEST_ARRAY_COERCION_WITHOUT_ELEMENT_HINT": {
+    "number": 2148,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:io_handles_filesystem",
+      "subject:string_sequence_container"
+    ],
+    "message": "Array passed to stat will be coerced to a scalar",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Translate this message; it was English in every language before this change."
+  },
+  "WARNING_SYNTAX_FILE_TEST_ARRAY_COERCION_WITH_ELEMENT_HINT": {
+    "number": 2147,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:io_handles_filesystem",
+      "subject:string_sequence_container"
+    ],
+    "message": "Array passed to stat will be coerced to a scalar (did you want stat %{name}?)",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Translate the complete warning; non-English templates preserve the old English lead-in and localized hint."
+  },
+  "WARNING_SYNTAX_HASH_ELEMENT_SCALAR_CONTEXT_WITH_CONSTANT_KEY": {
+    "number": 2365,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "%%%{arg1}%{arg2}%{arg3}%{arg4} in scalar context better written as $%{arg5}%{arg6}%{arg7}%{arg8}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg4", "type": "char", "format_str": "c" },
+      {
+        "name": "arg5",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg6", "type": "char", "format_str": "c" },
+      {
+        "name": "arg7",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg8", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_HASH_ELEMENT_SCALAR_CONTEXT_WITH_KEY_PLACEHOLDER": {
+    "number": 2363,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "%%%{arg1}%{arg2}%{arg3}%{arg4} in scalar context better written as $%{arg5}%{arg6}%{arg7}%{arg8}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "text", "format_str": "s" },
+      { "name": "arg4", "type": "char", "format_str": "c" },
+      {
+        "name": "arg5",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg6", "type": "char", "format_str": "c" },
+      { "name": "arg7", "type": "text", "format_str": "s" },
+      { "name": "arg8", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ILLEGALPROTO_BRACKET_GROUP_UNTERMINATED": {
+    "number": 2253,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "condition:unterminated_unbalanced",
+      "subject:signature_prototype"
+    ],
+    "message": "Missing ']' in prototype for %{arg1} : %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_ILLEGALPROTO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ILLEGALPROTO_CHARACTER_AFTER_GREEDY_SLOT": {
+    "number": 2252,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signature_prototype"
+    ],
+    "message": "Prototype after '%{arg1}' for %{arg2} : %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_ILLEGALPROTO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ILLEGALPROTO_CHARACTER_AFTER_UNDERSCORE_INVALID": {
+    "number": 2255,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signature_prototype"
+    ],
+    "message": "Illegal character after '_' in prototype for %{arg1} : %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_ILLEGALPROTO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_ILLEGALPROTO_CHARACTER_UNRECOGNIZED": {
+    "number": 2254,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signature_prototype"
+    ],
+    "message": "Illegal character in prototype for %{arg1} : %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_ILLEGALPROTO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_INHERITANCE_PACKAGE_UNAVAILABLE_FOR_SPECIAL_LOOKUP": {
+    "number": 2096,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't locate package %{arg1} for @%{arg2}::ISA",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_JOIN_SEPARATOR_PATTERN_INSTEAD_OF_STRING": {
+    "number": 2152,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:regexp",
+      "subject:string_sequence_container"
+    ],
+    "message": "/%{arg1}/ should probably be written as \"%{arg2}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_LENGTH_ARRAY_COERCION_WITHOUT_NAME": {
+    "number": 2157,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "length() used on @array (did you mean \"scalar(@array)\"?)",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_LENGTH_HASH_COERCION_WITHOUT_NAME": {
+    "number": 2156,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "length() used on %%hash (did you mean \"scalar(keys %%hash)\"?)",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_LENGTH_NAMED_AGGREGATE_COERCION": {
+    "number": 2155,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": {
+      "array": "length() used on %{aggregate_name} (did you mean \"scalar(%{aggregate_name})\"?)",
+      "hash": "length() used on %{aggregate_name} (did you mean \"scalar(keys %{aggregate_name})\"?)"
+    },
+    "args": [
+      {
+        "name": "aggregate_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "hash"
+        ]
+      },
+      {
+        "name": "aggregate_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_LOCALIZATION_NO_EFFECT": {
+    "number": 2122,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:no_effect",
+      "subject:mutation_access"
+    ],
+    "message": "Useless localization of %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "genitive",
+          "pt": "operation",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_SYNTAX_METHOD_LOOKUP_ANCESTOR_PACKAGE_UNAVAILABLE": {
+    "number": 2097,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "While trying to resolve method call %{arg1}->%{arg2}() can not locate package %{arg3} yet it is mentioned in @%{arg4}::ISA (perhaps you forgot to load it?)",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg2_size1", "type": "iv" },
+          { "name": "arg2_value", "type": "text" }
+        ]
+      },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg4",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg4_size1", "type": "iv" },
+          { "name": "arg4_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_MULTIDIMENSIONAL_SUBSCRIPT_UNSUPPORTED": {
+    "number": 2260,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations",
+      "subject:string_sequence_container"
+    ],
+    "message": "Multidimensional syntax %{arg1} not supported",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_MULTISUB_CLAUSE_UNREACHABLE": {
+    "number": 2964,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Syntax::Dispatch",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "multi clause for %{name} is unreachable after the clause at line %{line}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "line", "type": "uv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_NEGATED_PATTERN_BINDING_OPERATOR_REVERSED": {
+    "number": 2268,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:parser_declarations",
+      "subject:regexp"
+    ],
+    "message": "!=~ should be !~",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED": {
+    "number": 2301,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Misplaced _ in number",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_SYNTAX_NUMBER_UNDERSCORE_MISPLACED",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_OPERATOR_EXPECTED": {
+    "number": 2511,
+    "severity": "WARNING",
+    "kind": "CORE_COMPILE",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "number": "Number found where operator expected",
+      "array": "Array found where operator expected",
+      "array_length": "Array length found where operator expected",
+      "backslash": "Backslash found where operator expected",
+      "backticks": "Backticks found where operator expected",
+      "bareword": "Bareword found where operator expected",
+      "scalar": "Scalar found where operator expected",
+      "string": "String found where operator expected"
+    },
+    "args": [
+      {
+        "name": "found_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "array_length",
+          "backslash",
+          "backticks",
+          "bareword",
+          "number",
+          "scalar",
+          "string"
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0,
+    "has_following_hint": 1
+  },
+  "WARNING_SYNTAX_PARENTHESIS_DECLARATION_LIST_PARENTHESES_MISSING": {
+    "number": 2129,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Parentheses missing around \"%{arg1}\" list",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_PARENTHESIS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PARENTHESIZED_FORM_INTERPRETED_AS_FUNCTION": {
+    "number": 2293,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": "%{arg1} (...) interpreted as function",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PRECEDENCE_COMPARISON_WITH_BITWISE_OPERATOR": {
+    "number": 2145,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators",
+      "subject:parser_declarations"
+    ],
+    "message": "Possible precedence problem on bitwise %{arg1} operator",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PRECEDENCE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PRECEDENCE_UNPARENTHESIZED_NEGATION_WITH_OPERATOR": {
+    "number": 2127,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators",
+      "subject:parser_declarations"
+    ],
+    "message": "Possible precedence problem between ! and %{arg1}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PRECEDENCE"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {
+          "conjunction": "operator_conjunction"
+        },
+        "assert_unknown": 1,
+        "operations": [
+          "eq",
+          "equ",
+          "ge",
+          "gt",
+          "i_eq",
+          "i_equ",
+          "i_ge",
+          "i_gt",
+          "i_le",
+          "i_lt",
+          "i_ne",
+          "i_neu",
+          "does",
+          "isa",
+          "le",
+          "lt",
+          "match",
+          "ne",
+          "neu",
+          "seq",
+          "sequ",
+          "sge",
+          "sgt",
+          "sle",
+          "slt",
+          "sne",
+          "sneu",
+          "subst",
+          "trans",
+          "transr"
+        ],
+        "rules": {
+          "ar": "operation",
+          "cy": "after_and",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "instrumental",
+          "pt": "indefinite",
+          "ru": "instrumental",
+          "sr": "instrumental",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "instrumental",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_SYNTAX_PRECEDENCE_UNPARENTHESIZED_OPEN_BAREWORD": {
+    "number": 2287,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:io_handles_filesystem",
+      "subject:parser_declarations"
+    ],
+    "message": "Precedence problem: open %{arg1} should be open(%{arg2})",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_PRECEDENCE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PRINTF_CONVERSION_INVALID": {
+    "number": 2248,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:printf_conversion"
+    ],
+    "message": {
+      "conversion": "Invalid conversion in %{operation}: \"%{conversion}\"",
+      "end_of_format": "Invalid conversion in %{operation}: end of string"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "conversion_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "conversion",
+          "end_of_format"
+        ]
+      },
+      {
+        "name": "conversion",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_PRINTF"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "The old entries embedded a complete English sentence. Translate each operation and conversion state; other languages now fall back to English."
+  },
+  "WARNING_SYNTAX_PRINTF_VECTOR_DEVELOPMENT_VERSION_UNSUPPORTED": {
+    "number": 2247,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:module_version_loading",
+      "subject:printf_conversion"
+    ],
+    "message": "vector argument not supported with alpha versions",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_PRINTF"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PROTOTYPE_CALL_TOO_EARLY_TO_CHECK_PROTOTYPE": {
+    "number": 2169,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:signature_prototype"
+    ],
+    "message": "%{arg1}() called too early to check prototype",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_PROTOTYPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PROTOTYPE_DECLARATION_PROTOTYPE_MISMATCH": {
+    "number": 2134,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:signature_prototype"
+    ],
+    "message": "Prototype mismatch:%{function}%{current} vs %{proposed}",
+    "args": [
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "current",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "proposed",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_PROTOTYPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_PROTOTYPE_DECLARED_PROTOTYPE_OVERRIDDEN_BY_ATTRIBUTE": {
+    "number": 2124,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:signature_prototype"
+    ],
+    "message": "Prototype '%{arg1}' overridden by attribute 'prototype(%{arg2})' in %{arg3}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_PROTOTYPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_QW_COMMA_IN_WORD_LIST": {
+    "number": 2264,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Possible attempt to separate words with commas",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_QW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_QW_COMMENT_MARKER_IN_WORD_LIST": {
+    "number": 2265,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Possible attempt to put comments in qw() list",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_QW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_QW_WHITESPACE_ESCAPE_IN_WORD_LIST": {
+    "number": 2266,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Possible attempt to escape whitespace in qw() list",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_QW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_REPORT_FORMAT_VALUES_MISSING": {
+    "number": 2194,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:report_formats"
+    ],
+    "message": "Not enough format arguments",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_RESERVED_LOWERCASE_BAREWORD_MAY_BECOME_RESERVED": {
+    "number": 2273,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": "Unquoted string \"%{arg1}\" may clash with future reserved word",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_RESERVED"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_RUNAWAY_MULTILINE_STRING_SUGGESTION": {
+    "number": 2502,
+    "severity": "WARNING",
+    "kind": "CORE_COMPILE",
+    "tags": [
+      "role:context_hint",
+      "subject:parser_declarations",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "  (Might be a runaway multi-line %{open}%{close} string starting on line %{line})\n",
+    "args": [
+      {
+        "name": "open",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "close",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "line", "type": "uv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_SEMICOLON_PREVIOUS_LINE_SEMICOLON_MAY_BE_MISSING": {
+    "number": 2267,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Semicolon seems to be missing",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SEMICOLON"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Translate this message; it was English in every language before this change."
+  },
+  "WARNING_SYNTAX_SIGNAL_HANDLER_BAREWORD_NEEDS_QUOTES": {
+    "number": 2261,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations",
+      "subject:signals"
+    ],
+    "message": "You need to quote \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_SLICE_SCALAR_CONTEXT_WITH_CONSTANT_KEY": {
+    "number": 2366,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "Scalar value @%{arg1}%{arg2}%{arg3}%{arg4} better written as $%{arg5}%{arg6}%{arg7}%{arg8}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg4", "type": "char", "format_str": "c" },
+      {
+        "name": "arg5",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg6", "type": "char", "format_str": "c" },
+      {
+        "name": "arg7",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg8", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_SLICE_SCALAR_CONTEXT_WITH_KEY_PLACEHOLDER": {
+    "number": 2364,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:string_sequence_container"
+    ],
+    "message": "Scalar value @%{arg1}%{arg2}%{arg3}%{arg4} better written as $%{arg5}%{arg6}%{arg7}%{arg8}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "text", "format_str": "s" },
+      { "name": "arg4", "type": "char", "format_str": "c" },
+      {
+        "name": "arg5",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "arg6", "type": "char", "format_str": "c" },
+      { "name": "arg7", "type": "text", "format_str": "s" },
+      { "name": "arg8", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_SORT_COMPARISON_LEXICAL_A_OR_B": {
+    "number": 2150,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations",
+      "subject:string_sequence_container"
+    ],
+    "message": "\"%{arg1} %{arg2}\" used in sort comparison",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_SUBSTITUTION_BACKREFERENCE_DOLLAR_PREFERRED": {
+    "number": 2258,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": "\\%{arg1} better written as $%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_SYNTAX_SUBSTITUTION_BACKREFERENCE_DOLLAR_PREFERRED",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYNTAX_SUBSTITUTION_EXPRESSION_BACKSLASH_DIGIT": {
+    "number": 2270,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations",
+      "subject:regexp"
+    ],
+    "message": "Can't use \\%{arg1} to mean $%{arg2} in expression",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SYNTAX"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

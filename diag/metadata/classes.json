@@ -1,0 +1,1384 @@
+{
+  "XPerl::DiagGroup": {},
+  "XPerl::Diagnostic": {
+    "parent": "XPerl::DiagGroup"
+  },
+  "XPerl::Diagnostic::Error": {
+    "parent": "XPerl::Diagnostic"
+  },
+  "XPerl::Diagnostic::Error::Async": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Async::Abandoned": {
+    "parent": "XPerl::Diagnostic::Error::Async"
+  },
+  "XPerl::Diagnostic::Error::Async::Cancelled": {
+    "parent": "XPerl::Diagnostic::Error::Async"
+  },
+  "XPerl::Diagnostic::Error::Async::Timeout": {
+    "parent": "XPerl::Diagnostic::Error::Async"
+  },
+  "XPerl::Diagnostic::Error::Call": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Call::Binding": {
+    "parent": "XPerl::Diagnostic::Error::Call"
+  },
+  "XPerl::Diagnostic::Error::Call::Binding::Arity": {
+    "parent": "XPerl::Diagnostic::Error::Call::Binding"
+  },
+  "XPerl::Diagnostic::Error::Call::Binding::NamedParameter": {
+    "parent": "XPerl::Diagnostic::Error::Call::Binding"
+  },
+  "XPerl::Diagnostic::Error::Call::Binding::Type": {
+    "parent": "XPerl::Diagnostic::Error::Call::Binding"
+  },
+  "XPerl::Diagnostic::Error::Call::Lookup": {
+    "parent": "XPerl::Diagnostic::Error::Call"
+  },
+  "XPerl::Diagnostic::Error::Compilation": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Compilation::Unclassified": {
+    "parent": "XPerl::Diagnostic::Error::Compilation"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow::Goto": {
+    "parent": "XPerl::Diagnostic::Error::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine": {
+    "parent": "XPerl::Diagnostic::Error::ControlFlow::Goto"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow::Loop": {
+    "parent": "XPerl::Diagnostic::Error::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow::Return": {
+    "parent": "XPerl::Diagnostic::Error::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow::Scope": {
+    "parent": "XPerl::Diagnostic::Error::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::ControlFlow::Switch": {
+    "parent": "XPerl::Diagnostic::Error::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::Debugger": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::DiagnosticAPI": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::DiagnosticAPI::Children": {
+    "parent": "XPerl::Diagnostic::Error::DiagnosticAPI"
+  },
+  "XPerl::Diagnostic::Error::DiagnosticAPI::Construction": {
+    "parent": "XPerl::Diagnostic::Error::DiagnosticAPI"
+  },
+  "XPerl::Diagnostic::Error::DiagnosticAPI::Render": {
+    "parent": "XPerl::Diagnostic::Error::DiagnosticAPI"
+  },
+  "XPerl::Diagnostic::Error::DiagnosticAPI::Throw": {
+    "parent": "XPerl::Diagnostic::Error::DiagnosticAPI"
+  },
+  "XPerl::Diagnostic::Error::Dispatch": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Dispatch::Call": {
+    "parent": "XPerl::Diagnostic::Error::Dispatch"
+  },
+  "XPerl::Diagnostic::Error::Dispatch::Capture": {
+    "parent": "XPerl::Diagnostic::Error::Dispatch"
+  },
+  "XPerl::Diagnostic::Error::Dispatch::NoMatch": {
+    "parent": "XPerl::Diagnostic::Error::Dispatch"
+  },
+  "XPerl::Diagnostic::Error::FatalizedWarning": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Format": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Format::Printf": {
+    "parent": "XPerl::Diagnostic::Error::Format"
+  },
+  "XPerl::Diagnostic::Error::Format::Printf::Overflow": {
+    "parent": "XPerl::Diagnostic::Error::Format::Printf"
+  },
+  "XPerl::Diagnostic::Error::Format::Report": {
+    "parent": "XPerl::Diagnostic::Error::Format"
+  },
+  "XPerl::Diagnostic::Error::IO": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::IO::Async": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Async::Framing": {
+    "parent": "XPerl::Diagnostic::Error::IO::Async"
+  },
+  "XPerl::Diagnostic::Error::IO::Async::Libuv": {
+    "parent": "XPerl::Diagnostic::Error::IO::Async"
+  },
+  "XPerl::Diagnostic::Error::IO::Async::Limit": {
+    "parent": "XPerl::Diagnostic::Error::IO::Async"
+  },
+  "XPerl::Diagnostic::Error::IO::Async::Resolver": {
+    "parent": "XPerl::Diagnostic::Error::IO::Async"
+  },
+  "XPerl::Diagnostic::Error::IO::Async::SystemFailure": {
+    "parent": "XPerl::Diagnostic::Error::IO::Async"
+  },
+  "XPerl::Diagnostic::Error::IO::Async::Timeout": {
+    "parent": "XPerl::Diagnostic::Error::IO::Async"
+  },
+  "XPerl::Diagnostic::Error::IO::Buffer": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Control": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::DBM": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::DBM::Filter": {
+    "parent": "XPerl::Diagnostic::Error::IO::DBM"
+  },
+  "XPerl::Diagnostic::Error::IO::FileTest": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Filesystem": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Filesystem::Directory": {
+    "parent": "XPerl::Diagnostic::Error::IO::Filesystem"
+  },
+  "XPerl::Diagnostic::Error::IO::Filesystem::Path": {
+    "parent": "XPerl::Diagnostic::Error::IO::Filesystem"
+  },
+  "XPerl::Diagnostic::Error::IO::Handle": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::InplaceEdit": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Layer": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Layer::ABI": {
+    "parent": "XPerl::Diagnostic::Error::IO::Layer"
+  },
+  "XPerl::Diagnostic::Error::IO::LibuvProtocol": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Open": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Open::Script": {
+    "parent": "XPerl::Diagnostic::Error::IO::Open"
+  },
+  "XPerl::Diagnostic::Error::IO::RecordSeparator": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::IO::Socket": {
+    "parent": "XPerl::Diagnostic::Error::IO"
+  },
+  "XPerl::Diagnostic::Error::Internal": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Internal::Array": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Assertion": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Call": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Call::Binding": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Call"
+  },
+  "XPerl::Diagnostic::Error::Internal::Call::Binding::Prototype": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Call::Binding"
+  },
+  "XPerl::Diagnostic::Error::Internal::ControlFlow": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::ControlFlow::Goto": {
+    "parent": "XPerl::Diagnostic::Error::Internal::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::Internal::ControlFlow::Return": {
+    "parent": "XPerl::Diagnostic::Error::Internal::ControlFlow"
+  },
+  "XPerl::Diagnostic::Error::Internal::Debugger": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Dispatch": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Embedding": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Format": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Format::Printf": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Format"
+  },
+  "XPerl::Diagnostic::Error::Internal::Hash": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Hash::Placeholder": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Hash"
+  },
+  "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Hash"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO::Descriptor": {
+    "parent": "XPerl::Diagnostic::Error::Internal::IO"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO::Filesystem": {
+    "parent": "XPerl::Diagnostic::Error::Internal::IO"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO::Filesystem::Permission": {
+    "parent": "XPerl::Diagnostic::Error::Internal::IO::Filesystem"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO::Handle": {
+    "parent": "XPerl::Diagnostic::Error::Internal::IO"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO::Layer": {
+    "parent": "XPerl::Diagnostic::Error::Internal::IO"
+  },
+  "XPerl::Diagnostic::Error::Internal::IO::Open": {
+    "parent": "XPerl::Diagnostic::Error::Internal::IO"
+  },
+  "XPerl::Diagnostic::Error::Internal::Iterator": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Locale": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Locale::Data": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Locale"
+  },
+  "XPerl::Diagnostic::Error::Internal::Locale::Name": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Locale"
+  },
+  "XPerl::Diagnostic::Error::Internal::Locale::Switch": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Locale"
+  },
+  "XPerl::Diagnostic::Error::Internal::Locale::Time": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Locale"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory::Allocator": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Memory"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Alignment": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Memory::Allocator"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory::Allocator::Assertion": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Memory::Allocator"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory::Page": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Memory"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory::Pool": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Memory"
+  },
+  "XPerl::Diagnostic::Error::Internal::Memory::Size": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Memory"
+  },
+  "XPerl::Diagnostic::Error::Internal::Mutation": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Mutation::Assignment": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Internal::Mutation::Lvalue": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Internal::Mutation::Tie": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Internal::Numeric": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Numeric::Conversion": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Numeric"
+  },
+  "XPerl::Diagnostic::Error::Internal::Numeric::Version": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Numeric"
+  },
+  "XPerl::Diagnostic::Error::Internal::Object": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Object::Composition": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Object"
+  },
+  "XPerl::Diagnostic::Error::Internal::Object::Composition::Inheritance": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Object::Composition"
+  },
+  "XPerl::Diagnostic::Error::Internal::Opcode": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Opcode::Builtin": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Opcode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Opcode::ConstantFold": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Opcode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Opcode::Custom": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Opcode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Opcode::Execution": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Opcode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Pack": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Pad": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Pad::Name": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Pad"
+  },
+  "XPerl::Diagnostic::Error::Internal::Pad::Offset": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Pad"
+  },
+  "XPerl::Diagnostic::Error::Internal::Pad::State": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Pad"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::CharClass": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Diagnostic": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Escape": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Eval": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::NamedCapture": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Property": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Study": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Trie": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Data": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Data::NamedCapture": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Data"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Execution": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Execution"
+  },
+  "XPerl::Diagnostic::Error::Internal::Regexp::Execution::CharClass": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Regexp::Execution"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar::Backref": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Scalar"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar::Copy": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Scalar"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar::Magic": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Scalar"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar::String": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Scalar"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar::Type": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Scalar"
+  },
+  "XPerl::Diagnostic::Error::Internal::Scalar::Upgrade": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Scalar"
+  },
+  "XPerl::Diagnostic::Error::Internal::Stack": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Stack::Argument": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Stack"
+  },
+  "XPerl::Diagnostic::Error::Internal::Stack::Jump": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Stack"
+  },
+  "XPerl::Diagnostic::Error::Internal::Stack::Save": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Stack"
+  },
+  "XPerl::Diagnostic::Error::Internal::SymbolTable": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax::Lexer": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax::NumericLiteral": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax::Parser": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax::Plugin": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString::Transliteration": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Error::Internal::System": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::OS2": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Module": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Path": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Runtime": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::SystemInfo": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::Windows": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::CRT": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Process": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Threads": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Time": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows"
+  },
+  "XPerl::Diagnostic::Error::Internal::System::Process": {
+    "parent": "XPerl::Diagnostic::Error::Internal::System"
+  },
+  "XPerl::Diagnostic::Error::Internal::Threads": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Threads::Condition": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Threads"
+  },
+  "XPerl::Diagnostic::Error::Internal::Threads::Context": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Threads"
+  },
+  "XPerl::Diagnostic::Error::Internal::Threads::Lock": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Threads"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::CaseMapping": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::CharacterName": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::CodePoint": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::InversionList": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::Property": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::UTF16": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Unicode::UTF8": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Internal::Value": {
+    "parent": "XPerl::Diagnostic::Error::Internal"
+  },
+  "XPerl::Diagnostic::Error::Internal::Value::Version": {
+    "parent": "XPerl::Diagnostic::Error::Internal::Value"
+  },
+  "XPerl::Diagnostic::Error::Iterator": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Iterator::Generator": {
+    "parent": "XPerl::Diagnostic::Error::Iterator"
+  },
+  "XPerl::Diagnostic::Error::LexicalExport": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::LexicalImport": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Load": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Load::ABI": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::Context": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::Hook": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::Import": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::NotFound": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::PerlVersion": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::Require": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::Require::Name": {
+    "parent": "XPerl::Diagnostic::Error::Load::Require"
+  },
+  "XPerl::Diagnostic::Error::Load::SourceFilter": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Load::XSVersion": {
+    "parent": "XPerl::Diagnostic::Error::Load"
+  },
+  "XPerl::Diagnostic::Error::Memory": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Memory::Size": {
+    "parent": "XPerl::Diagnostic::Error::Memory"
+  },
+  "XPerl::Diagnostic::Error::Mutation": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Assignment": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Element": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Localization": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Lvalue": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Lvalue::Call": {
+    "parent": "XPerl::Diagnostic::Error::Mutation::Lvalue"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Lvalue::Return": {
+    "parent": "XPerl::Diagnostic::Error::Mutation::Lvalue"
+  },
+  "XPerl::Diagnostic::Error::Mutation::ReadOnly": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Subroutine": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Mutation::Tie": {
+    "parent": "XPerl::Diagnostic::Error::Mutation"
+  },
+  "XPerl::Diagnostic::Error::Numeric": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Numeric::Conversion": {
+    "parent": "XPerl::Diagnostic::Error::Numeric"
+  },
+  "XPerl::Diagnostic::Error::Numeric::Domain": {
+    "parent": "XPerl::Diagnostic::Error::Numeric"
+  },
+  "XPerl::Diagnostic::Error::Object": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Object::Bless": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Composition": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Composition::Inheritance": {
+    "parent": "XPerl::Diagnostic::Error::Object::Composition"
+  },
+  "XPerl::Diagnostic::Error::Object::Constructor": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Conversion": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Definition": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Destruction": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Field": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::Field::Access": {
+    "parent": "XPerl::Diagnostic::Error::Object::Field"
+  },
+  "XPerl::Diagnostic::Error::Object::Field::Attribute": {
+    "parent": "XPerl::Diagnostic::Error::Object::Field"
+  },
+  "XPerl::Diagnostic::Error::Object::Legacy": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::MethodCall": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::MethodCall::Uninitialized": {
+    "parent": "XPerl::Diagnostic::Error::Object::MethodCall"
+  },
+  "XPerl::Diagnostic::Error::Object::MethodLookup": {
+    "parent": "XPerl::Diagnostic::Error::Object"
+  },
+  "XPerl::Diagnostic::Error::Object::MethodLookup::Next": {
+    "parent": "XPerl::Diagnostic::Error::Object::MethodLookup"
+  },
+  "XPerl::Diagnostic::Error::Overload": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Overload::Constant": {
+    "parent": "XPerl::Diagnostic::Error::Overload"
+  },
+  "XPerl::Diagnostic::Error::Overload::ReturnValue": {
+    "parent": "XPerl::Diagnostic::Error::Overload"
+  },
+  "XPerl::Diagnostic::Error::Pack": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Pack::Bounds": {
+    "parent": "XPerl::Diagnostic::Error::Pack"
+  },
+  "XPerl::Diagnostic::Error::Pack::Format": {
+    "parent": "XPerl::Diagnostic::Error::Pack"
+  },
+  "XPerl::Diagnostic::Error::Pack::Input": {
+    "parent": "XPerl::Diagnostic::Error::Pack"
+  },
+  "XPerl::Diagnostic::Error::Phase": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Propagation": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::RNG": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::RNG::Bytes": {
+    "parent": "XPerl::Diagnostic::Error::RNG"
+  },
+  "XPerl::Diagnostic::Error::RNG::Provider": {
+    "parent": "XPerl::Diagnostic::Error::RNG"
+  },
+  "XPerl::Diagnostic::Error::RNG::Seed": {
+    "parent": "XPerl::Diagnostic::Error::RNG"
+  },
+  "XPerl::Diagnostic::Error::Regexp": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Regexp::CharClass": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::CharClass::Extended": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::CharClass"
+  },
+  "XPerl::Diagnostic::Error::Regexp::CharClass::POSIX": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::CharClass"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Conditional": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Escape": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Escape::CharacterName": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Escape"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Escape::Control": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Escape"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Escape::Property": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Escape"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Eval": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Group": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Group::Backreference": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Group"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Group::Lookaround": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Group"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Group::Name": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Group"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Group::Reference": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Group"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Group::Subroutine": {
+    "parent": "XPerl::Diagnostic::Error::Regexp::Group"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Limit": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Modifier": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Quantifier": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Recursion": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Regexp::Verb": {
+    "parent": "XPerl::Diagnostic::Error::Regexp"
+  },
+  "XPerl::Diagnostic::Error::Run": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Run::Environment": {
+    "parent": "XPerl::Diagnostic::Error::Run"
+  },
+  "XPerl::Diagnostic::Error::Run::Option": {
+    "parent": "XPerl::Diagnostic::Error::Run"
+  },
+  "XPerl::Diagnostic::Error::Run::Option::Unicode": {
+    "parent": "XPerl::Diagnostic::Error::Run::Option"
+  },
+  "XPerl::Diagnostic::Error::Run::Script": {
+    "parent": "XPerl::Diagnostic::Error::Run"
+  },
+  "XPerl::Diagnostic::Error::Security": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Security::Privilege": {
+    "parent": "XPerl::Diagnostic::Error::Security"
+  },
+  "XPerl::Diagnostic::Error::Smartmatch": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Strict": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Strict::Refs": {
+    "parent": "XPerl::Diagnostic::Error::Strict"
+  },
+  "XPerl::Diagnostic::Error::Strict::Subs": {
+    "parent": "XPerl::Diagnostic::Error::Strict"
+  },
+  "XPerl::Diagnostic::Error::Strict::Vars": {
+    "parent": "XPerl::Diagnostic::Error::Strict"
+  },
+  "XPerl::Diagnostic::Error::String": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::String::Substr": {
+    "parent": "XPerl::Diagnostic::Error::String"
+  },
+  "XPerl::Diagnostic::Error::String::Vec": {
+    "parent": "XPerl::Diagnostic::Error::String"
+  },
+  "XPerl::Diagnostic::Error::SymbolTable": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Syntax": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Call": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Container": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Attribute": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Catch": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Namespace": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine::Constant": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration::Subroutine"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Use": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Declaration::Variable": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Declaration"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Delimiter": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dereference": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Call": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Call::Predicate": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch::Call"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Capture": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Array": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Concat": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Hash": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Object": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape::Regexp": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Dispatch::Shape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Escape": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Escape::CharacterName": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Escape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Escape::Control": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Escape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Escape::Hex": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Escape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Escape::Octal": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::Escape"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Identifier": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::NumericLiteral": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Prototype": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::QuotedString": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::QuotedString::Angle": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Error::Syntax::QuotedString::Heredoc": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Error::Syntax::QuotedString::Regexp": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Error::Syntax::QuotedString::Substitution": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Error::Syntax::QuotedString::Transliteration": {
+    "parent": "XPerl::Diagnostic::Error::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Error::Syntax::RequireName": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Signature": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Source": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::Syntax::Version": {
+    "parent": "XPerl::Diagnostic::Error::Syntax"
+  },
+  "XPerl::Diagnostic::Error::System": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::System::IPC": {
+    "parent": "XPerl::Diagnostic::Error::System"
+  },
+  "XPerl::Diagnostic::Error::System::Identity": {
+    "parent": "XPerl::Diagnostic::Error::System"
+  },
+  "XPerl::Diagnostic::Error::System::Platform": {
+    "parent": "XPerl::Diagnostic::Error::System"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Amiga": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Amiga::Process": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::Amiga"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Haiku": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Haiku::Debug": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::Haiku"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::ErrorMode": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Memory": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Module": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Path": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Process": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::SystemInfo": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Threads": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::OS2::Window": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::OS2"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Plan9": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Plan9::Network": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::Plan9"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::VMS": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::VMS"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::VMS::Environment": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::VMS"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::VMS::Identity": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::VMS"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::VMS::Path": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform::VMS"
+  },
+  "XPerl::Diagnostic::Error::System::Platform::Windows": {
+    "parent": "XPerl::Diagnostic::Error::System::Platform"
+  },
+  "XPerl::Diagnostic::Error::System::Process": {
+    "parent": "XPerl::Diagnostic::Error::System"
+  },
+  "XPerl::Diagnostic::Error::System::Signal": {
+    "parent": "XPerl::Diagnostic::Error::System"
+  },
+  "XPerl::Diagnostic::Error::System::Syscall": {
+    "parent": "XPerl::Diagnostic::Error::System"
+  },
+  "XPerl::Diagnostic::Error::Taint": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Taint::Environment": {
+    "parent": "XPerl::Diagnostic::Error::Taint"
+  },
+  "XPerl::Diagnostic::Error::Taint::Regexp": {
+    "parent": "XPerl::Diagnostic::Error::Taint"
+  },
+  "XPerl::Diagnostic::Error::Taint::Unclassified": {
+    "parent": "XPerl::Diagnostic::Error::Taint"
+  },
+  "XPerl::Diagnostic::Error::Threads": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Type": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Type::Glob": {
+    "parent": "XPerl::Diagnostic::Error::Type"
+  },
+  "XPerl::Diagnostic::Error::Type::Reference": {
+    "parent": "XPerl::Diagnostic::Error::Type"
+  },
+  "XPerl::Diagnostic::Error::Type::Reference::Weak": {
+    "parent": "XPerl::Diagnostic::Error::Type::Reference"
+  },
+  "XPerl::Diagnostic::Error::Type::String": {
+    "parent": "XPerl::Diagnostic::Error::Type"
+  },
+  "XPerl::Diagnostic::Error::Type::Uninitialized": {
+    "parent": "XPerl::Diagnostic::Error::Type"
+  },
+  "XPerl::Diagnostic::Error::Unicode": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Unicode::CharacterName": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::CodePoint": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Decoding": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Property": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Property::Context": {
+    "parent": "XPerl::Diagnostic::Error::Unicode::Property"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Property::Definition": {
+    "parent": "XPerl::Diagnostic::Error::Unicode::Property"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Property::Name": {
+    "parent": "XPerl::Diagnostic::Error::Unicode::Property"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Property::Recursion": {
+    "parent": "XPerl::Diagnostic::Error::Unicode::Property"
+  },
+  "XPerl::Diagnostic::Error::Unicode::Property::Wildcard": {
+    "parent": "XPerl::Diagnostic::Error::Unicode::Property"
+  },
+  "XPerl::Diagnostic::Error::Unicode::UTF16": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::UTF32": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::UTF8": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unicode::WideCharacter": {
+    "parent": "XPerl::Diagnostic::Error::Unicode"
+  },
+  "XPerl::Diagnostic::Error::Unsupported": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Unsupported::Feature": {
+    "parent": "XPerl::Diagnostic::Error::Unsupported"
+  },
+  "XPerl::Diagnostic::Error::Unsupported::Platform": {
+    "parent": "XPerl::Diagnostic::Error::Unsupported"
+  },
+  "XPerl::Diagnostic::Error::User": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::User::Opaque": {
+    "parent": "XPerl::Diagnostic::Error::User"
+  },
+  "XPerl::Diagnostic::Error::Value": {
+    "parent": "XPerl::Diagnostic::Error"
+  },
+  "XPerl::Diagnostic::Error::Value::Hash": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Error::Value::Heap": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Error::Value::JumpHash": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Error::Value::Range": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Error::Value::RestrictedHash": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Error::Value::SipHash": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Error::Value::Version": {
+    "parent": "XPerl::Diagnostic::Error::Value"
+  },
+  "XPerl::Diagnostic::Note": {
+    "leaf_only": 1,
+    "parent": "XPerl::Diagnostic"
+  },
+  "XPerl::Diagnostic::Note::Context": {
+    "leaf_only": 1,
+    "parent": "XPerl::Diagnostic::Note"
+  },
+  "XPerl::Diagnostic::Note::Context::AsyncIO": {
+    "parent": "XPerl::Diagnostic::Note::Context"
+  },
+  "XPerl::Diagnostic::Note::Context::Locale": {
+    "parent": "XPerl::Diagnostic::Note::Context"
+  },
+  "XPerl::Diagnostic::Note::Context::OS2": {
+    "parent": "XPerl::Diagnostic::Note::Context"
+  },
+  "XPerl::Diagnostic::Note::Context::OS2::ThreadState": {
+    "parent": "XPerl::Diagnostic::Note::Context::OS2"
+  },
+  "XPerl::Diagnostic::Note::Context::Windows": {
+    "parent": "XPerl::Diagnostic::Note::Context"
+  },
+  "XPerl::Diagnostic::Note::Hint": {
+    "leaf_only": 1,
+    "parent": "XPerl::Diagnostic::Note"
+  },
+  "XPerl::Diagnostic::Note::Omission": {
+    "leaf_only": 1,
+    "parent": "XPerl::Diagnostic::Note"
+  },
+  "XPerl::Diagnostic::Warning": {
+    "parent": "XPerl::Diagnostic"
+  },
+  "XPerl::Diagnostic::Warning::Array": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Cleanup": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Compilation": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Compilation::Unclassified": {
+    "parent": "XPerl::Diagnostic::Warning::Compilation"
+  },
+  "XPerl::Diagnostic::Warning::Context": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Hash": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::IO::Select": {
+    "parent": "XPerl::Diagnostic::Warning::IO"
+  },
+  "XPerl::Diagnostic::Warning::Internal": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Internal::ControlFlow": {
+    "parent": "XPerl::Diagnostic::Warning::Internal"
+  },
+  "XPerl::Diagnostic::Warning::Internal::Memory": {
+    "parent": "XPerl::Diagnostic::Warning::Internal"
+  },
+  "XPerl::Diagnostic::Warning::Internal::Opcode": {
+    "parent": "XPerl::Diagnostic::Warning::Internal"
+  },
+  "XPerl::Diagnostic::Warning::Internal::System": {
+    "parent": "XPerl::Diagnostic::Warning::Internal"
+  },
+  "XPerl::Diagnostic::Warning::Internal::System::Platform": {
+    "parent": "XPerl::Diagnostic::Warning::Internal::System"
+  },
+  "XPerl::Diagnostic::Warning::Internal::System::Platform::OS2": {
+    "parent": "XPerl::Diagnostic::Warning::Internal::System::Platform"
+  },
+  "XPerl::Diagnostic::Warning::Internal::System::Platform::VMS": {
+    "parent": "XPerl::Diagnostic::Warning::Internal::System::Platform"
+  },
+  "XPerl::Diagnostic::Warning::Internal::System::Process": {
+    "parent": "XPerl::Diagnostic::Warning::Internal::System"
+  },
+  "XPerl::Diagnostic::Warning::Load": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Mutation": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Mutation::Assignment": {
+    "parent": "XPerl::Diagnostic::Warning::Mutation"
+  },
+  "XPerl::Diagnostic::Warning::Numeric::Version": {
+    "parent": "XPerl::Diagnostic::Warning::Numeric"
+  },
+  "XPerl::Diagnostic::Warning::Object": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Object::Bless": {
+    "parent": "XPerl::Diagnostic::Warning::Object"
+  },
+  "XPerl::Diagnostic::Warning::Object::Field": {
+    "parent": "XPerl::Diagnostic::Warning::Object"
+  },
+  "XPerl::Diagnostic::Warning::Phase": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Propagation": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::RNG": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::RNG::Seed": {
+    "parent": "XPerl::Diagnostic::Warning::RNG"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::CaseFold": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::CharClass": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::CharClass::Escape": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp::CharClass"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::CharClass::Extended": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp::CharClass"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::CharClass::POSIX": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp::CharClass"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::CharClass::Range": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp::CharClass"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::Comment": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::Escape": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::Modifier": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::Quantifier": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Regexp::TextAdapter": {
+    "parent": "XPerl::Diagnostic::Warning::Regexp"
+  },
+  "XPerl::Diagnostic::Warning::Run": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Run::Environment": {
+    "parent": "XPerl::Diagnostic::Warning::Run"
+  },
+  "XPerl::Diagnostic::Warning::Run::Option": {
+    "parent": "XPerl::Diagnostic::Warning::Run"
+  },
+  "XPerl::Diagnostic::Warning::Severe::Internal::Array": {
+    "parent": "XPerl::Diagnostic::Warning::Severe::Internal"
+  },
+  "XPerl::Diagnostic::Warning::Subroutine": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::SymbolTable": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Syntax::Attribute": {
+    "parent": "XPerl::Diagnostic::Warning::Syntax"
+  },
+  "XPerl::Diagnostic::Warning::Syntax::Dispatch": {
+    "parent": "XPerl::Diagnostic::Warning::Syntax"
+  },
+  "XPerl::Diagnostic::Warning::Syntax::Import": {
+    "parent": "XPerl::Diagnostic::Warning::Syntax"
+  },
+  "XPerl::Diagnostic::Warning::Syntax::QuotedString": {
+    "parent": "XPerl::Diagnostic::Warning::Syntax"
+  },
+  "XPerl::Diagnostic::Warning::Syntax::QuotedString::Escape": {
+    "parent": "XPerl::Diagnostic::Warning::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Warning::Syntax::QuotedString::Transliteration": {
+    "parent": "XPerl::Diagnostic::Warning::Syntax::QuotedString"
+  },
+  "XPerl::Diagnostic::Warning::System": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::System::Platform": {
+    "parent": "XPerl::Diagnostic::Warning::System"
+  },
+  "XPerl::Diagnostic::Warning::System::Platform::OS2": {
+    "parent": "XPerl::Diagnostic::Warning::System::Platform"
+  },
+  "XPerl::Diagnostic::Warning::System::Platform::VMS": {
+    "parent": "XPerl::Diagnostic::Warning::System::Platform"
+  },
+  "XPerl::Diagnostic::Warning::System::Process": {
+    "parent": "XPerl::Diagnostic::Warning::System"
+  },
+  "XPerl::Diagnostic::Warning::System::Signal": {
+    "parent": "XPerl::Diagnostic::Warning::System"
+  },
+  "XPerl::Diagnostic::Warning::System::Time": {
+    "parent": "XPerl::Diagnostic::Warning::System"
+  },
+  "XPerl::Diagnostic::Warning::Type": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Type::Reference": {
+    "parent": "XPerl::Diagnostic::Warning::Type"
+  },
+  "XPerl::Diagnostic::Warning::Unicode": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Unicode::TextAdapter": {
+    "parent": "XPerl::Diagnostic::Warning::Unicode"
+  },
+  "XPerl::Diagnostic::Warning::User": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Diagnostic::Warning::Value": {
+    "parent": "XPerl::Diagnostic::Warning"
+  },
+  "XPerl::Exception": {
+    "parent": "XPerl::DiagGroup"
+  }
+}

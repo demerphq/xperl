@@ -1,0 +1,2288 @@
+{
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_DECREMENT_COUNT_NONPOSITIVE": {
+    "number": 1494,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt_dec: fd %{arg2}: %{arg3} <= 0\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_DECREMENT_FD_NEGATIVE": {
+    "number": 1495,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt_dec: fd %{arg2} < 0\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_DECREMENT_FD_OUT_OF_RANGE": {
+    "number": 1493,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt_dec: fd %{arg2} >= refcnt_size %{arg3}\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_INCREMENT_FD_NEGATIVE": {
+    "number": 1492,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt_inc: fd %{arg2} < 0\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_INCREMENT_RESULT_NONPOSITIVE": {
+    "number": 1491,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt_inc: fd %{arg2}: %{arg3} <= 0\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_QUERY_COUNT_NONPOSITIVE": {
+    "number": 1497,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt: fd %{arg2}: %{arg3} <= 0\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_QUERY_FD_NEGATIVE": {
+    "number": 1498,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt: fd %{arg2} < 0\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_DESCRIPTOR_REFCOUNT_QUERY_FD_OUT_OF_RANGE": {
+    "number": 1496,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Descriptor",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "refcnt: fd %{arg2} >= refcnt_size %{arg3}\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_IO_FILESYSTEM_PERMISSION_EFFECTIVE_ACCESS_UNAVAILABLE": {
+    "number": 2059,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Filesystem::Permission",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "contract:panic_producer",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "panic: attempt to call PERL_EFF_ACCESS in %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_IO_FILESYSTEM_PERMISSION_REAL_ACCESS_UNAVAILABLE": {
+    "number": 2060,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Filesystem::Permission",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "contract:panic_producer",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "panic: attempt to call access() in %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_IO_LAYER_INDEX_INVALID_WITHOUT_DEFAULT": {
+    "number": 1363,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Layer",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "panic: PerlIO layer array corrupt",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_IO_OPEN_RAW_VALUE_LIST_FORBIDDEN": {
+    "number": 1658,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::IO::Open",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "panic: sysopen with multiple args, num_svs=%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_IO_BUFFER_LENGTH_NEGATIVE": {
+    "number": 1011,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Buffer",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Negative length",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_BUFFER_OFFSET_OUT_OF_RANGE": {
+    "number": 1012,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Buffer",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Offset outside string",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_CONTROL_ARGUMENT_BUFFER_OVERRUN": {
+    "number": 2058,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Control",
+    "tags": [
+      "condition:unexpected_state_change",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Possible memory corruption: %{arg1} overflowed 3rd argument",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_CONTROL_IOCTL_REQUIRES_SOCKET": {
+    "number": 1974,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Control",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific"
+    ],
+    "message": "ioctl implemented only on sockets",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_DBM_BACKEND_UNAVAILABLE": {
+    "number": 1010,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::DBM",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:dbm"
+    ],
+    "message": "No dbm on this machine",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_DBM_FILTER_REENTRY": {
+    "number": 1562,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::DBM::Filter",
+    "tags": [
+      "condition:reentrant_operation",
+      "subject:call_callback_contracts",
+      "subject:dbm"
+    ],
+    "message": "recursion detected in %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILESYSTEM_DIRECTORY_CHANGED_DURING_GETCWD": {
+    "number": 1657,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Filesystem::Directory",
+    "tags": [
+      "condition:unexpected_state_change",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Unstable directory path, current directory changed unexpectedly",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILESYSTEM_DIRECTORY_CHDIR_FAILED": {
+    "number": 1178,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Filesystem::Directory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't chdir to %{directory}",
+    "args": [
+      { "name": "directory", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILESYSTEM_DIRECTORY_OPERATION_UNAVAILABLE": {
+    "number": 2062,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Filesystem::Directory",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Unsupported directory function \"%{arg1}\" called",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILESYSTEM_PATH_CONVERSION_EMPTY_INPUT": {
+    "number": 1118,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Filesystem::Path",
+    "tags": [
+      "condition:missing_absent",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific"
+    ],
+    "message": "can't convert empty path",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILESYSTEM_PATH_CONVERSION_INVALID_ARGUMENT_COUNT": {
+    "number": 1563,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Filesystem::Path",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific"
+    ],
+    "message": "Usage: Cygwin::%{arg2}(pathname, [absolute])",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILE_TEST_LSTAT_REQUIRES_LSTAT_CACHE": {
+    "number": 1308,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::FileTest",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "The stat preceding lstat() wasn't an lstat",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILE_TEST_SYMLINK_REQUIRES_LSTAT_CACHE": {
+    "number": 1445,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::FileTest",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "The stat preceding -l _ wasn't an lstat",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_FILE_TEST_TEXT_BINARY_UNSUPPORTED_ON_HANDLE": {
+    "number": 2061,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::FileTest",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "-T and -B not implemented on filehandles",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_HANDLE_BAREWORD_NAME_FORBIDDEN": {
+    "number": 2616,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::IO::Handle",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:io_handles_filesystem",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword filehandle \"%{filehandle}\" not allowed under 'no feature \"bareword_filehandles\"'",
+    "args": [
+      { "name": "filehandle", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DEFER_ERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Translate this parser message; other languages currently fall back to English."
+  },
+  "ERROR_IO_HANDLE_DIRHANDLE_USED_AS_FILEHANDLE": {
+    "number": 1695,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Handle",
+    "tags": [
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Cannot open %{arg1} as a filehandle: it is already open as a dirhandle",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_HANDLE_FILEHANDLE_USED_AS_DIRHANDLE": {
+    "number": 1696,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Handle",
+    "tags": [
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Cannot open %{arg1} as a dirhandle: it is already open as a filehandle",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_HANDLE_FILENAME_UNAVAILABLE": {
+    "number": 1062,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Handle",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Don't know how to get file name",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_HANDLE_INVALID_NAMED_HANDLE": {
+    "number": 1698,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Handle",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Bad filehandle: %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_HANDLE_INVALID_VALUE": {
+    "number": 1598,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Handle",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Bad filehandle: %{newsv}",
+    "args": [
+      {
+        "name": "newsv",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_INPLACE_EDIT_CANNOT_CLOSE_WORK_FILE": {
+    "number": 1207,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::InplaceEdit",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Failed to close in-place work file %{arg1}: %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_INPLACE_EDIT_CANNOT_CREATE_BACKUP": {
+    "number": 1182,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::InplaceEdit",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't rename %{original} to %{backup}: %{error}, skipping file",
+    "args": [
+      { "name": "original", "type": "text", "format_str": "s" },
+      { "name": "backup", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_INPLACE_EDIT_CANNOT_REPLACE_ORIGINAL": {
+    "number": 1463,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::InplaceEdit",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Cannot complete in-place edit of %{arg2}: failed to rename work file '%{arg3}' to '%{arg4}': %{arg5}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" },
+      { "name": "arg4", "type": "text", "format_str": "s" },
+      { "name": "arg5", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_INPLACE_EDIT_PATH_CONTEXT_INVALID": {
+    "number": 1181,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::InplaceEdit",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": {
+      "cwd_changed": "Cannot complete in-place edit of %{path}: Current directory has changed",
+      "work_file_missing": "Cannot complete in-place edit of %{path}: Work file is missing - did you change directory?"
+    },
+    "args": [
+      { "name": "path", "type": "text", "format_str": "s" },
+      {
+        "name": "failure_reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "cwd_changed",
+          "work_file_missing"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_ABI_FUNCTION_TABLE_SIZE_MISMATCH": {
+    "number": 1625,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "condition:size_count_range",
+      "subject:perlio_layers"
+    ],
+    "message": "PerlIO layer function table size (%{arg1}) does not match size expected by this perl (%{arg2})",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg2", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_ABI_INSTANCE_TOO_SMALL": {
+    "number": 1626,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "condition:size_count_range",
+      "subject:perlio_layers"
+    ],
+    "message": "PerlIO layer instance size (%{arg1}) smaller than size expected by this perl (%{arg2})",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg2", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_APPLICATION_UNAVAILABLE": {
+    "number": 1489,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:perlio_layers"
+    ],
+    "message": "Cannot apply \"%{arg2}\" in non-PerlIO perl",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_BYTE_OPERATION_ON_UTF8_HANDLE": {
+    "number": 1183,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "subject:perlio_layers",
+      "subject:unicode_encoding"
+    ],
+    "message": "%{arg1}() isn't allowed on :utf8 handles",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_FIND_TOO_FEW_ARGUMENTS": {
+    "number": 1240,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "condition:size_count_range",
+      "subject:perlio_layers"
+    ],
+    "message": "Usage class->find(name[,load])",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_MODULE_LOAD_REENTRY": {
+    "number": 1097,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "condition:reentrant_operation",
+      "subject:perlio_layers"
+    ],
+    "message": "Recursive call to Perl_load_module in PerlIO_find_layer",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_OPEN_SPECIFICATION_UNAVAILABLE": {
+    "number": 1606,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:perlio_layers"
+    ],
+    "message": "IO layers (like '%{arg1}') unavailable",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_OPEN_TOO_MANY_ARGUMENTS": {
+    "number": 1490,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "subject:perlio_layers"
+    ],
+    "message": "More than one argument to open(,':%{arg2}')",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_LAYER_UNKNOWN_QUERY_OPTION": {
+    "number": 1224,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Layer",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:perlio_layers"
+    ],
+    "message": "get_layers: unknown argument '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_DUPLICATION_TOO_MANY_ARGUMENTS": {
+    "number": 1460,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "More than one argument to '%{arg2}&' open",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_SCRIPT_INPUT_UNAVAILABLE": {
+    "number": 1451,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open::Script",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't open perl script \"%{file}\": %{error}\n",
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_SCRIPT_NULL_INPUT_CREATION_FAILED": {
+    "number": 1174,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open::Script",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Failed to create a fake bit bucket",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_SCRIPT_NULL_INPUT_OPEN_FAILED": {
+    "number": 1751,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open::Script",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't open %{bucket}: %{error}\n",
+    "args": [
+      { "name": "bucket", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_STDIN_TOO_MANY_ARGUMENTS": {
+    "number": 1462,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "More than one argument to '<%{arg2}' open",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_STDOUT_TOO_MANY_ARGUMENTS": {
+    "number": 1461,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "More than one argument to '>%{arg2}' open",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_TOO_MANY_ARGUMENTS": {
+    "number": 1295,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "More than one argument to open",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_OPEN_UNKNOWN_MODE": {
+    "number": 1605,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Open",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Unknown open() mode '%{arg1}'",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_RECORDSEPARATOR_LENGTH_NOT_POSITIVE": {
+    "number": 1215,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::RecordSeparator",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem",
+      "subject:special_variables"
+    ],
+    "message": {
+      "negative_integer": "Setting $/ to a reference to a negative integer is forbidden",
+      "zero": "Setting $/ to a reference to zero is forbidden"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "negative_integer",
+          "zero"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_RECORDSEPARATOR_REFERENCE_TYPE_UNSUPPORTED": {
+    "number": 1472,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::RecordSeparator",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem",
+      "subject:reference_type",
+      "subject:special_variables"
+    ],
+    "message": "Setting $/ to a reference of type %{ref_type} is forbidden",
+    "args": [
+      { "name": "ref_type", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_IO_SOCKET_OPERATION_UNAVAILABLE": {
+    "number": 1998,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Socket",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem",
+      "subject:process_system_calls"
+    ],
+    "message": "Unsupported socket function \"%{name}\" called",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_IO_CLOSED_REOPEN_PRIOR_CLOSE_FAILED": {
+    "number": 2671,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::IO::Closed",
+    "tags": [
+      "condition:operation_failed",
+      "delivery:format_only",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Warning: unable to close filehandle %{handle} properly.\n",
+    "args": [
+      {
+        "name": "handle",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_IO_CLOSED_REOPEN_PRIOR_CLOSE_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_IO_DIRECTORY_OPERATION_ON_FILEHANDLE": {
+    "number": 2223,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "%{arg1}() attempted on handle %{arg2} opened with open()",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_DIRECTORY_OPERATION_ON_INVALID_HANDLE": {
+    "number": 2224,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "%{arg1}() attempted on invalid dirhandle %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_DIRHANDLE_USED_AS_FILEHANDLE_SUGGESTION": {
+    "number": 2326,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "role:context_hint",
+      "subject:io_handles_filesystem"
+    ],
+    "message": {
+      "named": {
+        "call": "\t(Are you trying to call %{operation}() on dirhandle %{handle_name}?)\n",
+        "operator": "\t(Are you trying to use file test %{operation} on dirhandle %{handle_name}?)\n"
+      },
+      "unnamed": {
+        "call": "\t(Are you trying to call %{operation}() on dirhandle?)\n",
+        "operator": "\t(Are you trying to use file test %{operation} on dirhandle?)\n"
+      }
+    },
+    "args": [
+      {
+        "name": "handle_name_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "named",
+          "unnamed"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "operation_form",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "call",
+          "operator"
+        ]
+      },
+      {
+        "name": "handle_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_EXEC_FAILED": {
+    "number": 2091,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't exec \"%{arg1}\": %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_EXECUTABLE_WITH_ARGV0_OVERRIDE_NOT_FOUND": {
+    "number": 2333,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't %{arg1} `%{arg2}' with ARGV[0] being `%{arg3}' (looking for executables only, not found)",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_FULLSCREEN_PROCESS_SESSION_MISMATCH": {
+    "number": 2329,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Starting Full Screen process with flag=%{arg1}, mytype=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_INTERPRETER_LINE_ARGUMENT_LIMIT": {
+    "number": 2331,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Too many args on %{arg1} line of \"%{arg2}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_LAUNCH_FAILED": {
+    "number": 2334,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't %{arg1} \"%{arg2}\": %{arg3}\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_PM_PROCESS_SESSION_MISMATCH": {
+    "number": 2328,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Starting PM process with flag=%{arg1}, mytype=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_SCRIPT_ARGV0_OVERRIDE_UNSUPPORTED": {
+    "number": 2332,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't %{arg1} script `%{arg2}' with ARGV[0] being `%{arg3}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_OS2_SCRIPT_READ_FAILED": {
+    "number": 2330,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Error reading \"%{arg1}\": %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_SELECTED_LAUNCH_OPERATION_FAILED": {
+    "number": 2335,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": {
+      "exec": "Can't exec \"%{target}\": %{error}",
+      "spawn": "Can't spawn \"%{target}\": %{error}"
+    },
+    "args": [
+      {
+        "name": "operation_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "exec",
+          "spawn"
+        ]
+      },
+      { "name": "target", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_SPAWN_FAILED": {
+    "number": 2327,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't spawn \"%{arg1}\": %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_STATEMENT_AFTER_EXEC_UNLIKELY_REACHED": {
+    "number": 2167,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:control_flow_scope",
+      "subject:process_system_calls"
+    ],
+    "message": "Statement unlikely to be reached",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_SYSTEM_INSTEAD_OF_EXEC_SUGGESTION": {
+    "number": 2168,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:process_system_calls"
+    ],
+    "message": "\t(Maybe you meant system() when you said exec()?)\n",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_VMS_EXEC_FAILED": {
+    "number": 2344,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't exec \"%{arg1}\": %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_VMS_SPAWN_FAILED": {
+    "number": 2345,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't spawn: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_EXEC_VMS_WAITPID_TARGET_NOT_CHILD": {
+    "number": 2343,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "waitpid: process %{arg1} is not a child of process %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "x" },
+      { "name": "arg2", "type": "uv", "format_str": "x" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_EXEC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_FILEHANDLE_CLOSE_FAILED_WITHOUT_NAME": {
+    "number": 2087,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Warning: unable to close filehandle properly: %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_FILEHANDLE_CLOSE_FAILED_WITH_NAME": {
+    "number": 2086,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Warning: unable to close filehandle %{arg1} properly: %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_FILEHANDLE_WRONG_DIRECTION_WITHOUT_NAME": {
+    "number": 2324,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": {
+      "input": "Filehandle opened only for input",
+      "output": "Filehandle opened only for output"
+    },
+    "args": [
+      {
+        "name": "direction",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "input",
+          "output"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_FILEHANDLE_WRONG_DIRECTION_WITH_NAME": {
+    "number": 2323,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": {
+      "input": "Filehandle %{name} opened only for input",
+      "output": "Filehandle %{name} opened only for output"
+    },
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      },
+      {
+        "name": "direction",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "input",
+          "output"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_LAYER_ARGUMENT_LIST_UNTERMINATED": {
+    "number": 2181,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:perlio_layers"
+    ],
+    "message": "Argument list not closed for PerlIO layer \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LAYER"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_LAYER_NAME_UNKNOWN": {
+    "number": 2182,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:perlio_layers"
+    ],
+    "message": "Unknown PerlIO layer \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LAYER"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_LAYER_SCALAR_READONLY_FOR_WRITE": {
+    "number": 2183,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:perlio_layers",
+      "subject:string_sequence_container"
+    ],
+    "message": "Modification of a read-only value attempted",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LAYER"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Add full translations for this diagnostic; the previous message was English in every language."
+  },
+  "WARNING_IO_LAYER_SCALAR_SEEK_BEFORE_START": {
+    "number": 2184,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:perlio_layers",
+      "subject:string_sequence_container"
+    ],
+    "message": "Offset outside string",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LAYER"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_LAYER_SEPARATOR_INVALID": {
+    "number": 2180,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:perlio_layers"
+    ],
+    "message": "Invalid separator character %{arg1}%{arg2}%{arg3} in PerlIO layer specification %{arg4}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "char", "format_str": "c" },
+      { "name": "arg4", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_LAYER"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_LSTAT_ON_FILEHANDLE": {
+    "number": 2221,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem"
+    ],
+    "message": {
+      "anonymous": "lstat() on filehandle",
+      "named": "lstat() on filehandle %{handle_name}"
+    },
+    "args": [
+      {
+        "name": "handle_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "anonymous",
+          "named"
+        ]
+      },
+      {
+        "name": "handle_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_NEWLINE_FAILED_OPERATION_ON_NEWLINE_FILENAME": {
+    "number": 2078,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Unsuccessful %{arg1} on filename containing newline",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_NEWLINE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_OPEN_REFERENCE_UNSUPPORTED": {
+    "number": 2075,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem",
+      "subject:reference_type"
+    ],
+    "message": "Can't open a reference",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_OPERATION_ON_CLOSED_OR_UNOPENED_HANDLE": {
+    "number": 2325,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": {
+      "closed": {
+        "filehandle": {
+          "named": {
+            "call": "%{operation}() on closed filehandle %{handle_name}",
+            "operator": "%{operation} on closed filehandle %{handle_name}"
+          },
+          "unnamed": {
+            "call": "%{operation}() on closed filehandle",
+            "operator": "%{operation} on closed filehandle"
+          }
+        },
+        "socket": {
+          "named": {
+            "call": "%{operation}() on closed socket %{handle_name}",
+            "operator": "%{operation} on closed socket %{handle_name}"
+          },
+          "unnamed": {
+            "call": "%{operation}() on closed socket",
+            "operator": "%{operation} on closed socket"
+          }
+        }
+      },
+      "unopened": {
+        "filehandle": {
+          "named": {
+            "call": "%{operation}() on unopened filehandle %{handle_name}",
+            "operator": "%{operation} on unopened filehandle %{handle_name}"
+          },
+          "unnamed": {
+            "call": "%{operation}() on unopened filehandle",
+            "operator": "%{operation} on unopened filehandle"
+          }
+        },
+        "socket": {
+          "named": {
+            "call": "%{operation}() on unopened socket %{handle_name}",
+            "operator": "%{operation} on unopened socket %{handle_name}"
+          },
+          "unnamed": {
+            "call": "%{operation}() on unopened socket",
+            "operator": "%{operation} on unopened socket"
+          }
+        }
+      }
+    },
+    "args": [
+      {
+        "name": "handle_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "closed",
+          "unopened"
+        ]
+      },
+      {
+        "name": "handle_type",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "filehandle",
+          "socket"
+        ]
+      },
+      {
+        "name": "handle_name_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "named",
+          "unnamed"
+        ]
+      },
+      {
+        "name": "operation_form",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "call",
+          "operator"
+        ]
+      },
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "handle_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "WARNER"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_PIPE_BIDIRECTIONAL_OPEN_UNSUPPORTED": {
+    "number": 2077,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't open bidirectional pipe",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PIPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_PIPE_FORK_FAILED_RETRYING": {
+    "number": 2322,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't fork, trying again in 5 seconds",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PIPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_PIPE_OPEN_COMMAND_MISSING": {
+    "number": 2076,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Missing command in piped open",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PIPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_PIPE_VMS_COMMAND_START_FAILED": {
+    "number": 2342,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't pipe \"%{arg1}\": %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PIPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_PIPE_VMS_HELPER_SCRIPT_UNAVAILABLE": {
+    "number": 2341,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific"
+    ],
+    "message": "unable to find VMSPIPE.COM for i/o piping",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PIPE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_REPORT_PAGE_OVERFLOW": {
+    "number": 2219,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:report_formats"
+    ],
+    "message": "page overflow",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_SOCKET_ADDRESS_TRUNCATED": {
+    "number": 2220,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Socket address truncated in %{arg1}()",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_STANDARD_OUTPUT_HANDLE_REOPENED_FOR_INPUT": {
+    "number": 2079,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Filehandle STD%{arg1} reopened as %{arg2} only for input",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_STDIN_REOPENED_FOR_OUTPUT": {
+    "number": 2080,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Filehandle STDIN reopened as %{arg1} only for output",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_STDOUT_SHUTDOWN_FLUSH_FAILED": {
+    "number": 2688,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::IO",
+    "tags": [
+      "condition:operation_failed",
+      "delivery:format_only",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Unable to flush stdout: %{error}\n",
+    "args": [
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_IO_STDOUT_SHUTDOWN_FLUSH_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_IO_SYMLINK_TEST_ON_ANONYMOUS_FILEHANDLE": {
+    "number": 2090,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Use of -l on filehandle",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_SYMLINK_TEST_ON_NAMED_FILEHANDLE": {
+    "number": 2089,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Use of -l on filehandle %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "aliases": [
+        {
+          "api": "WARNER",
+          "macro": "PERL_WARN_WARNING_IO_SYMLINK_TEST_ON_NAMED_FILEHANDLE_UNCHECKED"
+        }
+      ],
+      "warning_categories": [
+        "WARN_IO"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_SYSCALLS_ARGUMENT_EMBEDDED_NUL": {
+    "number": 2368,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem",
+      "subject:process_system_calls"
+    ],
+    "message": "Invalid \\0 character in %{arg1} for %{arg2}: %{arg3}\\0%{arg4}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" },
+      { "name": "arg4", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_CONTEXT",
+      "warning_categories": [
+        "WARN_SYSCALLS"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IO_UNOPENED_CHDIR_HANDLE_UNOPENED": {
+    "number": 2222,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "chdir() on unopened filehandle %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_UNOPENED"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

@@ -1,0 +1,2214 @@
+{
+  "ERROR_INTERNAL_OBJECT_COMPOSITION_INHERITANCE_MRO_ALGORITHM_MISSING": {
+    "number": 1367,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Object::Composition::Inheritance",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:object_role_field"
+    ],
+    "message": "panic: invalid MRO!",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OBJECT_COMPOSITION_INHERITANCE_MRO_DATA_STORE_FAILED": {
+    "number": 1616,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Object::Composition::Inheritance",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:object_role_field"
+    ],
+    "message": "panic: hv_store() failed in set_mro_private_data() for '%{arg1}' %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OBJECT_COMPOSITION_INHERITANCE_MRO_REGISTER_FAILED": {
+    "number": 1617,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Object::Composition::Inheritance",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:object_role_field"
+    ],
+    "message": "panic: hv_store() failed in mro_register() for '%{arg1}' %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OBJECT_COMPOSITION_ROLE_FIELD_LAYOUT_MISSING": {
+    "number": 1582,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Object::Composition",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:object_role_field"
+    ],
+    "message": "panic: no field layout for role %{rolestash}",
+    "args": [
+      {
+        "name": "rolestash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_OBJECT_COMPOSITION_ROLE_PROTOTYPE_MISSING": {
+    "number": 1583,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Object::Composition",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:object_role_field"
+    ],
+    "message": "panic: role %{rolestash} has no proto-role",
+    "args": [
+      {
+        "name": "rolestash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_OBJECT_BLESS_CURRENT_PACKAGE_FREED": {
+    "number": 1034,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Bless",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:memory_allocation_lifetime",
+      "subject:object_role_field"
+    ],
+    "message": "Attempt to bless into a freed package",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_BLESS_DURING_TEARDOWN": {
+    "number": 2773,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Bless",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot change an object blessing during TEARDOWN",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_BLESS_INVALID_CLASS_NAME_REFERENCE": {
+    "number": 1035,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Bless",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "Attempt to bless into a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_BLESS_NATIVE_CLASS_FORBIDDEN": {
+    "number": 1033,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Bless",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:object_role_field"
+    ],
+    "message": "Attempt to bless into a class",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_BLESS_NATIVE_OBJECT_FORBIDDEN": {
+    "number": 1039,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Bless",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "Can't bless an object reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_BLESS_REFERENCE_REQUIRED": {
+    "number": 1040,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Bless",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "Can't bless non-reference value",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_DIRECT_ROLE_LIMIT_EXCEEDED": {
+    "number": 1216,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:size_count_range",
+      "subject:object_role_field"
+    ],
+    "message": "Too many roles in a single composition (max %{arg1})",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_DOES_ATTRIBUTE_TRAILING_TEXT": {
+    "number": 1217,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Unexpected characters while parsing :does attribute: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_FAILED": {
+    "number": 2483,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:operation_failed",
+      "role:composition_summary",
+      "subject:object_role_field"
+    ],
+    "message": "Role composition could not be completed for '%{class}':\n",
+    "args": [
+      {
+        "name": "class",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "error_count",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_OBJECT_COMPOSITION_FIELD_PROVIDER_CONFLICT": {
+    "number": 2455,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Field '%{field}' conflicts between '%{role1}' and '%{role2}'\n",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "role1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "role2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_HIERARCHY_INCONSISTENT": {
+    "number": 2515,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Inconsistent hierarchy during C3 merge of class '%{class}'.",
+    "args": [
+      {
+        "name": "class",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_MERGE_RESULT_CONTEXT": {
+    "number": 2516,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "role:context_hint",
+      "subject:object_role_field"
+    ],
+    "message": "Current merge result includes '%{class}'.",
+    "args": [
+      {
+        "name": "class",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT": {
+    "number": 2517,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:conflict_duplicate",
+      "role:context_hint",
+      "subject:object_role_field"
+    ],
+    "message": "The merge failed on parent '%{parent}'.",
+    "args": [
+      {
+        "name": "parent",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_ATTRIBUTE_TRAILING_TEXT": {
+    "number": 1218,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Unexpected characters while parsing class :isa attribute: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_CHANGE_ANONYMOUS_STASH": {
+    "number": 1041,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't call mro_isa_changed_in() on anonymous symbol table",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_ANONYMOUS_STASH": {
+    "number": 1045,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't linearize anonymous symbol table",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_LINEARIZATION_DEPTH_EXCEEDED": {
+    "number": 1590,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:size_count_range",
+      "subject:object_role_field"
+    ],
+    "message": "Recursive inheritance detected in package '%{stashhek}'",
+    "args": [
+      {
+        "name": "stashhek",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_METHOD_CHANGE_ANONYMOUS_STASH": {
+    "number": 1042,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't call mro_method_changed_in() on anonymous symbol table",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_METHOD_CHANGE_PACKAGE_NOT_FOUND": {
+    "number": 1591,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "No such class: '%{classname}'!",
+    "args": [
+      {
+        "name": "classname",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_MRO_NAME_UNKNOWN": {
+    "number": 1603,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Invalid mro name: '%{name}'",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_NATIVE_SUPERCLASS_REQUIRED": {
+    "number": 1579,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Class :isa attribute requires a class but %{superclassname} is not one",
+    "args": [
+      {
+        "name": "superclassname",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_PACKAGE_CREATION_FAILED": {
+    "number": 2518,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:operation_failed",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot create class: '%{class}'!",
+    "args": [
+      {
+        "name": "class",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_ROLE_ISA_FORBIDDEN": {
+    "number": 1098,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:object_role_field"
+    ],
+    "message": "Roles cannot use :isa",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_INHERITANCE_SUPERCLASS_ALREADY_ASSIGNED": {
+    "number": 1057,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Class already has a superclass, cannot add another",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_LAYOUTS_INCOMPATIBLE": {
+    "number": 2774,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Object hierarchy contains incompatible modern class layouts",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_COMPOSITION_METHOD_IMPLEMENTATION_REQUIRED": {
+    "number": 2456,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Method '%{method}' is required but not provided by '%{class}'\n",
+    "args": [
+      {
+        "name": "method",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "class",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_OBJECT_COMPOSITION_METHOD_PROVIDER_CONFLICT": {
+    "number": 1687,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Method '%{arg1}' conflicts between '%{arg2}' and '%{arg3}'\n",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_OBJECT_COMPOSITION_NATIVE_ROLE_REQUIRED": {
+    "number": 1600,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": ":does attribute requires a role but %{role} is not one",
+    "args": [
+      {
+        "name": "role",
+        "type": "text",
+        "format_str": "PERL_HvNAMEf_DEFAULT",
+        "default": "\"(unknown)\"",
+        "pass": "PERL_HvNAMEfARG_DEFAULT"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_ALREADY_INITIALIZED": {
+    "number": 2759,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot supply parameters to an already constructed object",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_BLESSED_DISABLED": {
+    "number": 2955,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "message": "CONSTRUCT on a blessed reference requires :accept_blessed in %{stash}",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_BLESSED_TYPE_MISMATCH": {
+    "number": 2956,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "message": "CONSTRUCT for %{stash} expects a %{expected} referent, got %{actual}",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      },
+      { "name": "expected", "type": "text", "format_str": "s" },
+      { "name": "actual", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_BLESSING_CHANGED": {
+    "number": 2761,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Object blessing changed during CONSTRUCT",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_CLASS_INCOMPLETE": {
+    "number": 1575,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot create an object of incomplete class %{stash}",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_INVOCANT_INVALID": {
+    "number": 2757,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "CONSTRUCT requires a class name or blessed reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_MODERN_ANCESTOR_REQUIRED": {
+    "number": 2760,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "CONSTRUCT requires a modern class in the object hierarchy",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_REQUIRED_PARAMETER_MISSING": {
+    "number": 2607,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Required parameter '%{parameter}' is missing for %{class_name} constructor",
+    "args": [
+      {
+        "name": "parameter",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "class_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Add full translations for this diagnostic; other languages currently fall back to English."
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_STORAGE_BUSY": {
+    "number": 2758,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot CONSTRUCT while class storage is being initialized or released",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONSTRUCTOR_UNKNOWN_PARAMETERS": {
+    "number": 1576,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Constructor",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Unrecognized parameters for %{stash} constructor: %{paramnames}",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      },
+      {
+        "name": "paramnames",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "param_count",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_REQUIRED": {
+    "number": 1455,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "value for field %{field} must be a reference",
+    "args": [
+      { "name": "field", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_FIELD_REFERENCE_TYPE_MISMATCH": {
+    "number": 1456,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "value for field %{field} has the wrong reference type",
+    "args": [
+      { "name": "field", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_HASH_REFERENCE_REQUIRED": {
+    "number": 1120,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "class_object_from_hash expects a hash reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_NATIVE_CLASS_REQUIRED": {
+    "number": 1121,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "class_object_from_hash expects the name of a class",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_NATIVE_OBJECT_REQUIRED": {
+    "number": 1122,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "class_object_to_hash expects a class object",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_OWNER_AMBIGUOUS": {
+    "number": 2786,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Class field snapshot cannot distinguish multiple owners named %{owner}",
+    "args": [
+      {
+        "name": "owner",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_OWNER_BUCKET_REQUIRED": {
+    "number": 2770,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Class field bucket %{owner} must be a hash reference",
+    "args": [
+      {
+        "name": "owner",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_PAYLOAD_REFERENCE_REQUIRED": {
+    "number": 2762,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Class object payload must be an unblessed reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_CONVERSION_SNAPSHOT_SELF_REQUIRED": {
+    "number": 2771,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Conversion",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Class object snapshot $self must be a blessed reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ACCEPT_BLESSED_INVALID": {
+    "number": 2957,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "message": " =>accept_blessed may be declared only once on a class",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ATTRIBUTE_UNKNOWN": {
+    "number": 1581,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Unrecognized class attribute %{name}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ATTRIBUTE_VALUE_REQUIRED": {
+    "number": 1580,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Class attribute %{name} requires a value",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ATTRIBUTE_VALUE_UNTERMINATED": {
+    "number": 1291,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:object_role_field"
+    ],
+    "message": "Malformed attribute string",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_BLESSED_TYPE_CONFLICT": {
+    "number": 2958,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "message": "Incompatible :accept_blessed referent types in class hierarchy",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_BLESSED_TYPE_UNKNOWN": {
+    "number": 2959,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "message": "Unknown :accept_blessed referent type %{type}",
+    "args": [
+      {
+        "name": "type",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_CLASS_EXISTING_ISA_FORBIDDEN": {
+    "number": 1578,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot create class %{stash} as it already has a non-empty @ISA",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HvNAME_HEK"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_CLASS_NAME_CONTEXT_REQUIRED": {
+    "number": 1055,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot use __CLASS__ outside of a method or field initializer expression",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_CLASS_OR_ROLE_CONTEXT_REQUIRED": {
+    "number": 1199,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot '%{arg1}' outside of a 'class' or 'role'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_CLASS_REOPEN_FORBIDDEN": {
+    "number": 1577,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot reopen existing class %{stash}",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_LEGACY_SELF_REQUIRED": {
+    "number": 2748,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "A class with a conventional superclass requires a :blessed_self field",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ROLE_EXISTING_ISA_FORBIDDEN": {
+    "number": 1586,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot create role %{stash} as it already has a non-empty @ISA",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HvNAME_HEK"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ROLE_PACKAGE_ALREADY_CLASS": {
+    "number": 1585,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot define role %{stash} as it is already a class",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DEFINITION_ROLE_REOPEN_FORBIDDEN": {
+    "number": 1584,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Definition",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot reopen existing role %{stash}",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_DESTRUCTION_GLOBAL_RESURRECTION_FORBIDDEN": {
+    "number": 1697,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Destruction",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:memory_allocation_lifetime",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "DESTROY created new reference to dead object '%{arg1}'",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ACCESS_DECLARING_CLASS_REQUIRED": {
+    "number": 1694,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Access",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:object_role_field"
+    ],
+    "message": "Field %{arg1} of %{fieldstash} is not accessible in a method of %{PL_curstash}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "fieldstash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      },
+      {
+        "name": "PL_curstash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ACCESS_METHOD_CONTEXT_REQUIRED": {
+    "number": 1693,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Access",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:object_role_field"
+    ],
+    "message": "Field %{arg1} is not accessible outside a method",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_GENERATED_METHOD_NAME_INVALID": {
+    "number": 1602,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "%{value} is not a valid name for a generated method",
+    "args": [
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_INHERITED_INVALID": {
+    "number": 2764,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Field %{field} with :inherited requires a class ancestor and cannot have an initializer, :param, :private, an attribute value, or repeated :inherited",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_LEGACY_SELF_ALREADY_ASSIGNED": {
+    "number": 2753,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Class already has a declared or inherited :blessed_self field",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_LEGACY_SELF_INVALID": {
+    "number": 2747,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "The :blessed_self attribute requires one scalar field in a class with a conventional superclass and takes no attribute value",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_PARAMETER_ALREADY_ASSIGNED": {
+    "number": 1066,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Field already has a parameter name, cannot add another",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_PARAMETER_NAME_CONFLICT": {
+    "number": 1688,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot assign :param(%{value}) to field %{arg2} because that name is already in use",
+    "args": [
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_PARAMETER_REQUIRES_SCALAR": {
+    "number": 1085,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Only scalar fields can take a :param attribute",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_PRIVATE_INVALID": {
+    "number": 2765,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Field %{field} with :private cannot have an attribute value, repeated :private, or :inherited",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_UNKNOWN": {
+    "number": 1588,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Unrecognized field attribute %{name}",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_ATTRIBUTE_WRITER_REQUIRES_SCALAR": {
+    "number": 1050,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field::Attribute",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot apply a :writer attribute to a non-scalar field",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_INHERITANCE_AMBIGUOUS": {
+    "number": 2767,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Inherited field %{field} has ambiguous ancestor declarations",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_INHERITANCE_MISSING": {
+    "number": 2766,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "No ancestor declares inherited field %{field}",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_INHERITANCE_OWNER_MISSING": {
+    "number": 2769,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Storage owner of inherited field %{field} is absent from the object hierarchy",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_INHERITANCE_PRIVATE": {
+    "number": 2768,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Ancestor field %{field} is private and cannot be inherited",
+    "args": [
+      {
+        "name": "field",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_INITIALIZATION_STORAGE_RELEASED": {
+    "number": 2772,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Class storage was released during field initialization",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_LEGACY_NAME_NOT_DECLARED": {
+    "number": 1690,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "No such class field \"%{arg1}\" in variable %{lexname} of type %{arg3}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "lexname",
+        "type": "text",
+        "format_str": "PNf",
+        "pass": "PNfARG"
+      },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_FIELD_SELF_RESERVED": {
+    "number": 2960,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Object::Field",
+    "message": "Scalar field $self is reserved for the invocant",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "abort"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_LEGACY_ALREADY_ATTACHED": {
+    "number": 2750,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Legacy",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "The legacy referent already belongs to a live native object",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_LEGACY_REFERENCE_INVALID": {
+    "number": 2749,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::Legacy",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "Legacy self must be a blessed non-native reference in the native object's class",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_ANONYMOUS_NATIVE_INSTANCE_REQUIRED": {
+    "number": 1741,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot invoke method on a non-instance",
+    "args": [],
+    "emit": {
+      "api": "CROAK",
+      "expression": 1
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_INVOCANT_CLASS_INCOMPATIBLE": {
+    "number": 1686,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot invoke a method of %{arg1} on an instance of %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_INVOCANT_REQUIRED": {
+    "number": 1595,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "Can't call method \"%{meth}\" without a package or object reference",
+    "args": [
+      {
+        "name": "meth",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "expression": 1
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_LEGACY_SELF_UNAVAILABLE": {
+    "number": 2751,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "The native object has no initialized legacy self",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_NAMED_NATIVE_INSTANCE_REQUIRED": {
+    "number": 1740,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot invoke method %{name} on a non-instance",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "HEKf_QUOTEDPREFIX",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "expression": 1
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_STORAGE_REQUIRED": {
+    "number": 2763,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:object_role_field"
+    ],
+    "message": "Cannot invoke a modern method without initialized class storage",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_UNBLESSED_INVOCANT": {
+    "number": 1730,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "Can't call method \"%{method}\" on unblessed reference",
+    "args": [
+      {
+        "name": "method",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_CALL_UNINITIALIZED_INVOCANT": {
+    "number": 1596,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodCall::Uninitialized",
+    "tags": [
+      "condition:undefined_uninitialized",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "Can't call method \"%{meth}\" on an undefined value",
+    "args": [
+      {
+        "name": "meth",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_LOOKUP_NAMED_STASH_REQUIRED": {
+    "number": 1048,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodLookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't use anonymous symbol table for method lookup",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_LOOKUP_NEXT_ENCLOSING_METHOD_UNKNOWN": {
+    "number": 2520,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodLookup::Next",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "next::method/next::can/maybe::next::method cannot find enclosing method",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_LOOKUP_NEXT_METHOD_CONTEXT_REQUIRED": {
+    "number": 2519,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodLookup::Next",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "next::method/next::can/maybe::next::method must be used in method context",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_LOOKUP_NEXT_METHOD_NOT_FOUND": {
+    "number": 2521,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodLookup::Next",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "No next::method '%{method}' found for %{class}",
+    "args": [
+      {
+        "name": "method",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "method_utf8", "type": "iv" },
+          { "name": "method_length", "type": "uv" },
+          { "name": "method_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "class",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_LOOKUP_NOT_FOUND": {
+    "number": 1772,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodLookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't locate object method %{arg1} via package %{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f_QUOTEDPREFIX",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_OBJECT_METHOD_LOOKUP_NOT_FOUND_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND": {
+    "number": 1773,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Object::MethodLookup",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Can't locate object method %{arg1} via package %{arg2} (perhaps you forgot to load it?)",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f_QUOTEDPREFIX",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_OBJECT_METHOD_LOOKUP_PACKAGE_NOT_FOUND_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_OBJECT_CONSTRUCTOR_ARGUMENT_PAIRS_ODD": {
+    "number": 1574,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Object",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "Odd number of arguments passed to %{stash} constructor",
+    "args": [
+      {
+        "name": "stash",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  }
+}

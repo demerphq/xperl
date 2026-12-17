@@ -1,0 +1,432 @@
+{
+  "ERROR_FORK_AT_FORK_VOID_CONTEXT": {
+    "number": 2922,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts"
+    ],
+    "message": "XPerl::Fork::at_fork in void context would drop its guard at once: keep the returned guard, or pass permanent => 1",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_CALLBACK_NOT_CODE": {
+    "number": 2923,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": "%{function} expects a code reference",
+    "args": [
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_CHILD_HOOK_FAILED": {
+    "number": 2906,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Fork child hook %{hook} failed",
+    "args": [
+      {
+        "name": "hook",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_EXIT_HOOK_FAILED": {
+    "number": 2916,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Fork exit hook %{hook} failed for child process %{pid}",
+    "args": [
+      {
+        "name": "hook",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "pid", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_HOOK_ARGUMENTS_ODD": {
+    "number": 2908,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Odd number of arguments passed to XPerl::Fork::at_fork",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_HOOK_KIND_UNKNOWN": {
+    "number": 2909,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Unknown fork hook kind '%{kind}' passed to XPerl::Fork::at_fork",
+    "args": [
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_HOOK_NOT_CODE": {
+    "number": 2910,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": "Fork hook '%{kind}' passed to XPerl::Fork::at_fork is not a code reference",
+    "args": [
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_NESTED_IN_HOOK": {
+    "number": 2913,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:reentrant_operation",
+      "subject:process_system_calls"
+    ],
+    "message": "Cannot fork while fork %{phase} hooks are running",
+    "args": [
+      {
+        "name": "phase",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_NOT_A_PROCESS": {
+    "number": 2919,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": "%{function} expects an XPerl::Fork::Process object",
+    "args": [
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_OPTIONS_ODD": {
+    "number": 2920,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Arity",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Odd number of option arguments passed to %{function}",
+    "args": [
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_OPTION_INVALID": {
+    "number": 2924,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Invalid value for option '%{option}' passed to %{function}",
+    "args": [
+      {
+        "name": "option",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_OPTION_UNKNOWN": {
+    "number": 2921,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Unknown option '%{option}' passed to %{function}",
+    "args": [
+      {
+        "name": "option",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_PARENT_HOOK_FAILED": {
+    "number": 2907,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Fork parent hook %{hook} failed after fork created child process %{pid}",
+    "args": [
+      {
+        "name": "hook",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "pid", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_POOL_NOT_ARRAY": {
+    "number": 2925,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding::Type",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:reference_type"
+    ],
+    "message": "%{function} expects an array reference or undef for the pool",
+    "args": [
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_STATUS_LOST": {
+    "number": 2918,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:missing_absent",
+      "subject:process_system_calls"
+    ],
+    "message": "The exit status of child process %{pid} was lost (%{lost_by})",
+    "args": [
+      { "name": "pid", "type": "iv", "format_str": "IVdf" },
+      {
+        "name": "lost_by",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_SUB_BODY_FAILED": {
+    "number": 2926,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "fork_sub body %{body} failed in the child process",
+    "args": [
+      {
+        "name": "body",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_SUB_RESULT_IO": {
+    "number": 2928,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Cannot pass the fork_sub result to the parent: %{error}",
+    "args": [
+      {
+        "name": "error",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORK_WAIT_ALL_NOT_REQUESTED": {
+    "number": 2927,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Call::Binding",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:call_callback_contracts"
+    ],
+    "message": "%{function} waits for every child only with all => 1 when the pool is undef",
+    "args": [
+      {
+        "name": "function",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  }
+}

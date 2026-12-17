@@ -17,6 +17,7 @@ our ( $CONF, $META );
 
 BEGIN { require './regen/regen_lib.pl'; }
 require './regen/diag_lib.pm';
+require './regen/diag_catalog.pm';
 require './regen/diag_classes.pm';
 require './regen/warnings_data.pm';
 require './regen/diag_pod.pm';
@@ -4319,7 +4320,7 @@ sub prepare_generation {
         $warning_categories ) = @_;
 
     my $pod_file = $conf->{pod_file};
-    die "diag_conf.pl has no pod_file\n" unless defined $pod_file;
+    die "diag/catalog.json has no pod_file\n" unless defined $pod_file;
 
     my $class_model = Diag::Classes::build_model(
         $diagnostics, $conf->{diagnostic_classes},
@@ -4535,16 +4536,13 @@ sub main {
         local $/;
         <$in>;
     };
-    do './diag_conf.pl';
-    my $conf = $CONF;
-    my $meta = $META;
-    die "diag_conf.pl did not define a hash reference\n"
-      unless ref($conf) eq 'HASH';
-    die "diag_conf.pl did not define a metadata hash reference\n"
-      unless ref($meta) eq 'HASH';
+    my $conf = $CONF = Diag::Catalog->load();
+    my $meta = $META = $conf->{common};
     populate_operation_domains($meta);
     Diag::Words::catalog();
     my $diagnostics = Diag::Migration::diagnostics($conf);
+    # Translation packets include source locations even when no files are published.
+    Diag::Migration::update_diagnostic_source_files($diagnostics) if $translation_options;
     my $word_catalog_changed =
       defined $translation_file
       ? load_translation_table( $conf, $diagnostics, $translation_file,
@@ -4632,14 +4630,19 @@ sub main {
     # The normalized catalog records which files reference each diagnostic.
     # The packs never use those lists, and scanning the tree is a large part
     # of a pack run, so pack mode returns before the scan.
-    Diag::Migration::update_diagnostic_source_files($diagnostics);
+    Diag::Migration::update_diagnostic_source_files($diagnostics) unless $translation_options;
 
     my $prepared = prepare_generation( $conf, $meta, $diagnostics, \@diag_table, \%diag_index, \%warning_categories );
 
-    my $word_catalog_text = $word_catalog_changed ? Diag::Words::render_catalog( Diag::Words::catalog() ) : undef;
-
-    # Normalize the catalog first so generated-file digests describe it.
-    write_plain_output( 'diag_op_conf.pl',               $word_catalog_text,         1 ) if defined $word_catalog_text;
+    # The core headers record digests of the assembled Perl catalogs.
+    my $words = Diag::Words::catalog();
+    my $word_catalog_text = Diag::Words::render_catalog($words);
+    my $word_changed = utf8_output_bytes($word_catalog_text) ne Diag::Migration::read_source('diag_op_conf.pl');
+    my $imports = defined($translation_file) || $repair_runs
+        ? Diag::Catalog::translation_changes($conf, $word_catalog_changed ? $words : undef)
+        : {};
+    write_plain_output($_, $imports->{$_}) for sort keys %$imports;
+    write_plain_output( 'diag_op_conf.pl', $word_catalog_text, 1 ) if $word_changed || $main::TAP;
     write_plain_output( 'diag_conf.pl',                  $prepared->{catalog},       1 );
     write_plain_output( $prepared->{documentation_path}, $prepared->{documentation}, 1 );
     write_generated_output( 'perldiag_data.inc',    $prepared->{data} );
@@ -4652,7 +4655,7 @@ sub main {
       if defined $staged_repair_provenance;
     write_translation_table( $diagnostics, $translation_language )
       if defined $translation_language;
-    publish_packs( $packs, $catalog_bytes, $prepared->{catalog}, defined $word_catalog_text )
+    publish_packs( $packs, $catalog_bytes, $prepared->{catalog}, $word_changed )
       if $packs;
 
     if ($repair_runs) {

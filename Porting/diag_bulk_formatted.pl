@@ -8,7 +8,7 @@ use warnings;
 use charnames ':full';
 require './regen/diag_lib.pm';
 
-our ( $CONF, $META );
+require './regen/diag_catalog.pm';
 
 my $apply = grep { $_ eq '--apply' } @ARGV;
 my $regex_fail = grep { $_ eq '--regex-fail' } @ARGV;
@@ -20,11 +20,9 @@ my $warnings = grep { $_ eq '--warnings' } @ARGV;
 my $prefixed_warnings = grep { $_ eq '--prefixed-warnings' } @ARGV;
 my $regex_warnings = grep { $_ eq '--regex-warnings' } @ARGV;
 my @selected = grep { !/^--/ } @ARGV;
-do './diag_conf.pl';
-my $conf = $CONF;
-die "diag_conf.pl did not define a hash reference\n" unless ref($conf) eq 'HASH';
+my $conf = Diag::Catalog->load();
 my (%by_key, %used, $next);
-my $catalog_changed = 0;
+my %changed;
 for my $d (@{Diag::Migration::diagnostics($conf)}) {
     my $key = Diag::Migration::signature($d);
     $by_key{$key} = $d if defined $key;
@@ -157,7 +155,7 @@ for my $file (@files) {
             }
             if ($diag) {
                 push @{$diag->{emit}{aliases}}, $parsed->{emit}{api};
-                ++$catalog_changed;
+                $changed{$diag->{code}} = $diag;
                 $by_key{$key} = $diag;
             }
         }
@@ -169,7 +167,7 @@ for my $file (@files) {
             }
             if ($diag) {
                 push @{$diag->{emit}{aliases}}, $parsed->{emit}{api};
-                ++$catalog_changed;
+                $changed{$diag->{code}} = $diag;
                 $by_key{$key} = $diag;
             }
         }
@@ -196,7 +194,7 @@ for my $file (@files) {
             my $severity = Diag::Migration::severity_name($conf, $diag->{severity});
             $diag->{severity} = $severity;
             $conf->{diagnostics}{$severity}{$diag->{kind}}{$diag->{code}} = $diag;
-            ++$catalog_changed;
+            $changed{$diag->{code}} = $diag;
             $by_key{$key} = $diag;
         }
         my $macro = ($diag->{emit}{api} || 'DIE') eq $parsed->{emit}{api}
@@ -216,4 +214,4 @@ for my $file (@files) {
         close $out or die "Can't close $file: $!\n";
     }
 }
-Diag::Migration::write_catalog($conf) if $apply && $catalog_changed;
+Diag::Catalog::write_definitions($conf, \%changed) if $apply && %changed;

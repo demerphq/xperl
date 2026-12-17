@@ -314,7 +314,8 @@ List of test files to ignore/skip for deparse tests.
 =head2 F<diag_bulk_formatted.pl>
 
 Reports legacy diagnostic calls that can be converted to fixed-argument
-catalog macros. With C<--apply>, updates the calls and C<diag_conf.pl>.
+catalog macros. With C<--apply>, updates the calls and the JSON definitions
+in F<diag/definitions/>.
 Run C<perl regen/diag.pl> after conversion. It normalizes the catalog
 and preserves the schema POD at the top of C<diag_conf.pl>.
 
@@ -322,7 +323,7 @@ and preserves the schema POD at the top of C<diag_conf.pl>.
 
 Imports a saved C<perldiag.pod> into declarative documentation records,
 preserving all bytes and shared explanations. Used to bootstrap the catalog.
-Normal regeneration reads C<diag_conf.pl> and generates the POD from its data.
+Normal regeneration generates the POD from F<diag/documentation/messages.json>.
 
 =head2 F<diag_inventory.pl>
 

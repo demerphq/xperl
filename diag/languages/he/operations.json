@@ -1,0 +1,1577 @@
+{
+  "tags": {},
+  "base_form": "default",
+  "forms": [
+    "default",
+    "void_expression"
+  ],
+  "rules": {
+    "operation": {
+      "form": "default",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_expression",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "default": "השמת רשימה"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "default": "חיבור (+)",
+        "void_expression": "חיבור (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "default": "הפעלת each על מערך"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "default": "איבר במערך",
+        "void_expression": "איבר במערך"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "default": "איבר קבוע במערך",
+        "void_expression": "איבר קבוע במערך"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "default": "איבר בעל אינדקס קבוע במערך לקסיקלי",
+        "void_expression": "איבר בעל אינדקס קבוע במערך לקסיקלי"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "default": "אחסון באיבר בעל אינדקס קבוע במערך לקסיקלי"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "default": "הפעלת keys על מערך"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "default": "האופרטור הלוגי and (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "default": "השמה עם האופרטור הלוגי and (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "default": "שגרה אנונימית",
+        "void_expression": "שגרה אנונימית"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "default": "קבוע אנונימי"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "default": "טבלת גיבוב אנונימית ({})",
+        "void_expression": "טבלת גיבוב אנונימית ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "default": "מערך אנונימי ([])",
+        "void_expression": "מערך אנונימי ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "default": "איטרטור של any או all"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת ארגומנטים של שגרה"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "default": "ערך ברירת מחדל לארגומנט של שגרה"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "default": "ארגומנט של שגרה"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "default": "פרוסת מערך",
+        "void_expression": "פרוסת מערך"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "default": "אורך מערך",
+        "void_expression": "אורך מערך"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "default": "הפעלת values על מערך"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "default": "מעבר בין מערך לטבלת גיבוב"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "default": "הרצה באמצעות ציטוט (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת and על סיביות (&)",
+        "void_expression": "פעולת AND על סיביות (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת or על סיביות (|)",
+        "void_expression": "פעולת OR על סיביות (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת xor על סיביות (^)",
+        "void_expression": "פעולת XOR על סיביות (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "default": "בלוק catch {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "default": "שם מחלקה"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "default": "שגרה פרטית"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "default": "שרשור השוואות",
+        "void_expression": "שרשור השוואות"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "default": "סידור מחדש של ערכים המושווים"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "default": "משלים ל־1 (~)",
+        "void_expression": "משלים ל־1 (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "default": "שרשור (.) או מחרוזת",
+        "void_expression": "שרשור מחרוזות (.)"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "default": "ביטוי מותנה"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "default": "פריט קבוע",
+        "void_expression": "פריט קבוע"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "default": "שגרה במרחב השמות CORE::"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "default": "המשפט הבא במצב ניפוי שגיאות"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "default": "אופרטור defined",
+        "void_expression": "האופרטור defined"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "default": "בחירת קבוע ב־dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "default": "התאמת תבנית של dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "default": "סמן תבנית של dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "default": "חילוק (/)",
+        "void_expression": "חילוק (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "default": "בלוק do"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת הרכבת תפקיד"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "default": "האופרטור or המבוסס על מוגדרות (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "default": "השמה עם האופרטור or המבוסס על מוגדרות (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "default": "טבלת גיבוב אנונימית ריקה או מערך אנונימי ריק"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "default": "כניסה לבלוק"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "פסוקית dispatch-on()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "default": "כניסה ללולאת foreach"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "default": "כניסה ללולאה"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "default": "כניסה לשגרה"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג eq (==)",
+        "void_expression": "בדיקת שוויון מספרי (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג eq המתחשבת ב־undef (===)",
+        "void_expression": "בדיקת שוויון מספרי המתחשבת ב־undef (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "default": "טווח (או flip)",
+        "void_expression": "האופרטור flip"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "default": "טווח (או flop)",
+        "void_expression": "האופרטור flop"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג ge (>=)",
+        "void_expression": "בדיקה אם מספר גדול ממספר אחר או שווה לו (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "default": "רכיב של גלוב"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "default": "איטרטור של grep"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג gt (>)",
+        "void_expression": "בדיקה אם מספר גדול ממספר אחר (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "default": "ערך גלוב",
+        "void_expression": "ערך גלוב"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "default": "משתנה סקלרי",
+        "void_expression": "משתנה סקלרי"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "default": "איבר בטבלת גיבוב",
+        "void_expression": "איבר בטבלת גיבוב"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת exists לאיבר בטבלת גיבוב עם חלופת or"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "default": "רמזים עבור eval"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "default": "פרוסת טבלת גיבוב",
+        "void_expression": "פרוסת טבלת גיבוב"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "default": "חיבור במספרים שלמים (+)",
+        "void_expression": "חיבור במספרים שלמים (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "default": "חילוק במספרים שלמים (/)",
+        "void_expression": "חילוק במספרים שלמים (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג eq (==)",
+        "void_expression": "בדיקת שוויון בין מספרים שלמים (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג eq המתחשבת ב־undef (===)",
+        "void_expression": "בדיקת שוויון בין מספרים שלמים המתחשבת ב־undef (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג ge (>=)",
+        "void_expression": "בדיקה אם מספר שלם גדול ממספר שלם אחר או שווה לו (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג gt (>)",
+        "void_expression": "בדיקה אם מספר שלם גדול ממספר שלם אחר (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג le (<=)",
+        "void_expression": "בדיקה אם מספר שלם קטן ממספר שלם אחר או שווה לו (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג lt (<)",
+        "void_expression": "בדיקה אם מספר שלם קטן ממספר שלם אחר (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "default": "חישוב מודולו במספרים שלמים (%)",
+        "void_expression": "חישוב מודולו במספרים שלמים (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "default": "כפל במספרים שלמים (*)",
+        "void_expression": "כפל במספרים שלמים (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים (<=>)",
+        "void_expression": "השוואת מספרים שלמים (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג ne (!=)",
+        "void_expression": "בדיקת אי־שוויון בין מספרים שלמים (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "default": "שלילת מספר שלם (-)",
+        "void_expression": "שלילת מספר שלם (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מספרים שלמים מסוג ne המתחשבת ב־undef (!==)",
+        "void_expression": "בדיקת אי־שוויון בין מספרים שלמים המתחשבת ב־undef (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "default": "הקטנה באחד של מספר שלם באמצעות אופרטור סופי (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "default": "הגדלה באחד של מספר שלם באמצעות אופרטור סופי (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "default": "הקטנה באחד של מספר שלם באמצעות אופרטור תחילי (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "default": "הגדלה באחד של מספר שלם באמצעות אופרטור תחילי (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "default": "חיסור מספרים שלמים (-)",
+        "void_expression": "חיסור מספרים שלמים (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "default": "אתחול שדה"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "default": "שגרה פרטית"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת טיפוס בוליאני"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת טיפוס הפניה חלשה"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת מחלקה נגזרת"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "default": "איטרטור של לולאת foreach"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "default": "איטרציה על מקור כרשימה",
+        "void_expression": "איטרציה על מקור כרשימה"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת join או מחרוזת",
+        "void_expression": "פעולת join"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "default": "פרוסת מערך של זוגות אינדקס וערך",
+        "void_expression": "פרוסת מערך של זוגות אינדקס וערך"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "default": "פרוסת טבלת גיבוב של זוגות מפתח וערך",
+        "void_expression": "פרוסת טבלת גיבוב של זוגות מפתח וערך"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג le (<=)",
+        "void_expression": "בדיקה אם מספר קטן ממספר אחר או שווה לו (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מבלוק"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מבלוק dispatch"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מפסוקית dispatch-on"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מ־eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מבלוק given"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מלולאה"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה משגרה"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "default": "חזרה משגרה המחזירה ערך הניתן להשמה"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מ־eval {block}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מ־try {block}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מבלוק when"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "default": "יציאה מ־write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "default": "הזזת סיביות שמאלה (<<)",
+        "void_expression": "הזזה שמאלה (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "default": "רצף שורות"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "default": "פרוסת רשימה",
+        "void_expression": "פרוסת רשימה"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג lt (<)",
+        "void_expression": "בדיקה אם מספר קטן ממספר אחר (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "default": "הפניה למערך המשמשת כיעד להשמה"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "default": "השמה להפניה המשמשת כיעד להשמה"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "default": "השמה להפניה המשמשת כיעד להשמה"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "default": "איטרטור של map"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "default": "התאמת תבנית (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "default": "איתור מתודה"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "default": "מתודה בעלת שם ידוע"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "default": "מתודה בעלת שם ידוע עם ניתוב מחדש"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "default": "מתודת super בעלת שם ידוע עם ניתוב מחדש"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "default": "מתודת super בעלת שם ידוע"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "default": "תחילת מתודה"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "default": "חישוב מודולו (%)",
+        "void_expression": "חישוב מודולו (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "default": "שרשור (.) או מחרוזת"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "default": "איתור ערך במערך או בטבלת גיבוב"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "default": "עיבוד חתימה"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "default": "כפל (*)",
+        "void_expression": "כפל (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת and על סיביות של מספרים (&)",
+        "void_expression": "פעולת AND על סיביות של מספרים (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת or על סיביות של מספרים (|)",
+        "void_expression": "פעולת OR על סיביות של מספרים (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת xor על סיביות של מספרים (^)",
+        "void_expression": "פעולת XOR על סיביות של מספרים (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית (<=>)",
+        "void_expression": "השוואה מספרית (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "default": "משלים ל־1 של מספר (~)",
+        "void_expression": "משלים ל־1 של מספר (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג ne (!=)",
+        "void_expression": "בדיקת אי־שוויון מספרי (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "default": "שלילה (-)",
+        "void_expression": "שלילה (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "default": "השוואה מספרית מסוג ne המתחשבת ב־undef (!==)",
+        "void_expression": "בדיקת אי־שוויון מספרי המתחשבת ב־undef (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "default": "המשפט הבא"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "default": "פעולה ריקה"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "default": "האופרטור הלוגי or (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "default": "השמה עם האופרטור הלוגי or (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "default": "ערך בעל תחום לקסיקלי",
+        "void_expression": "משתנה"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "default": "מערך לקסיקלי",
+        "void_expression": "משתנה מערך"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "default": "שגרה פרטית"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "default": "טבלת גיבוב בעלת תחום לקסיקלי",
+        "void_expression": "משתנה מסוג טבלת גיבוב"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "default": "רשימת משתנים פרטיים"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "default": "משתנה לקסיקלי",
+        "void_expression": "משתנה סקלרי"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "default": "השמה סקלרית באמצעות padsv"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "default": "ביטוי ברירת מחדל של פרמטר בחתימה"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "default": "בדיקת ערך של ארגומנט בחתימה"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "default": "שליפת try מהמחסנית"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "default": "מיקום התאמה"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "default": "הקטנה באחד באמצעות אופרטור סופי (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "default": "הגדלה באחד באמצעות אופרטור סופי (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "default": "העלאה בחזקה (**)",
+        "void_expression": "העלאה בחזקה (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "default": "הקטנה באחד באמצעות אופרטור תחילי (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "default": "הגדלה באחד באמצעות אופרטור תחילי (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "default": "אב־טיפוס של שגרה",
+        "void_expression": "אב־טיפוס של שגרה"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "default": "דחיפת בלוק defer {} למחסנית"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "default": "ציטוט תבנית (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "default": "פליפ־פלופ",
+        "void_expression": "טווח פליפ־פלופ"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "default": "אופרטור קלט/פלט להוספה בסוף"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "default": "אופרטור לקביעת סוג ההפניה",
+        "void_expression": "האופרטור לקביעת סוג ההפניה"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת סוגי הפניות"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "default": "השמה להפניה המשמשת כיעד להשמה"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "default": "בנאי להפניה",
+        "void_expression": "בנאי להפניה"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "default": "מנגנון הגנה פנימי של ביטוי רגולרי"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "default": "הידור ביטוי רגולרי"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "default": "איפוס פנימי של ביטוי רגולרי"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת חזרה (x)",
+        "void_expression": "חזרה (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "default": "איפוס סמל"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "default": "הזזת סיביות ימינה (>>)",
+        "void_expression": "הזזה ימינה (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "default": "פענוח הפניה למערך"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "default": "גישה לשגרה דרך הפניה"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "default": "המרת הפניה לגלוב"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "default": "גישה לטבלת גיבוב דרך הפניה"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "default": "גישה לערך סקלרי דרך הפניה"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "default": "השמה סקלרית",
+        "void_expression": "השמה סקלרית"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת and על סיביות של מחרוזות (&.)",
+        "void_expression": "פעולת AND על סיביות של מחרוזות (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת or על סיביות של מחרוזות (|.)",
+        "void_expression": "פעולת OR על סיביות של מחרוזות (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת xor על סיביות של מחרוזות (^.)",
+        "void_expression": "פעולת XOR על סיביות של מחרוזות (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "default": "הפעלת chomp על סקלר"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "default": "פעולת chop על ערך סקלרי",
+        "void_expression": "פעולת chop על ערך סקלרי"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות (cmp)",
+        "void_expression": "השוואת מחרוזות (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "default": "משלים ל־1 של מחרוזת (~)",
+        "void_expression": "משלים ל־1 של מחרוזת (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "default": "בלוק"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג eq",
+        "void_expression": "בדיקת שוויון בין מחרוזות"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג eq המתחשבת ב־undef",
+        "void_expression": "בדיקת שוויון בין מחרוזות המתחשבת ב־undef"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג ge",
+        "void_expression": "בדיקה אם מחרוזת גדולה ממחרוזת אחרת או שווה לה"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג gt",
+        "void_expression": "בדיקה אם מחרוזת גדולה ממחרוזת אחרת"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג le",
+        "void_expression": "בדיקה אם מחרוזת קטנה ממחרוזת אחרת או שווה לה"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג lt",
+        "void_expression": "בדיקה אם מחרוזת קטנה ממחרוזת אחרת"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "default": "התאמה חכמה",
+        "void_expression": "התאמה חכמה"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג ne",
+        "void_expression": "בדיקת אי־שוויון בין מחרוזות"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "default": "השוואת מחרוזות מסוג ne המתחשבת ב־undef",
+        "void_expression": "בדיקת אי־שוויון בין מחרוזות המתחשבת ב־undef"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "default": "בנאי להפניה יחידה",
+        "void_expression": "בנאי להפניה יחידה"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "default": "קריאת המערכת select",
+        "void_expression": "קריאת המערכת select"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "default": "מחרוזת",
+        "void_expression": "המרה למחרוזת"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "default": "החלפה (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "default": "איטרטור לביצוע החלפה"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "default": "חילוץ תחילית מחרוזת באמצעות substr",
+        "void_expression": "חילוץ תחילית מחרוזת באמצעות substr"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "default": "חיסור (-)",
+        "void_expression": "חיסור (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "default": "המרת תווים (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "default": "המרת תווים (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "default": "אופרטור undef"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "default": "מנגנון לסיום איטרציה"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "default": "ביטול החלשת הפניה"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "default": "החלשת הפניה"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "default": "האופרטור הלוגי xor",
+        "void_expression": "האופרטור הלוגי xor"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "default": "הפקת ערכים ממחולל באמצעות yield"
+      },
+      "status": "draft"
+    }
+  }
+}

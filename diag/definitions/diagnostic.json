@@ -1,0 +1,440 @@
+{
+  "ERROR_DIAGNOSTIC_API_CATALOG_INVALID": {
+    "number": 2784,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI",
+    "message": "Invalid module diagnostic catalog: %{field} (%{problem})",
+    "args": [
+      { "name": "field", "type": "text", "format_str": "s" },
+      { "name": "problem", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_APPENDED_ITEM_NOT_DIAGNOSTIC": {
+    "number": 2728,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic group child must be a diagnostic\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_APPEND_CYCLE": {
+    "number": 2727,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic group append would create a cycle\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_DERIVED_LIST_NOT_ARRAY": {
+    "number": 2723,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Derived diagnostic children must be an array reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_DERIVED_MEMBER_NOT_DIAGNOSTIC": {
+    "number": 2724,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Derived diagnostic children must be diagnostic objects\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_DERIVE_CYCLE": {
+    "number": 2725,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic derive would create a cycle\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_EXCEPTION_ITEM_NOT_DIAGNOSTIC": {
+    "number": 2729,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Exception message must be a diagnostic\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_LEAF_CONTAINER_FORBIDDEN": {
+    "number": 2722,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic::Note objects cannot contain children\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_LIST_NOT_ARRAY": {
+    "number": 2720,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic children must be an array reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_MEMBER_NOT_DIAGNOSTIC": {
+    "number": 2721,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic children must be diagnostic objects\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CHILDREN_STORED_LIST_NOT_ARRAY": {
+    "number": 2726,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Children",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic group children must be an array reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_CODE_MISSING": {
+    "number": 2733,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:missing_absent",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic needs a code\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_CONTEXT_INDEX_INVALID": {
+    "number": 2738,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic context follow-up index must be a non-negative integer\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_FIELDS_NOT_HASH": {
+    "number": 2732,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic fields must be a hash reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_LIGHT_FLAG_NOT_SCALAR": {
+    "number": 2737,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic light flag must be a scalar\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_LOCATION_NOT_HASH": {
+    "number": 2735,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic location must be a hash reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_PARAMETERS_NOT_ARRAY": {
+    "number": 2734,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic parameters must be an array reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_CONSTRUCTION_WARNING_CATEGORIES_NOT_ARRAY": {
+    "number": 2736,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Construction",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic warning categories must be an array reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_RECEIVER_TYPE_MISMATCH": {
+    "number": 2730,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Expected a %{class_name} object",
+    "args": [
+      { "name": "class_name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_RENDER_CONTEXT_NOT_HASH": {
+    "number": 2731,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Render",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Diagnostic render context must be a hash reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_RENDER_FORMAT_UNKNOWN": {
+    "number": 2742,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Render",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Unknown diagnostic render format '%{format}'\n",
+    "args": [
+      { "name": "format", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_RENDER_INPUT_INVALID": {
+    "number": 2743,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Render",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Invalid diagnostic input for direct rendering\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_RENDER_PARAMETER_INVALID": {
+    "number": 2744,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Render",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Invalid diagnostic parameter record for direct rendering\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_THROW_EVENT_NOT_HASH": {
+    "number": 2739,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Throw",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Exception throw event must be a hash reference\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_THROW_MESSAGE_INDEX_RESERVED": {
+    "number": 2740,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Throw",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Exception throw event cannot set message_index\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DIAGNOSTIC_API_THROW_RETHROW_DIAGNOSTIC_MISSING": {
+    "number": 2741,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::DiagnosticAPI::Throw",
+    "tags": [
+      "condition:missing_absent",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Explicit rethrow needs a diagnostic\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_DIAGNOSTIC_LANGUAGE_PACK_LOAD_FAILED": {
+    "number": 2745,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning",
+    "tags": [
+      "delivery:format_only"
+    ],
+    "message": "Warning: unable to load diagnostic language pack '%{language}': %{error}\n",
+    "args": [
+      { "name": "language", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  }
+}

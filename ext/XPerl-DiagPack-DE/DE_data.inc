@@ -20112,10 +20112,10 @@ static const perl_diagpack_catalog perl_diagpack_catalog_de = {
 };
 
 /* Generated from:
- * 6ec6dec57a697e76106006cb48263bbda0d8e63fcbb58514504a303474b4c485 regen/diag.pl
+ * febf270822ab9c64454fa573b2781fcafe4cc19c4229758db0383b386311ad0c regen/diag.pl
  * c60dde6319dda11da7aff1f1acb5194a95739e3e7c95b60dc055ca1759b18292 regen/diag_lib.pm
  * cbe82f0adffe66a262f31963b5b22cef7ee555b15d485991b84efbf0eceb03c8 regen/diag_pack.pm
- * 9f5e4f019ad7be169b74fc09ac7a0a79f5e9c811508db1ffa3a182ba0733c777 regen/diag_words.pm
+ * b9162897b3ce1d45dbd22a1d789065bf1f732d7e83cf25845377a1a0d4c9959e regen/diag_words.pm
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * 0a33b277abba3b0937d05fb632a994e58ae0af6bc2c464ff002f009f914005e2 regen/regen_lib.pl
  * ex: set ro ft=c: */

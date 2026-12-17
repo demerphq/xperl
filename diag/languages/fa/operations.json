@@ -1,0 +1,1578 @@
+{
+  "tags": {},
+  "base_form": "default",
+  "forms": [
+    "default",
+    "void_expression"
+  ],
+  "rules": {
+    "operation": {
+      "form": "default",
+      "select": {}
+    },
+    "void_operation": {
+      "form": "void_expression",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب فهرستی"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "default": "جمع (+)",
+        "void_expression": "جمع (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "default": "each روی آرایه"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر آرایه",
+        "void_expression": "یک عنصر آرایه"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر ثابتِ آرایه",
+        "void_expression": "یک عنصر ثابتِ آرایه"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر ثابت آرایهٔ واژگانی",
+        "void_expression": "یک عنصر ثابت آرایهٔ واژگانی"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "default": "ذخیرهٔ عنصر ثابت آرایهٔ واژگانی"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "default": "keys روی آرایه"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "default": "and منطقی (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب and منطقی (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "default": "زیربرنامهٔ بی\u200cنام",
+        "void_expression": "یک زیربرنامهٔ بی\u200cنام"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "default": "ثابت بی\u200cنام"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "default": "هش بی\u200cنام ({})",
+        "void_expression": "یک هش بی\u200cنام ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "default": "آرایهٔ بی\u200cنام ([])",
+        "void_expression": "یک آرایهٔ بی\u200cنام ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "default": "تکرارگر any/all"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "default": "بررسی آرگومان\u200cهای زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "default": "مقدار پیش\u200cفرض آرگومان زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "default": "آرگومان زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "default": "برش آرایه",
+        "void_expression": "یک برش آرایه"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "default": "طول آرایه",
+        "void_expression": "یک طول آرایه"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "default": "values روی آرایه"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "default": "تغییر آرایه/هش"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "default": "اجرای نقل\u200cقول\u200cشده (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "default": "وِ بیتی (&)",
+        "void_expression": "عملگر AND بیتی (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "default": "یا\u200cی بیتی (|)",
+        "void_expression": "عملگر OR بیتی (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "یا\u200cی انحصاریِ بیتی (^)",
+        "void_expression": "عملگر XOR بیتی (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "default": "بلوک catch {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "default": "نام کلاس"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "default": "زیربرنامهٔ خصوصی"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "default": "زنجیره\u200cسازی مقایسه",
+        "void_expression": "زنجیره\u200cسازی مقایسه"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "default": "جابجایی عملوندهای مقایسه",
+        "void_expression": "جابجایی عملوندهای مقایسه"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "default": "مکملِ یک (~)",
+        "void_expression": "مکملِ یک (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "default": "الحاق (.) یا رشته",
+        "void_expression": "الحاق رشته (.)"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "default": "عبارت شرطی"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "default": "مورد ثابت",
+        "void_expression": "مورد ثابت"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "default": "زیربرنامهٔ CORE::"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "default": "دستور بعدی در حالت اشکال\u200cزدایی"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "default": "عملگر defined",
+        "void_expression": "عملگر defined"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "default": "انتخاب ثابت dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "default": "تطبیق الگوی dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "default": "نشانگر الگوی dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "default": "تقسیم (/)",
+        "void_expression": "تقسیم (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "default": "بلوک do"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "default": "آزمون ترکیب نقش"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "default": "or تعریف\u200cشده (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب or تعریف\u200cشده (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "default": "هش/آرایهٔ بی\u200cنام خالی"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "default": "ورود به بلوک"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "بند dispatch-on()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "default": "ورود به حلقهٔ foreach"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "default": "ورود به حلقه"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "default": "ورود به زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "default": "برابریِ عددی (==)",
+        "void_expression": "برابری از نظر عددی (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "default": "برابریِ عددی با آگاهی از undef (===)",
+        "void_expression": "برابریِ عددی با آگاهی از undef (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "default": "بازه (یا flip)",
+        "void_expression": "عملگر flip"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "default": "بازه (یا flop)",
+        "void_expression": "عملگر flop"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "default": "بزرگ\u200cتر یا مساویِ عددی (>=)",
+        "void_expression": "بزرگ\u200cتر یا مساوی از نظر عددی (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "default": "جزء گلوب"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "default": "تکرارگر grep"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "default": "بزرگ\u200cترِ عددی (>)",
+        "void_expression": "بزرگ\u200cتر از نظر عددی (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "default": "مقدار گلوب",
+        "void_expression": "یک مقدار گلوب"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "default": "متغیر اسکالر",
+        "void_expression": "یک متغیر اسکالر"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر هش",
+        "void_expression": "عنصر هش"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "default": "وجود عنصر هش یا"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "default": "راهنمای eval"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "default": "برش هش",
+        "void_expression": "یک برش هش"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "default": "جمع عدد صحیح (+)",
+        "void_expression": "جمع عدد صحیح (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "default": "تقسیم عدد صحیح (/)",
+        "void_expression": "تقسیم عدد صحیح (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "default": "برابریِ صحیح (==)",
+        "void_expression": "برابری از نظر عدد صحیح (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "default": "برابریِ صحیح با آگاهی از undef (===)",
+        "void_expression": "برابریِ صحیح با آگاهی از undef (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "default": "بزرگ\u200cتر یا مساویِ صحیح (>=)",
+        "void_expression": "بزرگ\u200cتر یا مساوی از نظر عدد صحیح (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "default": "بزرگ\u200cترِ صحیح (>)",
+        "void_expression": "بزرگ\u200cتر از نظر عدد صحیح (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "default": "کوچک\u200cتر یا مساویِ صحیح (<=)",
+        "void_expression": "کوچک\u200cتر یا مساوی از نظر عدد صحیح (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "default": "کوچک\u200cترِ صحیح (<)",
+        "void_expression": "کوچک\u200cتر از نظر عدد صحیح (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "default": "باقی\u200cماندهٔ تقسیم عدد صحیح (%)",
+        "void_expression": "باقی\u200cماندهٔ تقسیم عدد صحیح (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "default": "ضرب عدد صحیح (*)",
+        "void_expression": "ضرب عدد صحیح (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقایسهٔ اعداد صحیح (<=>)",
+        "void_expression": "مقایسهٔ اعداد صحیح (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "default": "نابرابریِ صحیح (!=)",
+        "void_expression": "نابرابری از نظر عدد صحیح (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "default": "نقیضِ صحیح (-)",
+        "void_expression": "نقیضِ صحیح (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "default": "نابرابریِ صحیح با آگاهی از undef (!==)",
+        "void_expression": "نابرابریِ صحیح با آگاهی از undef (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "default": "کاهش پسوندی عدد صحیح (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "default": "افزایش پسوندی عدد صحیح (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "default": "کاهش پیشوندی عدد صحیح (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "default": "افزایش پیشوندی عدد صحیح (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "default": "تفریقِ صحیح (-)",
+        "void_expression": "تفریقِ صحیح (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "default": "مقداردهی اولیهٔ یک فیلد"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "default": "زیربرنامهٔ خصوصی"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "default": "آزمون نوع بولی"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "default": "آزمون نوع ارجاع ضعیف"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "default": "آزمون کلاس مشتق\u200cشده"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "default": "تکرارگر حلقهٔ foreach"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "default": "پیمایش یک منبع به\u200cصورت فهرست",
+        "void_expression": "پیمایش یک منبع به\u200cصورت فهرست"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "default": "join یا رشته",
+        "void_expression": "یک عملیات join"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "default": "برش اندیس/مقدار آرایه",
+        "void_expression": "یک برش اندیس/مقدار آرایه"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "default": "برش کلید/مقدار هش",
+        "void_expression": "یک برش کلید/مقدار هش"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "default": "کوچک\u200cتر یا مساویِ عددی (<=)",
+        "void_expression": "کوچک\u200cتر یا مساوی از نظر عددی (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از بلوک"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از بلوک dispatch"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از بند dispatch-on"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از بلوک given"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از حلقه"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "default": "بازگشت زیربرنامهٔ مقدارسمت\u200cچپی"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از eval {block}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از try {block}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از بلوک when"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "default": "خروج از write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "default": "انتقال بیت به چپ (<<)",
+        "void_expression": "انتقال به چپ (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "default": "توالی خط"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "default": "برش فهرست",
+        "void_expression": "یک برش فهرست"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "default": "کوچک\u200cترِ عددی (<)",
+        "void_expression": "کوچک\u200cتر از نظر عددی (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "default": "ارجاع آرایه در مقدار سمت چپ"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب مرجع در مقدار سمت چپ"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب مرجع در مقدار سمت چپ"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "default": "تکرارگر map"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "default": "تطبیق الگو (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "default": "جست\u200cوجوی متد"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "default": "روش با نام مشخص"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "default": "ارجاع به روش با نام مشخص"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "default": "ارجاع به روش والد با نام مشخص"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "default": "روش والد با نام مشخص"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "default": "آغاز روش"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "default": "باقی\u200cماندهٔ تقسیم (%)",
+        "void_expression": "باقی\u200cماندهٔ تقسیم (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "default": "الحاق (.) یا رشته"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "default": "جست\u200cوجو در آرایه یا هش"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "default": "پردازش امضا"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "default": "ضرب (*)",
+        "void_expression": "ضرب (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "وِ بیتیِ عددی (&)",
+        "void_expression": "عملگر AND بیتیِ عددی (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "یا\u200cی بیتیِ عددی (|)",
+        "void_expression": "عملگر OR بیتیِ عددی (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "یا\u200cی انحصاریِ بیتیِ عددی (^)",
+        "void_expression": "عملگر XOR بیتیِ عددی (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقایسهٔ عددی (<=>)",
+        "void_expression": "مقایسهٔ عددی (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "default": "مکملِ یکِ عددی (~)",
+        "void_expression": "مکملِ یکِ عددی (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "default": "نابرابریِ عددی (!=)",
+        "void_expression": "نابرابری از نظر عددی (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "default": "نقیض (-)",
+        "void_expression": "نقیض (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "default": "نابرابریِ عددی با آگاهی از undef (!==)",
+        "void_expression": "نابرابریِ عددی با آگاهی از undef (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "default": "دستور بعدی"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "default": "عملیات تهی"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "default": "or منطقی (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب or منطقی (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "default": "مقدار واژگانی",
+        "void_expression": "یک متغیر"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "default": "آرایهٔ واژگانی",
+        "void_expression": "متغیر آرایه\u200cای"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "default": "زیربرنامهٔ خصوصی"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "default": "هش واژگانی",
+        "void_expression": "یک متغیر هش"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "default": "فهرستی از متغیرهای خصوصی"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "default": "متغیر واژگانی",
+        "void_expression": "متغیر اسکالر"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب به اسکالر واژگانی"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "default": "عبارت پیش\u200cفرض پارامتر امضا"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "default": "آزمون مقدار آرگومان امضا"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "default": "برداشتن try از پشته"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "default": "موقعیت تطبیق"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "default": "کاهش پسوندی (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "default": "افزایش پسوندی (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "default": "توان\u200cرسانی (**)",
+        "void_expression": "توان\u200cرسانی (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "default": "کاهش پیشوندی (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "default": "افزایش پیشوندی (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "default": "نمونه\u200cاولیهٔ زیربرنامه",
+        "void_expression": "یک نمونه\u200cاولیهٔ زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "default": "افزودن بلوک defer {} به پشته"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "default": "نقل\u200cقول الگو (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "default": "فلیپ\u200cفلاپ",
+        "void_expression": "یک بازهٔ فلیپ\u200cفلاپ"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "default": "عملگر الحاق ورودی/خروجی"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "default": "عملگر نوع ارجاع",
+        "void_expression": "عملگر نوع ارجاع"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقایسهٔ نوع ارجاع"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب مرجع در مقدار سمت چپ"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "default": "سازندهٔ ارجاع",
+        "void_expression": "یک سازندهٔ ارجاع"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "default": "محافظ داخلی عبارت باقاعده"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "default": "کامپایل عبارت باقاعده"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "default": "بازنشانی داخلی عبارت باقاعده"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "default": "تکرار (x)",
+        "void_expression": "تکرار (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "default": "بازنشانی نماد"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "default": "انتقال بیت به راست (>>)",
+        "void_expression": "انتقال به راست (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "default": "رفع ارجاع آرایه"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "default": "ارجاع\u200cزدایی زیربرنامه"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "default": "تبدیل ارجاع به گلوب"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "default": "ارجاع\u200cزدایی هش"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "default": "ارجاع\u200cزدایی اسکالر"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "default": "انتساب اسکالر",
+        "void_expression": "انتساب اسکالر"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "وِ بیتیِ رشته\u200cای (&.)",
+        "void_expression": "عملگر AND بیتیِ رشته\u200cای (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "یا\u200cی بیتیِ رشته\u200cای (|.)",
+        "void_expression": "عملگر OR بیتیِ رشته\u200cای (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "یا\u200cی انحصاریِ بیتیِ رشته\u200cای (^.)",
+        "void_expression": "عملگر XOR بیتیِ رشته\u200cای (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "default": "حذف پایان\u200cخط اسکالر"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "default": "حذف نویسه از اسکالر",
+        "void_expression": "حذف نویسه از اسکالر"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقایسهٔ رشته\u200cای (cmp)",
+        "void_expression": "مقایسهٔ رشته\u200cای (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "default": "مکملِ یکِ رشته\u200cای (~)",
+        "void_expression": "مکملِ یکِ رشته\u200cای (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "default": "بلوک"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "default": "برابریِ رشته\u200cای",
+        "void_expression": "برابری از نظر رشته\u200cای"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "default": "برابریِ رشته\u200cای با آگاهی از undef",
+        "void_expression": "برابریِ رشته\u200cای با آگاهی از undef"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "default": "بزرگ\u200cتر یا مساویِ رشته\u200cای",
+        "void_expression": "بزرگ\u200cتر یا مساوی از نظر رشته\u200cای"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "default": "بزرگ\u200cترِ رشته\u200cای",
+        "void_expression": "بزرگ\u200cتر از نظر رشته\u200cای"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "default": "کوچک\u200cتر یا مساویِ رشته\u200cای",
+        "void_expression": "کوچک\u200cتر یا مساوی از نظر رشته\u200cای"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "default": "کوچک\u200cترِ رشته\u200cای",
+        "void_expression": "کوچک\u200cتر از نظر رشته\u200cای"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "default": "تطبیق هوشمند",
+        "void_expression": "تطبیق هوشمند"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "default": "نابرابریِ رشته\u200cای",
+        "void_expression": "نابرابری از نظر رشته\u200cای"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "default": "نابرابریِ رشته\u200cای با آگاهی از undef",
+        "void_expression": "نابرابریِ رشته\u200cای با آگاهی از undef"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "default": "سازندهٔ ارجاع تکی",
+        "void_expression": "یک سازندهٔ ارجاع تکی"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "default": "فراخوانی سیستمی select",
+        "void_expression": "فراخوانی سیستمی select"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "default": "رشته",
+        "void_expression": "رشته\u200cسازی"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "default": "جایگزینی (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "default": "تکرارگر جایگزینی"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "default": "بخش آغازین رشته با substr",
+        "void_expression": "بخش آغازین رشته با substr"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "default": "تفریق (-)",
+        "void_expression": "تفریق (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "default": "آوانویسی (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "default": "آوانویسی (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "default": "عملگر undef"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "default": "پایان\u200cدهندهٔ تکرار"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "default": "بازگرداندن ارجاع از حالت ضعیف"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "default": "ضعیف\u200cکردن ارجاع"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "default": "xor منطقی",
+        "void_expression": "xor منطقی"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "default": "تولید مقادیر از یک مولد"
+      },
+      "status": "draft"
+    }
+  }
+}

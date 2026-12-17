@@ -1,0 +1,389 @@
+{
+  "ERROR_FORMAT_PRINTF_NONFINITE_CHARACTER_CONVERSION": {
+    "number": 1723,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Printf",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:printf_conversion"
+    ],
+    "message": "Cannot printf %{value} with '%{format}'",
+    "args": [
+      { "name": "value", "type": "nv", "format_str": "NVgf" },
+      { "name": "format", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_PRINTF_N_ARGUMENT_REQUIRED": {
+    "number": 1635,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Printf",
+    "tags": [
+      "condition:missing_absent",
+      "subject:printf_conversion"
+    ],
+    "message": {
+      "*": "Missing argument for %%n in %{arg1}",
+      "printf": "Missing argument for %%n in printf",
+      "sprintf": "Missing argument for %%n in sprintf"
+    },
+    "args": [
+      {
+        "name": "operation_name",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1,
+        "selector_assert_unknown": 1,
+        "selector_values": {
+          "domain": "printf_operation_name"
+        }
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_PRINTF_OVERFLOW_FIELD_VALUE_TOO_LARGE": {
+    "number": 1209,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Printf::Overflow",
+    "tags": [
+      "condition:size_count_range",
+      "subject:printf_conversion"
+    ],
+    "message": "Integer overflow in format string for %{arg1}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "genitive",
+          "pt": "indefinite",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "ERROR_FORMAT_PRINTF_OVERFLOW_FLOAT_RESULT_TOO_LARGE": {
+    "number": 1083,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Printf::Overflow",
+    "tags": [
+      "condition:size_count_range",
+      "subject:printf_conversion"
+    ],
+    "message": "Numeric format result too large",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_PRINTF_VARARGS_POSITIONAL_ARGUMENT_UNSUPPORTED": {
+    "number": 1260,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Printf",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:printf_conversion"
+    ],
+    "message": "Cannot yet reorder sv_vcatpvfn() arguments from va_list",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_REPORT_BODY_UNDEFINED": {
+    "number": 2054,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Report",
+    "tags": [
+      "condition:missing_absent",
+      "subject:report_formats"
+    ],
+    "message": "Undefined format \"%{arg1}\" called",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_REPORT_EMPTY_PICTURE": {
+    "number": 1082,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Report",
+    "tags": [
+      "condition:missing_absent",
+      "subject:report_formats"
+    ],
+    "message": "Null picture in formline",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_REPORT_HEADER_UNDEFINED": {
+    "number": 2055,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Report",
+    "tags": [
+      "condition:missing_absent",
+      "subject:report_formats"
+    ],
+    "message": "Undefined top format \"%{arg1}\" called",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FORMAT_REPORT_NONTERMINATING_REPEAT": {
+    "number": 2426,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Format::Report",
+    "tags": [
+      "condition:nonterminating_repeat",
+      "subject:report_formats"
+    ],
+    "message": "Repeated format line will never terminate (~~ and @#)",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_BUFFER_OVERFLOW": {
+    "number": 1811,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:corruption_invariant",
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: %{api} buffer overflow",
+    "args": [
+      { "name": "api", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_FREXP_EXPONENT_UNSET": {
+    "number": 2430,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: frexp: %{value}",
+    "args": [
+      { "name": "value", "type": "nv", "format_str": "VCATPVFN_FV_GF" }
+    ],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_HEXADECIMAL_FLOAT_BOUNDS_INVALID": {
+    "number": 1238,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:printf_conversion"
+    ],
+    "message": "Hexadecimal float: internal error (overflow)",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_HEX_FLOAT_BUFFER_END_INVALID": {
+    "number": 1286,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:printf_conversion"
+    ],
+    "message": "Hexadecimal float: internal error (entry)",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_FORMATTING_FAILED": {
+    "number": 1171,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: quadmath_snprintf failed, format \"%{format}\"",
+    "args": [
+      { "name": "format", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_INVALID_FORMAT": {
+    "number": 1170,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: quadmath invalid format \"%{format}\"",
+    "args": [
+      { "name": "format", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_QUADMATH_VSNPRINTF_UNAVAILABLE": {
+    "number": 1887,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "contract:panic_producer",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: my_vsnprintf not available with quadmath",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_SNPRINTF_FAILED": {
+    "number": 1369,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: my_snprintf buffer overflow",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_FORMAT_PRINTF_VSNPRINTF_FAILED": {
+    "number": 1888,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Format::Printf",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:printf_conversion"
+    ],
+    "message": "panic: my_vsnprintf buffer overflow",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

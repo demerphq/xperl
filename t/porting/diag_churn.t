@@ -682,7 +682,7 @@ FAKE_MODEL
     is( scalar @{ Diag::Translation::read_json( $exhausted_options->{output} )->{template_sets} }, 2,
         'resume retains the earlier success after exhausted retries' );
 
-    my @watched_files = qw(diag_conf.pl perldiag.h perldiag_data.inc perldiag_helpers.inc);
+    my @watched_files = qw(diag/languages/pt/messages.json diag_conf.pl perldiag.h perldiag_data.inc perldiag_helpers.inc);
     my $watched_hashes = sub {
         return join "\n", map {
             open my $fh, '<:raw', $_ or die "Cannot read $_: $!\n";
@@ -856,7 +856,9 @@ FAKE_MODEL
         main();
     }
     is( $prepare_count, 1, 'completed command repairs prepare generation exactly once' );
-    is( scalar @plain_publications, 2, 'completed command publishes both plain outputs once' );
+    is( join( ',', sort @plain_publications ),
+        'diag/languages/pt/messages.json,diag_conf.pl,pod/perldiag.pod',
+        'completed command publishes the repaired language, assembled catalog and POD' );
     is( join( ',', sort @generated_publications ),
         join( ',', sort qw(perldiag.h perldiag_data.inc perldiag_helpers.inc perldiag_plural.inc) ),
         'completed command publishes each generated output once' );

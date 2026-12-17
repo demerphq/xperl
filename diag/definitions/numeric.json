@@ -1,0 +1,352 @@
+{
+  "ERROR_INTERNAL_NUMERIC_CONVERSION_BASE_UNSUPPORTED": {
+    "number": 1168,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Numeric::Conversion",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "panic: Unexpected numeric base %{base}",
+    "args": [
+      { "name": "base", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_NUMERIC_CONVERSION_INTEGER_COERCION_FORBIDDEN": {
+    "number": 1533,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Numeric::Conversion",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Can't coerce %{arg2} to integer in %{arg3}",
+    "args": [
+      {
+        "name": "arg3_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg3": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg3_operation"
+      }
+    }
+  },
+  "ERROR_NUMERIC_CONVERSION_NUMBER_COERCION_FORBIDDEN": {
+    "number": 1534,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Numeric::Conversion",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Can't coerce %{arg2} to number in %{arg3}",
+    "args": [
+      {
+        "name": "arg3_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg3": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg3_operation"
+      }
+    }
+  },
+  "ERROR_NUMERIC_DOMAIN_DIVISION_BY_ZERO": {
+    "number": 1001,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Numeric::Domain",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Illegal division by zero",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_NUMERIC_DOMAIN_LOG_SQRT_ARGUMENT_INVALID": {
+    "number": 2617,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Numeric::Domain",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic"
+    ],
+    "message": {
+      "log": "Can't take %{operation} of %{value}",
+      "sqrt": "Can't take %{operation} of %{value}"
+    },
+    "args": [
+      {
+        "name": "operation",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "log",
+          "sqrt"
+        ]
+      },
+      { "name": "value", "type": "nv", "format_str": "NVgf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Translate the complete log and square-root domain errors; other languages currently fall back to English."
+  },
+  "ERROR_NUMERIC_DOMAIN_MODULUS_BY_ZERO": {
+    "number": 1002,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Numeric::Domain",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Illegal modulus zero",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_NUMERIC_INCREMENT_VALUE_NONNUMERIC": {
+    "number": 2238,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Argument \"%{arg1}\" treated as 0 in increment (++)",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_NUMERIC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_NUMERIC_REPEAT_COUNT_NEGATIVE": {
+    "number": 2188,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Negative repeat count does nothing",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_NUMERIC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_NUMERIC_REPEAT_COUNT_NONFINITE": {
+    "number": 2187,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Non-finite repeat count does nothing",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_NUMERIC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_NUMERIC_VALUE_NONNUMERIC_IN_OPERATION": {
+    "number": 2236,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Argument \"%{arg1}\" isn't numeric in %{arg2}",
+    "args": [
+      {
+        "name": "arg2_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_NUMERIC"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg2": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg2_operation"
+      }
+    }
+  },
+  "WARNING_NUMERIC_VALUE_NONNUMERIC_WITHOUT_OPERATION": {
+    "number": 2237,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Argument \"%{arg1}\" isn't numeric",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_NUMERIC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_NUMERIC_VERSION_DEVELOPMENT_NUMIFICATION_LOSSY": {
+    "number": 2373,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:module_version_loading",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "alpha->numify() is lossy",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_CONTEXT",
+      "warning_categories": [
+        "WARN_NUMERIC"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

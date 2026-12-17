@@ -1,0 +1,1573 @@
+{
+  "tags": {},
+  "base_form": "default",
+  "forms": [
+    "default",
+    "void_expression"
+  ],
+  "rules": {
+    "operation": {
+      "form": "default",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_expression",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد قائمة"
+      },
+      "status": "reviewed"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "default": "عملية الجمع (+)",
+        "void_expression": "عملية الجمع (+)"
+      },
+      "status": "reviewed"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "default": "تطبيق each على مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر مصفوفة",
+        "void_expression": "عنصر مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر ثابت في مصفوفة",
+        "void_expression": "عنصر ثابت في مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر بفهرس ثابت في مصفوفة معجمية",
+        "void_expression": "عنصر بفهرس ثابت في مصفوفة معجمية"
+      },
+      "status": "reviewed"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "default": "تخزين في عنصر بفهرس ثابت في مصفوفة معجمية",
+        "void_expression": "تخزين في عنصر بفهرس ثابت في مصفوفة معجمية"
+      },
+      "status": "reviewed"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "default": "تطبيق keys على مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "default": "عملية الاقتران المنطقي (&&)"
+      },
+      "status": "reviewed"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد بالاقتران المنطقي (&&=)"
+      },
+      "status": "reviewed"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "default": "روتين فرعي مجهول",
+        "void_expression": "روتين فرعي مجهول"
+      },
+      "status": "reviewed"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "default": "ثابت مجهول الاسم"
+      },
+      "status": "reviewed"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "default": "جدول تجزئة مجهول ({})",
+        "void_expression": "جدول تجزئة مجهول ({})"
+      },
+      "status": "reviewed"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "default": "مصفوفة مجهولة ([])",
+        "void_expression": "مصفوفة مجهولة ([])"
+      },
+      "status": "reviewed"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "default": "مكرّر any/all"
+      },
+      "status": "reviewed"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "default": "التحقق من وسيطات الروتين الفرعي"
+      },
+      "status": "reviewed"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "default": "القيمة الافتراضية لوسيطة روتين فرعي"
+      },
+      "status": "reviewed"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "default": "وسيطة روتين فرعي"
+      },
+      "status": "reviewed"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "default": "شريحة من مصفوفة",
+        "void_expression": "شريحة من مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "default": "طول مصفوفة",
+        "void_expression": "طول مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "default": "تطبيق values على مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "default": "التبديل بين المصفوفة وجدول التجزئة"
+      },
+      "status": "reviewed"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "default": "تنفيذ مقتبس (``, qx)"
+      },
+      "status": "reviewed"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "default": "عملية AND بتية (&)",
+        "void_expression": "عملية AND بتية (&)"
+      },
+      "status": "reviewed"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "default": "عملية OR بتية (|)",
+        "void_expression": "عملية OR بتية (|)"
+      },
+      "status": "reviewed"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "عملية XOR بتية (^)",
+        "void_expression": "عملية XOR بتية (^)"
+      },
+      "status": "reviewed"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "default": "كتلة catch {}"
+      },
+      "status": "reviewed"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "default": "اسم الصنف"
+      },
+      "status": "reviewed"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "default": "إجراء فرعي خاص"
+      },
+      "status": "reviewed"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "default": "تسلسل المقارنات",
+        "void_expression": "تسلسل المقارنات"
+      },
+      "status": "reviewed"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "default": "إعادة ترتيب عناصر المقارنة"
+      },
+      "status": "reviewed"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "default": "متممة الواحد (~)",
+        "void_expression": "متممة الواحد (~)"
+      },
+      "status": "reviewed"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "default": "عملية ربط السلاسل (.) أو سلسلة نصية",
+        "void_expression": "ربط السلاسل (.)"
+      },
+      "status": "reviewed"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "default": "تعبير شرطي"
+      },
+      "status": "reviewed"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر ثابت"
+      },
+      "status": "reviewed"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "default": "إجراء فرعي CORE::"
+      },
+      "status": "reviewed"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "default": "التعليمة التالية في وضع التنقيح"
+      },
+      "status": "reviewed"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "default": "عامل defined",
+        "void_expression": "العامل defined"
+      },
+      "status": "reviewed"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "default": "اختيار قيمة ثابتة في dispatch"
+      },
+      "status": "reviewed"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "default": "مطابقة نمط dispatch"
+      },
+      "status": "reviewed"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "default": "علامة نمط dispatch"
+      },
+      "status": "reviewed"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "default": "قسمة (/)",
+        "void_expression": "قسمة (/)"
+      },
+      "status": "reviewed"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "default": "كتلة do"
+      },
+      "status": "reviewed"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "default": "اختبار تركيب الدور"
+      },
+      "status": "reviewed"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "default": "عملية «أو» عند عدم التعريف (//)"
+      },
+      "status": "reviewed"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد باستخدام «أو» عند عدم التعريف (//=)"
+      },
+      "status": "reviewed"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "default": "جدول تجزئة مجهول فارغ أو مصفوفة مجهولة فارغة"
+      },
+      "status": "reviewed"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "default": "الدخول إلى كتلة"
+      },
+      "status": "reviewed"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "عبارة dispatch-on()"
+      },
+      "status": "reviewed"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "default": "الدخول إلى حلقة foreach"
+      },
+      "status": "reviewed"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "default": "الدخول إلى حلقة"
+      },
+      "status": "reviewed"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "default": "الدخول إلى روتين فرعي"
+      },
+      "status": "reviewed"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع eq (==)",
+        "void_expression": "مقارنة عددية بالمساواة (==)"
+      },
+      "status": "reviewed"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع eq تراعي undef (===)",
+        "void_expression": "مقارنة عددية بالمساواة تراعي undef (===)"
+      },
+      "status": "reviewed"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "default": "نطاق (أو flip)",
+        "void_expression": "العامل flip"
+      },
+      "status": "reviewed"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "default": "نطاق (أو flop)",
+        "void_expression": "العامل flop"
+      },
+      "status": "reviewed"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع ge (>=)",
+        "void_expression": "مقارنة عددية بعلاقة «أكبر من أو يساوي» (>=)"
+      },
+      "status": "reviewed"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر glob"
+      },
+      "status": "reviewed"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "default": "مكرّر grep"
+      },
+      "status": "reviewed"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع gt (>)",
+        "void_expression": "مقارنة عددية بعلاقة «أكبر من» (>)"
+      },
+      "status": "reviewed"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "default": "قيمة glob",
+        "void_expression": "قيمة glob"
+      },
+      "status": "reviewed"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "default": "متغير مفرد القيمة",
+        "void_expression": "متغير مفرد القيمة"
+      },
+      "status": "reviewed"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "default": "عنصر من جدول تجزئة",
+        "void_expression": "عنصر من جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "default": "عملية exists or لعنصر في جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "default": "تلميحات eval"
+      },
+      "status": "reviewed"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "default": "شريحة من جدول تجزئة",
+        "void_expression": "شريحة من جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "default": "جمع بالأعداد الصحيحة (+)",
+        "void_expression": "جمع بالأعداد الصحيحة (+)"
+      },
+      "status": "reviewed"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "default": "قسمة بالأعداد الصحيحة (/)",
+        "void_expression": "قسمة بالأعداد الصحيحة (/)"
+      },
+      "status": "reviewed"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع eq (==)",
+        "void_expression": "مقارنة أعداد صحيحة بالمساواة (==)"
+      },
+      "status": "reviewed"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع eq تراعي undef (===)",
+        "void_expression": "مقارنة أعداد صحيحة بالمساواة تراعي undef (===)"
+      },
+      "status": "reviewed"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع ge (>=)",
+        "void_expression": "مقارنة أعداد صحيحة بعلاقة «أكبر من أو يساوي» (>=)"
+      },
+      "status": "reviewed"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع gt (>)",
+        "void_expression": "مقارنة أعداد صحيحة بعلاقة «أكبر من» (>)"
+      },
+      "status": "reviewed"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع le (<=)",
+        "void_expression": "مقارنة أعداد صحيحة بعلاقة «أصغر من أو يساوي» (<=)"
+      },
+      "status": "reviewed"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع lt (<)",
+        "void_expression": "مقارنة أعداد صحيحة بعلاقة «أصغر من» (<)"
+      },
+      "status": "reviewed"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "default": "باقي القسمة بالأعداد الصحيحة (%)",
+        "void_expression": "باقي القسمة بالأعداد الصحيحة (%)"
+      },
+      "status": "reviewed"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "default": "ضرب بالأعداد الصحيحة (*)",
+        "void_expression": "ضرب بالأعداد الصحيحة (*)"
+      },
+      "status": "reviewed"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة (<=>)",
+        "void_expression": "مقارنة أعداد صحيحة (<=>)"
+      },
+      "status": "reviewed"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع ne (!=)",
+        "void_expression": "مقارنة أعداد صحيحة بعدم المساواة (!=)"
+      },
+      "status": "reviewed"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "default": "عملية نفي الأعداد الصحيحة (-)",
+        "void_expression": "عملية نفي الأعداد الصحيحة (-)"
+      },
+      "status": "reviewed"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة أعداد صحيحة من نوع ne تراعي undef (!==)",
+        "void_expression": "مقارنة أعداد صحيحة بعدم المساواة تراعي undef (!==)"
+      },
+      "status": "reviewed"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "default": "إنقاص لاحق لعدد صحيح (--)"
+      },
+      "status": "reviewed"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "default": "زيادة لاحقة لعدد صحيح (++)"
+      },
+      "status": "reviewed"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "default": "إنقاص مسبق لعدد صحيح (--)"
+      },
+      "status": "reviewed"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "default": "زيادة مسبقة لعدد صحيح (++)"
+      },
+      "status": "reviewed"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "default": "عملية طرح الأعداد الصحيحة (-)",
+        "void_expression": "عملية طرح الأعداد الصحيحة (-)"
+      },
+      "status": "reviewed"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "default": "تهيئة الحقل"
+      },
+      "status": "reviewed"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "default": "إجراء فرعي خاص"
+      },
+      "status": "reviewed"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "default": "اختبار النوع المنطقي"
+      },
+      "status": "reviewed"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "default": "اختبار نوع المرجع الضعيف"
+      },
+      "status": "reviewed"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "default": "اختبار اشتقاق الصنف"
+      },
+      "status": "reviewed"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "default": "مكرّر حلقة foreach"
+      },
+      "status": "reviewed"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "default": "تكرار على عناصر مصدر بوصفه قائمة",
+        "void_expression": "تكرار على عناصر مصدر بوصفه قائمة"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "default": "عملية join أو سلسلة نصية",
+        "void_expression": "عملية join"
+      },
+      "status": "reviewed"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "default": "شريحة فهارس وقيم من مصفوفة",
+        "void_expression": "شريحة فهارس وقيم من مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "default": "شريحة مفاتيح وقيم من جدول تجزئة",
+        "void_expression": "شريحة مفاتيح وقيم من جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع le (<=)",
+        "void_expression": "مقارنة عددية بعلاقة «أصغر من أو يساوي» (<=)"
+      },
+      "status": "reviewed"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من كتلة"
+      },
+      "status": "reviewed"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "default": "مغادرة كتلة dispatch"
+      },
+      "status": "reviewed"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "مغادرة عبارة dispatch-on"
+      },
+      "status": "reviewed"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من eval \"string\""
+      },
+      "status": "reviewed"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "default": "مغادرة كتلة given"
+      },
+      "status": "reviewed"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من حلقة"
+      },
+      "status": "reviewed"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من روتين فرعي"
+      },
+      "status": "reviewed"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "default": "العودة من روتين فرعي يعيد قيمة قابلة للإسناد"
+      },
+      "status": "reviewed"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من eval {block}"
+      },
+      "status": "reviewed"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من كتلة try {block}"
+      },
+      "status": "reviewed"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "default": "مغادرة كتلة when"
+      },
+      "status": "reviewed"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "default": "الخروج من write"
+      },
+      "status": "reviewed"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "default": "إزاحة بتية إلى اليسار (<<)",
+        "void_expression": "إزاحة إلى اليسار (<<)"
+      },
+      "status": "reviewed"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "default": "تسلسل الأسطر"
+      },
+      "status": "reviewed"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "default": "شريحة من قائمة",
+        "void_expression": "شريحة من قائمة"
+      },
+      "status": "reviewed"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع lt (<)",
+        "void_expression": "مقارنة عددية بعلاقة «أصغر من» (<)"
+      },
+      "status": "reviewed"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "default": "مرجع مصفوفة قابل للإسناد"
+      },
+      "status": "reviewed"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد مرجعي لقيمة قابلة للإسناد"
+      },
+      "status": "reviewed"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد مرجعي لقيمة قابلة للإسناد"
+      },
+      "status": "reviewed"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "default": "مكرّر map"
+      },
+      "status": "reviewed"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "default": "مطابقة نمط (m//)"
+      },
+      "status": "reviewed"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "default": "البحث عن طريقة"
+      },
+      "status": "reviewed"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "default": "طريقة معروفة الاسم"
+      },
+      "status": "reviewed"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "default": "طريقة معاد توجيهها ذات اسم معروف"
+      },
+      "status": "reviewed"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "default": "طريقة super معاد توجيهها ذات اسم معروف"
+      },
+      "status": "reviewed"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "default": "طريقة super معروفة الاسم"
+      },
+      "status": "reviewed"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "default": "بداية الطريقة"
+      },
+      "status": "reviewed"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "default": "باقي القسمة (%)",
+        "void_expression": "باقي القسمة (%)"
+      },
+      "status": "reviewed"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "default": "عملية الربط (.) أو سلسلة نصية"
+      },
+      "status": "reviewed"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "default": "البحث عن عنصر في مصفوفة أو جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "default": "معالجة التوقيع"
+      },
+      "status": "reviewed"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "default": "ضرب (*)",
+        "void_expression": "ضرب (*)"
+      },
+      "status": "reviewed"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "عملية AND بتية عددية (&)",
+        "void_expression": "عملية AND بتية عددية (&)"
+      },
+      "status": "reviewed"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "عملية OR بتية عددية (|)",
+        "void_expression": "عملية OR بتية عددية (|)"
+      },
+      "status": "reviewed"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "عملية XOR بتية عددية (^)",
+        "void_expression": "عملية XOR بتية عددية (^)"
+      },
+      "status": "reviewed"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية (<=>)",
+        "void_expression": "مقارنة عددية (<=>)"
+      },
+      "status": "reviewed"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "default": "متممة الواحد العددية (~)",
+        "void_expression": "متممة الواحد العددية (~)"
+      },
+      "status": "reviewed"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع ne (!=)",
+        "void_expression": "مقارنة عددية بعدم المساواة (!=)"
+      },
+      "status": "reviewed"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "default": "عملية النفي (-)",
+        "void_expression": "عملية النفي (-)"
+      },
+      "status": "reviewed"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة عددية من نوع ne تراعي undef (!==)",
+        "void_expression": "مقارنة عددية بعدم المساواة تراعي undef (!==)"
+      },
+      "status": "reviewed"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "default": "التعليمة التالية"
+      },
+      "status": "reviewed"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "default": "عملية فارغة"
+      },
+      "status": "reviewed"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "default": "عملية الفصل المنطقي (||)"
+      },
+      "status": "reviewed"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد بالفصل المنطقي (||=)"
+      },
+      "status": "reviewed"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "default": "قيمة محصورة في نطاق معجمي",
+        "void_expression": "متغير"
+      },
+      "status": "reviewed"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "default": "مصفوفة ذات نطاق معجمي",
+        "void_expression": "متغير مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "default": "إجراء فرعي خاص"
+      },
+      "status": "reviewed"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "default": "جدول تجزئة محصور في نطاق معجمي",
+        "void_expression": "متغير جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "default": "قائمة المتغيرات الخاصة"
+      },
+      "status": "reviewed"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "default": "متغير بنطاق معجمي",
+        "void_expression": "متغير مفرد القيمة"
+      },
+      "status": "reviewed"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد قيمة مفردة باستخدام padsv"
+      },
+      "status": "reviewed"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "default": "تعبير القيمة الافتراضية لمعامل التوقيع"
+      },
+      "status": "reviewed"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "default": "اختبار قيمة وسيط التوقيع"
+      },
+      "status": "reviewed"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "default": "إزالة try من المكدس"
+      },
+      "status": "reviewed"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "default": "موضع المطابقة"
+      },
+      "status": "reviewed"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "default": "إنقاص لاحق (--)"
+      },
+      "status": "reviewed"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "default": "زيادة لاحقة (++)"
+      },
+      "status": "reviewed"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "default": "رفع إلى قوة (**)",
+        "void_expression": "رفع إلى قوة (**)"
+      },
+      "status": "reviewed"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "default": "إنقاص مسبق (--)"
+      },
+      "status": "reviewed"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "default": "زيادة مسبقة (++)"
+      },
+      "status": "reviewed"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "default": "نموذج أولي لروتين فرعي",
+        "void_expression": "نموذج أولي لروتين فرعي"
+      },
+      "status": "reviewed"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "default": "دفع كتلة defer {} إلى المكدس"
+      },
+      "status": "reviewed"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "default": "اقتباس نمط (qr//)"
+      },
+      "status": "reviewed"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "default": "نطاق flip-flop",
+        "void_expression": "نطاق flip-flop"
+      },
+      "status": "reviewed"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "default": "عامل إدخال وإخراج للإلحاق"
+      },
+      "status": "reviewed"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "default": "عامل نوع المرجع",
+        "void_expression": "عامل نوع المرجع"
+      },
+      "status": "reviewed"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نوع المرجع"
+      },
+      "status": "reviewed"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد مرجعي لقيمة قابلة للإسناد"
+      },
+      "status": "reviewed"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "default": "منشئ مرجع",
+        "void_expression": "منشئ مرجع"
+      },
+      "status": "reviewed"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "default": "حارس داخلي للتعبير النمطي"
+      },
+      "status": "reviewed"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "default": "ترجمة التعبير النمطي"
+      },
+      "status": "reviewed"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "default": "إعادة ضبط داخلية للتعبير النمطي"
+      },
+      "status": "reviewed"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "default": "تكرار (x)",
+        "void_expression": "تكرار (x)"
+      },
+      "status": "reviewed"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "default": "إعادة ضبط الرموز"
+      },
+      "status": "reviewed"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "default": "إزاحة بتية إلى اليمين (>>)",
+        "void_expression": "إزاحة إلى اليمين (>>)"
+      },
+      "status": "reviewed"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "default": "فك مرجع إلى مصفوفة"
+      },
+      "status": "reviewed"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "default": "فك مرجع إلى روتين فرعي"
+      },
+      "status": "reviewed"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "default": "تحويل مرجع إلى glob"
+      },
+      "status": "reviewed"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "default": "فك مرجع إلى جدول تجزئة"
+      },
+      "status": "reviewed"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "default": "فك مرجع إلى قيمة مفردة"
+      },
+      "status": "reviewed"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "default": "إسناد إلى قيمة مفردة"
+      },
+      "status": "reviewed"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "عملية AND بتية للسلاسل النصية (&.)",
+        "void_expression": "عملية AND بتية للسلاسل النصية (&.)"
+      },
+      "status": "reviewed"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "عملية OR بتية للسلاسل النصية (|.)",
+        "void_expression": "عملية OR بتية للسلاسل النصية (|.)"
+      },
+      "status": "reviewed"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "عملية XOR بتية للسلاسل النصية (^.)",
+        "void_expression": "عملية XOR بتية للسلاسل النصية (^.)"
+      },
+      "status": "reviewed"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "default": "تطبيق chomp على قيمة مفردة"
+      },
+      "status": "reviewed"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "default": "حذف الحرف الأخير من قيمة مفردة باستخدام chop"
+      },
+      "status": "reviewed"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة سلسلة نصية (cmp)",
+        "void_expression": "مقارنة سلسلة نصية (cmp)"
+      },
+      "status": "reviewed"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "default": "متممة الواحد للسلسلة النصية (~)",
+        "void_expression": "متممة الواحد للسلسلة النصية (~.)"
+      },
+      "status": "reviewed"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "default": "كتلة"
+      },
+      "status": "reviewed"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع eq",
+        "void_expression": "مقارنة سلسلة نصية بالمساواة"
+      },
+      "status": "reviewed"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع eq تراعي undef",
+        "void_expression": "مقارنة سلسلة نصية بالمساواة تراعي undef"
+      },
+      "status": "reviewed"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع ge",
+        "void_expression": "مقارنة نصية بعلاقة «أكبر من أو يساوي»"
+      },
+      "status": "reviewed"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع gt",
+        "void_expression": "مقارنة نصية بعلاقة «أكبر من»"
+      },
+      "status": "reviewed"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع le",
+        "void_expression": "مقارنة نصية بعلاقة «أصغر من أو يساوي»"
+      },
+      "status": "reviewed"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع lt",
+        "void_expression": "مقارنة نصية بعلاقة «أصغر من»"
+      },
+      "status": "reviewed"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "default": "مطابقة ذكية",
+        "void_expression": "مطابقة ذكية"
+      },
+      "status": "reviewed"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع ne",
+        "void_expression": "مقارنة سلسلة نصية بعدم المساواة"
+      },
+      "status": "reviewed"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "default": "مقارنة نصية من نوع ne تراعي undef",
+        "void_expression": "مقارنة سلسلة نصية بعدم المساواة تراعي undef"
+      },
+      "status": "reviewed"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "default": "منشئ مرجع مفرد",
+        "void_expression": "منشئ مرجع مفرد"
+      },
+      "status": "reviewed"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "default": "استدعاء النظام select"
+      },
+      "status": "reviewed"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "default": "سلسلة نصية",
+        "void_expression": "تحويل إلى سلسلة نصية"
+      },
+      "status": "reviewed"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "default": "استبدال (s///)"
+      },
+      "status": "reviewed"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "default": "مكرّر الاستبدال"
+      },
+      "status": "reviewed"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "default": "استخراج بادئة سلسلة نصية باستخدام substr"
+      },
+      "status": "reviewed"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "default": "عملية الطرح (-)",
+        "void_expression": "عملية الطرح (-)"
+      },
+      "status": "reviewed"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "default": "تحويل حرفي (tr///)"
+      },
+      "status": "reviewed"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "default": "تحويل حرفي (tr///)"
+      },
+      "status": "reviewed"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "default": "عامل undef"
+      },
+      "status": "reviewed"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "default": "مُنهي التكرار"
+      },
+      "status": "reviewed"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "default": "إزالة ضعف المرجع"
+      },
+      "status": "reviewed"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "default": "إضعاف المرجع"
+      },
+      "status": "reviewed"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "default": "عملية الفصل الحصري المنطقي (xor)",
+        "void_expression": "عملية الفصل الحصري المنطقي (xor)"
+      },
+      "status": "reviewed"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "default": "إخراج قيم من مولّد باستخدام yield"
+      },
+      "status": "reviewed"
+    }
+  }
+}

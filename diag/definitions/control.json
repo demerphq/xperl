@@ -1,0 +1,659 @@
+{
+  "ERROR_CONTROL_FLOW_DISPATCH_NO_MATCH": {
+    "number": 2796,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Dispatch::NoMatch",
+    "tags": [
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "No matching clause for dispatch",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_CANNOT_ENTER_CONSTRUCT": {
+    "number": 1112,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Use of \"goto\" to jump into a construct is no longer permitted",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_CANNOT_ENTER_DEFER_BLOCK": {
+    "number": 1038,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"goto\" into a \"defer\" block",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_CANNOT_ENTER_EXPRESSION": {
+    "number": 1247,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"goto\" into a binary or list expression",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_CANNOT_ENTER_FOREACH_BODY": {
+    "number": 1248,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"goto\" into the middle of a foreach loop",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_CANNOT_ENTER_GIVEN_BLOCK": {
+    "number": 1246,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"goto\" into a \"given\" block",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_CANNOT_LEAVE_PSEUDO_BLOCK": {
+    "number": 2013,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"goto\" out of a pseudo block",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_LABEL_NOT_FOUND": {
+    "number": 2015,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:missing_absent",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't find label %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_LABEL_REQUIRED": {
+    "number": 2608,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:missing_absent",
+      "subject:control_flow_scope"
+    ],
+    "message": "goto must have label",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Add full translations for this diagnostic; other languages currently fall back to English."
+  },
+  "ERROR_CONTROL_FLOW_GOTO_SUBROUTINE_FROM_CALLBACK_FORBIDDEN": {
+    "number": 2012,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't goto subroutine from a sort sub (or similar callback)",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_SUBROUTINE_FROM_EVAL_BLOCK_FORBIDDEN": {
+    "number": 2011,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't goto subroutine from an eval-block",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_SUBROUTINE_FROM_EVAL_STRING_FORBIDDEN": {
+    "number": 2010,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't goto subroutine from an eval-string",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_SUBROUTINE_OUTSIDE_SUBROUTINE": {
+    "number": 2009,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't goto subroutine outside a subroutine",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_SUBROUTINE_UNDEFINED_NAMED_TARGET": {
+    "number": 2007,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Goto undefined subroutine &%{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_SUBROUTINE_UNDEFINED_TARGET": {
+    "number": 2008,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto::Subroutine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Goto undefined subroutine",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_GOTO_TARGET_NESTING_LIMIT": {
+    "number": 1446,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Goto",
+    "tags": [
+      "condition:size_count_range",
+      "subject:control_flow_scope"
+    ],
+    "message": "Target of goto is too deeply nested",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_LOOP_LABEL_NOT_FOUND": {
+    "number": 1729,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Loop",
+    "tags": [
+      "condition:missing_absent",
+      "subject:control_flow_scope"
+    ],
+    "message": "Label not found for \"%{op} %{label}\"",
+    "args": [
+      { "name": "op", "type": "text", "format_str": "s" },
+      {
+        "name": "label",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_LOOP_OUTSIDE_LOOP_BLOCK": {
+    "number": 1503,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Loop",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"%{arg2}\" outside a loop block",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_RETURN_OUTSIDE_SUBROUTINE": {
+    "number": 1014,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Return",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:call_callback_contracts",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't return outside a subroutine",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK": {
+    "number": 1452,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Scope",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"%{operation}\" out of a \"%{block}\" block",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "block", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CANNOT_LEAVE_PROTECTED_BLOCK_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE": {
+    "number": 2914,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Scope",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": {
+      "*": "Can't \"%{op}\" out of a contained sub",
+      "fork_hook": "Can't \"%{op}\" out of a fork hook",
+      "fork_sub_body": "Can't \"%{op}\" out of a fork_sub body"
+    },
+    "args": [
+      {
+        "name": "contained",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "contained_sub",
+          "fork_hook",
+          "fork_sub_body"
+        ]
+      },
+      { "name": "op", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_CONTROL_FLOW_SCOPE_CONTAINED_ESCAPE_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SCOPE_ESCAPE_FORBIDDEN": {
+    "number": 1474,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Scope",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"%{arg2}\" out of %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SWITCH_BREAK_IN_LOOP_TOPICALIZER": {
+    "number": 2035,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Switch",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"break\" in a loop topicalizer",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SWITCH_BREAK_OUTSIDE_GIVEN": {
+    "number": 2034,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Switch",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"break\" outside a given block",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SWITCH_CONTINUE_OUTSIDE_WHEN": {
+    "number": 2033,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Switch",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"continue\" outside a when block",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SWITCH_DISPATCH_CLAUSE_OUTSIDE_DISPATCH": {
+    "number": 2032,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Switch",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch-on clause outside a dispatch",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_CONTROL_FLOW_SWITCH_OUTSIDE_TOPICALIZER": {
+    "number": 2031,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::ControlFlow::Switch",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:control_flow_scope"
+    ],
+    "message": "Can't \"%{arg1}\" outside a topicalizer",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_CONTROL_FLOW_GOTO_CONTEXT_TYPE_UNEXPECTED": {
+    "number": 2014,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::ControlFlow::Goto",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: goto, type=%{arg1}, ix=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" },
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_CONTROL_FLOW_GOTO_UNWIND_INDEX_NEGATIVE": {
+    "number": 2016,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::ControlFlow::Goto",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: docatch: illegal ix=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_CONTROL_FLOW_PHASE_RESTART_TARGET_MISSING": {
+    "number": 2692,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::ControlFlow",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: restartop in call_list\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_CONTROL_FLOW_PHASE_RESTART_TARGET_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_CONTROL_FLOW_PSEUDO_CHILD_RESTART_TARGET_MISSING": {
+    "number": 2666,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::ControlFlow",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: restartop\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_CONTROL_FLOW_PSEUDO_CHILD_RESTART_TARGET_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_CONTROL_FLOW_RETURN_CONTEXT_TYPE_UNEXPECTED": {
+    "number": 2006,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::ControlFlow::Return",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: return, type=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_CONTROL_FLOW_RUN_RESTART_TARGET_MISSING": {
+    "number": 2690,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::ControlFlow",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: restartop in perl_run\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_CONTROL_FLOW_RUN_RESTART_TARGET_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "WARNING_INTERNAL_CONTROL_FLOW_EXIT_REQUEST_REPORTED": {
+    "number": 1667,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::ControlFlow",
+    "tags": [
+      "subject:control_flow_scope"
+    ],
+    "message": "Unexpected exit %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_CONTROL_FLOW_FAILURE_EXIT_REQUEST_REPORTED": {
+    "number": 1668,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::ControlFlow",
+    "tags": [
+      "subject:control_flow_scope"
+    ],
+    "message": "Unexpected exit failure %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  }
+}

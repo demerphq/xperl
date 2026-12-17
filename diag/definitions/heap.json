@@ -1,0 +1,158 @@
+{
+  "ERROR_HEAP_ARRAY_TIED": {
+    "number": 2895,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "Heap functions cannot operate on a tied array",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_BUSY": {
+    "number": 2897,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "A heap cannot be changed while it is comparing keys",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_HANDLE_FOREIGN": {
+    "number": 2898,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "The heap handle belongs to a different heap",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_HANDLE_INACTIVE": {
+    "number": 2899,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "The heap handle refers to an entry that is no longer in a heap",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_INDEX_NEGATIVE": {
+    "number": 2896,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "Heap index %{index} is negative",
+    "args": [
+      { "name": "index", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_KEY_NAN": {
+    "number": 2900,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "A numeric heap key cannot be NaN",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_OBJECT_INVALID": {
+    "number": 2901,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "Expected an object of class %{class}",
+    "args": [
+      { "name": "class", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_OPTIONS_ODD": {
+    "number": 2905,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "XPerl::Heap->new expects option names and values in pairs",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_OPTION_CONFLICT": {
+    "number": 2902,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "XPerl::Heap options cmp and keys cannot be combined",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_OPTION_UNKNOWN": {
+    "number": 2903,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "Unknown XPerl::Heap option '%{name}'",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_HEAP_OPTION_VALUE": {
+    "number": 2904,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Value::Heap",
+    "message": "Invalid value '%{value}' for XPerl::Heap option '%{name}'",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  }
+}
