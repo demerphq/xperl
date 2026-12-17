@@ -2451,8 +2451,8 @@ he_sv_islt_fast(const HE_SV *a, const HE_SV *b)
             return cmp < 0;
         return memcmp(HEK_KEY(ah), HEK_KEY(bh), la) < 0;
     }
-    a_len = a->key.sv ? SvCUR(a->key.sv) : HeKLEN(a->val.he);
-    b_len = b->key.sv ? SvCUR(b->key.sv) : HeKLEN(b->val.he);
+    a_len = a->key.sv ? SvCUR(a->key.sv) : (STRLEN)HeKLEN(a->val.he);
+    b_len = b->key.sv ? SvCUR(b->key.sv) : (STRLEN)HeKLEN(b->val.he);
     if (a_len != b_len) {
         return a_len < b_len;
     }

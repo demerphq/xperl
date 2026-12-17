@@ -1250,6 +1250,10 @@ our %Modules = (
     'Sereal::Decoder' => {
         'DISTRIBUTION' => 'YVES/Sereal-Decoder-7.012.tar.gz',
         'FILES'        => q[cpan/Sereal-Decoder],
+        'CUSTOMIZED'   => [qw(
+            Decoder.xs srl_decoder.c srl_common.h srl_reader.h
+            srl_reader_decompress.h snappy/csnappy_decompress.c
+        )],
         'EXCLUDED'     => [
             qr{^author_tools/(?!hobodecoder\.pl$)},
             qr{^xt/},
@@ -1260,6 +1264,10 @@ our %Modules = (
     'Sereal::Encoder' => {
         'DISTRIBUTION' => 'YVES/Sereal-Encoder-7.012.tar.gz',
         'FILES'        => q[cpan/Sereal-Encoder],
+        'CUSTOMIZED'   => [qw(
+            Encoder.xs srl_encoder.c srl_common.h srl_reader.h
+            srl_reader_decompress.h snappy/csnappy_decompress.c
+        )],
         'EXCLUDED'     => [
             qr{^author_tools/(?!hobodecoder\.pl$)},
             qw( SECURITY ),
