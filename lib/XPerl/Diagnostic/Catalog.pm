@@ -55,24 +55,61 @@ XPerl::Diagnostic::Catalog - Experimental module-owned diagnostic definitions
 
 =head1 DESCRIPTION
 
-This prototype lets an X module declare conditions without adding them to the
-core diagnostic catalog. The API is experimental and may change.
+Use this experimental API to give a Perl or XS distribution its own
+diagnostics. Define the catalog once in the Perl module. An XS routine
+can return a status and the values needed to describe a failure to its
+Perl wrapper. The wrapper can then call C<emit> at the point where it
+decides to warn or throw. This requires no changes to the interpreter,
+generated headers or core language packs.
+
+=head1 EXAMPLE
+
+    use XPerl::Diagnostic::Catalog;
 
     my $catalog = XPerl::Diagnostic::Catalog->define(
-        namespace => 'Example',
+        namespace => 'Example::Stats',
         conditions => {
             EMPTY => {
-                class => 'Example::Diagnostic::Empty',
+                class => 'Example::Stats::Diagnostic::Empty',
                 parent => 'XPerl::Diagnostic::Error::Numeric::Domain',
                 severity => 'FATAL_ERROR',
                 params => [{ name => 'operation', type => 'text' }],
-                templates => { en => 'No observations for %{operation}' },
+                templates => {
+                    en => 'No observations for %{operation}',
+                    fr => 'Aucune observation pour %{operation}',
+                },
             },
         },
     );
-    $catalog->emit('EMPTY', operation => 'mean');
 
-Conditions have namespace-qualified codes, such as C<Example::EMPTY>, and
+    sub mean {
+        $catalog->emit('EMPTY', operation => 'mean') unless @_;
+        my $sum = 0;
+        $sum += $_ for @_;
+        return $sum / @_;
+    }
+
+A caller can identify the failure independently of the selected language.
+Save the exception before another C<eval> can replace it.
+
+    eval { mean() };
+    my $error = $@;
+    if (ref($error) && $error->isa('XPerl::Exception')
+        && $error->has_diagnostic('Example::Stats::EMPTY',
+                                  operation => 'mean')) {
+        # Handle an empty sample.
+    }
+    else {
+        die $error if $error;
+    }
+
+=head1 DEFINING CONDITIONS
+
+Choose a namespace belonging to your distribution. C<XPerl> and
+C<XPerl::> descendants are reserved. Pass the local condition name to
+the catalog and use the fully qualified code when inspecting an exception.
+
+Conditions have namespace-qualified codes, such as C<Example::Stats::EMPTY>, and
 no core diagnostic number. Definitions are copied, compiled and retained as
 immutable interpreter-owned data. Repeating an identical definition returns
 the same catalog. Conflicting definitions are rejected.
@@ -96,11 +133,34 @@ and 32 translations per condition. Identifiers are limited to 255 bytes and
 text values to 65,536 bytes. Rendering stops at a one-megabyte output limit
 and uses a bounded fallback for malformed private data.
 
+=head1 TRANSLATIONS
+
+Supply one string per language in C<templates>. Each translation can
+reorder or omit named placeholders. Pass every declared value when
+capturing the diagnostic, including those omitted by a translation.
+Use C<use utf8> in a module containing non-ASCII source literals.
+
+Test translations without throwing or changing the process locale.
+Here C<fr> selects the French template and C<de> falls back to English.
+
+    use Test::More;
+    my $d = $catalog->diagnostic('EMPTY', operation => 'mean');
+    is($d->code, 'Example::Stats::EMPTY');
+    like($d->render_as_legacy('fr'), qr/Aucune observation pour mean/);
+    like($d->render_as_legacy('de'), qr/No observations for mean/);
+    done_testing();
+
+Keep these translations in the distribution. Core's JSON dictionaries,
+selector trees and translation worksheets belong to the core generator.
+A module catalog accepts flat templates with named substitutions.
+
+=head1 DELIVERY
+
 C<diagnostic> constructs one diagnostic. C<exception> constructs an exception
-containing it without recording a throw. C<emit> records the first origin and
-delivers through the ordinary exception machinery. Warnings follow warning
-delivery. All three methods take a condition name and named parameter values
-and record the caller's source location.
+containing it without recording a throw. C<emit> records the first origin
+and dies for errors or warns for non-errors. All three methods take a
+condition name and named parameter values and record the caller's source
+location.
 
 Append a catalog diagnostic to an existing exception to retain its identity
 and history. C<derive> preserves the module definition when replacing a

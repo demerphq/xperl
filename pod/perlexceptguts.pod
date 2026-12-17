@@ -223,12 +223,17 @@ existing shapes.
 
 =head2 Catalog contracts
 
-A catalog leaf lives under severity, kind, and code keys that must agree
-with its declared fields. Numeric identifiers and symbolic codes identify
-the condition independently of translated text. Search for an existing
-condition before assigning another identifier.
+For a condition owned by a distribution, see L<XPerl::Diagnostic::Catalog>.
+Its module registration interface takes C<params> and C<templates>.
+The following layout applies to the core generator.
 
-C<message.args> declares semantic sources in a fixed order, including those
+Each JSON definition is keyed by code. The loader groups the definitions
+by C<severity>, C<kind> and code in memory. Search for an existing
+condition before assigning a new number. C<message> contains English
+text or a selector tree. The other languages supply their own trees
+in F<diag/languages/I<lang>/messages.json>.
+
+C<args> declares semantic sources in a fixed order, including those
 used only for selectors. C<emit.args> declares delivery-specific inputs,
 such as encoding flags or a runtime warning category. Keeping these apart
 lets different languages project different displayed arguments from the
@@ -529,7 +534,7 @@ cases. C<other> is a real category, not a synonym for wildcard C<*>.
 The compatibility C<selector_key> accessor derives a key from current values;
 plural-source bytes there are zero rather than a cached language decision.
 
-Operation-word bindings from F<diag_op_conf.pl> select vocabulary and forms
+Operation-word bindings in the JSON definitions select vocabulary and forms
 from semantic operation identity and grammatical tags. Gender, case, and
 other language-specific wording belong to templates and vocabulary rules,
 not to producer-built English fragments or plural category names.
@@ -910,14 +915,18 @@ LANGUAGE RULES section of the F<diag_conf.pl> POD.
 
 =item 3.
 
-Translate the language's F<operations.json> before the sentences that
-use it. Use the shared translation commands in F<regen/diag.pl> for
+Create F<diag/languages/I<lang>/operations.json> and
+F<diag/languages/I<lang>/messages.json>. Start the latter with
+C<{"messages": {}, "variants": {}}>. Add both to F<MANIFEST>. Supply
+the language's operation rules and forms before translating sentences. Use the shared translation commands in F<regen/diag.pl> for
 export, translation, repair, review and import: C<MAKE_TRANS_TABLE>,
 C<LOAD_TRANS_TABLE>, and the optional driver modes C<--translate>,
 C<--repair-translations>, C<--review-translations> and
 C<--audit-translations>, with C<--vocabulary> for operation words. The
 driver records provenance in F<regen/diag_translation_provenance.json>.
-Keep worksheets and checkpoints outside the source tree.
+A worksheet is an exchange format. Import it with C<LOAD_TRANS_TABLE>
+so the driver updates the language JSON and rebuilds the assembled
+catalogs. Keep worksheets and checkpoints out of version control.
 
 =item 4.
 
