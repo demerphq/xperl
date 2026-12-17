@@ -3092,6 +3092,7 @@ srl_read_object(pTHX_ srl_decoder_t *dec, SV* into, U8 obj_tag, int read_class_n
      * which callers can look up by its offset. */
     if (read_class_name_only) return;
 #else
+    (void)read_class_name_only;
     assert(into != NULL);
     assert(obj_tag != 0);
 #endif

@@ -55,7 +55,7 @@ srl_realloc_empty_buffer(pTHX_ srl_reader_buffer_t *buf,
                          const STRLEN header_len,
                          const STRLEN body_len,
                          const STRLEN compressed_len,
-                         char *compression_type,
+                         const char *compression_type,
                          size_t max_uncompressed_size)
 {
     SV *b_sv;

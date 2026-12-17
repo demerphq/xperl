@@ -5,6 +5,12 @@
 #include <string.h>
 #include <float.h>
 
+#ifdef XOPf_xop_dump
+#  define SRL_XOP_CALLBACKS NULL, NULL
+#else
+#  define SRL_XOP_CALLBACKS NULL
+#endif
+
 /* Legacy quadmath packets use the host byte order for their complete
  * binary128 payload. Reversing its bytes on a big-endian host normalizes
  * that payload for the portable converter. This operation is symmetric,

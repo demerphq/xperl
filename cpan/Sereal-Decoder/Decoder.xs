@@ -603,7 +603,7 @@ BOOT:
         /* Perl borrows this descriptor; it must outlive every interpreter. */
         static const XOP xop = {
             XOPf_xop_name | XOPf_xop_desc | XOPf_xop_class,
-            "sereal_decode_with_object", "sereal_decode_with_object", OA_UNOP
+            "sereal_decode_with_object", "sereal_decode_with_object", OA_UNOP, SRL_XOP_CALLBACKS
         };
         Perl_custom_op_register(aTHX_ THX_pp_sereal_decode, &xop);
     }
@@ -682,7 +682,7 @@ BOOT:
     {
         static const XOP xop = {
             XOPf_xop_name | XOPf_xop_desc | XOPf_xop_class,
-            "scalar_looks_like_sereal", "scalar_looks_like_sereal", OA_UNOP
+            "scalar_looks_like_sereal", "scalar_looks_like_sereal", OA_UNOP, SRL_XOP_CALLBACKS
         };
         Perl_custom_op_register(aTHX_ THX_pp_looks_like_sereal, &xop);
     }
@@ -712,9 +712,9 @@ BOOT:
         {
             static const XOP xops[2] = {
                 { XOPf_xop_name | XOPf_xop_desc | XOPf_xop_class,
-                  "get_sereal_checksum", "get_sereal_checksum", OA_UNOP },
+                  "get_sereal_checksum", "get_sereal_checksum", OA_UNOP, SRL_XOP_CALLBACKS },
                 { XOPf_xop_name | XOPf_xop_desc | XOPf_xop_class,
-                  "validate_sereal_checksum", "validate_sereal_checksum", OA_UNOP }
+                  "validate_sereal_checksum", "validate_sereal_checksum", OA_UNOP, SRL_XOP_CALLBACKS }
             };
             Perl_custom_op_register(aTHX_ checksum_i ? THX_pp_validate_sereal_checksum : THX_pp_get_sereal_checksum, &xops[checksum_i]);
         }

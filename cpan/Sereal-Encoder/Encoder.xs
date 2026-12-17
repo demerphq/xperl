@@ -366,7 +366,7 @@ BOOT:
     /* Perl borrows this descriptor; it must outlive every interpreter. */
     static const XOP xop = {
       XOPf_xop_name | XOPf_xop_desc | XOPf_xop_class,
-      "sereal_encode_with_object", "sereal_encode_with_object", OA_UNOP
+      "sereal_encode_with_object", "sereal_encode_with_object", OA_UNOP, SRL_XOP_CALLBACKS
     };
     Perl_custom_op_register(aTHX_ THX_pp_sereal_encode_with_object, &xop);
   }
