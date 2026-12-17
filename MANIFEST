@@ -9397,12 +9397,21 @@ t/porting/customized.dat		Data file for porting/customized.t
 t/porting/customized.t			Check all CUSTOMIZED files are as they should be
 t/porting/deprecation.t			Test that deprecation warnings are handled right
 t/porting/diag.t			Test completeness of perldiag.pod
+t/porting/diag_audit.t			Diagnostic translation audits and provenance
 t/porting/diag_catalog.t		Diagnostic catalog assembly and JSON round trips
 t/porting/diag_churn.t			Diagnostic generation stability tests
+t/porting/diag_classes.t		Diagnostic class assignments and hierarchy
+t/porting/diag_fixture.pl		Shared diagnostic catalog and rendering fixtures
 t/porting/diag_json.t			Diagnostic tool JSON decoder agreement tests
 t/porting/diag_migration.t		Diagnostic migration lexer and formatter tests
+t/porting/diag_model.pl			Fake translation model for diagnostic driver tests
 t/porting/diag_pack.t			Language pack generation independence tests
+t/porting/diag_plural.t			Diagnostic plural selectors and exact counts
+t/porting/diag_render.t			Diagnostic C formatting and template text sharing
+t/porting/diag_repair.t			Diagnostic translation repair and publication tests
 t/porting/diag_review.t			Tests for the diagnostic review tools
+t/porting/diag_selectors.t		Diagnostic selector packing and width limits
+t/porting/diag_translate.t		Diagnostic translation requests, retries and resume
 t/porting/diag_word_translate.t		Operation vocabulary translation workflow tests
 t/porting/diag_words.t			Operation vocabulary config and rule contract tests
 t/porting/dual-life.t			Check that dual-life bins are in utils/

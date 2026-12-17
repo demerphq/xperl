@@ -17,10 +17,107 @@ plan('no_plan');
 my $catalog = Diag::Words::catalog();
 my $provenance = Diag::Translation::read_provenance('regen/diag_translation_provenance.json');
 my %required_forms;
+
 {
     our ( $CONF, $META );
     do './diag_conf.pl' or die $@ || $!;
-    for my $diag ( @{ Diag::Migration::diagnostics($CONF) } ) {
+    my $diagnostics = Diag::Migration::diagnostics($CONF);
+    ok( Diag::Words::validate($catalog), 'operation vocabulary validates against regen/opcodes' );
+    ok( Diag::Words::literal_operation( $catalog, Diag::Words::source_words(), 'prtf' ),
+        'internal prtf spelling still denotes the literal printf keyword' );
+    ok( !Diag::Words::literal_operation( $catalog, Diag::Words::source_words(), 'schop' ),
+        'scalar chop remains a descriptive phrase' );
+    my ($diagnostic) = grep { $_->{number} == 1419 } @$diagnostics;
+    my $context = Diag::Words::context( $diagnostic, 'fr' );
+    my ($target) = grep { $_->{parameter} eq 'target' } @{ $context->{parameters} };
+    my $addition = $context->{words}{add};
+    is( scalar @{ $target->{operations} }, 121, 'word packet retains the independent target domain' );
+    is( scalar @{ Diag::Migration::template_cases( $diagnostic, 'en' ) }, 1,
+        'English lvalue message does not expand the opcode cross-product' );
+    is( $addition->{english}, 'addition (+)', 'word context preserves the English operation description' );
+    is( $addition->{translation}{forms}{default}, 'addition (+)', 'word context includes the target-language form' );
+    is( $addition->{translation}{tags}{gender}, 'feminine', 'word context includes grammatical tags' );
+    is( $addition->{translation}{status}, 'draft', 'initial vocabulary translations are explicitly drafts' );
+    ok( $context->{runtime_substitution}, 'translation context identifies implemented runtime word substitution' );
+    is( Diag::Words::resolve_word( $catalog, 'fr', 'add', 'gender' )->{selectors}{gender},
+        'feminine', 'language rule maps a word tag to a selector value' );
+    {
+        local $catalog->{languages}{fr}{words}{multiply};
+        delete $catalog->{languages}{fr}{words}{multiply};
+        is( Diag::Words::resolve_word( $catalog, 'fr', 'multiply', 'gender' )->{selectors}{gender},
+            '*', 'missing word uses this language rule fallback' );
+        my $missing = Diag::Words::context( $diagnostic, 'fr' )->{words}{multiply};
+        ok( !defined $missing->{translation}, 'missing translation is explicit rather than disguised as English' );
+    }
+    my $unknown = Diag::Words::context( $diagnostic, 'unknown_language' );
+    is( scalar keys %{ $unknown->{rules} }, 0, 'unknown language does not borrow another language grammar' );
+
+    my $snapshot = Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' );
+    {
+        local $addition->{translation}{tags}{gender} = 'masculine';
+        isnt( Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' ), $snapshot,
+            'changing a used word tag invalidates its translation fingerprint' );
+    }
+    {
+        local $catalog->{languages}{de}{words}{add}{forms}{default} = 'different German wording';
+        is( Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' ), $snapshot,
+            'another language word change does not invalidate French' );
+    }
+    {
+        local $catalog->{languages}{de}{rules}{operation_alias} = $catalog->{languages}{de}{rules}{operation};
+        local $diagnostic->{operation_words}{target}{rules}{de} = 'operation_alias';
+        is( Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' ), $snapshot,
+            'another language rule binding does not invalidate French' );
+    }
+    {
+        local $catalog->{languages}{fr}{forms} = [ @{ $catalog->{languages}{fr}{forms} }, 'unused_form' ];
+        local $catalog->{languages}{fr}{words}{add}{forms}{unused_form} = 'unused phrase';
+        is( Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' ), $snapshot,
+            'unused word forms do not invalidate a sentence' );
+    }
+    {
+        local $catalog->{languages}{fr}{words}{add}{status} = 'reviewed';
+        is( Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' ), $snapshot,
+            'linguistic review status is separate from source freshness' );
+    }
+    {
+        local $catalog->{languages}{fr}{words}{add}{forms}{indefinite} = 'changed required phrase';
+        isnt( Diag::Translation::source_fingerprint( $CONF, $diagnostic, 'fr' ), $snapshot,
+            'a used word form invalidates its sentence' );
+    }
+    {
+        my $coverage = Diag::Words::coverage( $diagnostic, 'fr' );
+        ok( $coverage->{complete}, 'draft vocabulary still has complete runtime coverage' );
+        ok( scalar @{ $coverage->{unreviewed_words} }, 'draft words remain visible as unreviewed' );
+        local $catalog->{languages}{fr}{words}{add};
+        delete $catalog->{languages}{fr}{words}{add};
+        $coverage = Diag::Words::coverage( $diagnostic, 'fr' );
+        ok( !$coverage->{complete}, 'missing vocabulary is not hidden by a translated sentence' );
+        is( join( ',', @{ $coverage->{missing_words} } ), 'add', 'missing words are deduplicated across roles' );
+    }
+    {
+        local $catalog->{languages}{fr}{words}{add}{forms}{indefinite};
+        delete $catalog->{languages}{fr}{words}{add}{forms}{indefinite};
+        my $coverage = Diag::Words::coverage( $diagnostic, 'fr' );
+        ok( scalar @{ $coverage->{missing_forms} }, 'missing requested forms have separate coverage records' );
+    }
+    {
+        local $catalog->{languages}{en}{words}{add}{forms}{default} = 'stale addition description';
+        eval { Diag::Words::validate($catalog); 1 };
+        like( $@, qr/stale English text/, 'changed source descriptions require a deliberate vocabulary update' );
+    }
+    {
+        local $catalog->{languages}{fr}{words}{add}{form} = 'misspelled field';
+        eval { Diag::Words::validate($catalog); 1 };
+        like( $@, qr/unknown field form/, 'word field typos are rejected' );
+    }
+    {
+        local $diagnostic->{operation_words}{target}{source} = 'missing_identity';
+        eval { Diag::Words::validate_bindings($diagnostic); 1 };
+        like( $@, qr/has no retained identity source/, 'word bindings require a retained identity source' );
+    }
+
+    for my $diag ( @$diagnostics ) {
         for my $binding ( values %{ $diag->{operation_words} || {} } ) {
             for my $language ( keys %{ $binding->{rules} } ) {
                 my $form = $catalog->{languages}{$language}{rules}{ $binding->{rules}{$language} }{form};
