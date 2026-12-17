@@ -335,9 +335,13 @@ that text. When several operations share a cause, give each operation its
 own context without changing an exception another operation has observed.
 Keep OS errors, resolver codes and partial progress as diagnostic parameters.
 
-Core-owned diagnostics belong in `diag_conf.pl`. Run `make regen` after
-catalog changes so the bundled diagnostic packs are updated with the core
-tables. Refresh the saved class registry with `regen/diag_mapping.pl` when
+Edit core diagnostics under `diag/definitions/` and their translations
+under `diag/languages/`. See `diag/README.pod` for the JSON layout.
+Regeneration overwrites the data in `diag_conf.pl` and `diag_op_conf.pl`.
+Use `XPerl::Diagnostic::Catalog` for module-owned conditions. Run
+`perl regen/diag.pl` after core catalog changes to rebuild the assembled
+catalogs, core tables and language packs.
+Refresh the saved class registry with `regen/diag_mapping.pl` when
 class definitions change. Keep the public module catalog's reserved-namespace
 checks. Test canonical delivery, hooks and
 structured inspection as well as the readable message. Preserve the existing

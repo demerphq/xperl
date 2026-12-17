@@ -17,55 +17,54 @@ framework.
 
 ## Scope
 
-Work only in the Perl core checkout. The source of truth for migrated
-diagnostics and documentation is the consolidated `diag_conf.pl`. The
-generated interface is `perldiag.h`; do not edit it by hand.
+For core conditions, read `diag/README.pod` and edit the JSON under
+`diag/`. Regeneration replaces the data in `diag_conf.pl` and
+`diag_op_conf.pl` and generates `perldiag.h`.
+
+For a module's own conditions, use `XPerl::Diagnostic::Catalog->define`
+with the module namespace, typed `params` and language-keyed `templates`.
+See `lib/XPerl/Diagnostic/Catalog.pm` and `t/op/xperl_catalog.t`.
+Test the qualified code, parameters, translated rendering and English
+fallback. Module conditions have no core number. An XS extension can
+report a condition through its Perl wrapper.
 
 Before adding an entry, search the existing configuration and generated header
 for the message text and its meaning. Reuse an existing diagnostic ID when the
 message is the same. Do not create duplicate entries merely because the call
 site is in a different subsystem.
 
-For a renderer-owned summary or context wrapper, use `emit.api => 'RENDER'`.
+For a renderer-owned summary or context wrapper, use `"api": "RENDER"` under `emit`.
 It generates `PERL_FORMAT_<CODE>(language, values)` and shares the ordinary
 catalog validation, selectors, translations, and English fallback. It does
 not create or deliver a diagnostic. Pass an AV containing all retained values
-in `message.args` declaration order, including selector-only sources. Preserve
+in `args` declaration order, including selector-only sources. Preserve
 native enum IDs and unsigned counts as integers. Each language selects its
 displayed parameters from this fixed source list. Keep the original diagnostic
 records when formatting a group.
 
 ## Add or reuse the definition
 
-Add a leaf hash under `diagnostics->{severity}{kind}{code}` in `diag_conf.pl`.
-Use the long severity names. The hierarchy keys must match the leaf's
-`severity`, `kind`, and `code`. Regeneration rejects mismatches:
+Choose a subject file under `diag/definitions/`. The object key supplies
+the code. The following example illustrates the shape of an entry.
 
-```perl
-diagnostics => {
-    FATAL_ERROR => {
-        CORE_COMPILE => {
-            TOO_MANY_ARGUMENTS => {
-                number => 1405, severity => 'FATAL_ERROR', kind => 'CORE_COMPILE',
-                code => 'TOO_MANY_ARGUMENTS',
-                message => {
-                    templates => { en => 'Too many arguments for %{name}' },
-                    args => [
-                        { name => 'name', type => 'text', format_str => 's' },
-                    ],
-                },
-                emit => {
-                    api => 'YYERROR_PV',
-                    args => [ { name => 'flags', type => 'uv' } ],
-                    parser_action => 'collect',
-                },
-            },
-        },
-    },
-},
+```json
+{
+  "TOO_MANY_ARGUMENTS": {
+    "number": 1405,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "message": "Too many arguments for %{name}",
+    "args": [{ "name": "name", "type": "text", "format_str": "s" }],
+    "emit": {
+      "api": "YYERROR_PV",
+      "args": [{ "name": "flags", "type": "uv" }],
+      "parser_action": "collect"
+    }
+  }
+}
 ```
 
-`message.args` defines named diagnostic arguments. An argument can be built
+`args` defines named diagnostic arguments. An argument can be built
 from one or more macro inputs and can serve as a selector, a template value,
 or both. All semantic arguments remain in the stored parameter list in
 declaration order, including selector-only arguments. Templates display only
@@ -84,19 +83,13 @@ codes. Use `caller` only for an opaque text adapter whose nullable input
 controls whether it reports or aborts. Bare `yyquit()` calls that react to
 prior errors or lexer state remain separate control operations.
 
-Use the existing numeric sequence for new entries. Keep the ID stable after it
-has been used by generated code.
-
-The symbolic field is `code`, and the numeric field is `number`. `message`
-contains `templates`, typed `args`, and ordered `selectors`. `emit.args`
-describes delivery inputs. Each object in `emit.aliases` declares another
-delivery API and may override its macro name. The explicit field order begins
-with `number`, `severity`, `kind`, `code`, `macro`, `message`, and
-`counts_as_error`. `macro` is the generated
-macro name. Regeneration fills the default when it is omitted and preserves
-an explicit name. Names must be unique, including aliases and format macros.
-Delivery details are grouped under `emit`.
-The schema POD at the top of `diag_conf.pl` documents the fields and grammar.
+Choose the next number above all active numbers and those in
+`diag/metadata/retired.json`. Preserve existing identities. Put
+`selectors` alongside `message` and `args`. Name shared domains from
+`diag/metadata/selectors.json` with `{"domain":"operation_word_opcodes"}`.
+Omit `macro` unless overriding the default. Keep macro names unique
+across emitters, delivery aliases, variants and formatters. See the POD
+in `diag_conf.pl` for the assembled schema.
 
 Pass semantic values to diagnostic macros, not English grammar fragments such
 as `"an ARRAY"` or `"a SCALAR"`. When a value selects the wording or grammar,
@@ -109,21 +102,21 @@ runtime data that belongs in the rendered message.
 For named formats, use `%{name}` placeholders and put the formatter on the
 corresponding argument.  A compound formatter declares ordered `inputs`:
 
-```perl
-message => {
-  templates => { en => 'Unknown mode %{mode}' },
-  args => [ {
-    name => 'mode', type => 'text', format_str => '.*s',
-    inputs => [
-        { name => 'length', type => 'iv' },
-        { name => 'text', type => 'text' },
-    ],
-  } ],
-},
+```json
+{
+  "message": "Unknown mode %{mode}",
+  "args": [{
+    "name": "mode", "type": "text", "format_str": ".*s",
+    "inputs": [
+      { "name": "length", "type": "iv" },
+      { "name": "text", "type": "text" }
+    ]
+  }]
+}
 ```
 
 When several macro inputs together form one semantic message parameter, use
-`pass => 'sv_setpvf'` with a complete format string in `format_str`. The
+`"pass": "sv_setpvf"` with a complete format string in `format_str`. The
 generator formats the inputs into the structured parameter's value SV.
 It does not build a separate template-argument AV during capture. Use
 `sv_catpvf` when the generated code should append formatted text. An optional `utf8_input` names an
@@ -155,14 +148,14 @@ in the Perl value, then let the generator quote them for C.
 
 For categorized warnings, use `WARNER`, `CK_WARNER`, or `CK_WARNER_D` to
 preserve the original API's enablement and fatalization rules. Store static
-category names in `emit.warning_categories => ['WARN_UTF8']`; the generator
+category names in `emit.warning_categories` as `["WARN_UTF8"]`; the generator
 validates them against `warnings.h` and emits `packWARN`, `packWARN2`, etc.
 A runtime packed category uses one `emit.args` entry with type `uv`. Share
 the same warning message through a delivery alias only when its categories
 and argument schema match.
 
-For the conditional `pTHX__FORMAT`/`pTHX__VALUE` pair, use
-`emit.interpreter_suffix => 1`. The generator emits both together, including in
+For the conditional `pTHX__FORMAT`/`pTHX__VALUE` pair, set
+`emit.interpreter_suffix` to 1. The generator emits both together, including in
 zero-argument messages. The bulk parser recognizes the pair. Do not turn
 the optional interpreter value into an unconditional message argument.
 
@@ -172,8 +165,8 @@ generated `emit.format_macro` from the same entry. Trace truly composed messages
 before choosing an adapter. The queued locale format has an explicit,
 fixed-argument compatibility entry preserving its dummy-zero printf call.
 
-Regex warnings set `emit.regex_location => 1` and have one pointer delivery
-parameter with `role => 'regex_location'`. The generator owns the
+Regex warnings set `emit.regex_location` to 1 and have one pointer delivery
+parameter with `"role": "regex_location"`. The generator owns the
 `REPORT_LOCATION` suffix, its values, and the `WARN_HELPER_` call. Set
 `emit.warn_once` to the experimental category symbol to retain its compiler-state
 flag. These fields distinguish reuse signatures from ordinary warnings.
@@ -192,8 +185,8 @@ must use typed formatters.
 ## Integer plural rules
 
 Use the shared cardinal or ordinal rule helper rather than choosing English
-`one`/`many` categories in producer code. `diag_conf.pl` owns a shared
-`plural_rules` registry of C expressions. Each language under `languages`
+`one`/`many` categories in producer code. `diag/metadata/plurals.json` defines the
+shared C expressions. Each language in `diag/catalog.json`
 selects its `cardinal` and `ordinal` rule by name. Regeneration validates
 references, rule kinds, and categories, then emits shared rule macros,
 per-language aliases and dispatch macros within each generated catalog.
@@ -242,8 +235,8 @@ PERL_ADD_COMPILE_ERR_TOO_MANY_ARGUMENTS(name, flags);
 
 The generated macro owns `form(...)`, the format string, and the call to
 `yyerror_pv(...)`. Do not leave `form("...", ...)` or a copied message string
-at the call site. Documentation data lives in the same catalog under
-`documentation`. Preserve its verbatim headings, shared explanations,
+at the call site. Documentation records live in
+`diag/documentation/messages.json`. Preserve its verbatim headings, shared explanations,
 introduction, trailer and order. `regen/diag.pl` generates `perldiag.pod`
 without reading that output. Do not edit the generated POD directly.
 
@@ -257,7 +250,7 @@ PERL_ADD_COMPILE_ERR_PROPAGATED_TEXT_PV(message, flags);
 
 These fixed-arity adapters deliver opaque external or propagated text.
 They should not be used for a literal
-format string that can be represented in `diag_conf`.
+format string that can be represented in a JSON definition.
 Before retaining a dynamic-text boundary, trace the value back to its source.
 A helper returning a preassembled string may still represent a finite set of
 producer-owned cases, or one fixed message. Model those cases with catalog
@@ -323,20 +316,23 @@ Keep fixed diagnostic text in the config. When messages share a template,
 add `variants` under its definition. Each variant has a symbolic code, a
 generated or explicit `macro`, and `values` keyed by message parameter name:
 
-```perl
-variants => {
-    CWD_CWD_USAGE => {
-        values => { signature => { en => 'Cwd::cwd()' } },
-    },
-},
+```json
+{
+  "variants": {
+    "CWD_CWD_USAGE": {
+      "values": { "signature": "Cwd::cwd()" }
+    }
+  }
+}
 ```
 
 Use `PERL_THROW_CWD_CWD_USAGE()` at the call site. The generator supplies
 the fixed signature to the shared `FUNCTION_USAGE` macro. Unbound message
 and delivery parameters remain wrapper arguments in their original order.
-Variants may bind several simple `text` parameters with `format_str => 's'`.
-Use language keys for fixed text. English is required, and values can be
-provided for each supported translation.
+Variants may bind several simple `text` parameters with `"format_str": "s"`.
+Bind the English string directly. Store translated bindings under
+`variants` in the language's `messages.json`, keyed by variant code
+and then parameter name.
 
 Variant codes and macro names must be globally unique. A variant's `emit.api`
 must be the parent's API or one of its delivery aliases. It inherits the
@@ -348,15 +344,18 @@ number of definitions. The source guard rejects literal bindings passed
 directly to shared macros. Runtime values can use a shared macro or a
 configured wrapper that supplies the remaining fixed parameters.
 
-## Preserve Unicode when editing the catalog
+## Translations and Unicode
 
-`diag_conf.pl` is UTF-8 source and declares `use utf8;`. Write printable
-Unicode directly in catalog strings. Regeneration requests Data::Dumper's
-`Useutf8` option when the installed module supports it and has a safe
-compatibility path for older versions. Controls, separators,
-default-ignorable characters, and other non-printing values remain escaped.
-Translation import must supply decoded character strings. Catalog output is
-encoded as UTF-8 once when written.
+Edit each translation under `messages` in
+`diag/languages/LANG/messages.json`. Put word forms, tags, rules and
+review status in the language's `operations.json`. Use UTF-8 and escape
+invisible characters. Keep English messages in the definitions.
+
+Use `perl regen/diag.pl --audit-translations=fr` to inspect coverage
+and provenance. Add `--vocabulary` to audit word forms. See the POD in
+`regen/diag_translate.pm` for dry runs, review and import. A worksheet
+is an exchange format. Import it with `LOAD_TRANS_TABLE=path/to/result.json
+perl regen/diag.pl`. Inspect the JSON changes and regenerated outputs.
 
 Check the intended code points and rendered text, not just schema validity or
 the source spelling. For proven repeated encoding in a specific value,
@@ -367,15 +366,12 @@ writing and regenerating the catalog.
 
 ## Regenerate and validate
 
-Run regeneration with the environment Perl. It normalizes the catalog with
-`Data::Dumper`, explicit `Sortkeys` and `Useqq`, plus `Useutf8` when available.
-It preserves schema POD, writes the normalized catalog as UTF-8, and generates
-`perldiag.h`, `perldiag_data.inc`, `perldiag_helpers.inc`, and documentation.
-The shared `regen_lib.pl` handles
-`--tap` for generated-file checks. Check the generator and emitted files with:
+Run regeneration with the environment Perl. Check the assembled
+catalogs, language packs, headers, tables and documentation.
 
 ```sh
 perl regen/diag.pl
+perl regen/diag.pl --tap
 make manisort
 git diff --check
 ```
@@ -383,7 +379,7 @@ git diff --check
 For parser changes, rebuild the affected objects or the core binary and run:
 
 ```sh
-CCACHE_DIR=/home/demerphq/git_tree/perldev/.ccache make -j10 perl
+make perl
 ./perl -Ilib t/comp/parser.t
 ```
 
@@ -412,7 +408,7 @@ call Data::Dumper from `__EXCEPT__` instead.
 - Existing message definitions were searched and reused where appropriate.
 - The new catalog hash has the correct delivery API, severity, default exception kind, and typed
   arguments.
-- `message.args` defines named input, selector, and template roles;
+- `args` defines named input, selector, and template roles;
   `emit.args` contains delivery-specific inputs.
 - Generated diagnostic data/types/enums use `perl_`, functions use `Perl_`,
   and macros use `PERL_`. New `embed.fnc` functions suppress short aliases.
