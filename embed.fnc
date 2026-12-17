@@ -6146,6 +6146,8 @@ ETi	|void	|invlist_set_previous_index				\
 ETi	|void	|invlist_trim	|NN SV *invlist
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)
+ES	|void	|collapse_nested_plus					\
+				|NN regnode *bol
 ES	|void	|commit_common_tail					\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN scan_data_t *data			\
