@@ -269,6 +269,13 @@ for my $case (
     is($opt->{'anchored min offset'}, 8, "wide prefix counted in characters");
 }
 
+
+{
+    my $opt = re::optimization(qr/^(a+)+$/);
+    is($opt->{anchored}, "a", "first a is fixed");
+    is($opt->{floating}, "a\n", "last a carries the end anchor");
+}
+
 done_testing();
 __END__
 (?:)	0	-	-	Tisall
