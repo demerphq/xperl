@@ -1718,7 +1718,7 @@ sub write_plural_macros {
         }
     }
 
-    print {$out} "/* Integer rules reference CLDR 48. Macro arguments must be local variables. */\n";
+    print {$out} "/* Integer plural rules. Macro arguments must be local variables. */\n";
     for my $rule ( sort keys %$rules ) {
         validate_plural_rule( $rule, $rules->{$rule} );
         next unless $required_rules{$rule};

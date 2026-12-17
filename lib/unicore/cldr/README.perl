@@ -49,7 +49,9 @@ integer input. regen/diag_plural.pm parses and specializes the retained
 conditions, and regen/diag.pl writes perldiag_plural.inc. This C table is
 compiled into Perl and miniperl. The cardinal_plural_form and
 ordinal_plural_form queries use it without loading modules or consulting
-diagnostic packs. Packs retain their own rendering-rule callbacks.
+diagnostic packs. The same compiler supplies the integer expressions
+and translation categories for each diagnostic pack. Packs retain
+their own rendering callbacks. See diag/README.pod for overrides.
 
 To regenerate the compiled table after a reviewed import, run:
 

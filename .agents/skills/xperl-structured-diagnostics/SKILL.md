@@ -185,10 +185,12 @@ must use typed formatters.
 ## Integer plural rules
 
 Use the shared cardinal or ordinal rule helper rather than choosing English
-`one`/`many` categories in producer code. `diag/metadata/plurals.json` defines the
-shared C expressions. Each language in `diag/catalog.json`
-selects its `cardinal` and `ordinal` rule by name. Regeneration validates
-references, rule kinds, and categories, then emits shared rule macros,
+`one`/`many` categories in producer code. Register a language with an empty
+object in `diag/catalog.json` to derive its integer expressions and forms
+from the retained CLDR data. For a language outside CLDR with only one
+form, set both `cardinal` and `ordinal` to `"other"`. Each name in
+`diag/metadata/plurals.json` identifies an example language for a shared
+integer rule. Regeneration emits shared rule macros,
 per-language aliases and dispatch macros within each generated catalog.
 Only permanent English is compiled through `perldiag_data.inc`; the other
 catalogs belong to their `XPerl::DiagPack::XX` XS modules.

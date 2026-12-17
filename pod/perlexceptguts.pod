@@ -907,11 +907,11 @@ adding templates for a single opcode.
 
 =item 2.
 
-Add the language under C<languages> in F<diag/catalog.json> with its
-C<cardinal> and C<ordinal> rule names. Check the retained CLDR rules for
-the language independently. Reuse an existing C<plural_rules> entry only
-when its mappings agree, not just its category names. See the
-LANGUAGE RULES section of the F<diag_conf.pl> POD.
+Add the language under C<languages> in F<diag/catalog.json>. Use an
+empty object to derive both plural rules from CLDR, as in C<"is": {}>.
+Check the generated integer forms before translating selector cases.
+See F<diag/README.pod> for naming shared rules and handling languages
+outside CLDR.
 
 =item 3.
 

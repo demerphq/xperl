@@ -18,6 +18,55 @@ is(join(' ', sort glob 'diag/definitions/*.json'), join(' ', @definitions),
     'every definition file is registered exactly once');
 
 my $conf = Diag::Catalog->load();
+{
+    my $languages = $conf->{languages};
+    is($languages->{is}{cardinal}, 'cardinal_icelandic', 'example names the rule');
+    is($languages->{de}{cardinal}, $languages->{en}{cardinal},
+        'languages sharing an integer rule share its name');
+    is($languages->{tlh}{cardinal}, 'cardinal_other_only',
+        'a language outside CLDR can explicitly select other');
+    my $russian = $conf->{plural_rules}{$languages->{ru}{cardinal}};
+    is(join(' ', @{$russian->{forms}}), 'one few many',
+        'Russian translation choices exclude the fractional other form');
+
+    my $model = Diag::Plural::compile();
+    my $names = { cardinal => {}, ordinal => {} };
+    my ($profiles) = Diag::Plural::catalog_rules($model, { is => {} }, $names);
+    is($profiles->{is}{cardinal}, 'cardinal_lang_is',
+        'a new rule works without a descriptive name');
+    eval { Diag::Plural::catalog_rules($model, { zz => {} }, $names) };
+    like($@, qr/No CLDR cardinal rule/, 'unknown languages require an override');
+    eval { Diag::Plural::catalog_rules($model, { en => { ordinal => 'typo' } }, $names) };
+    like($@, qr/Invalid plural override/, 'reject a misspelled override');
+    $names->{cardinal} = { english => 'en', german => 'de' };
+    eval { Diag::Plural::catalog_rules($model, { en => {} }, $names) };
+    like($@, qr/Duplicate cardinal name/, 'reject two names for one rule');
+    $names->{cardinal} = { other_only => 'en' };
+    eval { Diag::Plural::catalog_rules($model, { en => {} }, $names) };
+    like($@, qr/Invalid cardinal rule name/, 'reserve the single-form rule name');
+}
+
+{
+    use builtin qw(cardinal_plural_form ordinal_plural_form);
+    no warnings 'experimental::builtin';
+    require './regen/diag.pl';
+    require './regen/diag_translate.pm';
+
+    my @counts = (0 .. 200, 800, 999999, 1000000, 1000001, 2000000);
+    for my $lang (sort keys %{$conf->{languages}}) {
+        for my $kind (qw(cardinal ordinal)) {
+            my $query = $kind eq 'cardinal'
+                ? \&cardinal_plural_form : \&ordinal_plural_form;
+            my $resolve = Diag::Translation::compiled_plural_rule($conf, $lang, $kind);
+            my $override = $index->{languages}{$lang}{$kind};
+            my @wrong = grep {
+                $resolve->($_) ne ($override // $query->($lang, $_))
+            } @counts;
+            is(join(' ', @wrong), '', "$lang $kind translation categories agree with CLDR or override");
+        }
+    }
+}
+
 my $words = Diag::Catalog::operations();
 my @mismatches;
 for my $path (@definitions) {

@@ -3,13 +3,13 @@ use strict;
 use warnings;
 use Scalar::Util qw(refaddr);
 require './regen/diag_json.pm';
+require './regen/diag_plural.pm';
 require './regen/diag_lib.pm';
 
 my %metadata = (
     classes   => 'diagnostic_classes',
     tags      => 'diagnostic_tags',
     selectors => 'common',
-    plurals   => 'plural_rules',
     retired   => 'retired_numbers',
 );
 
@@ -56,6 +56,10 @@ sub load {
     my ($self, %options) = @_;
     my $conf = index_data();
     my $files = delete $conf->{definitions};
+    ($conf->{languages}, $conf->{plural_rules}) = Diag::Plural::catalog_rules(
+        Diag::Plural::compile(), $conf->{languages},
+        Diag::JSON::read_file('diag/metadata/plurals.json'),
+    );
     delete $conf->{version};
     for my $name (keys %metadata) {
         $conf->{$metadata{$name}} = Diag::JSON::read_file("diag/metadata/$name.json");

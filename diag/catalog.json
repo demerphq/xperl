@@ -57,90 +57,27 @@
     }
   ],
   "languages": {
-    "ar": {
-      "cardinal": "cardinal_rule_7",
-      "ordinal": "ordinal_rule_1"
-    },
-    "cy": {
-      "cardinal": "cardinal_rule_6",
-      "ordinal": "ordinal_rule_5"
-    },
-    "de": {
-      "cardinal": "cardinal_rule_1",
-      "ordinal": "ordinal_rule_1"
-    },
-    "en": {
-      "cardinal": "cardinal_rule_1",
-      "ordinal": "ordinal_rule_2"
-    },
-    "es": {
-      "cardinal": "cardinal_rule_2",
-      "ordinal": "ordinal_rule_1"
-    },
-    "fa": {
-      "cardinal": "cardinal_rule_9",
-      "ordinal": "ordinal_rule_1"
-    },
-    "fi": {
-      "cardinal": "cardinal_rule_1",
-      "ordinal": "ordinal_rule_1"
-    },
-    "fr": {
-      "cardinal": "cardinal_rule_3",
-      "ordinal": "ordinal_rule_3"
-    },
-    "he": {
-      "cardinal": "cardinal_rule_8",
-      "ordinal": "ordinal_rule_1"
-    },
-    "hu": {
-      "cardinal": "cardinal_rule_1",
-      "ordinal": "ordinal_rule_6"
-    },
-    "is": {
-      "cardinal": "cardinal_rule_4",
-      "ordinal": "ordinal_rule_1"
-    },
-    "it": {
-      "cardinal": "cardinal_rule_2",
-      "ordinal": "ordinal_rule_4"
-    },
-    "nl": {
-      "cardinal": "cardinal_rule_1",
-      "ordinal": "ordinal_rule_1"
-    },
-    "pl": {
-      "cardinal": "cardinal_rule_12",
-      "ordinal": "ordinal_rule_1"
-    },
-    "pt": {
-      "cardinal": "cardinal_rule_3",
-      "ordinal": "ordinal_rule_1"
-    },
-    "ru": {
-      "cardinal": "cardinal_rule_5",
-      "ordinal": "ordinal_rule_1"
-    },
-    "sr": {
-      "cardinal": "cardinal_rule_10",
-      "ordinal": "ordinal_rule_1"
-    },
-    "tlh": {
-      "cardinal": "cardinal_rule_11",
-      "ordinal": "ordinal_rule_1"
-    },
-    "tr": {
-      "cardinal": "cardinal_rule_1",
-      "ordinal": "ordinal_rule_1"
-    },
-    "uk": {
-      "cardinal": "cardinal_rule_5",
-      "ordinal": "ordinal_rule_1"
-    },
-    "zh": {
-      "cardinal": "cardinal_rule_11",
-      "ordinal": "ordinal_rule_1"
-    }
+    "ar": {},
+    "cy": {},
+    "de": {},
+    "en": {},
+    "es": {},
+    "fa": {},
+    "fi": {},
+    "fr": {},
+    "he": {},
+    "hu": {},
+    "is": {},
+    "it": {},
+    "nl": {},
+    "pl": {},
+    "pt": {},
+    "ru": {},
+    "sr": {},
+    "tlh": { "cardinal": "other", "ordinal": "other" },
+    "tr": {},
+    "uk": {},
+    "zh": {}
   },
   "pod_file": "pod/perldiag.pod",
   "selector_aliases": {

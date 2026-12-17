@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 55dfc4ebefe18564c7bbccc7df021a467403db0c943d43411b6ee137663a57bd */
+/* Language-scoped rendered data SHA-256: e19be6b3b5bb55c15837e87b3f239b680670b0f0612e18346801f562773f444f */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -119,24 +119,24 @@ enum {
     perl_diag_word_group_2629,
 };
 
-/* Integer rules reference CLDR 48. Macro arguments must be local variables. */
-#define PERL_DIAG_PLURAL_CARDINAL_RULE_1(n) \
-    ((n) == 1 ? perl_diag_selector_plural_one : \
+/* Integer plural rules. Macro arguments must be local variables. */
+#define PERL_DIAG_PLURAL_CARDINAL_ENGLISH(n) \
+    ((n == 1) ? perl_diag_selector_plural_one : \
     perl_diag_selector_plural_other)
 
-#define PERL_DIAG_PLURAL_ORDINAL_RULE_6(n) \
-    ((n) == 1 || (n) == 5 ? perl_diag_selector_plural_one : \
+#define PERL_DIAG_PLURAL_ORDINAL_HUNGARIAN(n) \
+    (((n == 1) || (n == 5)) ? perl_diag_selector_plural_one : \
     perl_diag_selector_plural_other)
 
 #define PERL_DIAG_PLURAL_CARDINAL_hu(n) \
-    PERL_DIAG_PLURAL_CARDINAL_RULE_1(n)
+    PERL_DIAG_PLURAL_CARDINAL_ENGLISH(n)
 
 #define PERL_DIAG_PLURAL_CARDINAL(language, n) \
     ( (language) == perl_diag_lang_hu ? PERL_DIAG_PLURAL_CARDINAL_hu(n) : \
       perl_diag_selector_invalid )
 
 #define PERL_DIAG_PLURAL_ORDINAL_hu(n) \
-    PERL_DIAG_PLURAL_ORDINAL_RULE_6(n)
+    PERL_DIAG_PLURAL_ORDINAL_HUNGARIAN(n)
 
 #define PERL_DIAG_PLURAL_ORDINAL(language, n) \
     ( (language) == perl_diag_lang_hu ? PERL_DIAG_PLURAL_ORDINAL_hu(n) : \
@@ -19111,7 +19111,7 @@ static const perl_diagpack_catalog perl_diagpack_catalog_hu = {
 };
 
 /* Generated from:
- * 1f63465ba54ea8e1b8acc8e8c6432da4dc058c93b845da0e72e5b35214559c78 regen/diag.pl
+ * 47dd2e44c02bcdc8a812475fc36e5e9ef8eeff3e02572dbea42f7ded177a9d8b regen/diag.pl
  * f107221590774a752e87edad635d639c5f46a73e3cd9b72610a7e3878fa56b15 regen/diag_lib.pm
  * cbe82f0adffe66a262f31963b5b22cef7ee555b15d485991b84efbf0eceb03c8 regen/diag_pack.pm
  * b9162897b3ce1d45dbd22a1d789065bf1f732d7e83cf25845377a1a0d4c9959e regen/diag_words.pm

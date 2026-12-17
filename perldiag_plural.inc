@@ -633,5 +633,5 @@ Perl_diag_plural_evaluate(U16 rule, UV n)
 
 /* Generated from:
  * 0eecd2eca1bad5e02c523c7ed47e15a4c1e3689918e34f38c1dab244ca0babee lib/unicore/cldr/plural.pl
- * c3739cdf28e36e78669024366c93c3c438a5d0bcb0ed18c4c2b7bd0c0ac155fa regen/diag_plural.pm
+ * ed8717846bf0131bac98cfcb5e9be6353306f25b85627663a05cf47655750750 regen/diag_plural.pm
  * ex: set ro ft=c: */

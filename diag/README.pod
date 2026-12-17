@@ -11,8 +11,8 @@ translations with an extension, see L<XPerl::Diagnostic::Catalog>.
 
 Search F<diag/definitions/> for the code or English text. Keep a
 definition in the file for its subject even when several subsystems use
-it. F<diag/catalog.json> lists the files by stem and registers languages
-and their plural rules. Add new files to F<MANIFEST> too.
+it. F<diag/catalog.json> lists the files by stem and registers languages.
+Add new files to F<MANIFEST> too.
 
 The object key is the diagnostic code. Choose a number above all active
 and retired numbers. Keep the severity, kind, typed arguments and
@@ -37,6 +37,17 @@ directly to its string. See the embedded POD in F<diag_conf.pl> for the
 assembled schema and the semantics of arguments and delivery APIs.
 
 =head1 TRANSLATIONS
+
+Register a language under C<languages> in F<diag/catalog.json>. An entry
+such as C<"is": {}> uses the retained CLDR integer rules for Icelandic.
+The generator derives the categories translators need and the expressions
+the pack uses to select them. For a language outside CLDR, explicitly
+select C<other> for both kinds if a single form suffices, as for Klingon.
+
+F<diag/metadata/plurals.json> names shared rules by example. The entry
+C<"east_slavic": "ru"> under C<cardinal> gives Russian and Ukrainian
+the name C<cardinal_east_slavic> because their integer rules agree.
+Add a name only for a new rule. Unnamed rules get a language code.
 
 Each non-English directory under F<diag/languages/> has a
 F<messages.json> file. Its C<messages> object maps codes to strings or

@@ -245,37 +245,39 @@ its own symbolic call site.
 
 =head1 LANGUAGE RULES
 
-F<diag/metadata/plurals.json> supplies the shared C<plural_rules> registry.
-Each language names its
-C<cardinal> and C<ordinal> rule under C<languages>. For example:
+F<diag/catalog.json> registers each language. An empty object such as
+C<"is": {}> selects the cardinal and ordinal rules for that language
+from the retained CLDR data. For languages outside CLDR, a value of
+C<"other"> for a rule kind selects a single form for every count.
+Klingon uses this override for both kinds.
+
+F<diag/metadata/plurals.json> gives shared rules readable names. Each
+name identifies an example language. For instance, C<"english": "en">
+under C<cardinal> names the integer rule shared by English, German and
+several other languages. A rule without a name uses the first matching
+catalog language in lexical order.
+
+F<regen/diag_plural.pm> compiles the integer conditions and builds the
+C<plural_rules> registry. Each entry supplies an expression for the
+pack macro and the corresponding C<forms> for translation tools. For
+example, the assembled catalog contains
 
     plural_rules => {
-        cardinal_rule_1 => {
+        cardinal_english => {
             forms => [qw(one other)],
-            expression => '(n) == 1 ? "one" : "other"',
+            expression => '(n == 1) ? "one" : "other"',
         },
-        ordinal_rule_1 => {
+        ordinal_other_only => {
             forms => ['other'], expression => '"other"',
         },
     },
     languages => {
-        de => { cardinal => 'cardinal_rule_1',
-                ordinal  => 'ordinal_rule_1' },
-        nl => { cardinal => 'cardinal_rule_1',
-                ordinal  => 'ordinal_rule_1' },
+        de => { cardinal => 'cardinal_english',
+                ordinal  => 'ordinal_other_only' },
     },
 
-Both rule references are required for each catalog language. Rule names start
-with C<cardinal_> or C<ordinal_>; a reference must use the correct kind. Each
-expression uses C<n> and returns one of C<"zero">, C<"one">, C<"two">,
-C<"few">, C<"many">, or C<"other">. Regeneration validates rule definitions,
-category names, missing references, and rule kinds before writing output.
-The C<forms> declaration must match the categories named by the expression.
-It contains no exact numeric cases and no wildcard.
-There are no language-to-language alias chains.
-
-The current expressions reference CLDR 48 integer rules. They do not handle
-fractions or compact-number operands.
+Only unsigned integer counts are supported. The forms exclude categories
+used only for fractions, exact numeric cases and wildcards.
 
 The generator emits per-language rule macros and combined dispatch macros
 within the generated diagnostic catalogs. These rules belong to each
@@ -126278,153 +126280,179 @@ $CONF = {
   ],
   "languages" => {
     "ar" => {
-      "cardinal" => "cardinal_rule_7",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_arabic",
+      "ordinal" => "ordinal_other_only"
     },
     "cy" => {
-      "cardinal" => "cardinal_rule_6",
-      "ordinal" => "ordinal_rule_5"
+      "cardinal" => "cardinal_welsh",
+      "ordinal" => "ordinal_welsh"
     },
     "de" => {
-      "cardinal" => "cardinal_rule_1",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_english",
+      "ordinal" => "ordinal_other_only"
     },
     "en" => {
-      "cardinal" => "cardinal_rule_1",
-      "ordinal" => "ordinal_rule_2"
+      "cardinal" => "cardinal_english",
+      "ordinal" => "ordinal_english"
     },
     "es" => {
-      "cardinal" => "cardinal_rule_2",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_spanish",
+      "ordinal" => "ordinal_spanish"
     },
     "fa" => {
-      "cardinal" => "cardinal_rule_9",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_persian",
+      "ordinal" => "ordinal_other_only"
     },
     "fi" => {
-      "cardinal" => "cardinal_rule_1",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_english",
+      "ordinal" => "ordinal_other_only"
     },
     "fr" => {
-      "cardinal" => "cardinal_rule_3",
-      "ordinal" => "ordinal_rule_3"
+      "cardinal" => "cardinal_french",
+      "ordinal" => "ordinal_french"
     },
     "he" => {
-      "cardinal" => "cardinal_rule_8",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_hebrew",
+      "ordinal" => "ordinal_other_only"
     },
     "hu" => {
-      "cardinal" => "cardinal_rule_1",
-      "ordinal" => "ordinal_rule_6"
+      "cardinal" => "cardinal_english",
+      "ordinal" => "ordinal_hungarian"
     },
     "is" => {
-      "cardinal" => "cardinal_rule_4",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_icelandic",
+      "ordinal" => "ordinal_other_only"
     },
     "it" => {
-      "cardinal" => "cardinal_rule_2",
-      "ordinal" => "ordinal_rule_4"
+      "cardinal" => "cardinal_spanish",
+      "ordinal" => "ordinal_italian"
     },
     "nl" => {
-      "cardinal" => "cardinal_rule_1",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_english",
+      "ordinal" => "ordinal_other_only"
     },
     "pl" => {
-      "cardinal" => "cardinal_rule_12",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_polish",
+      "ordinal" => "ordinal_other_only"
     },
     "pt" => {
-      "cardinal" => "cardinal_rule_3",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_french",
+      "ordinal" => "ordinal_other_only"
     },
     "ru" => {
-      "cardinal" => "cardinal_rule_5",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_east_slavic",
+      "ordinal" => "ordinal_other_only"
     },
     "sr" => {
-      "cardinal" => "cardinal_rule_10",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_serbian",
+      "ordinal" => "ordinal_other_only"
     },
     "tlh" => {
-      "cardinal" => "cardinal_rule_11",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_other_only",
+      "ordinal" => "ordinal_other_only"
     },
     "tr" => {
-      "cardinal" => "cardinal_rule_1",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_english",
+      "ordinal" => "ordinal_other_only"
     },
     "uk" => {
-      "cardinal" => "cardinal_rule_5",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_east_slavic",
+      "ordinal" => "ordinal_ukrainian"
     },
     "zh" => {
-      "cardinal" => "cardinal_rule_11",
-      "ordinal" => "ordinal_rule_1"
+      "cardinal" => "cardinal_other_only",
+      "ordinal" => "ordinal_other_only"
     }
   },
   "plural_rules" => {
-    "cardinal_rule_1" => {
-      "expression" => "(n) == 1 ? \"one\" : \"other\"",
+    "cardinal_arabic" => {
+      "expression" => "(n == 0) ? \"zero\" : (n == 1) ? \"one\" : (n == 2) ? \"two\" : (n % 100 >= 3 && n % 100 <= 10) ? \"few\" : (n % 100 >= 11 && n % 100 <= 99) ? \"many\" : \"other\"",
       "forms" => [
+        "zero",
         "one",
-        "other"
-      ]
-    },
-    "cardinal_rule_10" => {
-      "expression" => "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : (n) % 10 >= 2 && (n) % 10 <= 4 && ((n) % 100 < 12 || (n) % 100 > 14) ? \"few\" : \"other\"",
-      "forms" => [
+        "two",
         "few",
+        "many",
+        "other"
+      ]
+    },
+    "cardinal_east_slavic" => {
+      "expression" => "((n % 100 != 11) && (n % 10 == 1)) ? \"one\" : (!((n % 100 >= 12 && n % 100 <= 14)) && (n % 10 >= 2 && n % 10 <= 4)) ? \"few\" : \"many\"",
+      "forms" => [
+        "one",
+        "few",
+        "many"
+      ]
+    },
+    "cardinal_english" => {
+      "expression" => "(n == 1) ? \"one\" : \"other\"",
+      "forms" => [
         "one",
         "other"
       ]
     },
-    "cardinal_rule_11" => {
+    "cardinal_french" => {
+      "expression" => "(n <= 1) ? \"one\" : ((n != 0) && (n % 1000000 == 0)) ? \"many\" : \"other\"",
+      "forms" => [
+        "one",
+        "many",
+        "other"
+      ]
+    },
+    "cardinal_hebrew" => {
+      "expression" => "(n == 1) ? \"one\" : (n == 2) ? \"two\" : \"other\"",
+      "forms" => [
+        "one",
+        "two",
+        "other"
+      ]
+    },
+    "cardinal_icelandic" => {
+      "expression" => "((n % 100 != 11) && (n % 10 == 1)) ? \"one\" : \"other\"",
+      "forms" => [
+        "one",
+        "other"
+      ]
+    },
+    "cardinal_other_only" => {
       "expression" => "\"other\"",
       "forms" => [
         "other"
       ]
     },
-    "cardinal_rule_12" => {
-      "expression" => "(n) == 1 ? \"one\" : (n) % 10 >= 2 && (n) % 10 <= 4 && ((n) % 100 < 12 || (n) % 100 > 14) ? \"few\" : \"many\"",
+    "cardinal_persian" => {
+      "expression" => "((n == 0) || (n == 1)) ? \"one\" : \"other\"",
       "forms" => [
+        "one",
+        "other"
+      ]
+    },
+    "cardinal_polish" => {
+      "expression" => "(n == 1) ? \"one\" : (!((n % 100 >= 12 && n % 100 <= 14)) && (n % 10 >= 2 && n % 10 <= 4)) ? \"few\" : \"many\"",
+      "forms" => [
+        "one",
         "few",
-        "many",
-        "one"
+        "many"
       ]
     },
-    "cardinal_rule_2" => {
-      "expression" => "(n) == 1 ? \"one\" : (n) && (n) % 1000000 == 0 ? \"many\" : \"other\"",
-      "forms" => [
-        "many",
-        "one",
-        "other"
-      ]
-    },
-    "cardinal_rule_3" => {
-      "expression" => "(n) <= 1 ? \"one\" : (n) % 1000000 == 0 ? \"many\" : \"other\"",
-      "forms" => [
-        "many",
-        "one",
-        "other"
-      ]
-    },
-    "cardinal_rule_4" => {
-      "expression" => "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : \"other\"",
+    "cardinal_serbian" => {
+      "expression" => "((n % 100 != 11) && (n % 10 == 1)) ? \"one\" : (!((n % 100 >= 12 && n % 100 <= 14)) && (n % 10 >= 2 && n % 10 <= 4)) ? \"few\" : \"other\"",
       "forms" => [
         "one",
-        "other"
-      ]
-    },
-    "cardinal_rule_5" => {
-      "expression" => "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : (n) % 10 >= 2 && (n) % 10 <= 4 && ((n) % 100 < 12 || (n) % 100 > 14) ? \"few\" : \"many\"",
-      "forms" => [
         "few",
-        "many",
-        "one"
+        "other"
       ]
     },
-    "cardinal_rule_6" => {
-      "expression" => "(n) == 0 ? \"zero\" : (n) == 1 ? \"one\" : (n) == 2 ? \"two\" : (n) == 3 ? \"few\" : (n) == 6 ? \"many\" : \"other\"",
+    "cardinal_spanish" => {
+      "expression" => "(n == 1) ? \"one\" : ((n != 0) && (n % 1000000 == 0)) ? \"many\" : \"other\"",
+      "forms" => [
+        "one",
+        "many",
+        "other"
+      ]
+    },
+    "cardinal_welsh" => {
+      "expression" => "(n == 0) ? \"zero\" : (n == 1) ? \"one\" : (n == 2) ? \"two\" : (n == 3) ? \"few\" : (n == 6) ? \"many\" : \"other\"",
       "forms" => [
         "zero",
         "one",
@@ -126434,76 +126462,64 @@ $CONF = {
         "other"
       ]
     },
-    "cardinal_rule_7" => {
-      "expression" => "n == 0 ? \"zero\" : n == 1 ? \"one\" : n == 2 ? \"two\" : n % 100 >= 3 && n % 100 <= 10 ? \"few\" : n % 100 >= 11 && n % 100 <= 99 ? \"many\" : \"other\"",
+    "ordinal_english" => {
+      "expression" => "((n % 100 != 11) && (n % 10 == 1)) ? \"one\" : ((n % 100 != 12) && (n % 10 == 2)) ? \"two\" : ((n % 100 != 13) && (n % 10 == 3)) ? \"few\" : \"other\"",
       "forms" => [
-        "zero",
         "one",
         "two",
         "few",
+        "other"
+      ]
+    },
+    "ordinal_french" => {
+      "expression" => "(n == 1) ? \"one\" : \"other\"",
+      "forms" => [
+        "one",
+        "other"
+      ]
+    },
+    "ordinal_hungarian" => {
+      "expression" => "((n == 1) || (n == 5)) ? \"one\" : \"other\"",
+      "forms" => [
+        "one",
+        "other"
+      ]
+    },
+    "ordinal_italian" => {
+      "expression" => "((n == 8) || (n == 11) || (n == 80) || (n == 800)) ? \"many\" : \"other\"",
+      "forms" => [
         "many",
         "other"
       ]
     },
-    "cardinal_rule_8" => {
-      "expression" => "(n) == 1 ? \"one\" : (n) == 2 ? \"two\" : \"other\"",
-      "forms" => [
-        "one",
-        "two",
-        "other"
-      ]
-    },
-    "cardinal_rule_9" => {
-      "expression" => "(n) <= 1 ? \"one\" : \"other\"",
-      "forms" => [
-        "one",
-        "other"
-      ]
-    },
-    "ordinal_rule_1" => {
+    "ordinal_other_only" => {
       "expression" => "\"other\"",
       "forms" => [
         "other"
       ]
     },
-    "ordinal_rule_2" => {
-      "expression" => "(n) % 10 == 1 && (n) % 100 != 11 ? \"one\" : (n) % 10 == 2 && (n) % 100 != 12 ? \"two\" : (n) % 10 == 3 && (n) % 100 != 13 ? \"few\" : \"other\"",
+    "ordinal_spanish" => {
+      "expression" => "((n % 100 != 11) && ((n % 10 == 1) || (n % 10 == 3))) ? \"one\" : \"other\"",
+      "forms" => [
+        "one",
+        "other"
+      ]
+    },
+    "ordinal_ukrainian" => {
+      "expression" => "((n % 100 != 13) && (n % 10 == 3)) ? \"few\" : \"other\"",
       "forms" => [
         "few",
-        "one",
-        "other",
-        "two"
-      ]
-    },
-    "ordinal_rule_3" => {
-      "expression" => "(n) == 1 ? \"one\" : \"other\"",
-      "forms" => [
-        "one",
         "other"
       ]
     },
-    "ordinal_rule_4" => {
-      "expression" => "(n) == 8 || (n) == 11 || (n) == 80 || (n) == 800 ? \"many\" : \"other\"",
-      "forms" => [
-        "many",
-        "other"
-      ]
-    },
-    "ordinal_rule_5" => {
-      "expression" => "(n) == 0 || ((n) >= 7 && (n) <= 9) ? \"zero\" : (n) == 1 ? \"one\" : (n) == 2 ? \"two\" : (n) == 3 || (n) == 4 ? \"few\" : (n) == 5 || (n) == 6 ? \"many\" : \"other\"",
+    "ordinal_welsh" => {
+      "expression" => "((n == 0) || (n >= 7 && n <= 9)) ? \"zero\" : (n == 1) ? \"one\" : (n == 2) ? \"two\" : (n >= 3 && n <= 4) ? \"few\" : (n >= 5 && n <= 6) ? \"many\" : \"other\"",
       "forms" => [
         "zero",
         "one",
         "two",
         "few",
         "many",
-        "other"
-      ]
-    },
-    "ordinal_rule_6" => {
-      "expression" => "(n) == 1 || (n) == 5 ? \"one\" : \"other\"",
-      "forms" => [
-        "one",
         "other"
       ]
     }
