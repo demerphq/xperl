@@ -52,11 +52,13 @@ ptr_table_walk(table)
 XS::APItest::PtrTable table
    PREINIT:
    AV *pairs;
+   SSize_t count;
    PPCODE:
    pairs = newAV_mortal();
    ptr_table_walk(table, S_ptr_table_visit_collect, pairs);
-   EXTEND(SP, av_count(pairs));
-   for (SSize_t i = 0; i < (SSize_t)av_count(pairs); i++)
+   count = (SSize_t)av_count(pairs);
+   EXTEND(SP, count);
+   for (SSize_t i = 0; i < count; i++)
        PUSHs(*av_fetch(pairs, i, FALSE));
 
 void
